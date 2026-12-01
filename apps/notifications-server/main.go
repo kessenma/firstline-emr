@@ -119,10 +119,13 @@ func main() {
 	log.Println("🛑 Telegram bot shutting down gracefully")
 }
 
-// linkCodeRegex matches 6-char codes from any supported alphabet:
-// - Latin: A-Z (minus O/I), digits 2-9
+// linkCodeRegex matches 6-char codes from any supported alphabet
+// (keep in sync with LATIN_ALPHABET / ARABIC_ALPHABET in apps/web/lib/telegram-db-helpers.ts):
+// - Latin: A-Z minus O and I, digits 2-9
 // - Arabic: ب ت ج د ر س ع ف ك ل م ن ه + Arabic-Indic digits ٢-٩
-var linkCodeRegex = regexp.MustCompile(`^[A-Z2-9بتجدرسعفكلمنه٢٣٤٥٦٧٨٩]{6}$`)
+// Ordinary words can still match (e.g. "THANKS"); the API answers
+// "already_linked" for chats that belong to a patient, and the message is saved.
+var linkCodeRegex = regexp.MustCompile(`^[A-HJ-NP-Z2-9بتجدرسعفكلمنه٢٣٤٥٦٧٨٩]{6}$`)
 
 // messageHandler handles all incoming messages
 func messageHandler(ctx context.Context, b *bot.Bot, update *models.Update) {
@@ -244,6 +247,12 @@ func handleLinkCode(ctx context.Context, b *bot.Bot, msg *models.Message, chatID
 			Text:   rateLimitMsg,
 		})
 		return true
+	}
+
+	// Chat already belongs to a patient: this was an ordinary message that
+	// happens to look like a code. Save it like any other message.
+	if result.Error == "already_linked" {
+		return false
 	}
 
 	// Invalid/expired code — fall through to normal flow

@@ -10,6 +10,9 @@ import {
 } from "@/lib/telegram-db-helpers";
 import { createNotificationForUser } from "@/utils/notifications";
 import { getLinkCodeMessages } from "@/utils/telegram/linkCodeMessages";
+import { db } from "@/db";
+import { patients } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 // Rate limiting: track attempts per chatId
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -77,13 +80,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate code format (6 chars from any supported alphabet)
+    // Validate code format: 6 chars from the alphabets generateShortCode uses
+    // (Latin without O/I/0/1, or the Arabic-script set).
     const codeTrimmed = code.toUpperCase().trim();
-    if (!/^[A-Z2-9بتجدرسعفكلمنه٢٣٤٥٦٧٨٩]{6}$/u.test(codeTrimmed)) {
+    if (!/^[A-HJ-NP-Z2-9بتجدرسعفكلمنه٢٣٤٥٦٧٨٩]{6}$/u.test(codeTrimmed)) {
       return NextResponse.json(
         { error: "Invalid code format" },
         { status: 400 },
       );
+    }
+
+    // A chat that already belongs to a patient never needs a link code. Its
+    // 6-letter messages ("THANKS", "PLEASE") are ordinary messages, so tell the
+    // bot to fall through and save them instead of answering "code not yet
+    // registered" (or rate-limiting the patient).
+    const [linkedPatient] = await db
+      .select({ id: patients.id })
+      .from(patients)
+      .where(eq(patients.telegramChatId, String(telegramChatId)))
+      .limit(1);
+    if (linkedPatient) {
+      return NextResponse.json({ success: false, error: "already_linked" });
     }
 
     // Rate limiting
