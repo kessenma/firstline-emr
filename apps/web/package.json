@@ -22,6 +22,7 @@
     "db:drop": "drizzle-kit drop",
     "db:check": "drizzle-kit check",
     "db:check-pending": "~/.bun/bin/bun scripts/check-migrations.ts",
+    "db:seed-demo": "~/.bun/bin/bun scripts/seed-demo.ts",
     "db:baseline": "~/.bun/bin/bun scripts/generate-baseline.ts",
     "db:baseline:check": "~/.bun/bin/bun scripts/generate-baseline.ts --check",
     "db:test": "~/.bun/bin/bun -e \"import { testConnection } from './db/connection'; testConnection();\"",

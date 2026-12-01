@@ -1,0 +1,1199 @@
+/**
+ * Fill an EMPTY local database with made-up demo data: staff in every role,
+ * patients across every status and priority, notes, prescriptions, Telegram
+ * threads, notifications and admin queues. Used for local demos and the docs
+ * screenshots.
+ *
+ *   pnpm db:check-pending -- --apply   # fresh database: installs the baseline schema
+ *   pnpm db:seed-demo                  # then this
+ *
+ * Every person, phone number and chat ID here is invented. All staff accounts
+ * share one password: DEMO_PASSWORD, or "firstline-demo" when unset.
+ *
+ * Safety: refuses to run when NODE_ENV=production, when DATABASE_URL isn't a
+ * local host (override with --allow-remote), or when the database already has
+ * users or patients.
+ *
+ * Not seeded: media files (need object storage), live video rooms, and the
+ * public prescription links (create a prescription in the app to get those).
+ */
+import { config } from "dotenv";
+import { resolve } from "path";
+import bcrypt from "bcryptjs";
+import { eq, sql } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
+
+config({ path: resolve(process.cwd(), "../../.env"), quiet: true });
+
+const DEMO_DOMAIN = "demo.firstline.local";
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "firstline-demo";
+
+function refuse(message: string): never {
+  console.error(`✖ ${message}`);
+  process.exit(1);
+}
+
+function checkTarget() {
+  if (process.env.NODE_ENV === "production") {
+    refuse(
+      "NODE_ENV is production. The demo seeder only runs on local databases.",
+    );
+  }
+  const url = process.env.DATABASE_URL;
+  if (!url) refuse("DATABASE_URL is not set (root .env).");
+  const host = new URL(url).hostname;
+  const local = ["localhost", "127.0.0.1", "::1", "postgres", "db"].includes(
+    host,
+  );
+  if (!local && !process.argv.includes("--allow-remote")) {
+    refuse(
+      `DATABASE_URL points at ${host}. Pass --allow-remote if that is really a demo database.`,
+    );
+  }
+}
+
+const daysAgo = (n: number, hours = 0) =>
+  new Date(Date.now() - n * 86_400_000 - hours * 3_600_000);
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000);
+
+async function main() {
+  checkTarget();
+  // Imported after the checks so a bad DATABASE_URL fails with a clear message.
+  const { db: rootDb } = await import("../db");
+  const t = await import("../db/schema");
+
+  const [{ users: userCount, patients: patientCount }] = (
+    await rootDb.execute(
+      sql`select (select count(*) from users)::int as users, (select count(*) from patients)::int as patients`,
+    )
+  ).rows as Array<{ users: number; patients: number }>;
+  if (userCount > 0 || patientCount > 0) {
+    refuse(
+      `Database isn't empty (${userCount} users, ${patientCount} patients). ` +
+        "Seed a fresh database instead.",
+    );
+  }
+
+  const password = await bcrypt.hash(DEMO_PASSWORD, 10);
+
+  // One transaction: a failed seed leaves the database empty, not half-filled.
+  await rootDb.transaction(async (db) => {
+    // ── Staff ────────────────────────────────────────────────────────────────
+    type StaffSeed = {
+      key: string;
+      firstName: string;
+      lastName: string;
+      accountType: "Doctor" | "Triage";
+      specialties?: string[];
+      gender: "Male" | "Female";
+      languages: string[];
+      admin?: boolean;
+      authorized: boolean | null;
+      approvedDaysAgo?: number;
+    };
+    const staffSeed: StaffSeed[] = [
+      {
+        key: "amira",
+        firstName: "Amira",
+        lastName: "Haddad",
+        accountType: "Triage",
+        gender: "Female",
+        languages: ["Arabic", "English"],
+        admin: true,
+        authorized: true,
+        approvedDaysAgo: 120,
+      },
+      {
+        key: "omar",
+        firstName: "Omar",
+        lastName: "Khalil",
+        accountType: "Doctor",
+        specialties: [S.TRAUMA, S.HAND],
+        gender: "Male",
+        languages: ["Arabic", "English"],
+        admin: true,
+        authorized: true,
+        approvedDaysAgo: 110,
+      },
+      {
+        key: "sara",
+        firstName: "Sara",
+        lastName: "Nasser",
+        accountType: "Doctor",
+        specialties: [S.FOOT_AND_ANKLE],
+        gender: "Female",
+        languages: ["Arabic", "English", "French"],
+        authorized: true,
+        approvedDaysAgo: 90,
+      },
+      {
+        key: "youssef",
+        firstName: "Youssef",
+        lastName: "Darwish",
+        accountType: "Doctor",
+        specialties: [S.SPINE],
+        gender: "Male",
+        languages: ["Arabic", "English"],
+        authorized: true,
+        approvedDaysAgo: 80,
+      },
+      {
+        key: "lina",
+        firstName: "Lina",
+        lastName: "Mansour",
+        accountType: "Doctor",
+        specialties: [S.PEDIATRICS],
+        gender: "Female",
+        languages: ["Arabic", "English"],
+        authorized: true,
+        approvedDaysAgo: 60,
+      },
+      {
+        key: "james",
+        firstName: "James",
+        lastName: "Whitfield",
+        accountType: "Doctor",
+        specialties: [S.TOTAL_JOINTS_ARTHROPLASTY, S.SPORTS_ARTHROSCOPY],
+        gender: "Male",
+        languages: ["English"],
+        authorized: true,
+        approvedDaysAgo: 45,
+      },
+      {
+        key: "huda",
+        firstName: "Huda",
+        lastName: "Saleh",
+        accountType: "Triage",
+        gender: "Female",
+        languages: ["Arabic", "English", "Farsi"],
+        authorized: true,
+        approvedDaysAgo: 100,
+      },
+      {
+        key: "karim",
+        firstName: "Karim",
+        lastName: "Aziz",
+        accountType: "Triage",
+        gender: "Male",
+        languages: ["Arabic", "English", "Pashto"],
+        authorized: true,
+        approvedDaysAgo: 30,
+      },
+      // Admin queues: one waiting for approval, one denied.
+      {
+        key: "nadia",
+        firstName: "Nadia",
+        lastName: "Fares",
+        accountType: "Doctor",
+        specialties: [S.ONCOLOGY],
+        gender: "Female",
+        languages: ["Arabic", "English"],
+        authorized: null,
+      },
+      {
+        key: "tom",
+        firstName: "Tom",
+        lastName: "Becker",
+        accountType: "Doctor",
+        specialties: [S.SPORTS_ARTHROSCOPY],
+        gender: "Male",
+        languages: ["English", "German"],
+        authorized: false,
+      },
+    ];
+
+    const staff: Record<string, typeof t.users.$inferSelect> = {};
+    for (const s of staffSeed) {
+      const [row] = await db
+        .insert(t.users)
+        .values({
+          email: `${s.key}@${DEMO_DOMAIN}`,
+          firstName: s.firstName,
+          lastName: s.lastName,
+          accountType: s.accountType,
+          password,
+          doctorSpecialty: s.specialties ?? [],
+          languages: s.languages,
+          countries: ["Jordan"],
+          gender: s.gender,
+          authorized: s.authorized,
+          approvalDate: s.approvedDaysAgo ? daysAgo(s.approvedDaysAgo) : null,
+          denialDate: s.authorized === false ? daysAgo(3) : null,
+          lastLogin: s.authorized ? daysAgo(0, 2) : null,
+          createdAt: daysAgo(s.approvedDaysAgo ? s.approvedDaysAgo + 1 : 2),
+        })
+        .returning();
+      staff[s.key] = row;
+      await db.insert(t.userSettings).values({ userId: row.id });
+      if (s.admin) {
+        await db.insert(t.admins).values({
+          userId: row.id,
+          firstName: row.firstName,
+          lastName: row.lastName,
+          email: row.email,
+          adminStartDate: row.approvalDate ?? new Date(),
+        });
+      }
+    }
+    const name = (key: string) =>
+      `${staff[key].firstName} ${staff[key].lastName}`;
+
+    // ── Mission ──────────────────────────────────────────────────────────────
+    const [mission] = await db
+      .insert(t.missions)
+      .values({
+        name: "Amman Orthopaedic Mission",
+        country: "Jordan",
+        city: "Amman",
+        description:
+          "Two-week surgical mission for refugees and host-community patients. (Demo data.)",
+        status: "active",
+        startDate: daysAgo(10),
+        endDate: daysFromNow(4),
+        hospitals: [
+          { name: "Al-Amal Field Hospital", visibility: "public" },
+          { name: "Northern District Clinic", visibility: "private" },
+        ],
+        defaultIntakeHospital: "Al-Amal Field Hospital",
+        isActiveIntake: true,
+        createdBy: staff.amira.id,
+      })
+      .returning();
+    await db.insert(t.missions).values({
+      name: "Irbid Follow-up Clinic",
+      country: "Jordan",
+      city: "Irbid",
+      description: "Post-op follow-up visits. (Demo data.)",
+      status: "planned",
+      startDate: daysFromNow(30),
+      endDate: daysFromNow(37),
+      hospitals: [{ name: "Irbid Community Clinic", visibility: "public" }],
+      createdBy: staff.amira.id,
+    });
+
+    // ── Patients ─────────────────────────────────────────────────────────────
+    type Status = typeof t.patients.$inferInsert.status;
+    type Priority = typeof t.patients.$inferInsert.priority;
+    type PatientSeed = {
+      firstName: string;
+      lastName: string;
+      gender: "Male" | "Female";
+      age: number;
+      city: string;
+      language: string;
+      complaint: string;
+      status: Status;
+      priority: Priority;
+      specialties: string[];
+      telegram?: boolean;
+      lead?: string; // staff key of the lead surgeon
+      allergies?: string;
+      meds?: string;
+      pmhx?: string;
+      submitted?: boolean;
+    };
+    const patientSeed: PatientSeed[] = [
+      {
+        firstName: "Mahmoud",
+        lastName: "Qasem",
+        gender: "Male",
+        age: 34,
+        city: "Amman",
+        language: "Arabic",
+        complaint:
+          "Right tibia fracture from a fall, swelling and pain when walking.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Urgent",
+        specialties: [S.TRAUMA],
+        telegram: true,
+        lead: "omar",
+        allergies: "Penicillin",
+        meds: "Paracetamol 1 g as needed",
+      },
+      {
+        firstName: "Rania",
+        lastName: "Odeh",
+        gender: "Female",
+        age: 52,
+        city: "Zarqa",
+        language: "Arabic",
+        complaint: "Left knee pain for 3 years, worse on stairs.",
+        status: "Pre-Op / Cleared",
+        priority: "Moderate",
+        specialties: [S.TOTAL_JOINTS_ARTHROPLASTY],
+        telegram: true,
+        lead: "james",
+        allergies: "No allergies",
+        meds: "Metformin 500 mg twice daily",
+        pmhx: "Type 2 diabetes",
+      },
+      {
+        firstName: "Ahmad",
+        lastName: "Hamdan",
+        gender: "Male",
+        age: 9,
+        city: "Mafraq",
+        language: "Arabic",
+        complaint: "Clubfoot, previous casting incomplete.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Routine",
+        specialties: [S.PEDIATRICS, S.FOOT_AND_ANKLE],
+        telegram: true,
+        lead: "lina",
+      },
+      {
+        firstName: "Zahra",
+        lastName: "Ahmadi",
+        gender: "Female",
+        age: 41,
+        city: "Amman",
+        language: "Farsi",
+        complaint: "Low back pain radiating to the left leg, numbness in toes.",
+        status: "Peri-Op / In Surgery",
+        priority: "Urgent",
+        specialties: [S.SPINE],
+        telegram: true,
+        lead: "youssef",
+        allergies: "Ibuprofen (rash)",
+      },
+      {
+        firstName: "Gul",
+        lastName: "Rahimi",
+        gender: "Male",
+        age: 27,
+        city: "Irbid",
+        language: "Pashto",
+        complaint:
+          "Gunshot wound to the right forearm 2 months ago, limited grip.",
+        status: "Post-Op / In-Patient",
+        priority: "Emergency",
+        specialties: [S.HAND, S.TRAUMA],
+        telegram: true,
+        lead: "omar",
+      },
+      {
+        firstName: "Layla",
+        lastName: "Barakat",
+        gender: "Female",
+        age: 63,
+        city: "Salt",
+        language: "Arabic",
+        complaint: "Right hip pain, difficulty walking more than 100 m.",
+        status: "Post-Op / Discharged",
+        priority: "Moderate",
+        specialties: [S.TOTAL_JOINTS_ARTHROPLASTY],
+        telegram: true,
+        lead: "james",
+        meds: "Amlodipine 5 mg daily",
+        pmhx: "Hypertension",
+      },
+      {
+        firstName: "Yusuf",
+        lastName: "Saad",
+        gender: "Male",
+        age: 19,
+        city: "Amman",
+        language: "Arabic",
+        complaint: "Knee gave way playing football, can't fully straighten it.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Not Selected",
+        specialties: [],
+        telegram: true,
+      },
+      {
+        firstName: "Mariam",
+        lastName: "Haddad",
+        gender: "Female",
+        age: 6,
+        city: "Jerash",
+        language: "Arabic",
+        complaint: "Elbow fracture, healed crooked.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Not Selected",
+        specialties: [],
+        telegram: true,
+      },
+      {
+        firstName: "Daniel",
+        lastName: "Morales",
+        gender: "Male",
+        age: 38,
+        city: "Amman",
+        language: "Spanish",
+        complaint: "Ankle instability after repeated sprains.",
+        status: "Pre-Op / Cleared",
+        priority: "Routine",
+        specialties: [S.FOOT_AND_ANKLE, S.SPORTS_ARTHROSCOPY],
+        telegram: true,
+        lead: "sara",
+      },
+      {
+        firstName: "Fatima",
+        lastName: "Noori",
+        gender: "Female",
+        age: 45,
+        city: "Zarqa",
+        language: "Urdu",
+        complaint: "Swelling above the knee, growing over 6 months.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Urgent",
+        specialties: [S.ONCOLOGY],
+        telegram: true,
+      },
+      {
+        firstName: "Hassan",
+        lastName: "Jaber",
+        gender: "Male",
+        age: 56,
+        city: "Amman",
+        language: "Arabic",
+        complaint: "Neck pain and weakness in both hands.",
+        status: "Pre-Op / Cleared",
+        priority: "Moderate",
+        specialties: [S.SPINE],
+        lead: "youssef",
+      },
+      {
+        firstName: "Noor",
+        lastName: "Khatib",
+        gender: "Female",
+        age: 30,
+        city: "Madaba",
+        language: "English",
+        complaint: "Carpal tunnel symptoms, night numbness in right hand.",
+        status: "Post-Op / Discharged",
+        priority: "Routine",
+        specialties: [S.HAND],
+        lead: "omar",
+      },
+      {
+        firstName: "Samir",
+        lastName: "Awad",
+        gender: "Male",
+        age: 71,
+        city: "Amman",
+        language: "Arabic",
+        complaint: "Infected hip prosthesis, fever.",
+        status: "Post-Op / In-Patient",
+        priority: "Emergency",
+        specialties: [S.TOTAL_JOINTS_ARTHROPLASTY, S.TRAUMA],
+        lead: "james",
+        allergies: "Sulfa drugs",
+      },
+      {
+        firstName: "Huda",
+        lastName: "Yasin",
+        gender: "Female",
+        age: 12,
+        city: "Irbid",
+        language: "Arabic",
+        complaint: "Curved spine noticed at school screening.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Routine",
+        specialties: [S.PEDIATRICS, S.SPINE],
+      },
+      {
+        firstName: "Omid",
+        lastName: "Karimi",
+        gender: "Male",
+        age: 24,
+        city: "Amman",
+        language: "Farsi",
+        complaint: "Shoulder dislocates when lifting the arm.",
+        status: "Pre-Op / Not Cleared",
+        priority: "Moderate",
+        specialties: [S.SPORTS_ARTHROSCOPY],
+      },
+      // Telegram patient who hasn't filled in the intake form yet.
+      {
+        firstName: "",
+        lastName: "",
+        gender: "Male",
+        age: 0,
+        city: "",
+        language: "Arabic",
+        complaint: "",
+        status: "Pre-Op / Not Cleared",
+        priority: "Not Selected",
+        specialties: [],
+        telegram: true,
+        submitted: false,
+      },
+    ];
+
+    const patients: Array<typeof t.patients.$inferSelect> = [];
+    let chat = 900000100;
+    for (const [i, p] of patientSeed.entries()) {
+      const submitted = p.submitted !== false;
+      const created = daysAgo(14 - Math.min(i, 13), i);
+      const [row] = await db
+        .insert(t.patients)
+        .values({
+          firstName: p.firstName || null,
+          lastName: p.lastName || null,
+          gender: submitted ? p.gender : null,
+          dob: submitted
+            ? new Date(new Date().getFullYear() - p.age, i % 12, 10 + (i % 15))
+            : null,
+          phone: submitted
+            ? {
+                countryCode: "+962",
+                phoneNumber: `79000${String(1000 + i * 37).slice(-4)}`,
+              }
+            : undefined,
+          country: submitted ? "Jordan" : null,
+          city: p.city || null,
+          language: p.language,
+          chiefComplaint: p.complaint || null,
+          hospital: submitted ? "Al-Amal Field Hospital" : null,
+          status: p.status,
+          priority: p.priority,
+          specialties: p.specialties,
+          allergies: p.allergies ?? (submitted ? "No allergies" : null),
+          currentMeds: p.meds ?? null,
+          pmhx: p.pmhx ?? null,
+          isPatient: submitted ? p.age >= 16 : null,
+          patientRelation: submitted && p.age < 16 ? "Parent" : null,
+          genderPreference: submitted ? "No preference" : null,
+          telegramChatId: p.telegram ? String(chat++) : null,
+          missionId: mission.id,
+          hasSubmittedInfo: submitted,
+          triagedBy:
+            p.specialties.length > 0
+              ? {
+                  firstName: staff.huda.firstName,
+                  lastName: staff.huda.lastName,
+                  email: staff.huda.email,
+                }
+              : undefined,
+          careTeam: p.lead
+            ? [
+                {
+                  userId: staff[p.lead].id,
+                  firstName: staff[p.lead].firstName,
+                  lastName: staff[p.lead].lastName,
+                  email: staff[p.lead].email,
+                  role: "surgeon",
+                  isLead: true,
+                },
+              ]
+            : [],
+          createdById: p.telegram ? null : staff.huda.id,
+          createdAt: created,
+          updatedAt: created,
+        })
+        .returning();
+      patients.push(row);
+
+      if (p.lead) {
+        await db.insert(t.patientCareTeam).values({
+          patientId: row.id,
+          userId: staff[p.lead].id,
+          role: "surgeon",
+          isLead: true,
+          assignedBy: staff.huda.id,
+          assignedAt: daysAgo(5),
+        });
+      }
+    }
+    const byName = (first: string) =>
+      patients.find((p) => p.firstName === first)!;
+
+    // Extra care-team members, and one patient with two lead surgeons (admin conflict queue).
+    await db.insert(t.patientCareTeam).values([
+      {
+        patientId: byName("Mahmoud").id,
+        userId: staff.sara.id,
+        role: "consulting",
+        isLead: false,
+        assignedBy: staff.omar.id,
+      },
+      {
+        patientId: byName("Gul").id,
+        userId: staff.huda.id,
+        role: "triage",
+        isLead: false,
+        assignedBy: staff.huda.id,
+      },
+      {
+        patientId: byName("Samir").id,
+        userId: staff.omar.id,
+        role: "surgeon",
+        isLead: true,
+        assignedBy: staff.omar.id,
+      },
+    ]);
+    await db.insert(t.careTeamConflicts).values({
+      patientId: byName("Samir").id,
+      conflictingUserIds: [staff.james.id, staff.omar.id],
+      status: "unresolved",
+    });
+
+    // ── Notes ────────────────────────────────────────────────────────────────
+    type NoteInsert = typeof t.notes.$inferInsert;
+    const noteRows: Array<{
+      note: NoteInsert;
+      author: string;
+      edits: Array<"created" | "updated" | "published">;
+    }> = [
+      {
+        author: "huda",
+        edits: ["created", "published"],
+        note: {
+          patientId: byName("Mahmoud").id,
+          email: staff.huda.email,
+          noteType: "triage",
+          date: daysAgo(6),
+          content: {
+            triageDetails:
+              "Fell from a ladder 10 days ago. Closed fracture on X-ray from local clinic. Neurovascularly intact per patient photos. Needs ortho trauma review this week.",
+          },
+          draft: false,
+        },
+      },
+      {
+        author: "omar",
+        edits: ["created", "updated", "published"],
+        note: {
+          patientId: byName("Mahmoud").id,
+          email: staff.omar.email,
+          noteType: "subjective",
+          date: daysAgo(4),
+          content: {
+            subjective: "Pain 7/10 on weight bearing, using crutches.",
+            objective:
+              "Swelling over mid-shaft right tibia, skin intact, distal pulses present.",
+            assessment: "Closed mid-shaft tibia fracture, displaced.",
+            plan: "Intramedullary nailing on the mission's day 3 list. Pre-op bloods.",
+            icd10Codes: [
+              {
+                code: "S82.201A",
+                description:
+                  "Fracture of shaft of right tibia, initial encounter",
+              },
+            ],
+          },
+          draft: false,
+        },
+      },
+      {
+        author: "youssef",
+        edits: ["created", "published"],
+        note: {
+          patientId: byName("Zahra").id,
+          email: staff.youssef.email,
+          noteType: "procedure",
+          date: daysAgo(1),
+          content: {
+            attendingPhysician: name("youssef"),
+            procedureName: "L4-L5 microdiscectomy",
+            diagnosis: "L4-L5 disc herniation with left L5 radiculopathy",
+            cptCodes: [
+              {
+                code: "63030",
+                description:
+                  "Laminotomy with decompression, lumbar, one interspace",
+              },
+            ],
+            notes: "Uncomplicated. Minimal blood loss.",
+            plan: "Mobilise tomorrow. Review leg numbness at 2 weeks.",
+          },
+          draft: false,
+        },
+      },
+      {
+        author: "james",
+        edits: ["created"],
+        note: {
+          patientId: byName("Rania").id,
+          email: staff.james.email,
+          noteType: "blank",
+          date: daysAgo(0, 3),
+          content: {
+            noteField:
+              "Cleared by anaesthesia. Discuss implant size with team before listing.",
+          },
+          draft: true,
+        },
+      },
+      {
+        author: "omar",
+        edits: ["created", "published"],
+        note: {
+          patientId: byName("Gul").id,
+          email: staff.omar.email,
+          noteType: "procedure",
+          date: daysAgo(2),
+          content: {
+            attendingPhysician: name("omar"),
+            procedureName: "Tendon transfer, right forearm",
+            diagnosis: "Malunion and tendon loss after gunshot wound",
+            notes: "Debridement and transfer completed.",
+            plan: "Splint 4 weeks, hand therapy referral.",
+          },
+          draft: false,
+        },
+      },
+    ];
+    for (const n of noteRows) {
+      const author = staff[n.author];
+      const [note] = await db
+        .insert(t.notes)
+        .values({
+          ...n.note,
+          authorId: author.id,
+          authorName: name(n.author),
+          attendingPhysicianId:
+            author.accountType === "Doctor" ? author.id : null,
+          attendingPhysicianName:
+            author.accountType === "Doctor" ? name(n.author) : null,
+          lastEditorId: author.id,
+          lastEditorName: name(n.author),
+          lastEditorAccountType: author.accountType,
+          createdAt: n.note.date as Date,
+          updatedAt: n.note.date as Date,
+        })
+        .returning();
+      for (const [k, editType] of n.edits.entries()) {
+        await db.insert(t.noteEdits).values({
+          noteId: note.id,
+          editorId: author.id,
+          editorName: name(n.author),
+          editorAccountType: author.accountType,
+          editorCareTeamRole:
+            author.accountType === "Doctor" ? "surgeon" : "triage",
+          editType,
+          contentSnapshot: n.note.content,
+          createdAt: new Date((n.note.date as Date).getTime() + k * 600_000),
+        });
+      }
+    }
+
+    // ── Medications ──────────────────────────────────────────────────────────
+    const medFor = (
+      p: (typeof patients)[number],
+      drKey: string,
+      meds: Array<[string, string, string, string, string]>,
+      daysBack: number,
+      validated = false,
+    ) => ({
+      oid: `MO-${p.id.slice(0, 6).toUpperCase()}`,
+      doctorSpecialty: staff[drKey].doctorSpecialty?.[0] ?? "",
+      prescribingDr: name(drKey),
+      drEmail: staff[drKey].email,
+      drId: staff[drKey].id,
+      orderDate: daysAgo(daysBack),
+      patientName: `${p.firstName} ${p.lastName}`,
+      patientPhone:
+        `${p.phone?.countryCode ?? ""} ${p.phone?.phoneNumber ?? ""}`.trim(),
+      patientCity: p.city ?? "",
+      patientCountry: p.country ?? "",
+      patientId: p.id,
+      validated,
+      medications: meds.map(
+        ([diagnosis, medication, dosage, frequency, quantity], idx) => ({
+          _id: `${idx + 1}`,
+          diagnosis,
+          medication,
+          dosage,
+          frequency,
+          quantity,
+        }),
+      ),
+    });
+    await db.insert(t.medOrders).values([
+      medFor(
+        byName("Mahmoud"),
+        "omar",
+        [
+          ["Tibia fracture", "Enoxaparin", "40 mg", "Once daily", "14"],
+          ["Post-op pain", "Paracetamol", "1 g", "Every 6 hours", "40"],
+        ],
+        2,
+      ),
+      medFor(
+        byName("Gul"),
+        "omar",
+        [
+          [
+            "Wound infection prophylaxis",
+            "Cefazolin",
+            "1 g",
+            "Every 8 hours",
+            "9",
+          ],
+        ],
+        2,
+        true,
+      ),
+      medFor(
+        byName("Samir"),
+        "james",
+        [
+          [
+            "Prosthetic joint infection",
+            "Vancomycin",
+            "15 mg/kg",
+            "Every 12 hours",
+            "28",
+          ],
+        ],
+        1,
+      ),
+    ]);
+
+    const rx = (
+      p: (typeof patients)[number],
+      drKey: string,
+      status: "not reviewed" | "partially filled" | "declined" | "completed",
+      daysBack: number,
+      items: Array<[string, string, string, string]>,
+      extra: Partial<typeof t.rxOrders.$inferInsert> = {},
+    ) => ({
+      patientId: p.id,
+      rxOrderId: `RX-${p.id.slice(0, 4).toUpperCase()}${daysBack}`,
+      doctorSpecialty: staff[drKey].doctorSpecialty?.[0] ?? null,
+      prescribingDr: name(drKey),
+      drEmail: staff[drKey].email,
+      drId: staff[drKey].id,
+      prescribedDate: daysAgo(daysBack),
+      validTill: daysFromNow(30 - daysBack),
+      city: p.city ?? "Amman",
+      prescriptions: items.map(
+        ([diagnosis, medication, dosage, frequency]) => ({
+          diagnosis,
+          medication,
+          dosage,
+          frequency,
+        }),
+      ),
+      rxStatus: status,
+      submitted: status !== "not reviewed",
+      ...extra,
+    });
+    await db.insert(t.rxOrders).values([
+      rx(
+        byName("Layla"),
+        "james",
+        "completed",
+        6,
+        [
+          ["Post-op pain", "Paracetamol", "1 g", "Every 6 hours"],
+          ["DVT prophylaxis", "Rivaroxaban", "10 mg", "Once daily"],
+        ],
+        {
+          rxDispenserName: "City Pharmacy (demo)",
+          rxDispenserContact: "+962 6 000 0000",
+        },
+      ),
+      rx(
+        byName("Noor"),
+        "omar",
+        "partially filled",
+        4,
+        [
+          ["Post-op pain", "Ibuprofen", "400 mg", "Every 8 hours"],
+          ["Post-op pain", "Tramadol", "50 mg", "As needed"],
+        ],
+        {
+          rxDispenserName: "Al-Shifa Pharmacy (demo)",
+          partialRxNotes: "Tramadol out of stock.",
+        },
+      ),
+      rx(byName("Mahmoud"), "omar", "not reviewed", 1, [
+        ["Tibia fracture", "Paracetamol", "1 g", "Every 6 hours"],
+      ]),
+    ]);
+
+    // ── Telegram threads and messages ────────────────────────────────────────
+    type Msg = [
+      sender: string,
+      text: string,
+      hoursAgo: number,
+      translated?: string,
+    ];
+    const threads: Record<string, Msg[]> = {
+      Mahmoud: [
+        [
+          "patient",
+          "السلام عليكم، رجلي ما زالت منتفخة ولا أستطيع المشي",
+          30,
+          "Hello, my leg is still swollen and I can't walk",
+        ],
+        [
+          "huda",
+          "Thank you Mahmoud. Please send a photo of your leg and your X-ray.",
+          29,
+        ],
+        ["patient", "شكرا، أرسلت الصور", 28, "Thanks, I sent the pictures"],
+        [
+          "omar",
+          "Your surgery is planned for Thursday at Al-Amal Field Hospital. Please don't eat after midnight.",
+          5,
+        ],
+        ["patient", "THANKS", 4],
+      ],
+      Rania: [
+        ["patient", "When is my appointment?", 50],
+        [
+          "james",
+          "Your pre-op check is tomorrow at 9:00. Bring your diabetes medicines.",
+          48,
+        ],
+      ],
+      Zahra: [
+        ["patient", "درد پایم کمتر شده", 20, "The pain in my leg is less"],
+        ["youssef", "Good news. Keep walking short distances every day.", 18],
+      ],
+      Gul: [
+        ["patient", "زما لاس ښه دی، مننه", 12, "My hand is good, thank you"],
+      ],
+      Yusuf: [
+        [
+          "patient",
+          "Hi, I hurt my knee playing football. Can a doctor see me?",
+          3,
+        ],
+      ],
+      Mariam: [
+        [
+          "patient",
+          "ابنتي عمرها ست سنوات وكوعها مكسور منذ شهرين",
+          2,
+          "My daughter is six and her elbow has been broken for two months",
+        ],
+      ],
+      Daniel: [["patient", "Gracias por la ayuda", 26, "Thanks for the help"]],
+    };
+    for (const p of patients.filter((x) => x.telegramChatId)) {
+      const msgs = threads[p.firstName ?? ""] ?? [];
+      const unread =
+        msgs.length && msgs[msgs.length - 1][0] === "patient" ? 1 : 0;
+      const [thread] = await db
+        .insert(t.telegramThreads)
+        .values({
+          chatId: p.telegramChatId!,
+          patientId: p.id,
+          participants: [],
+          unreadCount: unread,
+          status: p.status === "Post-Op / Discharged" ? "archived" : "active",
+          createdAt: p.createdAt,
+          updatedAt: msgs.length
+            ? daysAgo(0, msgs[msgs.length - 1][2])
+            : p.createdAt,
+        })
+        .returning();
+      // The app writes both the telegram_messages table and the thread's JSON
+      // copy (still what the web chart reads), so the seed does the same.
+      const copies: NonNullable<
+        typeof t.telegramThreads.$inferInsert.messages
+      > = [];
+      for (const [sender, text, hoursAgo, translated] of msgs) {
+        const isPatient = sender === "patient";
+        const message = {
+          id: randomUUID(),
+          text,
+          sender: isPatient ? "patient" : name(sender),
+          senderId: isPatient ? p.telegramChatId : staff[sender].id,
+          timestamp: daysAgo(0, hoursAgo),
+          type: "text" as const,
+          translatedText: translated,
+          isTranslated: Boolean(translated),
+        };
+        await db.insert(t.telegramMessages).values({
+          ...message,
+          threadId: thread.id,
+          translatedText: translated ?? null,
+          createdAt: message.timestamp,
+        });
+        copies.push(message);
+      }
+      if (copies.length) {
+        await db
+          .update(t.telegramThreads)
+          .set({ messages: copies })
+          .where(eq(t.telegramThreads.id, thread.id));
+      }
+    }
+
+    // Intake form link for the Telegram patient who hasn't filled it in yet.
+    const newcomer = patients.find((p) => !p.hasSubmittedInfo)!;
+    await db.insert(t.telegramIntakeTokens).values({
+      token: "demo-intake-token",
+      patientId: newcomer.id,
+      telegramChatId: newcomer.telegramChatId!,
+      expiresAt: daysFromNow(7),
+      isValid: true,
+    });
+    await db.insert(t.patientIntakes).values({
+      mode: "default",
+      intakeMessage:
+        "Welcome to the Amman Orthopaedic Mission. Please fill in the short form below so our team can review your case.",
+      confirmationMessage:
+        "Thank you. Our triage team will contact you here on Telegram.",
+      updatedBy: staff.amira.id,
+    });
+
+    // ── Video calls ──────────────────────────────────────────────────────────
+    await db.insert(t.videoCallSessions).values([
+      {
+        patientId: byName("Rania").id,
+        roomName: "demo-room-rania",
+        startedById: staff.james.id,
+        inviteToken: "demo-call-token-1",
+        expiresAt: daysAgo(2),
+        startedAt: daysAgo(2, 1),
+        patientJoinedAt: daysAgo(2, 1),
+        endedAt: daysAgo(2, 0.8),
+        durationSeconds: 640,
+        status: "completed",
+        endedReason: "staff_ended",
+        photoConsentAt: daysAgo(2, 1),
+        photoConsentById: staff.james.id,
+      },
+      {
+        patientId: byName("Zahra").id,
+        roomName: "demo-room-zahra",
+        startedById: staff.youssef.id,
+        inviteToken: "demo-call-token-2",
+        expiresAt: daysAgo(1),
+        startedAt: daysAgo(1, 2),
+        status: "missed",
+        endedReason: "patient_no_show",
+      },
+    ]);
+
+    // ── Notifications ────────────────────────────────────────────────────────
+    const notify = async (
+      message: string,
+      type: typeof t.notifications.$inferInsert.type,
+      userKeys: string[],
+      patient?: (typeof patients)[number],
+      hoursAgo = 1,
+    ) => {
+      const [n] = await db
+        .insert(t.notifications)
+        .values({
+          message,
+          type,
+          patientId: patient?.id,
+          redirectTo: patient ? `/patient/${patient.id}` : undefined,
+          createdAt: daysAgo(0, hoursAgo),
+        })
+        .returning();
+      await db
+        .insert(t.userNotifications)
+        .values(
+          userKeys.map((k, i) => ({
+            userId: staff[k].id,
+            notificationId: n.id,
+            read: i % 2 === 1,
+          })),
+        );
+    };
+    await notify(
+      "New patient registration: Yusuf Saad via Telegram",
+      "patient_update",
+      ["huda", "karim", "amira"],
+      byName("Yusuf"),
+      3,
+    );
+    await notify(
+      "New patient registration: Mariam Haddad via Telegram",
+      "patient_update",
+      ["huda", "karim", "amira"],
+      byName("Mariam"),
+      2,
+    );
+    await notify(
+      `New ${S.ONCOLOGY} patient: Fatima Noori. No doctors with this specialty yet.`,
+      "specialty_no_doctors",
+      ["amira", "omar"],
+      byName("Fatima"),
+      20,
+    );
+    await notify(
+      `New ${S.TRAUMA} patient assigned: Mahmoud Qasem`,
+      "patient_update",
+      ["omar"],
+      byName("Mahmoud"),
+      26,
+    );
+    await notify(
+      "New sign-up waiting for approval: Nadia Fares (Doctor)",
+      "new_user_signup",
+      ["amira", "omar"],
+      undefined,
+      6,
+    );
+
+    await db.insert(t.adminNotifications).values({
+      senderId: staff.amira.id,
+      message: "Surgery lists for day 3 are final",
+      type: "announcement",
+      description:
+        "Please check your patients' pre-op status on the dashboard before 18:00.",
+      createdAt: daysAgo(0, 8),
+    });
+
+    // ── Admin queues ─────────────────────────────────────────────────────────
+    await db.insert(t.userProfileUpdateRequests).values({
+      userId: staff.sara.id,
+      fieldName: "doctorSpecialty",
+      currentValue: staff.sara.doctorSpecialty,
+      requestedValue: [S.FOOT_AND_ANKLE, S.SPORTS_ARTHROSCOPY],
+      status: "pending",
+      userEmail: staff.sara.email,
+      userName: name("sara"),
+    });
+    await db.insert(t.userFeedback).values([
+      {
+        userId: staff.huda.id,
+        category: "feature_request",
+        title: "Filter dashboard by hospital",
+        description:
+          "During the mission we split patients between two hospitals. A hospital filter would help triage.",
+        platform: "mobile",
+        mobilePlatform: "ios",
+        status: "open",
+        appVersion: "1.0.130",
+      },
+      {
+        userId: staff.omar.id,
+        category: "offline_access",
+        title: "Notes saved offline showed up after reconnecting",
+        description:
+          "Worked as expected in the theatre with no signal. Thanks!",
+        platform: "mobile",
+        mobilePlatform: "ios",
+        status: "resolved",
+        reviewedBy: staff.amira.id,
+        reviewedAt: daysAgo(1),
+      },
+    ]);
+
+    console.log("✔ Demo data seeded.");
+    console.log(
+      `  ${staffSeed.length} staff accounts (password: ${process.env.DEMO_PASSWORD ? "$DEMO_PASSWORD" : DEMO_PASSWORD}):`,
+    );
+    for (const s of staffSeed) {
+      const role = `${s.accountType}${s.admin ? " + admin" : ""}`;
+      const state =
+        s.authorized === null
+          ? " (pending approval)"
+          : s.authorized === false
+            ? " (denied)"
+            : "";
+      console.log(`    ${s.key}@${DEMO_DOMAIN}  ${role}${state}`);
+    }
+    console.log(`  ${patients.length} patients, mission "${mission.name}"`);
+    console.log("  Intake form: /telegram-patient/demo-intake-token");
+  });
+  process.exit(0);
+}
+
+main().catch((error) => {
+  console.error("✖ Seeding failed:", error);
+  process.exit(1);
+});
