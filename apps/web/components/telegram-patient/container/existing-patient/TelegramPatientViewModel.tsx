@@ -133,6 +133,8 @@ export function useTelegramPatientViewModel(token: string | undefined) {
                 country: formData.country || "",
                 genderPreference: formData.genderPreference || "",
                 chiefComplaint: formData.chiefComplaint || "",
+                currentMeds: formData.currentMeds || "",
+                allergies: formData.allergies || "",
                 createdAt: formData.createdAt || new Date(),
                 isPatient: formData.isPatientFields?.isPatient || false,
                 patientRelation: formData.isPatientFields?.patientRelation || "",

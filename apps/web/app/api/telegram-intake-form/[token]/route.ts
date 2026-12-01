@@ -227,9 +227,11 @@ export async function POST(
         }
       : {};
 
-    // Update patient with form data
+    // Update patient with form data. Only the fields the intake form collects
+    // are accepted: this endpoint is public (token-protected), so spreading the
+    // raw body would let a submission overwrite any patient column.
     const updatedPatient = await updatePatientById(patientId, {
-      ...formData,
+      ...pickIntakeFields(formData),
       ...missionTag,
       hasSubmittedInfo: true,
     });
@@ -319,6 +321,55 @@ export async function POST(
       { status: 500 },
     );
   }
+}
+
+/**
+ * Fields a patient may set through the Telegram intake form.
+ * The form sends `preferredLanguage`; the patients table stores it as `language`.
+ */
+function pickIntakeFields(formData: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  // Empty strings are skipped: some clients send "" for fields their form
+  // doesn't show, which must not wipe a value staff or an earlier form set.
+  const text = (key: string, column = key) => {
+    const value = formData?.[key];
+    if (typeof value === "string" && value.trim() !== "") {
+      out[column] = value.trim();
+    }
+  };
+
+  text("firstName");
+  text("lastName");
+  text("dob");
+  text("city");
+  text("country");
+  text("genderPreference");
+  text("chiefComplaint");
+  text("currentMeds");
+  text("allergies");
+  text("patientRelation");
+  text("preferredLanguage", "language");
+
+  const phone = formData?.phone as
+    | { countryCode?: unknown; phoneNumber?: unknown }
+    | undefined;
+  if (
+    phone &&
+    typeof phone.countryCode === "string" &&
+    typeof phone.phoneNumber === "string" &&
+    phone.phoneNumber.trim() !== ""
+  ) {
+    out.phone = {
+      countryCode: phone.countryCode.trim(),
+      phoneNumber: phone.phoneNumber.trim(),
+    };
+  }
+
+  if (typeof formData?.isPatient === "boolean") {
+    out.isPatient = formData.isPatient;
+  }
+
+  return out;
 }
 
 export const dynamic = "force-dynamic";

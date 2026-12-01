@@ -77,6 +77,7 @@ export async function createOrUpdatePatient(
     genderPreference: formData.genderPreference || "",
     chiefComplaint: formData.chiefComplaint || "",
     currentMeds: formData.currentMeds || "",
+    allergies: formData.allergies || "",
     isPatient: formData.isPatientFields?.isPatient || false,
     patientRelation: formData.isPatientFields?.patientRelation || "",
     hasSubmittedInfo: true, // Always mark as submitted when updating
