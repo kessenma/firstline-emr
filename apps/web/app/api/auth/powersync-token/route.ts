@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -11,6 +14,15 @@ export async function GET(request: NextRequest) {
 
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Only approved accounts may sync (sessions outlive a denial).
+  const account = await db.query.users.findFirst({
+    where: eq(users.email, session.user.email.toLowerCase()),
+    columns: { id: true, authorized: true },
+  });
+  if (!account?.authorized) {
+    return NextResponse.json({ error: "Account not approved" }, { status: 403 });
   }
 
   // Generate PowerSync JWT token with kid header

@@ -6,6 +6,9 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { verifyMobileToken } from "@/lib/mobileAuth";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 
 /**
  * User session information
@@ -93,7 +96,53 @@ export const verifySession = cache(
  */
 export async function verifySessionFromRequest(
   request: Request,
-  options?: { noRedirect?: boolean },
+  options?: { noRedirect?: boolean; allowPending?: boolean },
+): Promise<UserSession | null> {
+  const session = await readSessionFromRequest(request);
+  if (!session) return null;
+  return applyCurrentAccountState(session, options?.allowPending === true);
+}
+
+/**
+ * Re-read the account from the database on every request.
+ *
+ * Session tokens (NextAuth and mobile JWTs) last 30 days and carry a snapshot of
+ * the account. Without this check, a pending or denied account could call the
+ * API with its mobile token, and removing an admin or denying a user would not
+ * take effect until their token expired.
+ *
+ * - Accounts that are not approved get no session, unless the route opts in with
+ *   `allowPending` (only the waiting-room endpoints do).
+ * - Admin flag, account type and specialties come from the database, not the token.
+ */
+async function applyCurrentAccountState(
+  session: UserSession,
+  allowPending: boolean,
+): Promise<UserSession | null> {
+  const user = await db.query.users.findFirst({
+    where: eq(users.id, session.userId),
+    columns: {
+      id: true,
+      authorized: true,
+      accountType: true,
+      doctorSpecialty: true,
+    },
+    with: { admin: true },
+  });
+
+  if (!user) return null;
+  if (!user.authorized && !allowPending) return null;
+
+  return {
+    ...session,
+    accountType: user.accountType,
+    isAdmin: !!user.admin,
+    doctorSpecialty: user.doctorSpecialty ?? undefined,
+  };
+}
+
+async function readSessionFromRequest(
+  request: Request,
 ): Promise<UserSession | null> {
   // Try NextAuth session first (web clients)
   const session = await getServerSession(authOptions);

@@ -7,8 +7,9 @@ import { eq, and } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify user session
-    const session = await verifySessionFromRequest(request);
+    // Verify user session. Pending accounts are allowed here: the mobile
+    // waiting room registers for push so the user hears when they're approved.
+    const session = await verifySessionFromRequest(request, { allowPending: true });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest) {
 // GET endpoint to retrieve active device tokens for current user
 export async function GET(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
+    const session = await verifySessionFromRequest(request, { allowPending: true });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -176,7 +177,7 @@ export async function GET(request: NextRequest) {
 // DELETE endpoint to deactivate device token (for logout)
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
+    const session = await verifySessionFromRequest(request, { allowPending: true });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -245,7 +246,7 @@ export async function DELETE(request: NextRequest) {
 // PATCH endpoint to reactivate a device (if user logs back in on same device)
 export async function PATCH(request: NextRequest) {
   try {
-    const session = await verifySessionFromRequest(request);
+    const session = await verifySessionFromRequest(request, { allowPending: true });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

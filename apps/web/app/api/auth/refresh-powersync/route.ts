@@ -3,6 +3,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -42,6 +45,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Invalid or expired authentication token" },
         { status: 401 },
+      );
+    }
+
+    // Only approved accounts may sync patient data. Check the database, not the
+    // token: the auth token is long-lived and is also issued to pending accounts
+    // (for the waiting room), and an account can be denied after approval.
+    const account = decoded?.id
+      ? await db.query.users.findFirst({
+          where: eq(users.id, decoded.id),
+          columns: { id: true, authorized: true },
+        })
+      : undefined;
+    if (!account?.authorized) {
+      console.log("❌ [PowerSync Refresh] Account not approved:", decoded?.id);
+      return NextResponse.json(
+        { success: false, error: "Account not approved" },
+        { status: 403 },
       );
     }
 
