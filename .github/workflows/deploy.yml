@@ -1,0 +1,129 @@
+name: Deploy
+
+# Deploys firstline.care (docs, site, web) through Coolify after a push to main.
+# Only the apps whose files changed are deployed:
+#   web   apps/web, packages/shared, docker-compose.web.yml, lockfile, patches
+#   site  apps/site, packages/shared, lockfile, patches
+#   docs  apps/docs, lockfile, or any code a docs page links to or quotes
+# Run it by hand from the Actions tab to deploy chosen apps.
+#
+# How it reaches Coolify: over SSH as a locked-down `gh-deploy` user whose key
+# can only run /usr/local/bin/firstline-deploy on the server ("deploy <app>" or
+# "status <deployment>"). The Coolify API token never leaves the server.
+# Needs the DEPLOY_SSH_KEY secret and the DEPLOY_HOST / DEPLOY_KNOWN_HOSTS
+# variables; forks without them skip the deploy job.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Apps to deploy, comma-separated (docs, site, web)"
+        required: true
+        default: "docs"
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ⬢ Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Same check the docs Docker build runs; failing here skips every deploy.
+      - name: 🔗 Check docs code references
+        run: node apps/docs/scripts/code-refs.mjs
+
+      - name: 🧭 Decide which apps to deploy
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_APPS: ${{ github.event.inputs.apps }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          apps=()
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            for a in ${INPUT_APPS//,/ }; do
+              case "$a" in docs|site|web) apps+=("$a") ;; *) echo "::error::Unknown app: $a"; exit 1 ;; esac
+            done
+          elif ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "Previous commit unknown (first push or force-push): deploying everything."
+            apps=(docs site web)
+          else
+            changed=$(git diff --name-only "$BEFORE..$AFTER")
+            echo "Changed files:"; echo "$changed" | sed 's/^/  /'
+            has() { echo "$changed" | grep -qE "$1"; }
+            shared='^(packages/shared/|pnpm-lock\.yaml$|patches/)'
+            if has '^apps/web/|^docker-compose\.web\.yml$' || has "$shared"; then apps+=(web); fi
+            if has '^apps/site/' || has "$shared"; then apps+=(site); fi
+            if has '^apps/docs/|^pnpm-lock\.yaml$' \
+              || GITHUB_ACTIONS= node apps/docs/scripts/code-refs.mjs --since "$BEFORE..$AFTER" | grep -q 'touch changed code'; then
+              apps+=(docs)
+            fi
+          fi
+          json=$(printf '%s\n' "${apps[@]}" | sort -u | jq -Rsc 'split("\n") | map(select(length > 0))')
+          echo "Deploying: $json"
+          echo "apps=$json" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.apps) }}
+    name: deploy ${{ matrix.app }}
+
+    steps:
+      - name: 🔑 Set up SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: 🚀 Deploy ${{ matrix.app }} and wait for Coolify
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          remote() { ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes "gh-deploy@$HOST" "$@"; }
+          deployment=$(remote "deploy $APP")
+          echo "Coolify deployment $deployment queued for $APP."
+          for _ in $(seq 1 110); do
+            sleep 15
+            status=$(remote "status $deployment" || echo unknown)
+            echo "$(date -u +%H:%M:%S) $status"
+            case "$status" in
+              finished) echo "✔ $APP deployed."; exit 0 ;;
+              failed|cancelled*) echo "::error::Coolify deployment of $APP $status (deployment $deployment). The previous version is still running; see the deployment log in Coolify."; exit 1 ;;
+            esac
+          done
+          echo "::error::Timed out waiting for the $APP deployment ($deployment)."
+          exit 1
