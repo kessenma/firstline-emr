@@ -1,0 +1,44 @@
+name: Docs code references
+
+# The docs (apps/docs) link to and quote files from the whole repository.
+# This fails when a page points at a file, folder, region or export that no
+# longer exists, and adds a note to pages whose referenced code changed, so a
+# refactor tells you which pages to look at. Plain Node, no install: seconds.
+#
+# The docs Docker build runs the same check, so a broken reference can't deploy.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: docs-code-refs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ⬢ Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 🔗 Check every code reference in the docs resolves
+        run: node apps/docs/scripts/code-refs.mjs
+
+      - name: 📝 Note docs pages whose code changed (pull request)
+        if: github.event_name == 'pull_request'
+        run: node apps/docs/scripts/code-refs.mjs --since "origin/${{ github.base_ref }}"
+
+      - name: 📝 Note docs pages whose code changed (push)
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: node apps/docs/scripts/code-refs.mjs --since "${{ github.event.before }}..${{ github.sha }}"

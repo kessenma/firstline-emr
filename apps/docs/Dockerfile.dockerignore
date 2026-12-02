@@ -1,0 +1,40 @@
+# Build context for apps/docs/Dockerfile (BuildKit uses this file instead of the
+# root .dockerignore when building that Dockerfile).
+#
+# The docs check and quote files from across the repository (scripts/code-refs.mjs),
+# so keep the source and drop only dependencies, build output, secrets and big binaries.
+
+# dependencies and build output
+**/node_modules
+**/.next
+**/out
+**/dist
+**/.turbo
+**/.source
+**/*.tsbuildinfo
+apps/mobile/ios/Pods
+apps/mobile/ios/build
+apps/mobile/android/app/build
+apps/mobile/android/.gradle
+
+# secrets
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.p8
+**/*.p12
+**/*.keystore
+**/*.jks
+apps/*-mobile-certs
+
+# large binaries the docs never quote
+apps/mobile/ios/CTranslate2
+**/*.wasm
+**/*.a
+**/*.xcframework
+
+# git and OS noise
+.git
+**/.DS_Store
+**/*.log

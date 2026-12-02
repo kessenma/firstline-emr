@@ -5,7 +5,8 @@
   "description": "Firstline self-hosting documentation (docs.firstline.care). Static Fumadocs + Next.js site.",
   "scripts": {
     "dev": "next dev --port 3100",
-    "build": "next build",
+    "build": "node scripts/code-refs.mjs && next build",
+    "refs": "node scripts/code-refs.mjs",
     "start": "serve out -l 3100",
     "check-types": "next typegen && tsc --noEmit"
   },

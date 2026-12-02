@@ -30,6 +30,11 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
 - **Mobile runtime is Hermes**: `AbortSignal.timeout()` and `TypedArray.prototype.buffer`
   are unavailable. Use `AbortController` with `setTimeout`, and avoid `Buffer.from`
   on typed arrays.
+- **Docs point at code**: pages in `apps/docs` link to and quote repo files. After
+  moving, renaming or deleting a file or exported list, run
+  `node apps/docs/scripts/code-refs.mjs` and fix the pages it names
+  (`--list <path>` shows which pages reference a path). CI and the docs build fail
+  on broken references.
 
 ## Secrets
 

@@ -16,15 +16,15 @@ root (`docker-compose.*.yml`), and you add each one to Coolify as a separate res
 
 | Service | What it does | Compose file | Self-hosted |
 | --- | --- | --- | --- |
-| **Web app** | The EMR itself: patient charts, messaging, admin dashboard and the API | `docker-compose.web.yml` | Required |
+| **Web app** | The EMR itself: patient charts, messaging, admin dashboard and the API | <Source path="docker-compose.web.yml" /> | Required |
 | **PostgreSQL 17** | Stores all EMR records | Not in a compose file. Create it as a Coolify database, or use an external one | Required |
-| **Object storage** (RustFS) | Patient photos, audio notes and documents | `docker-compose.object-storage.yml` | Required. On the server, or an external S3-compatible service |
-| **Notifications server** | The patient-facing Telegram bot (intake forms, doctor–patient messaging) | `docker-compose.notifications.yml` | Optional |
-| **Video calls** (LiveKit) | In-app video calling | `docker-compose.livekit.yml` | Optional |
-| **Translation** | Arabic → English message translation | `docker-compose.translation.yml` | Optional (needs ~2 GB RAM) |
-| **Admin SSO** (Zitadel) | Single sign-on in front of the admin consoles below | `docker-compose.auth.yml` | Optional |
-| **Database browser** (Drizzle Studio) | Read and query the database from the browser, for admins | `docker-compose.analytics.yml` | Optional (uses Admin SSO) |
-| **Offline sync** (PowerSync) | Keeps the iOS app working offline | `docker-compose.powersync.yml` | Not yet supported |
+| **Object storage** (RustFS) | Patient photos, audio notes and documents | <Source path="docker-compose.object-storage.yml" /> | Required. On the server, or an external S3-compatible service |
+| **Notifications server** | The patient-facing Telegram bot (intake forms, doctor–patient messaging) | <Source path="docker-compose.notifications.yml" /> | Optional |
+| **Video calls** (LiveKit) | In-app video calling | <Source path="docker-compose.livekit.yml" /> | Optional |
+| **Translation** | Arabic → English message translation | <Source path="docker-compose.translation.yml" /> | Optional (needs ~2 GB RAM) |
+| **Admin SSO** (Zitadel) | Single sign-on in front of the admin consoles below | <Source path="docker-compose.auth.yml" /> | Optional |
+| **Database browser** (Drizzle Studio) | Read and query the database from the browser, for admins | <Source path="docker-compose.analytics.yml" /> | Optional (uses Admin SSO) |
+| **Offline sync** (PowerSync) | Keeps the iOS app working offline | <Source path="docker-compose.powersync.yml" /> | Not yet supported |
 
 A minimal install is the **web app + PostgreSQL + object storage**. Add the rest when you need those
 features. [Requirements](/self-hosting/requirements/) lists the server resources each service uses.

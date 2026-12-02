@@ -3,6 +3,10 @@
 #
 # Build context is the REPOSITORY ROOT (the pnpm lockfile lives there):
 #   docker build -f apps/docs/Dockerfile -t firstline-docs .
+#
+# Pages link to and quote files from the whole repo, so this build uses its own
+# ignore file (apps/docs/Dockerfile.dockerignore, BuildKit) instead of the root
+# .dockerignore, which leaves out compose files, Markdown and several apps.
 #   docker run --rm -p 8080:80 firstline-docs
 #
 # Output is plain HTML/CSS/JS served by nginx. There's no Node.js at runtime.
@@ -11,10 +15,14 @@ FROM node:22-slim AS base
 RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
 WORKDIR /repo
 
-# 1. Prune the monorepo down to just the docs app + a matching lockfile
+# 1. Prune the monorepo down to just the docs app + a matching lockfile.
+#    Then check the pages' code references against the full repo (fails the
+#    build, so a broken reference never deploys) and copy the files the pages
+#    quote into the pruned tree at the same paths.
 FROM base AS pruner
 COPY . .
-RUN npx --yes turbo@2.5.6 prune docs --docker
+RUN npx --yes turbo@2.5.6 prune docs --docker \
+ && node apps/docs/scripts/code-refs.mjs --copy-to out/full
 
 # 2. Install dependencies (cached unless package.json/lockfile change), then build
 FROM base AS builder
@@ -23,6 +31,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 COPY --from=pruner /repo/out/full/ .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Already checked in the pruner stage; this stage only has the quoted files.
+ENV DOCS_CODE_REFS_SKIP=1
 RUN pnpm --filter docs build
 
 # 3. Serve the static export
