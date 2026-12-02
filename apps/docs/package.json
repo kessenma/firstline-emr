@@ -7,6 +7,7 @@
     "dev": "next dev --port 3100",
     "build": "node scripts/code-refs.mjs && next build",
     "refs": "node scripts/code-refs.mjs",
+    "shots": "node scripts/shots.mjs",
     "start": "serve out -l 3100",
     "check-types": "next typegen && tsc --noEmit"
   },

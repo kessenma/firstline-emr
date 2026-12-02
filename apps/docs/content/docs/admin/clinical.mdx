@@ -1,0 +1,99 @@
+---
+title: Clinical operations
+description: Medication orders, care-team conflicts, and the message the Telegram bot sends new patients.
+---
+
+Three sections touch patient care directly: **Medical Orders** and **Care Team Conflicts** (under
+Clinical Operations) and **Telegram Bot Settings** (under Patient Intake).
+
+## Medical Orders
+
+Every medication order doctors have placed, across all patients, for pharmacy and procurement.
+
+<Shot id="clinops-01-medical-orders" where="web" alt="The Medical Orders table with patient, doctor and medication columns"
+  marks={[
+    { title: 'Column groups', text: 'Patient Info, Doctor Info and Medications show or hide groups of columns.' },
+    { title: 'Export CSV', text: 'Downloads the patient and doctor columns shown.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Medical Orders, all three
+  column groups on. Mahmoud Qasem's order should be in the table. Blur patient phone numbers and
+  doctor names.
+</Shot>
+
+- Columns: date and time, patient ID, name, city, country and phone; doctor ID, name and specialty;
+  diagnosis, medicine name, dosage, frequency and quantity.
+- **Patient Info**, **Doctor Info** and **Medications** show or hide each group of columns.
+- **Export CSV** downloads `med_orders.csv` with the patient and doctor columns currently shown. The
+  date and medication columns aren't in the file yet, so copy those from the table for a
+  procurement list.
+- The table and the file hold patient names and phone numbers. Store and share the file like any
+  other patient record.
+
+Who should use it: whoever orders and hands out medicines for the mission.
+
+## Care Team Conflicts
+
+Each patient has one lead doctor. If two doctors both end up as lead for the same patient, for
+example after two phones that were offline sync their changes, Firstline flags a conflict and alerts
+both doctors.
+
+1. Find the patient in the list (**Patient**, **Conflicting Doctors**, **Detected**) and click
+   **Resolve**.
+2. Pick the lead under **Select the lead doctor for this patient:**.
+3. Optionally add **Resolution Notes**, then click **Resolve Conflict**.
+
+- The other doctors stay on the care team but are no longer lead.
+- Everyone involved gets a "Care Team Conflict Resolved" notification naming the lead.
+- Who resolved it, and when, is recorded.
+
+<Shot id="clinops-02-care-team-conflict" where="web" alt="The Resolve Care Team Conflict dialog with two doctors to choose from">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Care Team Conflicts, click
+  Resolve on Samir Awad's row (seeded conflict between james and omar). Select one doctor; don't
+  resolve. Blur doctor names.
+</Shot>
+
+Who should use it: the mission's medical lead. Choosing a lead is a clinical decision, so talk to
+both doctors first.
+
+## Telegram Bot Settings
+
+When someone messages the mission's Telegram bot for the first time, Firstline creates a new patient
+and the bot replies with two messages: the **Intake Message** set here, then the patient's own intake
+form link. Patients can send `/url` to get the link again.
+
+<Shot id="clinops-03-telegram-bot-settings" where="web" alt="Telegram Bot Settings with the intake message and the Telegram preview"
+  marks={[
+    { title: 'Intake Message', text: 'Sent to every new patient, just before their form link.' },
+    { title: 'Telegram Preview', text: 'How the message looks in a Telegram chat.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Telegram Bot Settings.
+  Show the seeded intake message ("Welcome to the Amman Orthopedic Mission…") and the Telegram
+  Preview. Blur the Updated By name.
+</Shot>
+
+1. Write the **Intake Message**, or tick **Use Default intake message** and pick a language in
+   **Select Language** to fill in a built-in message.
+2. Click **Update Settings**. It applies to the next new patient; patients who already got the
+   message don't get it again.
+
+What to know:
+
+- One message goes to every new patient. With **Use Default intake message**, the text saved is the
+  built-in message in the language you picked; the bot doesn't switch language per patient. To reach
+  patients in several languages, write them all into one message.
+- The **Confirmation Message** is saved with the settings but isn't sent today. After a patient
+  submits the form, the bot sends a built-in thank-you message in the language the patient chose.
+- **Previous Patient Intake Settings** shows the saved message, who saved it and when. Each save
+  replaces the last one.
+- The bot itself (its name, picture and access token) is set up by IT: see [Service: Telegram bot
+  and push](/services/telegram-bot/).
+
+Who should use it: the mission coordinator, who knows what patients should be told first (for
+example the mission name and what happens next).
+
+## Related
+
+- [How patients reach you](/leadership/how-patients-reach-you/)
+- [For patients](/patients/for-patients/)
+- [Medications and prescriptions](/clinicians/prescriptions/)
+- [Missions](/admin/missions/) (which mission new patients are added to)

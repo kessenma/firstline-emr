@@ -243,7 +243,7 @@ async function main() {
     const [mission] = await db
       .insert(t.missions)
       .values({
-        name: "Amman Orthopaedic Mission",
+        name: "Amman Orthopedic Mission",
         country: "Jordan",
         city: "Amman",
         description:
@@ -1029,7 +1029,7 @@ async function main() {
     await db.insert(t.patientIntakes).values({
       mode: "default",
       intakeMessage:
-        "Welcome to the Amman Orthopaedic Mission. Please fill in the short form below so our team can review your case.",
+        "Welcome to the Amman Orthopedic Mission. Please fill in the short form below so our team can review your case.",
       confirmationMessage:
         "Thank you. Our triage team will contact you here on Telegram.",
       updatedBy: staff.amira.id,

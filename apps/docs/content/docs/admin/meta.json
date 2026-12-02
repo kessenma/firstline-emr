@@ -1,0 +1,14 @@
+{
+  "title": "Admin dashboard",
+  "pages": [
+    "index",
+    "users",
+    "notifications",
+    "clinical",
+    "missions",
+    "analytics",
+    "system",
+    "feedback",
+    "danger-zone"
+  ]
+}

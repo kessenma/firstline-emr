@@ -1,11 +1,17 @@
 {
   "title": "Self-hosting",
   "pages": [
+    "getting-started",
     "overview",
     "requirements",
     "provision-server",
     "install-docker",
     "install-coolify",
-    "next-steps"
+    "next-steps",
+    "domains",
+    "updating",
+    "backups",
+    "security-checklist",
+    "mobile-app"
   ]
 }

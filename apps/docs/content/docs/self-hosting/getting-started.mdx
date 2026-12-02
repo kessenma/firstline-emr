@@ -1,0 +1,105 @@
+---
+title: "IT: start here"
+description: What it takes to install Firstline on your own server, in the order you'll do it.
+---
+
+These pages are for the **IT manager** (or volunteer, or contractor) who sets up the Firstline server
+and keeps it running. You don't need to be a developer, but you should be comfortable with SSH and a
+Linux terminal.
+
+<Callout type="warn" title="Read this before using real patient data">
+  Firstline is pre-production software. It hasn't had an independent security audit and isn't
+  certified for HIPAA, GDPR or any other regulatory regime. Do your own security review and put the
+  right legal and administrative safeguards in place first. See the project's [security
+  policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md) and [Status and
+  limits](/leadership/status-and-limits/).
+</Callout>
+
+## How an install fits together
+
+- Firstline runs as a set of **Docker containers on one Linux server**.
+- You manage them with [Coolify](https://coolify.io), an open-source, self-hosted deployment
+  dashboard (a bit like running your own Heroku).
+- Coolify builds Firstline from **your fork** of the GitHub repository, issues HTTPS certificates,
+  and gives you one place for logs, environment variables and redeploys.
+- Each service is its own Docker Compose file in the repository root, added to Coolify as a separate
+  resource. A minimal install is the web app, PostgreSQL and object storage.
+
+Expect to learn Coolify's dashboard: that's where most day-to-day work happens.
+
+## The path to a running install
+
+<Cards>
+  <Card title="1. Overview" href="/self-hosting/overview/">
+    What gets deployed, what's required and what's optional.
+  </Card>
+  <Card title="2. Requirements" href="/self-hosting/requirements/">
+    Server size, disk, domain and accounts.
+  </Card>
+  <Card title="3. Provision a server" href="/self-hosting/provision-server/">
+    Create the server, SSH access and firewall.
+  </Card>
+  <Card title="4. Install Docker" href="/self-hosting/install-docker/">
+    Which version, and how to check it.
+  </Card>
+  <Card title="5. Install Coolify" href="/self-hosting/install-coolify/">
+    Install, secure, and connect it to GitHub.
+  </Card>
+  <Card title="6. Next steps" href="/self-hosting/next-steps/">
+    Deploy the database, storage and web app, then the optional services.
+  </Card>
+</Cards>
+
+After that: set up [domains](/self-hosting/domains/), [backups](/self-hosting/backups/) and the
+[security checklist](/self-hosting/security-checklist/), and read how [updates](/self-hosting/updating/)
+reach your server.
+
+## First login: the first account becomes the admin
+
+On an empty database, the sign-in page sends you to **Firstline Setup**, which offers two choices.
+
+<Shot id="it-01-setup-page" where="web" alt="The Firstline Setup page with Start Fresh and Import Existing Database">
+  Capture note: needs an EMPTY database (not the seeded demo): fresh local Postgres, run the migrate
+  check, start the web app and open http://localhost:3000/auth, which redirects to /setup. Show both
+  cards, Start Fresh and Import Existing Database.
+</Shot>
+
+- **Start Fresh** opens the sign-up form. The first account created on an empty database is approved
+  straight away and made an administrator (<Source path="apps/web/app/api/auth/signup/route.ts" />).
+- Everyone who signs up after that waits for an admin to approve them in **New Signups** (see
+  [Users and approvals](/admin/users/)).
+- **Import Existing Database** restores an encrypted `.firstline-backup` file before any account
+  exists. If the import doesn't go through, choose **Start Fresh**, sign up, and import the same file
+  under **Database Backups** instead (see [Backups and restore](/self-hosting/backups/)).
+
+<Callout type="error" title="Sign up right after the first deploy">
+  Create your own account as soon as the web app is up, before you share the URL with anyone else.
+</Callout>
+
+## Try it with fake data first
+
+To look around before installing, you can run Firstline on your own computer with made-up staff,
+patients and messages. The demo seeder (<Source path="apps/web/scripts/seed-demo.ts" />) fills an
+**empty local** database:
+
+```bash
+# From a checkout of the repository, with a local PostgreSQL 17 and a root .env
+pnpm install
+cd apps/web
+pnpm db:check-pending -- --apply   # empty database: installs the schema
+pnpm db:seed-demo                  # adds the demo data
+```
+
+- Staff sign in as `amira@demo.firstline.local` (admin), `omar@demo.firstline.local` and others; the
+  seeder prints the full list. The shared password is `firstline-demo` unless you set `DEMO_PASSWORD`.
+- It refuses to run when `NODE_ENV=production`, when the database already has users or patients, or
+  when `DATABASE_URL` isn't a local host (`--allow-remote` overrides that last check, for a separate
+  demo server's database).
+- Never seed a database you'll later use for real patients.
+
+## Related
+
+- [Overview](/self-hosting/overview/)
+- [Services: web app](/services/web/)
+- [What running Firstline takes](/leadership/running-firstline/)
+- [How it works](/about/how-it-works/)

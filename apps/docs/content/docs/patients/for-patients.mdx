@@ -1,0 +1,88 @@
+---
+title: Getting care through Telegram
+description: How patients reach the care team on Telegram, fill in the patient form and send messages, photos and voice notes.
+---
+
+You talk to the care team through the mission's Telegram bot. You only need Telegram.
+
+<Callout type="warn" title="Not for emergencies">
+  A person reads your messages, and it may take time. In an emergency, go to a hospital or call your
+  local emergency number.
+</Callout>
+
+## Start a chat
+
+1. Open the link or QR code from the mission. It opens the bot in Telegram.
+2. Tap **Start**, or send any message.
+3. The bot sends a welcome message, then a link to your patient form.
+
+<Shot id="patient-01-bot-welcome" where="telegram" alt="The bot's welcome message and the personal link to the patient form">
+  Telegram chat with the local demo's bot, from a Telegram account that has never messaged it. Tap
+  Start (or send "Hello"). Show the mission's welcome message and the form link under it. Needs the
+  notifications server running against the local demo with a scratch bot token. Blur the bot's
+  username if it isn't a demo bot.
+</Shot>
+
+## Fill in the patient form
+
+1. Tap the link. Choose your language at the top of the page.
+2. Fill in your details, health problem, medicines, allergies, and if you want a female or male
+   doctor.
+3. For someone else, like your child? Untick **I confirm I am filling this form out on my own.**
+   and say how you are related.
+4. Tap **Submit New Patient**.
+5. Read the **Terms and Conditions**, tick all four boxes, and tap **Submit**.
+
+<Shots>
+  <Shot id="patient-02-intake-form" where="web-phone" alt="The patient form, with the language choices at the top"
+    marks={[{ title: 'Language', text: 'Tap your language. The whole form changes.' }, { title: 'Your problem', text: 'Describe it in your own words.' }]}>
+    Local demo at phone width (390 px): open /telegram-patient/demo-intake-token (the seeded Telegram
+    newcomer who hasn't filled in the form). Show the language bar and the first fields, partly
+    filled with made-up details. Optionally a second capture with Arabic selected to show the
+    right-to-left layout.
+  </Shot>
+  <Shot id="patient-03-intake-terms" where="web-phone" alt="The Terms and Conditions window with four boxes to tick">
+    Same page at phone width: fill every required field with made-up details, tap Submit New
+    Patient. Show the Terms and Conditions window with the four boxes. Don't submit if you want to
+    keep the demo token unused.
+  </Shot>
+</Shots>
+
+## What happens next
+
+- The bot tells you it received your form.
+- A triage nurse reviews it and passes it to a doctor. The team writes to you in this chat.
+- Lost your form link? Send **/url** to the bot.
+
+<Shot id="patient-04-bot-confirmation" where="telegram" alt="The bot's message saying the form was received">
+  Same Telegram chat as patient-01, after submitting the form on the phone. Show the "You have
+  successfully submitted your patient registration…" message under the form link.
+</Shot>
+
+## Message the care team
+
+- Write like a normal chat. A person from the team replies and signs with their name.
+- Send **text, photos, videos, voice notes and audio**. Photos of the injury or X-rays help.
+- Files (like PDFs), stickers and locations don't reach the team. Send a photo instead.
+- The team may send a [video call link](/patients/video-call/) or a
+  [prescription link](/patients/prescription-link/) here.
+
+The form, the bot's messages and the call and prescription pages use the language you chose on the
+form: English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish or French.
+
+## Registered at the clinic?
+
+The clinic can give you a 6-character code or a QR code instead of the form. It works for 7 days.
+
+1. Scan the QR code, or send the code to the bot.
+2. The bot replies **Your Telegram is now linked to your medical record.**
+3. **Code not yet registered. Please try again shortly.**? Wait and send it again, or ask the care
+   team.
+
+One Telegram account links to one patient only.
+
+## Related
+
+- [Your prescription link](/patients/prescription-link/)
+- [Joining a video call](/patients/video-call/)
+- [How patients reach you](/leadership/how-patients-reach-you/) (for mission leaders)

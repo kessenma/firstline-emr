@@ -1,0 +1,128 @@
+---
+title: The iPhone app and working offline
+description: Get the Firstline iPhone app, sign in, and know what works without a connection, how sync shows, and what notifications, calls and dictation do.
+---
+
+The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
+keep working without signal. Offline work is still in progress; the limits are below.
+
+## Get the app
+
+- Download it from the App Store, currently listed as
+  [Fajr Mission EMR](https://apps.apple.com/us/app/fajr-mission-emr/id6755454120); it opens as
+  **Firstline**. It needs iOS 16 or later. There's no Android app.
+- If your organization runs its own Firstline server, ask your IT team first: see
+  [The iPhone app with your server](/self-hosting/mobile-app/).
+
+## Sign in
+
+Sign in with your email and password or a passkey; new staff tap **Sign Up** (see
+[Create your account](/clinicians/getting-started/)). Signing in needs a connection; after that,
+the app opens without one.
+
+The first time, **Data Preferences** lets you choose WiFi-only downloads and the translation and
+dictation models. Tap **Continue** on good WiFi before you go to the field: it downloads every
+patient. Change this later in **Settings**.
+
+<Shot id="mobile-01-data-preferences" where="ios-sim" alt="The Data Preferences sheet with download sizes and the WiFi-only switches">
+  iOS app in the simulator, local demo. Sign in as sara@demo.firstline.local on a fresh install (or
+  Profile → Settings → DEBUG → Open Data Onboarding). Show the estimated sizes, both WiFi-only
+  switches and the translation models.
+</Shot>
+
+## What's on your phone
+
+Every patient on the server syncs to every staff phone for now, in an encrypted database. Use a
+passcode, don't share a signed-in phone, and tell an admin straight away if you lose it. See
+[Data and privacy](/leadership/data-and-privacy/).
+
+## What works offline
+
+<Tabs items={['Works offline', 'Needs a connection']}>
+<Tab value="Works offline">
+After the first sync:
+
+- the dashboard and the whole chart
+- status, priority, specialty and care teams
+- adding patients, notes and Telegram link codes
+- translation and dictation, once their models are downloaded
+
+Changes show **Saved locally** and upload when you're back online.
+</Tab>
+<Tab value="Needs a connection">
+- signing in, the **Info** tab and admin actions
+- prescriptions and medication requests
+- video consults and staff calls
+- the web app
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Not reliable offline yet">
+  - **Messages** written offline may not be sent. Send important ones online and check they went.
+  - **Photos** added offline aren't uploaded later.
+  - Some offline changes can fail to upload without a clear error. After a long time offline,
+    check anything important in the web app.
+  - **Reset Local Data** (in **Data Sync**) deletes changes that haven't uploaded yet.
+</Callout>
+
+## Is it synced?
+
+Banners show **You are offline**, **Back online** and **Saved locally**. For details, tap the sync
+icon in **Profile**: **Data Sync** shows pending changes and **Reconnect**.
+
+<Shots>
+  <Shot id="mobile-02-offline-message" where="ios-sim" alt="The You are offline message over the patient dashboard">
+    iOS app in the simulator, signed in to the local demo as huda@demo.firstline.local after the
+    first sync. Turn the Mac's network off and capture the You are offline message on the patient
+    dashboard. Then change a patient's priority and capture Saved locally if it fits.
+  </Shot>
+  <Shot id="mobile-03-data-sync" where="ios-sim" alt="The Data Sync sheet with Connected, the encrypted-on-device note and local record counts">
+    Same session with the network back on. Profile, tap the sync icon top right. Show the status,
+    Data encrypted on device, the local data counts and Reconnect.
+  </Shot>
+</Shots>
+
+## Notifications
+
+Choose which pushes you get, and **Quiet Hours**, in **Settings** → **NOTIFICATIONS**. Patient
+Telegram messages don't send a push yet; check the dashboard.
+
+Pushes can show a patient's name on your lock screen and pass through Apple's push service. To hide
+them, set the iPhone's **Show Previews** to **When Unlocked**.
+
+<Shot id="mobile-04-push-lock-screen" where="device" alt="A Firstline notification on the iPhone lock screen">
+  Real iPhone signed in to a demo server that can send push (local demo with Gorush and APNs
+  configured), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
+  submitting the demo intake form. Capture the lock-screen banner with previews on, demo name only.
+</Shot>
+
+## Calling a colleague
+
+In **Messages**, tap the call button and pick a colleague. Staff calls ring even when the phone is
+locked or in quiet hours; turn off **Staff Calls** to be unreachable.
+
+<Shot id="mobile-05-incoming-call" where="device" alt="An incoming Firstline staff call ringing on the iPhone lock screen">
+  Real iPhone signed in to the local demo as omar@demo.firstline.local, with VoIP push configured.
+  Call omar from a second device or the simulator signed in as amira@demo.firstline.local. Capture
+  the ringing screen.
+</Shot>
+
+## Dictating notes
+
+On a draft note, tap **Dictate** and pick **Guided**, **Hands-Free** or **Smart** (fills in a
+procedure note's fields; needs the **Smart Note Extraction** model, about 900 MB). On iPhones that
+can't recognize speech on the device, iOS sends the audio to Apple. Read the text before you
+publish.
+
+<Shot id="mobile-06-dictation" where="device" alt="The Voice Dictation sheet in Guided mode, with text appearing as the doctor speaks">
+  Real iPhone (needs the microphone), signed in to the local demo as omar@demo.firstline.local.
+  Mahmoud Qasem's chart, Notes, a Procedure draft, tap Dictate. Speak a short made-up procedure
+  description in Guided mode and capture the sheet with the text and the mode tabs.
+</Shot>
+
+## Related
+
+- [Working offline](/leadership/offline/) (the overview for leaders)
+- [Video calls](/clinicians/video-calls/), including notes from calls on the iPhone
+- [Messaging patients](/clinicians/messaging/)
+- [Create your account](/clinicians/getting-started/)

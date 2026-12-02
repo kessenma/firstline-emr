@@ -12,7 +12,11 @@ description: How much server you need, broken down per service, plus disk, domai
 
 ## How much RAM and CPU
 
-How much memory you need depends on which services you run (see the [Overview](/self-hosting/overview/)).
+**8 GB of RAM is the tested minimum for running all features** (tested by the project maintainer,
+December 2026). Plan for more as usage grows. There's no stress test yet.
+
+Below that, how much memory you need depends on which services you run (see the
+[Overview](/self-hosting/overview/)).
 
 <Callout title="Where these numbers come from">
   These are measurements from Firstline's own production server (Nov 2026): a small organization, at
@@ -52,7 +56,7 @@ killed.
 | --- | --- | --- | --- | --- |
 | **Minimal** | Coolify + web app. PostgreSQL and object storage are external | ~1.5 GB | ~4 GB | **2 vCPU / 4 GB + a swap file** |
 | **Standard** | Coolify + web app + PostgreSQL + object storage + Telegram bot | ~2 GB | ~4.5 GB | **4 vCPU / 8 GB** (4 GB + swap works, but it's tight) |
-| **Full** | Standard + Admin SSO + video calls + translation | ~4.5 GB | ~7 GB | **4 vCPU / 8 GB** minimum; **16 GB** if you run translation |
+| **Full** | Standard + Admin SSO + video calls + translation | ~4.5 GB | ~7 GB | **4 vCPU / 8 GB**, the tested minimum for all features (December 2026); more as usage grows |
 
 Firstline's own production server is the **Full** profile minus translation, on 4 vCPU / 8 GB. It uses
 about 2.3 GB of RAM at idle.
@@ -95,11 +99,12 @@ elsewhere.
 
 ### External PostgreSQL
 
-- Use **PostgreSQL 17**. Firstline's backup tools use the version 17 client, which can't back up a
-  newer server.
+- Use **PostgreSQL 17**. The web app image includes the version 17 client, which it uses to back up
+  Zitadel's database when a backup includes authentication.
 - Keep it on a **private network**, or at least locked down to your server's IP. Never expose it
   publicly.
-- If you use Admin SSO, Zitadel needs a second database named `zitadel`.
+- If you use Admin SSO, Zitadel needs a second database named `zitadel`, so the database user needs
+  permission to create it (see [Admin SSO](/services/auth/)).
 
 ### External object storage
 
@@ -117,10 +122,8 @@ elsewhere.
 | **Cost** | Included in the server | Billed separately, usually by GB |
 | **Setup** | Deploy one more Coolify resource | Create an account, bucket or database, and credentials |
 
-<Callout title="Guides coming">
-  Step-by-step guides for connecting an external database and external object storage will be part of
-  the service guides.
-</Callout>
+For external object storage, see [Object storage](/services/object-storage/#using-an-external-s3-service-instead).
+For an external database, set the web app's `DATABASE_URL` to it (see [Web app](/services/web/)).
 
 ## Domain and DNS
 
@@ -137,5 +140,6 @@ These are only needed for the features that use them:
 | Feature | Account |
 | --- | --- |
 | Patient Telegram bot | A Telegram bot token from [@BotFather](https://t.me/BotFather) |
-| Outgoing email | A [Resend](https://resend.com) API key and a verified sending domain |
+| Outgoing email | A [Resend](https://resend.com) API key, a verified sending domain, and `EMAIL_FROM_ADDRESS` set to an address on it |
+| Translation | Outbound internet on first start, to download the models from Hugging Face |
 | Deploying from your own fork | A GitHub account or organization |

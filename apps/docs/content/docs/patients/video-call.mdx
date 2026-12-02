@@ -1,0 +1,59 @@
+---
+title: Joining a video call
+description: How patients join a video call with their doctor from the Telegram link, and the questions they're asked.
+---
+
+Your doctor can invite you to a video call on Telegram. It opens in your phone's browser. You don't
+need an account or an extra app.
+
+## Join the call
+
+1. Tap the link in the Telegram message **Your doctor is ready for a video call…**
+2. When the browser asks for your **camera** and **microphone**, tap **Allow**. Without them, the
+   doctor can't see or hear you.
+3. If you see **Waiting for your doctor to join…**, keep the page open.
+
+<Shots>
+  <Shot id="pvideo-01-telegram-invite" where="telegram" alt="The video call invitation in Telegram, with the link on the last line">
+    Telegram chat with the local demo's bot, from a Telegram account linked to a demo patient. Sign
+    in as omar@demo.firstline.local in a desktop browser, open that patient's chart and start a video
+    call, sending the invite through Telegram. Show the invite message with its link and the
+    doctor's signature message after it. Needs the bot and LiveKit running locally.
+  </Shot>
+  <Shot id="pvideo-02-waiting" where="web-phone" alt="The call page waiting for the doctor, with the microphone, camera and end-call buttons">
+    Open the invite link from pvideo-01 in a phone-width browser (390 px) before the doctor joins
+    the room, with camera allowed. Show the heading "Video call with …", the waiting message and the
+    call buttons. Use a test camera feed, not a real face.
+  </Shot>
+</Shots>
+
+The page uses the language of your Telegram messages.
+
+## During the call
+
+- The buttons at the bottom turn your microphone or camera off and on, or end the call.
+- Can't hear the doctor? Tap **Click to enable audio** if you see it.
+- If you see **Your doctor has left the call. Waiting for them to return…**, keep the page open.
+
+## Questions you may be asked
+
+- **Notes from this call**: your doctor may ask to write notes from the call for your record. Choose
+  **Join and allow notes** or **Join without notes**. You can tap **Stop notes** at any time.
+- **May your doctor save photos?**: for example of a wound. Tap **Allow** or **Not now**. Saved
+  photos appear under **Photos saved during this call**. Remove one with **Delete photo**.
+
+<Shot id="pvideo-03-photo-consent" where="web-phone" alt="The question asking if the doctor may save photos, with Allow and Not now">
+  During a call between omar (doctor, desktop browser or iOS app) and the patient page at phone
+  width. The doctor taps the photo button. Capture the patient page showing "May your doctor save
+  photos?" with Allow and Not now. Use a test camera feed, not a real face.
+</Shot>
+
+## If the link doesn't work
+
+The link works for **2 hours**. After that, or after the call ends, the page says **This video call
+has ended or the link has expired.** Ask your doctor in Telegram for a new link.
+
+## Related
+
+- [Getting care through Telegram](/patients/for-patients/)
+- [Video calls](/clinicians/video-calls/) (for doctors)

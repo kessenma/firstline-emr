@@ -1,0 +1,126 @@
+---
+title: What changed since the 2025 case report
+description: How Firstline today compares with the MedFlow version described in the April 2025 case report.
+---
+
+The April 2025 case report *Telegram Healthcare Chatbot: MedFlow* described an earlier version of
+this software, then called MedFlow. A group of medical students is now writing a new paper about
+Firstline from a medical perspective. This page sets the report next to today's code: what is the
+same, what changed, what is new and what is gone.
+
+<Shot id="since-01-patient-chart" where="web" alt="Today's patient chart in the web app, with its sections and header buttons"
+  marks={[
+    { title: 'Sections', text: 'Patient Info, Notes, Medications and Media, plus Messaging and Video when the patient uses Telegram.' },
+    { title: 'Header buttons', text: 'Care Team, Send to Chat and Export PDF.' },
+  ]}>
+  Web app on the local demo, signed in as omar@demo.firstline.local. Open the chart of Mahmoud Qasem
+  with all sections collapsed, so the full list of sections and the header buttons fit on one
+  screen. This is the counterpart of the report's patient chart figure. Blur staff names.
+</Shot>
+
+## Product name and scope
+
+| Topic | 2025 report (MedFlow) | Today (Firstline) | Change |
+| --- | --- | --- | --- |
+| Name | MedFlow | Firstline EMR. The App Store listing is still "Fajr Mission EMR" | Changed |
+| Focus | Care in conflict zones, for refugees and on medical missions | Orthopedic surgical missions. Other specialties are on the [Roadmap](/about/roadmap/) | Changed |
+| Specialties | Doctor specialties, not listed | Eight orthopedic subspecialties: <RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" inline /> | Changed |
+| Patient statuses | Not started, triaged, in-progress, completed, archived | <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" inline /> | Changed |
+| Priorities | Routine, moderate, urgent, emergency | The same four, plus "Not Selected" | Same |
+| User types | Admin, Triage coordinator, Doctor | Doctor and Triage accounts. Admin is an extra right given to either | Changed |
+| First admin | The first person to log in becomes the "root admin" | The first account to sign up is approved and made an admin. There's no separate root role | Changed |
+| Admin dashboard | Sign-ups and users, admin management, password reset, notifications, medical orders, statistics, clearing patient data, bot settings | More than 20 sections. New ones include missions, care-team conflicts, profile update requests, backups, sync, translation, media storage and user feedback. "Clear Patient Data" is now **Clear Test Data** | Changed |
+| Missions | Not described | Missions with join requests. New patients are tagged with the active mission | New |
+
+## Patient intake and channels
+
+| Topic | 2025 report | Today | Change |
+| --- | --- | --- | --- |
+| Patient channel | Telegram bot. WhatsApp access had been refused | Still Telegram only. WhatsApp and Discord are on the [Roadmap](/about/roadmap/) | Same |
+| What patients can send | Text, images, voice notes, videos | The same | Same |
+| Intake link | A personal link sent by the bot | Still a personal link, now built from a long random token | Changed |
+| Languages | Eight: English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish, French | The same eight for the intake form, the prescription page and the video call page | Same |
+| Intake form | Health, contact and location details, then consent | The same, plus current medications and allergies | Changed |
+| Confirmation | In the browser and in Telegram | The same | Same |
+| Bot settings | Admins set the intake and confirmation messages | **Telegram Bot Settings** section in the admin dashboard | Same |
+| New-patient alerts | Email to triage coordinators | In-app and iPhone push notifications | Changed |
+
+## Clinical features
+
+| Topic | 2025 report | Today | Change |
+| --- | --- | --- | --- |
+| Patient dashboard | Spreadsheet-like rows | A table with filters, updated live | Changed |
+| Who sees which patient | Triage sees all; doctors see only their specialty | The dashboard lists every patient on the mission. Doctors open charts in their own specialty; for others the app asks them to join the care team | Changed |
+| Taking a case | "Take case": other doctors of the same specialty lose access | **Join Team** with a role: Surgeon (Lead), Assistant or Consulting. Several doctors can join; admins resolve clashes over the lead | Changed |
+| Specialty alerts | Doctors of the chosen specialty are notified | The same, as in-app and push notifications | Same |
+| Patient chart | Single page with six views | Single page: Patient Info, Notes, Medications, Media, and Messaging and Video when the patient uses Telegram | Same |
+| Note templates | Detailed Note, Procedure, SOAP, Blank | Procedure, SOAP and brief incident note, with ICD-10 and CPT codes on Procedure and SOAP. Also triage notes and video-call transcripts. Drafts and edit history | Changed |
+| Medications | Order form, plus a form for unavailable medications | The same | Same |
+| Sending a prescription | Doctor copies the link and sends it over Telegram | One click sends the link, and a separate 6-digit code, to the patient's Telegram. **Copy Link** still exists | Changed |
+| Pharmacy page | Scan the QR code; deny, partly fill or complete | Scan the QR code and confirm the patient's last name and date of birth. Statuses: Not Reviewed, Partially Filled, Declined, Completed. **Cannot fill — cancel this prescription** tells the patient | Changed |
+| Cancelling a prescription | Not described | Patients can cancel their own prescription; doctors can withdraw one with **Cancel Rx** | New |
+| Media gallery | Patient photos and videos, plus staff uploads | The same, plus photos taken during a video call with the patient's consent | Same |
+| Messaging | Text, pictures, voice notes | The same, plus Arabic ↔ English translation and the sender's name added to replies | Changed |
+| Video calls | Video on/off, screen sharing, text chat in the room | Microphone, camera and hang-up, one patient and one clinician. The link expires after 2 hours | Changed |
+| Call transcription | Not described | iPhone app, iOS 26: writes a transcript note after the patient agrees, for each call | New |
+| Notifications | Three types | Nine types, with push notifications on iPhone | Changed |
+| Statistics | Three charts comparing patient and doctor specialties | The same three | Same |
+| MEDEVAC | Not in the report | A medical-evacuation module was added after the report, then removed. Its tables are dropped by <Source path="apps/web/db/migrations/0010_faulty_sumo.sql" /> | Gone |
+
+## Mobile app (new)
+
+The report described a web app only. There is now an iPhone app for staff.
+
+- **Works offline:** charts, notes and messages are kept in an encrypted database on the phone and
+  sync when there's a connection. Every patient and note syncs to every staff phone today.
+- **Covers the daily work:** patient dashboard, chart, notes, medications, messaging and video
+  calls. It adds push notifications, ringing for calls between staff, voice dictation, on-device
+  translation and call transcription.
+- **Distribution:** on the App Store as "Fajr Mission EMR". Android builds exist but aren't
+  distributed.
+- **The web app has no offline mode.**
+
+See [How it works](/about/how-it-works/) for the sync design.
+
+<Shot id="since-02-mobile-chart" where="ios-sim" alt="A patient chart in the iPhone app, which the 2025 report didn't have">
+  iOS app on the simulator, signed in as omar@demo.firstline.local. Dashboard tab, open Mahmoud
+  Qasem's chart so the tabs (Info, Notes, Meds, Media, Messages, Video) and the patient header are
+  visible.
+</Shot>
+
+## Infrastructure
+
+| Topic | 2025 report | Today | Change |
+| --- | --- | --- | --- |
+| Database | MongoDB, one per instance | PostgreSQL 17 with Drizzle ORM (<Source path="apps/web/db/schema/" />) | Changed |
+| Live updates | A socket.io Node.js app | PostgreSQL LISTEN/NOTIFY with server-sent events on the web; PowerSync on the iPhone. socket.io is gone | Changed |
+| Telegram bot | Built on the Telegram Bot API, paired with a socket.io Node.js app | Go notifications server: Telegram bot and Apple push (<Source path="apps/notifications-server/" />) | Changed |
+| Media storage | A central DigitalOcean bucket per client | Self-hosted RustFS on your server, or any S3-compatible service. Files are still private and opened with links that expire | Changed |
+| Video | LiveKit's hosted free tier | Self-hosted LiveKit (<Source path="apps/livekit-server/" />) | Changed |
+| Sign-in | NextAuth and JWTs | Still NextAuth on the web. The iPhone app uses its own tokens from the same API. Passkeys and two-factor codes are available. Optional Zitadel single sign-on covers only the admin consoles | Changed |
+| Email | SendGrid, for account emails and clinical alerts | Resend, for account emails only. Clinical alerts are in-app and push | Changed |
+| Migrations and backups | A separate Python (FastAPI) ETL app | Migrations run on each deploy (<Source path="apps/web/scripts/check-migrations.ts" />). Backups are made from the admin dashboard and cover database records, not media files | Changed |
+| Translation | None | Arabic ↔ English translation service on your own server (<Source path="apps/translation-service/" />) | New |
+| Database browser | None | Drizzle Studio for admins, behind single sign-on | New |
+| Hosting | Coolify on rented servers; monthly costs quoted | Still Coolify. These docs don't quote costs; 8 GB of RAM is the tested minimum for all features | Changed |
+
+## Open source
+
+| Topic | 2025 report | Today | Change |
+| --- | --- | --- | --- |
+| Code | Built from open-source languages and libraries | The Firstline code itself is public under the Apache License 2.0 (<Source path="LICENSE" />) | Changed |
+| Self-hosting | Each hospital system can host its own instance | The same. [Self-hosting](/self-hosting/overview/) docs cover the web app; offline sync on self-hosted servers isn't supported yet | Same |
+| Documentation | The case report | This site, with links to the code it describes | New |
+
+## Notes for readers
+
+- This comparison comes from reading the code, not from field use or measurement.
+- Code links point to the current main branch, so they describe Firstline as it is now.
+- For what Firstline doesn't do yet, see [Status and limits](/leadership/status-and-limits/) and the
+  [Roadmap](/about/roadmap/).
+
+## Related
+
+- [How it works](/about/how-it-works/)
+- [Roadmap](/about/roadmap/)
+- [Data and privacy](/leadership/data-and-privacy/)

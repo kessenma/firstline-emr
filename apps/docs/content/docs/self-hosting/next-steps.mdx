@@ -1,27 +1,36 @@
 ---
 title: Next steps
-description: What comes after Coolify, and what's still being written.
+description: The order to deploy the Firstline services in Coolify, with a guide for each.
 ---
 
 With Docker and Coolify running, the remaining work is deploying the Firstline services into Coolify.
-Step-by-step guides for each service are being written. Until they're published, this page shows the
-order to work in.
+Add each compose file from your fork as its own resource, in this order.
 
 ## Deployment order
 
 1. **PostgreSQL 17**: a Coolify-managed database on the server, or an external one. Keep it off the
-   public internet.
-2. **Object storage**: the RustFS stack (`docker-compose.object-storage.yml`) or an external
-   S3-compatible bucket.
-3. **Web app**: `docker-compose.web.yml`. The web app guide will cover preparing a brand-new
-   database. Sign up immediately after the first deploy (the first account becomes the admin).
-4. **Optional services** as you need them: the Telegram bot, video calls, translation, admin SSO.
+   public internet. See [Requirements](/self-hosting/requirements/#external-postgresql).
+2. **Object storage**: RustFS on the server or an external S3-compatible bucket. Create the bucket
+   before the web app. See [Object storage](/services/object-storage/).
+3. **Web app**: the schema is installed automatically on the first deploy. Sign up immediately
+   afterwards: the first account becomes the admin. See [Web app](/services/web/).
+4. **Domains**: check every hostname and the settings that default to `firstline.care`. See [Domains
+   and HTTPS](/self-hosting/domains/).
+5. **Optional services**, as you need them:
+   - [Telegram bot and push](/services/telegram-bot/): how patients reach you
+   - [Video calls (LiveKit)](/services/video-calls/)
+   - [Translation](/services/translation/): Arabic and English
+   - [Admin SSO (Zitadel)](/services/auth/): single sign-on for the admin consoles
+6. **Before real patients**: set up [backups](/self-hosting/backups/), work through the [security
+   checklist](/self-hosting/security-checklist/), and read how [updates](/self-hosting/updating/) work.
 
 ## Status of the mobile app
 
-The Firstline iOS app works offline using PowerSync, and currently connects to Firstline's own servers.
-Using it with a self-hosted server is **not supported yet**. Self-hosted installs should use the web
-app, which works in any modern browser on desktop, tablet and phone.
+The iPhone app works offline using [offline sync](/services/offline-sync/), which isn't supported on
+self-hosted installs yet. The app connects to Firstline's own server by default; it can be switched to
+another server only after signing in (see [The iPhone app with your server](/self-hosting/mobile-app/)).
+Self-hosted installs should use the web app, which works in any modern browser on desktop, tablet and
+phone.
 
 ## Get help
 

@@ -1,51 +1,47 @@
 ---
 title: Welcome
-description: Documentation for the IT teams who install and run Firstline EMR for their organization.
+description: Documentation for Firstline EMR, an open-source medical records system for surgical missions and clinics.
 ---
 
-Firstline is an open-source electronic medical records (EMR) system. It's built for mission teams and
-clinics that need patient charts, care-team messaging, Telegram-based patient intake and video calls,
-running on a server they control.
+Firstline is an open-source electronic medical records (EMR) system for surgical missions and the
+clinics that run them. Patients reach the team through a Telegram bot. Staff work in a web app and an
+iPhone app that keeps working offline. Everything runs on a server the organization controls.
 
-These docs are for the **IT manager** (or volunteer, or contractor) who sets that server up and keeps it
-running. You don't need to be a developer, but you should be comfortable with SSH and a Linux terminal.
+Today Firstline is built for **orthopedic surgery**: its specialties, patient statuses and notes
+follow an orthopedic mission from first contact to discharge.
 
-<Callout type="warn" title="Read this before using real patient data">
-  Firstline is pre-production software. It hasn't had a third-party security audit and isn't certified
-  for HIPAA, GDPR or any other regulatory regime. Do your own security review and put the right legal
-  and administrative safeguards in place first. See the project's [security
-  policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md).
-</Callout>
+<Shot id="home-01-dashboard" where="web" alt="The patient dashboard, with patients sorted by status and priority">
+  Patient dashboard on the local demo, signed in as amira@demo.firstline.local (admin). Default view,
+  so the status columns all have demo patients in them.
+</Shot>
 
-## How a Firstline install fits together
-
-Firstline runs as a set of Docker containers on a single Linux server. You manage them with
-[Coolify](https://coolify.io), an open-source, self-hosted platform for deploying apps (a bit like
-running your own Heroku). Coolify builds Firstline from its GitHub repository, handles HTTPS
-certificates, and gives you a web dashboard for logs, environment variables and redeploys.
-
-You'll be responsible for that server. Coolify does a lot for you, but expect to learn its dashboard,
-because that's where you'll do most day-to-day work.
-
-## The path to a running install
+## Who are you?
 
 <Cards>
-  <Card title="1. Overview" href="/self-hosting/overview/">
-    What gets deployed, what's required and what's optional.
+  <Card title="Leadership" href="/leadership/getting-started/">
+    Hospital and mission leaders: what Firstline does, what it takes to run, and its limits today.
   </Card>
-  <Card title="2. Requirements" href="/self-hosting/requirements/">
-    Server size, disk, domain and DNS.
+  <Card title="Doctors and triage staff" href="/clinicians/getting-started/">
+    Create your account, then learn the dashboard, the patient chart, notes, prescriptions and
+    messaging.
   </Card>
-  <Card title="3. Provision a server" href="/self-hosting/provision-server/">
-    Create the server, SSH access and firewall.
+  <Card title="IT managers" href="/self-hosting/getting-started/">
+    Install Firstline on your own server and keep it running.
   </Card>
-  <Card title="4. Install Docker" href="/self-hosting/install-docker/">
-    Which version, and how to check it.
+  <Card title="Admins" href="/admin/">
+    The admin dashboard, section by section: accounts, notifications, missions and system tools.
   </Card>
-  <Card title="5. Install Coolify" href="/self-hosting/install-coolify/">
-    Install, secure, and connect it to GitHub.
+  <Card title="Patients and pharmacists" href="/patients/for-patients/">
+    What patients see on Telegram, and how a pharmacist fills a Firstline prescription.
   </Card>
-  <Card title="6. Next steps" href="/self-hosting/next-steps/">
-    Deploying the Firstline services (guides in progress).
+  <Card title="Researchers and developers" href="/about/how-it-works/">
+    How Firstline is built, what's planned, and what changed since the 2025 case report.
   </Card>
 </Cards>
+
+<Callout type="warn" title="Read this before using real patient data">
+  Firstline is pre-production software. It hasn't had an independent security audit and isn't
+  certified for HIPAA, GDPR or any other regulatory regime. See [Status and
+  limits](/leadership/status-and-limits/) and the project's [security
+  policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md).
+</Callout>

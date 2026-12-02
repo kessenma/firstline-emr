@@ -1,0 +1,96 @@
+---
+title: Notes
+description: Write procedure, SOAP and brief notes, keep drafts, and see who changed a note.
+---
+
+Doctors write clinical notes in the chart's **Notes** section, from a template, with optional drafts
+and a record of who created, changed and published each note.
+
+<Shot id="notes-01-new-note" where="web" alt="The Notes section with the SOAP template open, the ICD-10 code search, and the Save Draft and Create Note buttons"
+  marks={[
+    { title: 'Template', text: 'Procedure, SOAP or brief incident note.' },
+    { title: 'Codes', text: 'Search and add ICD-10 and CPT codes.' },
+    { title: 'Save Draft', text: 'Keep the note unfinished. You can come back to it.' },
+    { title: 'Create Note', text: 'Publish the note. Needs every text field filled in.' },
+  ]}>
+  Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart, Notes section open. Select the SOAP
+  template and type a line into each field so Create Note is enabled. Show the ICD10 and CPT search
+  fields; if the code lists are loaded on the demo server, open the ICD10 search with "tibia" typed.
+</Shot>
+
+## What's in the Notes section
+
+- **Triage Notes**: what triage wrote in **Additional Notes** on the dashboard.
+- **Latest**: the most recent published note.
+- **All previous notes**: every published note, plus a **Drafts** tab for doctors.
+- The new-note form, with the **Attending** doctor above it.
+
+## Note templates
+
+| Template | Fields |
+| --- | --- |
+| **Procedure** | Date & Time, Attending Physician (from care team lead), Procedure Name, Diagnosis, CPT and ICD-10 codes, Notes, Plan |
+| **SOAP** | Date & Time, Subjective, Objective, Assessment, Plan, ICD-10 and CPT codes |
+| **brief incident note** | Date & Time, Note (free text; the iPhone app calls it **Brief Note**) |
+
+**Patient Call** notes are machine transcripts of a video consult, made by the iPhone app when call
+notes are on and the patient agrees. They carry "Machine transcript — not reviewed." See
+[Video calls](/clinicians/video-calls/).
+
+## ICD-10 and CPT codes
+
+Codes are optional and web only. Select **Search ICD10 codes...** or **Search and select CPT
+codes...** and type at least two characters of a code or description. If search never finds
+anything, the code lists aren't loaded on your server yet: ask your IT team.
+
+## Drafts and publishing
+
+1. Select **Save Draft**.
+2. To carry on, open **All previous notes** > **Drafts**, select the note, then **Hide previous
+   notes**: the draft is back in the form.
+3. When every text field is filled in, select **Create Note** (or the draft's publish icon). The
+   delete icon removes a draft.
+
+<Shot id="notes-02-drafts" where="web" alt="The Drafts tab with a draft note marked DRAFT and its publish and delete icons">
+  Signed in as james@demo.firstline.local (lead for Rania Odeh). Open Rania Odeh's chart, Notes, All
+  previous notes, then Drafts. The brief note "Cleared by anaesthesia…" shows with the DRAFT label
+  and the publish and delete icons.
+</Shot>
+
+- Drafts aren't private: other doctors see them in **Drafts**.
+- Published notes can't be edited or deleted in the web or iPhone app. Add a new note to correct one.
+
+## Edit history
+
+Expand a note in **All previous notes** to see its contributors and **Edit History**: who created,
+updated and published it, their account type and care-team role, and when.
+
+<Shot id="notes-03-edit-history" where="web" alt="A published SOAP note expanded, with its ICD-10 code and the Edit History list">
+  Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart, Notes, All previous notes,
+  Published. Expand Omar's SOAP note (ICD-10 S82.201A) and open Edit History so the created,
+  updated and published entries show.
+</Shot>
+
+## Dictation on the iPhone
+
+**Voice Dictation** in the iPhone app turns a spoken procedure note into the procedure name,
+diagnosis, notes and plan for you to check, using the iPhone's speech recognition (**Guided**, **Hands-Free** or
+**Smart** mode). See [The iPhone app and working offline](/clinicians/mobile-app/).
+
+<Shot id="notes-04-dictation" where="device" alt="The Voice Dictation sheet on an iPhone with the Guided, Hands-Free and Smart tabs">
+  Real iPhone (speech recognition), signed in as omar@demo.firstline.local. Open Mahmoud Qasem's
+  chart, Notes, start a new note and open Voice Dictation. Capture the sheet on the Guided tab after
+  speaking a sentence, so some recognised text shows.
+</Shot>
+
+## Who sees notes
+
+- **Doctors**: published notes, drafts and the new-note form.
+- **Triage staff**: published notes and triage notes on the web, without the new-note form (the
+  iPhone app does show them **Add Note**).
+
+## Related
+
+- [The patient chart](/clinicians/patient-chart/)
+- [Getting started: triage](/clinicians/triage/)
+- [Exporting a chart](/clinicians/exporting/)

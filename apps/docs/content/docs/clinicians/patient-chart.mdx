@@ -1,0 +1,70 @@
+---
+title: The patient chart
+description: A tour of the patient chart, what each section holds, and where to read more.
+---
+
+The chart is one page of sections that you open and close. Open it from the
+[patient dashboard](/clinicians/triage/#the-patient-dashboard) by clicking the **Patient ID**.
+
+<Shot id="chart-01-overview" where="web" alt="A patient chart with its sections closed and the Care Team, Send to Chat and Export PDF buttons at the top"
+  marks={[
+    { title: 'Care Team', text: 'Who is on the team and who leads. Join, yield the lead or leave.' },
+    { title: 'Send to Chat', text: 'Send a patient card, with an optional message, to a colleague.' },
+    { title: 'Export PDF', text: 'Print the chart or save it as a PDF.' },
+    { title: 'Patient info', text: "The header shows the patient's initials. Open it for their details and care team." },
+    { title: 'Messaging and Video', text: 'Only shown for patients who reached you through Telegram.' },
+  ]}>
+  Signed in as omar@demo.firstline.local. Open Mahmoud Qasem's chart (Omar is his lead surgeon) and
+  close every section so all six headers (patient initials, Notes, Medications, Media, Messaging,
+  Video) and the three buttons at the top are visible.
+</Shot>
+
+## Sections
+
+| Section | What's in it | Read more |
+| --- | --- | --- |
+| Patient info (shows the initials) | Demographics, past history, current and previous medications, and the care team | Below |
+| **Notes** | Triage notes, the latest note, earlier notes and drafts | [Notes](/clinicians/notes/) |
+| **Medications** | Prescriptions, requests for unavailable medications, and their history | [Medications and prescriptions](/clinicians/prescriptions/) |
+| **Media** | **Telegram Media** (photos and videos the patient sent) and **Patient Media** (files staff uploaded) | Below |
+| **Messaging** | The patient's Telegram conversation | [Messaging patients](/clinicians/messaging/) |
+| **Video** | Start a video consult and see the call history | [Video calls](/clinicians/video-calls/) |
+
+Status and priority are set on the dashboard, not in the chart.
+
+## Patient info
+
+<Shot id="chart-02-patient-info" where="web" alt="The patient info section open, showing Demographics, Past History and Prescription History">
+  Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart. Open the section with the patient's
+  initials. Demographics, Past History (Allergies: Penicillin) and Prescription History (Paracetamol)
+  should be visible, with the Edit Information button. Blur the phone number.
+</Shot>
+
+- **Demographics**: date of birth, BMI, phone, email, **Language Spoken**, **Country**, city,
+  mission and hospital.
+- **Past History**: occupation, **Allergies**, past medical, surgical and family history, alcohol,
+  smoking and drug use.
+- **Prescription History**: current and previous medications.
+- **Edit Information**, then **Save Information**, changes anything. Saving replaces the old values
+  with no change history.
+- **Allergies** is free text and isn't shown on the prescription form. Check it before you prescribe.
+- **Country** decides which doctors are notified when triage picks a specialty, so keep it filled in.
+
+## Media
+
+- **Telegram Media**: photos and videos the patient sent on Telegram.
+- **Patient Media**: files staff drag in. Select a file to view it full screen or delete it (with
+  confirmation).
+
+## Patients added by hand
+
+Patients created with **Create Patient** have no Telegram conversation, so their web chart has no
+**Messaging** or **Video** section. The iPhone app can show a link code to send them; once they use it
+in Telegram, messaging works as usual. See [The iPhone app and working
+offline](/clinicians/mobile-app/).
+
+## Related
+
+- [Getting started: doctors](/clinicians/doctor/), for opening charts outside your specialty
+- [Exporting a chart](/clinicians/exporting/)
+- [Notes](/clinicians/notes/)

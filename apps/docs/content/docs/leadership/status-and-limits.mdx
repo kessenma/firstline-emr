@@ -1,0 +1,54 @@
+---
+title: Status and limits
+description: What Firstline is not yet, and what your organization needs to check before using it with real patients.
+---
+
+Firstline is **pre-production software**. Read this page before you decide to use it with real
+patient data.
+
+<Shot id="limits-01-rx-form" where="web" alt="The prescription form, where the medication is typed as free text">
+  Patient chart → medications → new prescription for Mahmoud Qasem, signed in as
+  omar@demo.firstline.local. Show the empty **Medication**, **Dosage** and **Frequency** fields
+  before anything is typed. Blur the doctor's name in the **Dr.** field. Don't submit.
+</Shot>
+
+## Not certified, not audited
+
+- **No independent security audit** has been done.
+- **No certification** for HIPAA, GDPR or any other regulation.
+- **No end-to-end encryption.** See [Data and privacy](/leadership/data-and-privacy/).
+
+## Built for orthopedics
+
+Specialties, patient statuses and notes follow an orthopedic surgical mission. Other specialties are
+on the [Roadmap](/about/roadmap/).
+
+## Clinical limits
+
+- **Medications are free text.** Firstline doesn't check prescriptions against the patient's
+  allergies or for drug interactions. Clinicians stay responsible for both.
+- **Machine translation is Arabic ↔ English only**, and it hasn't been checked for clinical accuracy.
+  The original message is kept next to the translation.
+- **Telegram is the only way to reach patients remotely.** See
+  [How patients reach you](/leadership/how-patients-reach-you/).
+
+## Apps
+
+- **iPhone**: on the App Store, currently listed as **Fajr Mission EMR**. A listing under the Firstline
+  name is planned.
+- **Android**: not distributed.
+- **Offline sync is a work in progress.** See [Working offline](/leadership/offline/).
+- **Self-hosted servers**: the iPhone app isn't supported with them yet. Staff use the web app.
+
+## Legal and consent texts
+
+Firstline comes with a privacy policy, terms of service and patient consent wording. They weren't
+written for your organization. Have your organization's legal or ethics advisers review them before
+you use Firstline with real patients. Ready-made legal texts and an admin section to manage them are
+on the [Roadmap](/about/roadmap/).
+
+## Related
+
+- [Roadmap](/about/roadmap/)
+- [Data and privacy](/leadership/data-and-privacy/)
+- [Security policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md)

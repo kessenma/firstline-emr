@@ -1,0 +1,77 @@
+---
+title: Roadmap
+description: Work that is planned or being explored, grouped by area, without dates.
+---
+
+The rest of these docs describe what Firstline does today. This page lists what isn't built yet.
+There are no dates. **Planned** means the direction is decided. **Being explored** means the idea is
+still being worked out and may change.
+
+<Shot id="roadmap-01-server-setting" where="ios-sim" alt="The SERVER section in the iPhone app's settings, where staff point the app at a server today">
+  iOS app on the simulator, signed in as amira@demo.firstline.local. Profile tab, then the gear icon
+  at the top right to open Settings, scrolled down to the **SERVER** section with **Custom** selected
+  so the **Base URL** and **PowerSync URL (optional)** fields show. Leave the fields empty or use a
+  `localhost` address; don't show a real server address.
+</Shot>
+
+## Patients and channels
+
+| What it will let you do | Status |
+| --- | --- |
+| Reach patients on WhatsApp and Discord, as well as Telegram | Being explored |
+| Give patients who don't use Telegram a way to contact the team and receive their prescription code | Being explored |
+| Link more than one patient (for example family members) to one Telegram account | Being explored |
+| Send documents such as PDFs to patients, and receive them from patients | Being explored |
+| Get the bot's welcome message in each patient's own language | Being explored |
+
+## Clinical
+
+| What it will let you do | Status |
+| --- | --- |
+| Use Firstline for specialties beyond orthopedics, set up per instance (for example a clinic that mainly manages medications) | Planned |
+| See the pharmacy's status (filled, partly filled, declined) and notes in the patient's chart | Being explored |
+| Check prescriptions against the patient's allergies and other medicines (today medicines are free text) | Being explored |
+| Search ICD-10 and CPT codes on a new install without loading code lists yourself | Being explored |
+| See a history of changes to a patient's details, status and priority | Being explored |
+| Translate messages between more languages than Arabic and English | Being explored |
+
+## Mobile and offline
+
+| What it will let you do | Status |
+| --- | --- |
+| Use one shared iPhone app: each organization enters its own server address when signing in | Planned |
+| Download the app from the App Store as "Firstline EMR" (it's listed as "Fajr Mission EMR" today) | Planned |
+| Install the app on Android phones | Being explored |
+| Choose which patients each phone keeps for offline use, instead of every patient syncing to every staff phone | Planned |
+| Keep working in the web app when the connection drops | Being explored |
+| Take photos while offline and have them upload once the phone reconnects | Planned |
+| Reply to patients from the iPhone app's Messages tab | Being explored |
+
+## Self-hosting and operations
+
+| What it will let you do | Status |
+| --- | --- |
+| Back up photos, voice notes and documents along with the database records | Planned |
+| Size a server from published resource numbers, based on load and stress tests | Planned |
+| Schedule backups instead of starting them by hand | Being explored |
+| Keep a history of admin actions such as approvals, admin changes and patient deletions | Being explored |
+| Filter statistics by mission and date | Being explored |
+
+Until then: 8 GB of RAM is the tested minimum for all features, and more is needed as usage grows.
+
+## Legal and compliance
+
+| What it will let you do | Status |
+| --- | --- |
+| Start from boilerplate privacy policy, terms and consent text that an organization can adopt | Being explored |
+| Manage each organization's legal documents and consent text from a section of the admin dashboard | Being explored |
+| Read the results of an independent security review | Being explored |
+
+Something missing that your team needs? Open an issue on
+[GitHub](https://github.com/kessenma/firstline-emr/issues).
+
+## Related
+
+- [Status and limits](/leadership/status-and-limits/)
+- [How it works](/about/how-it-works/)
+- [The iPhone app with your server](/self-hosting/mobile-app/)

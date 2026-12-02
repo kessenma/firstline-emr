@@ -1,0 +1,85 @@
+---
+title: Admin dashboard
+description: What the admin dashboard controls, who should have access to it, and where each section is explained.
+---
+
+The admin dashboard runs the whole Firstline install: sign-ins, what the Telegram bot tells new
+patients, missions, backups and deleting data. It's for the people responsible for the install,
+usually an IT manager and one or two executives.
+
+<Callout type="warn" title="Keep the number of admins small">
+  An admin can approve accounts, change anyone's role, browse every stored photo and document,
+  restore backups and permanently delete patients. Give admin rights to two or three people you
+  trust, and check the list in [Admin Management](/admin/users/#admin-management) from time to time.
+</Callout>
+
+## Who is an admin
+
+- Admin is an extra right on a normal **Doctor** or **Triage** account, not an account type.
+- The first account on a new install becomes an approved admin. Later sign-ups wait for approval.
+- Admins add and remove admins in **Admin Management**; a change applies on that person's next
+  request to the server.
+- Admins can switch their own account between Doctor and Triage with **Change Account Type** (round
+  arrows) in the top bar.
+
+## Open the dashboard
+
+Sign in to the web app (built for a desktop browser) with an admin account and click **Admin
+Dashboard** in the bottom menu (`/admin`). **Search sections...** filters the sections; the grid and
+list buttons change the layout.
+
+<Shot id="admin-01-dashboard-grid" where="web" alt="The admin dashboard in grid view, with section tiles grouped by category"
+  marks={[
+    { title: 'Search', text: 'Filters the tiles by section name.' },
+    { title: 'Grid or list', text: 'Tiles that open a section, or a list that expands in place.' },
+    { title: 'Categories', text: 'User Management, Notifications, Clinical Operations and so on.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Click Admin Dashboard in the bottom menu.
+  Grid view, nothing typed in search, scrolled so User Management through System Tools are visible.
+  No staff names or emails should be on screen; blur any that are.
+</Shot>
+
+## Map of the dashboard
+
+| Category | Section | What it's for | Page |
+| --- | --- | --- | --- |
+| User Management | **Create New Doctor, Triage, or Evac User** | Create an approved account | [Users](/admin/users/#create-an-account) |
+| | **New Signups** | Approve or deny sign-ups | [Users](/admin/users/#new-signups) |
+| | **Existing Doctors & Triage** | Edit approved staff, assign missions | [Users](/admin/users/#existing-doctors--triage) |
+| | **Denied Doctors & Triage** | Re-approve denied accounts | [Users](/admin/users/#denied-doctors--triage) |
+| | **Profile Update Requests** | Specialty and role changes | [Users](/admin/users/#profile-update-requests) |
+| | **Admin Management** | Add or remove admins | [Users](/admin/users/#admin-management) |
+| | **Password Reset** | Reset link for a locked-out user | [Users](/admin/users/#password-reset) |
+| Notifications | **Notifications** | Staff announcements, delivery checks | [Notifications](/admin/notifications/) |
+| Clinical Operations | **Medical Orders** | Every medication order, CSV export | [Clinical](/admin/clinical/#medical-orders) |
+| | **Care Team Conflicts** | Pick the lead doctor | [Clinical](/admin/clinical/#care-team-conflicts) |
+| Patient Intake | **Telegram Bot Settings** | The bot's message to new patients | [Clinical](/admin/clinical/#telegram-bot-settings) |
+| Missions | **Missions Management** | Missions, members, hospitals | [Missions](/admin/missions/) |
+| | **Mission Join Requests** | Approve staff joining a mission | [Missions](/admin/missions/#mission-join-requests) |
+| Analytics & Statistics | **Statistics** | Doctors and patients per specialty | [Analytics](/admin/analytics/) |
+| | **Analytics Dashboard** | Database browser (IT only) | [Analytics](/admin/analytics/#analytics-dashboard) |
+| System Tools | **PowerSync Service**, **Translation Service**, **Media Storage**, **Database Backups**, **Verify Auth Migration** | Service health, stored files, backups | [System tools](/admin/system/) |
+| | **Clear Test Data** | Permanently delete a patient | [Danger zone](/admin/danger-zone/) |
+| Feedback | **User Feedback** | Bug reports and requests from staff | [Feedback](/admin/feedback/) |
+
+## On the iPhone app
+
+Admins also get an **Admin** tab in the iPhone app with most of the same sections, plus **Patient
+Media**. Use the web dashboard for creating accounts, **Telegram Bot Settings**, **Clear Test Data**,
+**Care Team Conflicts**, **Mission Join Requests** and restoring backups (iPhone backups copy the
+phone's own offline data). Self-hosted servers don't support the iPhone app yet: see [The iPhone app
+with your server](/self-hosting/mobile-app/).
+
+## What the dashboard records
+
+Every staff profile change (who, when, old and new value), decisions on profile update and mission
+join requests, care-team conflict resolutions, account creation, approval and denial dates, and
+every backup restore. Other admin actions, such as adding or removing an admin or deleting a
+patient, aren't kept: log those yourself.
+
+## Related
+
+- [Users and approvals](/admin/users/)
+- [Danger zone](/admin/danger-zone/)
+- [Roles: who does what](/leadership/roles/)
+- [Security checklist](/self-hosting/security-checklist/)

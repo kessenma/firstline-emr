@@ -1,0 +1,106 @@
+---
+title: System tools
+description: Backups, stored files, offline sync, translation and post-move checks, for the IT manager.
+---
+
+The **System Tools** category is for IT. **Clear Test Data**, which deletes patients, is covered in
+the [Danger zone](/admin/danger-zone/).
+
+## Database Backups
+
+Backups are made by hand, not on a schedule: agree who takes them and how often.
+
+<Shot id="system-01-create-backup" where="web" alt="The Create Server Backup card with a passphrase entered and both backup buttons"
+  marks={[
+    { title: 'Passphrase', text: 'At least 12 characters. Without one the backup is stored unencrypted.' },
+    { title: 'Include authentication', text: 'Full Migration only; needs a passphrase.' },
+    { title: 'Two kinds', text: 'Clinical Backup or Full Migration.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Database Backups. Type a
+  dummy passphrase (shown as dots) in the Create Server Backup card; leave Include authentication
+  off. Blur any admin names in the backup list below.
+</Shot>
+
+### Take a backup
+
+1. Type an **Encryption Passphrase** (at least 12 characters) and keep it somewhere other than the
+   server. Without one the file is unencrypted.
+2. Moving servers? Also tick **Include authentication (passkeys, 2FA, Zitadel SSO)**, plus **Embed
+   masterkey for disaster recovery** if you use Admin SSO. Anyone with the passphrase can read
+   what's inside.
+3. Click **Clinical Backup** or **Full Migration**.
+
+Backups are saved in the server's own object storage and are lost with it: use **Download
+Encrypted** (below) to keep a copy elsewhere.
+
+### What a backup includes
+
+**Clinical Backup** copies these database tables:
+
+<RepoValues path="packages/shared/src/admin/types.ts" name="CLINICAL_BACKUP_TABLES" />
+
+**Full Migration** adds staff accounts and settings: <RepoValues path="packages/shared/src/admin/types.ts" name="FULL_MIGRATION_TABLES" inline quiet />.
+
+Neither copies files in object storage (photos, voice messages, documents, licenses), other tables
+such as visits and call history, or passkeys and 2FA unless you ticked **Include authentication**.
+Back up the storage bucket and PostgreSQL separately: see [Backups and restore](/self-hosting/backups/).
+
+### The backup list
+
+On each backup:
+
+- **Download Encrypted**: asks for a passphrase and downloads a `.firstline-backup` file.
+- **Delete**: removes the backup after a confirmation. It can't be undone.
+- **Import Encrypted Backup**: upload a `.firstline-backup` file from another server or the iPhone
+  app (which backs up whatever that phone had synced).
+
+### Restore
+
+1. Click **View & Restore** and enter the passphrase if asked.
+2. Tick tables and choose how to treat existing records: **Skip existing records**, **Overwrite
+   all** or **Newer wins (by updatedAt)**.
+3. **Preview Restore** shows per table how many records are **In Backup**, **Already Exist** and **New**.
+4. Click **Restore … Tables**, then **Confirm Restore**. Every restore is recorded.
+
+<Shot id="system-02-restore-preview" where="web" alt="A backup opened for restore, with the conflict choice and the restore preview table">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Database Backups. The demo
+  has no backups: click Clinical Backup with a dummy passphrase first. Then View & Restore, enter the
+  passphrase, keep all tables, choose Skip existing records and click Preview Restore. Don't
+  restore. Leave Destructive Restore Mode off.
+</Shot>
+
+- **Destructive Restore Mode** empties the selected tables first and needs the typed phrase
+  `DELETE ALL DATA`. Use it only for a clean move to a new server, after a fresh backup.
+- **Also restore authentication** brings back passkeys, 2FA and the Zitadel database. Stop the
+  Zitadel container first.
+- A Full Migration restore brings back staff accounts too: check **Admin Management** afterwards.
+
+Code: <Source path="apps/web/lib/backup/" />, <Source path="apps/web/components/adminDashboard/sections/database-backups/" />.
+
+## Media Storage
+
+A read-only browser for every file in object storage, including every patient photo and medical
+license: treat it as sensitive. A usage bar appears if IT set `OBJECT_STORAGE_QUOTA_BYTES`, and
+**RustFS Console** opens the storage console if your install runs it behind Admin SSO.
+
+## PowerSync Service
+
+Health of the iPhone app's offline sync service and sync problems users reported. The **Pending
+Queue** and **Processed Queue** tabs aren't connected to real sync data yet. Self-hosted installs don't run offline sync yet: see [Service: offline sync](/services/offline-sync/).
+
+## Translation Service
+
+Health of the Arabic–English translation service for patient messages. **Testing** checks a phrase;
+**Clear Cache** loses nothing, it only slows the next translations.
+
+## Verify Auth Migration
+
+After moving servers with **Include authentication**, these checks (also at `/verify-auth`) test
+that passkeys, Admin SSO (Zitadel) and 2FA codes work on the new server. They don't sign you in.
+
+## Related
+
+- [Backups and restore](/self-hosting/backups/)
+- [Service: object storage](/services/object-storage/)
+- [Service: translation](/services/translation/)
+- [Danger zone](/admin/danger-zone/)

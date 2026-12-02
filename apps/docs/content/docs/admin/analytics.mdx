@@ -1,0 +1,63 @@
+---
+title: Analytics and statistics
+description: Specialty charts for planning, and the database browser that IT can open from the dashboard.
+---
+
+The **Analytics & Statistics** category has two sections that do very different things:
+**Statistics** shows simple charts anyone planning a mission can read, and **Analytics Dashboard**
+opens a database browser meant for IT only.
+
+## Statistics
+
+Three bar charts, each in its own panel. **Spread Out View** widens a chart when the labels crowd.
+
+<Shot id="stats-01-doctor-vs-patient" where="web" alt="Bar chart comparing doctors and patients for each specialty">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Statistics, open the
+  "Doctor vs. Patient Comparison" panel. Hover one bar so the tooltip shows doctor and patient
+  counts.
+</Shot>
+
+| Panel | What it counts |
+| --- | --- |
+| **Doctor vs. Patient Comparison** | Approved doctors and patients for each specialty, side by side. Shows where there are many patients for few doctors. |
+| **Patient Specialty Spread** | Patients per specialty. |
+| **Doctor Specialty Spread** | Approved doctors per specialty. |
+
+How to read the numbers:
+
+- Patients are every patient in Firstline, in any status and from any mission, including discharged
+  ones. There's no filter by mission or date yet.
+- A patient or doctor with two specialties counts once in each. Patients without a specialty yet
+  aren't counted.
+- The specialties are the orthopedic subspecialties Firstline supports today:
+
+<RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
+
+Who should use it: executives and mission planners, for example to decide which surgeons to recruit
+for the next mission.
+
+## Analytics Dashboard
+
+Despite the name, this isn't a chart page. It opens the **database browser** (Drizzle Studio), an
+optional service your IT team runs at its own address behind admin single sign-on.
+
+- The info button shows the **Passphrase** and **URL** needed to sign in to it. Treat the passphrase
+  like a password.
+- **Open in new tab** is the most reliable way in. **Load Dashboard Here** and **Fullscreen** show it
+  inside the dashboard, if the browser allows it.
+- The browser shows every table in the database and can change any record. Changes made there skip
+  Firstline's own checks and edit history.
+
+<Callout type="warn" title="For IT only">
+  Use the database browser to look things up and fix problems with IT's help, not for everyday
+  edits. Change records through the app instead, so the change is recorded. If your install doesn't
+  run the database browser, this section has nothing to open.
+</Callout>
+
+Setting it up: [Admin SSO (Zitadel)](/services/auth/).
+
+## Related
+
+- [Missions](/admin/missions/)
+- [Status and limits](/leadership/status-and-limits/)
+- [System tools](/admin/system/)

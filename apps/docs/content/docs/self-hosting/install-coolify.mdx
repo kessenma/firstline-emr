@@ -41,9 +41,11 @@ password, then turn on two-factor authentication in your Coolify profile.
 
 ### Switch the proxy to Caddy
 
-Coolify ships with Traefik as its reverse proxy. **Firstline's compose files are written for Caddy**: its
-services route traffic with Caddy labels, which Traefik ignores. Switch now, while nothing is deployed
-yet:
+Coolify ships with Traefik as its reverse proxy. **Firstline is set up for Caddy**: the LiveKit,
+PowerSync, notifications and Admin SSO compose files route traffic with Caddy labels, which Traefik
+ignores, and object storage and Zitadel use Caddy files. (The web app's domain is set in Coolify
+itself, which works with either proxy.) See [Domains and HTTPS](/self-hosting/domains/). Switch now,
+while nothing is deployed yet:
 
 1. Go to **Servers → (your server) → Proxy** and select **Stop Proxy**. Wait for **Proxy Exited**.
 2. Select **Switch Proxy**, confirm, and choose **Caddy**.
@@ -122,7 +124,8 @@ Delete the local copy once it's stored safely.
 ## What's next
 
 Coolify is ready. Next you'll deploy the Firstline services into it, starting with the database, object
-storage and the web app. See [Next steps](/self-hosting/next-steps/).
+storage and the web app. See [Next steps](/self-hosting/next-steps/). Later updates reach your server
+through this fork: see [Updating Firstline](/self-hosting/updating/).
 
 ## Upstream docs
 

@@ -1,0 +1,105 @@
+---
+title: Medications and prescriptions
+description: Write a prescription, send it to the patient on Telegram, follow what the pharmacy does, and request medicines the clinic doesn't have.
+---
+
+Doctors write two kinds of order in the chart's **Medications** section; triage staff can read them.
+
+- **Medication Prescription Referral** ("Rx"): the patient fills it at a pharmacy with a link and
+  QR code sent on Telegram.
+- **Request for Unavailable Medications**: medicines the mission has to find. It goes to the
+  admins' **Medical Orders** list, not to the patient.
+
+<Callout type="warn" title="Check medicines yourself">
+  Medication, dosage and frequency are free text. Firstline doesn't check allergies, doses or drug
+  interactions, and the prescription form doesn't show the patient's allergies. Check **Patient
+  Info** before you prescribe.
+</Callout>
+
+## Write a prescription
+
+1. In the chart, open **Medications** and choose **Create Medication Prescription Referral**.
+2. Check **Valid Till** (one month from today by default).
+3. Fill in **Diagnosis**, **Medication**, **Dosage** and **Frequency** for each medicine (**+** adds
+   one).
+4. Click **Submit Medication Prescription Referral**. It stays greyed out until every field is
+   filled.
+
+<Shot id="rx-01-new-prescription" where="web" alt="The Medication Prescription Referral form with two medicines filled in"
+  marks={[{ title: 'Valid Till', text: 'Defaults to one month from today.' }, { title: '+', text: 'Adds another medicine to the same prescription.' }]}>
+  Local demo, signed in as omar@demo.firstline.local. Open Mahmoud Qasem's chart, expand
+  Medications and choose Create Medication Prescription Referral. Fill two medicines (for example
+  Paracetamol 1 g every 6 hours, Ibuprofen 400 mg every 8 hours) but don't submit. Show the whole
+  form including Valid Till and the submit button.
+</Shot>
+
+## Send it to the patient
+
+Click the prescription's share icon to open **Export Rx**, then **Send on Telegram**. The patient
+gets the link and a separate **6-digit access code**. **Copy Link** alone isn't enough: the page
+needs the code, which only Telegram sends. The pharmacist scans the **Prescription QR Code**.
+
+<Shot id="rx-02-export-drawer" where="web" alt="The Export Rx drawer with Copy Link, Send on Telegram, Cancel Rx, the delivery line and the QR code"
+  marks={[{ title: 'Send on Telegram', text: 'Sends the link and a separate 6-digit code. Press again to send a new code.' }, { title: 'Delivery line', text: 'Whether the patient has been sent and has opened the link.' }, { title: 'Cancel Rx', text: 'Withdraws the prescription. Cannot be undone.' }]}>
+  Local demo as omar@demo.firstline.local. Create a prescription for Mahmoud Qasem first (the
+  seeded one has no patient link), then click its share icon. Capture after Send on Telegram so the
+  line reads "Sent … · not opened yet". Needs the local Telegram bot running. Show the top of the
+  drawer and the QR code.
+</Shot>
+
+If the patient has no Telegram chat, the button reads **No messaging channel**, and there's no
+other way to give them the code yet (see the [Roadmap](/about/roadmap/)).
+
+A line under the prescription shows whether it was sent and opened. After too many wrong codes the
+link locks; press **Send on Telegram** again to send a new code and clear the lock.
+
+## What the pharmacy does
+
+The pharmacist scans the QR code and confirms the patient's **last name** and **date of birth**, so
+make sure both are correct in **Patient Info**. They then record **Not Reviewed**, **Partially
+Filled** (with a note), **Declined** (the QR code still works at another pharmacy) or **Completed**
+(final; the QR code stops working). The patient sees this status; the chart doesn't yet. If the pharmacy can't fill it at all,
+the pharmacist cancels it with a reason, and the patient and care team are told. See
+[For pharmacists](/patients/for-pharmacists/).
+
+## Cancel a prescription
+
+1. In **Export Rx**, click **Cancel Rx**.
+2. Add a reason if you want. **The patient gets it word for word** on Telegram.
+3. Click **Cancel prescription**.
+
+Cancelling can't be undone: the link and QR code stop working at once and the care team is
+notified. Patients can also cancel from their page; you'll see **Cancelled by the patient** with
+their reason.
+
+## Request unavailable medications
+
+1. In **Medications**, choose **Make Request for Unavailable Medications**.
+2. Check the patient's details, then fill in each medicine, including **Quantity**.
+3. Click **Submit Medical Order**. It goes to the admins (see
+   [Clinical operations](/admin/clinical/)).
+
+<Shot id="rx-03-unavailable-request" where="web" alt="The Request for Unavailable Medications form with a quantity filled in">
+  Local demo as omar@demo.firstline.local. Mahmoud Qasem's chart, Medications, choose Make
+  Request for Unavailable Medications. Fill one medicine with a quantity and don't submit. Show
+  the patient fields at the top and the Submit Medical Order button.
+</Shot>
+
+## On the iPhone
+
+The chart's **Meds** tab has the same orders (**Add** → **RX Prescription** or **Med Request**).
+It needs a connection and has had less testing than the web; if one doesn't save, use the web app.
+
+<Shot id="rx-04-iphone-details" where="ios-sim" alt="RX Prescription Details on the iPhone, with the pharmacy QR code and Send on Telegram">
+  iOS app in the simulator, signed in to the local demo as omar@demo.firstline.local. Open Noor
+  Khatib's chart, Meds tab, tap the prescription. Show the delivery line, the Pharmacy QR Code (if
+  the seeded order has none, use one created on the web first), Send on Telegram and Share Full
+  Details.
+</Shot>
+
+## Related
+
+- [Your prescription link](/patients/prescription-link/) (what the patient sees)
+- [For pharmacists](/patients/for-pharmacists/)
+- [The patient chart](/clinicians/patient-chart/)
+- [Messaging patients](/clinicians/messaging/)

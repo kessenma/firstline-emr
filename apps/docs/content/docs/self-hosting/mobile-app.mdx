@@ -1,0 +1,59 @@
+---
+title: The iPhone app with your server
+description: What the iPhone app can do with a self-hosted server today, and what's planned.
+---
+
+The iPhone app is published on the App Store, currently listed as **Fajr Mission EMR**. Out of the box
+it connects to Firstline's own server. It has a setting to point it at another server, but a
+self-hosted install can't fully support the app yet. Until then, staff on a self-hosted install
+should use the **web app**, which works in any modern browser on desktop, tablet and phone.
+
+<Shot id="itmobile-01-settings-server" where="ios-sim" alt="The SERVER section of the app's Settings, with Custom selected and a base URL entered"
+  marks={[
+    { title: 'Custom', text: 'Switches from Production to your own server.' },
+    { title: 'Base URL', text: 'Your app domain. The other addresses are worked out from it.' },
+    { title: 'Switch & Sign Out', text: 'Saves the server and signs out, so you sign in again on the new server.' },
+  ]}>
+  Capture note: iOS simulator, signed in to the local demo as omar@demo.firstline.local. Open
+  Settings from the tab bar and scroll to SERVER. Select Custom and type https://emr.example.org as
+  the Base URL so the RESOLVED preview shows. Don't select Switch & Sign Out.
+</Shot>
+
+## What works today: Settings → Server
+
+- In the app's **Settings**, the **SERVER** section has two choices: **Production** (Firstline's own
+  server) and **Custom**.
+- For **Custom**, enter the **Base URL** of your web app. The app works out the other addresses from
+  it: `sync.`, `livekit.` and `storage-admin.` in front of your domain. **PowerSync URL (optional)**
+  overrides the sync address.
+- **Switch & Sign Out** saves the choice and signs the user out. They then sign in with their account
+  on your server.
+- Use `https://` addresses. iOS refuses unencrypted connections to anything but a local test server.
+
+Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
+<Source path="apps/mobile/src/config/index.ts" />.
+
+## Limits on a self-hosted server
+
+- **You have to sign in before you can switch.** Settings is only reachable after signing in, so a new
+  user would first need an account on Firstline's own server. That makes the switch useful for
+  testing and server moves, not for rolling the app out to your staff.
+- **Offline sync isn't set up for self-hosted installs.** The app reads patients from its own
+  on-device database, which offline sync fills. Without sync on your server, the app has nothing to
+  show. See [offline sync](/services/offline-sync/).
+- **Push notifications** to the App Store app are sent with the Apple key of the team that publishes
+  it, so a self-hosted server can't send them (see [Telegram bot and push](/services/telegram-bot/)).
+- **Passkeys in the app** are tied to Firstline's own domain. On your server, staff sign in to the app
+  with their password (and authenticator code, if you require one).
+- **Android** builds exist in the repository but aren't distributed.
+
+## What's planned
+
+One shared app for every organization, where staff enter their organization's server address on the
+sign-in screen. This isn't built yet; see the [Roadmap](/about/roadmap/).
+
+## Related
+
+- [The iPhone app and working offline](/clinicians/mobile-app/) (for staff)
+- [Working offline](/leadership/offline/)
+- [Services: offline sync](/services/offline-sync/)

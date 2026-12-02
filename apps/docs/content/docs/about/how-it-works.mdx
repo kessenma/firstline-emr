@@ -1,0 +1,137 @@
+---
+title: How it works
+description: The parts of Firstline, how a patient's Telegram message reaches the chart, and how offline sync works.
+---
+
+Firstline is one repository with a Next.js web app and API, an iPhone app, and a few small services.
+Each service runs in its own Docker container on a server the organization controls. Patients reach
+it through Telegram; staff use the web app or the iPhone app.
+
+<Shot id="arch-01-chart-messages" where="web" alt="A patient chart in the web app with the patient's Telegram messages and their English translations"
+  marks={[
+    { title: 'Messages', text: 'Telegram messages from the patient, saved by the notifications server.' },
+    { title: 'Translation', text: 'Arabic messages shown with an English translation from the translation service.' },
+    { title: 'Chart sections', text: 'Patient info, notes, medications and media, all read from PostgreSQL.' },
+  ]}>
+  Web app on the local demo, signed in as omar@demo.firstline.local. Open the chart of Mahmoud Qasem
+  (tibia fracture, Urgent) and expand the **Messaging** section so a few Arabic messages and
+  their translations are visible, with the other chart sections collapsed above. Blur staff names
+  in the message signatures.
+</Shot>
+
+## The parts
+
+| Part | What it does | Built with | Code |
+| --- | --- | --- | --- |
+| **Web app and API** | Staff web app, admin dashboard, and the API every other part talks to. Also serves the pages patients and pharmacists open without an account: intake form, prescription, video call | Next.js, TypeScript | <Source path="apps/web/" /> |
+| **Database** | All records: patients, notes, messages, orders, accounts | PostgreSQL 17 with Drizzle ORM | <Source path="apps/web/db/schema/" /> |
+| **iPhone app** | Staff app that works offline, with an encrypted database on the phone | React Native (Hermes engine), PowerSync, SQLCipher | <Source path="apps/mobile/" /> |
+| **Offline sync** | Copies data from PostgreSQL to each phone | PowerSync | <Source path="apps/powersync-server/" /> |
+| **Notifications server** | The patients' Telegram bot, and push notifications to staff iPhones | Go, with Gorush sending to Apple's push service | <Source path="apps/notifications-server/" /> |
+| **Video calls** | Patient video consults and calls between staff | LiveKit, self-hosted | <Source path="apps/livekit-server/" /> |
+| **Translation** | Arabic ↔ English translation of messages, on your own server | Python (FastAPI) with Helsinki-NLP opus-mt models | <Source path="apps/translation-service/" /> |
+| **Object storage** | Photos, voice notes, documents, licenses and backups | RustFS (S3-compatible), or any S3 service | <Source path="apps/object-storage/" /> |
+| **Admin SSO** (optional) | Single sign-on in front of the admin consoles | Zitadel and oauth2-proxy | <Source path="apps/auth/" /> |
+| **Database browser** (optional) | Lets admins query the database in the browser, from the **Analytics Dashboard** admin section | Drizzle Studio | <Source path="apps/analytics/" /> |
+| **Shared code** | Types, statuses, priorities, media helpers and legal text used by both apps | TypeScript | <Source path="packages/shared/" /> |
+
+- Staff sign in to the web app with NextAuth (<Source path="apps/web/lib/auth.ts" />). The iPhone
+  app gets its own tokens from the same API. Passkeys and two-factor codes are available, and new
+  accounts wait for an admin to approve them.
+- What leaves your server: patient chats pass through Telegram, and push notifications go through
+  Apple's push service. Translation and video run on your own server.
+- The web code follows a View + ViewModel split (`*View.tsx` / `*ViewModel.ts`), as it did in 2025.
+
+## From Telegram to the chart
+
+```text
+Patient's Telegram app
+        │
+        ▼
+Telegram ──► Notifications server (Go) ──► photos, video, voice ──► Object storage
+                     │
+                     │ message text + file path
+                     ▼
+              Web API: save message ──► PostgreSQL
+                                            │ LISTEN/NOTIFY
+                     ┌──────────────────────┴──────────────────────┐
+                     ▼                                             ▼
+        Web chart (server-sent events)              iPhone app (PowerSync)
+```
+
+1. A patient writes to the organization's Telegram bot. The notifications server picks the message up
+   by polling Telegram (<Source path="apps/notifications-server/handlers.go" />).
+2. On the first message, the web API creates a patient record and a chat thread. The bot sends the
+   intake message and a personal link to the intake form.
+3. The patient fills in the form in a browser (8 languages). The record is updated and tagged with
+   the active mission, and triage staff get an in-app and push notification.
+4. Later messages are saved through the API. Photos, videos and voice notes are first copied from
+   Telegram into object storage, and the message keeps a path to the file.
+5. A database trigger announces the change (PostgreSQL LISTEN/NOTIFY). The web app passes it to open
+   charts as server-sent events (<Source path="apps/web/lib/pg-notification-hub.ts" />). Phones get
+   it through offline sync.
+6. Staff replies go from the API to Telegram, normally signed with the sender's name
+   (<Source path="apps/web/app/api/telegram-thread/" />).
+
+## How offline sync works
+
+The iPhone app reads from a database on the phone, not from the API, so a chart opens without a
+connection.
+
+- **Download:** PowerSync copies rows from PostgreSQL to the phone, following the rules in
+  <Source path="apps/powersync-server/config/sync-rules.yaml" />. Your own patients and orders sync
+  first, so the app is usable before the full download ends.
+- **What each phone holds today:** every patient record and clinical note syncs to every signed-in
+  staff phone. Telegram messages sync for the chats you take part in. Admins' phones also get the
+  admin dashboard data.
+- **Encryption:** the database on the phone is encrypted with SQLCipher. Its key is kept in the iOS
+  Keychain on that device only.
+- **Changes made offline** are queued on the phone and sent through the web API when it's back
+  online (<Source path="apps/mobile/src/services/powersync/" />).
+- **Wi-Fi only:** staff can limit sync to Wi-Fi in the app's settings.
+- **The web app has no offline mode.** It needs a connection.
+
+Selective sync and other offline improvements are on the [Roadmap](/about/roadmap/).
+
+<Shot id="arch-02-sync-status" where="ios-sim" alt="The Data Sync sheet in the iPhone app, explaining offline sync and showing the sync status">
+  iOS app on the simulator, signed in as amira@demo.firstline.local after the first sync has
+  finished. Profile tab, then the cloud icon at the top right to open **Data Sync**. Expand
+  **How offline sync works** so the explanation shows, with the sync status and last-sync time
+  visible below it.
+</Shot>
+
+## Repository layout
+
+```text
+apps/
+  web/                   Next.js web app and API, Drizzle schema and migrations
+  mobile/                React Native iPhone app
+  notifications-server/  Go: Telegram bot and push notifications
+  powersync-server/      PowerSync service and sync rules
+  livekit-server/        LiveKit configuration
+  translation-service/   Arabic ↔ English translation API
+  object-storage/        RustFS image
+  auth/                  Zitadel SSO and oauth2-proxy (optional)
+  analytics/             Drizzle Studio database browser (optional)
+  docs/                  This site
+  site/                  The public website
+packages/
+  shared/                Code shared by web and mobile
+docker-compose.*.yml     One Docker Compose stack per service
+```
+
+- pnpm workspaces with Turborepo (<Source path="turbo.json" />).
+- Each service has its own compose file, for example <Source path="docker-compose.web.yml" />,
+  <Source path="docker-compose.notifications.yml" /> and <Source path="docker-compose.powersync.yml" />.
+- Database migrations are generated by Drizzle (<Source path="apps/web/db/migrations/" />). On each
+  deploy, a one-shot `migrate` container applies pending migrations and stops the deploy if one
+  would drop or rename data (<Source path="apps/web/scripts/check-migrations.ts" />).
+- Each area has a short guide for developers and coding agents, starting at
+  <Source path="CLAUDE.md" />.
+
+## Related
+
+- [Self-hosting overview](/self-hosting/overview/)
+- [Service: offline sync (PowerSync)](/services/offline-sync/)
+- [Service: Telegram bot and push](/services/telegram-bot/)
+- [What changed since the 2025 case report](/about/changes-since-2025/)

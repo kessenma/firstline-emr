@@ -1,0 +1,99 @@
+---
+title: Firstline for leadership
+description: What Firstline does for a surgical mission, who uses it, and where to read next.
+---
+
+Firstline is an open-source medical records system for surgical missions and the clinics that run
+them. Patients contact your team through a Telegram bot. Staff work in a web app and an iPhone app.
+Everything runs on a server your organization controls.
+
+Today Firstline is built for **orthopedic surgery**. Other specialties are on the
+[Roadmap](/about/roadmap/).
+
+<Shot id="lead-01-dashboard" where="web" alt="The patient dashboard: every patient on the mission with status, priority and specialty">
+  Patient dashboard (`/patient-dashboard`) on the local demo, signed in as
+  amira@demo.firstline.local. Default **Active** view with **All** selected, so patients in several
+  statuses and priorities are visible (e.g. Mahmoud Qasem as Urgent, Gul Rahimi as Emergency). No
+  blurring needed: patient names show as initials.
+</Shot>
+
+## A patient's journey
+
+<Steps>
+<Step>
+### First message
+
+The patient sends a message to your Telegram bot. The bot replies with a personal link to a short
+intake form.
+</Step>
+<Step>
+### Intake form
+
+The patient fills in the form on their phone, in one of eight languages. They land on the patient
+dashboard, and triage staff get a notification.
+</Step>
+<Step>
+### Triage
+
+Triage staff set the patient's status, priority and specialty. Doctors in that specialty are
+notified.
+</Step>
+<Step>
+### Care
+
+A doctor joins the patient's care team, then writes notes, messages the patient on Telegram and can
+hold a video consult.
+</Step>
+<Step>
+### Prescription
+
+The doctor sends a prescription link to the patient on Telegram. A pharmacist opens it to fill the
+prescription.
+</Step>
+<Step>
+### Surgery and discharge
+
+The patient's status moves through the mission's stages:
+
+<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
+</Step>
+</Steps>
+
+## Who uses it
+
+- **Doctors and triage staff**: the web app on any computer, tablet or phone, and the iPhone app.
+- **Admins**: staff with an extra admin flag. They approve accounts, run missions and look after the
+  system from the admin dashboard.
+- **Patients**: Telegram and a web link. No app to install and no account.
+- **Pharmacists**: a prescription link. No account.
+- **Your IT person**: installs and maintains the server.
+
+## Read next
+
+<Cards>
+  <Card title="How patients reach you" href="/leadership/how-patients-reach-you/">
+    The Telegram bot and the intake form.
+  </Card>
+  <Card title="Roles: who does what" href="/leadership/roles/">
+    Doctors, triage staff, admins and care teams.
+  </Card>
+  <Card title="Data and privacy" href="/leadership/data-and-privacy/">
+    Where patient data is kept and what leaves your server.
+  </Card>
+  <Card title="Working offline" href="/leadership/offline/">
+    What works without a connection.
+  </Card>
+  <Card title="What running Firstline takes" href="/leadership/running-firstline/">
+    People, a server and a few accounts.
+  </Card>
+  <Card title="Status and limits" href="/leadership/status-and-limits/">
+    What Firstline is not yet. Read this before using real patient data.
+  </Card>
+</Cards>
+
+## Other tracks
+
+- Clinicians: [Create your account](/clinicians/getting-started/)
+- Admins: [Admin dashboard](/admin/)
+- IT: [Start here](/self-hosting/getting-started/)
+- Patients and pharmacists: [For patients](/patients/for-patients/)

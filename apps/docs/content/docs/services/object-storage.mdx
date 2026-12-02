@@ -1,0 +1,118 @@
+---
+title: "Service: object storage"
+description: Where Firstline keeps photos, audio, documents and backups, and how to set up RustFS or an external S3 bucket.
+---
+
+Object storage holds every file in Firstline: patient photos, audio notes, documents, medical licence
+images, and the built-in backups. **Required**: run RustFS on your server, or use an external
+S3-compatible service.
+
+<Shot id="storage-01-media-storage" where="web" alt="The Media Storage section of the admin dashboard, with the usage bar">
+  Capture note: local demo with object storage running, signed in as amira@demo.firstline.local
+  (admin). Admin dashboard → System Tools → Media Storage. Upload a few photos to a demo patient
+  first (media isn't seeded) and set OBJECT_STORAGE_QUOTA_BYTES so the usage bar shows a share.
+</Shot>
+
+## How it runs (RustFS on your server)
+
+| Item | Details |
+| --- | --- |
+| Compose file | <Source path="docker-compose.object-storage.yml" /> |
+| Image | <Source path="apps/object-storage/Dockerfile" /> ([RustFS](https://rustfs.com), S3-compatible) |
+| Ports | `9100` S3 API, `9001` web console. Both are published on the host: keep them closed at your provider firewall |
+| Data | Docker volume `rustfs_data` |
+| Resources | ~270 MB RAM idle; disk grows with media (see [Requirements](/self-hosting/requirements/)) |
+
+How files are reached:
+
+- The **web app** uses the public hostname in `OBJECT_STORAGE_ENDPOINT`, always over HTTPS.
+- **Browsers and phones** load files directly from storage through signed links that expire after
+  an hour.
+- The **notifications server** uses `http://rustfs-server:9100` on the internal network (written into
+  <Source path="docker-compose.notifications.yml" />).
+- Files sit under a prefix per environment: `prod/` on a production install.
+
+## Set it up
+
+<Steps>
+<Step>
+
+### Deploy RustFS
+
+Add <Source path="docker-compose.object-storage.yml" /> as a resource from your fork and set:
+
+| Variable | Value |
+| --- | --- |
+| `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | The storage access key and secret. These are RustFS's root credentials |
+| `OBJECT_STORAGE_BUCKET` | Bucket name, e.g. `firstline` |
+| `OBJECT_STORAGE_REGION` | e.g. `us-east-1` |
+| `OBJECT_STORAGE_ENDPOINT` | `storage.example.org` (no `https://`) |
+
+</Step>
+<Step>
+
+### Give it a hostname
+
+Point `storage.example.org` at the server and add a Caddy file for it (see
+[Domains](/self-hosting/domains/#hostnames-served-by-a-caddy-file)).
+
+</Step>
+<Step>
+
+### Create the bucket
+
+RustFS doesn't create the bucket for you. With the [MinIO client](https://docs.min.io/aistor/reference/cli/)
+(`mc`) on your own computer:
+
+```bash
+mc alias set firstline https://storage.example.org <OBJECT_STORAGE_KEY> <OBJECT_STORAGE_SECRET>
+mc mb firstline/<bucket>
+mc ls firstline
+```
+
+<Source path="apps/object-storage/setup-bucket.sh" /> does the same with checks.
+
+</Step>
+<Step>
+
+### Give the other services the same values
+
+Set the same `OBJECT_STORAGE_*` variables on the web app and the notifications server. Optionally set
+`OBJECT_STORAGE_QUOTA_BYTES` on the web app: S3 storage can't report free disk space, so the admin
+usage bar measures against this budget.
+
+</Step>
+</Steps>
+
+## Using an external S3 service instead
+
+- It must support **path-style URLs over HTTPS** (e.g. Hetzner Object Storage, Backblaze B2,
+  Cloudflare R2, AWS S3).
+- Create a bucket and an access key limited to that bucket. Set `OBJECT_STORAGE_ENDPOINT` to the
+  provider's hostname, without `https://`.
+- In your fork, change `OBJECT_STORAGE_ENDPOINT` in <Source path="docker-compose.notifications.yml" />
+  from `http://rustfs-server:9100` to the provider's `https://` endpoint.
+- Check the provider's region and data-processing terms: patient files will live there.
+
+## Check it works
+
+- `mc ls firstline/<bucket>` lists the bucket.
+- In the web app, upload a photo to a patient and open it again.
+- **Admin → System Tools → Media Storage** shows usage.
+- To open the RustFS console, use an SSH tunnel:
+  `ssh -L 9001:localhost:9001 root@<server-ip>`, then browse to
+  `http://localhost:9001/rustfs/console/index.html`.
+
+Back up the bucket separately: the built-in backup doesn't include files (see [Backups and
+restore](/self-hosting/backups/#object-storage-media-files)).
+
+## Related
+
+- [Services: web app](/services/web/)
+- [Domains and HTTPS](/self-hosting/domains/)
+- [Requirements: external object storage](/self-hosting/requirements/#external-object-storage)
+
+## Upstream docs
+
+- [RustFS documentation](https://docs.rustfs.com/)
+- [MinIO client (mc)](https://docs.min.io/aistor/reference/cli/)

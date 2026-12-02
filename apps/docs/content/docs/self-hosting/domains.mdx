@@ -1,0 +1,103 @@
+---
+title: Domains and HTTPS
+description: Which hostnames Firstline uses, how each one is routed, and the settings that still default to firstline.care.
+---
+
+Every public Firstline service gets its own hostname under your domain. Coolify's Caddy proxy issues
+HTTPS certificates once DNS points at the server and ports 80 and 443 are open. Replace
+`example.org` below with your domain.
+
+<Shot id="domains-01-coolify-domains" where="web" alt="The Domains setting of the web app resource in Coolify">
+  Capture note: this is the Coolify dashboard, not the Firstline demo. Open the web app resource
+  (docker-compose.web.yml), Domains, with the web service set to https://emr.example.org:3000. Blur
+  the server IP and any real domain.
+</Shot>
+
+## Hostnames
+
+| Hostname | Service | How it's routed | Needed |
+| --- | --- | --- | --- |
+| `emr.example.org` (your app domain) | Web app | Coolify **Domains** on the `web` service | Always |
+| `storage.example.org` | Object storage API (RustFS, port 9100) | A Caddy file you add (below) | If you run RustFS on the server |
+| `livekit.example.org` | Video calls | `caddy` label in <Source path="docker-compose.livekit.yml" /> | If you use video |
+| `identity.example.org` | Zitadel | A Caddy file you add | If you use [Admin SSO](/services/auth/) |
+| `analytics.example.org` | Database browser, behind SSO | `caddy` label in <Source path="docker-compose.auth.yml" /> | If you use Admin SSO |
+| `storage-admin.example.org` | Storage console, behind SSO | A Caddy file you add | If you use Admin SSO |
+| `sync.example.org` | Offline sync (PowerSync) | `caddy` label in <Source path="docker-compose.powersync.yml" /> | Not yet: see [offline sync](/services/offline-sync/) |
+| `coolify.example.org` | Coolify dashboard | Coolify **Settings → General → URL** | Recommended |
+
+Point an `A` record (and `AAAA` for IPv6) for each hostname you use at the server.
+
+## The web app: set it in Coolify
+
+In the web app resource, open **Domains**, choose the `web` service and enter your app domain plus
+the container port (the value of `PORT_ENV`):
+
+```text
+https://emr.example.org:3000
+```
+
+The port only tells the proxy where to send traffic; users still open `https://emr.example.org`.
+
+## Labels in the compose files: edit them in your fork
+
+Coolify doesn't fill in `${VARIABLES}` inside Caddy labels, so some compose files hardcode
+hostnames. In **your fork**, change each `caddy:` label, then redeploy:
+
+| File | Label today | Change to |
+| --- | --- | --- |
+| <Source path="docker-compose.livekit.yml" /> | `livekit.firstline.care` | `livekit.example.org` |
+| <Source path="docker-compose.auth.yml" /> | `analytics.firstline.care` | `analytics.example.org` (also the cookie domain and redirect URLs in the same file) |
+| <Source path="docker-compose.powersync.yml" /> | `sync.firstline.care` | `sync.example.org`, if you ever run it |
+| <Source path="docker-compose.notifications.yml" /> | `notifications.dev.firstline.care` | Delete the three `caddy` labels. The bot doesn't need a public hostname |
+
+Don't also add these hostnames in Coolify's **Domains** field: two definitions of one site is a
+Caddy configuration error.
+
+## Hostnames served by a Caddy file
+
+`storage.`, `storage-admin.` and `identity.` aren't in the repository. Add them as Caddy files in
+Coolify's dynamic proxy folder, `/data/coolify/proxy/caddy/dynamic/` (also editable from the
+server's **Proxy** page in Coolify). A minimal file for object storage:
+
+```text title="/data/coolify/proxy/caddy/dynamic/object-storage.caddy"
+storage.example.org {
+    reverse_proxy rustfs-server:9100
+}
+```
+
+The proxy reaches `rustfs-server` by name over Coolify's `coolify` network. Check with
+`curl -I https://storage.example.org` from your computer: any RustFS response with a valid
+certificate means routing works.
+
+## Settings you must point at your own domain
+
+These fall back to Firstline's own domain, or `localhost`, when empty. Set all of them:
+
+| Variable | Set in | Set it to | If you leave it empty |
+| --- | --- | --- | --- |
+| `NEXTAUTH_URL`, `NEXT_PUBLIC_API_URL` | Web app | `https://emr.example.org` | Sign-in, email links and prescription links fail |
+| `WEBAUTHN_RP_ID` | Web app | `emr.example.org` | Passkeys don't work (default `localhost`) |
+| `WEBAUTHN_ORIGIN` | Web app | `https://emr.example.org` | Falls back to `NEXTAUTH_URL` |
+| `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | Your bot's username, without `@` | Links point patients at Firstline's own bot |
+| `EMAIL_FROM_ADDRESS` | Web app | An address on your verified Resend domain | Emails use Firstline's sending domain and are rejected |
+| `PUBLIC_URL` | Notifications server | `https://emr.example.org` | Patients' intake links point at `firstline.care` |
+| `LIVEKIT_WEBHOOK_BASE_URL` | LiveKit | `https://emr.example.org` | Call-end events go to `firstline.care`, so your call records don't close |
+| `LIVEKIT_TURN_DOMAIN` | LiveKit | `livekit.example.org` | TURN advertises Firstline's hostname |
+| `NEXT_PUBLIC_ANALYTICS_URL` | Web app (build time) | `https://analytics.example.org` | Admin dashboard links to Firstline's database browser |
+| `ZITADEL_DOMAIN`, `OIDC_ISSUER_URL`, `ZITADEL_CALLBACK_URL` | Web app and auth stack | See [Admin SSO](/services/auth/) | SSO tries to use Firstline's identity server |
+
+`NEXT_PUBLIC_*` variables are baked in at build time: redeploy after changing one.
+
+## Related
+
+- [Overview](/self-hosting/overview/)
+- [Services: web app](/services/web/)
+- [Services: object storage](/services/object-storage/)
+- [Install Coolify](/self-hosting/install-coolify/)
+
+## Upstream docs
+
+- [Coolify: Docker Compose domains](https://coolify.io/docs/applications/builds/docker-compose)
+- [Coolify: Caddy proxy](https://coolify.io/docs/core/networking/proxy/caddy/overview)
+- [Caddy: reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)

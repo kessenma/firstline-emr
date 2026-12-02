@@ -1,0 +1,61 @@
+---
+title: "Service: translation"
+description: The self-hosted translation service that translates patient messages between Arabic and English.
+---
+
+The translation service translates Telegram messages **between Arabic and English, in both
+directions**, on your own server. Staff translate a message from the chat, and the translation is
+saved with it. **Optional.**
+
+It uses two open models, Helsinki-NLP `opus-mt-ar-en` and `opus-mt-en-ar`. Other languages (for
+example Farsi or Pashto) aren't machine-translated.
+
+<Shot id="translate-01-service-overview" where="web" alt="The Translation Service section of the admin dashboard, Overview tab">
+  Capture note: local demo with the translation service running and its models loaded, signed in as
+  amira@demo.firstline.local (admin). Admin dashboard → System Tools → Translation Service, Overview
+  tab, showing service health and both models.
+</Shot>
+
+## How it runs
+
+| Item | Details |
+| --- | --- |
+| Compose file | <Source path="docker-compose.translation.yml" /> |
+| Code | <Source path="apps/translation-service/app.py" /> (Python, FastAPI) |
+| Port | `9000`. The web app reaches it at `http://translation-service:9000`. The port is also published on the host: keep it closed at your provider firewall |
+| Resources | About **2 GB of RAM** once the models are loaded |
+| First start | Downloads the models from Hugging Face, so the server needs outbound internet. Allow up to five minutes before it reports healthy |
+
+The web app sends message text to this service on your own server, not to an outside translation
+provider.
+
+## Environment variables
+
+| Variable | Set on | Value |
+| --- | --- | --- |
+| `TRANSLATION_API_KEY` | Translation service **and** web app | The same random value in both: `openssl rand -hex 32`. The compose file won't deploy without it |
+| `TRANSLATION_SERVICE_URL` | Web app | Only if you change the default `http://translation-service:9000` |
+| `TRANSLATION_LOG_LEVEL` | Translation service | `INFO` by default. Set `WARNING` once it works, to keep logs short |
+| `TRANSLATION_CACHE_MAX_SIZE`, `TRANSLATION_CACHE_EVICTION_TIME` | Translation service | Translations kept in memory (default 1,000, for 3 days) |
+
+## Check it works
+
+- In the admin dashboard, **System Tools → Translation Service** shows health and which models are
+  loaded. The **Testing** tab translates a sample sentence.
+- In a Telegram conversation with an Arabic message, translate it and check the English text appears.
+- From the server:
+
+  ```bash
+  docker exec <translation-container> sh -c 'curl -s -H "X-API-Key: $TRANSLATION_API_KEY" http://localhost:9000/health'
+  ```
+
+## Related
+
+- [Messaging patients](/clinicians/messaging/)
+- [System tools (admin)](/admin/system/)
+- [Requirements](/self-hosting/requirements/)
+
+## Upstream docs
+
+- [Helsinki-NLP/opus-mt-ar-en](https://huggingface.co/Helsinki-NLP/opus-mt-ar-en)
+- [Helsinki-NLP/opus-mt-en-ar](https://huggingface.co/Helsinki-NLP/opus-mt-en-ar)

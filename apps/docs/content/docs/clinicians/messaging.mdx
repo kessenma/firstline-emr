@@ -1,0 +1,97 @@
+---
+title: Messaging patients
+description: Message a patient on Telegram from their chart, with photos, voice notes and Arabic–English translation, and message colleagues inside Firstline.
+---
+
+Patients write to your organization's Telegram bot. Their messages land in the chart's
+**Messaging** section, and your replies go back from the same bot. **Messaging** (and **Video**)
+only appear when the patient has Telegram linked.
+
+<Shot id="msg-01-chart-thread" where="web" alt="The Messaging section of a chart, with Arabic patient messages, their English translations and a staff reply"
+  marks={[{ title: 'Settings', text: 'Chat details and the Translate button for the whole thread.' }, { title: '+', text: 'Upload Image and the voice recorder.' }, { title: 'Signature', text: 'Your name is added to every message the patient receives.' }]}>
+  Local demo as omar@demo.firstline.local. Open Mahmoud Qasem's chart and expand Messaging. Show
+  his Arabic messages with one switched to its English translation, staff replies, and the
+  message box with the + options open. Blur staff names and emails if any real ones appear.
+</Shot>
+
+## Send a message
+
+- Type in **Type your message...** and click send, or click **+** to send a photo (**Upload
+  Image**) or record a voice note.
+- Text ends with your name (`-- First Last`); photos carry it as a caption. You can't send
+  documents or other files to a patient yet.
+- Patients can send text, photos, videos and voice messages. Documents, stickers and locations
+  don't reach the chart, and the patient isn't told: ask for documents as photos.
+
+<Callout type="info" title="One patient per Telegram account">
+  Each Telegram account links to one patient record, so a family sharing one account can't keep
+  separate records yet (see the [Roadmap](/about/roadmap/)).
+</Callout>
+
+## Translate messages
+
+Translation works between **Arabic and English only**, if your organization runs Firstline's
+translation service (ask your IT team if the buttons do nothing).
+
+- **Read in English:** click the gear icon at the top of the chat, then **Translate**. Each message
+  gets a button to switch back to the original.
+- **Reply in Arabic:** if the patient's **Language** is Arabic, clicking send opens **Translate to
+  Arabic?**. Choose **Send Translation** or **Send Without Translating**. The globe button
+  (**Translate and Send**) skips this preview.
+- The patient receives the Arabic; the chart keeps your English original too.
+
+Machine translation makes mistakes. Keep instructions short and plain, and check important
+messages. Other patient languages, such as Farsi and Pashto, aren't machine-translated.
+
+<Shot id="msg-02-translate-to-arabic" where="web" alt="The Translate to Arabic? dialog showing the English message and its Arabic translation">
+  Local demo as omar@demo.firstline.local with the translation service running. Mahmoud Qasem's
+  chart (language Arabic), Messaging: type "Please come to the clinic tomorrow at 9" and click
+  send. Capture the Translate to Arabic? dialog with both versions and both buttons.
+</Shot>
+
+## New and unread messages
+
+- A red dot on a dashboard **Patient ID** means unread messages; **Open Chat** next to it opens
+  the conversation.
+- **Messages** → **Patient** lists conversations for your care teams, with unread counts.
+- There's no push notification for each patient message yet, so check during your shift.
+
+## On the iPhone
+
+The chart's **Messages** tab works like the web, including translation (offline once the models
+are downloaded).
+
+- Reply from the chart: patient conversations in the app's **Messages** tab are read-only for now.
+- Messages written offline may not be sent. Send important ones online and check they went (see
+  [working offline](/clinicians/mobile-app/)).
+- For a patient without Telegram, tap **Connect to Telegram** → **Generate Link Code**; the
+  patient sends the code to the bot.
+
+<Shot id="msg-03-iphone-chat" where="ios-sim" alt="The patient chat in the iPhone app, with a translated Arabic message">
+  iOS app in the simulator, signed in to the local demo as omar@demo.firstline.local. Mahmoud
+  Qasem's chart, Messages tab. Show an Arabic message switched to English and the message box.
+</Shot>
+
+## Messaging colleagues
+
+Staff messages stay inside Firstline, not Telegram.
+
+- Open **Messages** → **Staff** → **New Message**, pick one or more people and click **Start
+  Conversation**.
+- Send text, images, documents, voice notes and patient cards. **Admin Notifications** holds
+  announcements from your admins.
+- From a chart, **Send to Chat** sends a colleague that patient's card (see
+  [Exporting a chart](/clinicians/exporting/)).
+- The iPhone **Messages** tab has the same conversations, plus a call button.
+
+<Shot id="msg-04-staff-messages" where="web" alt="The Messages page, Staff tab, with New Message, Admin Notifications and staff conversations">
+  Local demo as amira@demo.firstline.local. Open Messages, Staff tab. Show New Message, the Admin
+  Notifications row and the conversation list. Blur staff names and emails.
+</Shot>
+
+## Related
+
+- [The patient chart](/clinicians/patient-chart/)
+- [Video calls](/clinicians/video-calls/)
+- [How patients reach you](/leadership/how-patients-reach-you/)
+- [Getting care through Telegram](/patients/for-patients/) (what patients see)

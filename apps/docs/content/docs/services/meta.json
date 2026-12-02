@@ -1,4 +1,12 @@
 {
   "title": "Services",
-  "pages": ["auth"]
+  "pages": [
+    "web",
+    "object-storage",
+    "telegram-bot",
+    "video-calls",
+    "translation",
+    "offline-sync",
+    "auth"
+  ]
 }

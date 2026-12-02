@@ -1,0 +1,62 @@
+---
+title: What running Firstline takes
+description: The people, server and accounts your organization needs to run Firstline.
+---
+
+Firstline runs on one server that your organization controls. Running it takes a few people with
+clear jobs, a Linux server, a domain name and a Telegram bot.
+
+<Shot id="running-01-admin-dashboard" where="web" alt="The admin dashboard, with its sections grouped by category">
+  Admin dashboard (`/admin`) on the local demo, signed in as amira@demo.firstline.local. Default
+  tile view so the categories (user management, notifications, clinical operations, missions,
+  analytics, system tools, feedback) are visible. Blur any staff names or emails.
+</Shot>
+
+## People
+
+- **An IT person** who is comfortable with a Linux server over SSH. They install Firstline, apply
+  updates, check backups and keep the server secure. See [IT: start here](/self-hosting/getting-started/).
+- **One or more admins**, often a mission lead or executive. They approve staff accounts, set up
+  missions, write the bot's welcome message and create backups. Keep this group small.
+- **Triage staff** who watch for new patients every day and sort them by status, priority and
+  specialty, so doctors see the right patients.
+
+## The server
+
+- **One Linux server** running **Coolify**, an open-source tool that installs and updates Firstline's
+  services.
+- **8 GB of RAM is the tested minimum** for all features (Firstline project, December 2026). Plan for
+  more as usage grows.
+- **A domain name** you control, such as `emr.example.org`.
+
+Every install has the web app, a database and storage for photos and files. These services are
+optional:
+
+| Service | What it adds |
+| --- | --- |
+| **Telegram bot** | The way patients reach you. Most organizations will want it |
+| **Video calls** | Video consults with patients and calls between staff |
+| **Translation** | Arabic ↔ English translation of patient messages |
+| **Admin sign-on** | Single sign-on in front of the admin's database and storage consoles |
+| **Offline sync** | What the iPhone app uses to work offline. Not supported on self-hosted servers yet |
+
+## Accounts you'll need
+
+- **A Telegram bot** for your organization, created in Telegram through
+  [@BotFather](https://t.me/BotFather). Patients will see its name.
+- **An email-sending account** (Resend) if you want account emails such as password resets.
+- **Apple**: staff need an Apple Account to install the iPhone app from the App Store, where it's
+  listed as **Fajr Mission EMR**. The app and its push notifications use Firstline's own Apple
+  setup, and connecting them to your server isn't supported yet. See
+  [The iPhone app with your server](/self-hosting/mobile-app/).
+
+## Backups
+
+Admins create backups from the admin dashboard. Decide who does it, how often, and where copies are
+kept off the server. See [Backups and restore](/self-hosting/backups/).
+
+## Related
+
+- [IT: start here](/self-hosting/getting-started/)
+- [Requirements](/self-hosting/requirements/): server sizes per service
+- [Status and limits](/leadership/status-and-limits/)

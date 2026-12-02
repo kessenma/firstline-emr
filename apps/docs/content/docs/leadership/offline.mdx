@@ -1,0 +1,59 @@
+---
+title: Working offline
+description: What works without a connection in the field, what doesn't, and what's still being built.
+---
+
+Missions often work where the signal is weak. The **iPhone app** keeps working without a connection:
+staff keep working from the copy of the records on their phone, and changes sync when the phone is
+back online. The **web app** needs a connection.
+
+<Shot id="offline-01-offline-toast" where="ios-sim" alt="The iPhone app in airplane mode, showing that changes will be saved on the phone">
+  iOS app in the simulator, signed in as huda@demo.firstline.local (Triage), patient dashboard. Turn
+  the Mac's network off after the first sync so the **You are offline** message ("Changes will be
+  saved locally") shows over the dashboard.
+</Shot>
+
+## Works offline in the iPhone app
+
+After the first sync, staff can:
+
+- Browse the patient dashboard, filter and search.
+- Read the whole chart.
+- Set status, priority and specialty, and edit triage notes.
+- Join or leave a patient's care team.
+- Add new patients.
+- Write and edit notes.
+- Translate between Arabic and English and dictate notes, once the language models are on the phone.
+
+Changes are saved on the phone (**Saved locally**) and sync when the connection is back.
+
+## Needs a connection
+
+- **Signing in.** A person who is already signed in can reopen the app offline.
+- **Messaging patients.** Telegram only delivers when the phone is online.
+- **Editing a patient's details** (the Info tab).
+- **Prescriptions**: creating, sending and cancelling them.
+- **Video consults and staff calls.**
+- **Notifications.**
+- **The admin tools.**
+- **Everything in the web app.**
+
+## Before a mission
+
+- Sign in and let the app finish its first sync while you have good Wi-Fi. It downloads every
+  patient, so it can take a while.
+- Staff can choose to sync only on Wi-Fi (**Download Data on WiFi Only** in Settings).
+- Try a day of offline work with your team before you depend on it.
+
+<Callout type="warn" title="A work in progress">
+  Offline work is one of Firstline's main features, and it's still being built. Today it's iPhone
+  only: the Android app isn't available. The iPhone app and its offline sync also aren't supported
+  yet on self-hosted servers ([The iPhone app with your server](/self-hosting/mobile-app/)). Planned
+  improvements are on the [Roadmap](/about/roadmap/).
+</Callout>
+
+## Related
+
+- [The iPhone app and working offline](/clinicians/mobile-app/) (for clinicians)
+- [Data and privacy](/leadership/data-and-privacy/): what's stored on each phone
+- [Status and limits](/leadership/status-and-limits/)

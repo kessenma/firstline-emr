@@ -1,0 +1,103 @@
+---
+title: Users and approvals
+description: Approve new staff, edit existing accounts, manage admins and help people back into their accounts.
+---
+
+Nobody can use Firstline until an admin approves them. These sections suit the admin who knows the
+staff, usually the mission lead or a coordinator.
+
+## New Signups
+
+People waiting for approval; admins are notified of each new sign-up.
+
+<Shot id="users-01-new-signups" where="web" alt="New Signups with one pending doctor selected and the mission menu open"
+  marks={[
+    { title: 'View License', text: "Opens the doctor's uploaded license files." },
+    { title: 'Mission', text: 'Optional: add everyone you approve to a mission.' },
+    { title: 'Approve or deny', text: 'Applies to every selected row.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → New Signups. Tick
+  nadia's row (pending doctor) and open the "No mission assignment" menu so both missions show.
+  Blur names and emails.
+</Shot>
+
+1. Check a doctor's license with **View License** (triage staff don't upload one).
+2. Tick the people you're deciding on and, optionally, pick a mission in **No mission assignment**.
+3. Click **Approve Selected** or **Deny Selected**.
+
+- **Approve**: they can sign in at once (the iPhone app gets an "Account Approved!" push; no email).
+- **Deny**: they can't sign in and aren't told. They move to **Denied Doctors & Triage**.
+- Firstline doesn't verify licenses with the issuing body or track expiry dates.
+
+## Create an account
+
+**Create New Doctor, Triage, or Evac User** makes an already-approved account for staff you've vetted.
+
+1. Pick **Doctor** or **Triage** under **Account Type** (**Evac** is left over and doesn't work).
+2. Fill in **Basic Information**, then specialties (Doctor, up to 2) or **Languages** (Triage).
+3. Click **Create User**, check the details, then **Send Email**.
+
+- The email has a 6-character code, valid for 24 hours, to finish setup; doctors upload a license
+  per specialty. Email must be set up by IT, or you'll see **User Created but Email Failed**.
+- **Pending Admin-Created Accounts** lists people who haven't finished; **Send Follow-up** emails a
+  new code (the old one stops working).
+
+## Existing Doctors & Triage
+
+Every approved account, with **Search by email**.
+
+| Button | What it does |
+| --- | --- |
+| **−** (minus) | Moves the person to **Denied Doctors & Triage** at once, with no confirmation. They lose access on their next request. |
+| Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded as an admin change. |
+| Globe (**Assign Mission**) | Adds them to a mission. |
+| Document (**View Medical License**) | Doctors only. |
+
+Further down: **Admin-Created Users**, **All User Edit History** (every profile change, old and new
+value) and **Staff Call Logs**.
+
+<Shot id="users-02-admin-edit" where="web" alt="The Admin Edit dialog for a doctor, with the edit history below the profile">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Doctors &
+  Triage, click the pencil on sara's row. Scroll the dialog so the end of the profile and the start
+  of the edit history are both visible. Blur names and emails.
+</Shot>
+
+## Denied Doctors & Triage
+
+Accounts you denied or moved out. Tick rows and click **Re-Approve Selected** to let them back in.
+
+## Profile Update Requests
+
+Staff request specialty or account-type changes from their profile. Each request shows the
+**Current Value** and **Requested Value**: click the green tick or red cross, add optional **Review
+Notes**, and confirm. Approving changes the profile immediately; either way the person is notified.
+
+<Shot id="users-03-profile-request" where="web" alt="A pending specialty change request with the approve dialog open">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Profile Update Requests.
+  The seeded request from sara (Foot & Ankle → Foot & Ankle plus Sports Medicine) is pending; click
+  its green tick so the dialog shows Current and Requested. Blur names and emails.
+</Shot>
+
+## Admin Management
+
+**Add Admin** and **Remove** take effect on the person's next request. **Remove** has no
+confirmation, so check the row first. Keep at least two admins in case one is away.
+
+## Password Reset
+
+For staff who can't use **Forgot password** on the sign-in page.
+
+1. Search for the person's email and check **User Details**.
+2. Click **Generate Reset Link** and give the link to the person directly. It works once and expires
+   after 24 hours.
+
+- Whoever has the link can set the account's password, so don't post it in group chats.
+- Use the link, not **Send Password Reset Email**: the sign-in screen doesn't accept the emailed
+  code yet.
+
+## Related
+
+- [Clinicians: create your account](/clinicians/getting-started/) (what staff see when they sign up)
+- [Roles: who does what](/leadership/roles/)
+- [Missions](/admin/missions/)
+- [Danger zone](/admin/danger-zone/)

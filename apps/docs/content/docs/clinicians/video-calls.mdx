@@ -1,0 +1,104 @@
+---
+title: Video calls
+description: Start a one-to-one video consult from the chart, send the invite on Telegram, take photos with the patient's consent, and keep notes of the call.
+---
+
+A video consult is a call between you and one patient, started from the chart. The patient joins
+from a Telegram link in their phone's browser, with no account or extra app. You need:
+
+- a patient with Telegram linked (only then does the **Video** section appear)
+- your organization running Firstline's video call service (ask your IT team)
+- a working connection on both sides
+
+## Start a call
+
+1. In the chart, open **Video**, click **Start call** and allow the camera and microphone.
+2. Click **Send on Telegram** when offered (or **Send via Telegram** under the **Patient join
+   link**), or copy the link with **Link**.
+3. The patient gets the invite in their language. The call shows under **Live call**.
+
+<Shot id="video-01-start-call" where="web" alt="The Video consult card with the patient join link, Send via Telegram, and the live call below"
+  marks={[{ title: 'Patient join link', text: 'Valid for 2 hours.' }, { title: 'End call', text: 'Ends the call for both of you.' }]}>
+  Local demo as omar@demo.firstline.local with LiveKit and the Telegram bot running locally. Open
+  Mahmoud Qasem's chart, expand Video and click Start call; close the send prompt. Show the join
+  link, Send via Telegram, End call and the Live call panel waiting for the patient. Use a test
+  camera feed.
+</Shot>
+
+- The link works for **2 hours**. After that, start a new call.
+- Only you and the patient can be in a call. You can mute, turn your camera off or end the call;
+  there's no screen sharing or in-call chat.
+
+## Take photos during a call
+
+Photos come from the **patient's** camera and need their consent, asked on every call.
+
+1. Click **Ask to take photos**. The patient chooses **Allow** or **Not now**.
+2. If they allow, click **Take a photo for the chart**. It's saved to the chart's **Media**; the
+   patient is told and can delete it.
+3. If they decline, the button reads **Photos declined — ask again**.
+
+<Shot id="video-02-photo-consent" where="web" alt="A live call with the photo button, and a photo just saved to the chart"
+  marks={[{ title: 'Photo button', text: 'Ask to take photos, then Take a photo for the chart.' }]}>
+  Same setup as video-01, with the patient side joined from a second browser at phone width
+  (390 px). Click Ask to take photos, choose Allow on the patient side, then take one photo of a
+  test image (not a real person). Capture the clinician side showing the photo button and the
+  saved photo strip.
+</Shot>
+
+## End the call
+
+Click **End call**. If your connection drops and the call has ended on your side, start a new call
+and send the patient the new link.
+
+## Call history
+
+**Call history** in **Video** lists every call, who started it, and its length or status. Click
+**Add note** to write what was discussed.
+
+<Shot id="video-03-call-history" where="web" alt="Call history with a completed call, its length, and the Add note box">
+  Local demo as james@demo.firstline.local. Open Rania Odeh's chart, expand Video. Show the seeded
+  completed call (about 10 minutes) with Add note opened and a short note typed.
+</Shot>
+
+## On the iPhone
+
+In the chart's **Video** tab, tap **Start video call with** *patient* and send the link with
+**Copy**, **Share** or **Telegram**. During the call you can **Flip** the camera and minimize the
+call to keep using the chart.
+
+<Shot id="video-04-iphone-invite" where="ios-sim" alt="The Video tab on the iPhone with the patient join link card"
+  marks={[{ title: 'Telegram', text: 'Sends the invite into the patient’s Telegram chat.' }]}>
+  iOS app in the simulator, signed in to the local demo as omar@demo.firstline.local, LiveKit
+  running. Mahmoud Qasem's chart, Video tab, after starting a call. Show the invite card and the
+  call history below it.
+</Shot>
+
+### Notes from video calls (iOS 26 and later)
+
+Turn on call transcripts in **Settings** → **CONSULTATIONS** → **Write notes from video calls**:
+
+- **Off**: nothing is recorded.
+- **After the call**: the phone records both voices and writes the transcript after you hang up.
+  A backup of the audio is uploaded to your organization's server (not on mobile data if you chose
+  WiFi only) and deleted from server and phone once the transcript is saved. The app's text saying
+  the audio stays on the phone is out of date.
+- **During the call**: live captions become the transcript. No audio is kept.
+
+The patient chooses **Join and allow notes** or **Join without notes** and can tap **Stop notes**
+at any time; without their yes, nothing is recorded. Transcripts appear in **Notes** as a **Patient
+Call** note marked **Machine transcript — not reviewed.** Check it before you rely on it.
+
+<Shot id="video-05-live-captions" where="device" alt="A video call on the iPhone with live captions at the bottom">
+  Real iPhone on iOS 26, signed in to the local demo as omar@demo.firstline.local, Write notes from
+  video calls set to During the call. Start a call with Mahmoud Qasem and join from a browser as the
+  patient, choosing Join and allow notes. Speak a few test sentences (no real patient). Show the
+  caption strip and call controls.
+</Shot>
+
+## Related
+
+- [Joining a video call](/patients/video-call/) (what the patient sees)
+- [Messaging patients](/clinicians/messaging/)
+- [Notes](/clinicians/notes/)
+- [The iPhone app and working offline](/clinicians/mobile-app/)

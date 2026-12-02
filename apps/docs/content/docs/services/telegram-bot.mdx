@@ -1,0 +1,94 @@
+---
+title: "Service: Telegram bot and push"
+description: The notifications server, which runs your patient Telegram bot and sends push notifications to the iPhone app.
+---
+
+The notifications server is a small Go program with two jobs:
+
+- **The patient Telegram bot.** It receives patients' messages, photos and voice notes, saves them to
+  the web app, and sends patients their intake-form link.
+- **Push notifications** to staff iPhones, through Apple's push service (via Gorush), including the
+  ring for incoming calls.
+
+**Optional**, but without it patients can't reach you on Telegram (see [How patients reach
+you](/leadership/how-patients-reach-you/)).
+
+<Shot id="bot-01-telegram-bot-settings" where="web" alt="The Telegram Bot Settings section of the admin dashboard with the Telegram preview">
+  Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard →
+  Patient Intake → Telegram Bot Settings, showing Patient Intake Settings and the Telegram Preview.
+</Shot>
+
+## How it runs
+
+| Item | Details |
+| --- | --- |
+| Compose file | <Source path="docker-compose.notifications.yml" /> |
+| Code | <Source path="apps/notifications-server/" /> |
+| Containers | `notifications-server` (bot + push API on port 8080, internal), `gorush` and `gorush-sandbox` (push relays), `gorush-init` (one-time: writes the Apple key file) |
+| Talks to | The web app at `http://web:PORT_ENV`, PostgreSQL, object storage at `http://rustfs-server:9100`, and Telegram |
+| Resources | ~45 MB RAM |
+
+The bot **polls** Telegram for new messages, so it doesn't need a public hostname or a webhook.
+
+## Create your bot
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`.
+2. Choose a display name (e.g. your clinic's name) and a username ending in `bot`.
+3. BotFather replies with the **token**. Treat it like a password.
+4. Optionally set a description and profile picture with `/setdescription` and `/setuserpic`.
+
+Use one bot per server. A bot token can only be read by one running server at a time, so give test
+servers their own bot.
+
+## Environment variables
+
+| Variable | Set on | Value |
+| --- | --- | --- |
+| `TELEGRAM_BOT_TOKEN` | Notifications server **and** web app | The BotFather token (required) |
+| `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | The bot's username without `@` |
+| `FIRSTLINE_SERVICE_KEY` | Notifications server **and** web app | The same random value in both (required) |
+| `PUBLIC_URL` | Notifications server | `https://emr.example.org`. **Set this**: it's the address in the intake links the bot sends, and it defaults to `https://firstline.care` |
+| `DATABASE_URL` | Notifications server | Same database as the web app |
+| `PORT_ENV` | Notifications server | Same as the web app, so the bot can reach it |
+| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET`, `OBJECT_STORAGE_REGION` | Notifications server | Same as the web app (patients' photos and voice notes) |
+| `NODE_ENV` | Notifications server | `production` |
+| `APNS_KEY_BASE64`, `GORUSH_IOS_KEY_ID`, `GORUSH_IOS_TEAM_ID`, `APNS_BUNDLE_TOPIC` | Notifications server | Apple push key, its key ID and team ID, and the app's bundle ID. Leave empty if you don't send push |
+
+In your fork, delete the three `caddy` labels on `notifications-server` (they name a Firstline
+hostname, and the bot doesn't need one). If your object storage is external, also change the
+`OBJECT_STORAGE_ENDPOINT` line (see [Object storage](/services/object-storage/#using-an-external-s3-service-instead)).
+
+## Push notifications
+
+- Push is **iOS only**. Android push is turned off.
+- Apple only accepts pushes for an app signed with the publishing team's key. The App Store app is
+  published by Firstline, so a self-hosted server can't send push to it. Staff on a self-hosted
+  install get notifications inside the web app instead.
+- The notification text passes through Apple's push service.
+
+## Check it works
+
+- The container log shows `Telegram bot started successfully`.
+- Health check, from the server:
+
+  ```bash
+  docker exec <notifications-server-container> wget -qO- http://localhost:8080/health
+  ```
+
+  `"status":"healthy"` means it reached the database. In the admin dashboard, **Notifications → Push
+  Notifications Monitoring** shows the same check.
+- Message your bot from a personal Telegram account. The conversation should appear in the web app,
+  and links the bot sends should start with your own domain.
+
+## Related
+
+- [For patients](/patients/for-patients/)
+- [Messaging patients](/clinicians/messaging/)
+- [Notifications and announcements (admin)](/admin/notifications/)
+
+## Upstream docs
+
+- [Telegram: BotFather](https://core.telegram.org/bots/features#botfather)
+- [Telegram: bot tutorial](https://core.telegram.org/bots/tutorial)
+- [Gorush](https://github.com/appleboy/gorush)
+- [Apple: token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns)

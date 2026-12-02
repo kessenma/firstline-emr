@@ -1,3 +1,19 @@
 {
-  "pages": ["index", "---Self-hosting---", "...self-hosting", "---Services---", "...services"]
+  "pages": [
+    "index",
+    "---Leadership---",
+    "...leadership",
+    "---Clinicians---",
+    "...clinicians",
+    "---Patients and pharmacists---",
+    "...patients",
+    "---Admin dashboard---",
+    "...admin",
+    "---IT and self-hosting---",
+    "...self-hosting",
+    "---Services---",
+    "...services",
+    "---About Firstline---",
+    "...about"
+  ]
 }

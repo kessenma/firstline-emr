@@ -1,0 +1,87 @@
+---
+title: Security checklist
+description: Recommended settings and habits for running a Firstline server safely.
+---
+
+Work through this list after the first deploy and every few months after. Report security problems
+**privately** through the project's [security policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md).
+
+<Shot id="secure-01-admin-management" where="web" alt="The Admin Management section, listing the current administrators">
+  Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard → User
+  Management → Admin Management, showing the two demo admins (Amira and Omar). Blur emails.
+</Shot>
+
+## Secrets
+
+Generate every secret yourself (never reuse one from an example file or another install) and store
+it only in Coolify's environment variables and your organization's password manager.
+
+| Secret | Used by | Generate with |
+| --- | --- | --- |
+| `NEXTAUTH_SECRET`, `JWT_SECRET`, `JWT_REFRESH_SECRET` | Web app (sign-in sessions and app tokens) | `openssl rand -base64 48` |
+| `TOTP_ENCRYPTION_KEY` | Web app (encrypts authenticator-app secrets) | `openssl rand -hex 32` |
+| `FIRSTLINE_SERVICE_KEY` | Web app and notifications server (same value in both) | `openssl rand -hex 32` |
+| `TRANSLATION_API_KEY` | Web app and translation service (same value in both) | `openssl rand -hex 32` |
+| `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | Object storage and every service that uses it | `openssl rand -hex 16`, `openssl rand -base64 32` |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit and web app (same values in both) | `openssl rand -hex 8`, `openssl rand -base64 32` |
+
+**Rotating:** changing `NEXTAUTH_SECRET` or `JWT_SECRET` signs everyone out, which is what you want
+after a possible leak. Changing `TOTP_ENCRYPTION_KEY` makes staff set up their authenticator app again.
+
+## Sign-in settings
+
+Set these on the web app resource:
+
+| Variable | Recommended | What it does |
+| --- | --- | --- |
+| `REQUIRE_2FA_LOGIN` | `true` | Password sign-ins also need an authenticator code or a passkey. It's off unless you set it |
+| `TWO_FA_GRACE_PERIOD_DAYS` | `14` (default) or less | How long staff without two-factor have to set it up once `REQUIRE_2FA_LOGIN` is on |
+| `SKIP_2FA_IN_DEV` | `false` (the compose default) | Leave it off on a real server |
+| `NODE_ENV` | `production` | Production behavior throughout the web app |
+| `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Your app domain | Lets staff use passkeys (see [Domains](/self-hosting/domains/#settings-you-must-point-at-your-own-domain)) |
+
+Encourage staff to add a passkey or authenticator app in their profile even before then.
+
+## Accounts
+
+- **Keep the admin list short.** Admins control the whole app, including deleting data. Review
+  **Admin Management** regularly and remove rights people no longer need.
+- **Approve only people you know** in **New Signups**, and deny the account of anyone who leaves
+  (**Existing Doctors & Triage**). Both take effect on their next request.
+- **Limit Coolify access** to the people who run the server, with two-factor on: a Coolify account
+  can read every secret and run commands on the server.
+- With [Admin SSO](/services/auth/), Zitadel's own admin account can also sign in to the consoles:
+  give it a long unique password, kept in the password manager.
+
+## Network
+
+- At your provider's firewall, open only `22`, `80` and `443`, plus the LiveKit ports if you use
+  video (see [Provision a server](/self-hosting/provision-server/#set-up-a-firewall-at-your-provider)).
+- **Close Coolify's setup ports** `8000`, `6001` and `6002` once the dashboard has its own domain.
+- Keep the host ports containers publish for internal use closed at the provider firewall: the web
+  app (`PORT_ENV`), RustFS (`9100`, `9001`), Gorush (`8088`) and translation (`9000`). Docker
+  bypasses `ufw`, so a server-side firewall alone isn't enough.
+- Keep PostgreSQL on a private network. Never publish its port.
+- Reach the storage console through an SSH tunnel:
+  `ssh -L 9001:localhost:9001 root@<server-ip>`, then browse to `http://localhost:9001/rustfs/console/index.html`.
+
+## Logs
+
+- Treat container logs as sensitive (they can include staff emails and patient details): limit who
+  can read them and don't paste them into public GitHub issues.
+- Set `TRANSLATION_LOG_LEVEL=WARNING` on the translation service once it works.
+- Cap system log size (see [Provision a server](/self-hosting/provision-server/#cap-system-log-size)).
+
+## Updates and monitoring
+
+- Leave Ubuntu's `unattended-upgrades` on for security patches.
+- Update Firstline regularly (see [Updating Firstline](/self-hosting/updating/)), and Coolify from its
+  dashboard.
+- On GitHub, watch the upstream repository for releases and security advisories.
+- Keep a recent, encrypted backup off the server (see [Backups and restore](/self-hosting/backups/)).
+
+## Related
+
+- [Data and privacy](/leadership/data-and-privacy/)
+- [Users and approvals](/admin/users/)
+- [Status and limits](/leadership/status-and-limits/)

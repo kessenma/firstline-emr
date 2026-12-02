@@ -1,0 +1,86 @@
+---
+title: Notifications and announcements
+description: Send announcements to staff, read the notification logs, and check that push notifications reach phones.
+---
+
+The **Notifications** section has six panels: one to send an announcement to staff, three logs and
+two tools for push notifications. Announcements go to staff only, never to patients.
+
+Who should use it: the mission lead or coordinator for announcements; IT for the push panels.
+
+## Send an announcement
+
+Open **Send Admin Notification**.
+
+<Shot id="notify-01-send-announcement" where="web" alt="The Send Admin Notification form filled in with a short announcement"
+  marks={[
+    { title: 'Notification Type', text: 'Announcement, Alert or Reminder. A label on the message.' },
+    { title: 'Who gets the push', text: 'Notify Doctors, Notify Triage Specialists, or both.' },
+    { title: 'Extras', text: 'Optional description, a page to open, links and images.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Send Admin
+  Notification. Type "Theatre 2 is closed for cleaning until 14:00" as the message, type Alert, tick
+  both Notify boxes, add a one-line description. Don't send it.
+</Shot>
+
+1. Write the **Message** (the one line staff see first).
+2. Pick a **Notification Type**: **Announcement**, **Alert** or **Reminder**.
+3. Tick **Notify Doctors**, **Notify Triage Specialists**, or both.
+4. Optional: a **Description** (use **Bullet List** or **Numbered List** for lists), an **Action
+   URL** (a Firstline page to open, such as `/profile`), **Links** and **Images**.
+5. Click **Send Notification**.
+
+What happens:
+
+- Every phone signed in to a matching Doctor or Triage account gets a push notification right away,
+  titled by the type (for example "Alert Notification").
+- In the app, all staff see every announcement under Messages → **Admin Notifications**. The
+  Doctors/Triage choice decides who gets the push.
+- Announcement pushes don't follow staff members' own notification settings or quiet hours. Send at
+  sensible times and keep **Alert** for things that matter.
+- No email is sent, and there's no way to edit or recall an announcement once it's sent.
+
+## The logs
+
+| Panel | What it shows |
+| --- | --- |
+| **Previous Admin Notifications** | Announcements sent so far, with type and time. |
+| **Central Notifications** | Notifications Firstline sends on its own, such as **New Patient** and **Specialty Assigned**. Filter by patient ID, user ID, category, type or specialty. |
+| **User Notifications** | What a single staff member received. Filter by user ID, type and delivery method. |
+
+Use these when someone says "I never got told about that patient": the logs show whether a
+notification was created and for whom.
+
+## Push notifications (for IT)
+
+- **Push Notifications Monitoring**: health of the notifications server and the push service
+  (Gorush), with **Overview**, **Services**, **Statistics** and **Details** tabs. Turn
+  **Auto-Refresh On** while you're fixing something.
+- **Push Devices Management**: every phone registered for push, with its owner, iOS or Android, app
+  version, environment and **Active** or **Inactive** status.
+  - **Send Test** sends a test push to that phone.
+  - **Deactivate** stops pushes to that phone; **Reactivate** turns them back on. It doesn't sign
+    the phone out of Firstline.
+  - The bin button deletes the device record after a confirmation.
+
+<Shot id="notify-02-push-devices" where="web" alt="Push Devices Management with device totals and the device table">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Push
+  Devices Management, Table view. The demo seeds no devices: sign in on the iOS simulator first if
+  it registers one, otherwise capture the empty state. Blur user names and emails.
+</Shot>
+
+## Each person's notification settings
+
+Staff choose what reaches their own phone in **Profile** → **Notification Settings**: **Push
+Notifications**, **Internal Messages**, **Patient Messages**, **Patient Actions**, **Staff Calls**
+and **Quiet Hours** (start, end and time zone). Notifications still appear in the app during quiet
+hours.
+
+These are personal settings. Admins can't change them for someone else; ask the person to check them
+if they're missing notifications.
+
+## Related
+
+- [Users and approvals](/admin/users/)
+- [User feedback](/admin/feedback/)
+- [Service: Telegram bot and push](/services/telegram-bot/)

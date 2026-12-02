@@ -1,0 +1,66 @@
+---
+title: "Service: offline sync (PowerSync)"
+description: How the iPhone app keeps working offline, and why it isn't supported on self-hosted installs yet.
+---
+
+Offline sync copies records from PostgreSQL into an **encrypted database on each staff iPhone**, and
+sends changes made offline back when the phone reconnects. It's what lets the iPhone app work without
+a connection. It uses [PowerSync](https://www.powersync.com).
+
+<Callout type="info" title="Not yet supported on self-hosted installs">
+  Offline sync runs on Firstline's own server today. A self-hosted install doesn't set up the database
+  pieces it needs, so the iPhone app can't be used with your server yet. Use the web app, which
+  doesn't depend on this service. Support for self-hosted sync is on the [Roadmap](/about/roadmap/).
+</Callout>
+
+<Shot id="sync-01-powersync-service" where="web" alt="The PowerSync Service section of the admin dashboard, Overview tab">
+  Capture note: local demo with the local PowerSync stack running (docker-compose.powersync.local.yml),
+  signed in as amira@demo.firstline.local (admin). Admin dashboard → System Tools → PowerSync Service,
+  Overview tab, showing the service as connected.
+</Shot>
+
+## What a self-hosted install is missing
+
+- **Database setup.** A fresh install's schema doesn't include what sync reads from: logical
+  replication turned on (`wal_level=logical`), a database role allowed to replicate, the
+  publication (`powersync_publication`), and the `powersync_views` schema used by the sync rules.
+  Scripts for parts of this exist (<Source path="scripts/configure-postgresql-for-powersync.sh" />,
+  <Source path="apps/powersync-server/custom-functions/user-functions.sql" />), but no install step
+  runs them, and they'd need adapting to your server.
+- **A hostname.** The compose file's Caddy label names `sync.firstline.care`.
+- **A way for staff to connect.** The app can only switch servers after signing in to Firstline's own
+  server first (see [The iPhone app with your server](/self-hosting/mobile-app/)).
+
+## What's in the repository
+
+| Item | File |
+| --- | --- |
+| Compose file | <Source path="docker-compose.powersync.yml" /> |
+| Image and start script | <Source path="apps/powersync-server/" /> |
+| Which records go to which phone | <Source path="apps/powersync-server/config/sync-rules.yaml" /> |
+| Admin view | **System Tools → PowerSync Service** (health, replication, queues, client issues) |
+
+The start script reads only these variables: `DATABASE_URL`, `JWT_SECRET` (must match the web app's),
+`POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME`,
+`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`. Other variables in `.env.powersync.example`
+aren't used.
+
+## Worth knowing before you plan for it
+
+- **Every staff phone receives every patient and every clinical note** for now. What each person
+  sees is decided in the app. See [Working offline](/leadership/offline/).
+- PowerSync keeps its own working data **inside the same PostgreSQL database**.
+- Each redeploy of this stack resets replication, so **every phone downloads everything again**.
+  Deploy it outside clinic hours.
+- The on-device database is encrypted, with its key kept in the iPhone's Keychain.
+
+## Related
+
+- [The iPhone app with your server](/self-hosting/mobile-app/)
+- [The iPhone app and working offline](/clinicians/mobile-app/)
+- [How it works](/about/how-it-works/)
+
+## Upstream docs
+
+- [PowerSync: self-hosting](https://docs.powersync.com/intro/self-hosting)
+- [PowerSync: source database setup](https://docs.powersync.com/configuration/source-db/setup)

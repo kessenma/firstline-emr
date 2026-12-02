@@ -67,15 +67,18 @@ export function Source({
  *
  *   <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" />
  *   <RepoValues ... inline />   (comma-separated in a sentence)
+ *   <RepoValues ... quiet />    (no "From <file>" line; for pages written for non-developers)
  */
 export function RepoValues({
   path: rawPath,
   name,
   inline = false,
+  quiet = false,
 }: {
   path: string;
   name: string;
   inline?: boolean;
+  quiet?: boolean;
 }) {
   const repoPath = cleanRepoPath(rawPath);
   const file = path.join(findRepoRoot(), repoPath);
@@ -104,9 +107,11 @@ export function RepoValues({
           <li key={v}>{v}</li>
         ))}
       </ul>
-      <p className="text-sm text-fd-muted-foreground">
-        From <Source path={repoPath} />
-      </p>
+      {!quiet && (
+        <p className="text-sm text-fd-muted-foreground">
+          From <Source path={repoPath} />
+        </p>
+      )}
     </>
   );
 }

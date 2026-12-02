@@ -1,0 +1,97 @@
+---
+title: Missions
+description: Create missions, add staff, choose which mission new patients join, and handle join requests.
+---
+
+A mission is one trip or clinic, such as a two-week surgical mission in a city. Missions group staff
+and patients, and each has its own group chat. Two sections manage them: **Missions Management** and
+**Mission Join Requests**.
+
+Who should use them: the mission coordinator or lead.
+
+## Missions Management
+
+<Shot id="missions-01-missions-table" where="web" alt="The missions table with one mission set as the active intake mission"
+  marks={[
+    { title: 'Active Intake', text: 'New patients are added to this mission.' },
+    { title: 'Default hospital', text: 'Optional hospital given to new patients.' },
+    { title: 'Actions', text: 'Edit, members, delete.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Missions Management. Both
+  seeded missions visible: "Amman Orthopedic Mission" (Active, Active Intake on, default hospital
+  Al-Amal Field Hospital) and "Irbid Follow-up Clinic" (Planned).
+</Shot>
+
+### Create a mission
+
+Click **Create Mission**, fill in the form and click **Create Mission** again.
+
+- **Name** and **Country** are required. **City**, **Description**, **Start Date**, **End Date**,
+  **Links** and **Attachments** (PDF, PNG or JPG up to 10 MB) are optional.
+- **Hospitals**: add each hospital with a name and optional URL, map link, website and description.
+  Mark it **Public** or **Private**; staff see a "Private" tag on private hospitals in the mission
+  details. Hospital images can be added later with **Edit**.
+- A new mission starts as **Planned** and gets its own group chat.
+
+### Edit a mission
+
+The pencil button opens **Edit Mission**, where you can also set **Status** to **Planned**,
+**Active** or **Completed** and add hospital images (up to 5). Before saving, **Confirm Mission
+Update** lists what changed; **Save & Notify** saves and sends members a notification about the
+change.
+
+### Choose where new patients go
+
+The **Active Intake** column decides which mission new patients join. Only one mission can be active
+at a time.
+
+- Click **Set** on a mission to make it the active intake mission. Click **Active** to turn it off.
+- Optionally pick a default hospital under it; new patients get that hospital too.
+- It applies to patients who register through the Telegram intake form and patients staff add by
+  hand. Patients already in Firstline keep their mission.
+
+### Members
+
+The people button opens **Mission Members**.
+
+- **Add Member** lets you pick staff by name, email or role. They're added to the mission and its
+  group chat and get a notification.
+- You can remove a member from the same list; they get a notification too.
+- **View Group Chat** opens the mission's chat.
+- You can also add someone from [Existing Doctors & Triage](/admin/users/#existing-doctors--triage)
+  or when approving a [new sign-up](/admin/users/#new-signups).
+
+### Delete a mission
+
+The bin button opens **Delete Mission**. Deleting:
+
+- removes the mission from every member's profile (logged as an admin change),
+- takes the mission tag off its patients (the patients themselves aren't deleted),
+- posts "This mission has been deleted by" your name in the group chat, then either archives the chat
+  (**Archive chat (keep messages read-only)**, the default) or deletes it with all its messages.
+
+It can't be undone. To end a mission normally, set its **Status** to **Completed** instead.
+
+## Mission Join Requests
+
+Staff can ask to join a mission when they sign up or later with **Request to Join** in their profile.
+
+1. Find the request. **Pending**, **Approved** and **Denied** counts are at the top, and **Filter
+   by status** narrows the list.
+2. Click the green tick to approve or the red cross to deny.
+3. Add optional **Notes**, then click **Confirm Approval** or **Confirm Denial**.
+
+- Approving adds the person to the mission and its group chat.
+- The person is notified either way. The decision, reviewer and notes are kept.
+
+<Shot id="missions-02-join-request" where="web" alt="A pending mission join request with the approve dialog open">
+  The demo seeds no join requests: first sign in as karim@demo.firstline.local, open Profile and use
+  Request to Join for "Irbid Follow-up Clinic". Then sign in as amira@demo.firstline.local → Admin
+  Dashboard → Mission Join Requests and open the approve dialog. Blur names and emails.
+</Shot>
+
+## Related
+
+- [Users and approvals](/admin/users/)
+- [Telegram Bot Settings](/admin/clinical/#telegram-bot-settings)
+- [Danger zone](/admin/danger-zone/)

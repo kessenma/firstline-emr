@@ -1,0 +1,123 @@
+---
+title: Create your account
+description: Sign up as a doctor or triage staff member, wait for an admin to approve you, then sign in.
+---
+
+Every doctor and triage staff member has their own account. You sign up once, an admin approves
+you, and then you can sign in on the web or the iPhone app.
+
+<Callout title="Before you start">
+  - Your organization's Firstline web address (ask your admin).
+  - An authenticator app, such as Microsoft Authenticator, Google Authenticator or Authy.
+  - Doctors: your medical license as a PDF, PNG or JPG (up to 10 MB) for each specialty you pick.
+</Callout>
+
+## Sign up on the web
+
+<Shot id="start-01-choose-role" where="web" alt="The sign-up page with the Doctor role selected and the reminder to have a medical license ready">
+  Signed out, open http://localhost:3000 and select "Sign up here" (or go to /auth). Click Doctor so
+  the "Please have your medical license ready" reminder shows.
+</Shot>
+
+<Steps>
+<Step>
+### Choose your role
+
+Open your Firstline web address, select **Sign up here** and pick **Doctor** or **Triage**.
+</Step>
+<Step>
+### Email and password
+
+Enter your **Email**, a **Password** of at least 8 characters and **Confirm Password**, and agree to
+the **Terms of Service** and **Privacy Policy**. You can also switch on **Enable Passkey Login**.
+</Step>
+<Step>
+### Two-factor authentication
+
+Select **Set Up Authenticator**, scan the QR code with your authenticator app, type the 6-digit code
+and select **Verify Code**. You can then add a passkey (Face ID, Touch ID or a fingerprint).
+</Step>
+<Step>
+### Your profile
+
+Fill in your name, **Date of Birth**, **Languages** and the countries you'll consult patients in.
+Doctors also pick **Gender** and up to two specialties. Choose countries carefully: Firstline only
+notifies doctors whose countries include the patient's country.
+</Step>
+<Step>
+### Medical licenses (doctors only)
+
+Upload one license for each specialty. An admin checks them before approving you.
+</Step>
+<Step>
+### Join a mission (optional)
+
+Tick the missions you'll work on, or skip; an admin reviews each request. Submit, and you'll see
+**Thanks for signing up!**
+</Step>
+</Steps>
+
+<Shot id="start-02-two-factor" where="web" alt="The Set Up Two-Factor Authentication step with a QR code and the 6-digit code box">
+  Continue the sign-up from start-01 with a throwaway email (for example
+  newdoctor@demo.firstline.local), then select Set Up Authenticator. The QR code, "Or add manually"
+  box and Verification Code field must be visible. Blur the QR code and the secret key.
+</Shot>
+
+Today the specialties are all orthopedic (others are on the [Roadmap](/about/roadmap/)):
+
+<RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
+
+To change your specialties or account type later, ask from your profile; an admin approves it.
+
+## Sign up on the iPhone app
+
+Tap **Sign Up** on the sign-in screen; the steps are the same. If your organization runs its own
+server, check with your admin first (see [The iPhone app](/clinicians/mobile-app/)).
+
+## Wait for approval
+
+- **Web**: signing in shows "Your account has not been approved yet." Firstline doesn't email you
+  when you're approved, so ask your admin.
+- **iPhone**: you'll see **Your account is pending approval**. Allow notifications to get **Account
+  Approved!**.
+
+<Shot id="start-03-waiting-room" where="ios-sim" alt="The iPhone waiting room showing Pending Review and the notification settings card">
+  iOS simulator, signed in as nadia@demo.firstline.local (Doctor, pending approval). The waiting room
+  shows "Your account is pending approval", the Pending Review card and "What happens next?".
+</Shot>
+
+## Sign in for the first time
+
+1. Open your Firstline web address, enter your email and password and select **Login with
+   Password**, or select **Login with Passkey**.
+2. If asked, enter your authenticator code and select **Verify Code**, or **Use Passkey Instead**.
+3. You land on **Home**, with **Quick Actions** for the **Patient Dashboard**, **Create Patient**,
+   **Messages**, **Notifications** and **Settings**.
+
+<Shot id="start-04-home" where="web" alt="The Home page after signing in, with the profile card and Quick Actions">
+  Signed in as huda@demo.firstline.local (Triage). Home page showing "Welcome back, Huda!", the
+  Account Type card, the Quick Actions tiles and the bottom menu. Blur the "Logged in as" email at the
+  bottom.
+</Shot>
+
+Manage passkeys and your authenticator app later in **Profile** → **Manage 2FA**. The web app only
+works online; the iPhone app also works offline.
+
+## Where to go next
+
+<Cards>
+  <Card title="Triage staff" href="/clinicians/triage/">
+    Review new patients, set status, priority and specialty, and notify the right doctors.
+  </Card>
+  <Card title="Doctors" href="/clinicians/doctor/">
+    Find patients in your specialty and join their care team.
+  </Card>
+  <Card title="The patient chart" href="/clinicians/patient-chart/">
+    What's in each section of a chart.
+  </Card>
+</Cards>
+
+## Related
+
+- [Roles: who does what](/leadership/roles/)
+- [Users and approvals](/admin/users/) (for admins)

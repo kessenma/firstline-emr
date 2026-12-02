@@ -1,0 +1,68 @@
+---
+title: "Service: video calls (LiveKit)"
+description: The self-hosted LiveKit server behind Firstline's patient video consults and staff calls.
+---
+
+Firstline's video calls run on your own [LiveKit](https://livekit.io) server: patient video consults
+(one patient, one clinician) and calls between staff. **Optional**: without it, the rest of Firstline
+works and video buttons can't connect.
+
+<Shot id="lk-01-call-history" where="web" alt="A patient chart's video call history with a completed call">
+  Capture note: local demo, signed in as omar@demo.firstline.local. Open Rania Odeh's chart and the
+  video call section, showing the seeded completed call with its duration. Blur staff names.
+</Shot>
+
+## How it runs
+
+| Item | Details |
+| --- | --- |
+| Compose file | <Source path="docker-compose.livekit.yml" /> |
+| Config | <Source path="apps/livekit-server/config.yaml" />, filled in at start by <Source path="apps/livekit-server/entrypoint.sh" /> |
+| Signalling | Port `7880`, internal only. Caddy serves it at `livekit.example.org` |
+| Media | `7882/udp` (direct), `7881/tcp` (fallback), `3478/udp` (TURN), `30000-30019/udp` (TURN relay) |
+| Rooms | Consult rooms allow two participants and close 30 seconds after the last person leaves |
+| Resources | ~50 MB RAM idle; CPU and bandwidth rise during calls |
+
+Open the four media port ranges at your provider firewall (see [Provision a
+server](/self-hosting/provision-server/#set-up-a-firewall-at-your-provider)). Calls on networks that
+block UDP fall back to TCP `7881`. The relay range allows up to 20 relayed participants at once.
+
+## Environment variables
+
+**On the LiveKit resource**
+
+| Variable | Value |
+| --- | --- |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Your own key and a long random secret. The compose file falls back to LiveKit's development values (`devkey` / `secret`), so always set these |
+| `LIVEKIT_WEBHOOK_BASE_URL` | `https://emr.example.org`. LiveKit tells the web app here when calls start and end. It defaults to `https://firstline.care` |
+| `LIVEKIT_TURN_DOMAIN` | `livekit.example.org` |
+
+**On the web app**
+
+| Variable | Value |
+| --- | --- |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The same values as above |
+| `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_URL` | `wss://livekit.example.org` (`NEXT_PUBLIC_*` is build-time: redeploy after setting it) |
+
+**In your fork:** change the `caddy:` label in <Source path="docker-compose.livekit.yml" /> from
+`livekit.firstline.care` to your hostname (see [Domains](/self-hosting/domains/#labels-in-the-compose-files-edit-them-in-your-fork)).
+
+## Check it works
+
+- The container log shows the two webhook addresses, both starting with your own domain.
+- `https://livekit.example.org` answers with a valid certificate (LiveKit expects a WebSocket, so a
+  browser shows little or nothing).
+- Make a test call between two staff accounts, one on mobile data. When it ends, it should show as
+  ended with a duration in the call history. A call stuck as active usually means
+  `LIVEKIT_WEBHOOK_BASE_URL` or the keys don't match.
+
+## Related
+
+- [Video calls](/clinicians/video-calls/) (for clinicians)
+- [Joining a video call](/patients/video-call/) (for patients)
+- [Domains and HTTPS](/self-hosting/domains/)
+
+## Upstream docs
+
+- [LiveKit: self-hosting](https://docs.livekit.io/transport/self-hosting/deployment/)
+- [LiveKit: ports and firewall](https://docs.livekit.io/transport/self-hosting/ports-firewall/)

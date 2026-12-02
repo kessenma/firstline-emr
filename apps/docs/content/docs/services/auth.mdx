@@ -17,8 +17,13 @@ consoles**:
 - the database browser (Drizzle Studio) at `analytics.<your-domain>`
 - the object-storage console (RustFS) at `storage-admin.<your-domain>`
 
-Zitadel signs admins in **with their Firstline accounts**, using the web app as the identity source, and
-only lets administrators through.
+Once you connect Zitadel to the web app (a manual step in the Zitadel console, below), admins sign in
+**with their Firstline accounts**, using the web app as the identity source, and the web app only lets
+administrators through.
+
+Zitadel's own admin account (created on first start from `ZITADEL_ADMIN_USERNAME` and
+`ZITADEL_ADMIN_PASSWORD`) can also sign in to the consoles. Give it a long unique password, keep it in
+your password manager, and share it with as few people as possible.
 
 ## What it isn't
 
@@ -33,8 +38,40 @@ passkeys and two-factor authentication, and that login works without Zitadel.
 | Want admins to browse the database or storage from a browser | Deploy it, together with the database browser and the storage console |
 | Use Firstline's backup feature with "include authentication" | Deploy it (that option backs up Zitadel's data) |
 
+## Before you deploy it
+
+- **Create Zitadel's database once**, before the first deploy. Zitadel needs a second database named
+  `zitadel` on the same PostgreSQL server:
+
+  ```bash
+  docker compose -f docker-compose.auth.yml --profile init run --rm zitadel-db-init
+  ```
+
+- **Set your own domains.** In your fork, <Source path="docker-compose.auth.yml" /> has
+  `firstline.care` written into the cookie domain, redirect URLs and the `analytics.` Caddy label.
+  `identity.` and `storage-admin.` need Caddy files (see [Domains](/self-hosting/domains/)).
+- **Connect Zitadel to the web app** in the Zitadel console: add a Generic OIDC identity provider whose
+  issuer is your app's `/api/oidc` endpoint. <Source path=".env.auth.example" /> lists the steps and
+  variables.
+- **On the web app**, set `ZITADEL_DOMAIN`, `OIDC_ISSUER_URL`, `ZITADEL_CALLBACK_URL`,
+  `OIDC_ZITADEL_CLIENT_ID` and `OIDC_ZITADEL_CLIENT_SECRET` to match. Several of them fall back to
+  Firstline's own domains when empty.
+- **Keep `ZITADEL_MASTERKEY`** (exactly 32 characters) in your password manager. Restoring Zitadel on
+  another server needs the same masterkey, domain and Zitadel version.
+
 ## Resources
 
 About 150 MB of RAM at idle for Zitadel and its proxies on Firstline's production server. It also needs a
 second PostgreSQL database named `zitadel`. Zitadel's own guidance is at least 512 MB of RAM for the
 process. See [Requirements](/self-hosting/requirements/).
+
+## Related
+
+- [Overview](/self-hosting/overview/)
+- [Security checklist](/self-hosting/security-checklist/)
+- [Backups and restore](/self-hosting/backups/)
+
+## Upstream docs
+
+- [Zitadel documentation](https://zitadel.com/docs)
+- [oauth2-proxy documentation](https://oauth2-proxy.github.io/oauth2-proxy/)

@@ -1,0 +1,102 @@
+---
+title: "Service: web app"
+description: The Firstline web app and API, how to deploy it in Coolify, and the settings it needs.
+---
+
+The web app is Firstline itself: the patient dashboard and charts, messaging, prescriptions, the
+admin dashboard, the patient intake form, and the API the iPhone app and the Telegram bot talk to.
+**Required.**
+
+<Shot id="svcweb-01-coolify-env" where="web" alt="The web app resource's environment variables in Coolify"
+  marks={[
+    { title: 'Build variables', text: 'NEXT_PUBLIC_* values are baked in when the app is built.' },
+    { title: 'Secrets', text: 'Kept only here and in your password manager.' },
+  ]}>
+  Capture note: this is the Coolify dashboard, not the Firstline demo. Web app resource →
+  Environment Variables, normal view. Blur every value, the server IP and any real domain.
+</Shot>
+
+## How it runs
+
+| Item | Details |
+| --- | --- |
+| Compose file | <Source path="docker-compose.web.yml" /> |
+| Image | <Source path="apps/web/Dockerfile" /> (Next.js on Bun, with the PostgreSQL 17 client) |
+| Services | `migrate` (one-time database check, see [Updating](/self-hosting/updating/#the-database-check-on-every-deploy)), then `web` |
+| Listens on | `PORT_ENV` (e.g. `3000`), on Coolify's `coolify` network |
+| Needs | [PostgreSQL 17](/self-hosting/requirements/#external-postgresql) and [object storage](/services/object-storage/) |
+| Resources | ~900 MB RAM idle; about 2.5 GB extra while building (see [Requirements](/self-hosting/requirements/)) |
+
+The web app reaches object storage through its **public HTTPS hostname** (`OBJECT_STORAGE_ENDPOINT`),
+not over the internal network, so that hostname has to work before the web app can save files.
+
+## Deploy it in Coolify
+
+1. Create the PostgreSQL 17 database and the [object storage bucket](/services/object-storage/) first.
+2. In your project, add a resource from your fork with the **Docker Compose** build pack and
+   `/docker-compose.web.yml` as the compose file.
+3. Fill in the environment variables below.
+4. Under **Domains**, set the `web` service to `https://emr.example.org:3000` (your domain, with
+   `PORT_ENV` on the end; see [Domains](/self-hosting/domains/)).
+5. Deploy. On an empty database, the `migrate` service installs the schema.
+6. Open your domain and [sign up straight away](/self-hosting/getting-started/#first-login-the-first-account-becomes-the-admin):
+   the first account becomes the admin.
+
+## Environment variables
+
+Coolify passes every variable you set on the resource into the container, including ones not listed
+in the compose file.
+
+**Required**
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | `postgresql://user:password@host:5432/database` |
+| `NODE_ENV` | `production` |
+| `PORT_ENV` | The container port, e.g. `3000` |
+| `NEXTAUTH_URL`, `NEXT_PUBLIC_API_URL` | `https://emr.example.org` |
+| `NEXTAUTH_SECRET`, `JWT_SECRET`, `JWT_REFRESH_SECRET` | Random secrets (see [Security checklist](/self-hosting/security-checklist/#secrets)) |
+| `TOTP_ENCRYPTION_KEY` | 64 hex characters: `openssl rand -hex 32` |
+| `FIRSTLINE_SERVICE_KEY` | Shared with the notifications server |
+| `OBJECT_STORAGE_ENDPOINT` | Storage hostname **without** `https://`, e.g. `storage.example.org` |
+| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_REGION` | Bucket name; region, e.g. `us-east-1` |
+| `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | Storage access key and secret |
+| `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | `emr.example.org`, `https://emr.example.org` (for passkeys) |
+
+**Optional, by feature**
+
+| Feature | Variables |
+| --- | --- |
+| Email (sign-up, approval, password reset) | `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS` |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME` (see [Telegram bot](/services/telegram-bot/)) |
+| Video calls | `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (see [Video calls](/services/video-calls/)) |
+| Translation | `TRANSLATION_API_KEY`, `TRANSLATION_SERVICE_URL` (see [Translation](/services/translation/)) |
+| Storage usage bar | `OBJECT_STORAGE_QUOTA_BYTES`: your intended storage budget, in bytes |
+| Two-factor policy | `REQUIRE_2FA_LOGIN`, `TWO_FA_GRACE_PERIOD_DAYS` (see [Security checklist](/self-hosting/security-checklist/#sign-in-settings)) |
+| Deploy alerts | `TELEGRAM_OPS_BOT_TOKEN`, `TELEGRAM_OPS_CHAT_ID` |
+| Admin consoles | `NEXT_PUBLIC_ANALYTICS_URL`, `ANALYTICS_URL`, `ANALYTICS_PASSPHRASE`, `RUSTFS_CONSOLE_URL` (see [Admin SSO](/services/auth/)) |
+
+`NEXT_PUBLIC_*` variables are **build-time**: they're compiled into the app, so redeploy after
+changing one. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `POWERSYNC_JWT_SECRET` appear in the
+compose file but aren't used; leave them empty.
+
+## Check it works
+
+- `https://emr.example.org` loads with a valid certificate and shows the sign-in page (or **Firstline
+  Setup** on an empty database).
+- The deployment log shows the `migrate` service finishing before `web` starts.
+- Sign in, open a patient and upload a photo: if it appears, storage works.
+- In **Admin → System Tools → Media Storage**, the usage bar shows your bucket.
+
+## Related
+
+- [Domains and HTTPS](/self-hosting/domains/)
+- [Updating Firstline](/self-hosting/updating/)
+- [Backups and restore](/self-hosting/backups/)
+
+## Upstream docs
+
+- [Coolify: Docker Compose](https://coolify.io/docs/applications/builds/docker-compose)
+- [Coolify: environment variables](https://coolify.io/docs/applications/configuration/environment-variables)
+- [NextAuth.js: options](https://next-auth.js.org/configuration/options)
+- [Resend: domains](https://resend.com/docs/dashboard/domains/introduction)

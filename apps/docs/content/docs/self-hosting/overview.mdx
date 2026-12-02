@@ -8,23 +8,25 @@ services from the GitHub repository. Each service is its own Docker Compose stac
 root (`docker-compose.*.yml`), and you add each one to Coolify as a separate resource.
 
 <Callout type="info" title="What self-hosting supports today">
-  Self-hosted installs currently support the **web app**. The iOS app and its offline sync aren't yet
-  supported on self-hosted servers. Staff notifications for self-hosted installs are in progress.
+  Self-hosted installs support the **web app**, which works in any modern browser. The iPhone app can
+  be pointed at another server, but offline sync isn't set up for self-hosted installs yet, and push
+  notifications only reach the App Store app from Firstline's own server. See [The iPhone app with your
+  server](/self-hosting/mobile-app/).
 </Callout>
 
 ## Services
 
 | Service | What it does | Compose file | Self-hosted |
 | --- | --- | --- | --- |
-| **Web app** | The EMR itself: patient charts, messaging, admin dashboard and the API | <Source path="docker-compose.web.yml" /> | Required |
+| **[Web app](/services/web/)** | The EMR itself: patient charts, messaging, admin dashboard and the API | <Source path="docker-compose.web.yml" /> | Required |
 | **PostgreSQL 17** | Stores all EMR records | Not in a compose file. Create it as a Coolify database, or use an external one | Required |
-| **Object storage** (RustFS) | Patient photos, audio notes and documents | <Source path="docker-compose.object-storage.yml" /> | Required. On the server, or an external S3-compatible service |
-| **Notifications server** | The patient-facing Telegram bot (intake forms, doctor–patient messaging) | <Source path="docker-compose.notifications.yml" /> | Optional |
-| **Video calls** (LiveKit) | In-app video calling | <Source path="docker-compose.livekit.yml" /> | Optional |
-| **Translation** | Arabic → English message translation | <Source path="docker-compose.translation.yml" /> | Optional (needs ~2 GB RAM) |
-| **Admin SSO** (Zitadel) | Single sign-on in front of the admin consoles below | <Source path="docker-compose.auth.yml" /> | Optional |
-| **Database browser** (Drizzle Studio) | Read and query the database from the browser, for admins | <Source path="docker-compose.analytics.yml" /> | Optional (uses Admin SSO) |
-| **Offline sync** (PowerSync) | Keeps the iOS app working offline | <Source path="docker-compose.powersync.yml" /> | Not yet supported |
+| **[Object storage](/services/object-storage/)** (RustFS) | Patient photos, audio notes, documents and backups | <Source path="docker-compose.object-storage.yml" /> | Required. On the server, or an external S3-compatible service |
+| **[Notifications server](/services/telegram-bot/)** | The patient-facing Telegram bot (intake forms, doctor–patient messaging) and push notifications | <Source path="docker-compose.notifications.yml" /> | Optional |
+| **[Video calls](/services/video-calls/)** (LiveKit) | In-app video calling | <Source path="docker-compose.livekit.yml" /> | Optional |
+| **[Translation](/services/translation/)** | Translates messages between Arabic and English, both directions | <Source path="docker-compose.translation.yml" /> | Optional (needs ~2 GB RAM) |
+| **[Admin SSO](/services/auth/)** (Zitadel) | Single sign-on in front of the admin consoles below | <Source path="docker-compose.auth.yml" /> | Optional |
+| **Database browser** (Drizzle Studio) | Browse, query and edit the database from the browser, for admins. Edits made here skip the app's own edit history | <Source path="docker-compose.analytics.yml" /> | Optional (uses Admin SSO) |
+| **[Offline sync](/services/offline-sync/)** (PowerSync) | Keeps the iPhone app working offline | <Source path="docker-compose.powersync.yml" /> | Not yet supported |
 
 A minimal install is the **web app + PostgreSQL + object storage**. Add the rest when you need those
 features. [Requirements](/self-hosting/requirements/) lists the server resources each service uses.
@@ -45,7 +47,7 @@ features. [Requirements](/self-hosting/requirements/) lists the server resources
                │  (Caddy)            │   by domain name
                └──┬───────┬───────┬──┘
                   │       │       │
-       app domain │  s3.  │       │ optional: livekit., identity.,
+       app domain │storage│       │ optional: livekit., identity.,
                   │       │       │ analytics., storage-admin.
           ┌───────▼──┐ ┌──▼─────┐ └──► optional services
           │ Web app  │ │ RustFS │
@@ -56,8 +58,10 @@ features. [Requirements](/self-hosting/requirements/) lists the server resources
           └─────────────┘
 ```
 
-Every service joins Coolify's shared Docker network (`coolify`), so services reach each other by name
-(for example `web` and `rustfs-server`) without going through the internet.
+Every service joins Coolify's shared Docker network (`coolify`). The notifications server reaches the
+web app (`web`) and RustFS (`rustfs-server`) by name on that network. The **web app reaches object
+storage through its public HTTPS hostname** (`OBJECT_STORAGE_ENDPOINT`), through the Caddy proxy, so
+that hostname has to work from the server itself.
 
 ## Domains you'll need
 
@@ -67,22 +71,26 @@ services:
 | Hostname | Used by | Needed |
 | --- | --- | --- |
 | Your app domain, e.g. `emr.example.org` | Web app | Always |
-| `s3.` | Object storage API (browsers and phones load media from it) | If you run object storage on the server |
+| `storage.` | Object storage API (the web app, browsers and phones load media from it) | If you run object storage on the server |
 | `livekit.` | Video calls | If you use video |
 | `identity.` | Zitadel | If you use Admin SSO |
 | `analytics.`, `storage-admin.` | Admin consoles | If you use Admin SSO |
+| `sync.` | Offline sync | Not yet supported on self-hosted installs |
 | A dashboard domain, e.g. `coolify.example.org` | The Coolify dashboard | Recommended |
 
 <Callout type="warn" title="Some config still assumes firstline.care">
-  A few compose files and settings still have `firstline.care` written into them, rather than reading
-  it from an environment variable. The service guides will cover exactly what to change for your
-  domain.
+  Several settings fall back to `firstline.care` when they're empty, including the intake links the
+  Telegram bot sends (`PUBLIC_URL`) and where video calls report their end (`LIVEKIT_WEBHOOK_BASE_URL`).
+  A few compose files also have `firstline.care` hostnames in their Caddy labels. [Domains and
+  HTTPS](/self-hosting/domains/) lists everything to change.
 </Callout>
 
 ## First boot
 
-When the web app starts against an empty database, it shows a **setup** page. There you can start fresh
-or import a Firstline backup file.
+When the web app starts against an empty database, it shows the **Firstline Setup** page. There you
+can start fresh or import a Firstline backup file (see [IT: start here](/self-hosting/getting-started/)).
+The database schema is installed automatically on the first deploy (see [Updating
+Firstline](/self-hosting/updating/#the-database-check-on-every-deploy)).
 
 <Callout type="error" title="The first account to sign up becomes the admin">
   On a fresh install, the first person to sign up is automatically approved and made an administrator.

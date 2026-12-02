@@ -1,0 +1,88 @@
+---
+title: Updating Firstline
+description: How new versions reach your server, and the database check that runs on every deploy.
+---
+
+Updates reach your server through **your fork** of the repository. You decide when: nothing changes
+on your server until you bring upstream changes into the branch Coolify deploys.
+
+<Shot id="update-01-migrate-log" where="web" alt="A Coolify deployment log showing the migration check before the web app starts">
+  Capture note: this is the Coolify dashboard, not the Firstline demo. Web app resource →
+  Deployments → a recent deployment log, scrolled to the migrate service output ("Database is up to
+  date" or "No risky statements found — applying…"). Blur the database host, server IP and domain.
+</Shot>
+
+## How an update reaches your server
+
+1. **Bring in upstream changes.** On GitHub, open your fork and select **Sync fork**, or merge
+   `kessenma/firstline-emr` `main` into your branch with git.
+2. **Coolify redeploys.** The GitHub App you set up in [Install Coolify](/self-hosting/install-coolify/)
+   tells Coolify about the push, and each resource with automatic deploys turned on rebuilds.
+3. **Each service rebuilds from its compose file.** The web app runs a database check first (below).
+
+To control timing more tightly, turn off automatic deploys on a resource in Coolify and select
+**Deploy** yourself.
+
+<Callout type="warn" title="Before every update">
+  - Take a backup: an encrypted **Database Backups** export and a PostgreSQL dump (see [Backups and
+    restore](/self-hosting/backups/)).
+  - Update outside clinic hours. The web app restarts during a deploy.
+  - Skim what changed: on GitHub, compare your branch with upstream `main` before syncing.
+</Callout>
+
+## The database check on every deploy
+
+<Source path="docker-compose.web.yml" /> has a one-time `migrate` service. It runs from the **new**
+image before the `web` container is started, and `web` only starts if it succeeds. The check is
+<Source path="apps/web/scripts/check-migrations.ts" />.
+
+| Situation | What the check does | Deploy |
+| --- | --- | --- |
+| Empty database (new install) | Installs the full schema | Continues |
+| Nothing pending | Nothing | Continues |
+| Pending changes that only **add** (tables, columns, indexes) | Applies them, all in one transaction | Continues |
+| Pending changes that could lose data or break the running version: drops, truncates, deletes, data backfills, column type changes, renames | Applies **nothing** and lists the migrations in the log | **Fails** |
+| An error while applying | Rolls the whole batch back, so the schema is unchanged | **Fails** |
+
+### If the check stops a deploy
+
+1. Open the failed deployment's log in Coolify. It lists the migrations that need review and the
+   commands to apply them by hand.
+2. Take a PostgreSQL dump first.
+3. Apply the migrations from a machine that can reach the database, following the log, then deploy
+   again.
+4. Check the app is reachable. If it isn't, deploy the last commit that worked while you sort it out.
+
+### Get the result on Telegram (optional)
+
+Coolify's own failure notice doesn't say why a deploy failed. To have the check post the reason to a
+Telegram chat, set both of these on the web app resource:
+
+| Variable | Value |
+| --- | --- |
+| `TELEGRAM_OPS_BOT_TOKEN` | Token of a separate bot for IT alerts, from [@BotFather](https://t.me/BotFather) |
+| `TELEGRAM_OPS_CHAT_ID` | The chat (you or an IT group) that should receive the alerts |
+
+Use a different bot from the patient-facing one.
+
+## Other things that change on update
+
+- **Upstream images.** Some services build on images tagged `latest` (Gorush, RustFS, LiveKit,
+  PowerSync, Drizzle Gateway), so a rebuild can pull a newer upstream version. To control this, pin a
+  version in the `FROM` or `image:` line in your fork.
+- **Build-time settings.** Changing a `NEXT_PUBLIC_*` variable only takes effect after the web app is
+  rebuilt.
+- **The Deploy workflow.** Your fork includes `.github/workflows/deploy.yml`, which deploys Firstline's
+  own servers. It skips itself in forks that don't set its `DEPLOY_HOST` variable, so you can leave it
+  alone.
+
+## Related
+
+- [Backups and restore](/self-hosting/backups/)
+- [Services: web app](/services/web/)
+- [Security checklist](/self-hosting/security-checklist/)
+
+## Upstream docs
+
+- [GitHub: syncing a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork)
+- [Coolify: automatic deployments](https://coolify.io/docs/applications/deployments/automatic-deployments)

@@ -1,0 +1,64 @@
+---
+title: How patients reach you
+description: Patients contact your team through your own Telegram bot and a short web form.
+---
+
+Patients reach your team through **Telegram**. Your organization runs its own Telegram bot. Patients
+don't install a Firstline app or create an account.
+
+<Shots>
+  <Shot id="reach-01-bot-first-contact" where="telegram" alt="A patient's first message to the bot, and the bot's reply with a personal form link">
+    Patient side of a Telegram chat with the local demo bot. A new Telegram account sends "Hello" and
+    gets the intake message set in **Telegram Bot Settings**, followed by the personal form link.
+    Needs the demo bot running against the local instance.
+  </Shot>
+  <Shot id="reach-02-intake-form" where="web-phone" alt="The intake form on a phone, with the language buttons at the top">
+    Open `http://localhost:3000/telegram-patient/demo-intake-token` at phone width. Show the
+    language buttons at the top and the first fields of the form, with Arabic selected so the
+    right-to-left layout is visible.
+  </Shot>
+</Shots>
+
+## How a new patient arrives
+
+1. The patient sends any message to your bot. A link to the bot can be shared as a QR code, a
+   `t.me` link or by word of mouth.
+2. The bot replies with a welcome message your admin writes, and a personal link to the intake form.
+3. The patient opens the link on their phone and fills in the form. If they lose the link, they send
+   `/url` to the bot to get it again.
+4. The patient confirms and submits. The bot confirms in Telegram.
+
+The intake form is offered in eight languages: English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish
+and French.
+
+It asks for the patient's name, date of birth, phone number, country and city, their main complaint,
+current medicines, allergies, and whether they'd prefer a female or male doctor. Someone can also
+fill it in for a family member.
+
+## What lands on the dashboard
+
+- A patient record appears on the **patient dashboard** as soon as someone first messages the bot.
+  Their details fill in when they submit the form.
+- Submitted patients are tagged with the mission your admin has set to receive new patients.
+- Triage staff get a **New Patient Registration** notification, in the app and on their phone.
+- Everything the patient sends afterwards (text, photos, videos, voice notes) shows up in their chart
+  under their Telegram messages.
+- Staff reply from the chart. Video call invitations and prescription links also go to the patient
+  through the same Telegram chat.
+
+## Patients registered in person
+
+Staff can also add a patient directly in the app, for example at a clinic. They can then give the
+patient a code or QR code that connects the patient's Telegram to their record.
+
+## Patients without Telegram
+
+There's no other way to reach patients remotely yet. A patient without Telegram can still be
+registered in person, but messages, video call invitations and prescription links all go through
+Telegram. Other channels, such as WhatsApp, are on the [Roadmap](/about/roadmap/).
+
+## Related
+
+- [For patients](/patients/for-patients/): what patients see
+- [Messaging patients](/clinicians/messaging/)
+- [Data and privacy](/leadership/data-and-privacy/): what Telegram stores

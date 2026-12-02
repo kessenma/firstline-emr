@@ -1,0 +1,74 @@
+---
+title: Danger zone
+description: The admin actions that permanently delete data or lock people out, what each one does, and what to check first.
+---
+
+These admin actions can't be undone. Read what each one does, and what stays behind, before using
+it on a live install.
+
+## Clear Test Data
+
+**Clear Test Data** (under System Tools) permanently deletes a patient. Despite the name, it works on
+every install, including ones with real patients.
+
+<Shot id="danger-01-clear-test-data" where="web" alt="Clear Test Data with its warning and the list of recently created patients">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Clear Test Data, Recent
+  tab, so the warning and "Recently Created Patients" show. Don't delete anything. Blur patient
+  names and phone numbers.
+</Shot>
+
+1. Find the patient under **Recent** (the last 10 added) or search by **Patient ID**, **Phone** or
+   **Name**.
+2. Click the bin button on the patient's row.
+3. Read the browser's confirmation, which names the patient, and click **OK**. There's no second
+   step and no undo.
+
+What it deletes:
+
+- The patient record and everything attached to it: notes and their edit history, medication and
+  prescription orders, care-team entries, video-call records, visits, intake form links and Telegram
+  link codes.
+- The patient's photos, documents and video-call stills in storage, and their Telegram
+  conversation as stored in Firstline, including photos and voice messages.
+
+Before deleting, the bot sends the patient a Telegram message saying their data was deleted ("Your
+data has been fully removed from our system", in English, Arabic, Farsi or Pashto).
+
+What stays:
+
+- **The patient's own Telegram chat**, including the deletion message. Firstline can't remove it.
+- **Older backups**, until you delete those backups.
+- **Staff phones that stay offline**, until they reconnect and sync.
+- **Staff notifications** that mention the patient by name.
+- **Audio recorded during video calls**, which is stored separately and isn't deleted.
+- Anything already downloaded, such as chart exports or a Medical Orders CSV.
+
+Firstline keeps no record of the deletion. Write down who deleted which patient, when and why.
+
+## Other actions to handle with care
+
+| Action | Where | What happens | Undo? |
+| --- | --- | --- | --- |
+| **Destructive Restore Mode** | [Database Backups](/admin/system/#restore) | Empties the selected tables, then fills them from the backup. Anything newer than the backup in those tables is lost. Needs the typed phrase `DELETE ALL DATA`. | No |
+| **Delete** a backup | [Database Backups](/admin/system/#the-backup-list) | Removes the backup file. | No |
+| **Delete Mission** | [Missions Management](/admin/missions/#delete-a-mission) | Takes the mission off all members and patients. Unticking **Archive chat** deletes the group chat and its messages. | No |
+| **Overwrite all** on restore | [Database Backups](/admin/system/#restore) | Replaces existing records with the backup's copies, even newer ones. | No |
+| Editing in the database browser | [Analytics Dashboard](/admin/analytics/#analytics-dashboard) | Changes records directly, without Firstline's checks or edit history. | No |
+| **−** on a user, **Deny Selected** | [Users](/admin/users/) | The person loses access on their next request, with no confirmation. | Yes: **Re-Approve Selected** |
+| **Remove** an admin | [Admin Management](/admin/users/#admin-management) | Admin rights end on their next request, with no confirmation. | Yes: **Add Admin** |
+
+## Before you click
+
+- **Take a backup** and download it, if the action touches data.
+- **Check the name twice.** Clear Test Data and **Remove** act on one row; a second person reading the
+  name back helps.
+- **Tell the people affected.** Denied staff aren't notified by Firstline. Patients get only the
+  automatic deletion message.
+- **Write it down**: what, who, when and why.
+
+## Related
+
+- [Admin dashboard](/admin/) (what the dashboard records)
+- [System tools](/admin/system/)
+- [Data and privacy](/leadership/data-and-privacy/)
+- [For patients](/patients/for-patients/)

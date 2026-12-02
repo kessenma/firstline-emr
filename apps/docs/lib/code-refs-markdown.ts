@@ -43,10 +43,23 @@ export function codeRefsToMarkdown(markdown: string) {
             readFileSync(path.join(findRepoRoot(), repoPath), "utf8"),
             name,
           ) ?? [];
-        return /\binline\b/.test(attrs.replace(/"[^"]*"|'[^']*'/g, ""))
-          ? values.map((v) => `**${v}**`).join(", ")
-          : `\n\n${values.map((v) => `- ${v}`).join("\n")}\n\nFrom ${link(repoPath)}\n`;
+        const flags = attrs.replace(/"[^"]*"|'[^']*'/g, "");
+        if (/\binline\b/.test(flags))
+          return values.map((v) => `**${v}**`).join(", ");
+        const list = values.map((v) => `- ${v}`).join("\n");
+        return /\bquiet\b/.test(flags)
+          ? `\n\n${list}\n`
+          : `\n\n${list}\n\nFrom ${link(repoPath)}\n`;
       })
+      // Screenshot slots: keep only their description (alt text), as an italic line.
+      .replace(
+        /<Shot\b([\s\S]*?)(?:\/>|>[\s\S]*?<\/Shot>)/g,
+        (_m, attrs: string) => {
+          const alt = attr(attrs, "alt");
+          return alt ? `*[Screenshot: ${alt}]*` : "";
+        },
+      )
+      .replace(/<\/?Shots>/g, "")
       .replace(/\n{3,}/g, "\n\n");
 
   // Leave fenced code blocks (examples of the syntax) untouched.

@@ -1,0 +1,87 @@
+---
+title: "Roles: who does what"
+description: Doctor and triage accounts, the admin flag, care teams, and how new accounts are approved.
+---
+
+Every staff member has one of two account types: **Doctor** or **Triage**. Some staff also have the
+**admin** flag. On each patient, the people working on the case form that patient's **care team**.
+
+<Shot id="roles-01-join-care-team" where="web" alt="A doctor opening a patient outside their specialty is asked to join the care team">
+  Signed in as sara@demo.firstline.local (Doctor, Foot & Ankle), open a patient from another
+  specialty, e.g. Zahra Ahmadi (Spine). The **Join this patient's care team** dialog with the role
+  choices **Surgeon (Lead)**, **Assistant** and **Consulting**. Don't click Join.
+</Shot>
+
+## Account types
+
+| | Triage | Doctor |
+| --- | --- | --- |
+| **Main job** | Sort new patients: set status, priority and specialty | Treat patients: notes, prescriptions, messages, video consults |
+| **Dashboard** | Every patient on the mission. Gets a notification for each new registration | Every patient on the mission. Can be notified when triage gives a patient their specialty |
+| **Opening a chart** | Opens any chart | Opens charts in their specialty or on their care team. For other patients the app asks them to join the care team first |
+| **At sign-up** | Chooses languages and countries | Chooses specialties and uploads a medical license for each |
+
+Both use the web app and the iPhone app.
+
+Specialties today are orthopedic:
+
+<RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
+
+## Admins
+
+Admin is an extra flag on a Doctor or Triage account, not a separate account type. Admins see the
+[admin dashboard](/admin/), where they approve accounts, run missions, send announcements and look
+after backups and system tools. Admins see the whole system, so keep their number small.
+
+## Care teams
+
+Care team roles:
+
+- **Surgeon (Lead)**: the lead doctor for the patient.
+- **Assistant**: assists the lead surgeon.
+- **Consulting**: gives specialist advice on the case.
+- **Triage**: added automatically when a triage staff member works on the patient.
+- **Coordinator**: a triage staff member who coordinates care logistics.
+
+Doctors choose Surgeon (Lead), Assistant or Consulting when they join, so the chart shows who has
+worked on the case. A doctor can ask the current lead to hand over the lead role. Two leads on one
+patient show up for admins under **Care Team Conflicts**.
+
+## New accounts need approval
+
+<Steps>
+<Step>
+### Sign up
+
+A doctor or triage staff member signs up in the web app or the iPhone app.
+</Step>
+<Step>
+### Wait
+
+The account is pending. It can't open patient data until an admin approves it.
+</Step>
+<Step>
+### Approve or deny
+
+An admin reviews it (including doctors' licenses) under **New Signups** and approves or denies it.
+</Step>
+</Steps>
+
+<Shot id="roles-02-new-signups" where="web" alt="The New Signups section of the admin dashboard, with one account waiting for approval">
+  Admin dashboard → **New Signups**, signed in as amira@demo.firstline.local (admin). Shows nadia
+  (Doctor, pending) with the **View Medical License** button and the **Approve Selected** and **Deny Selected** buttons. Blur
+  email addresses.
+</Shot>
+
+- The **first account** created on a new server becomes the first admin automatically.
+- Accounts that admins create for staff start out approved.
+- Denying an account or removing admin rights takes effect the next time that person's app
+  contacts the server.
+- Staff can sign in with a passkey (Face ID or Touch ID) and can add an authenticator app for
+  two-factor sign-in.
+
+## Related
+
+- [Users and approvals](/admin/users/)
+- [Clinicians: create your account](/clinicians/getting-started/)
+- [Data and privacy](/leadership/data-and-privacy/)

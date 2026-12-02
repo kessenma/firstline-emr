@@ -1,0 +1,117 @@
+---
+title: Backups and restore
+description: What Firstline's built-in backup covers, what it doesn't, and the extra backups to keep off the server.
+---
+
+Firstline has a built-in backup in the admin dashboard. It exports **database records** to a file. It
+doesn't copy media files and it doesn't run on a schedule, so plan your own backups alongside it.
+
+<Shot id="backup-01-database-backups" where="web" alt="The Database Backups section of the admin dashboard, with the Create Server Backup card"
+  marks={[
+    { title: 'Passphrase', text: 'Optional, but use one: importing on another server takes encrypted files.' },
+    { title: 'Clinical Backup', text: 'Patients, notes, medications, messages and missions.' },
+    { title: 'Full Migration', text: 'Adds staff accounts and settings, for moving to a new server.' },
+  ]}>
+  Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard → System
+  Tools → Database Backups. Show the Create Server Backup card and the backup list below it (create
+  one Clinical Backup first so the list isn't empty). Blur creator names and emails in the list.
+</Shot>
+
+## What the built-in backup covers
+
+In **Admin → System Tools → Database Backups**, under **Create Server Backup**:
+
+- **Clinical Backup** exports these tables:
+
+  <RepoValues path="packages/shared/src/admin/types.ts" name="CLINICAL_BACKUP_TABLES" />
+
+- **Full Migration** adds staff accounts and settings:
+  <RepoValues path="packages/shared/src/admin/types.ts" name="FULL_MIGRATION_TABLES" inline />.
+- **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)
+  adds staff passkeys and authenticator-app secrets, plus a dump of the Zitadel database if you run
+  [Admin SSO](/services/auth/).
+- **Encryption Passphrase** (at least 12 characters) encrypts the file. Without one, the backup is a
+  plain `.json` file.
+
+## What it doesn't cover
+
+- **Media files.** Photos, audio notes, documents and licence images stay in object storage. The
+  backup has their records, not the files.
+- **Some tables.** Neither mode includes visits, intake-form submissions, patient drafts, video-call
+  and staff-call records, prescription-link access codes, push-device registrations, per-user
+  notification state, or security questions.
+- **A schedule.** Backups run when an admin selects the button.
+- **A second location.** Backups are saved in the **same object-storage bucket** as everything else
+  (under `prod/backups/`), so they're on the same server unless your storage is external.
+
+<Callout type="warn" title="Keep a copy off the server">
+  A backup on the same server doesn't help if the server is lost. Open the backup in the list, select
+  **Download Encrypted**, enter a passphrase, then **Encrypt & Download**, and store the file somewhere
+  else.
+</Callout>
+
+## Restore from a backup
+
+1. In **Database Backups**, open the backup, or upload a `.firstline-backup` file under **Import
+   Encrypted Backup**.
+2. Enter the passphrase and select **Preview Restore**. Firstline shows, per table, how many records
+   are new and how many already exist.
+3. Choose the tables and what to do with records that already exist: **Skip existing records**,
+   **Overwrite all**, or **Newer wins (by updatedAt)**.
+4. Confirm the restore.
+
+For a **Full Migration** backup there's also **Destructive Restore Mode**, which empties the selected
+tables first. It asks you to type `DELETE ALL DATA`. Use it only on a new, empty server.
+
+**Moving to a new server:** carry over `TOTP_ENCRYPTION_KEY` (and `ZITADEL_MASTERKEY` with SSO)
+unchanged, or staff will have to set up two-factor authentication again. Afterwards, check
+**Verify Auth Migration** in System Tools. On a brand-new install you can also restore from the
+**Firstline Setup** page (see [IT: start here](/self-hosting/getting-started/#first-login-the-first-account-becomes-the-admin)).
+
+## Recommended extra backups
+
+### PostgreSQL dumps
+
+A database dump covers **every** table. For a Coolify-managed PostgreSQL, turn on scheduled backups
+in the database's **Backups** tab and send them to S3-compatible storage off the server. Or take a dump
+by hand:
+
+```bash
+# On the server: find the PostgreSQL container, then dump it
+docker ps --format '{{.Names}}' | grep -i postgres
+docker exec <postgres-container> pg_dump -U <user> -Fc <database> > firstline-$(date +%F).dump
+```
+
+Copy the file off the server, and test a restore into a spare database now and then:
+
+```bash
+pg_restore --no-owner -d <empty-database-url> firstline-2026-12-01.dump
+```
+
+### Object storage (media files)
+
+Copy the bucket to storage you control elsewhere, for example with the MinIO client:
+
+```bash
+mc alias set firstline https://storage.example.org <OBJECT_STORAGE_KEY> <OBJECT_STORAGE_SECRET>
+mc mirror --overwrite firstline/<bucket> /path/to/off-server/copy
+```
+
+If you use an external S3 service, turn on its versioning or replication instead.
+
+### Coolify itself
+
+Keep `/data/coolify/source/.env` and your environment variables in a password manager (see [Install
+Coolify](/self-hosting/install-coolify/#back-up-coolifys-secrets)).
+
+## Related
+
+- [System tools (admin)](/admin/system/)
+- [Updating Firstline](/self-hosting/updating/)
+- [Services: object storage](/services/object-storage/)
+
+## Upstream docs
+
+- [Coolify: database backups](https://coolify.io/docs/databases/backups)
+- [PostgreSQL 17: pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html)
+- [MinIO client: mc mirror](https://docs.min.io/aistor/reference/cli/mc-mirror/)

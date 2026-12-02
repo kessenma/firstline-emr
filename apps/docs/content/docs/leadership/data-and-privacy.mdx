@@ -1,0 +1,77 @@
+---
+title: Data and privacy
+description: Where Firstline keeps patient data, what leaves your server and to whom, and what Firstline is not.
+---
+
+Firstline runs on a server your organization controls. Patient records stay there, except for the
+outside services listed below, such as Telegram and Apple.
+
+<Shot id="data-01-telegram-thread" where="web" alt="A patient's Telegram messages in the chart, including a translated Arabic message and a staff reply">
+  Patient chart → Telegram messages for Mahmoud Qasem, signed in as omar@demo.firstline.local.
+  Show a few Arabic messages with their translations and a staff reply with its name signature.
+  Blur staff names in the signatures.
+</Shot>
+
+## Where data is kept
+
+- **Your server's database (PostgreSQL)**: patient records, notes, prescriptions, messages, staff
+  accounts.
+- **Object storage**: photos, videos, voice notes, documents, staff licenses and backups, on your
+  server or an S3-compatible provider you choose.
+- **Staff iPhones**: a copy of the records, so the app works offline (see below).
+
+## What leaves your server
+
+| Goes to | What | When |
+| --- | --- | --- |
+| **Telegram** | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, if you use the Telegram bot |
+| **Apple push notifications** | The text of staff notifications, which can include a patient's name | When staff use the iPhone app |
+| **Apple speech recognition** | Voice dictation for notes, on iPhones that can't recognize speech on the phone itself | When staff dictate notes |
+| **Email provider** (Resend) | Staff account emails, such as sign-up and password reset | If your IT person sets up email |
+
+Telegram keeps the chats on its servers; bot chats aren't end-to-end encrypted. Deleting a patient
+in Firstline doesn't remove the chat from their Telegram.
+
+These optional services run **on your own server**, so their data stays there:
+
+- **Video calls** (LiveKit): video and audio pass through your server.
+- **Translation** (Arabic and English): the models are downloaded once from a public model library,
+  with no patient data sent.
+
+The iPhone app's optional offline translation and dictation models run on the phone. Firstline has
+no built-in analytics, advertising or crash-reporting services.
+
+<Callout type="warn" title="The iPhone app and self-hosted servers">
+  Today the iPhone app connects to Firstline's own servers, so staff on a self-hosted install use the
+  web app. See [The iPhone app with your server](/self-hosting/mobile-app/).
+</Callout>
+
+## On staff phones
+
+- The app's data is in an **encrypted database**. The key stays in the phone's secure storage and
+  works only on that phone, while it is unlocked.
+- **Every patient syncs to every staff phone** today, not only a person's own patients, so the app
+  works offline. Admins' phones also hold staff accounts and messages.
+- Ask staff to use a passcode and to tell an admin straight away if a phone is lost.
+
+## Consent during video calls
+
+Patients are asked separately before staff take photos and before the call is transcribed. Their
+answers are saved with the call. In **After the call** transcription mode, the call audio is uploaded
+to your object storage as a backup and deleted once the notes are written.
+
+## What Firstline is not
+
+- **Not certified** for HIPAA, GDPR or any other regulation.
+- **Not independently audited** for security.
+- **Not end-to-end encrypted.** Connections use HTTPS, but your server, Telegram and Apple can read
+  what passes through them.
+
+Your organization decides who gets accounts, who holds admin rights, and where backups are kept.
+
+## Related
+
+- [Status and limits](/leadership/status-and-limits/)
+- [Roles: who does what](/leadership/roles/)
+- [Security checklist](/self-hosting/security-checklist/) (for IT)
+- [Security policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md)

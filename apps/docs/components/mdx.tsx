@@ -3,6 +3,7 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import type { MDXComponents } from "mdx/types";
 import { RepoValues, Source } from "@/components/source";
+import { Shot, Shots } from "@/components/shot";
 
 /**
  * Components available in every MDX page without importing.
@@ -18,6 +19,8 @@ export function getMDXComponents(components?: MDXComponents) {
     Tabs,
     Source,
     RepoValues,
+    Shot,
+    Shots,
     ...components,
   } satisfies MDXComponents;
 }

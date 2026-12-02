@@ -1,0 +1,79 @@
+---
+title: Your prescription link
+description: How patients open their prescription from Telegram with the access code, and use it at a pharmacy.
+---
+
+Your doctor sends your prescription on Telegram as a link. The page shows your medicines and a QR
+code for the pharmacy.
+
+## What you receive
+
+Two Telegram messages:
+
+1. **Your prescription is ready**, with the link at the end.
+2. A **6-digit access code**.
+
+Keep the code private. Anyone with the link and the code can see your prescription.
+
+<Shot id="rxlink-01-telegram-messages" where="telegram" alt="The prescription message with its link, then the 6-digit access code on its own">
+  Telegram chat with the local demo's bot, from a Telegram account linked to a demo patient. Create a
+  prescription first: sign in as omar@demo.firstline.local, open the linked patient's chart,
+  Medications, create a Medication Prescription Referral, then **Send on Telegram** in its drawer. Show
+  the "Your prescription is ready…" message with the link, the 6-digit code message and the
+  doctor's signature. Use a made-up code if the real one is visible after capture.
+</Shot>
+
+## Open your prescription
+
+1. Tap the link. It opens in your phone's browser.
+2. Under **Enter your access code**, type the 6 digits.
+3. Tap **View prescription**.
+
+<Shots>
+  <Shot id="rxlink-02-access-code" where="web-phone" alt="The page asking for the 6-digit access code">
+    Local demo at phone width (390 px): open the patient link from rxlink-01
+    (/rx-order/patient/…?lang=Arabic is fine for an Arabic version). Show the "Enter your access
+    code" card with the code box empty.
+  </Shot>
+  <Shot id="rxlink-03-prescription-page" where="web-phone" alt="The prescription page with the pharmacy QR code and the medicines"
+    marks={[{ title: 'QR code', text: 'Show this to the pharmacist. Tap the corner button to make it bigger.' }, { title: 'Select Language', text: 'Change the language of the page.' }]}>
+    Same link after entering the code from rxlink-01. Show Select Language, the QR code, Diagnosis
+    and the Prescriptions table. Open Order Details in a second capture if it fits.
+  </Shot>
+</Shots>
+
+After a few wrong codes, the page asks you to wait. After many, the link locks: ask your doctor for
+a new code.
+
+## What the page shows
+
+- the QR code for the pharmacy
+- your diagnosis and each medicine, with its dose and how often to take it
+- **Order Details**, including **Valid Till** and **RX Status** (what the pharmacy has done)
+
+The page uses the language of your Telegram messages. Use **Select Language** to change it.
+
+## How long it works
+
+- Your code works until the **Valid Till** date.
+- For your privacy, the page asks for the code again after about 30 minutes.
+- When the pharmacy marks it complete, the QR code stops working. The page says **Medication
+  Prescription Referral Completed**. Ask your doctor if you need more.
+
+## At the pharmacy
+
+1. Show the QR code to the pharmacist.
+2. They ask for your **last name** and **date of birth**. Give them as you gave them to the clinic.
+3. They record what they gave you.
+
+## Cancel a prescription
+
+Don't need it? Tap **Cancel this prescription** at the bottom of the page, choose a reason and tap
+**Cancel my prescription**. Your care team is told. If your doctor or the pharmacy cancels it, you
+get a Telegram message.
+
+## Related
+
+- [Getting care through Telegram](/patients/for-patients/)
+- [For pharmacists](/patients/for-pharmacists/)
+- [Medications and prescriptions](/clinicians/prescriptions/) (for doctors)

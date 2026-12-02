@@ -1,0 +1,67 @@
+---
+title: For pharmacists
+description: How a pharmacist opens a Firstline prescription, checks the patient, and records what was dispensed.
+---
+
+The patient shows you a QR code on their phone. You scan it, check who the patient is, and record
+what you gave them. You don't need an account.
+
+## Open the prescription
+
+1. Scan the QR code with your phone camera and open the link.
+2. Under **Verify the patient**, enter the **Last name** and **Date of birth**.
+3. Tap **Open prescription**.
+
+<Shot id="pharm-01-verify-patient" where="web-phone" alt="The Verify the patient form, with last name and date of birth">
+  Local demo at phone width (390 px). Create a prescription first: sign in as
+  omar@demo.firstline.local, open Mahmoud Qasem's chart, Medications, create a Medication
+  Prescription Referral, then open its drawer and scan or copy the Prescription QR Code link
+  (/rx-order/pharmacy/…). Show "Verify the patient" with the fields empty.
+</Shot>
+
+**Those details do not match this prescription.**? Check the spelling on the patient's own page.
+After several wrong tries, the page makes you wait.
+
+## Record what you dispensed
+
+The **Pharmacist RX View** shows the diagnosis and each medicine.
+
+1. Choose the **RX Status**:
+   - **Not Reviewed**: not dealt with yet.
+   - **Partially Filled**: you gave some. Write what is missing in **Partial RX Notes**.
+   - **Declined**: you didn't fill it. The patient can take it to another pharmacy.
+   - **Completed**: you gave everything.
+2. Fill in **Name of RX Dispenser** and **RX Dispenser Contact Info**. Both are required.
+3. Tap **Save Changes**.
+
+<Shot id="pharm-02-rx-view" where="web-phone" alt="The Pharmacist RX View with the status, notes and dispenser fields"
+  marks={[{ title: 'RX Status', text: 'Not Reviewed, Partially Filled, Declined or Completed.' }, { title: 'Dispenser', text: 'Your name and contact details are required.' }, { title: 'Cannot fill', text: 'Cancels the prescription. The patient is told why.' }]}>
+  Same pharmacy link as pharm-01, after verifying with Mahmoud Qasem's last name (Qasem) and date
+  of birth from his chart. Set RX Status to Partially Filled and type a made-up note and dispenser
+  (e.g. "Demo Pharmacy", "+962 6 000 0000"), but don't save. Show the status, notes, dispenser
+  fields and the Cannot fill button.
+</Shot>
+
+**Completed** is final. You can't change it, and the QR code stops working at any pharmacy.
+
+## If you can't fill it
+
+1. Tap **Cannot fill — cancel this prescription**.
+2. Write a reason, for example that a medicine is out of stock. The patient gets it on Telegram word
+   for word, so write it for them.
+3. Tap **Cancel prescription**.
+
+The prescription can't be used again, and the page shows **Do not dispense this prescription.** The
+care team is notified, and the chart shows it as cancelled by the pharmacy, with your reason.
+
+## What the care team sees
+
+The patient sees your status. The care team's chart doesn't show your status, notes or contact
+details yet (see the [Roadmap](/about/roadmap/)).
+
+This page is in English only for now.
+
+## Related
+
+- [Your prescription link](/patients/prescription-link/) (what the patient sees)
+- [Medications and prescriptions](/clinicians/prescriptions/) (for doctors)

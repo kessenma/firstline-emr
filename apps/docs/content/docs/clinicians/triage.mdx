@@ -1,0 +1,117 @@
+---
+title: "Getting started: triage"
+description: Review new patients on the dashboard, set their status, priority and specialty, and notify the right doctors.
+---
+
+As triage staff you see new patients first: you clear them, set how urgent they are, and pick a
+specialty. Picking the specialty is what notifies the doctors.
+
+## The patient dashboard
+
+Open **Patient Dashboard** from Home or the bottom menu. It lists every patient, newest first, with
+names as initials, and updates while open.
+
+<Shot id="triage-01-dashboard" where="web" alt="The patient dashboard for a triage account, with the view tabs, care team toggle, filters and help button"
+  marks={[
+    { title: 'View', text: 'Active, Discharged or All Patients.' },
+    { title: 'Care Team', text: 'My Cases shows patients whose care team you are on. All shows everyone.' },
+    { title: 'Filters', text: 'Mission, priority, status, specialty, hospital, and advanced filters such as Unassigned Specialty Only.' },
+    { title: 'How this dashboard works', text: 'The (i) button next to the title explains who sees what.' },
+    { title: 'Add a patient', text: 'The + button adds a patient by hand or from a CSV file.' },
+  ]}>
+  Signed in as huda@demo.firstline.local (Triage). Patient Dashboard, Active view, no filters. Yusuf
+  Saad and Mariam Haddad (new from Telegram, no specialty yet) should be near the top, and the red
+  "conflicts" badge next to the filter button should show (Samir Awad).
+</Shot>
+
+- **Patient ID** opens the chart; **Open Chat** (chat icon) opens the Telegram conversation (red
+  dot = unread).
+- Saved views: **My urgent cases**, **Unassigned leads**, or your own with **Save current filters**.
+
+## New patients from Telegram
+
+Patients message the Firstline bot and fill in an intake form (see [For
+patients](/patients/for-patients/)). Triage staff then get a **New Patient Registration**
+notification, and the patient appears at the top with status **Pre-Op / Not Cleared** and priority
+**Not Selected**. Patients added by hand with **+** go through the same steps.
+
+## Triage a patient
+
+<Shot id="triage-02-triage-row" where="web" alt="A dashboard row with Status, Priority, Specialty and Additional Notes being set"
+  marks={[
+    { title: 'Status', text: 'Set Pre-Op / Cleared when the patient is ready for a doctor.' },
+    { title: 'Priority', text: 'Routine, Moderate, Urgent or Emergency.' },
+    { title: 'Specialty', text: 'Unlocks once status and priority are set. Picking one notifies doctors.' },
+    { title: 'Additional Notes', text: 'A short note for the doctors. It shows as Triage Notes in the chart.' },
+  ]}>
+  Signed in as huda@demo.firstline.local. On Yusuf Saad's row, set Status to Pre-Op / Cleared and
+  open the Priority dropdown. Before that, hover the Specialty cell to capture the tooltip "Select
+  both Status and Priority before choosing a specialty." if it fits in the same shot.
+</Shot>
+
+1. **Read and ask.** Read the chief complaint, open the chart or chat, and
+   [message the patient](/clinicians/messaging/) if needed.
+2. **Status.** Set **Pre-Op / Cleared** when the patient is ready for a doctor.
+3. **Priority.** Choose how urgent the patient is (list below).
+4. **Additional Notes.** Write what the doctor should know and save; saving replaces the previous
+   note. Doctors see it as **Triage Notes** in the chart's [Notes](/clinicians/notes/).
+5. **Specialty.** Pick one. It stays locked until the status is past **Pre-Op / Not Cleared** and a
+   priority is chosen.
+
+Priorities:
+
+<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_PRIORITY_VALUES" quiet />
+
+Statuses:
+
+<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
+
+A doctor joining as **Surgeon (Lead)** moves the patient to **Peri-Op / In Surgery**;
+**Post-Op / Discharged** patients move to the **Discharged** view.
+
+## What picking a specialty does
+
+- **If an approved doctor has that specialty**, it's saved and those doctors are notified (web and
+  iPhone push). Only doctors whose profile lists the **patient's country** are notified, so fill in
+  **Country** under the chart's Patient Info.
+- **If none does**, **No Doctors Available** opens. Pick another specialty, or **Proceed Anyway**:
+  the specialty is saved, the triage team is notified, and the patient shows under **Unassigned Specialty Only** until a
+  doctor is available or you change it.
+
+<Shot id="triage-03-no-doctors" where="web" alt="The No Doctors Available dialog offering other specialties or Proceed Anyway">
+  Signed in as huda@demo.firstline.local. On Mariam Haddad's row, set Status to Pre-Op / Cleared and
+  Priority to Routine, then choose Orthopedic Oncology as the specialty (its only doctor, Nadia, is
+  still pending approval). Capture the dialog with the alternative specialties listed.
+</Shot>
+
+The specialties today are all orthopedic:
+
+<RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
+
+## The care team
+
+- The first time you set a patient's status, priority or specialty, you join their care team as
+  **Triage**. **Triaged By** shows your name once you clear them.
+- You can join a cleared patient's team as **Coordinator** with **Join Team**.
+- Doctors join care teams themselves.
+- A red **conflicts** badge by the filter button lists patients with two leads; an admin picks the
+  lead (see [Clinical operations](/admin/clinical/)).
+
+## Notifications
+
+The bell in the bottom menu shows your unread count; the iPhone app also sends push notifications.
+As triage you get new patient registrations, patients added by staff, specialties with no doctors, and admin
+announcements.
+
+<Shot id="triage-04-notifications" where="web" alt="The notifications page with new patient registrations from Telegram">
+  Signed in as huda@demo.firstline.local. Open Notifications from the bottom menu. The Unread tab
+  should show "New patient registration: Yusuf Saad via Telegram" and Mariam Haddad's, plus the
+  admin announcement.
+</Shot>
+
+## Related
+
+- [The patient chart](/clinicians/patient-chart/)
+- [Messaging patients](/clinicians/messaging/)
+- [Getting started: doctors](/clinicians/doctor/)
+- [How patients reach you](/leadership/how-patients-reach-you/)
