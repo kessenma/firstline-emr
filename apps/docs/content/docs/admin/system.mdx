@@ -69,8 +69,8 @@ On each backup:
   restore. Leave Destructive Restore Mode off.
 </Shot>
 
-- **Destructive Restore Mode** empties the selected tables first and needs the typed phrase
-  `DELETE ALL DATA`. Use it only for a clean move to a new server, after a fresh backup.
+- **Destructive Restore Mode** (Full Migration backups only) empties the selected tables first and
+  needs the typed phrase `DELETE ALL DATA`. Use it only for a clean move to a new server, after a fresh backup.
 - **Also restore authentication** brings back passkeys, 2FA and the Zitadel database. Stop the
   Zitadel container first.
 - A Full Migration restore brings back staff accounts too: check **Admin Management** afterwards.

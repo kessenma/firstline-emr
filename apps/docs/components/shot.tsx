@@ -77,12 +77,14 @@ export function Shot({
       className={`relative mx-auto w-full overflow-hidden border-fd-foreground/85 bg-fd-background shadow-lg ${f.box} ${f.radius}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`/screens/${id}.jpg`}
-        alt={alt}
-        loading="lazy"
-        className="m-0 block h-auto w-full"
-      />
+      <a href={`/screens/${id}.jpg`} target="_blank" rel="noreferrer" title="Open full size">
+        <img
+          src={`/screens/${id}.jpg`}
+          alt={alt}
+          loading="lazy"
+          className="m-0 block h-auto w-full"
+        />
+      </a>
       {placed.map((m) => (
         <span
           key={marks!.indexOf(m)}
