@@ -1,5 +1,5 @@
 // Environment configuration for mobile app
-import { Platform } from 'react-native';
+import { Platform, Settings } from 'react-native';
 import { storage } from '../utils/storage';
 
 // Detect if running in development or production
@@ -121,6 +121,31 @@ export const deriveServerUrls = (
   };
 };
 
+/**
+ * Development builds on iOS only: pick the server from launch arguments, so a simulator can be
+ * pointed at a local stack before anyone signs in (Settings → Server is only reachable after login).
+ *
+ *   xcrun simctl launch <udid> <bundle id> -firstlineServer http://localhost:3000 \
+ *     -firstlinePowerSync http://localhost:6061
+ *
+ * iOS exposes launch arguments through NSUserDefaults, which React Native's `Settings` reads.
+ */
+const applyLaunchArgServer = (): void => {
+  if (!__DEV__ || Platform.OS !== 'ios') return;
+  try {
+    const baseUrl = Settings.get('firstlineServer');
+    if (typeof baseUrl !== 'string' || !baseUrl) return;
+    const powersyncUrl = Settings.get('firstlinePowerSync');
+    setCustomServer({
+      baseUrl,
+      powersyncUrl: typeof powersyncUrl === 'string' ? powersyncUrl : undefined,
+    });
+    setActiveServer('custom');
+  } catch {
+    // Launch arguments are optional; ignore anything unexpected.
+  }
+};
+
 /** The currently-selected server id (defaults to production). */
 export const getActiveServerId = (): ServerId => {
   try {
@@ -159,6 +184,8 @@ export const setCustomServer = (config: CustomServerConfig): void => {
 export const setActiveServer = (id: ServerId): void => {
   storage.set(ACTIVE_SERVER_KEY, id);
 };
+
+applyLaunchArgServer();
 
 /** Resolve the URLs for the currently-active server. */
 export const getActiveServerUrls = (): ServerUrls => {
