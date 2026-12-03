@@ -9,7 +9,7 @@
  * image appears on the next build without editing the page. Marks are plain strings; add x/y
  * (in the frame's pixel size below) once the real image exists.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 
@@ -46,8 +46,27 @@ const FRAME: Record<
 const frameFor = (where: ShotWhere, frame?: Frame): Frame =>
   frame ?? (where === "web" ? "desktop" : "phone");
 
-const imageExists = (name: string) =>
-  existsSync(join(process.cwd(), "public", "screens", `${name}.jpg`));
+const imagePath = (name: string) =>
+  join(process.cwd(), "public", "screens", `${name}.jpg`);
+const imageExists = (name: string) => existsSync(imagePath(name));
+
+/** Pixel size of a baseline/progressive JPEG, read from its SOF marker (for the gallery). */
+function jpegSize(name: string): { width: number; height: number } | undefined {
+  try {
+    const b = readFileSync(imagePath(name));
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) return undefined;
+      const marker = b[i + 1];
+      const len = b.readUInt16BE(i + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) };
+      }
+      i += 2 + len;
+    }
+  } catch {}
+  return undefined;
+}
 
 export function Shot({
   id,
@@ -68,6 +87,7 @@ export function Shot({
 }) {
   const f = FRAME[frameFor(where, frame)];
   const has = imageExists(id);
+  const size = has ? jpegSize(id) : undefined;
   const placed = has
     ? (marks ?? []).filter((m) => m.x !== undefined && m.y !== undefined)
     : [];
@@ -76,14 +96,35 @@ export function Shot({
     <div
       className={`relative mx-auto w-full overflow-hidden border-fd-foreground/85 bg-fd-background shadow-lg ${f.box} ${f.radius}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <a href={`/screens/${id}.jpg`} target="_blank" rel="noreferrer" title="Open full size">
+      {/* Click opens the zoomable gallery (components/shot-gallery.tsx); the plain link is the fallback. */}
+      <a
+        href={`/screens/${id}.jpg`}
+        target="_blank"
+        rel="noreferrer"
+        title="Click to enlarge"
+        className="group block cursor-zoom-in"
+        data-shot-src={`/screens/${id}.jpg`}
+        data-shot-alt={alt}
+        data-shot-caption={typeof caption === "string" ? caption : undefined}
+        data-shot-width={size?.width}
+        data-shot-height={size?.height}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/screens/${id}.jpg`}
           alt={alt}
           loading="lazy"
           className="m-0 block h-auto w-full"
         />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute right-2 bottom-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-70 transition-opacity group-hover:opacity-100"
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5M11 8v6M8 11h6" />
+          </svg>
+        </span>
       </a>
       {placed.map((m) => (
         <span
