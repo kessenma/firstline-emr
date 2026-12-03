@@ -11,6 +11,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
   var reactNativeDelegate: ReactNativeDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
+  var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+
+  func application(
+    _ application: UIApplication,
+    configurationForConnecting connectingSceneSession: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    let configuration = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+    configuration.delegateClass = SceneDelegate.self
+    return configuration
+  }
 
   func application(
     _ application: UIApplication,
@@ -33,14 +44,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     reactNativeDelegate = delegate
     reactNativeFactory = factory
-
-    window = UIWindow(frame: UIScreen.main.bounds)
-
-    factory.startReactNative(
-      withModuleName: "FajrEMR",
-      in: window,
-      launchOptions: launchOptions
-    )
+    self.launchOptions = launchOptions
+    // The window and React Native start in SceneDelegate: iOS 27 stops apps that don't use the
+    // UIScene life cycle at launch.
 
     // PushKit + CallKit for staff calls.
     //
@@ -161,6 +167,31 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
 }
 
+/// Creates the window and starts React Native once iOS connects the app's scene.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate,
+          let factory = appDelegate.reactNativeFactory else { return }
+
+    let window = UIWindow(windowScene: windowScene)
+    self.window = window
+    appDelegate.window = window
+
+    factory.startReactNative(
+      withModuleName: "FajrEMR",
+      in: window,
+      launchOptions: appDelegate.launchOptions
+    )
+  }
+}
+
 class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
   override func sourceURL(for bridge: RCTBridge) -> URL? {
     self.bundleURL()
@@ -169,7 +200,10 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
   override func bundleURL() -> URL? {
 #if DEBUG
     // Rock/Repack bundler - use explicit URL for better debugging
-    let bundleURL = URL(string: "http://localhost:8081/index.bundle?platform=ios&dev=true&minify=false")
+    // Another bundler port: `defaults write com.fajr.emr RCT_jsLocation localhost:8082` (simulator:
+    // `xcrun simctl spawn <udid> defaults write …`).
+    let host = UserDefaults.standard.string(forKey: "RCT_jsLocation") ?? "localhost:8081"
+    let bundleURL = URL(string: "http://\(host)/index.bundle?platform=ios&dev=true&minify=false")
     print("📦 [AppDelegate] Debug Bundle URL: \(bundleURL?.absoluteString ?? "nil")")
     return bundleURL
 #else
