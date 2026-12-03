@@ -10,9 +10,9 @@ should use the **web app**, which works in any modern browser on desktop, tablet
 
 <Shot id="itmobile-01-settings-server" where="ios-sim" alt="The SERVER section of the app's Settings, with Custom selected and a base URL entered"
   marks={[
-    { title: 'Custom', text: 'Switches from Production to your own server.' },
-    { title: 'Base URL', text: 'Your app domain. The other addresses are worked out from it.' },
-    { title: 'Switch & Sign Out', text: 'Saves the server and signs out, so you sign in again on the new server.' },
+    { title: 'Custom', text: 'Switches from Production to your own server.', x: 22, y: 320 },
+    { title: 'Base URL', text: 'Your app domain. The other addresses are worked out from it.', x: 112, y: 406 },
+    { title: 'Save', text: 'Asks you to confirm with Switch & Sign Out, then signs you out so you sign in again on the new server.', x: 22, y: 689 },
   ]}>
   Capture note: iOS simulator, signed in to the local demo as omar@demo.firstline.local. Open
   Settings from the tab bar and scroll to SERVER. Select Custom and type https://emr.example.org as
@@ -21,12 +21,12 @@ should use the **web app**, which works in any modern browser on desktop, tablet
 
 ## What works today: Settings → Server
 
-- In the app's **Settings**, the **SERVER** section has two choices: **Production** (Firstline's own
+- In the app's **Settings** (the gear on **Profile**), the **SERVER** section has two choices: **Production** (Firstline's own
   server) and **Custom**.
 - For **Custom**, enter the **Base URL** of your web app. The app works out the other addresses from
   it: `sync.`, `livekit.` and `storage-admin.` in front of your domain. **PowerSync URL (optional)**
   overrides the sync address.
-- **Switch & Sign Out** saves the choice and signs the user out. They then sign in with their account
+- **Save**, then **Switch & Sign Out** in the confirmation, saves the choice and signs the user out. They then sign in with their account
   on your server.
 - Use `https://` addresses. iOS refuses unencrypted connections to anything but a local test server.
 
