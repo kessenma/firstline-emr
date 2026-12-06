@@ -114,6 +114,7 @@ func (o *Outbox) Run(ctx context.Context, databaseURL string) {
 	}
 	lastReclaim := time.Time{}
 	lastCleanup := time.Time{}
+	lastSweep := time.Time{}
 	for {
 		if ctx.Err() != nil {
 			return
@@ -125,6 +126,10 @@ func (o *Outbox) Run(ctx context.Context, databaseURL string) {
 		if o.now().Sub(lastCleanup) > 6*time.Hour {
 			o.cleanup(ctx)
 			lastCleanup = o.now()
+		}
+		if o.now().Sub(lastSweep) > 30*time.Second {
+			o.sweepRead(ctx)
+			lastSweep = o.now()
 		}
 		if n := o.Drain(ctx); n > 0 {
 			continue
@@ -554,6 +559,45 @@ func (o *Outbox) reclaimStale(ctx context.Context) {
 	if n, _ := res.RowsAffected(); n > 0 {
 		log.Printf("♻️ Staff bot outbox: reclaimed %d stuck deliveries", n)
 	}
+}
+
+// sweepRead queues a delete for each sent notice that has since been read in
+// the app, when the admin has turned on delete_on_read. Read means the
+// notification's user_notifications row is read (however it was marked: web,
+// app sync or the /go link), or for a patient-message notice, that the person
+// has opened the thread (their patient_message_notices row is gone). Telegram
+// lets bots delete their messages for 48 hours; 47 leaves a margin. The dedupe
+// key makes it run at most once per message.
+func (o *Outbox) sweepRead(ctx context.Context) int64 {
+	res, err := o.db.ExecContext(ctx, `
+		INSERT INTO notification_deliveries
+			(channel, user_id, kind, priority, action, target_delivery_id, dedupe_key, expires_at)
+		SELECT 'staff_bot', d.user_id, 'read_cleanup', 2, 'delete', d.id, 'del:' || d.id::text,
+			now() + interval '1 hour'
+		FROM notification_deliveries d
+		JOIN staff_bot_settings s ON s.id = 1 AND s.enabled AND s.delete_on_read
+		WHERE d.channel = 'staff_bot' AND d.action = 'send' AND d.status = 'sent'
+			AND d.provider_message_id IS NOT NULL
+			AND d.created_at > now() - interval '47 hours'
+			AND d.sent_at > now() - interval '47 hours'
+			AND (
+				(d.notification_id IS NOT NULL AND EXISTS (
+					SELECT 1 FROM user_notifications un
+					WHERE un.notification_id = d.notification_id AND un.user_id = d.user_id AND un.read))
+				OR (d.kind = 'patient_message' AND d.collapse_key LIKE 'thread:%' AND NOT EXISTS (
+					SELECT 1 FROM patient_message_notices p
+					WHERE p.user_id = d.user_id AND p.chat_id = substring(d.collapse_key from 8)))
+			)
+		ON CONFLICT (dedupe_key) DO NOTHING`)
+	if err != nil {
+		log.Printf("⚠️ Staff bot outbox: read sweep: %v", err)
+		return 0
+	}
+	n, _ := res.RowsAffected()
+	if n > 0 {
+		o.Wake()
+	}
+	return n
 }
 
 // cleanup keeps the log to 30 days and removes old link tokens.

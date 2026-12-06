@@ -39,6 +39,9 @@ export const staffBotSettings = pgTable("staff_bot_settings", {
     .default("drop")
     .notNull(),
   callsEnabled: boolean("calls_enabled").default(false).notNull(),
+  // Remove a Telegram notice once its notification is read in the app
+  // (Telegram allows bots to delete for 48 hours).
+  deleteOnRead: boolean("delete_on_read").default(false).notNull(),
   // Stopgap until the organization/branding section exists; read it through
   // getOrgDisplayName() only.
   orgDisplayName: varchar("org_display_name", { length: 200 }),

@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest) {
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const allowed = ["enabled", "mode", "detailLevel", "quietHoursBehavior", "callsEnabled", "orgDisplayName"];
+  const allowed = ["enabled", "mode", "detailLevel", "quietHoursBehavior", "callsEnabled", "deleteOnRead", "orgDisplayName"];
   const update = Object.fromEntries(Object.entries(body).filter(([k]) => allowed.includes(k)));
   const error = validateSettingsUpdate(update);
   if (error) return NextResponse.json({ error }, { status: 400 });

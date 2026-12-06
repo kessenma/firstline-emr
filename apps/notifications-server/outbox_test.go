@@ -514,6 +514,40 @@ func TestStaffCodeRegex(t *testing.T) {
 	}
 }
 
+func TestOutboxDeletesReadNotices(t *testing.T) {
+	db := testDB(t)
+	o, fake := newTestOutbox(t, db)
+	mustExec(t, db, `DELETE FROM patient_message_notices WHERE user_id IN ($1, $2)`, testUserA, testUserB)
+	t.Cleanup(func() { db.Exec(`DELETE FROM patient_message_notices WHERE user_id IN ($1, $2)`, testUserA, testUserB) })
+
+	opened := enqueue(t, db, testUserA, enqueueOpts{kind: "patient_message"})
+	unopened := enqueue(t, db, testUserB, enqueueOpts{kind: "patient_message"})
+	mustExec(t, db, `UPDATE notification_deliveries SET collapse_key = 'thread:555' WHERE id IN ($1, $2)`, opened, unopened)
+	o.Drain(context.Background())
+	// B hasn't opened the thread yet: their marker is still there.
+	mustExec(t, db, `INSERT INTO patient_message_notices (chat_id, user_id) VALUES ('555', $1)`, testUserB)
+
+	if n := o.sweepRead(context.Background()); n != 0 {
+		t.Fatalf("sweep with delete_on_read off queued %d", n)
+	}
+	mustExec(t, db, `UPDATE staff_bot_settings SET delete_on_read = true WHERE id = 1`)
+	if n := o.sweepRead(context.Background()); n != 1 {
+		t.Fatalf("sweep queued %d deletes, want 1 (the opened thread)", n)
+	}
+	if n := o.sweepRead(context.Background()); n != 0 {
+		t.Fatalf("second sweep queued %d, want 0", n)
+	}
+	// A fresh limiter: chat A just had a message, and the per-chat gap runs on
+	// the test clock.
+	o2, fake2 := newTestOutbox(t, db)
+	o2.Drain(context.Background())
+	_ = fake
+	dels := fake2.sent("deleteMessage")
+	if len(dels) != 1 || fmt.Sprint(dels[0].Body["chat_id"]) != fmt.Sprint(testChatA) {
+		t.Fatalf("deleteMessage calls %+v, want one in chat A", dels)
+	}
+}
+
 func TestOutboxSwitchedBackOnIsNotDroppedFromCache(t *testing.T) {
 	db := testDB(t)
 	o, fake := newTestOutbox(t, db)

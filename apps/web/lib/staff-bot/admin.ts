@@ -34,6 +34,7 @@ export interface StaffBotAdminOverview {
     detailLevel: StaffBotDetailLevel;
     quietHoursBehavior: StaffBotQuietHoursBehavior;
     callsEnabled: boolean;
+    deleteOnRead: boolean;
     orgDisplayName: string | null;
   };
   bot: {
@@ -152,6 +153,7 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
       detailLevel: (s?.detailLevel as StaffBotDetailLevel) ?? "minimal",
       quietHoursBehavior: (s?.quietHoursBehavior as StaffBotQuietHoursBehavior) ?? "drop",
       callsEnabled: !!s?.callsEnabled,
+      deleteOnRead: !!s?.deleteOnRead,
       orgDisplayName: s?.orgDisplayName ?? null,
     },
     bot: {
@@ -182,6 +184,7 @@ export interface StaffBotSettingsUpdate {
   detailLevel?: StaffBotDetailLevel;
   quietHoursBehavior?: StaffBotQuietHoursBehavior;
   callsEnabled?: boolean;
+  deleteOnRead?: boolean;
   orgDisplayName?: string | null;
 }
 
@@ -193,6 +196,7 @@ const QUIET = ["drop", "silent"];
 export function validateSettingsUpdate(u: Record<string, unknown>): string | null {
   if (u.enabled !== undefined && typeof u.enabled !== "boolean") return "enabled must be true or false";
   if (u.callsEnabled !== undefined && typeof u.callsEnabled !== "boolean") return "callsEnabled must be true or false";
+  if (u.deleteOnRead !== undefined && typeof u.deleteOnRead !== "boolean") return "deleteOnRead must be true or false";
   if (u.mode !== undefined && !MODES.includes(u.mode as string)) return "Unknown mode";
   if (u.detailLevel !== undefined && !LEVELS.includes(u.detailLevel as string)) return "Unknown detail level";
   if (u.quietHoursBehavior !== undefined && !QUIET.includes(u.quietHoursBehavior as string)) return "Unknown quiet hours behaviour";
@@ -220,6 +224,7 @@ export async function updateStaffBotSettings(
   if (update.detailLevel !== undefined) values.detailLevel = update.detailLevel;
   if (update.quietHoursBehavior !== undefined) values.quietHoursBehavior = update.quietHoursBehavior;
   if (update.callsEnabled !== undefined) values.callsEnabled = update.callsEnabled;
+  if (update.deleteOnRead !== undefined) values.deleteOnRead = update.deleteOnRead;
   if (update.orgDisplayName !== undefined) {
     values.orgDisplayName = update.orgDisplayName?.trim() || null;
   }

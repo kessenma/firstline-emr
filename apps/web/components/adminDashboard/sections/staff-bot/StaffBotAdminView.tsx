@@ -277,6 +277,22 @@ export default function StaffBotAdminView() {
           />
         </div>
 
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <Label htmlFor="staff-bot-delete-read">Remove notices once read</Label>
+            <p className="text-sm text-muted-foreground">
+              When someone reads a notice in the app, the bot deletes its Telegram copy, so less
+              stays in Telegram. Telegram only allows this for 48 hours.
+            </p>
+          </div>
+          <Switch
+            id="staff-bot-delete-read"
+            checked={s.deleteOnRead}
+            disabled={vm.saving}
+            onCheckedChange={(deleteOnRead) => vm.save({ deleteOnRead })}
+          />
+        </div>
+
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="staff-bot-org">Organization name</Label>
           <div className="flex max-w-sm gap-2">

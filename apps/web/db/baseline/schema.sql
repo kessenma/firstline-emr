@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0048_staff_bot
+-- covers-journal-through: 0049_staff_bot_delete_on_read
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -994,6 +994,7 @@ CREATE TABLE "staff_bot_settings" (
 	"detail_level" varchar(20) DEFAULT 'minimal' NOT NULL,
 	"quiet_hours_behavior" varchar(10) DEFAULT 'drop' NOT NULL,
 	"calls_enabled" boolean DEFAULT false NOT NULL,
+	"delete_on_read" boolean DEFAULT false NOT NULL,
 	"org_display_name" varchar(200),
 	"updated_by" uuid,
 	"bot_id" bigint,
