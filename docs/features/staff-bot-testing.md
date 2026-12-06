@@ -150,8 +150,7 @@ queued when the call ends is never sent, calls switched off.
 - [ ] **Self-hosted, no Apple key:** call someone who has connected Telegram. The web caller screen
       says "Told on Telegram" and their Telegram shows "Incoming call from …" within a couple of
       seconds. Hang up: it changes to "Missed call from …".
-- [ ] **The mobile caller screen** wasn't changed yet: it still says the person isn't reachable even
-      when they were told on Telegram.
+- [ ] **The mobile caller screen** says "Told on Telegram" too (changed after the web one).
 - [ ] **Telegram notices for calls can't be answered.** The text says to call back from the app.
       Worth checking whether that's clear enough for staff.
 - [ ] **Edit race:** if the call ends in the same second the invite is being sent, the edit can be
@@ -169,3 +168,41 @@ queued when the call ends is never sent, calls switched off.
 - [ ] **After 47 hours** nothing is deleted any more (Telegram's limit is 48).
 - [ ] **Switching the bot back on** sends notices right away (a 5-second cache used to drop them;
       fixed and tested).
+
+## The iPhone app (Phases 4 and 5, app side)
+
+Checked: types (0 errors), 16 jest tests for link parsing and the server check. Not run on a device.
+
+- [ ] **Telegram notices card** in Settings: hidden when the bot is off and you aren't connected.
+      Connect opens Telegram straight away; coming back to the app shows "Connect Telegram account
+      …?" within a few seconds (it re-checks when the app comes to the front and every 3 s).
+- [ ] **Waiting room** (pending account): the same card, worded for "be told when you're approved".
+      Approve the account from the web: Telegram says so, and the waiting room moves on when opened.
+- [ ] **Server without Apple push:** a fresh install doesn't ask for notification permission at all.
+      On Firstline's own server it still asks.
+- [ ] **Push permission already granted earlier** and the server then loses Apple push: nothing
+      breaks; the old device token just isn't used.
+- [ ] **Open in app from Telegram**, app closed (cold start) and app in the background (warm): lands
+      on the patient's chart for patient notices, Messages for patient messages without a chart,
+      Notifications otherwise.
+- [ ] **Signed out in the app** when tapping Open in app: the link is kept and handled after
+      signing in.
+- [ ] **A link from another server** (e.g. staging notice, app pointed at production): the app says
+      the notice is from a different server and doesn't open anything.
+- [ ] **Notifications badge** updates when coming back to the app (it now refreshes on foreground).
+- [ ] **Android** (not shipped, but the intent filter is there): `firstline://go/…` opens the app.
+- [ ] **Small iPhone (SE size):** the waiting room scrolls with the Telegram card on it.
+
+## Folding busy conversations (Phase 7)
+
+Checked automatically: three quick messages in a staff thread give one Telegram message ending
+"3 new messages, the latest from Dr. …"; after reading, the next message is a new one.
+
+- [ ] **Edits are silent.** Telegram doesn't buzz for an edit, so messages 2, 3… in a busy thread
+      don't make a sound. That's the point, but check it feels right to staff.
+- [ ] **Group threads:** "the latest from" names only the last sender.
+- [ ] **After 15 minutes** a new message starts a new Telegram message even if the old one is unread.
+- [ ] **Delivery log** shows folded notices as "coalesced / dropped / folded"; they don't count as
+      "not sent" in the 24-hour numbers.
+- [ ] **The colleague's name** now appears for staff messages and missed calls at the standard level
+      (it used to be missing: the sender was taken from the thread or call id).

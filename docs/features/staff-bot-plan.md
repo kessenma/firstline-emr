@@ -642,25 +642,25 @@ install, and staff can be reached with no Apple key configured.
 
 ### Phase 4: Mobile app
 
-- [ ] `GET /api/server-info` (public, minimal): `{ push: { apns }, staffBot: { enabled, botUsername } }`.
-- [ ] Settings sheet Telegram card (same states as web).
-- [ ] The same card on `WaitingRoomScreen.tsx` for pending accounts ("Get told on Telegram when
+- [x] `GET /api/server-info` (public, minimal): `{ push: { apns }, staffBot: { enabled, botUsername } }`.
+- [x] Settings sheet Telegram card (same states as web).
+- [x] The same card on `WaitingRoomScreen.tsx` for pending accounts ("Get told on Telegram when
       you're approved").
-- [ ] When the server has no Apple push: don't prompt for push permission, hide APNs diagnostics,
+- [x] When the server has no Apple push: don't prompt for push permission, hide APNs diagnostics,
       point to Telegram.
-- [ ] Refresh unread counts and the notification list on foreground.
-- [ ] Android gets the same card (its only out-of-app channel).
+- [x] Refresh unread counts and the notification list on foreground.
+- [x] Android gets the same card (its only out-of-app channel).
 
 **Done when:** on the simulator against a server with no Apple key, the app offers Telegram, links,
 and shows the connected state.
 
 ### Phase 5: Open in the app
 
-- [ ] Register the `firstline://` scheme (iOS `CFBundleURLTypes`, Android intent filter). Needs an
+- [x] Register the `firstline://` scheme (iOS `CFBundleURLTypes`, Android intent filter). Needs an
       app release.
 - [x] `/go` page: on a phone, show **Open in app** (a tap; redirects from in-app browsers are
       unreliable) and **Continue in browser**.
-- [ ] App handles `firstline://go/<deliveryId>?server=<base>` (the id is the outbox row, like the web link): server mismatch check, then the
+- [x] App handles `firstline://go/<deliveryId>?server=<base>` (the id is the outbox row, like the web link): server mismatch check, then the
       existing `handleNotificationTap` routing.
 
 **Done when:** tapping a Telegram button on a phone with the app installed lands on the right screen
@@ -680,10 +680,11 @@ is corrected when the call ends.
 
 ### Phase 7: Polish
 
-- [ ] Coalescing by `collapse_key` (edit the previous message: "3 new messages from …").
+- [x] Coalescing staff-thread notices: edit the earlier unread message ("3 new messages, the latest from …").
 - [x] Optional delete-on-read within 48 h (admin setting, Go sweep every 30 s).
-- [ ] Translated bot messages and templates.
-- [ ] Mobile admin dashboard section.
+- [ ] Translated bot messages and templates. Blocked: the app has no translation setup or per-user
+      language yet. Bot text is keyed in `packages/shared/src/staff-bot/`, ready for it.
+- [ ] Mobile admin dashboard section (in progress, branch `staff-bot-mobile-admin`).
 
 Considered and dropped (D12): bot buttons such as Mark read or Mute, a `/status` command, and a
 staff group chat for announcements.
@@ -765,9 +766,9 @@ admin section for the organization's name, legal documents and logos. For this p
 | 2 Real notifications | Done | Routing by mode, templates per detail level (privacy test for every kind), `/go` page with sign-in return. End-to-end: 27/27 |
 | 2B Patient messages | Done | Care team or Triage; one notice per thread until opened/answered or an hour |
 | 3 Admin dashboard, docs | Done, except CLAUDE.md (needs approval) | Admin section + API (20/20 end-to-end), reset email names the Telegram account, push monitor note, demo seed, three new docs pages; docs build passes |
-| 4 Mobile app | In progress | Server side done: `/api/server-info`, `/api/staff-bot/go/<id>`. App work on branch `staff-bot-mobile` |
-| 5 Open in the app | Web done; app part with Phase 4 | `/go` offers Open in app / Continue in browser on phones. App needs a release for the URL scheme |
-| 6 Calls | Done (web + server) | Telegram notice for callees the app can't ring, edited when the call ends; caller screen on the web says "Told on Telegram". End-to-end 18/18. Mobile caller screen still says "not reachable" |
-| 7 Polish | Partly | Delete-on-read done. Coalescing, translations and the mobile admin section not started |
+| 4 Mobile app | Done | Telegram card in Settings and the waiting room, no push prompt without Apple push, patient_message taps, refresh on foreground. Types 0 errors, 16 jest tests |
+| 5 Open in the app | Done (needs an app release) | `/go` offers Open in app / Continue in browser on phones; the app handles `firstline://go/<id>?server=…` and refuses other servers |
+| 6 Calls | Done (web + server) | Telegram notice for callees the app can't ring, edited when the call ends; caller screen on the web says "Told on Telegram". End-to-end 18/18. Mobile caller screen updated too |
+| 7 Polish | Mostly | Delete-on-read, coalescing done. Mobile admin section in progress. Translations blocked on app i18n |
 
-**Next task:** merge the mobile branch (Phases 4 and 5), mobile caller screen for `notified`, then the rest of Phase 7.
+**Next task:** merge the mobile admin section, then testing (see [staff-bot-testing.md](staff-bot-testing.md)).

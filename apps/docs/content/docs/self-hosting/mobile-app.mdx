@@ -43,7 +43,9 @@ Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
   show. See [offline sync](/services/offline-sync/).
 - **Push notifications** to the App Store app are sent with the Apple key of the team that publishes
   it, so a self-hosted server can't send them (see [Telegram bot and push](/services/telegram-bot/)).
-  The [staff Telegram bot](/services/staff-bot/) can send staff their notices instead.
+  The [staff Telegram bot](/services/staff-bot/) can send staff their notices instead; the app
+  checks the server and, without Apple push, offers Telegram rather than asking for notification
+  permission.
 - **Passkeys in the app** are tied to Firstline's own domain. On your server, staff sign in to the app
   with their password (and authenticator code, if you require one).
 - **Android** builds exist in the repository but aren't distributed.
