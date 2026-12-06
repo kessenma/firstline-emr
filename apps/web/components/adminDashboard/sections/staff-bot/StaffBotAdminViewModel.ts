@@ -9,7 +9,7 @@ import type {
   StaffBotAdminAction,
   StaffBotAdminOverview,
   StaffBotSettingsUpdate,
-} from "@/lib/staff-bot/admin";
+} from "@firstline/shared/staff-bot";
 
 function useAuthHeaders() {
   const { data: session } = useSession();

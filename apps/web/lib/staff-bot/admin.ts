@@ -10,10 +10,23 @@ import {
   users,
 } from "@/db/schema";
 import type {
+  DeliveryLogRow,
+  StaffBotAdminAction,
+  StaffBotAdminOverview,
+  StaffBotCoverageRow,
   StaffBotDetailLevel,
   StaffBotMode,
   StaffBotQuietHoursBehavior,
+  StaffBotSettingsUpdate,
 } from "@firstline/shared/staff-bot";
+
+export type {
+  DeliveryLogRow,
+  StaffBotAdminAction,
+  StaffBotAdminOverview,
+  StaffBotCoverageRow,
+  StaffBotSettingsUpdate,
+};
 import { staffBotText } from "@firstline/shared/staff-bot";
 import { notificationService } from "@/lib/NotificationService";
 import {
@@ -25,53 +38,7 @@ import {
 import { enqueueStaffBotMessages, PRIORITY } from "./outbox";
 import { unlinkUser } from "./linking";
 
-export interface StaffBotAdminOverview {
-  settings: {
-    enabled: boolean;
-    /** As stored; null means "never chosen" and the default applies. */
-    mode: StaffBotMode | null;
-    effectiveMode: StaffBotMode;
-    detailLevel: StaffBotDetailLevel;
-    quietHoursBehavior: StaffBotQuietHoursBehavior;
-    callsEnabled: boolean;
-    deleteOnRead: boolean;
-    orgDisplayName: string | null;
-  };
-  bot: {
-    configured: boolean;
-    online: boolean;
-    username: string | null;
-    tokenHint: string | null;
-    heartbeatAt: string | null;
-    lastError: string | null;
-    lastErrorAt: string | null;
-    apnsConfigured: boolean;
-  };
-  stats: { queued: number; sent24h: number; failed24h: number; dropped24h: number };
-  coverage: {
-    total: number;
-    push: number;
-    telegram: number;
-    both: number;
-    neither: number;
-    people: StaffBotCoverageRow[];
-  };
-}
 
-export interface StaffBotCoverageRow {
-  userId: string;
-  name: string;
-  email: string;
-  accountType: string;
-  hasPush: boolean;
-  telegram: {
-    status: string;
-    username: string | null;
-    firstName: string | null;
-    lastDeliveryAt: string | null;
-    lastError: string | null;
-  } | null;
-}
 
 export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview> {
   const s = await getStaffBotSettings();
@@ -179,15 +146,6 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
   };
 }
 
-export interface StaffBotSettingsUpdate {
-  enabled?: boolean;
-  mode?: StaffBotMode;
-  detailLevel?: StaffBotDetailLevel;
-  quietHoursBehavior?: StaffBotQuietHoursBehavior;
-  callsEnabled?: boolean;
-  deleteOnRead?: boolean;
-  orgDisplayName?: string | null;
-}
 
 const MODES = ["bot_only", "push_first", "both"];
 const LEVELS = ["minimal", "standard", "full"];
@@ -241,19 +199,6 @@ export async function updateStaffBotSettings(
     .onConflictDoUpdate({ target: staffBotSettings.id, set: values });
 }
 
-export interface DeliveryLogRow {
-  id: string;
-  userId: string;
-  name: string;
-  kind: string;
-  status: string;
-  dropReason: string | null;
-  lastError: string | null;
-  attempts: number;
-  priority: number;
-  createdAt: string;
-  sentAt: string | null;
-}
 
 export async function getDeliveryLog(opts: {
   status?: string;
@@ -302,7 +247,6 @@ export async function getDeliveryLog(opts: {
   }));
 }
 
-export type StaffBotAdminAction = "test" | "disconnect" | "remind";
 
 /** Returns how many people it applied to. */
 export async function runStaffBotAdminAction(
