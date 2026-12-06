@@ -13,6 +13,7 @@ import DeviceInfo from 'react-native-device-info';
 import { TokenStorage } from './TokenStorage';
 import { getApiUrl } from '../config';
 import { apnsDiagnostics } from './APNsDiagnostics';
+import { serverSupportsApplePush } from './StaffBotService';
 
 // Navigation ref for handling notification taps
 let navigationRef: any = null;
@@ -69,6 +70,17 @@ class PushNotificationService {
     if (this.initialized) return;
 
     try {
+      // A server without an Apple push key can't reach this phone, so don't
+      // ask for permission or register a token it can't use. Telegram notices
+      // (Settings) take its place. If the server can't be asked, push stays on.
+      if (!(await serverSupportsApplePush())) {
+        console.log('ℹ️ Server has no Apple push; skipping permission and token registration');
+        this.setupNotificationHandlers();
+        this.lastRegisteredUserId = currentUserId;
+        this.initialized = true;
+        return;
+      }
+
       // Request permission
       const settings = await notifee.requestPermission();
 
