@@ -1,0 +1,43 @@
+// apps/web/app/api/server-info/route.ts
+// What this server can do for the signed-in user's devices, so the app can
+// offer the right thing: Apple push where it works, Telegram where it doesn't.
+// Pending accounts may ask (the waiting room offers Telegram).
+import { NextRequest, NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
+import {
+  effectiveMode,
+  getStaffBotSettings,
+  isStaffBotAvailable,
+} from "@/lib/staff-bot/settings";
+
+export const dynamic = "force-dynamic";
+
+export interface ServerInfo {
+  push: {
+    /** The notifications server has an Apple push key. False on most self-hosted servers. */
+    apns: boolean;
+  };
+  staffBot: {
+    /** Switched on and running: staff can connect Telegram. */
+    available: boolean;
+    botUsername: string | null;
+    /** bot_only means Apple push isn't used for notices at all. */
+    mode: "bot_only" | "push_first" | "both" | null;
+  };
+}
+
+export async function GET(request: NextRequest) {
+  const session = await verifySessionFromRequest(request, { allowPending: true });
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const s = await getStaffBotSettings().catch(() => null);
+  const info: ServerInfo = {
+    push: { apns: !!s?.apnsConfigured },
+    staffBot: {
+      available: isStaffBotAvailable(s),
+      botUsername: s?.botUsername ?? null,
+      mode: s?.enabled ? effectiveMode(s) : null,
+    },
+  };
+  return NextResponse.json(info);
+}
