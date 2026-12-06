@@ -55,6 +55,8 @@ export interface DeliverExternalOptions {
   priority?: number;
   collapseKey?: string | null;
   ttlMs?: number;
+  /** People not to tell on Telegram (they were told another way, e.g. an edited call notice). */
+  skipBotFor?: string[];
 }
 
 export interface DeliverExternalResult {
@@ -143,6 +145,12 @@ export async function deliverExternal(
     console.error("❌ Staff bot routing failed; using push only:", error);
     settings = null;
     route = { push: sendIds, bot: [], botSilent: [] };
+  }
+
+  if (options.skipBotFor?.length) {
+    const skip = new Set(options.skipBotFor);
+    route.bot = route.bot.filter((id) => !skip.has(id));
+    route.botSilent = route.botSilent.filter((id) => !skip.has(id));
   }
 
   // 3. Send.

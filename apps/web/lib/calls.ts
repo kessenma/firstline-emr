@@ -484,6 +484,8 @@ export async function notifyMissedCall(opts: {
   callId: string;
   initiatorId: string;
   missedUserIds: string[];
+  /** Already told in Telegram, by editing their call notice. */
+  skipBotFor?: string[];
 }): Promise<void> {
   if (opts.missedUserIds.length === 0) return;
 
@@ -510,6 +512,7 @@ export async function notifyMissedCall(opts: {
       sourceId: opts.callId,
       // Lands on Messages, where the call-summary card for this call lives.
       redirectTo: "/messages",
+      skipBotFor: opts.skipBotFor,
     });
   } catch (error) {
     console.error("Failed to send missed-call notification:", error);

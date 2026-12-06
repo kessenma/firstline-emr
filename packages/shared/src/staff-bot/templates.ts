@@ -48,6 +48,10 @@ export const STAFF_BOT_TEMPLATES: Record<string, Template> = {
   patient_action: PATIENT,
   call: { minimal: "Incoming call", standard: withSender("Incoming call", "from") },
   missed_call: { minimal: "Missed call", standard: withSender("Missed call", "from") },
+  // Edits of a call notice once the call is over (Phase 6)
+  call_answered: { minimal: "Call answered", standard: withSender("Answered call", "from") },
+  call_declined: { minimal: "Call declined", standard: withSender("Declined call", "from") },
+  call_ended: { minimal: "Call ended", standard: withSender("Call ended", "from") },
 
   // Notification types
   message: { minimal: "New message", standard: withSender("New message", "from") },

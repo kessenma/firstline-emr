@@ -52,7 +52,7 @@ export async function usersWithPushDevice(userIds: string[]): Promise<Set<string
   return new Set(rows.flatMap((r) => (r.userId ? [r.userId] : [])));
 }
 
-async function displayName(userId: string | null | undefined): Promise<string | null> {
+export async function displayName(userId: string | null | undefined): Promise<string | null> {
   if (!userId) return null;
   const [u] = await db
     .select({ firstName: users.firstName, lastName: users.lastName, accountType: users.accountType })

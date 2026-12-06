@@ -52,6 +52,8 @@ export interface SendNotificationOptions {
    * otherwise arrive in the channel they describe.
    */
   external?: boolean;
+  /** People not to tell on Telegram; see DeliverExternalOptions.skipBotFor. */
+  skipBotFor?: string[];
 }
 
 export interface NotificationResult {
@@ -193,6 +195,7 @@ class NotificationService {
           senderId: sourceId,
           targetPath:
             redirectTo ?? (patientId ? `/patient/${patientId}` : "/notifications"),
+          skipBotFor: options.skipBotFor,
         })
       : { pushUserIds: [] as string[] };
     const pushSentCount = pushUserIds.length;

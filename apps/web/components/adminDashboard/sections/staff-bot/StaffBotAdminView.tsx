@@ -260,6 +260,23 @@ export default function StaffBotAdminView() {
           <p className="text-sm text-muted-foreground">Calls ring through quiet hours either way.</p>
         </div>
 
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <Label htmlFor="staff-bot-calls">Tell people about calls</Label>
+            <p className="text-sm text-muted-foreground">
+              Telegram can&apos;t ring, but the bot can tell connected staff who is calling (with
+              Apple push first, only those the app can&apos;t ring). When the call ends the message
+              changes to &quot;Missed call&quot; or &quot;Answered call&quot;.
+            </p>
+          </div>
+          <Switch
+            id="staff-bot-calls"
+            checked={s.callsEnabled}
+            disabled={vm.saving}
+            onCheckedChange={(callsEnabled) => vm.save({ callsEnabled })}
+          />
+        </div>
+
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="staff-bot-org">Organization name</Label>
           <div className="flex max-w-sm gap-2">
