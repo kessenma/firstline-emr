@@ -133,7 +133,7 @@ func (o *Outbox) Run(ctx context.Context, databaseURL string) {
 		case <-ctx.Done():
 			return
 		case <-o.wake:
-		case <-time.After(outboxPollEvery):
+		case <-time.After(o.untilNextDue(ctx)):
 		}
 	}
 }
@@ -159,6 +159,27 @@ func (o *Outbox) listen(ctx context.Context, databaseURL string) {
 			go listener.Ping()
 		}
 	}
+}
+
+// untilNextDue is how long until the earliest waiting row is due, capped at
+// the poll interval. Rows put back for the per-chat gap or a 429 are due in
+// about a second; without this they'd wait for the next poll.
+func (o *Outbox) untilNextDue(ctx context.Context) time.Duration {
+	var secs sql.NullFloat64
+	err := o.db.QueryRowContext(ctx, `
+		SELECT EXTRACT(EPOCH FROM min(next_attempt_at) - now())
+		FROM notification_deliveries WHERE channel = 'staff_bot' AND status = 'pending'`).Scan(&secs)
+	if err != nil || !secs.Valid {
+		return outboxPollEvery
+	}
+	d := time.Duration(secs.Float64*float64(time.Second)) + 20*time.Millisecond
+	if d < 20*time.Millisecond {
+		d = 20 * time.Millisecond
+	}
+	if d > outboxPollEvery {
+		d = outboxPollEvery
+	}
+	return d
 }
 
 // Drain processes every row that is due now and returns how many it handled.
