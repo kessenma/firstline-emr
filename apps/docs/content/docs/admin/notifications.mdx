@@ -33,7 +33,8 @@ Open **Send Admin Notification**.
 What happens:
 
 - Every phone signed in to a matching Doctor or Triage account gets a push notification right away,
-  titled by the type (for example "Alert Notification").
+  titled by the type (for example "Alert Notification"). If the [staff Telegram
+  bot](/admin/staff-bot/) is on, connected staff get it in Telegram too, after more urgent notices.
 - In the app, all staff see every announcement under Messages → **Admin Notifications**. The
   Doctors/Triage choice decides who gets the push.
 - Announcement pushes don't follow staff members' own notification settings or quiet hours. Send at
@@ -74,7 +75,7 @@ notification was created and for whom.
 Staff choose what reaches their own phone in **Profile** → **Notification Settings**: **Push
 Notifications**, **Internal Messages**, **Patient Messages**, **Patient Actions**, **Staff Calls**
 and **Quiet Hours** (start, end and time zone). Notifications still appear in the app during quiet
-hours.
+hours. The same settings apply to Telegram notices.
 
 These are personal settings. Admins can't change them for someone else; ask the person to check them
 if they're missing notifications.

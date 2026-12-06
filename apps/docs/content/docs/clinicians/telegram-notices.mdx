@@ -1,0 +1,43 @@
+---
+title: Telegram notices
+description: Get your Firstline notices in Telegram when the app is closed.
+---
+
+If your organization has switched it on, Firstline can send your notices to Telegram: a short
+message with an **Open** button. It's useful when the app can't send notifications to your phone,
+which is the case on most self-hosted servers.
+
+You only see this option if your admin has turned it on.
+
+## Connect
+
+1. On the web, open **Profile** → **Notification Settings** → **Telegram notices** and click **Connect
+   Telegram**.
+2. Scan the code with your phone, or open the link, then press **Start** in Telegram. No link? Send the
+   8-digit code shown to the bot instead.
+3. Back in Firstline, check the name shown and click **Yes, that's me**.
+
+The bot sends a welcome message. It never asks for passwords or codes.
+
+<Shot id="tgnotice-01-connect" where="web" alt="The Telegram notices card with the QR code and the 8-digit code">
+  Local demo as karim@demo.firstline.local (not connected), with a staff bot running. Profile →
+  Notification Settings, after clicking Connect Telegram.
+</Shot>
+
+## What you get
+
+- The same notices as in the app, following your own **Notification Settings** and **Quiet Hours**.
+- By default they say only that something happened, without names. Tap **Open** to see the details
+  in Firstline (you may need to sign in).
+- When a patient writes in, you're told once per conversation until you open it, or after an hour.
+
+## Pause or stop
+
+- **Pause Telegram notices** in the same card stops them for a while.
+- **Disconnect**, or send `/stop` to the bot, stops them for good.
+- Resetting your password doesn't disconnect Telegram. The reset email says which Telegram account is
+  connected, in case it isn't yours.
+
+## Related
+
+- [The iPhone app](/clinicians/mobile-app/)
