@@ -576,17 +576,17 @@ profile.
 
 ### Phase 2: Real notifications
 
-- [ ] `deliverExternal()` gains the bot channel: settings + links lookup, mode routing (D7),
+- [x] `deliverExternal()` gains the bot channel: settings + links lookup, mode routing (D7),
       enqueue with `dedupe_key`, `pg_notify`.
-- [ ] Templates per notification type for `minimal` and `standard`
+- [x] Templates per notification type for `minimal` and `standard`
       (`packages/shared/src/staff-bot/templates.ts`), with a test that fails when a
       `NotificationType` has no template.
-- [ ] `/go/[deliveryId]` page: sign-in, ownership check, redirect.
-- [ ] `quiet_hours_behavior`.
-- [ ] Approval notice reaches a linked pending user; a denial deletes their link.
-- [ ] Profile banner for `blocked` / `needs_relink`.
-- [ ] Outbox cleanup job (text nulling, 30-day purge).
-- [ ] Bun script `scripts/test-staff-bot.ts` that enqueues one of each kind for a user.
+- [x] `/go/[deliveryId]` page: sign-in, ownership check, redirect.
+- [x] `quiet_hours_behavior`.
+- [x] Approval notice reaches a linked pending user; a denial deletes their link.
+- [x] Profile banner for `blocked` / `needs_relink`.
+- [x] Outbox cleanup job (text nulling, 30-day purge).
+- [x] Bun script `scripts/test-staff-bot.ts` that enqueues one of each kind for a user.
 
 **Done when:** with `enabled = true` set by hand, every notification type reaches Telegram at each
 detail level, `minimal` and `standard` output contains no patient field for a seeded patient (assert
@@ -597,24 +597,24 @@ it in a test), and quiet hours and category toggles behave as they do for push.
 Channel-neutral: this fixes F13 for Apple push too. It can start once Phase 0 is in; the Telegram
 side comes for free after Phase 2.
 
-- [ ] In `app/api/telegram-thread/[telegramChatId]/save-message/route.ts`, after the message is
+- [x] In `app/api/telegram-thread/[telegramChatId]/save-message/route.ts`, after the message is
       saved and when `sender` is `patient`: work out recipients and call `deliverExternal()` with
       category `patient_message`. Fire-and-forget; a failure must not fail the save.
-- [ ] Recipients: `getCareTeamRecipients(thread.patientId, null)`. If the thread has no patient yet,
+- [x] Recipients: `getCareTeamRecipients(thread.patientId, null)`. If the thread has no patient yet,
       or the patient has no care team: `findOnlyTriageStaffIds()`.
-- [ ] No row in `notifications`. The thread's unread count is the in-app signal already; a bell row
+- [x] No row in `notifications`. The thread's unread count is the in-app signal already; a bell row
       per message would flood it.
-- [ ] Throttle: one notice per thread per person until that person opens the thread. Needs a small
-      per-user marker (a `patient_message_notices` table: `chat_id`, `user_id`, `notified_at`,
-      cleared by the existing reset-unread route), since `unread_count` on the thread is shared by
-      everyone.
-- [ ] Text: "New patient message" at `minimal` and `standard`; patient name and a short preview at
+- [x] Throttle: one notice per thread per person until that person opens the thread. A per-user
+      marker (`patient_message_notices`), cleared when they load the thread on the web or reply.
+      The existing reset-unread route has no callers, and the app reads threads through offline
+      sync, so a person can also be told again after an hour.
+- [x] Text: "New patient message" at `minimal` and `standard`; patient name and a short preview at
       `full` only. Photos and voice notes get fixed text. Reuse the idea in
       `buildNotificationPreview` (`app/api/internal-messages/[id]/route.ts`).
-- [ ] Button opens the patient's message thread through `/go/…`.
-- [ ] Check the other inbound paths (`new-patient`, `link-patient`, media uploads) so a first
+- [x] Button opens the patient's message thread through `/go/…`.
+- [x] Check the other inbound paths (`new-patient`, `link-patient`, media uploads) so a first
       message or a photo isn't missed and a link code isn't announced as a message.
-- [ ] Docs when it ships: `clinicians/messaging.mdx`, and the **Patient Messages** toggle
+- [x] Docs when it ships: `clinicians/messaging.mdx`, and the **Patient Messages** toggle
       description in `admin/notifications.mdx`.
 
 **Done when:** a patient on the demo data sends three messages; each care team member gets exactly
@@ -760,12 +760,12 @@ admin section for the organization's name, legal documents and logos. For this p
 | 0A The seam | Done (branch `feat/staff-bot`) | `lib/delivery/`, Go runs without the patient bot, one service-key check, `TELEGRAM_BOT_API_URL`. 14 unit tests, 4 Go tests |
 | 0B Fix the direct callers | Done (branch `feat/staff-bot`) | One commit per route. Checked against a scratch Postgres and the real Go server: quiet hours and Patient Actions now skip push, announcements don't, in-app rows unchanged |
 | 1 Bot and linking | Done | Go: staff bot, outbox, rate limiter (27 Go tests incl. Postgres). Web: link API and profile card. End-to-end against a fake Telegram: 30/30. Real-Telegram checks are in [staff-bot-testing.md](staff-bot-testing.md) |
-| 2 Real notifications | Not started | |
-| 2B Patient messages | Not started | Needs Phase 0 only |
+| 2 Real notifications | Done | Routing by mode, templates per detail level (privacy test for every kind), `/go` page with sign-in return. End-to-end: 27/27 |
+| 2B Patient messages | Done | Care team or Triage; one notice per thread until opened/answered or an hour |
 | 3 Admin dashboard, docs | Not started | |
 | 4 Mobile app | Not started | |
 | 5 Open in the app | Not started | |
 | 6 Calls | Not started | |
 | 7 Polish | Not started | |
 
-**Next task:** Phase 2.
+**Next task:** Phase 3.

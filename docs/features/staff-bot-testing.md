@@ -66,3 +66,41 @@ thing:
       the connection no longer works, with "Connect again".
 - [ ] **Same token on two servers** (e.g. staging and prod): the second one logs a 409 "another
       server is using this bot token" error. Use one bot per server.
+
+## Notices in Telegram (Phases 2 and 2B)
+
+Checked automatically against a fake Telegram (27 checks): announcements, new cases, quiet hours
+(drop and silent), Patient Actions and Patient Messages toggles, the three modes, approval of a
+pending user, patient messages (care team, Triage fallback, one notice per thread, detail levels),
+the `/go` link (signed out, wrong person, owner), switched off.
+
+- [ ] **See every kind of notice.** With your Telegram connected:
+      `cd apps/web && bun scripts/test-staff-bot.ts you@example.org`. One message per kind arrives,
+      about one a second. Repeat at each detail level
+      (`UPDATE staff_bot_settings SET detail_level = 'standard'` / `'full'`). Read them for tone and
+      for anything that shouldn't be in Telegram.
+- [ ] **The Open button** on a phone: opens the browser, asks you to sign in if needed, then lands
+      on the right page. You'll see the loading screen for a moment first: the app's root
+      `loading.jsx` makes Next send the redirect inside the page rather than as a plain redirect.
+- [ ] **Open button on a dev server** (`http://localhost…`): Telegram refuses buttons with such
+      links, so the link appears in the message text instead. (Behaviour assumed from the Bot API's
+      error text; not seen against real Telegram yet.)
+- [ ] **Mode `push_first` on Firstline's own server:** someone with the iPhone app gets the Apple
+      push only; someone without it gets Telegram.
+- [ ] **A patient writes in** on the patient bot. Their care team gets "New patient message" in
+      Telegram once. More messages from them don't notify again until you open the thread on the
+      web or reply, or an hour passes.
+- [ ] **Reading the thread in the iPhone app** doesn't clear that "notify once" marker (the app reads
+      through offline sync, not the server), so app-only staff are told again after an hour at most.
+- [ ] **Patient with no care team yet:** all Triage staff are told.
+- [ ] **A big announcement** to many linked staff goes out at about 25 a second; a new case sent at
+      the same time still goes out first.
+- [ ] **Bell count after Open:** opening a notice from Telegram marks it read in the app.
+
+### Found along the way (not fixed, outside this feature)
+
+- **Patient thread unread counts never go back to zero.** `reset-unread-count` exists but nothing
+  calls it, in the web app or the iPhone app. The count shown on a thread only ever grows.
+- **New-case alerts are debounced in memory for 5 seconds** per patient, specialty and sender
+  (`app/api/notifications/route.ts`). Repeating the same alert quickly sends nothing the second
+  time, which can look like a bug while testing.
