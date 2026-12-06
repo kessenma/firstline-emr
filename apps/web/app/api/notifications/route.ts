@@ -1,10 +1,7 @@
 // apps/web/app/api/notifications/route.ts
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
-import {
-  createNotificationWithRecipients,
-} from "@/lib/notification-helpers";
-import { pushNotificationService } from "@/lib/pushNotifications";
+import { notificationService } from "@/lib/NotificationService";
 
 interface UserSetting {
   userId: string;
@@ -126,46 +123,28 @@ export async function POST(req: Request) {
       // Create the notification with all recipients
       const fullMessage = `${message} Patient from ${patientCountry || "Unknown"} speaking ${patientLanguage || "Unknown"}.`;
 
-      const result = await createNotificationWithRecipients(
-        {
-          sourceId: session.userId,
-          message: fullMessage,
-          type: "alert",
-          subject: subject || `New Case for ${specialty}`,
-          patientId: patientId,
-          redirectTo: patientId ? `/patient/${patientId}` : undefined,
-        },
-        uniqueUserIds,
-        [],
-      );
+      // In-app rows, then push to those whose settings and quiet hours
+      // allow it. A new case is a patient action.
+      const result = await notificationService.send({
+        type: "alert",
+        message: fullMessage,
+        recipientIds: uniqueUserIds,
+        title: subject || "New Notification",
+        subject: subject || `New Case for ${specialty}`,
+        patientId,
+        redirectTo: patientId ? `/patient/${patientId}` : undefined,
+        sourceId: session.userId,
+        category: "patient_action",
+        // Unchanged tap behaviour: opens the Notifications tab.
+        pushData: { type: "notification" },
+      });
 
       console.log(
         `Created central notification with ID: ${result.notification.id}`,
       );
       console.log(
-        `Notified ${result.totalCount} users`,
+        `Notified ${result.totalCount} users (${result.pushSentCount} push)`,
       );
-
-      // Send push notifications to all recipients
-      try {
-        await pushNotificationService.sendNotificationToUsers(uniqueUserIds, {
-          title: subject || "New Notification",
-          body: fullMessage,
-          data: {
-            type: "notification",
-            notificationId: result.notification.id,
-            patientId: patientId,
-          },
-          sound: "default",
-          badge: 1,
-        });
-        console.log(
-          `📱 Sent push notifications to ${uniqueUserIds.length} users`,
-        );
-      } catch (pushError) {
-        console.error("❌ Failed to send push notifications:", pushError);
-        // Don't fail the request if push notifications fail
-      }
 
       return NextResponse.json({
         success: true,
