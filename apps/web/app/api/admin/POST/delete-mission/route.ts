@@ -7,12 +7,11 @@ import { users } from "@/db/schema/users";
 import { patients } from "@/db/schema/patients";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { internalMessageThreads } from "@/db/schema/internalMessageThreads";
-import { notifications, userNotifications, notificationRecipients } from "@/db/schema/notifications";
 import { eq, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { addMessageToInternalThread } from "@/lib/internal-messages-helpers";
 import { storageService } from "@/lib/storage";
-import { pushNotificationService } from "@/lib/pushNotifications";
+import { notificationService } from "@/lib/NotificationService";
 
 export async function POST(request: NextRequest) {
   try {
@@ -141,40 +140,15 @@ export async function POST(request: NextRequest) {
         const notifMessage = `The mission "${mission.name}" has been deleted by ${adminName} and removed from your profile.`;
         const memberIds = affectedUsers.map((u) => u.id);
 
-        const [notification] = await db
-          .insert(notifications)
-          .values({
-            message: notifMessage,
-            type: "system_notification",
-            subject: "Mission Deleted",
-            sourceId: session.userId,
-            redirectTo: "/my-profile",
-          })
-          .returning();
-
-        await Promise.all([
-          db.insert(userNotifications).values(
-            memberIds.map((userId) => ({
-              userId,
-              notificationId: notification.id,
-              read: false,
-            })),
-          ),
-          db.insert(notificationRecipients).values(
-            memberIds.map((userId) => ({
-              notificationId: notification.id,
-              userId,
-            })),
-          ),
-        ]);
-
-        await pushNotificationService.sendNotificationToUsers(memberIds, {
+        await notificationService.send({
+          type: "system_notification",
+          message: notifMessage,
+          recipientIds: memberIds,
           title: "Mission Deleted",
-          body: notifMessage,
-          data: {
-            type: "mission_deleted",
-            missionId,
-          },
+          subject: "Mission Deleted",
+          sourceId: session.userId,
+          redirectTo: "/my-profile",
+          pushData: { type: "mission_deleted", missionId },
         });
       } catch (notifError) {
         console.error("Failed to send mission deletion notifications:", notifError);
