@@ -265,11 +265,12 @@ Consumed atomically: `UPDATE … SET used_at = now() WHERE token_hash = $1 AND u
 | `text`, `button_url`, `silent` | `text` is set to null once the row reaches a final state |
 | `status` | `pending` \| `sending` \| `sent` \| `failed` \| `dropped` |
 | `drop_reason` | `expired`, `unlinked`, `blocked`, `user_inactive`, `disabled` |
+| `priority` smallint | `0` call invite, `1` ordinary, `2` bulk (see Rate limits) |
 | `attempts`, `next_attempt_at`, `locked_at`, `expires_at` | Retry and TTL |
 | `provider_message_id` | Telegram message id, for edits and deletes later |
 | `last_error`, `created_at`, `sent_at` | |
 
-Index on (`status`, `next_attempt_at`). A daily job deletes rows older than 30 days.
+Index on (`status`, `priority`, `next_attempt_at`). A daily job deletes rows older than 30 days.
 
 Things to check when adding these tables:
 
@@ -314,7 +315,33 @@ Default TTLs: ordinary notifications 6 h, the approval notice 24 h, `call_invite
 | 5xx, network | Retry with backoff (5 s, 30 s, 2 min, 10 min), then `failed` |
 | 409 on `getUpdates` | Another poller has this token. Log loudly, back off, write `bot_last_error` |
 
-Stay under Telegram's limits: at most ~25 messages per second overall and 1 per second per chat.
+### Rate limits
+
+Telegram's published limits (bots FAQ, checked 2026-12-06): about **30 messages per second** across
+all chats, **1 per second in one chat** (short bursts tolerated), 20 per minute in a group. Beyond
+that it answers 429 with `retry_after`.
+
+The limiter lives in the Go outbox worker, not in `NotificationService` or `lib/delivery`:
+
+- The limit is per bot token, and the worker is the only thing that sends with it. The web app may
+  run more than one process; they couldn't share a count.
+- The web side only inserts rows, which takes milliseconds for any number of recipients. Pacing
+  there would hold an admin's request open for 12 s on a 300-person announcement.
+- Apple push has no such limit, so it shouldn't be slowed.
+
+How the worker paces:
+
+| Rule | Value |
+| --- | --- |
+| Overall | Token bucket, 25 per second (headroom under 30). `STAFF_BOT_MAX_PER_SECOND` to change it |
+| Same chat | At least 1 s apart. A second row for that chat waits; it isn't skipped |
+| Order | By `priority`, then oldest first: `0` call invites, `1` ordinary notices and patient messages, `2` announcements and other bulk sends. A 300-person announcement can't hold a call or a new-case notice behind it |
+| 429 | Pause all sending for `retry_after` plus a little jitter. The row goes back to `pending` and doesn't count as a failed attempt |
+| Expiry | Rows still expire while they wait (a call invite after the ring timeout) |
+| Groups | Not applicable: the bot leaves groups |
+
+Tests (Go, fake clock): 100 rows take at least 4 s; two rows for one chat are 1 s apart; a call
+invite enqueued behind 100 announcement rows goes out first; a 429 pauses everything.
 
 ### Inbound (staff bot)
 
@@ -419,7 +446,8 @@ Each one names the phase that must handle it. Add to this list as new ones turn 
 | Worker dies mid-send | `sending` rows with an old `locked_at` are reclaimed. At-least-once: a rare duplicate is accepted | 2 |
 | Same notification enqueued twice | `dedupe_key` unique | 2 |
 | Announcement to hundreds of staff | Outbox + rate limit | 2 |
-| Rate limited by Telegram | Honour `retry_after` globally | 2 |
+| Rate limited by Telegram | Pace under the limits and honour `retry_after` globally ([Rate limits](#rate-limits)) | 1 |
+| Big announcement delays urgent notices | Priority order: calls, then ordinary, then bulk | 1 |
 | Patient sends ten messages in a row | One notice per thread per person until that person opens the thread (Phase 2B) | 2B |
 | Burst of internal messages in one thread | Phase 7 coalescing; until then one Telegram message each | 7 |
 | Long text | Truncate well under 4096 chars | 2 |
@@ -505,15 +533,16 @@ Two parts, two PRs. 0A changes nothing a user can see; 0B fixes the bypasses.
 
 **0B. Fix the direct callers** (table under F4)
 
-- [ ] Move the seven accidental bypasses to `notificationService.send()`, one commit per route.
-      Remove their hand-written inserts and direct push calls.
-- [ ] Give each a category where one fits (`patient_action` for new cases); mission and account
+- [x] Move the seven accidental bypasses to `notificationService.send()`, one commit per route.
+      Remove their hand-written inserts and direct push calls. (`notifications/[id]` POST had no
+      caller and was removed instead.) `send()` gained `pushData`, so the app still gets the
+      `type` it routes on (`account_approved`, `mission_updated`, …).
+- [x] Give each a category where one fits (`patient_action` for new cases); mission and account
       notices have none and follow the master toggle and quiet hours only.
-- [ ] Announcements call `deliverExternal({ respectPreferences: false })`, with a comment pointing
+- [x] Announcements call `deliverExternal({ respectPreferences: false })`, with a comment pointing
       at the admin docs line that promises it.
-- [ ] `grep -rn "pushNotificationService" apps/web --include=*.ts` returns only `lib/delivery/` and
-      `lib/pushNotifications.ts`.
-- [ ] `apps/docs/content/docs/admin/notifications.mdx`: check the page still matches what
+- [x] Only `lib/delivery/` imports the push client, enforced by `lib/delivery/boundary.test.ts`.
+- [x] `apps/docs/content/docs/admin/notifications.mdx`: check the page still matches what
       announcements and quiet hours now do.
 
 **Done when:** types check; the Go server starts with no patient token; with quiet hours on for a
@@ -526,8 +555,9 @@ announcement still does.
 - [ ] Go `staffbot.go`: second bot instance, private-chat guard, `/start`, `/stop`, the one
       catch-all reply (D12), `my_chat_member`, leave groups, heartbeat + `getMe` + token hint into
       `staff_bot_settings`, `bot_id` change → `needs_relink`.
-- [ ] Go `staffbot_outbox.go`: claim, send, retry, error table above, rate limit, TTL. LISTEN/NOTIFY
-      plus poll.
+- [ ] Go `staffbot_outbox.go`: claim, send, retry, error table above, TTL. LISTEN/NOTIFY plus poll.
+- [ ] Go `ratelimit.go`: the pacing in [Rate limits](#rate-limits), with an injectable clock and the
+      tests listed there.
 - [ ] Web service-key routes for Go: `POST /api/staff-bot/internal/link` (token or code + Telegram
       user). Status flips (blocked, sent, heartbeat) are direct SQL from Go, like
       `deactivateDeviceToken` in `voip.go`.
@@ -728,7 +758,7 @@ admin section for the organization's name, legal documents and logos. For this p
 | Phase | Status | Notes |
 | --- | --- | --- |
 | 0A The seam | Done (branch `feat/staff-bot`) | `lib/delivery/`, Go runs without the patient bot, one service-key check, `TELEGRAM_BOT_API_URL`. 14 unit tests, 4 Go tests |
-| 0B Fix the direct callers | Not started | |
+| 0B Fix the direct callers | Done (branch `feat/staff-bot`) | One commit per route. Checked against a scratch Postgres and the real Go server: quiet hours and Patient Actions now skip push, announcements don't, in-app rows unchanged |
 | 1 Bot and linking | Not started | |
 | 2 Real notifications | Not started | |
 | 2B Patient messages | Not started | Needs Phase 0 only |
@@ -738,4 +768,4 @@ admin section for the organization's name, legal documents and logos. For this p
 | 6 Calls | Not started | |
 | 7 Polish | Not started | |
 
-**Next task:** Phase 0B (one commit per route, table under F4).
+**Next task:** Phase 1, starting with the schema and `ratelimit.go`.
