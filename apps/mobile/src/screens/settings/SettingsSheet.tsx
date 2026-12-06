@@ -19,6 +19,7 @@ import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboar
 
 import { AccountSwitcher } from '../../components/AccountSwitcher';
 import { DeviceRegistration } from '../../components/DeviceRegistration';
+import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -37,6 +38,7 @@ import {
 } from '@firstline/shared/user';
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
+import { useServerInfo } from '../../hooks/useServerInfo';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 
 interface SettingsSheetProps {
@@ -179,6 +181,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     prefs: notifPrefs,
     updatePref: updateNotifPref,
   } = useNotificationPreferences();
+  // A server without an Apple push key (most self-hosted ones) can't reach
+  // this phone through push; Telegram notices are the way to get told.
+  const { applePush } = useServerInfo();
 
   const handleAccountSwitcherPress = () => {
     setShowAccountSwitcher(true);
@@ -328,6 +333,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             NOTIFICATIONS
           </Text>
           <View style={styles.sectionContent}>
+            <StaffBotCard />
             <SettingItem
               icon={<Bell size={20} color={colors.primary} strokeWidth={2} />}
               label="Push Notifications"
@@ -598,7 +604,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               description="Re-open first-login data settings sheet"
               onPress={() => setShowDataOnboarding(true)}
             />
-            <DeviceRegistration />
+            {applePush && <DeviceRegistration />}
           </View>
         </View>
 
