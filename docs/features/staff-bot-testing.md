@@ -126,5 +126,46 @@ without text, filter validation. The section was also looked at in a browser.
       according to whether the staff bot is running.
 - [ ] **Demo seed** (`pnpm --filter web db:seed-demo`) shows connected, paused and blocked staff and a
       delivery log. The demo bot shows "Running" only for two minutes after seeding (no real bot).
-- [ ] **Docs screenshots:** three new placeholders (`staffbot-01-section`, `tgnotice-01-connect`).
+- [ ] **Docs screenshots:** two new placeholders (`staffbot-01-section`, `tgnotice-01-connect`).
 - [ ] **CLAUDE.md updates** are waiting for your OK: see `docs/features/staff-bot-claude-md-changes.md`.
+
+## Open in the app (Phase 5, web side)
+
+- [ ] **On a phone, signed out in the browser:** tapping Open in Telegram shows "Open in app" and
+      "Continue in browser" (nothing about the notice itself). Desktop goes straight to sign-in.
+- [ ] **Open in app** needs an app build with the `firstline://` scheme. On an older build iOS says the
+      address is invalid; the page tells people to update or continue in the browser.
+- [ ] **Telegram's in-app browser** (if the person has it on instead of their default browser): check
+      the Open in app tap actually leaves Telegram. App links from in-app browsers are the shakiest part.
+- [ ] **Already signed in on the phone's browser:** goes straight to the page, no choice shown. Is that
+      what you want, or should phones always be offered the app?
+
+## Calls (Phase 6)
+
+Checked automatically (18 checks): who gets a Telegram call notice in each mode, the caller's
+per-callee status, the edit to Missed / Answered call, no duplicate missed-call message, a notice still
+queued when the call ends is never sent, calls switched off.
+
+- [ ] **Admin setting** "Tell people about calls" is off by default; turn it on first.
+- [ ] **Self-hosted, no Apple key:** call someone who has connected Telegram. The web caller screen
+      says "Told on Telegram" and their Telegram shows "Incoming call from …" within a couple of
+      seconds. Hang up: it changes to "Missed call from …".
+- [ ] **The mobile caller screen** wasn't changed yet: it still says the person isn't reachable even
+      when they were told on Telegram.
+- [ ] **Telegram notices for calls can't be answered.** The text says to call back from the app.
+      Worth checking whether that's clear enough for staff.
+- [ ] **Edit race:** if the call ends in the same second the invite is being sent, the edit can be
+      skipped and the "Incoming call" message stays. Rare; check it doesn't confuse anyone.
+- [ ] **Missed-call notice when calls are off:** people still get the ordinary "Missed call" notice
+      in Telegram (as before), just not the live one.
+- [ ] **Push first, VoIP-only iPhones:** someone with only a VoIP device (no alert-push device) gets
+      the ordinary "Missed call" notice in Telegram, not as an Apple push. Expected, but surprising.
+
+## Polish (Phase 7)
+
+- [ ] **Remove notices once read** (admin setting, off by default): read a notice in the app; its
+      Telegram copy disappears within about 30 seconds. Also from the iPhone app (read state arrives
+      through offline sync), and patient-message notices once the thread is opened on the web.
+- [ ] **After 47 hours** nothing is deleted any more (Telegram's limit is 48).
+- [ ] **Switching the bot back on** sends notices right away (a 5-second cache used to drop them;
+      fixed and tested).

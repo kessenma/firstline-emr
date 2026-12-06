@@ -658,9 +658,9 @@ and shows the connected state.
 
 - [ ] Register the `firstline://` scheme (iOS `CFBundleURLTypes`, Android intent filter). Needs an
       app release.
-- [ ] `/go` page: on a phone, show **Open in app** (a tap; redirects from in-app browsers are
+- [x] `/go` page: on a phone, show **Open in app** (a tap; redirects from in-app browsers are
       unreliable) and **Continue in browser**.
-- [ ] App handles `firstline://n/<notificationId>?server=<base>`: server mismatch check, then the
+- [ ] App handles `firstline://go/<deliveryId>?server=<base>` (the id is the outbox row, like the web link): server mismatch check, then the
       existing `handleNotificationTap` routing.
 
 **Done when:** tapping a Telegram button on a phone with the app installed lands on the right screen
@@ -668,12 +668,12 @@ in two taps.
 
 ### Phase 6: Calls
 
-- [ ] `evaluateCallees()` adds `hasBotLink`. `POST /api/calls` returns per-callee `ringing` /
+- [x] `evaluateCallees()` adds `hasBotLink`. `POST /api/calls` returns per-callee `ringing` /
       `notified` / `unreachable`; caller UI says "will be notified on Telegram, can't ring".
-- [ ] `call_invite` delivery: high priority, TTL equal to the ring timeout, sent ahead of ordinary
+- [x] `call_invite` delivery: high priority, TTL equal to the ring timeout, sent ahead of ordinary
       rows in the queue.
-- [ ] On accept, decline, cancel or timeout: edit the message to "Missed call from …" or "Answered".
-- [ ] Respects `notifyCalls`; quiet hours follow the existing caller-confirms rule.
+- [x] On accept, decline, cancel or timeout: edit the message to "Missed call from …" or "Answered".
+- [x] Respects `notifyCalls`; quiet hours follow the existing caller-confirms rule.
 
 **Done when:** calling a Telegram-only user produces a message within a few seconds, and the message
 is corrected when the call ends.
@@ -681,7 +681,7 @@ is corrected when the call ends.
 ### Phase 7: Polish
 
 - [ ] Coalescing by `collapse_key` (edit the previous message: "3 new messages from …").
-- [ ] Optional delete-on-read within 48 h.
+- [x] Optional delete-on-read within 48 h (admin setting, Go sweep every 30 s).
 - [ ] Translated bot messages and templates.
 - [ ] Mobile admin dashboard section.
 
@@ -766,8 +766,8 @@ admin section for the organization's name, legal documents and logos. For this p
 | 2B Patient messages | Done | Care team or Triage; one notice per thread until opened/answered or an hour |
 | 3 Admin dashboard, docs | Done, except CLAUDE.md (needs approval) | Admin section + API (20/20 end-to-end), reset email names the Telegram account, push monitor note, demo seed, three new docs pages; docs build passes |
 | 4 Mobile app | In progress | Server side done: `/api/server-info`, `/api/staff-bot/go/<id>`. App work on branch `staff-bot-mobile` |
-| 5 Open in the app | Not started | |
-| 6 Calls | Not started | |
-| 7 Polish | Not started | |
+| 5 Open in the app | Web done; app part with Phase 4 | `/go` offers Open in app / Continue in browser on phones. App needs a release for the URL scheme |
+| 6 Calls | Done (web + server) | Telegram notice for callees the app can't ring, edited when the call ends; caller screen on the web says "Told on Telegram". End-to-end 18/18. Mobile caller screen still says "not reachable" |
+| 7 Polish | Partly | Delete-on-read done. Coalescing, translations and the mobile admin section not started |
 
-**Next task:** Phase 4 (mobile, in progress), then 5 and 6.
+**Next task:** merge the mobile branch (Phases 4 and 5), mobile caller screen for `notified`, then the rest of Phase 7.
