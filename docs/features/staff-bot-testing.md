@@ -104,3 +104,27 @@ the `/go` link (signed out, wrong person, owner), switched off.
 - **New-case alerts are debounced in memory for 5 seconds** per patient, specialty and sender
   (`app/api/notifications/route.ts`). Repeating the same alert quickly sends nothing the second
   time, which can look like a bug while testing.
+
+## Admin dashboard and docs (Phase 3)
+
+Checked automatically (20 checks): only admins, the token never appears (only its hint), coverage
+adds up, bad settings refused, first switch-on pins the mode, test/remind/disconnect, delivery log
+without text, filter validation. The section was also looked at in a browser.
+
+- [ ] **Fresh install, docs only.** Follow [Service: staff Telegram bot](https://docs.firstline.care/services/staff-bot/)
+      on a clean server with no Apple key: BotFather → `STAFF_BOT_TOKEN` → restart → admin section
+      shows the bot as Running within a minute → switch on → connect yourself → Send test.
+- [ ] **Switch-on with no bot yet:** the switch is disabled and the section shows the three setup steps.
+- [ ] **Not running:** stop the notifications server; after about two minutes the section shows "Not
+      running" with the last-seen time, and staff profiles stop offering Connect.
+- [ ] **Detail level example** in the section changes as you change the setting.
+- [ ] **Remind to connect** puts a "Connect Telegram" notice in the bell of people not connected, and
+      sends nothing to Telegram.
+- [ ] **Password reset email** (both the self-service one and the admin "send reset email") mentions
+      the connected Telegram account, and says nothing when there isn't one.
+- [ ] **Push monitor** shows the "Apple push isn't set up" note on a server without an Apple key, worded
+      according to whether the staff bot is running.
+- [ ] **Demo seed** (`pnpm --filter web db:seed-demo`) shows connected, paused and blocked staff and a
+      delivery log. The demo bot shows "Running" only for two minutes after seeding (no real bot).
+- [ ] **Docs screenshots:** three new placeholders (`staffbot-01-section`, `tgnotice-01-connect`).
+- [ ] **CLAUDE.md updates** are waiting for your OK: see `docs/features/staff-bot-claude-md-changes.md`.

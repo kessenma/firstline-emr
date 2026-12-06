@@ -623,17 +623,19 @@ again; a user with **Patient Messages** off gets none.
 
 ### Phase 3: Admin dashboard, docs, ship
 
-- [ ] Staff Bot section: Status, Settings, Coverage, Delivery log, actions.
-- [ ] Admin API routes.
-- [ ] Monitoring panel copy for servers without Apple push.
-- [ ] Password-reset email mentions the connected Telegram account.
-- [ ] Demo seeder (`apps/web/scripts/seed-demo.ts`): a few links and deliveries for screenshots.
-- [ ] Docs, now that it exists (F15): a "Staff bot" service page for IT; admin page for the section;
+- [x] Staff Bot section: Status, Settings, Coverage, Delivery log, actions.
+- [x] Admin API routes.
+- [x] Monitoring panel copy for servers without Apple push.
+- [x] Password-reset email mentions the connected Telegram account.
+- [x] Demo seeder (`apps/web/scripts/seed-demo.ts`): a few links and deliveries for screenshots.
+- [x] Docs, now that it exists (F15): a "Staff bot" service page for IT; admin page for the section;
       a clinician how-to; a new row in "What leaves your server" in `data-and-privacy.mdx`; update
       `self-hosting/mobile-app.mdx`, `services/telegram-bot.mdx`, `about/roadmap.mdx`. Run
       `node apps/docs/scripts/code-refs.mjs`. Short, humble wording.
 - [ ] Update root `CLAUDE.md` (Notifications System section) and
-      `apps/notifications-server/CLAUDE.md`.
+      `apps/notifications-server/CLAUDE.md`. Written out in
+      [staff-bot-claude-md-changes.md](staff-bot-claude-md-changes.md): editing CLAUDE.md files needs
+      Kyle's approval.
 
 **Done when:** an admin with only BotFather and the docs can set it up end to end on a fresh
 install, and staff can be reached with no Apple key configured.
@@ -762,10 +764,10 @@ admin section for the organization's name, legal documents and logos. For this p
 | 1 Bot and linking | Done | Go: staff bot, outbox, rate limiter (27 Go tests incl. Postgres). Web: link API and profile card. End-to-end against a fake Telegram: 30/30. Real-Telegram checks are in [staff-bot-testing.md](staff-bot-testing.md) |
 | 2 Real notifications | Done | Routing by mode, templates per detail level (privacy test for every kind), `/go` page with sign-in return. End-to-end: 27/27 |
 | 2B Patient messages | Done | Care team or Triage; one notice per thread until opened/answered or an hour |
-| 3 Admin dashboard, docs | Not started | |
-| 4 Mobile app | Not started | |
+| 3 Admin dashboard, docs | Done, except CLAUDE.md (needs approval) | Admin section + API (20/20 end-to-end), reset email names the Telegram account, push monitor note, demo seed, three new docs pages; docs build passes |
+| 4 Mobile app | In progress | Server side done: `/api/server-info`, `/api/staff-bot/go/<id>`. App work on branch `staff-bot-mobile` |
 | 5 Open in the app | Not started | |
 | 6 Calls | Not started | |
 | 7 Polish | Not started | |
 
-**Next task:** Phase 3.
+**Next task:** Phase 4 (mobile, in progress), then 5 and 6.
