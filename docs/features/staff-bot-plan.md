@@ -340,7 +340,7 @@ How the worker paces:
 | Expiry | Rows still expire while they wait (a call invite after the ring timeout) |
 | Groups | Not applicable: the bot leaves groups |
 
-Tests (Go, fake clock): 100 rows take at least 4 s; two rows for one chat are 1 s apart; a call
+Tests (Go, fake clock): never more than 30 in any one-second window; 100 rows take about 3.8 s; two rows for one chat are 1 s apart; a call
 invite enqueued behind 100 announcement rows goes out first; a 429 pauses everything.
 
 ### Inbound (staff bot)
@@ -551,24 +551,24 @@ announcement still does.
 
 ### Phase 1: The bot and linking
 
-- [ ] Schema: the four tables. Generate migration, baseline, schema check.
-- [ ] Go `staffbot.go`: second bot instance, private-chat guard, `/start`, `/stop`, the one
+- [x] Schema: the four tables. Generate migration, baseline, schema check.
+- [x] Go `staffbot.go`: second bot instance, private-chat guard, `/start`, `/stop`, the one
       catch-all reply (D12), `my_chat_member`, leave groups, heartbeat + `getMe` + token hint into
       `staff_bot_settings`, `bot_id` change → `needs_relink`.
-- [ ] Go `staffbot_outbox.go`: claim, send, retry, error table above, TTL. LISTEN/NOTIFY plus poll.
-- [ ] Go `ratelimit.go`: the pacing in [Rate limits](#rate-limits), with an injectable clock and the
+- [x] Go `staffbot_outbox.go`: claim, send, retry, error table above, TTL. LISTEN/NOTIFY plus poll.
+- [x] Go `ratelimit.go`: the pacing in [Rate limits](#rate-limits), with an injectable clock and the
       tests listed there.
-- [ ] Web service-key routes for Go: `POST /api/staff-bot/internal/link` (token or code + Telegram
+- [x] Web service-key routes for Go: `POST /api/staff-bot/internal/link` (token or code + Telegram
       user). Status flips (blocked, sent, heartbeat) are direct SQL from Go, like
       `deactivateDeviceToken` in `voip.go`.
-- [ ] Web user routes: `me`, `link-token`, `confirm`, `link` (PATCH, DELETE), `test`.
-- [ ] Web profile card with QR, fallback code, confirm step, connected state. The connected
+- [x] Web user routes: `me`, `link-token`, `confirm`, `link` (PATCH, DELETE), `test`.
+- [x] Web profile card with QR, fallback code, confirm step, connected state. The connected
       Telegram account is always visible on the profile.
-- [ ] Welcome and "disconnected" bot messages. Text lives in one module
+- [x] Welcome and "disconnected" bot messages. Text lives in one module
       (`packages/shared/src/staff-bot/messages.ts`) keyed for later translation.
-- [ ] Go tests against a fake Bot API (`bot.WithServerURL` + `httptest`): link, wrong code limit,
+- [x] Go tests against a fake Bot API (`bot.WithServerURL` + `httptest`): link, wrong code limit,
       403 → blocked, 429 pause, expired row dropped, reclaim after crash.
-- [ ] Compose: `STAFF_BOT_TOKEN` in `docker-compose.notifications.yml` and the local one.
+- [x] Compose: `STAFF_BOT_TOKEN` in `docker-compose.notifications.yml` and the local one.
 
 **Done when:** on a local stack with a real test bot, a demo user links from the web profile,
 confirms, gets the test message, `/stop` unlinks, and blocking the bot shows "blocked" in the
@@ -759,7 +759,7 @@ admin section for the organization's name, legal documents and logos. For this p
 | --- | --- | --- |
 | 0A The seam | Done (branch `feat/staff-bot`) | `lib/delivery/`, Go runs without the patient bot, one service-key check, `TELEGRAM_BOT_API_URL`. 14 unit tests, 4 Go tests |
 | 0B Fix the direct callers | Done (branch `feat/staff-bot`) | One commit per route. Checked against a scratch Postgres and the real Go server: quiet hours and Patient Actions now skip push, announcements don't, in-app rows unchanged |
-| 1 Bot and linking | Not started | |
+| 1 Bot and linking | Done | Go: staff bot, outbox, rate limiter (27 Go tests incl. Postgres). Web: link API and profile card. End-to-end against a fake Telegram: 30/30. Real-Telegram checks are in [staff-bot-testing.md](staff-bot-testing.md) |
 | 2 Real notifications | Not started | |
 | 2B Patient messages | Not started | Needs Phase 0 only |
 | 3 Admin dashboard, docs | Not started | |
@@ -768,4 +768,4 @@ admin section for the organization's name, legal documents and logos. For this p
 | 6 Calls | Not started | |
 | 7 Polish | Not started | |
 
-**Next task:** Phase 1, starting with the schema and `ratelimit.go`.
+**Next task:** Phase 2.

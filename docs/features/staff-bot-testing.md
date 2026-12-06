@@ -33,3 +33,36 @@ Setup you'll need:
 - [ ] Approve a pending user on the iPhone app: the waiting room still moves on by itself, and the
       user now also has an "Account approved" notification in the bell.
 - [ ] Tapping mission and approval pushes opens the same screens as before.
+
+## Connecting Telegram (Phase 1)
+
+Checked automatically against a fake Telegram (30 checks: linking, confirm and reject, codes,
+attempt limits, pause, block and unblock, groups, pending accounts, `/stop`). These need the real
+thing:
+
+- [ ] **BotFather setup.** Create the bot, then `/setjoingroups` → Disable. Optionally set a
+      description and picture so staff recognise it.
+- [ ] **Turn it on.** Set `STAFF_BOT_TOKEN`, restart the notifications server. Health shows
+      `"staff_bot":"ok"`. Until Phase 3's dashboard exists, switch it on with
+      `UPDATE staff_bot_settings SET enabled = true WHERE id = 1;`
+- [ ] **Profile card.** Profile → Notification settings shows a "Telegram notices" card only when
+      the bot is on. Check each state looks right: Connect, the QR code and code, "Waiting for
+      Telegram…", the confirm box, Connected, Paused, the blocked warning.
+- [ ] **QR from a phone.** Scan the QR with the phone camera: Telegram opens the bot with a Start
+      button. Press it: the bot says "go back to the app", and within ~3 s the web page asks
+      "Connect Telegram account …?"
+- [ ] **Code instead.** Send the 8-digit code with a space in the middle (`1234 5678`). Same result.
+- [ ] **Welcome message** arrives after confirming, with your organization's name if set. Try to
+      forward it: Telegram should refuse (protected content).
+- [ ] **Not me.** Start a link, press Start, then "Not me" in the app. Telegram says it was cancelled.
+- [ ] **Link expiry.** Wait 10 minutes after starting a link, then press Start: "expired".
+- [ ] **Someone else's Telegram.** Link your account, then try to link a second Firstline account
+      with the same Telegram: refused in Telegram.
+- [ ] **Block and unblock** the bot in Telegram: the card shows the warning, then goes back to
+      Connected.
+- [ ] **`/stop`** in Telegram disconnects, and the bell shows "Telegram was disconnected".
+- [ ] **Add the bot to a group:** it leaves straight away.
+- [ ] **Swap the bot.** Change `STAFF_BOT_TOKEN` to a different bot and restart: everyone's card says
+      the connection no longer works, with "Connect again".
+- [ ] **Same token on two servers** (e.g. staging and prod): the second one logs a 409 "another
+      server is using this bot token" error. Use one bot per server.
