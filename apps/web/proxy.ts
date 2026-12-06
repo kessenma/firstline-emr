@@ -1,4 +1,5 @@
 // proxy.ts
+import { isPhone } from "@/lib/staff-bot/openInApp";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
@@ -117,6 +118,16 @@ export async function proxy(req: NextRequest) {
 
   // 7. For all other protected pages, redirect to login if no session.
   // Telegram notice links (/go/<id>) come back to where they pointed.
+  // On a phone the page first offers to open the app instead (the app signs
+  // itself in), unless they chose "Continue in browser" (?web=1).
+  if (
+    !token &&
+    /^\/go\/[0-9a-f-]{36}$/.test(pathname) &&
+    isPhone(req.headers.get("user-agent")) &&
+    searchParams.get("web") !== "1"
+  ) {
+    return NextResponse.next();
+  }
   if (!token && /^\/go\/[0-9a-f-]{36}$/.test(pathname)) {
     const login = new URL("/auth/login", req.url);
     login.searchParams.set("next", pathname);
