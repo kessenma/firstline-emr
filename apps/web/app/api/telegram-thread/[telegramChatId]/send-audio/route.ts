@@ -1,4 +1,5 @@
 // app/api/telegram-thread/[telegramChatId]/send-audio/route.ts
+import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { getServerSession } from "next-auth/next";
@@ -35,6 +36,8 @@ export async function POST(
 
     const params = await props.params;
     const { telegramChatId } = params;
+    // Replying counts as having read the thread.
+    if (session.user.id) void clearPatientMessageNotice(telegramChatId, session.user.id);
 
     console.log(
       "[POST /api/telegram-thread/:telegramChatId/send-audio] Called for chat ID:",

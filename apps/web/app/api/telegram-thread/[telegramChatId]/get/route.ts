@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import { db } from "@/db";
 import { telegramThreadParticipants, users, patients } from "@/db/schema";
@@ -48,6 +49,9 @@ export async function GET(
   const { telegramChatId } = params;
 
   console.log("[get-thread] GET request for chat ID:", telegramChatId);
+
+  // Opening the thread: this person's next patient-message notice can go out.
+  if (telegramChatId) void clearPatientMessageNotice(telegramChatId, session.userId);
 
   if (!telegramChatId) {
     console.error("[get-thread] Telegram Chat ID is missing");
