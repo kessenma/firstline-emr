@@ -475,7 +475,7 @@ export async function countRingingCallees(
  *
  * Uses category "missed_call" rather than "call": both honour the notifyCalls
  * toggle, but only a *live* ring is exempt from quiet hours. See
- * NotificationService.getUsersWithPushEnabled.
+ * filterByPreferences in lib/delivery/preferences.ts.
  *
  * Best-effort — a notification failure must not fail the hang-up that produced
  * it, so the caller should not await this.
