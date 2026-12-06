@@ -21,6 +21,7 @@ import {
   MessageSquare,
   ClipboardList,
   HardDriveDownload,
+  Send,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -42,6 +43,7 @@ import CareTeamConflictsView from "./sections/care-team-conflicts/CareTeamConfli
 import UserFeedbackView from "./sections/user-feedback/UserFeedbackView";
 import MissionRequestsView from "./sections/mission-requests/MissionRequestsView";
 import { AdminNotificationsView } from "@/components/adminDashboard/sections/notifications/AdminNotificationsView";
+import StaffBotAdminView from "./sections/staff-bot/StaffBotAdminView";
 import ClearTestDataView from "@/components/adminDashboard/sections/delete-patients/ClearTestDataView";
 import ImageStorageView from "@/components/adminDashboard/sections/image-storage/ImageStorageView";
 import AnalyticsView from "@/components/adminDashboard/sections/analytics/AnalyticsView";
@@ -121,6 +123,13 @@ export const sections: SectionDefinition[] = [
     icon: Bell,
     category: "notifications",
     component: AdminNotificationsView,
+  },
+  {
+    id: "staff-bot",
+    title: "Staff Telegram Bot",
+    icon: Send,
+    category: "notifications",
+    component: StaffBotAdminView,
   },
 
   // Clinical Operations

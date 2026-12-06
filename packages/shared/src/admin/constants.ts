@@ -49,6 +49,7 @@ export type AdminSectionId =
   | 'admin-management'
   | 'password-reset'
   | 'notifications'
+  | 'staff-bot'
   | 'medical-orders'
   | 'care-team-conflicts'
   | 'telegram-bot-settings'
@@ -84,6 +85,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Notifications
   { id: 'notifications', title: 'Notifications', subtitle: 'Send notifications to users', category: 'notifications' },
+  { id: 'staff-bot', title: 'Staff Telegram Bot', subtitle: 'Notices in Telegram, without Apple push', category: 'notifications' },
 
   // Clinical Operations
   { id: 'medical-orders', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
