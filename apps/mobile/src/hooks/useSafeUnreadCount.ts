@@ -2,6 +2,7 @@
 // Safe version of unread notification count hook that handles errors gracefully
 
 import { useState, useEffect } from 'react';
+import { AppState } from 'react-native';
 import axios from 'axios';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
@@ -76,6 +77,18 @@ export function useSafeUnreadCount(userId: string | undefined): UseSafeUnreadCou
     }, 120000); // 2 minutes
 
     return () => clearInterval(interval);
+  }, [userId]);
+
+  // And when the app returns to the foreground: without Apple push nothing
+  // updates the count while the app is closed.
+  useEffect(() => {
+    if (!userId) return;
+
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') fetchUnreadCount();
+    });
+
+    return () => sub.remove();
   }, [userId]);
 
   return {

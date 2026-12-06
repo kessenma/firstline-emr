@@ -32,6 +32,7 @@ import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
 import { useVoipRegistration } from '../hooks/useVoipRegistration';
+import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotificationsOnForeground';
 import { IncomingCallHost } from '../components/calls/IncomingCallHost';
 import { FirstlineMark } from '../components/icons/FirstlineMark';
 
@@ -137,6 +138,9 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
 
   // Use the safe unread count hook
   const { unreadCount } = useSafeUnreadCount(isReady ? user?.id : undefined);
+
+  // Notification list and counts refetch when the app comes back to the foreground.
+  useRefreshNotificationsOnForeground(isReady);
 
   const HomeWrapper = React.useMemo(
     () => createHomeWrapper(onLogout),
