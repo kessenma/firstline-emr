@@ -26,6 +26,11 @@ bot with its own token.
 - The **Open** button links to `https://<your server>/go/<id>`. That page asks the person to sign in
   if needed, checks the notice is theirs, marks it read and opens the right page.
 - Notices that can't be sent in time are dropped rather than sent late: most after 6 hours.
+- **Calls** (if the admin turns them on): Telegram can't ring a phone, so the bot sends "Incoming
+  call from …" ahead of everything else and edits it when the call ends. A notice still waiting when
+  the call ends is never sent.
+- **Remove notices once read** (if the admin turns it on): every 30 seconds the server deletes the
+  Telegram copies of notices read in the app since, up to 47 hours after sending.
 
 | Item | Details |
 | --- | --- |
