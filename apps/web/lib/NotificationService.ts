@@ -40,6 +40,12 @@ export interface SendNotificationOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /**
+   * Extra fields for the push payload, merged over the defaults (type,
+   * notificationId, patientId, redirectTo). The app routes taps and some
+   * screens on `type`, e.g. the waiting room listens for "account_approved".
+   */
+  pushData?: Record<string, unknown>;
 }
 
 export interface NotificationResult {
@@ -110,6 +116,7 @@ class NotificationService {
       redirectTo,
       sourceId,
       category,
+      pushData,
     } = options;
 
     if (recipientIds.length === 0) {
@@ -170,6 +177,7 @@ class NotificationService {
         notificationId: notification.id,
         patientId,
         redirectTo,
+        ...pushData,
       },
       category,
     });
