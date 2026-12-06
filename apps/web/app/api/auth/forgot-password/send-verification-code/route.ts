@@ -2,6 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { sendVerificationEmail } from "@/utils/emails/forgot-password";
+import { describeLinkedTelegram } from "@/lib/staff-bot/linking";
 import {
   findUserByEmail,
   setVerificationCode,
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     await setVerificationCode(email, tempCode, 30);
 
     try {
-      await sendVerificationEmail(user.email, tempCode);
+      await sendVerificationEmail(user.email, tempCode, await describeLinkedTelegram(user.id));
     } catch (error) {
       console.error(
         `Forgot password: Error sending verification email to ${email}:`,

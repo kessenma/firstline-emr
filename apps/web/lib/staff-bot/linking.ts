@@ -341,6 +341,21 @@ export async function resolveLinkToken(
 }
 
 /** Disconnect, from the app. */
+/** "@username" or first name of the Telegram account linked to this user, if any. */
+export async function describeLinkedTelegram(userId: string): Promise<string | null> {
+  try {
+    const [l] = await db
+      .select({ username: staffBotLinks.telegramUsername, firstName: staffBotLinks.telegramFirstName })
+      .from(staffBotLinks)
+      .where(eq(staffBotLinks.userId, userId))
+      .limit(1);
+    if (!l) return null;
+    return l.username ? `@${l.username}` : l.firstName || "(no username)";
+  } catch {
+    return null;
+  }
+}
+
 export async function unlinkUser(userId: string): Promise<boolean> {
   const removed = await db
     .delete(staffBotLinks)
