@@ -92,6 +92,9 @@ func main() {
 	// Start health check and push API server in background
 	go startHealthServer()
 
+	// The staff bot is optional and independent of the patient bot.
+	startStaffBot(ctx)
+
 	// The patient bot is optional: a server can run for push alone.
 	if config.TelegramToken == "" {
 		log.Println("ℹ️ No TELEGRAM_BOT_TOKEN: patient Telegram bot disabled")
@@ -113,6 +116,25 @@ func main() {
 
 	patientBotRunning.Store(false)
 	log.Println("🛑 Telegram bot shutting down gracefully")
+}
+
+// startStaffBot runs the staff bot in the background when it's configured.
+func startStaffBot(ctx context.Context) {
+	if config.StaffBotToken == "" {
+		log.Println("ℹ️ No STAFF_BOT_TOKEN: staff bot disabled")
+		return
+	}
+	if db == nil {
+		log.Println("⚠️ STAFF_BOT_TOKEN is set but there is no DATABASE_URL: staff bot disabled")
+		return
+	}
+	sb, err := NewStaffBot(config, db)
+	if err != nil {
+		log.Printf("❌ Staff bot: %v", err)
+		recordStaffBotError(ctx, db, "Could not start the staff bot: "+err.Error())
+		return
+	}
+	go sb.Start(ctx)
 }
 
 // patientBotRunning is reported by /health.
@@ -416,6 +438,7 @@ func startHealthServer() {
 		components := map[string]string{
 			"database":    componentNotConfigured,
 			"patient_bot": componentNotConfigured,
+			"staff_bot":   componentNotConfigured,
 			"apns":        componentNotConfigured,
 		}
 		if db != nil {
@@ -428,6 +451,12 @@ func startHealthServer() {
 			components["patient_bot"] = componentDown
 			if patientBotRunning.Load() {
 				components["patient_bot"] = componentOK
+			}
+		}
+		if config.StaffBotToken != "" {
+			components["staff_bot"] = componentDown
+			if staffBotRunning.Load() {
+				components["staff_bot"] = componentOK
 			}
 		}
 		// The Apple key is what makes push possible at all; Gorush without it

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -11,26 +12,30 @@ type Config struct {
 	TelegramToken string
 	// Bot API base URL. Optional, defaults to https://api.telegram.org. Set it
 	// to use a self-hosted Bot API server or a proxy where Telegram is blocked.
-	TelegramAPIURL   string
-	ServiceKey       string
-	APIBaseURL       string
-	PublicURL        string
-	Port             string
-	StorageEndpoint  string
-	StorageRegion    string
-	StorageBucket    string
-	StorageKey       string
-	StorageSecret    string
-	Environment      string
-	GorushURL        string
-	GorushSandboxURL string
-	DatabaseURL      string
+	TelegramAPIURL string
+	// Staff bot: a second, separate bot for staff notices. Optional.
+	StaffBotToken     string
+	StaffBotPerSecond int
+	ServiceKey        string
+	APIBaseURL        string
+	PublicURL         string
+	Port              string
+	StorageEndpoint   string
+	StorageRegion     string
+	StorageBucket     string
+	StorageKey        string
+	StorageSecret     string
+	Environment       string
+	GorushURL         string
+	GorushSandboxURL  string
+	DatabaseURL       string
 }
 
 func LoadConfig() (*Config, error) {
 	cfg := &Config{
 		TelegramToken:   os.Getenv("TELEGRAM_BOT_TOKEN"),
 		TelegramAPIURL:  strings.TrimRight(os.Getenv("TELEGRAM_BOT_API_URL"), "/"),
+		StaffBotToken:   os.Getenv("STAFF_BOT_TOKEN"),
 		ServiceKey:      os.Getenv("FIRSTLINE_SERVICE_KEY"),
 		APIBaseURL:      os.Getenv("API_BASE_URL"),
 		PublicURL:       os.Getenv("PUBLIC_URL"),
@@ -59,12 +64,18 @@ func LoadConfig() (*Config, error) {
 	if cfg.StorageRegion == "" {
 		cfg.StorageRegion = "us-east-1"
 	}
+	if n, err := strconv.Atoi(os.Getenv("STAFF_BOT_MAX_PER_SECOND")); err == nil && n > 0 && n <= 30 {
+		cfg.StaffBotPerSecond = n
+	}
 	if cfg.GorushURL == "" {
 		cfg.GorushURL = "http://gorush:8088"
 	}
 
 	// Validate required fields. TELEGRAM_BOT_TOKEN is not one of them: each
 	// part of this server (patient bot, push) is optional on its own.
+	if cfg.StaffBotToken != "" && cfg.StaffBotToken == cfg.TelegramToken {
+		return nil, fmt.Errorf("STAFF_BOT_TOKEN must be a different bot from TELEGRAM_BOT_TOKEN")
+	}
 	if cfg.ServiceKey == "" {
 		return nil, fmt.Errorf("FIRSTLINE_SERVICE_KEY is required")
 	}
