@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 2026_08_12_02_rx_order_cancellation
+-- covers-journal-through: 0048_staff_bot
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -914,6 +914,98 @@ CREATE TABLE "calls" (
 	CONSTRAINT "calls_room_name_unique" UNIQUE("room_name")
 );
 
+CREATE TABLE "notification_deliveries" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"channel" varchar(20) DEFAULT 'staff_bot' NOT NULL,
+	"user_id" uuid NOT NULL,
+	"notification_id" uuid,
+	"kind" varchar(40) NOT NULL,
+	"dedupe_key" varchar(200),
+	"collapse_key" varchar(200),
+	"priority" smallint DEFAULT 1 NOT NULL,
+	"text" text,
+	"button_url" varchar(500),
+	"button_label" varchar(64),
+	"silent" boolean DEFAULT false NOT NULL,
+	"action" varchar(10) DEFAULT 'send' NOT NULL,
+	"target_delivery_id" uuid,
+	"status" varchar(12) DEFAULT 'pending' NOT NULL,
+	"drop_reason" varchar(20),
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"next_attempt_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"locked_at" timestamp with time zone,
+	"expires_at" timestamp with time zone NOT NULL,
+	"chat_id" bigint,
+	"provider_message_id" bigint,
+	"last_error" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"sent_at" timestamp with time zone,
+	CONSTRAINT "notification_deliveries_dedupe_key_unique" UNIQUE("dedupe_key")
+);
+
+CREATE TABLE "patient_message_notices" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"chat_id" varchar(255) NOT NULL,
+	"user_id" uuid NOT NULL,
+	"notified_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "staff_bot_link_tokens" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"token_hash" varchar(64) NOT NULL,
+	"code_hash" varchar(64) NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"claimed_at" timestamp with time zone,
+	"telegram_user_id" bigint,
+	"chat_id" bigint,
+	"telegram_username" varchar(64),
+	"telegram_first_name" varchar(128),
+	"bot_id" bigint,
+	"resolved_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "staff_bot_link_tokens_token_hash_unique" UNIQUE("token_hash")
+);
+
+CREATE TABLE "staff_bot_links" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"telegram_user_id" bigint NOT NULL,
+	"chat_id" bigint NOT NULL,
+	"telegram_username" varchar(64),
+	"telegram_first_name" varchar(128),
+	"bot_id" bigint NOT NULL,
+	"status" varchar(20) DEFAULT 'active' NOT NULL,
+	"confirmed_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_delivery_at" timestamp with time zone,
+	"last_error" text,
+	"last_error_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "staff_bot_links_user_id_unique" UNIQUE("user_id"),
+	CONSTRAINT "staff_bot_links_telegram_user_id_unique" UNIQUE("telegram_user_id")
+);
+
+CREATE TABLE "staff_bot_settings" (
+	"id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
+	"enabled" boolean DEFAULT false NOT NULL,
+	"mode" varchar(20),
+	"detail_level" varchar(20) DEFAULT 'minimal' NOT NULL,
+	"quiet_hours_behavior" varchar(10) DEFAULT 'drop' NOT NULL,
+	"calls_enabled" boolean DEFAULT false NOT NULL,
+	"org_display_name" varchar(200),
+	"updated_by" uuid,
+	"bot_id" bigint,
+	"bot_username" varchar(64),
+	"bot_token_hint" varchar(16),
+	"bot_heartbeat_at" timestamp with time zone,
+	"bot_last_error" text,
+	"bot_last_error_at" timestamp with time zone,
+	"apns_configured" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -989,6 +1081,12 @@ ALTER TABLE "backups" ADD CONSTRAINT "backups_created_by_users_id_fk" FOREIGN KE
 ALTER TABLE "call_participants" ADD CONSTRAINT "call_participants_call_id_calls_id_fk" FOREIGN KEY ("call_id") REFERENCES "public"."calls"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "call_participants" ADD CONSTRAINT "call_participants_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "calls" ADD CONSTRAINT "calls_initiator_id_users_id_fk" FOREIGN KEY ("initiator_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "notification_deliveries" ADD CONSTRAINT "notification_deliveries_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "notification_deliveries" ADD CONSTRAINT "notification_deliveries_notification_id_notifications_id_fk" FOREIGN KEY ("notification_id") REFERENCES "public"."notifications"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_message_notices" ADD CONSTRAINT "patient_message_notices_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "staff_bot_link_tokens" ADD CONSTRAINT "staff_bot_link_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -1160,3 +1258,11 @@ CREATE INDEX "call_participants_call_idx" ON "call_participants" USING btree ("c
 CREATE INDEX "calls_initiator_idx" ON "calls" USING btree ("initiator_id");
 CREATE INDEX "calls_started_at_idx" ON "calls" USING btree ("started_at");
 CREATE INDEX "calls_status_started_idx" ON "calls" USING btree ("status","started_at");
+CREATE INDEX "notification_deliveries_queue_idx" ON "notification_deliveries" USING btree ("status","priority","next_attempt_at");
+CREATE INDEX "notification_deliveries_user_idx" ON "notification_deliveries" USING btree ("user_id","created_at");
+CREATE INDEX "notification_deliveries_collapse_idx" ON "notification_deliveries" USING btree ("collapse_key");
+CREATE INDEX "notification_deliveries_created_idx" ON "notification_deliveries" USING btree ("created_at");
+CREATE UNIQUE INDEX "patient_message_notices_chat_user_idx" ON "patient_message_notices" USING btree ("chat_id","user_id");
+CREATE INDEX "staff_bot_link_tokens_user_idx" ON "staff_bot_link_tokens" USING btree ("user_id");
+CREATE INDEX "staff_bot_link_tokens_code_idx" ON "staff_bot_link_tokens" USING btree ("code_hash");
+CREATE INDEX "staff_bot_links_status_idx" ON "staff_bot_links" USING btree ("status");
