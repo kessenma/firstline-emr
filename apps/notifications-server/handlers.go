@@ -60,10 +60,10 @@ func handlePhotoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	}
 
 	// Download file from Telegram
-	fileURL := fmt.Sprintf("https://api.telegram.org/file/bot%s/%s",
-		config.TelegramToken, file.FilePath)
+	// The link contains the bot token: never log it.
+	fileURL := b.FileDownloadLink(file)
 
-		log.Printf("⬇️ Downloading photo | url: %s", fileURL)
+	log.Printf("⬇️ Downloading photo | path: %s", file.FilePath)
 	imageData, err := downloadFile(ctx, fileURL)
 	if err != nil {
 		log.Printf("❌ Failed to download image: %v", err)
@@ -137,10 +137,10 @@ func handleVideoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	}
 
 	// Download file from Telegram
-	fileURL := fmt.Sprintf("https://api.telegram.org/file/bot%s/%s",
-		config.TelegramToken, file.FilePath)
+	// The link contains the bot token: never log it.
+	fileURL := b.FileDownloadLink(file)
 
-	log.Printf("⬇️ Downloading video | url: %s", fileURL)
+	log.Printf("⬇️ Downloading video | path: %s", file.FilePath)
 	videoData, err := downloadFile(ctx, fileURL)
 	if err != nil {
 		log.Printf("❌ Failed to download video: %v", err)
@@ -217,10 +217,10 @@ func handleAudioMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	}
 
 	// Download file
-	fileURL := fmt.Sprintf("https://api.telegram.org/file/bot%s/%s",
-		config.TelegramToken, file.FilePath)
+	// The link contains the bot token: never log it.
+	fileURL := b.FileDownloadLink(file)
 
-	log.Printf("⬇️ Downloading audio/voice | url: %s", fileURL)
+	log.Printf("⬇️ Downloading audio/voice | path: %s", file.FilePath)
 	audioData, err := downloadFile(ctx, fileURL)
 	if err != nil {
 		log.Printf("❌ Failed to download audio: %v", err)

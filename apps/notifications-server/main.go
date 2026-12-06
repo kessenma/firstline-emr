@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"os/signal"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-telegram/bot"
@@ -80,7 +82,6 @@ func main() {
 		log.Println("✅ VoIP (PushKit) pusher initialized")
 	}
 
-	log.Printf("🚀 Initializing Telegram bot")
 	log.Printf("🔗 Backend API: %s", config.APIBaseURL)
 	log.Printf("🌍 Environment: %s", config.Environment)
 
@@ -88,15 +89,51 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	// Configure bot with default handler
-	opts := []bot.Option{
-		bot.WithDefaultHandler(messageHandler),
+	// Start health check and push API server in background
+	go startHealthServer()
+
+	// The patient bot is optional: a server can run for push alone.
+	if config.TelegramToken == "" {
+		log.Println("ℹ️ No TELEGRAM_BOT_TOKEN: patient Telegram bot disabled")
+		<-ctx.Done()
+		log.Println("🛑 Notifications server shutting down gracefully")
+		return
 	}
 
-	// Create bot instance
-	b, err := bot.New(config.TelegramToken, opts...)
+	b, err := newPatientBot(config)
 	if err != nil {
 		log.Fatalf("❌ Failed to create bot: %v", err)
+	}
+
+	patientBotRunning.Store(true)
+	log.Println("✅ Telegram bot started successfully")
+
+	// Start bot (blocking)
+	b.Start(ctx)
+
+	patientBotRunning.Store(false)
+	log.Println("🛑 Telegram bot shutting down gracefully")
+}
+
+// patientBotRunning is reported by /health.
+var patientBotRunning atomic.Bool
+
+// telegramBotOptions are the options every bot this server runs shares.
+func telegramBotOptions(cfg *Config) []bot.Option {
+	if cfg.TelegramAPIURL == "" {
+		return nil
+	}
+	return []bot.Option{bot.WithServerURL(cfg.TelegramAPIURL)}
+}
+
+// newPatientBot creates the patient-facing bot with its handlers.
+func newPatientBot(cfg *Config) (*bot.Bot, error) {
+	log.Printf("🚀 Initializing Telegram bot")
+
+	opts := append(telegramBotOptions(cfg), bot.WithDefaultHandler(messageHandler))
+	b, err := bot.New(cfg.TelegramToken, opts...)
+	if err != nil {
+		return nil, err
 	}
 
 	// Register /url command handler
@@ -107,16 +144,7 @@ func main() {
 			}
 		},
 	)
-
-	log.Println("✅ Telegram bot started successfully")
-
-	// Start health check server in background
-	go startHealthServer()
-
-	// Start bot (blocking)
-	b.Start(ctx)
-
-	log.Println("🛑 Telegram bot shutting down gracefully")
+	return b, nil
 }
 
 // linkCodeRegex matches 6-char codes from any supported alphabet
@@ -329,6 +357,41 @@ type HealthResponse struct {
 	Timestamp         string  `json:"timestamp"`
 	DatabaseConnected bool    `json:"database_connected"`
 	GorushConnected   bool    `json:"gorush_connected"`
+	// Each optional part of this server, so an install that leaves one out
+	// on purpose isn't reported as broken. Values: "ok", "down",
+	// "not_configured".
+	Components map[string]string `json:"components"`
+}
+
+// Component states reported by /health.
+const (
+	componentOK            = "ok"
+	componentDown          = "down"
+	componentNotConfigured = "not_configured"
+)
+
+// healthStatus is "unhealthy" only when a part that is configured is down.
+func healthStatus(components map[string]string) string {
+	for _, state := range components {
+		if state == componentDown {
+			return "unhealthy"
+		}
+	}
+	return "healthy"
+}
+
+// requireServiceKey rejects requests that don't carry FIRSTLINE_SERVICE_KEY.
+// Every /api/push/* route goes through it: they can reach any user's phone.
+func requireServiceKey(serviceKey string, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		got := r.Header.Get("Authorization")
+		want := "Bearer " + serviceKey
+		if serviceKey == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		next(w, r)
+	}
 }
 
 // startHealthServer starts a simple HTTP server for health checks
@@ -350,11 +413,30 @@ func startHealthServer() {
 		// Check gorush connection
 		gorushConnected := pusher != nil
 
-		// Determine overall status
-		status := "healthy"
-		if !dbConnected || !gorushConnected {
-			status = "unhealthy"
+		components := map[string]string{
+			"database":    componentNotConfigured,
+			"patient_bot": componentNotConfigured,
+			"apns":        componentNotConfigured,
 		}
+		if db != nil {
+			components["database"] = componentDown
+			if dbConnected {
+				components["database"] = componentOK
+			}
+		}
+		if config.TelegramToken != "" {
+			components["patient_bot"] = componentDown
+			if patientBotRunning.Load() {
+				components["patient_bot"] = componentOK
+			}
+		}
+		// The Apple key is what makes push possible at all; Gorush without it
+		// delivers nothing. voipPusher is only created when the key loads.
+		if voipPusher != nil {
+			components["apns"] = componentOK
+		}
+
+		status := healthStatus(components)
 
 		response := HealthResponse{
 			Status:            status,
@@ -363,6 +445,7 @@ func startHealthServer() {
 			Timestamp:         time.Now().Format(time.RFC3339),
 			DatabaseConnected: dbConnected,
 			GorushConnected:   gorushConnected,
+			Components:        components,
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -375,7 +458,7 @@ func startHealthServer() {
 	})
 
 	// Push notification endpoint
-	mux.HandleFunc("/api/push/send", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/push/send", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -404,24 +487,14 @@ func startHealthServer() {
 			"success": true,
 			"message": "Push notification sent",
 		})
-	})
+	}))
 
 	// VoIP push endpoint — rings an incoming staff call via PushKit.
 	// Called by apps/web/lib/voipPush.ts; see voip.go for why this bypasses Gorush.
-	mux.HandleFunc("/api/push/voip", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/push/voip", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
-		}
-
-		// Unlike the older /api/push/* handlers this one is authenticated: it
-		// can ring any user's phone, so an unauthenticated caller could use it
-		// to harass staff.
-		if config.ServiceKey != "" {
-			if r.Header.Get("Authorization") != "Bearer "+config.ServiceKey {
-				http.Error(w, "Unauthorized", http.StatusUnauthorized)
-				return
-			}
 		}
 
 		if db == nil || voipPusher == nil {
@@ -453,10 +526,10 @@ func startHealthServer() {
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)
-	})
+	}))
 
 	// Batch push notifications endpoint
-	mux.HandleFunc("/api/push/send-batch", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/push/send-batch", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -485,10 +558,10 @@ func startHealthServer() {
 			"success": true,
 			"message": fmt.Sprintf("Sent %d notifications", len(notifications)),
 		})
-	})
+	}))
 
 	// Statistics endpoint (placeholder for now - can be enhanced with actual tracking)
-	mux.HandleFunc("/api/push/stats", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/push/stats", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
@@ -507,7 +580,7 @@ func startHealthServer() {
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(stats)
-	})
+	}))
 
 	addr := ":" + config.Port
 	log.Printf("🏥 Health server starting on port %s", config.Port)

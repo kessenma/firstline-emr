@@ -3,10 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 type Config struct {
-	TelegramToken    string
+	// Patient Telegram bot. Optional: without it the server still sends push.
+	TelegramToken string
+	// Bot API base URL. Optional, defaults to https://api.telegram.org. Set it
+	// to use a self-hosted Bot API server or a proxy where Telegram is blocked.
+	TelegramAPIURL   string
 	ServiceKey       string
 	APIBaseURL       string
 	PublicURL        string
@@ -25,6 +30,7 @@ type Config struct {
 func LoadConfig() (*Config, error) {
 	cfg := &Config{
 		TelegramToken:   os.Getenv("TELEGRAM_BOT_TOKEN"),
+		TelegramAPIURL:  strings.TrimRight(os.Getenv("TELEGRAM_BOT_API_URL"), "/"),
 		ServiceKey:      os.Getenv("FIRSTLINE_SERVICE_KEY"),
 		APIBaseURL:      os.Getenv("API_BASE_URL"),
 		PublicURL:       os.Getenv("PUBLIC_URL"),
@@ -57,10 +63,8 @@ func LoadConfig() (*Config, error) {
 		cfg.GorushURL = "http://gorush:8088"
 	}
 
-	// Validate required fields
-	if cfg.TelegramToken == "" {
-		return nil, fmt.Errorf("TELEGRAM_BOT_TOKEN is required")
-	}
+	// Validate required fields. TELEGRAM_BOT_TOKEN is not one of them: each
+	// part of this server (patient bot, push) is optional on its own.
 	if cfg.ServiceKey == "" {
 		return nil, fmt.Errorf("FIRSTLINE_SERVICE_KEY is required")
 	}
