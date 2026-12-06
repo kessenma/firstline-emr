@@ -25,7 +25,8 @@
     "./messaging": "./src/messaging/index.ts",
     "./video-call": "./src/video-call/index.ts",
     "./calls": "./src/calls/index.ts",
-    "./backup": "./src/backup/index.ts"
+    "./backup": "./src/backup/index.ts",
+    "./staff-bot": "./src/staff-bot/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0"

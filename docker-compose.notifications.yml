@@ -133,6 +133,10 @@ services:
       - ./.env
     environment:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      # Staff bot: a separate bot for staff notices (optional; one per server).
+      STAFF_BOT_TOKEN: ${STAFF_BOT_TOKEN:-}
+      # Optional Bot API base URL (self-hosted Bot API server or proxy).
+      TELEGRAM_BOT_API_URL: ${TELEGRAM_BOT_API_URL:-}
       FIRSTLINE_SERVICE_KEY: ${FIRSTLINE_SERVICE_KEY}
       API_BASE_URL: http://web:${PORT_ENV:-3000}
       NOTIFICATIONS_PORT: ${NOTIFICATIONS_PORT:-8080}

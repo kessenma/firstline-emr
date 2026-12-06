@@ -46,6 +46,12 @@ export interface SendNotificationOptions {
    * screens on `type`, e.g. the waiting room listens for "account_approved".
    */
   pushData?: Record<string, unknown>;
+  /**
+   * false: in-app only, nothing outside the app. For notices about the
+   * notification channels themselves ("Telegram connected"), which would
+   * otherwise arrive in the channel they describe.
+   */
+  external?: boolean;
 }
 
 export interface NotificationResult {
@@ -117,6 +123,7 @@ class NotificationService {
       sourceId,
       category,
       pushData,
+      external = true,
     } = options;
 
     if (recipientIds.length === 0) {
@@ -168,19 +175,21 @@ class NotificationService {
 
     // 5. Tell recipients outside the app, respecting each person's toggles
     //    and quiet hours (lib/delivery). Never throws.
-    const { pushUserIds } = await deliverExternal({
-      userIds: recipientIds,
-      title: title || this.getDefaultTitle(type),
-      body: message,
-      data: {
-        type,
-        notificationId: notification.id,
-        patientId,
-        redirectTo,
-        ...pushData,
-      },
-      category,
-    });
+    const { pushUserIds } = external
+      ? await deliverExternal({
+          userIds: recipientIds,
+          title: title || this.getDefaultTitle(type),
+          body: message,
+          data: {
+            type,
+            notificationId: notification.id,
+            patientId,
+            redirectTo,
+            ...pushData,
+          },
+          category,
+        })
+      : { pushUserIds: [] as string[] };
     const pushSentCount = pushUserIds.length;
     if (pushSentCount > 0) {
       console.log(
