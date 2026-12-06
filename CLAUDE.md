@@ -59,7 +59,6 @@ Trigger (API route or backend helper)
 | Route | Method | Purpose |
 |-------|--------|---------|
 | `/notifications/[userId]` | GET | Paginated notifications (skip/limit) |
-| `/notifications/[userId]` | POST | Create notification |
 | `/notifications/[id]` | PATCH | Mark as read |
 | `/notifications/mark-all-read/[userId]` | PATCH | Mark all read |
 | `/notifications/unread-count/[userId]` | GET | Unread count |
