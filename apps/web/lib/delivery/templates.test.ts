@@ -4,6 +4,7 @@
 // whose titles we write and never mention a patient.
 import { describe, expect, test } from "bun:test";
 import {
+  renderStaffBotCoalesced,
   renderStaffBotNotice,
   STAFF_BOT_TEMPLATES,
 } from "@firstline/shared/staff-bot";
@@ -76,5 +77,20 @@ describe("staff bot templates", () => {
     const i = { key: "admin_notification", title: "Alert Notification", body: "Theatre 2 is closed" };
     expect(renderStaffBotNotice({ ...i, level: "minimal" })).toBe("New announcement from your admin team");
     expect(renderStaffBotNotice({ ...i, level: "standard" })).toBe("Theatre 2 is closed");
+  });
+});
+
+describe("folded notices", () => {
+  const i = { key: "internal_message", title, body, senderName: "Dr. Amira", count: 3 };
+  test("minimal and standard keep the message out", () => {
+    expect(renderStaffBotCoalesced({ ...i, level: "minimal" })).toBe("3 new messages");
+    const standard = renderStaffBotCoalesced({ ...i, level: "standard" });
+    expect(standard).toBe("3 new messages, the latest from Dr. Amira");
+    expect(standard).not.toContain(PATIENT);
+  });
+  test("full shows the latest", () => {
+    expect(renderStaffBotCoalesced({ ...i, level: "full", title: "Ward 3", body: "See you at 3" })).toBe(
+      "Ward 3\n3 new messages. Latest: See you at 3",
+    );
   });
 });

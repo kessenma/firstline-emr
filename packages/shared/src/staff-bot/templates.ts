@@ -113,5 +113,24 @@ export function renderStaffBotNotice(input: StaffBotNoticeInput): string {
   return `${title}\n${body}`;
 }
 
+/**
+ * Several notices about the same conversation folded into one Telegram
+ * message, which is edited as more arrive (Phase 7). Same privacy rules as
+ * renderStaffBotNotice: the body only at "full".
+ */
+export function renderStaffBotCoalesced(
+  input: StaffBotNoticeInput & { count: number },
+): string {
+  const n = `${input.count} new messages`;
+  if (input.level === "minimal") return n;
+  if (input.level === "standard") {
+    return input.senderName ? `${n}, the latest from ${input.senderName}` : n;
+  }
+  const title = input.title.trim();
+  const body = input.body.trim();
+  const head = title ? `${title}\n${n}` : n;
+  return body ? `${head}. Latest: ${body}` : head;
+}
+
 /** The button under a notice. */
 export const STAFF_BOT_BUTTON_LABEL = "Open";

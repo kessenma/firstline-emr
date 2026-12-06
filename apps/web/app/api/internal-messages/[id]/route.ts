@@ -212,6 +212,8 @@ export async function POST(
           title: thread.title || "New Message",
           redirectTo: `/messages/${thread.id}`,
           sourceId: thread.id,
+          senderId: session.userId,
+          coalesceKey: `imsg:${thread.id}`,
         })
         .catch((err) =>
           console.error("Failed to send internal message notification:", err),

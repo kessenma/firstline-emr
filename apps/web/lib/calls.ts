@@ -510,6 +510,7 @@ export async function notifyMissedCall(opts: {
       message: `You missed a call from ${callerName}`,
       recipientIds: opts.missedUserIds,
       sourceId: opts.callId,
+      senderId: opts.initiatorId,
       // Lands on Messages, where the call-summary card for this call lives.
       redirectTo: "/messages",
       skipBotFor: opts.skipBotFor,

@@ -57,6 +57,11 @@ export interface DeliverExternalOptions {
   ttlMs?: number;
   /** People not to tell on Telegram (they were told another way, e.g. an edited call notice). */
   skipBotFor?: string[];
+  /**
+   * Notices with the same key, while the earlier one is unread and recent,
+   * update that Telegram message ("3 new messages") instead of sending another.
+   */
+  coalesceKey?: string;
 }
 
 export interface DeliverExternalResult {
@@ -167,7 +172,8 @@ export async function deliverExternal(
           dedupeScope: options.dedupeScope,
           targetPath: options.targetPath,
           priority: options.priority,
-          collapseKey: options.collapseKey,
+          collapseKey: options.coalesceKey ?? options.collapseKey,
+          coalesce: !!options.coalesceKey,
           ttlMs: options.ttlMs,
         },
         settings,

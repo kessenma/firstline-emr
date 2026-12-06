@@ -81,7 +81,8 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
       queued: sql<number>`count(*) filter (where ${notificationDeliveries.status} in ('pending','sending'))::int`,
       sent24h: sql<number>`count(*) filter (where ${notificationDeliveries.status} = 'sent' and ${notificationDeliveries.createdAt} > now() - interval '24 hours')::int`,
       failed24h: sql<number>`count(*) filter (where ${notificationDeliveries.status} = 'failed' and ${notificationDeliveries.createdAt} > now() - interval '24 hours')::int`,
-      dropped24h: sql<number>`count(*) filter (where ${notificationDeliveries.status} = 'dropped' and ${notificationDeliveries.createdAt} > now() - interval '24 hours')::int`,
+      // "folded" rows are notices merged into an earlier message, not failures to send.
+      dropped24h: sql<number>`count(*) filter (where ${notificationDeliveries.status} = 'dropped' and ${notificationDeliveries.dropReason} is distinct from 'folded' and ${notificationDeliveries.createdAt} > now() - interval '24 hours')::int`,
     })
     .from(notificationDeliveries);
 

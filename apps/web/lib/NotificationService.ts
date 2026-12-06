@@ -54,6 +54,10 @@ export interface SendNotificationOptions {
   external?: boolean;
   /** People not to tell on Telegram; see DeliverExternalOptions.skipBotFor. */
   skipBotFor?: string[];
+  /** The colleague who caused it, named in Telegram notices. Defaults to sourceId. */
+  senderId?: string | null;
+  /** Fold notices about the same thing into one Telegram message; see DeliverExternalOptions.coalesceKey. */
+  coalesceKey?: string;
 }
 
 export interface NotificationResult {
@@ -192,7 +196,8 @@ class NotificationService {
           category,
           kind: (pushData?.type as string | undefined) ?? category ?? type,
           notificationId: notification.id,
-          senderId: sourceId,
+          senderId: options.senderId !== undefined ? options.senderId : sourceId,
+          coalesceKey: options.coalesceKey,
           targetPath:
             redirectTo ?? (patientId ? `/patient/${patientId}` : "/notifications"),
           skipBotFor: options.skipBotFor,
