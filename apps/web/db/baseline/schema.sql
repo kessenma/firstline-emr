@@ -925,6 +925,7 @@ CREATE TABLE "notification_deliveries" (
 	"priority" smallint DEFAULT 1 NOT NULL,
 	"text" text,
 	"button_url" varchar(500),
+	"target_path" varchar(500),
 	"button_label" varchar(64),
 	"silent" boolean DEFAULT false NOT NULL,
 	"action" varchar(10) DEFAULT 'send' NOT NULL,

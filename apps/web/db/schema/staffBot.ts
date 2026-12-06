@@ -156,6 +156,8 @@ export const notificationDeliveries = pgTable(
     text: text("text"),
     // Opaque /go/<id> link; never a record id.
     buttonUrl: varchar("button_url", { length: 500 }),
+    // Where /go/<id> sends the signed-in user. Stays on the server.
+    targetPath: varchar("target_path", { length: 500 }),
     buttonLabel: varchar("button_label", { length: 64 }),
     silent: boolean("silent").default(false).notNull(),
     // 'send' | 'edit' | 'delete' — edits and deletes target an earlier row.

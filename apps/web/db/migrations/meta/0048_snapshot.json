@@ -1,5 +1,5 @@
 {
-  "id": "80bc827c-de20-48fb-b5ee-90c31b791f25",
+  "id": "a9257a8b-aaad-4ebf-82de-6bfd4f75a643",
   "prevId": "f4bf6708-d5f0-4ac7-a1a4-55dc3f7461f5",
   "version": "7",
   "dialect": "postgresql",
@@ -9050,6 +9050,12 @@
         },
         "button_url": {
           "name": "button_url",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_path": {
+          "name": "target_path",
           "type": "varchar(500)",
           "primaryKey": false,
           "notNull": false

@@ -10,9 +10,9 @@
 // Step 3 is the point: a forwarded or leaked link can't attach someone else's
 // Telegram, because only the signed-in owner can confirm.
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { staffBotLinks, staffBotLinkTokens } from "@/db/schema";
+import { notificationDeliveries, staffBotLinks, staffBotLinkTokens } from "@/db/schema";
 import { notificationService } from "@/lib/NotificationService";
 import {
   STAFF_BOT_LINK_TTL_MINUTES,
@@ -359,6 +359,17 @@ export async function unlinkUser(userId: string): Promise<boolean> {
   return true;
 }
 
+/** Remove links and open link requests for these accounts, silently (denials). */
+export async function disconnectStaffBot(userIds: string[]): Promise<void> {
+  if (userIds.length === 0) return;
+  try {
+    await db.delete(staffBotLinks).where(inArray(staffBotLinks.userId, userIds));
+    await db.delete(staffBotLinkTokens).where(inArray(staffBotLinkTokens.userId, userIds));
+  } catch (error) {
+    console.error("[staff-bot] disconnect on denial failed:", error);
+  }
+}
+
 /** Disconnect, from Telegram (/stop). Returns the bot's reply. */
 export async function unlinkTelegramUser(telegramUserId: number): Promise<string> {
   const removed = await db
@@ -396,20 +407,24 @@ export async function sendTestMessage(userId: string): Promise<void> {
     .limit(1);
   if (!link) throw new StaffBotError("Telegram isn't connected.", 409);
 
-  const bucket = Math.floor(Date.now() / 10_000);
-  const org = await getOrgDisplayName();
-  const ids = await enqueueStaffBotMessages([
-    {
-      userId,
-      kind: "test",
-      text: staffBotText.test({ org }),
-      priority: PRIORITY.call,
-      dedupeKey: `test:${userId}:${bucket}`,
-    },
-  ]);
-  if (ids.length === 0) {
+  const [recent] = await db
+    .select({ id: notificationDeliveries.id })
+    .from(notificationDeliveries)
+    .where(
+      and(
+        eq(notificationDeliveries.userId, userId),
+        eq(notificationDeliveries.kind, "test"),
+        gt(notificationDeliveries.createdAt, new Date(Date.now() - 10_000)),
+      ),
+    )
+    .limit(1);
+  if (recent) {
     throw new StaffBotError("A test was just sent. Wait a few seconds.", 429);
   }
+  const org = await getOrgDisplayName();
+  await enqueueStaffBotMessages([
+    { userId, kind: "test", text: staffBotText.test({ org }), priority: PRIORITY.call },
+  ]);
 }
 
 /** A record in the user's notification list, without sending it anywhere. */

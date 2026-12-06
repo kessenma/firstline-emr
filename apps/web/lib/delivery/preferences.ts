@@ -31,6 +31,40 @@ export interface DeliveryPreferences extends QuietHoursSettings {
   notifyCalls: boolean | null;
 }
 
+export type PreferenceOutcome = "send" | "quiet" | "off";
+
+/**
+ * Per user: "send", "off" (their toggles say no), or "quiet" (only quiet hours
+ * say no; the staff bot can still deliver silently if the admin chose that).
+ */
+export function classifyByPreferences(
+  userIds: string[],
+  settings: DeliveryPreferences[],
+  category?: NotificationCategory,
+  now: Date = new Date(),
+): Map<string, PreferenceOutcome> {
+  const settingsMap = new Map(settings.map((s) => [s.userId, s]));
+  const out = new Map<string, PreferenceOutcome>();
+  for (const userId of userIds) {
+    const s = settingsMap.get(userId);
+    if (!s) {
+      out.set(userId, "send");
+      continue;
+    }
+    if (filterByPreferences([userId], [s], category, now).length === 1) {
+      out.set(userId, "send");
+    } else if (
+      filterByPreferences([userId], [{ ...s, quietHoursEnabled: false }], category, now)
+        .length === 1
+    ) {
+      out.set(userId, "quiet");
+    } else {
+      out.set(userId, "off");
+    }
+  }
+  return out;
+}
+
 /**
  * The subset of `userIds` who want this notification outside the app right now.
  *

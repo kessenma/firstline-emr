@@ -79,6 +79,13 @@ export async function POST(req: NextRequest) {
       body: message,
       data: { type: "admin_notification", notificationId: savedNotification[0].id },
       respectPreferences: false,
+      // Telegram: announcements queue behind everything else (they can be
+      // hundreds of messages) and open the announcements page.
+      kind: "admin_notification",
+      dedupeScope: `admin:${savedNotification[0].id}`,
+      senderId: session.userId,
+      priority: 2,
+      targetPath: "/messages/admin-notifications",
     });
     console.log(`Sent admin push notifications to ${pushUserIds.length} users`);
 

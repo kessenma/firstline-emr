@@ -188,6 +188,11 @@ class NotificationService {
             ...pushData,
           },
           category,
+          kind: (pushData?.type as string | undefined) ?? category ?? type,
+          notificationId: notification.id,
+          senderId: sourceId,
+          targetPath:
+            redirectTo ?? (patientId ? `/patient/${patientId}` : "/notifications"),
         })
       : { pushUserIds: [] as string[] };
     const pushSentCount = pushUserIds.length;

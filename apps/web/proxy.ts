@@ -115,7 +115,13 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  // 7. For all other protected pages, redirect to login if no session
+  // 7. For all other protected pages, redirect to login if no session.
+  // Telegram notice links (/go/<id>) come back to where they pointed.
+  if (!token && /^\/go\/[0-9a-f-]{36}$/.test(pathname)) {
+    const login = new URL("/auth/login", req.url);
+    login.searchParams.set("next", pathname);
+    return NextResponse.redirect(login);
+  }
   if (!token) {
     if (isDev) console.log("🔒 [Proxy] ❌ No session, redirecting to login:", pathname);
     return NextResponse.redirect(new URL("/auth/login", req.url));

@@ -4,24 +4,29 @@
 // Callers:
 //   - lib/NotificationService.ts, for everything that also leaves an in-app
 //     notification. Routes go through NotificationService, not through here.
-//   - The few senders with no row in `notifications` (admin announcements;
-//     later patient messages, calls and staff-bot test messages).
+//   - The few senders with no row in `notifications` (admin announcements,
+//     patient messages, calls).
 //
-// Nothing outside this folder should import pushNotificationService. Today the
-// only channel is Apple push; the staff Telegram bot is added here later. See
-// docs/features/staff-bot-plan.md.
+// Channels: Apple push (pushNotificationService) and the staff Telegram bot
+// (lib/staff-bot). Which one each person gets depends on the bot's mode
+// (routing.ts). Nothing outside this folder should import
+// pushNotificationService (boundary.test.ts). See docs/features/staff-bot-plan.md.
 
 import { inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { userSettings } from "@/db/schema";
 import { pushNotificationService } from "../pushNotifications";
+import { effectiveMode, getStaffBotSettings } from "../staff-bot/settings";
 import {
-  filterByPreferences,
+  classifyByPreferences,
   type DeliveryPreferences,
   type NotificationCategory,
 } from "./preferences";
+import { routeChannels } from "./routing";
+import { enqueueStaffBotNotice, linkedUserIds, usersWithPushDevice } from "./staffBot";
+import type { StaffBotQuietHoursBehavior } from "@firstline/shared/staff-bot";
 
-export { filterByPreferences } from "./preferences";
+export { filterByPreferences, classifyByPreferences } from "./preferences";
 export type { NotificationCategory, DeliveryPreferences } from "./preferences";
 
 export interface DeliverExternalOptions {
@@ -36,14 +41,30 @@ export interface DeliverExternalOptions {
    * announcements use it, and the admin docs say so.
    */
   respectPreferences?: boolean;
+
+  // For the staff bot
+  /** Template key; defaults to data.type, then category. */
+  kind?: string;
+  /** Row in `notifications`, if there is one. */
+  notificationId?: string | null;
+  /** Makes the Telegram enqueue idempotent when there's no notificationId. */
+  dedupeScope?: string | null;
+  senderId?: string | null;
+  /** Where the Telegram button leads, inside the app. */
+  targetPath?: string | null;
+  priority?: number;
+  collapseKey?: string | null;
+  ttlMs?: number;
 }
 
 export interface DeliverExternalResult {
-  /** Users a push was requested for, after preferences. */
+  /** Users a push was requested for. */
   pushUserIds: string[];
+  /** Users a Telegram notice was queued for. */
+  botUserIds: string[];
 }
 
-/** Load the settings `filterByPreferences` needs. */
+/** Load the settings the preference filter needs. */
 export async function loadDeliveryPreferences(
   userIds: string[],
 ): Promise<DeliveryPreferences[]> {
@@ -74,37 +95,90 @@ export async function loadDeliveryPreferences(
 export async function deliverExternal(
   options: DeliverExternalOptions,
 ): Promise<DeliverExternalResult> {
-  const {
-    userIds,
-    title,
-    body,
-    data,
-    category,
-    respectPreferences = true,
-  } = options;
+  const { userIds, title, body, data, category, respectPreferences = true } = options;
+  const none: DeliverExternalResult = { pushUserIds: [], botUserIds: [] };
 
   const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
-  if (uniqueIds.length === 0) return { pushUserIds: [] };
+  if (uniqueIds.length === 0) return none;
 
-  let recipients = uniqueIds;
+  // 1. Each person's toggles and quiet hours.
+  let sendIds = uniqueIds;
+  let quietIds: string[] = [];
   if (respectPreferences) {
     try {
-      const settings = await loadDeliveryPreferences(uniqueIds);
-      recipients = filterByPreferences(uniqueIds, settings, category);
+      const outcomes = classifyByPreferences(
+        uniqueIds,
+        await loadDeliveryPreferences(uniqueIds),
+        category,
+      );
+      sendIds = uniqueIds.filter((id) => outcomes.get(id) === "send");
+      quietIds = uniqueIds.filter((id) => outcomes.get(id) === "quiet");
     } catch (error) {
       console.error("❌ Failed to load notification preferences:", error);
-      return { pushUserIds: [] };
+      return none;
+    }
+  }
+  if (sendIds.length === 0 && quietIds.length === 0) return none;
+
+  // 2. Which channel for whom. A broken bot setup falls back to push only.
+  let settings = null;
+  let route = { push: sendIds, bot: [] as string[], botSilent: [] as string[] };
+  try {
+    settings = await getStaffBotSettings();
+    if (settings?.enabled) {
+      const candidates = [...sendIds, ...quietIds];
+      const mode = effectiveMode(settings);
+      route = routeChannels({
+        botEnabled: true,
+        mode,
+        sendIds,
+        quietIds,
+        linked: await linkedUserIds(candidates, settings),
+        hasPushDevice:
+          mode === "push_first" ? await usersWithPushDevice(sendIds) : new Set(),
+        quietHoursBehavior: settings.quietHoursBehavior as StaffBotQuietHoursBehavior,
+      });
+    }
+  } catch (error) {
+    console.error("❌ Staff bot routing failed; using push only:", error);
+    settings = null;
+    route = { push: sendIds, bot: [], botSilent: [] };
+  }
+
+  // 3. Send.
+  let botUserIds: string[] = [];
+  if (settings?.enabled && (route.bot.length > 0 || route.botSilent.length > 0)) {
+    try {
+      botUserIds = await enqueueStaffBotNotice(
+        {
+          key: options.kind ?? (data?.type as string | undefined) ?? category ?? "notification",
+          title,
+          body,
+          senderId: options.senderId,
+          notificationId: options.notificationId,
+          dedupeScope: options.dedupeScope,
+          targetPath: options.targetPath,
+          priority: options.priority,
+          collapseKey: options.collapseKey,
+          ttlMs: options.ttlMs,
+        },
+        settings,
+        route.bot,
+        route.botSilent,
+      );
+    } catch (error) {
+      console.error("❌ Failed to queue staff bot notices:", error);
     }
   }
 
-  if (recipients.length === 0) return { pushUserIds: [] };
+  if (route.push.length > 0) {
+    // pushNotificationService logs and swallows its own errors.
+    await pushNotificationService.sendNotificationToUsers(route.push, {
+      title,
+      body,
+      data: data ?? {},
+    });
+  }
 
-  // pushNotificationService logs and swallows its own errors.
-  await pushNotificationService.sendNotificationToUsers(recipients, {
-    title,
-    body,
-    data: data ?? {},
-  });
-
-  return { pushUserIds: recipients };
+  return { pushUserIds: route.push, botUserIds };
 }

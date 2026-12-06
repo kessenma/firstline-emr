@@ -23,6 +23,8 @@ export const DEFAULT_TTL_MS: Record<string, number> = {
 };
 
 export interface OutboxMessage {
+  /** Set it to know the id before insert (e.g. for the /go/<id> button). */
+  id?: string;
   userId: string;
   kind: string;
   text: string;
@@ -32,6 +34,7 @@ export interface OutboxMessage {
   priority?: number;
   buttonUrl?: string | null;
   buttonLabel?: string | null;
+  targetPath?: string | null;
   silent?: boolean;
   /** Only for link events, which go to a chat that may not be linked. */
   chatId?: number | null;
@@ -50,6 +53,7 @@ export async function enqueueStaffBotMessages(
   if (messages.length === 0) return [];
   const now = Date.now();
   const rows: NewNotificationDelivery[] = messages.map((m) => ({
+    ...(m.id ? { id: m.id } : {}),
     channel: "staff_bot",
     userId: m.userId,
     kind: m.kind,
@@ -60,6 +64,7 @@ export async function enqueueStaffBotMessages(
     priority: m.priority ?? PRIORITY.normal,
     buttonUrl: m.buttonUrl ?? null,
     buttonLabel: m.buttonLabel ?? null,
+    targetPath: m.targetPath ?? null,
     silent: m.silent ?? false,
     chatId: m.chatId ?? null,
     action: m.action ?? "send",
