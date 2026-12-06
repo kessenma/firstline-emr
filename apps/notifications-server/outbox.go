@@ -228,8 +228,10 @@ func (o *Outbox) claimNext(ctx context.Context) (*Delivery, error) {
 func (o *Outbox) enabled(ctx context.Context) bool {
 	o.settingsMu.Lock()
 	defer o.settingsMu.Unlock()
-	if o.now().Sub(o.settingsAt) < settingsCacheFor {
-		return o.enabledCache
+	// Only "on" is cached. "Off" drops the row, so check again first: an admin
+	// may have just switched it back on.
+	if o.enabledCache && o.now().Sub(o.settingsAt) < settingsCacheFor {
+		return true
 	}
 	var enabled bool
 	err := o.db.QueryRowContext(ctx, `SELECT enabled FROM staff_bot_settings WHERE id = 1`).Scan(&enabled)

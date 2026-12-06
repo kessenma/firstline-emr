@@ -513,3 +513,20 @@ func TestStaffCodeRegex(t *testing.T) {
 		t.Error("patient link code regex matches an 8-digit staff code")
 	}
 }
+
+func TestOutboxSwitchedBackOnIsNotDroppedFromCache(t *testing.T) {
+	db := testDB(t)
+	o, fake := newTestOutbox(t, db)
+	mustExec(t, db, `UPDATE staff_bot_settings SET enabled = false WHERE id = 1`)
+	off := enqueue(t, db, testUserA, enqueueOpts{})
+	o.Drain(context.Background())
+	if s := state(t, db, off); s.DropReason != "disabled" {
+		t.Fatalf("while off: %+v, want dropped/disabled", s)
+	}
+	mustExec(t, db, `UPDATE staff_bot_settings SET enabled = true WHERE id = 1`)
+	on := enqueue(t, db, testUserB, enqueueOpts{})
+	o.Drain(context.Background())
+	if s := state(t, db, on); s.Status != "sent" || len(fake.sent("sendMessage")) != 1 {
+		t.Fatalf("right after switching on: %+v, want sent", s)
+	}
+}
