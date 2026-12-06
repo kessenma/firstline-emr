@@ -491,16 +491,16 @@ Two parts, two PRs. 0A changes nothing a user can see; 0B fixes the bypasses.
 
 **0A. The seam**
 
-- [ ] `apps/web/lib/delivery/index.ts`: `deliverExternal()` with the preference + quiet-hours filter
+- [x] `apps/web/lib/delivery/index.ts`: `deliverExternal()` with the preference + quiet-hours filter
       moved out of `NotificationService.getUsersWithPushEnabled` into a pure, exported function.
       Only channel for now: APNs.
-- [ ] `NotificationService.send()` calls `deliverExternal()`.
-- [ ] Go: `TELEGRAM_BOT_TOKEN` optional; patient bot starts only if set. Health reports each part
+- [x] `NotificationService.send()` calls `deliverExternal()`.
+- [x] Go: `TELEGRAM_BOT_TOKEN` optional; patient bot starts only if set. Health reports each part
       separately (`patient_bot`, `staff_bot`, `apns`) and is "healthy" when the configured parts are.
-- [ ] Go: one service-key check shared by every `/api/push/*` handler; the web client sends the key
+- [x] Go: one service-key check shared by every `/api/push/*` handler; the web client sends the key
       on each call (as `lib/voipPush.ts` does).
-- [ ] Go: honour `TELEGRAM_BOT_API_URL`.
-- [ ] Pure-function tests (`bun test`) for the preference filter: master toggle, each category,
+- [x] Go: honour `TELEGRAM_BOT_API_URL`.
+- [x] Pure-function tests (`bun test`) for the preference filter: master toggle, each category,
       quiet hours across midnight, calls bypass, no settings row.
 
 **0B. Fix the direct callers** (table under F4)
@@ -689,6 +689,19 @@ to the table above once Kyle answers.
 
 ---
 
+## Coordinating with the branding work
+
+Kyle is moving the app away from Fajr-specific naming toward per-organization branding, with an
+admin section for the organization's name, legal documents and logos. For this plan:
+
+- Don't hard-code "Firstline" or an organization name in bot text, templates or the `/go` page.
+  Read both through one function (`getOrgDisplayName()` and, if needed, a product-name
+  equivalent) so the branding work can swap the source.
+- `staff_bot_settings.org_display_name` is a stopgap (Q10). If the organization section lands
+  first, skip the column and read from there.
+- Bot copy in `packages/shared/src/staff-bot/messages.ts` should take the names as parameters.
+- Before starting a phase, check `main` for the branding changes and rebase.
+
 ## Rules for agents working on this
 
 - Read root `CLAUDE.md`, `AGENTS.md`, and the area guide for whatever you touch first.
@@ -714,7 +727,7 @@ to the table above once Kyle answers.
 
 | Phase | Status | Notes |
 | --- | --- | --- |
-| 0A The seam | Not started | |
+| 0A The seam | Done (branch `feat/staff-bot`) | `lib/delivery/`, Go runs without the patient bot, one service-key check, `TELEGRAM_BOT_API_URL`. 14 unit tests, 4 Go tests |
 | 0B Fix the direct callers | Not started | |
 | 1 Bot and linking | Not started | |
 | 2 Real notifications | Not started | |
@@ -725,4 +738,4 @@ to the table above once Kyle answers.
 | 6 Calls | Not started | |
 | 7 Polish | Not started | |
 
-**Next task:** Phase 0A.
+**Next task:** Phase 0B (one commit per route, table under F4).
