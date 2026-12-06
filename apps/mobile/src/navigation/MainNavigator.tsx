@@ -30,6 +30,8 @@ import ProfileScreen from '../screens/ProfileScreen';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
+import { setGoLinkNavigationReady } from '../services/GoLinkService';
+import { isGoLink } from '../utils/staffBotLinks';
 import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
 import { useVoipRegistration } from '../hooks/useVoipRegistration';
 import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotificationsOnForeground';
@@ -134,6 +136,9 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
     }
   }, [isReady]);
 
+  // Telegram notice links wait for the navigator (GoLinkService).
+  useEffect(() => () => setGoLinkNavigationReady(false), []);
+
   const { isTablet } = useDeviceType();
 
   // Use the safe unread count hook
@@ -197,8 +202,11 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
         <IncomingCallHost />
         <NavigationContainer
           ref={navigationRef}
+          onReady={() => setGoLinkNavigationReady(true)}
           linking={{
             prefixes: ['firstline://', 'https://firstline.care'],
+            // firstline://go/<id> notice links are handled by GoLinkService.
+            filter: url => !isGoLink(url),
             config: {
               screens: {
                 Home: 'home',
