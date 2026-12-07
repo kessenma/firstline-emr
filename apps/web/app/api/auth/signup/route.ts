@@ -221,9 +221,12 @@ export async function POST(request: Request) {
         sent?.platform === "ios" || sent?.platform === "android" || sent?.platform === "web"
           ? sent.platform
           : "unknown";
-      recordStaffAgreements(result.id, shown, platform).catch((err) => {
+      // Awaited so a check right after signup sees what was agreed to.
+      try {
+        await recordStaffAgreements(result.id, shown, platform);
+      } catch (err) {
         console.error("⚠️ Failed to record staff agreements:", err);
-      });
+      }
     }
 
     // 5. Send welcome email (async, don't wait for it)

@@ -243,7 +243,14 @@ export async function listLegalDocuments(): Promise<LegalDocumentSummary[]> {
         status: v ? "published" : doc && doc.draftMarkdown.trim() !== "" ? "draft" : "not_started",
         currentVersion: v?.version ?? null,
         effectiveAt: v?.effectiveAt.toISOString() ?? null,
-        draftChanged: !!(v && doc && doc.updatedAt.getTime() > v.publishedAt.getTime() + 1000),
+        // The draft differs from the text the current version was published from.
+        draftChanged: !!(
+          v &&
+          doc &&
+          (doc.draftMarkdown !== v.sourceMarkdown ||
+            (kind === "patient_agreement" &&
+              JSON.stringify(doc.draftCheckboxes ?? []) !== JSON.stringify(v.sourceCheckboxes ?? [])))
+        ),
         olderThanBase:
           !!v && language !== BASE_LANGUAGE && v.baseVersionId !== (baseDoc?.currentVersionId ?? null),
         translationChecked: language === BASE_LANGUAGE || !!doc?.translationCheckedAt,
@@ -429,7 +436,7 @@ export async function saveDraft(
     input.expectedUpdatedAt !== undefined &&
     doc.updatedBy &&
     doc.updatedBy !== userId &&
-    (input.expectedUpdatedAt === null || doc.updatedAt.getTime() > new Date(input.expectedUpdatedAt).getTime() + 999)
+    (input.expectedUpdatedAt === null || doc.updatedAt.getTime() > new Date(input.expectedUpdatedAt).getTime())
   ) {
     const names = await userNames([doc.updatedBy]);
     return { conflict: { updatedBy: names.get(doc.updatedBy) ?? null, updatedAt: doc.updatedAt.toISOString() } };
@@ -692,7 +699,15 @@ export async function recordStaffAgreements(
         .returning({ id: userAgreements.id });
       n += inserted.length;
     } else {
-      await db.insert(userAgreements).values({ userId, versionId: null, kind, templateId: builtinTemplateId(kind), platform });
+      // Built-in text: one record per user and template is enough.
+      const templateId = builtinTemplateId(kind);
+      const existing = await db
+        .select({ id: userAgreements.id })
+        .from(userAgreements)
+        .where(and(eq(userAgreements.userId, userId), eq(userAgreements.kind, kind), eq(userAgreements.templateId, templateId)))
+        .limit(1);
+      if (existing.length > 0) continue;
+      await db.insert(userAgreements).values({ userId, versionId: null, kind, templateId, platform });
       n++;
     }
   }
