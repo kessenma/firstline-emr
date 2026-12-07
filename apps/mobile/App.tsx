@@ -45,6 +45,7 @@ import { ToastProvider } from './src/hooks/useToast';
 import { pushNotificationService } from './src/services/PushNotificationService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
+import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -520,6 +521,14 @@ export default function App() {
                           <LoadingScreen
                             visible={!!isAppLoading}
                             message={loadingMessage}
+                          />
+                          <StaffAgreementPrompt
+                            userId={
+                              isAuthenticated && !isAppLoading
+                                ? currentUser?.id
+                                : null
+                            }
+                            onSignOut={handleLogout}
                           />
                           </BottomSheetModalProvider>
                           </BottomSheetManagerProvider>
