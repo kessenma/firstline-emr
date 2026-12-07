@@ -11,7 +11,6 @@ import type {
   StaffBotQuietHoursBehavior,
 } from "@firstline/shared/staff-bot";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -22,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStaffBotAdmin } from "./StaffBotAdminViewModel";
-import { useEffect, useState } from "react";
+import { useOrg } from "@/components/org/OrgProvider";
 
 const MODE_TEXT: Record<StaffBotMode, { label: string; help: string }> = {
   bot_only: {
@@ -88,11 +87,8 @@ function StatusLine({ ok, children }: { ok: boolean; children: React.ReactNode }
 export default function StaffBotAdminView() {
   const vm = useStaffBotAdmin();
   const o = vm.overview;
-  const [orgName, setOrgName] = useState("");
-
-  useEffect(() => {
-    if (o) setOrgName(o.settings.orgDisplayName ?? "");
-  }, [o?.settings.orgDisplayName]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The bot's messages use the name from Organization Profile.
+  const org = useOrg();
 
   if (vm.isLoading) {
     return (
@@ -293,24 +289,12 @@ export default function StaffBotAdminView() {
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="staff-bot-org">Organization name</Label>
-          <div className="flex max-w-sm gap-2">
-            <Input
-              id="staff-bot-org"
-              value={orgName}
-              maxLength={200}
-              placeholder="Shown in the bot's messages"
-              onChange={(e) => setOrgName(e.target.value)}
-            />
-            <Button
-              variant="outline"
-              disabled={vm.saving || orgName === (s.orgDisplayName ?? "")}
-              onClick={() => vm.save({ orgDisplayName: orgName })}
-            >
-              Save
-            </Button>
-          </div>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">Organization name</p>
+          <p className="text-sm text-muted-foreground">
+            The bot uses <span className="font-medium text-foreground">{org.name ?? s.orgDisplayName ?? "no name"}</span>{" "}
+            in its messages. Change it in Organization Profile.
+          </p>
         </div>
       </section>
 

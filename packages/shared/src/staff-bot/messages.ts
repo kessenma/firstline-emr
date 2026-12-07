@@ -27,11 +27,16 @@ export const staffBotText = {
   // Messages about the link (sent through the outbox)
   welcome: (ctx?: StaffBotTextContext) =>
     `Connected. You'll get short notices${from(ctx)} here when something needs you.\n\n` +
+    "To set up the iPhone app, send /app.\n\n" +
     "This bot never asks for passwords or codes. To stop, send /stop or disconnect it in your profile.",
   rejected: () => "Not connected: the request was cancelled in the app.",
   disconnected: () =>
     "Disconnected. You won't get notices here anymore. You can reconnect from your profile in the app.",
   notLinked: () => "This Telegram account isn't connected.",
+  /** Answer to /app from a connected account. */
+  appSetup: (ctx?: StaffBotTextContext) =>
+    `Open this on your phone to install the app and connect it${ctx?.org ? ` to ${ctx.org}` : ""}.`,
+  appSetupButton: () => "Set up the app",
   test: (ctx?: StaffBotTextContext) =>
     `Test notice${from(ctx)}. Real notices will arrive here like this.`,
 } as const;

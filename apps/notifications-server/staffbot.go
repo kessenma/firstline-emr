@@ -193,6 +193,8 @@ func (sb *StaffBot) handleUpdate(ctx context.Context, b *bot.Bot, update *models
 		sb.claim(ctx, msg, claimRequest{Code: code})
 	case text == "/stop":
 		sb.unlink(ctx, msg)
+	case text == "/app":
+		sb.appLink(ctx, msg)
 	default:
 		sb.reply(ctx, msg.Chat.ID, staffBotHelpText)
 	}
@@ -254,6 +256,9 @@ type claimRequest struct {
 
 type staffBotReply struct {
 	Reply string `json:"reply"`
+	// Optional link button under the reply.
+	ButtonURL   string `json:"buttonUrl,omitempty"`
+	ButtonLabel string `json:"buttonLabel,omitempty"`
 }
 
 func (sb *StaffBot) claim(ctx context.Context, msg *models.Message, req claimRequest) {
@@ -281,6 +286,43 @@ func (sb *StaffBot) unlink(ctx context.Context, msg *models.Message) {
 		return
 	}
 	sb.reply(ctx, msg.Chat.ID, out.Reply)
+}
+
+// appLink answers /app with this server's app setup page, for connected staff.
+func (sb *StaffBot) appLink(ctx context.Context, msg *models.Message) {
+	var out staffBotReply
+	body := map[string]int64{"telegramUserId": msg.From.ID}
+	if err := sb.callWeb(ctx, "/api/staff-bot/internal/app-link", body, &out); err != nil || out.Reply == "" {
+		log.Printf("❌ Staff bot: app link failed: %v", err)
+		sb.reply(ctx, msg.Chat.ID, staffBotErrorText)
+		return
+	}
+	sb.replyWithButton(ctx, msg.Chat.ID, out.Reply, out.ButtonURL, out.ButtonLabel)
+}
+
+// replyWithButton is reply with an optional URL button. Telegram refuses some
+// button URLs (localhost in development); the link then goes in the text.
+func (sb *StaffBot) replyWithButton(ctx context.Context, chatID int64, text, url, label string) {
+	if url == "" {
+		sb.reply(ctx, chatID, text)
+		return
+	}
+	d := &Delivery{ButtonURL: url, ButtonLabel: label}
+	params := &bot.SendMessageParams{
+		ChatID:             chatID,
+		Text:               text,
+		ReplyMarkup:        buttonMarkup(d),
+		LinkPreviewOptions: &models.LinkPreviewOptions{IsDisabled: bot.True()},
+	}
+	_, err := sb.b.SendMessage(ctx, params)
+	if err != nil && isButtonURLError(err) {
+		params.ReplyMarkup = nil
+		params.Text = text + "\n\n" + url
+		_, err = sb.b.SendMessage(ctx, params)
+	}
+	if err != nil {
+		log.Printf("⚠️ Staff bot: reply failed: %v", err)
+	}
 }
 
 // reply answers a message directly. Replies are rare and one per incoming

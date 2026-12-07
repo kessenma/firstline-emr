@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { staffBotSettings, type StaffBotSettings } from "@/db/schema";
 import type { StaffBotMode } from "@firstline/shared/staff-bot";
+import { getOrgProfile } from "@/lib/org/profile";
 
 /** The notifications server writes a heartbeat every 30 s. */
 export const STAFF_BOT_ONLINE_WINDOW_MS = 2 * 60 * 1000;
@@ -42,14 +43,16 @@ export function effectiveMode(s: StaffBotSettings | null): StaffBotMode {
 }
 
 /**
- * The organization's display name for bot messages.
- *
- * The one place it is read from: when the organization / branding settings
- * exist, change this function and drop staff_bot_settings.org_display_name.
+ * The organization's display name for bot messages: the name in Organization
+ * Profile. Servers that set a name in the staff bot settings before that
+ * existed keep it until the profile has one. Drop
+ * staff_bot_settings.org_display_name one release after this ships.
  */
 export async function getOrgDisplayName(
   settings?: StaffBotSettings | null,
 ): Promise<string | null> {
+  const profile = await getOrgProfile();
+  if (profile.name?.trim()) return profile.name.trim();
   const s = settings === undefined ? await getStaffBotSettings() : settings;
   const name = s?.orgDisplayName?.trim();
   return name ? name : null;
