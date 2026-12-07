@@ -23,6 +23,7 @@ import { getCareTeamRecipients } from "@/lib/server/careTeamRecipients";
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import { sendTelegramText } from "@/lib/telegram-send";
 import { resolveSenderIdentity } from "@/lib/telegram-sender-identity";
+import { getOrgDisplayName } from "@/lib/org/profile";
 
 export type CancelPrescriptionFailure =
   | "already-cancelled"
@@ -147,7 +148,7 @@ async function tellPatient({
     // — the clinic signs instead, which is also who the patient should contact.
     const identity = actor
       ? await resolveSenderIdentity(actor)
-      : { senderName: "Firstline", senderId: null };
+      : { senderName: await getOrgDisplayName(), senderId: null };
 
     await sendTelegramText({
       chatId,

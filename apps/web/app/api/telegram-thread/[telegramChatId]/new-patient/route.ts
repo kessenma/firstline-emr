@@ -7,6 +7,7 @@ import {
   generateIntakeToken,
 } from "@/lib/telegram-db-helpers";
 import { getRegistrationLinkMessage } from "@/utils/telegram/registrationLinkMessage";
+import { getOrgDisplayName } from "@/lib/org/profile";
 import TelegramBot from "node-telegram-bot-api";
 import { createNotificationForAccountType } from "@/utils/notifications/createNotificationForUsers";
 
@@ -117,7 +118,7 @@ export async function POST(
     const bot = new TelegramBot(botToken);
 
     // Get registration message in the user's language
-    const registrationMessage = getRegistrationLinkMessage(languageValue);
+    const registrationMessage = getRegistrationLinkMessage(languageValue, await getOrgDisplayName());
 
     // Send messages to the user
     await bot.sendMessage(telegramChatId, registrationMessage);
