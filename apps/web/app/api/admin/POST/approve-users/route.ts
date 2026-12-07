@@ -9,6 +9,7 @@ import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { inArray, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { pushNotificationService } from "@/lib/pushNotifications";
+import { getOrgDisplayName } from "@/lib/org/profile";
 
 export async function POST(request: NextRequest) {
   try {
@@ -93,9 +94,10 @@ export async function POST(request: NextRequest) {
     // Send push notifications to approved users
     // This notifies users in the WaitingRoom that they've been approved
     try {
+      const orgName = await getOrgDisplayName();
       await pushNotificationService.sendNotificationToUsers(userIds, {
         title: "Account Approved!",
-        body: "Your Firstline account has been approved. You can now access the app.",
+        body: `Your ${orgName} account has been approved. You can now access the app.`,
         data: { type: "account_approved" },
       });
       console.log(`✅ Sent approval push notifications to ${userIds.length} users`);

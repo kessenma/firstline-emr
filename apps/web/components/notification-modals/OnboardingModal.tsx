@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle, MessageCircle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useOrg } from "@/components/org/OrgProvider";
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface OnboardingModalProps {
 }
 
 export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
+  const org = useOrg();
   const router = useRouter();
   const { data: session } = useSession();
   const [isCreatingThread, setIsCreatingThread] = useState(false);
@@ -56,7 +58,7 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
           <h3 className="text-xl font-semibold">Welcome, {firstName}!</h3>
           <p className="text-muted-foreground leading-relaxed max-w-md">
             Your account has been approved. You now have full access to
-            Firstline. If you have any questions, feel free to reach out to
+            {org.displayName}. If you have any questions, feel free to reach out to
             the admin team below.
           </p>
         </div>
