@@ -1,0 +1,160 @@
+// apps/mobile/src/utils/orgProfile.ts
+//
+// Pure helpers for the organization profile the app reads from whichever server
+// it points at (GET /api/org/profile, plan D12). No React Native imports here so
+// it stays unit-testable; the fetching and caching live in services/OrgProfileService.
+//
+// Hermes note: RN's URL polyfill lacks hostname/searchParams, so URLs are handled
+// with regexes.
+
+import type { PublicOrgProfile } from '@firstline/shared/org';
+
+/** The product name, shown when no server is chosen or the server has no profile. */
+export const FIRSTLINE_NAME = 'Firstline';
+
+/** The logo size the app downloads and shows (80 pt at 3x needs about 240 px). */
+export const APP_LOGO_SIZE = '512' as const;
+
+const LOGO_SIZE_KEYS = ['64', '180', '192', '512'] as const;
+
+/**
+ * A stable key for a server address, so `https://Clinic.org/`, `https://clinic.org`
+ * and `https://clinic.org:443` share one cache entry. Scheme and host are lower-cased,
+ * default ports and trailing slashes dropped; the path (if any) is kept as typed.
+ * Returns '' for something that isn't an http(s) URL.
+ */
+export function normalizeServerKey(baseUrl: string | null | undefined): string {
+  if (!baseUrl) return '';
+  const match = baseUrl
+    .trim()
+    .match(/^(https?):\/\/([^/?#]+)([^?#]*)/i);
+  if (!match) return '';
+  const scheme = match[1].toLowerCase();
+  let host = match[2].toLowerCase();
+  // Drop credentials if someone typed user:pass@host.
+  host = host.replace(/^[^@]*@/, '');
+  if ((scheme === 'https' && host.endsWith(':443')) || (scheme === 'http' && host.endsWith(':80'))) {
+    host = host.replace(/:\d+$/, '');
+  }
+  const path = match[3].replace(/\/+$/, '');
+  return `${scheme}://${host}${path}`;
+}
+
+/** MMKV key for one server's cached profile. */
+export function orgProfileStorageKey(serverKey: string): string {
+  return `@fajr_emr:orgProfile:${serverKey}`;
+}
+
+/** File name for a server's cached logo. Safe for any file system; changes with the hash. */
+export function logoCacheFileName(serverKey: string, hash: string): string {
+  const safe = (s: string) => s.replace(/^https?:\/\//, '').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 80);
+  return `org-logo_${safe(serverKey)}_${safe(hash)}.png`;
+}
+
+/** Absolute URL for a path the server returned (`/api/org/logo/512?v=…`). */
+export function resolveServerUrl(baseUrl: string, pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const base = baseUrl.trim().replace(/\/+$/, '');
+  return `${base}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+
+/**
+ * Check a /api/org/profile body and fill gaps. Returns null when it isn't a profile at all
+ * (e.g. an HTML error page with a 200), so callers keep what they had.
+ */
+export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const o = json as Record<string, unknown>;
+  if (!('displayName' in o) && !('name' in o)) return null;
+
+  const name = str(o.name);
+  const displayName = str(o.displayName) ?? name ?? FIRSTLINE_NAME;
+
+  let logoUrls: PublicOrgProfile['logoUrls'] = null;
+  const logoHash = str(o.logoHash);
+  if (logoHash && o.logoUrls && typeof o.logoUrls === 'object') {
+    const raw = o.logoUrls as Record<string, unknown>;
+    if (LOGO_SIZE_KEYS.every((k) => typeof raw[k] === 'string')) {
+      logoUrls = {
+        '64': raw['64'] as string,
+        '180': raw['180'] as string,
+        '192': raw['192'] as string,
+        '512': raw['512'] as string,
+      };
+    }
+  }
+
+  const versions =
+    o.staffDocumentVersions && typeof o.staffDocumentVersions === 'object'
+      ? (o.staffDocumentVersions as Record<string, unknown>)
+      : {};
+
+  return {
+    name,
+    displayName,
+    shortName: str(o.shortName) ?? displayName,
+    contactEmail: str(o.contactEmail),
+    contactPhone: str(o.contactPhone),
+    website: str(o.website),
+    logoHash: logoUrls ? logoHash : null,
+    logoUrls,
+    primaryColor: str(o.primaryColor),
+    secondaryColor: str(o.secondaryColor),
+    brandPatientPages: o.brandPatientPages === true,
+    showPoweredBy: o.showPoweredBy !== false,
+    staffDocumentVersions: {
+      staff_terms: str(versions.staff_terms),
+      staff_privacy: str(versions.staff_privacy),
+    },
+  };
+}
+
+/** What a profile request means for the cache. */
+export type ProfileFetchOutcome =
+  /** Use and store this profile. */
+  | { kind: 'profile'; profile: PublicOrgProfile }
+  /** The server has no profile endpoint (older server): show Firstline, forget the cache. */
+  | { kind: 'none' }
+  /** Network or server trouble: keep whatever is cached. */
+  | { kind: 'error' };
+
+export function interpretProfileResponse(status: number, json: unknown): ProfileFetchOutcome {
+  if (status === 404) return { kind: 'none' };
+  if (status < 200 || status >= 300) return { kind: 'error' };
+  const profile = parseOrgProfile(json);
+  return profile ? { kind: 'profile', profile } : { kind: 'error' };
+}
+
+/** What is stored per server address. `profile: null` means "this server has none". */
+export interface CachedOrgProfile {
+  profile: PublicOrgProfile | null;
+  /** Logo file name in the app's document directory, for `logoHash`. */
+  logoFile: string | null;
+  logoHash: string | null;
+  fetchedAt: number;
+}
+
+export function parseCachedOrgProfile(raw: string | null | undefined): CachedOrgProfile | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    if (!o || typeof o !== 'object') return null;
+    const profile = o.profile === null ? null : parseOrgProfile(o.profile);
+    if (o.profile !== null && !profile) return null;
+    return {
+      profile,
+      logoFile: str(o.logoFile),
+      logoHash: str(o.logoHash),
+      fetchedAt: typeof o.fetchedAt === 'number' ? o.fetchedAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** True when the organization has set its own name (not the Firstline fallback). */
+export function hasOrgName(profile: PublicOrgProfile | null | undefined): boolean {
+  return !!profile?.name && profile.name.trim().toLowerCase() !== FIRSTLINE_NAME.toLowerCase();
+}

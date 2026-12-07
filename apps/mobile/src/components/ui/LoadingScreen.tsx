@@ -21,7 +21,8 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { brandColors } from '../../utils/colors';
-import { FirstlineMark } from '../icons/FirstlineMark';
+import { OrgLogo } from '../org/OrgLogo';
+import { useOrgProfile } from '../../hooks/useOrgProfile';
 
 interface LoadingScreenProps {
   /** Whether the loading screen should be showing */
@@ -39,6 +40,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
 }) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { displayName } = useOrgProfile();
 
   // Track whether we should render at all (stays true during fade-out)
   const [mounted, setMounted] = useState(true);
@@ -105,13 +107,15 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <Animated.View style={[styles.logoContainer, logoStyle]}>
-        <FirstlineMark style={styles.logoImage} color={textColor} />
+        <OrgLogo style={styles.logoImage} color={textColor} />
       </Animated.View>
 
       <ActivityIndicator size="large" color={spinnerColor} style={styles.spinner} />
 
       <Animated.View style={[styles.textContainer, textStyle]}>
-        <Text style={[styles.title, { color: textColor }]}>Firstline</Text>
+        <Text style={[styles.title, { color: textColor }]} numberOfLines={2}>
+          {displayName}
+        </Text>
         <Text style={[styles.subtitle, { color: subtextColor }]}>{message}</Text>
       </Animated.View>
     </Animated.View>

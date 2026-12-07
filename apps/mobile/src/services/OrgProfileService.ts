@@ -1,0 +1,295 @@
+// apps/mobile/src/services/OrgProfileService.ts
+//
+// The organization profile of the server the app points at (plan D12): name and logo,
+// plus the current staff document versions. Fetched from GET /api/org/profile and
+// cached per server address in MMKV, with the logo downloaded to the app's document
+// directory so it still shows offline.
+//
+// - On start, on a server change and (lightly) on foreground: show the cache for the
+//   active server at once, then fetch again.
+// - Network trouble keeps the cache; a 404 (older server) clears it to "none".
+// - State is keyed by server, so one client's logo never shows on another client's server.
+//
+// A small external store (subscribe/getSnapshot) rather than a context, so the loading
+// and login screens can read it before any provider is mounted.
+
+import { getBaseUrl } from '../config';
+import { storage } from '../utils/storage';
+import {
+  APP_LOGO_SIZE,
+  interpretProfileResponse,
+  logoCacheFileName,
+  normalizeServerKey,
+  orgProfileStorageKey,
+  parseCachedOrgProfile,
+  resolveServerUrl,
+  type CachedOrgProfile,
+} from '../utils/orgProfile';
+import type { PublicOrgProfile } from '@firstline/shared/org';
+
+type RNFSModule = typeof import('@dr.pogodin/react-native-fs');
+let _rnfs: RNFSModule | null = null;
+function getRNFS(): RNFSModule {
+  if (!_rnfs) _rnfs = require('@dr.pogodin/react-native-fs') as RNFSModule;
+  return _rnfs;
+}
+
+const LOGO_DIR = 'org-logos';
+const FETCH_TIMEOUT_MS = 10000;
+/** Foreground refreshes are skipped when the last good fetch is newer than this. */
+const FOREGROUND_REFRESH_MS = 5 * 60 * 1000;
+
+export interface OrgProfileState {
+  /** Normalized address of the server this state belongs to. */
+  serverKey: string;
+  baseUrl: string;
+  /** Null: no profile (nothing cached yet, or an older server). Show Firstline. */
+  profile: PublicOrgProfile | null;
+  /** Something an <Image> can show: the cached file, or the server URL until it's cached. */
+  logoUri: string | null;
+}
+
+type Listener = () => void;
+
+function logoDir(): string {
+  return `${getRNFS().DocumentDirectoryPath}/${LOGO_DIR}`;
+}
+
+function fileUri(path: string): string {
+  return path.startsWith('file://') ? path : `file://${path}`;
+}
+
+/** Fetch with a timeout. Hermes has no AbortSignal.timeout(). */
+async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+class OrgProfileStore {
+  private state: OrgProfileState;
+  private listeners = new Set<Listener>();
+  private inflight: Promise<void> | null = null;
+  private inflightKey = '';
+  private lastGoodFetch = new Map<string, number>();
+
+  constructor() {
+    this.state = this.stateFromCache(this.currentBaseUrl());
+  }
+
+  subscribe = (listener: Listener): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = (): OrgProfileState => this.state;
+
+  private emit(next: OrgProfileState) {
+    this.state = next;
+    this.listeners.forEach((l) => l());
+  }
+
+  private currentBaseUrl(): string {
+    try {
+      return getBaseUrl();
+    } catch {
+      return '';
+    }
+  }
+
+  private readCache(serverKey: string): CachedOrgProfile | null {
+    if (!serverKey) return null;
+    try {
+      return parseCachedOrgProfile(storage.getString(orgProfileStorageKey(serverKey)));
+    } catch {
+      return null;
+    }
+  }
+
+  private writeCache(serverKey: string, entry: CachedOrgProfile) {
+    try {
+      storage.set(orgProfileStorageKey(serverKey), JSON.stringify(entry));
+    } catch (error) {
+      console.warn('[OrgProfile] Could not save the profile cache:', error);
+    }
+  }
+
+  private logoUriFor(baseUrl: string, entry: CachedOrgProfile | null): string | null {
+    const profile = entry?.profile;
+    if (!entry || !profile?.logoUrls || !profile.logoHash) return null;
+    if (entry.logoFile && entry.logoHash === profile.logoHash) {
+      try {
+        return fileUri(`${logoDir()}/${entry.logoFile}`);
+      } catch {
+        // Native module missing (tests): fall through to the server URL.
+      }
+    }
+    return resolveServerUrl(baseUrl, profile.logoUrls[APP_LOGO_SIZE]);
+  }
+
+  private stateFromCache(baseUrl: string): OrgProfileState {
+    const serverKey = normalizeServerKey(baseUrl);
+    const entry = this.readCache(serverKey);
+    return {
+      serverKey,
+      baseUrl,
+      profile: entry?.profile ?? null,
+      logoUri: this.logoUriFor(baseUrl, entry),
+    };
+  }
+
+  /**
+   * Make sure the state belongs to the active server: if the server changed, switch to
+   * the new server's cached profile at once. Returns true when it switched.
+   */
+  syncServer(): boolean {
+    const baseUrl = this.currentBaseUrl();
+    const serverKey = normalizeServerKey(baseUrl);
+    if (serverKey === this.state.serverKey) return false;
+    this.emit(this.stateFromCache(baseUrl));
+    return true;
+  }
+
+  /** Show the active server's cache, then fetch its profile again. */
+  refresh(): Promise<void> {
+    this.syncServer();
+    const { serverKey, baseUrl } = this.state;
+    if (!serverKey) return Promise.resolve();
+    if (this.inflight && this.inflightKey === serverKey) return this.inflight;
+    this.inflightKey = serverKey;
+    this.inflight = this.fetchProfile(serverKey, baseUrl).finally(() => {
+      if (this.inflightKey === serverKey) this.inflight = null;
+    });
+    return this.inflight;
+  }
+
+  /** Foreground: refresh unless the last good fetch is recent. */
+  refreshIfStale(): Promise<void> {
+    this.syncServer();
+    const last = this.lastGoodFetch.get(this.state.serverKey) ?? 0;
+    if (Date.now() - last < FOREGROUND_REFRESH_MS) return Promise.resolve();
+    return this.refresh();
+  }
+
+  private async fetchProfile(serverKey: string, baseUrl: string): Promise<void> {
+    let status = 0;
+    let json: unknown = null;
+    try {
+      const res = await fetchWithTimeout(resolveServerUrl(baseUrl, '/api/org/profile'), {
+        headers: { Accept: 'application/json' },
+      });
+      status = res.status;
+      if (res.ok) json = await res.json().catch(() => null);
+    } catch {
+      // Offline or timed out: keep the cache.
+      return;
+    }
+
+    const outcome = interpretProfileResponse(status, json);
+    if (outcome.kind === 'error') return;
+    this.lastGoodFetch.set(serverKey, Date.now());
+
+    const previous = this.readCache(serverKey);
+    const profile = outcome.kind === 'profile' ? outcome.profile : null;
+    let entry: CachedOrgProfile = {
+      profile,
+      logoFile: previous?.logoFile ?? null,
+      logoHash: previous?.logoHash ?? null,
+      fetchedAt: Date.now(),
+    };
+
+    // Logo gone, or replaced: drop the old file.
+    if (entry.logoFile && entry.logoHash !== (profile?.logoHash ?? null)) {
+      await this.deleteLogoFile(entry.logoFile);
+      entry = { ...entry, logoFile: null, logoHash: null };
+    } else if (entry.logoFile && !(await this.logoFileExists(entry.logoFile))) {
+      entry = { ...entry, logoFile: null, logoHash: null };
+    }
+    this.writeCache(serverKey, entry);
+    this.applyIfCurrent(serverKey, baseUrl, entry);
+
+    if (profile?.logoUrls && profile.logoHash && !entry.logoFile) {
+      const file = await this.downloadLogo(serverKey, baseUrl, profile);
+      if (file) {
+        // Re-read: the profile may have changed again while downloading.
+        const latest = this.readCache(serverKey);
+        if (latest?.profile?.logoHash === profile.logoHash) {
+          const withLogo = { ...latest, logoFile: file, logoHash: profile.logoHash };
+          this.writeCache(serverKey, withLogo);
+          this.applyIfCurrent(serverKey, baseUrl, withLogo);
+        } else {
+          await this.deleteLogoFile(file);
+        }
+      }
+    }
+  }
+
+  private applyIfCurrent(serverKey: string, baseUrl: string, entry: CachedOrgProfile) {
+    if (this.state.serverKey !== serverKey) return;
+    this.emit({
+      serverKey,
+      baseUrl,
+      profile: entry.profile,
+      logoUri: this.logoUriFor(baseUrl, entry),
+    });
+  }
+
+  private async downloadLogo(
+    serverKey: string,
+    baseUrl: string,
+    profile: PublicOrgProfile,
+  ): Promise<string | null> {
+    if (!profile.logoUrls || !profile.logoHash) return null;
+    try {
+      const rnfs = getRNFS();
+      const dir = logoDir();
+      if (!(await rnfs.exists(dir))) await rnfs.mkdir(dir);
+      const name = logoCacheFileName(serverKey, profile.logoHash);
+      const path = `${dir}/${name}`;
+      if (await rnfs.exists(path)) return name;
+      const tmp = `${path}.download`;
+      const { promise } = rnfs.downloadFile({
+        fromUrl: resolveServerUrl(baseUrl, profile.logoUrls[APP_LOGO_SIZE]),
+        toFile: tmp,
+        connectionTimeout: FETCH_TIMEOUT_MS,
+        readTimeout: FETCH_TIMEOUT_MS,
+      });
+      const result = await promise;
+      if (result.statusCode < 200 || result.statusCode >= 300) {
+        await rnfs.unlink(tmp).catch(() => {});
+        return null;
+      }
+      await rnfs.moveFile(tmp, path);
+      return name;
+    } catch (error) {
+      console.warn('[OrgProfile] Could not cache the logo:', error);
+      return null;
+    }
+  }
+
+  private async logoFileExists(name: string): Promise<boolean> {
+    try {
+      return await getRNFS().exists(`${logoDir()}/${name}`);
+    } catch {
+      return false;
+    }
+  }
+
+  private async deleteLogoFile(name: string) {
+    try {
+      const rnfs = getRNFS();
+      const path = `${logoDir()}/${name}`;
+      if (await rnfs.exists(path)) await rnfs.unlink(path);
+    } catch {
+      // A leftover file is harmless.
+    }
+  }
+}
+
+export const orgProfileStore = new OrgProfileStore();

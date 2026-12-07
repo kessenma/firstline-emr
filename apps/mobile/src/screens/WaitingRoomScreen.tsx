@@ -20,7 +20,7 @@ import { pushNotificationService } from '../services/PushNotificationService';
 import { authService } from '../services/AuthService';
 import { SessionUser } from '../navigation/MainNavigator';
 import { useThemeColors } from '../contexts/ThemeContext';
-import { FirstlineMark } from '../components/icons/FirstlineMark';
+import { OrgLogo } from '../components/org/OrgLogo';
 
 interface WaitingRoomScreenProps {
   user: SessionUser;
@@ -148,7 +148,7 @@ export default function WaitingRoomScreen({
       <View style={styles.content}>
         {/* Logo */}
         <View style={styles.logoContainer}>
-          <FirstlineMark style={styles.logoImage} />
+          <OrgLogo style={styles.logoImage} />
         </View>
 
         {/* Welcome Message */}

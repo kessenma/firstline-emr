@@ -31,7 +31,7 @@ import { MissionSelectStep } from './steps/MissionSelectStep';
 import { authService } from '../../services/AuthService';
 import { usePasskey } from '../../hooks/usePasskey';
 import { useOptionalToast } from '../../hooks/useToast';
-import { FirstlineMark } from '../../components/icons/FirstlineMark';
+import { OrgLogo } from '../../components/org/OrgLogo';
 
 interface SignupScreenProps {
   onSignupComplete: (user: any) => void;
@@ -258,7 +258,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
             <Text style={styles.backToLoginText}>Sign In</Text>
           </TouchableOpacity>
           <View style={styles.logoRow}>
-            <FirstlineMark style={styles.logoImage} />
+            <OrgLogo style={styles.logoImage} />
           </View>
           <View style={{ width: 70 }} />
         </View>

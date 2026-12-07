@@ -5,18 +5,22 @@ import React from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { FirstlineMark } from '../components/icons/FirstlineMark';
+import { OrgLogo } from '../components/org/OrgLogo';
+import { useOrgProfile } from '../hooks/useOrgProfile';
 
 const Stack = createStackNavigator();
 
 const LoadingScreen: React.FC = () => {
+  const { displayName } = useOrgProfile();
   return (
     <View style={styles.container}>
       <View style={styles.logoContainer}>
-        <FirstlineMark style={styles.logoImage} />
+        <OrgLogo style={styles.logoImage} />
       </View>
       <ActivityIndicator size="large" color="#007AFF" style={styles.spinner} />
-      <Text style={styles.title}>Firstline</Text>
+      <Text style={styles.title} numberOfLines={2}>
+        {displayName}
+      </Text>
       <Text style={styles.subtitle}>Loading your workspace...</Text>
     </View>
   );

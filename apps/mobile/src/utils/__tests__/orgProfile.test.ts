@@ -1,0 +1,151 @@
+import {
+  FIRSTLINE_NAME,
+  hasOrgName,
+  interpretProfileResponse,
+  logoCacheFileName,
+  normalizeServerKey,
+  orgProfileStorageKey,
+  parseCachedOrgProfile,
+  parseOrgProfile,
+  resolveServerUrl,
+} from '../orgProfile';
+
+const fullProfile = {
+  name: 'Test Clinic',
+  displayName: 'Test Clinic',
+  shortName: 'TC',
+  contactEmail: 'hello@test.clinic',
+  contactPhone: null,
+  website: null,
+  logoHash: 'abc123',
+  logoUrls: {
+    '64': '/api/org/logo/64?v=abc123',
+    '180': '/api/org/logo/180?v=abc123',
+    '192': '/api/org/logo/192?v=abc123',
+    '512': '/api/org/logo/512?v=abc123',
+  },
+  primaryColor: '#7f1d1d',
+  secondaryColor: null,
+  brandPatientPages: false,
+  showPoweredBy: true,
+  staffDocumentVersions: { staff_terms: 'v-terms', staff_privacy: null },
+};
+
+describe('normalizeServerKey', () => {
+  it('treats case, trailing slashes and default ports as the same server', () => {
+    const key = 'https://clinic.example.org';
+    expect(normalizeServerKey('https://Clinic.Example.org/')).toBe(key);
+    expect(normalizeServerKey('  HTTPS://clinic.example.org:443//  ')).toBe(key);
+    expect(normalizeServerKey('https://clinic.example.org?x=1#top')).toBe(key);
+  });
+
+  it('keeps non-default ports, http and paths apart', () => {
+    expect(normalizeServerKey('http://5.161.10.20:3000/')).toBe('http://5.161.10.20:3000');
+    expect(normalizeServerKey('http://localhost:80')).toBe('http://localhost');
+    expect(normalizeServerKey('https://host.org:8443')).toBe('https://host.org:8443');
+    expect(normalizeServerKey('http://clinic.example.org')).not.toBe(
+      normalizeServerKey('https://clinic.example.org'),
+    );
+    expect(normalizeServerKey('https://host.org/Emr/')).toBe('https://host.org/Emr');
+  });
+
+  it('drops credentials and rejects non-URLs', () => {
+    expect(normalizeServerKey('https://user:pw@host.org')).toBe('https://host.org');
+    expect(normalizeServerKey('')).toBe('');
+    expect(normalizeServerKey(null)).toBe('');
+    expect(normalizeServerKey('ftp://host.org')).toBe('');
+    expect(normalizeServerKey('host.org')).toBe('');
+  });
+
+  it('builds per-server storage keys', () => {
+    expect(orgProfileStorageKey('https://a.org')).toBe('@fajr_emr:orgProfile:https://a.org');
+    expect(orgProfileStorageKey('https://a.org')).not.toBe(orgProfileStorageKey('https://b.org'));
+  });
+});
+
+describe('logoCacheFileName', () => {
+  it('is file-system safe and changes with server and hash', () => {
+    const a = logoCacheFileName('http://5.161.10.20:3000', 'abc123');
+    expect(a).toMatch(/^[A-Za-z0-9_.-]+$/);
+    expect(a.endsWith('.png')).toBe(true);
+    expect(a).not.toBe(logoCacheFileName('http://5.161.10.20:3000', 'def456'));
+    expect(a).not.toBe(logoCacheFileName('https://other.org', 'abc123'));
+  });
+});
+
+describe('resolveServerUrl', () => {
+  it('joins relative paths onto the base and leaves absolute URLs alone', () => {
+    expect(resolveServerUrl('https://a.org/', '/api/org/logo/512?v=1')).toBe(
+      'https://a.org/api/org/logo/512?v=1',
+    );
+    expect(resolveServerUrl('https://a.org', 'api/x')).toBe('https://a.org/api/x');
+    expect(resolveServerUrl('https://a.org', 'https://cdn.org/l.png')).toBe('https://cdn.org/l.png');
+  });
+});
+
+describe('parseOrgProfile', () => {
+  it('keeps a full profile as is', () => {
+    expect(parseOrgProfile(fullProfile)).toEqual(fullProfile);
+  });
+
+  it('falls back to Firstline on a fresh install', () => {
+    const p = parseOrgProfile({ name: null, displayName: '', logoHash: null, logoUrls: null });
+    expect(p?.displayName).toBe(FIRSTLINE_NAME);
+    expect(p?.shortName).toBe(FIRSTLINE_NAME);
+    expect(p?.logoUrls).toBeNull();
+    expect(p?.showPoweredBy).toBe(true);
+    expect(p?.staffDocumentVersions).toEqual({ staff_terms: null, staff_privacy: null });
+    expect(hasOrgName(p)).toBe(false);
+  });
+
+  it('drops a logo with missing sizes or no hash', () => {
+    const missingSize = { ...fullProfile, logoUrls: { '512': '/x' } };
+    expect(parseOrgProfile(missingSize)?.logoUrls).toBeNull();
+    expect(parseOrgProfile(missingSize)?.logoHash).toBeNull();
+    expect(parseOrgProfile({ ...fullProfile, logoHash: null })?.logoUrls).toBeNull();
+  });
+
+  it('rejects things that are not a profile', () => {
+    expect(parseOrgProfile(null)).toBeNull();
+    expect(parseOrgProfile('<html>')).toBeNull();
+    expect(parseOrgProfile([])).toBeNull();
+    expect(parseOrgProfile({ message: 'Not found' })).toBeNull();
+  });
+});
+
+describe('interpretProfileResponse', () => {
+  it('maps 200, 404 and errors', () => {
+    expect(interpretProfileResponse(200, fullProfile)).toEqual({
+      kind: 'profile',
+      profile: fullProfile,
+    });
+    expect(interpretProfileResponse(404, null)).toEqual({ kind: 'none' });
+    expect(interpretProfileResponse(500, null)).toEqual({ kind: 'error' });
+    expect(interpretProfileResponse(502, fullProfile)).toEqual({ kind: 'error' });
+    // A captive portal or proxy page answering 200 with HTML.
+    expect(interpretProfileResponse(200, null)).toEqual({ kind: 'error' });
+  });
+});
+
+describe('parseCachedOrgProfile', () => {
+  it('round-trips a cache entry, including "no profile"', () => {
+    const entry = { profile: fullProfile, logoFile: 'f.png', logoHash: 'abc123', fetchedAt: 5 };
+    expect(parseCachedOrgProfile(JSON.stringify(entry))).toEqual(entry);
+    const none = { profile: null, logoFile: null, logoHash: null, fetchedAt: 1 };
+    expect(parseCachedOrgProfile(JSON.stringify(none))).toEqual(none);
+  });
+
+  it('ignores missing or broken entries', () => {
+    expect(parseCachedOrgProfile(undefined)).toBeNull();
+    expect(parseCachedOrgProfile('{not json')).toBeNull();
+    expect(parseCachedOrgProfile(JSON.stringify({ profile: { foo: 1 } }))).toBeNull();
+  });
+});
+
+describe('hasOrgName', () => {
+  it('is true only for a name the organization set', () => {
+    expect(hasOrgName(parseOrgProfile(fullProfile))).toBe(true);
+    expect(hasOrgName(parseOrgProfile({ ...fullProfile, name: 'Firstline' }))).toBe(false);
+    expect(hasOrgName(null)).toBe(false);
+  });
+});

@@ -44,6 +44,7 @@ import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
 import { pushNotificationService } from './src/services/PushNotificationService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
+import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -118,6 +119,10 @@ export default function App() {
   const colorScheme = useColorScheme();
   const isDarkRoot = colorScheme === 'dark';
   const rootBg = isDarkRoot ? '#0A0A0A' : '#F8F9FA';
+
+  // The organization of the server the app points at (name, logo): fetched on
+  // start, refreshed on foreground.
+  useOrgProfileSync();
 
   // Initialize ExecuTorch after the component mounts (bridge is ready)
   useEffect(() => {

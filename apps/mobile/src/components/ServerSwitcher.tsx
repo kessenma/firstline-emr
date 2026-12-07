@@ -26,6 +26,7 @@ import {
   setCustomServer,
   type ServerId,
 } from '../config';
+import { orgProfileStore } from '../services/OrgProfileService';
 
 interface ServerSwitcherProps {
   /** Called after a server change triggers sign-out (to dismiss the sheet). */
@@ -104,6 +105,8 @@ export const ServerSwitcher: React.FC<ServerSwitcherProps> = ({ onClose }) => {
           onPress: async () => {
             setSaving(true);
             setActiveServer(selected);
+            // Show the new server's organization (cached, then fetched) right away.
+            orgProfileStore.refresh();
             try {
               await logout();
             } finally {

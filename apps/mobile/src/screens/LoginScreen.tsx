@@ -31,7 +31,9 @@ import { useAppVersion } from '../hooks/useAppVersion';
 import { palette, brandColors } from '../utils/colors';
 import { ForgotPasswordSheet } from './forgot-password/ForgotPasswordSheet';
 import { TermsDrawer } from './signup/components/TermsDrawer';
-import { FirstlineMark } from '../components/icons/FirstlineMark';
+import { OrgLogo } from '../components/org/OrgLogo';
+import { useOrgProfile } from '../hooks/useOrgProfile';
+import { orgProfileStore } from '../services/OrgProfileService';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -63,6 +65,13 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
   const [totpCode, setTotpCode] = useState('');
   const [twoFALoading, setTwoFALoading] = useState(false);
   const [termsDrawerOpen, setTermsDrawerOpen] = useState(false);
+  const org = useOrgProfile();
+
+  // The server may have changed (Settings → Server signs out to here): show its
+  // organization, fetching again unless that was done moments ago.
+  useEffect(() => {
+    orgProfileStore.refreshIfStale();
+  }, []);
 
   // Exit animation (login success only)
   const exitOpacity = useSharedValue(1);
@@ -353,10 +362,14 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
         >
           <View style={styles.header}>
             <View style={styles.logoContainer}>
-              <FirstlineMark style={styles.logoImage} />
+              <OrgLogo style={styles.logoImage} />
             </View>
-            <Text style={styles.title}>Firstline</Text>
-            <Text style={styles.subtitle}>Electronic Medical Records</Text>
+            <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit>
+              {org.displayName}
+            </Text>
+            <Text style={styles.subtitle}>
+              {org.isNamed ? 'Powered by Firstline' : 'Electronic Medical Records'}
+            </Text>
           </View>
 
           {/* Network Status */}

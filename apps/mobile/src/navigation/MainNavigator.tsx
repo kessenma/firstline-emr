@@ -33,7 +33,7 @@ import { setNavigationRef } from '../services/PushNotificationService';
 import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
 import { useVoipRegistration } from '../hooks/useVoipRegistration';
 import { IncomingCallHost } from '../components/calls/IncomingCallHost';
-import { FirstlineMark } from '../components/icons/FirstlineMark';
+import { OrgLogo } from '../components/org/OrgLogo';
 
 
 
@@ -172,7 +172,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
   if (!isReady) {
     return (
       <View style={styles.loadingContainer}>
-        <FirstlineMark style={styles.logoImage} />
+        <OrgLogo style={styles.logoImage} />
         <ActivityIndicator
           size="large"
           color="#007AFF"
