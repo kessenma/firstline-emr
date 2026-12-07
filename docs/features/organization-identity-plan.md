@@ -464,14 +464,14 @@ fills in the profile.
 
 ### Phase 0: Seams, no behaviour change
 
-- [ ] `apps/web/lib/org/index.ts`: `getOrgProfile()` returning today's constants (no table yet),
+- [x] `apps/web/lib/org/index.ts`: `getOrgProfile()` returning today's constants (no table yet),
       `getOrgDisplayName()`.
-- [ ] `apps/web/lib/org/legal.ts`: `getPublishedLegalDocument(kind, language)` returning today's
+- [x] `apps/web/lib/org/legal.ts`: `getPublishedLegalDocument(kind, language)` returning today's
       `privacyPolicy` / `termsOfService`, and the current patient strings for `patient_agreement`.
-- [ ] Move the 4 call sites in F4 onto it.
-- [ ] `apps/web/components/org/OrgLogo.tsx` rendering today's logo; replace direct
+- [x] Move the 4 call sites in F4 onto it.
+- [x] `apps/web/components/org/OrgLogo.tsx` rendering today's logo; replace direct
       `logo.svg` / `FirstlineMark` uses on the pages in F10 (web only).
-- [ ] Replace `BRAND_NAME` where it means the organization (emails, footer, legal copy) with
+- [x] Replace `BRAND_NAME` where it means the organization (emails, footer, legal copy) with
       `getOrgDisplayName()`; leave the product uses (D2).
 
 **Done when:** types check (`pnpm --filter web check-types`), and the login page, signup drawer,
@@ -479,17 +479,19 @@ intake form, prescription page and chart export look exactly as before.
 
 ### Phase 1: Organization profile
 
-- [ ] Schema `organization_profile` + migration + baseline + backup lists.
-- [ ] `getOrgProfile()` reads the row with the 60 s cache; falls back per field.
-- [ ] Shared: `organization` category and `organization-profile` section id in
+- [x] Schema `organization_profile` + migration + baseline + backup lists.
+- [x] `getOrgProfile()` reads the row with the 60 s cache; falls back per field.
+- [x] Shared: `organization` category and `organization-profile` section id in
       `packages/shared/src/admin/constants.ts`.
-- [ ] Section `sections/organization-profile/` (View + ViewModel), routes
+- [x] Section `sections/organization/OrganizationProfileView.tsx` (View + ViewModel), routes
       `app/api/admin/GET/org-profile`, `app/api/admin/POST/org-profile`.
-- [ ] Replace "Firstline" / "MENA" with `{org}` in the files in F8, all 8 languages; reword
+- [x] Replace "Firstline" / "MENA" with `{org}` in the files in F8, all 8 languages; reword
       Turkish suffix cases.
-- [ ] Go: read `organization_profile.name` for `followUpText` and `followUpSenderName`.
+- [x] Go: the follow-up endpoint returns `orgName` and `followUpMessage(orgName)` uses it (the Go
+      server doesn't read the database). `followUpSenderName` stays as is.
 - [ ] Move `getOrgDisplayName()` from `lib/staff-bot/settings.ts` (if the staff bot has merged).
-- [ ] Page `<title>` and Open Graph title from the profile (`generateMetadata`).
+      Not yet: the staff bot hasn't merged. `lib/org/profile.ts` has `getOrgDisplayName()` ready.
+- [x] Page `<title>` and icons from the profile (`generateMetadata`). Open Graph title not done.
 
 **Done when:** with the name set to "Test Clinic" on the demo data, the intake form, Telegram
 thank-you message, follow-up reminder and prescription page say "Test Clinic" in English, Arabic
@@ -497,14 +499,14 @@ and Turkish, and a fresh database still says "Firstline".
 
 ### Phase 2: Logos
 
-- [ ] `branding` storage category.
-- [ ] Upload route with `sharp` processing: square check/padding, 512/192/180/64 sizes (D10);
+- [x] `branding` storage category.
+- [x] Upload route with `sharp` processing: square check/padding, 512/192/180/64 sizes (D10);
       delete replaced objects.
-- [ ] Public `GET /api/org/logo/[size]` with fallback and cache headers.
-- [ ] Public `GET /api/org/profile` (D12).
-- [ ] `<OrgLogo>` uses the uploaded logo; favicon and apple-icon from the profile on patient routes.
-- [ ] Server `layout.tsx` for `telegram-patient`, `rx-order`, `call` (F16).
-- [ ] Chart export PDF uses the logo.
+- [x] Public `GET /api/org/logo/[size]` with fallback and cache headers.
+- [x] Public `GET /api/org/profile` (D12).
+- [x] `<OrgLogo>` uses the uploaded logo; favicon and apple-icon from the profile on patient routes.
+- [x] Server `layout.tsx` for `telegram-patient`, `rx-order`, `call` (F16).
+- [x] Chart export PDF uses the logo.
 
 **Done when:** after an upload, the logo shows on the login page, intake form, prescription page,
 call page and chart export without signing in, the response has the immutable cache header, and
@@ -512,16 +514,17 @@ deleting the object from storage makes the pages fall back to the Firstline mark
 
 ### Phase 3: Legal documents for staff
 
-- [ ] Tables `legal_documents`, `legal_document_versions`, `user_agreements` + backup lists.
-- [ ] `packages/shared/src/legal-content/markdown.ts`: Markdown subset → `LegalDocument`, with
+- [x] Tables `legal_documents`, `legal_document_versions`, `user_agreements` + backup lists.
+- [x] `packages/shared/src/legal-content/markdown.ts`: Markdown subset → `LegalDocument`, with
       `bun test` cases for each block type and unknown syntax.
-- [ ] Boilerplate templates in `packages/shared/src/legal-content/templates/` for `staff_terms`
+- [x] Boilerplate templates in `packages/shared/src/legal-content/templates/` for `staff_terms`
       and `staff_privacy`, written from today's documents with placeholders.
-- [ ] Section `sections/legal-documents/`: list, editor with preview, publish dialog, history.
-- [ ] `getPublishedLegalDocument()` reads published versions; falls back to the built-in text.
-- [ ] Signup (web) sends the version ids shown; the signup API writes `user_agreements`.
-- [ ] "Must agree again" prompt on web sign-in.
-- [ ] Docs: `apps/docs/content/docs/admin/` page for the new sections; roadmap rows updated.
+- [x] Section `sections/organization/LegalDocumentsView.tsx`: list, editor with preview, publish
+      dialog, history.
+- [x] `getPublishedLegalDocument()` reads published versions; falls back to the built-in text.
+- [x] Signup (web) sends the version ids shown; the signup API writes `user_agreements`.
+- [x] "Must agree again" prompt on web sign-in.
+- [x] Docs: `apps/docs/content/docs/admin/` page for the new sections; roadmap rows updated.
 
 **Done when:** an admin starts from boilerplate, publishes, and the login page link and signup
 drawer show the new text; a new staff signup creates a `user_agreements` row for both versions;
@@ -529,16 +532,16 @@ publishing with "must agree again" shows the prompt once.
 
 ### Phase 4: Patient agreement and privacy notice
 
-- [ ] Templates for `patient_agreement` and `patient_privacy` in English, translated into the
+- [x] Templates for `patient_agreement` and `patient_privacy` in English, translated into the
       other 7 languages and marked not checked (D8).
-- [ ] Editor: per-language tabs, checkbox list, "Older than English" flags, "Translation not
+- [x] Editor: per-language tabs, checkbox list, "Older than English" flags, "Translation not
       checked" badge, publish confirmation, "A native speaker checked this" tick.
-- [ ] Confirmation drawer renders the published version and its checkboxes; language fallback
+- [x] Confirmation drawer renders the published version and its checkboxes; language fallback
       line (D8).
-- [ ] `patient_consents` table + intake route validation and insert.
-- [ ] Patient privacy link on the intake form and prescription page.
-- [ ] Chart: a small "Agreed to Patient agreement v3 (Arabic), 12 Dec 2026" line in patient info.
-- [ ] Docs: patient and admin pages.
+- [x] `patient_consents` table + intake route validation and insert.
+- [x] Patient privacy link on the intake form and prescription page.
+- [x] Chart: a small "Agreed to Patient agreement v3 (Arabic), 12 Dec 2026" line in patient info.
+- [x] Docs: patient and admin pages.
 
 **Done when:** on the demo data, an Arabic intake shows the Arabic agreement, submitting records a
 consent row with the version and the ticked keys, a French intake without a French version shows
@@ -546,11 +549,12 @@ English with the French note, and the old hard-coded strings are deleted.
 
 ### Phase 5: Patient-facing colors
 
-- [ ] Fix the 4 hard-coded colors (F15).
-- [ ] `packages/shared/src/theme/brand.ts`: hex → HSL variables, foreground choice, contrast ratio,
+- [x] Fix the 4 hard-coded colors (F15).
+- [x] `packages/shared/src/theme/brand.ts`: hex → HSL variables, foreground choice, contrast ratio,
       dark-mode adjustment; `bun test` for known pairs.
-- [ ] Color controls in the profile section (`react-colorful`), suggestions from the logo, preview.
-- [ ] `<OrgBrandStyle>` in the patient layouts when `brand_patient_pages` is on.
+- [x] Color controls in the profile section (native color input plus hex field, no new
+      dependency), suggestions from the logo, preview.
+- [x] `<OrgBrandStyle>` in the patient layouts when `brand_patient_pages` is on.
 
 **Done when:** with a dark red primary and gold secondary switched on, the intake form, prescription
 page and call page use them in light and dark mode; staff pages don't change; a yellow primary
@@ -634,13 +638,15 @@ an AI translation of the English text by the agent doing Phase 4, marked not che
 
 | Phase | Status | Notes |
 | --- | --- | --- |
-| 0 Seams | Not started | |
-| 1 Organization profile | Not started | |
-| 2 Logos | Not started | |
-| 3 Staff legal documents | Not started | |
-| 4 Patient agreement | Not started | |
-| 5 Patient-facing colors | Not started | |
-| 6 iPhone app | Not started | Needs an app release |
+| 0 Seams | Done | Branch `feat/org-identity` |
+| 1 Organization profile | Done | Staff-bot accessor move waits for that branch |
+| 2 Logos | Done | |
+| 3 Staff legal documents | Done | |
+| 4 Patient agreement | Done | Translations of the boilerplate are marked not checked |
+| 5 Patient-facing colors | Done | |
+| 6 iPhone app | In progress | Needs an app release |
 | 7 Later | Being explored | |
 
-**Next task:** Phase 0. Kyle sets up the dummy organization's server for testing from Phase 1.
+Checks and the manual test list: [organization-identity-testing.md](./organization-identity-testing.md).
+
+**Next task:** Kyle tests from the testing checklist on two servers, then merge.
