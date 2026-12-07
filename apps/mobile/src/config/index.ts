@@ -1,6 +1,17 @@
 // Environment configuration for mobile app
 import { Platform, Settings } from 'react-native';
 import { storage } from '../utils/storage';
+import { normalizeServerAddress } from '../utils/serverAddress';
+import {
+  addRecentServer,
+  parseRecentServers,
+  parseStoredServices,
+  planUpgrade,
+  removeRecentServer,
+  resolveServiceUrls,
+  type RecentServer,
+  type ServerServices,
+} from '../utils/serverRegistry';
 
 // Detect if running in development or production
 const __DEV__ = process.env.NODE_ENV === 'development';
@@ -42,6 +53,18 @@ export interface CustomServerConfig {
 // Storage keys for the active server selection + the user-entered custom server.
 const ACTIVE_SERVER_KEY = '@fajr_emr:activeServer';
 const CUSTOM_SERVER_KEY = '@fajr_emr:customServer';
+// Organization sign-in (docs/features/organization-sign-in-plan.md):
+// whether a server was ever chosen on this phone (new installs ask for one first),
+const SERVER_CHOSEN_KEY = '@fajr_emr:serverChosen';
+// up to 5 recently used servers,
+const RECENT_SERVERS_KEY = '@fajr_emr:recentServers';
+// the service addresses each server advertises in /api/org/profile (D4),
+const SERVER_SERVICES_PREFIX = '@fajr_emr:serverServices:';
+// which server and person the local database's data belongs to (D3),
+const LOCAL_DATA_SERVER_KEY = '@fajr_emr:localDataServer';
+const LAST_USER_BY_SERVER_KEY = '@fajr_emr:lastUserByServer';
+// and whether the one-time upgrade for older installs has run.
+const ORG_SIGN_IN_UPGRADE_KEY = '@fajr_emr:orgSignInUpgradeDone';
 
 // Canonical production URLs (also exposed as API_CONFIG.PROD for legacy callers).
 const PRODUCTION_URLS: ServerUrls = {
@@ -141,6 +164,7 @@ const applyLaunchArgServer = (): void => {
       powersyncUrl: typeof powersyncUrl === 'string' ? powersyncUrl : undefined,
     });
     setActiveServer('custom');
+    markServerChosen();
   } catch {
     // Launch arguments are optional; ignore anything unexpected.
   }
@@ -185,18 +209,227 @@ export const setActiveServer = (id: ServerId): void => {
   storage.set(ACTIVE_SERVER_KEY, id);
 };
 
-applyLaunchArgServer();
+// ---------------------------------------------------------------------------
+// Choosing the organization's server (organization sign-in plan, Phase A)
+// ---------------------------------------------------------------------------
+
+/** Normalized key for a server address (scheme://host[:port]). */
+const serverKey = (baseUrl: string): string => {
+  const n = normalizeServerAddress(baseUrl);
+  return n.ok ? n.baseUrl : baseUrl.trim().replace(/\/+$/, '').toLowerCase();
+};
+
+/** True once a server was chosen on this phone (or it was in use before this version). */
+export const isServerChosen = (): boolean => {
+  try {
+    return storage.getBoolean(SERVER_CHOSEN_KEY) === true;
+  } catch {
+    return false;
+  }
+};
+
+export const markServerChosen = (): void => {
+  storage.set(SERVER_CHOSEN_KEY, true);
+};
+
+/** Recently used servers, newest first (at most 5). */
+export const getRecentServers = (): RecentServer[] => {
+  try {
+    return parseRecentServers(storage.getString(RECENT_SERVERS_KEY));
+  } catch {
+    return [];
+  }
+};
+
+export const rememberRecentServer = (baseUrl: string, displayName: string | null): void => {
+  const next = addRecentServer(getRecentServers(), {
+    baseUrl,
+    displayName,
+    lastUsedAt: Date.now(),
+  });
+  storage.set(RECENT_SERVERS_KEY, JSON.stringify(next));
+};
+
+export const forgetRecentServer = (baseUrl: string): void => {
+  storage.set(RECENT_SERVERS_KEY, JSON.stringify(removeRecentServer(getRecentServers(), baseUrl)));
+};
+
+/** The service addresses a server advertised (null when it never said). */
+export const getServerServices = (baseUrl: string): ServerServices | null => {
+  try {
+    return parseStoredServices(storage.getString(SERVER_SERVICES_PREFIX + serverKey(baseUrl)));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Store what a server advertises in /api/org/profile `services`. Undefined (an older
+ * server, or a profile without the block) forgets what was stored.
+ */
+export const setServerServices = (
+  baseUrl: string,
+  services: ServerServices | null | undefined,
+): void => {
+  const k = SERVER_SERVICES_PREFIX + serverKey(baseUrl);
+  if (!services) {
+    storage.remove(k);
+    return;
+  }
+  storage.set(k, JSON.stringify({ powersync: services.powersync, livekit: services.livekit }));
+};
+
+export interface ChooseServerOptions {
+  /** The organization's name, for the recent list (null for older servers). */
+  displayName?: string | null;
+  /** What the server advertised; undefined leaves the stored value alone. */
+  services?: ServerServices | null;
+  /**
+   * Manual PowerSync address from Settings. Undefined keeps the current one when the
+   * server stays the same and drops it otherwise; '' removes it.
+   */
+  powersyncOverride?: string;
+}
+
+/**
+ * Point the app at a server and remember it. Callers deal with sign-out and the local
+ * database first (D3; see services/LocalDataGuard).
+ */
+export const chooseServer = (baseUrl: string, options: ChooseServerOptions = {}): void => {
+  const base = serverKey(baseUrl);
+  if (base === PRODUCTION_URLS.BASE_URL && !options.powersyncOverride) {
+    setActiveServer('production');
+  } else {
+    const existing = getCustomServer();
+    const sameAsSaved = !!existing && serverKey(existing.baseUrl) === base;
+    const powersyncUrl =
+      options.powersyncOverride !== undefined
+        ? options.powersyncOverride || undefined
+        : sameAsSaved
+          ? existing?.powersyncUrl
+          : undefined;
+    setCustomServer({ baseUrl: base, powersyncUrl });
+    setActiveServer('custom');
+  }
+  if (options.services !== undefined) setServerServices(base, options.services);
+  markServerChosen();
+  rememberRecentServer(base, options.displayName ?? null);
+};
+
+/** Who and where the local database's data belongs to (D3). */
+export interface LocalDataOwner {
+  /** The server the data came from; null when the database is empty or unknown. */
+  server: string | null;
+  /** The last person who signed in, per server. */
+  lastUserByServer: Record<string, string>;
+}
+
+export const getLocalDataOwner = (): LocalDataOwner => {
+  let lastUserByServer: Record<string, string> = {};
+  try {
+    const raw = storage.getString(LAST_USER_BY_SERVER_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && v) lastUserByServer[k] = v;
+      }
+    }
+  } catch {
+    lastUserByServer = {};
+  }
+  let server: string | null = null;
+  try {
+    server = storage.getString(LOCAL_DATA_SERVER_KEY) || null;
+  } catch {
+    server = null;
+  }
+  return { server, lastUserByServer };
+};
+
+/** Someone signed in: the local data now belongs to them, on this server. */
+export const recordLocalDataOwner = (baseUrl: string, userId: string): void => {
+  const base = serverKey(baseUrl);
+  const { lastUserByServer } = getLocalDataOwner();
+  lastUserByServer[base] = userId;
+  storage.set(LAST_USER_BY_SERVER_KEY, JSON.stringify(lastUserByServer));
+  storage.set(LOCAL_DATA_SERVER_KEY, base);
+};
+
+/** The local database was cleared: it belongs to no one. The per-server users stay. */
+export const clearLocalDataOwner = (): void => {
+  storage.remove(LOCAL_DATA_SERVER_KEY);
+};
+
+/** The active server's base URL, normalized. */
+export const getActiveBaseUrl = (): string => serverKey(getActiveServerUrls().BASE_URL);
+
+/**
+ * First start of this version. Installs that were used before (a stored user or token, a
+ * server setting, a local database) keep their server: it's marked as chosen, so nobody
+ * is asked for an address or signed out. New installs choose a server first.
+ */
+const runOrgSignInUpgrade = (): void => {
+  try {
+    let storedUserId: string | null = null;
+    try {
+      const raw = storage.getString('user');
+      const parsed = raw ? JSON.parse(raw) : null;
+      storedUserId = typeof parsed?.id === 'string' && parsed.id ? parsed.id : null;
+    } catch {
+      storedUserId = null;
+    }
+    const otherSigns = [
+      'auth_token',
+      'authToken',
+      ACTIVE_SERVER_KEY,
+      CUSTOM_SERVER_KEY,
+      // Set the first time PowerSync opened its database on this phone.
+      'sqlcipher_migrated',
+    ].some((k) => storage.contains(k));
+
+    const plan = planUpgrade({
+      alreadyDone: storage.getBoolean(ORG_SIGN_IN_UPGRADE_KEY) === true,
+      storedUserId,
+      hasOtherSignsOfUse: otherSigns,
+      activeBaseUrl: getActiveServerUrls().BASE_URL,
+    });
+    if (!plan) return;
+    if (plan.markChosen) markServerChosen();
+    // So "Change" on the sign-in form lists the server this install was using.
+    if (plan.localDataServer) rememberRecentServer(plan.localDataServer, null);
+    if (plan.localDataServer) {
+      storage.set(LOCAL_DATA_SERVER_KEY, plan.localDataServer);
+      if (plan.localDataUserId) {
+        storage.set(
+          LAST_USER_BY_SERVER_KEY,
+          JSON.stringify({ [plan.localDataServer]: plan.localDataUserId }),
+        );
+      }
+    }
+    storage.set(ORG_SIGN_IN_UPGRADE_KEY, true);
+  } catch (error) {
+    console.warn('[config] Organization sign-in upgrade failed:', error);
+  }
+};
 
 /** Resolve the URLs for the currently-active server. */
 export const getActiveServerUrls = (): ServerUrls => {
   if (getActiveServerId() === 'custom') {
     const custom = getCustomServer();
     if (custom?.baseUrl) {
-      return deriveServerUrls(custom.baseUrl, custom.powersyncUrl);
+      return resolveServiceUrls(
+        deriveServerUrls(custom.baseUrl, custom.powersyncUrl),
+        getServerServices(custom.baseUrl),
+        !!custom.powersyncUrl?.trim(),
+      );
     }
   }
   return PRODUCTION_URLS;
 };
+
+// Order matters: the upgrade looks at the stored server before launch arguments change it.
+runOrgSignInUpgrade();
+applyLaunchArgServer();
 
 export interface ActiveServerInfo {
   id: ServerId;
@@ -343,4 +576,7 @@ export default {
   setActiveServer,
   setCustomServer,
   deriveServerUrls,
+  isServerChosen,
+  chooseServer,
+  getRecentServers,
 };

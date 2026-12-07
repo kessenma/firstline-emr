@@ -13,7 +13,7 @@
 // A small external store (subscribe/getSnapshot) rather than a context, so the loading
 // and login screens can read it before any provider is mounted.
 
-import { getBaseUrl } from '../config';
+import { getBaseUrl, setServerServices } from '../config';
 import { storage } from '../utils/storage';
 import {
   APP_LOGO_SIZE,
@@ -205,6 +205,14 @@ class OrgProfileStore {
     const outcome = interpretProfileResponse(status, json);
     if (outcome.kind === 'error') return;
     this.lastGoodFetch.set(serverKey, Date.now());
+
+    // The server's own PowerSync and LiveKit addresses (plan D4), used from the next
+    // connection on. Older servers say nothing: the app goes back to guessing.
+    try {
+      setServerServices(baseUrl, outcome.kind === 'profile' ? outcome.profile.services : undefined);
+    } catch (error) {
+      console.warn('[OrgProfile] Could not save the service addresses:', error);
+    }
 
     const previous = this.readCache(serverKey);
     const profile = outcome.kind === 'profile' ? outcome.profile : null;
