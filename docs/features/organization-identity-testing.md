@@ -246,6 +246,45 @@ Use a simulator build from the branch first, then TestFlight on your phone.
 
 ---
 
+## 5b. Signing in to your organization, and Telegram approval
+
+Plan: [organization-sign-in-plan.md](./organization-sign-in-plan.md). The staff bot branch is
+merged into this one, so its own [testing list](./staff-bot-testing.md) applies too.
+
+Checked automatically:
+
+| Check | Result |
+| --- | --- |
+| Staff bot end-to-end suites on the merged branch (link, notices, admin, calls) | 30 + 34 + 20 + 18, all pass |
+| Sign-in approval end-to-end, against a fake Telegram API and the real Go server | 35 / 35 |
+| Confirmation rules (numbers, button data, decisions) | 11 unit tests |
+| Go: confirmation buttons | 3 tests, plus the existing suite |
+| Web sign-in screen in a browser: number shown, approve in (fake) Telegram, lands signed in | done |
+| `/app` page on a computer (QR code) and a phone (Open in the app, Get the app) | checked in a browser |
+
+By hand, with a real bot (server A needs `STAFF_BOT_TOKEN` and the notifications server from
+this branch):
+
+- [ ] Connect Telegram from your web profile. The welcome message mentions **/app**.
+- [ ] Send **/app** to the bot. The **Set up the app** button opens `<server>/app`.
+- [ ] Set `REQUIRE_2FA_LOGIN=true` on server A. Sign out, sign in with your password: the screen
+      shows **Approve in Telegram** and a number. Telegram shows three numbers and **Not me**.
+- [ ] Tap the right number: the browser signs in, and the message changes to "Approved".
+- [ ] Again, tap a wrong number: the screen says it was denied, and nobody is signed in.
+- [ ] Again, tap **Not me**: denied, and a note appears in your notifications.
+- [ ] Wait 2 minutes without tapping: the screen offers a new request, and the Telegram message
+      says it expired once the screen checks again.
+- [ ] **Use authenticator code instead** works when you have an authenticator app.
+- [ ] Admin dashboard → Staff Bot: switch off **Let staff approve sign-ins in Telegram**. The next
+      sign-in asks for the code only.
+- [ ] Profile → Manage 2FA: with only Telegram as a second step, the amber note suggests adding an
+      authenticator app.
+- [ ] New Signups shows "Telegram: connected as @name" for someone who connected from the waiting
+      room.
+- [ ] Profile page: the **Use the iPhone app** QR code, scanned with your phone, opens `/app`.
+- [ ] Welcome email: the `/app` link and the server address are this server's, not
+      `firstline.care`.
+
 ## 6. Rerunning the automatic checks
 
 The scratch setup lives outside the repo, in `~/.hermes/cache/scratch/orgid/` on the Mac mini:
@@ -284,10 +323,9 @@ to the database and RustFS directly. Never point it at a real server.
   profile for 60 seconds. The process that saved it updates at once.
 - **The app only shows the organization after its first sign-in** on that server, because of the
   Settings → Server limit above.
-- **Staff bot branch.** `feat/staff-bot` keeps its own `org_display_name` setting. When both are
-  merged, move it to read `getOrgDisplayName()` from `lib/org` (plan, "Coordinating with the
-  staff bot work"). If the staff bot merges first, regenerate this branch's migration after its
-  `0048`.
+- **Staff bot branch.** Merged into this branch. The bot now uses the name from Organization
+  Profile, and falls back to its old `org_display_name` setting. Drop that column one release
+  later.
 - **`space-y-*` does nothing anywhere in the web app.** A `* { margin: 0; padding: 0 }` rule in
   `apps/web/styles/globals.css` outranks Tailwind v4's utilities, and 166 files use `space-y`. The
   new screens use `flex flex-col gap-*` instead. Fixing the rule would change spacing on many

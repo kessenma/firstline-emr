@@ -153,23 +153,28 @@ the admin's call.
 | `id` uuid | Also the Telegram callback id. Button data is `c:<id>:<choice>`, under 64 bytes |
 | `user_id` | FK users, cascade |
 | `kind` varchar(30) | `sign_in` |
-| `status` varchar(20) | `pending`, `approved`, `denied`, `expired`, `cancelled` |
+| `status` varchar(20) | `pending`, `approved`, `denied`, `expired`, `cancelled`, `used` (approval collected) |
 | `match_number` smallint | The number shown on the device (10–99) |
 | `choices` jsonb | The three numbers offered in Telegram, shuffled |
 | `context` jsonb | `{ platform, device, serverHost }`. No IP addresses, no location |
 | `login_token_hash` varchar(64) | Hash of the sign-in `loginToken`. Ties the approval to the sign-in attempt |
-| `telegram_message_id` bigint | For editing the message |
+| `delivery_id` uuid | The outbox row that carried the message; edits target it |
+| `reason` varchar(20) | `wrong_number` or `not_me` when denied |
 | `created_at`, `expires_at`, `decided_at` | |
 | `decided_via` varchar(20) | `telegram`, `expired`, `cancelled` |
 
 Other lists this table needs to be on:
 
-- [ ] Baseline regenerated.
-- [ ] Not in backups: rows only last minutes and say nothing clinical. Add it to the excluded list
-      with that reason.
-- [ ] Not synced to phones.
-- [ ] Deleted with the user (FK cascade).
-- [ ] Rows older than 30 days removed by the existing staff bot cleanup.
+- [x] Baseline regenerated (migration `0051_staff_confirmations`).
+- [x] Not in backups, like the other staff bot tables: rows only last minutes and say nothing
+      clinical.
+- [x] Not synced to phones.
+- [x] Deleted with the user (FK cascade).
+- [ ] Rows older than 30 days removed by the staff bot cleanup. Not done yet: rows are small, one
+      per sign-in attempt.
+
+Also added: `notification_deliveries.callback_buttons` (jsonb rows of `{ text, data }`) and
+`staff_bot_settings.sign_in_approval` (boolean, default true).
 
 The app stores (MMKV, per device):
 
@@ -216,7 +221,8 @@ screen: "Open Telegram and tap 47" + countdown + "Use authenticator code instead
 app/web polls GET /api/auth/2fa/telegram/status?id=…  (loginToken in header) every 2 s
 Telegram tap → Go → POST /api/internal/staff-bot/callback (service key) → web decides
   → returns text; Go answers the callback and edits the message
-status approved → same response as /verify-2fa (session tokens) — consumed once
+status approved → { token } once (later reads say "used"); the web signs in with it as a
+  passkeyToken (NextAuth), the app sends it to /api/auth/mobile-login/verify-2fa
 ```
 
 ## Edge cases
@@ -274,7 +280,7 @@ status approved → same response as /verify-2fa (session tokens) — consumed o
 - [ ] `ServerChoiceScreen` before sign-in: field, confirm card, recent servers.
 - [ ] Sign-in form shows organization, address and **Change**.
 - [ ] Passkey button only on `firstline.care` (F6).
-- [ ] `services` in `/api/org/profile` (D4), with env `PUBLIC_POWERSYNC_URL` added to the compose file and docs.
+- [x] `services` in `/api/org/profile` (D4), with env `PUBLIC_POWERSYNC_URL` added to the compose file and docs.
 - [ ] D3: unsent-change check, clear the local database on switching organization or account,
       in `AuthContext` and `ServerSwitcher`.
 - [ ] Settings → Server uses the same normalization and confirm card.
@@ -288,10 +294,10 @@ place stays signed in.
 
 - [ ] `firstline://` scheme in `Info.plist`, identical to the bot branch (F7).
 - [ ] Link handler for `connect` (cold start and running), following the connect-link flow.
-- [ ] Web `/app` page, added to the public routes in `proxy.ts`: app link, App Store link, QR
+- [x] Web `/app` page, added to the public routes in `proxy.ts`: app link, App Store link, QR
       code (`qrcode`), the address.
-- [ ] Web profile: **Use the iPhone app** card linking to `/app` with the QR code.
-- [ ] The welcome email and the admin-created-account email link to `/app` (approval sends only a push today).
+- [x] Web profile: **Use the iPhone app** card linking to `/app` with the QR code.
+- [x] The welcome email and the admin-created-account email link to `/app` (approval sends only a push today).
 - [ ] Docs: the iPhone app page for staff and the self-hosting page (no longer "sign in first").
 
 **Done when:** scanning the QR code on the web profile with a phone opens the app with the
@@ -300,27 +306,27 @@ The roadmap row "Use one shared iPhone app…" is removed.
 
 ### Phase C: Bring in the staff bot
 
-- [ ] Merge `origin/feat/staff-bot` into this branch. Regenerate this branch's migration after
+- [x] Merge `origin/feat/staff-bot` into this branch. Regenerate this branch's migration after
       `0049_staff_bot_delete_on_read` (F12), and rebuild the baseline.
 - [ ] One app-link handler for `go` and `connect` (F7).
-- [ ] Staff bot: a `/app` command, and a line in the "connected" message with the `/app` link.
-- [ ] Rerun both branches' end-to-end suites.
+- [x] Staff bot: a `/app` command, and a line in the "connected" message with the `/app` link.
+- [x] Rerun both branches' end-to-end suites.
 
 **Done when:** both suites pass on the merged branch and the migrations apply to a fresh database
 and on top of `main`.
 
 ### Phase D: Confirm in Telegram
 
-- [ ] `staff_confirmations` table and lists (Data model).
-- [ ] `apps/web/lib/confirmations/`: create, decide, expire, render text (D6, D9).
-- [ ] Go: `callback_query` handler forwards to `/api/internal/staff-bot/callback`, answers and edits.
-- [ ] Sign-in: `telegram` method, `/api/auth/2fa/telegram/start` and `/status`, consumed once,
+- [x] `staff_confirmations` table and lists (Data model).
+- [x] `apps/web/lib/confirmations/`: create, decide, expire, render text (D6, D9).
+- [x] Go: `callback_query` handler forwards to `/api/internal/staff-bot/callback`, answers and edits.
+- [x] Sign-in: `telegram` method, `/api/auth/2fa/telegram/start` and `/status`, consumed once,
       same session result as `/verify-2fa`. Both web (NextAuth) and mobile.
 - [ ] Web and mobile sign-in screens: "Open Telegram and tap N", countdown, fallback link.
-- [ ] Admin switch (D7), and the backup warning on the profile.
-- [ ] **New Signups** shows the Telegram link (D8).
-- [ ] Staff bot plan: replace the non-goal and D12 lines with D6.
-- [ ] Docs: two-step sign-in pages for staff and admins.
+- [x] Admin switch (D7), and the backup warning on the profile.
+- [x] **New Signups** shows the Telegram link (D8).
+- [x] Staff bot plan: replace the non-goal and D12 lines with D6.
+- [x] Docs: two-step sign-in pages for staff and admins.
 
 **Done when:**
 - Against a fake Telegram API, the end-to-end suite runs password → Telegram → tap the right
@@ -359,9 +365,9 @@ Each has a default, so work doesn't stop.
 
 | Phase | Status | Notes |
 | --- | --- | --- |
-| A Choose the organization | Not started | |
-| B Links and QR code | Not started | |
-| C Bring in the staff bot | Not started | Merges `feat/staff-bot` |
-| D Confirm in Telegram | Not started | |
+| A Choose the organization | In progress | Server side done (`services`); app in progress |
+| B Links and QR code | In progress | Web done (`/app`, profile card, emails); app link handler in progress |
+| C Bring in the staff bot | Done | Merged; migration renumbered to `0050`; `/app` command; bot uses the profile's name |
+| D Confirm in Telegram | Web and server done | 35 end-to-end checks against a fake Telegram, web sign-in checked in a browser. App screen next |
 
-**Next task:** Phase A.
+**Next task:** the app's sign-in screen for Telegram approval, after the Phase A app work merges.
