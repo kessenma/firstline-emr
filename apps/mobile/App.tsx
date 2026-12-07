@@ -40,6 +40,7 @@ import { authService } from './src/services/AuthService';
 import { getBaseUrl, getApiUrl, getActiveBaseUrl, isServerChosen } from './src/config';
 import LoginScreen from './src/screens/LoginScreen';
 import ServerChoiceScreen from './src/screens/ServerChoiceScreen';
+import { AppLinkHost } from './src/components/AppLinkHost';
 import { sessionEvents } from './src/services/sessionEvents';
 import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
@@ -581,6 +582,11 @@ export default function App() {
                           <LoadingScreen
                             visible={!!isAppLoading}
                             message={loadingMessage}
+                          />
+                          <AppLinkHost
+                            ready={!isRestoringSession}
+                            signedIn={isAuthenticated}
+                            onConnectWhileSignedOut={openServerChoice}
                           />
                           <StaffAgreementPrompt
                             userId={

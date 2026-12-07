@@ -32,6 +32,7 @@ import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { setGoLinkNavigationReady } from '../services/GoLinkService';
 import { isGoLink } from '../utils/staffBotLinks';
+import { isHandledAppLink } from '../utils/appLinks';
 import { useSafeUnreadCount } from '../hooks/useSafeUnreadCount';
 import { useVoipRegistration } from '../hooks/useVoipRegistration';
 import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotificationsOnForeground';
@@ -205,8 +206,9 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
           onReady={() => setGoLinkNavigationReady(true)}
           linking={{
             prefixes: ['firstline://', 'https://firstline.care'],
-            // firstline://go/<id> notice links are handled by GoLinkService.
-            filter: url => !isGoLink(url),
+            // firstline://go/<id> notice links are handled by GoLinkService and
+            // firstline://connect links by AppLinkHost (App.tsx).
+            filter: url => !isGoLink(url) && !isHandledAppLink(url),
             config: {
               screens: {
                 Home: 'home',
