@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0050_organization_identity
+-- covers-journal-through: 0051_staff_confirmations
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1001,6 +1001,7 @@ CREATE TABLE "notification_deliveries" (
 	"button_url" varchar(500),
 	"target_path" varchar(500),
 	"button_label" varchar(64),
+	"callback_buttons" jsonb,
 	"silent" boolean DEFAULT false NOT NULL,
 	"action" varchar(10) DEFAULT 'send' NOT NULL,
 	"target_delivery_id" uuid,
@@ -1069,6 +1070,7 @@ CREATE TABLE "staff_bot_settings" (
 	"quiet_hours_behavior" varchar(10) DEFAULT 'drop' NOT NULL,
 	"calls_enabled" boolean DEFAULT false NOT NULL,
 	"delete_on_read" boolean DEFAULT false NOT NULL,
+	"sign_in_approval" boolean DEFAULT true NOT NULL,
 	"org_display_name" varchar(200),
 	"updated_by" uuid,
 	"bot_id" bigint,
@@ -1080,6 +1082,23 @@ CREATE TABLE "staff_bot_settings" (
 	"apns_configured" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "staff_confirmations" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"kind" varchar(30) NOT NULL,
+	"status" varchar(20) DEFAULT 'pending' NOT NULL,
+	"match_number" smallint NOT NULL,
+	"choices" jsonb NOT NULL,
+	"context" jsonb NOT NULL,
+	"login_token_hash" varchar(64),
+	"delivery_id" uuid,
+	"reason" varchar(20),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"decided_at" timestamp with time zone,
+	"decided_via" varchar(20)
 );
 
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
@@ -1173,6 +1192,7 @@ ALTER TABLE "patient_message_notices" ADD CONSTRAINT "patient_message_notices_us
 ALTER TABLE "staff_bot_link_tokens" ADD CONSTRAINT "staff_bot_link_tokens_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -1357,3 +1377,4 @@ CREATE UNIQUE INDEX "patient_message_notices_chat_user_idx" ON "patient_message_
 CREATE INDEX "staff_bot_link_tokens_user_idx" ON "staff_bot_link_tokens" USING btree ("user_id");
 CREATE INDEX "staff_bot_link_tokens_code_idx" ON "staff_bot_link_tokens" USING btree ("code_hash");
 CREATE INDEX "staff_bot_links_status_idx" ON "staff_bot_links" USING btree ("status");
+CREATE INDEX "staff_confirmations_user_idx" ON "staff_confirmations" USING btree ("user_id","created_at");

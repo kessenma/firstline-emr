@@ -60,7 +60,7 @@ func NewStaffBot(cfg *Config, db *sql.DB) (*StaffBot, error) {
 	sb := &StaffBot{cfg: cfg, db: db, attempts: make(map[int64][]time.Time)}
 	opts := append(telegramBotOptions(cfg),
 		bot.WithDefaultHandler(sb.handleUpdate),
-		bot.WithAllowedUpdates(bot.AllowedUpdates{"message", "my_chat_member"}),
+		bot.WithAllowedUpdates(bot.AllowedUpdates{"message", "my_chat_member", "callback_query"}),
 		bot.WithErrorsHandler(func(err error) {
 			// Polling errors, e.g. 409 when another server polls the same token.
 			log.Printf("⚠️ Staff bot polling: %v", err)
@@ -163,6 +163,10 @@ func apnsConfigured() bool { return voipPusher != nil }
 func (sb *StaffBot) handleUpdate(ctx context.Context, b *bot.Bot, update *models.Update) {
 	if update.MyChatMember != nil {
 		sb.handleChatMember(ctx, update.MyChatMember)
+		return
+	}
+	if update.CallbackQuery != nil {
+		sb.handleCallback(ctx, update.CallbackQuery)
 		return
 	}
 	msg := update.Message
@@ -286,6 +290,48 @@ func (sb *StaffBot) unlink(ctx context.Context, msg *models.Message) {
 		return
 	}
 	sb.reply(ctx, msg.Chat.ID, out.Reply)
+}
+
+// confirmAnswer is the web app's decision on a confirmation tap.
+type confirmAnswer struct {
+	Answer   string `json:"answer"`
+	EditText string `json:"editText"`
+}
+
+// handleCallback relays a tap on a confirmation button to the web app, which
+// decides (organization sign-in plan, D6). The bot only shows the result.
+func (sb *StaffBot) handleCallback(ctx context.Context, q *models.CallbackQuery) {
+	answer := func(text string) {
+		if _, err := sb.b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
+			CallbackQueryID: q.ID,
+			Text:            text,
+		}); err != nil {
+			log.Printf("⚠️ Staff bot: answer callback failed: %v", err)
+		}
+	}
+	msg := q.Message.Message
+	// Only buttons on the bot's own messages in a private chat.
+	if msg == nil || msg.Chat.Type != models.ChatTypePrivate || q.From.ID == 0 {
+		answer("")
+		return
+	}
+	var out confirmAnswer
+	body := map[string]any{"telegramUserId": q.From.ID, "data": q.Data}
+	if err := sb.callWeb(ctx, "/api/staff-bot/internal/confirm", body, &out); err != nil {
+		log.Printf("❌ Staff bot: confirm failed: %v", err)
+		answer(staffBotErrorText)
+		return
+	}
+	answer(out.Answer)
+	if out.EditText != "" {
+		if _, err := sb.b.EditMessageText(ctx, &bot.EditMessageTextParams{
+			ChatID:    msg.Chat.ID,
+			MessageID: msg.ID,
+			Text:      out.EditText,
+		}); err != nil {
+			log.Printf("⚠️ Staff bot: edit after confirm failed: %v", err)
+		}
+	}
 }
 
 // appLink answers /app with this server's app setup page, for connected staff.

@@ -16,6 +16,8 @@ export const PRIORITY = { call: 0, normal: 1, bulk: 2 } as const;
 /** How long a message may wait in the queue before it's pointless. */
 export const DEFAULT_TTL_MS: Record<string, number> = {
   call_invite: 45 * 1000,
+  // A sign-in confirmation is useless once it expires (2 minutes).
+  sign_in: 2 * 60 * 1000,
   link_event: 60 * 60 * 1000,
   test: 10 * 60 * 1000,
   system_notification: 24 * 60 * 60 * 1000,
@@ -41,6 +43,8 @@ export interface OutboxMessage {
   ttlMs?: number;
   action?: "send" | "edit" | "delete";
   targetDeliveryId?: string | null;
+  /** Buttons that answer back to the bot (confirmations only). */
+  callbackButtons?: { text: string; data: string }[][] | null;
 }
 
 /**
@@ -69,6 +73,7 @@ export async function enqueueStaffBotMessages(
     chatId: m.chatId ?? null,
     action: m.action ?? "send",
     targetDeliveryId: m.targetDeliveryId ?? null,
+    callbackButtons: m.callbackButtons ?? null,
     expiresAt: new Date(
       now + (m.ttlMs ?? DEFAULT_TTL_MS[m.kind] ?? DEFAULT_TTL_MS.default),
     ),

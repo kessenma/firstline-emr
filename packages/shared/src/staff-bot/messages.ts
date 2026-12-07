@@ -37,6 +37,27 @@ export const staffBotText = {
   appSetup: (ctx?: StaffBotTextContext) =>
     `Open this on your phone to install the app and connect it${ctx?.org ? ` to ${ctx.org}` : ""}.`,
   appSetupButton: () => "Set up the app",
+
+  // Sign-in confirmations (organization sign-in plan, D6). Never include the
+  // number shown on the sign-in screen: that's what proves it's the same person.
+  signInRequest: (c: { org?: string | null; device: string; host: string }) =>
+    `Sign-in request${c.org ? ` for ${c.org}` : ""}\n\n` +
+    `Someone is signing in to your account on ${c.device} at ${c.host}.\n\n` +
+    "If it's you, tap the number shown on the sign-in screen. If it isn't, tap Not me.",
+  signInNotMe: () => "Not me",
+  signInApproved: (c: { device: string }) => `Approved. You're signed in on ${c.device}.`,
+  signInWrongNumber: () =>
+    "Denied: that wasn't the number on the sign-in screen. Nobody was signed in.\n\n" +
+    "If you didn't try to sign in, change your password.",
+  signInDeniedNotMe: () =>
+    "Denied. Nobody was signed in.\n\nIf you didn't try to sign in, change your password soon.",
+  signInExpired: () => "This sign-in request expired. Nobody was signed in.",
+  signInReplaced: () => "Replaced by a newer sign-in request.",
+  signInCancelled: () => "This sign-in request was cancelled.",
+  // Short answers shown as a pop-up when a button is tapped.
+  answerApproved: () => "Approved",
+  answerDenied: () => "Denied",
+  answerExpired: () => "This request is no longer open",
   test: (ctx?: StaffBotTextContext) =>
     `Test notice${from(ctx)}. Real notices will arrive here like this.`,
 } as const;
@@ -63,6 +84,11 @@ export interface StaffBotMe {
     confirmedAt: string;
     lastError: string | null;
   } | null;
+  /**
+   * This person can approve sign-ins in Telegram now (bot running, admin
+   * allows it, link active). Absent from older servers.
+   */
+  signInApproval?: boolean;
   /** A link started in the app and not yet confirmed. */
   pending: {
     tokenId: string;

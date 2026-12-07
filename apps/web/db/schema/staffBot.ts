@@ -16,6 +16,7 @@ import {
   bigint,
   index,
   uniqueIndex,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 import { notifications } from "./notifications";
@@ -42,6 +43,9 @@ export const staffBotSettings = pgTable("staff_bot_settings", {
   // Remove a Telegram notice once its notification is read in the app
   // (Telegram allows bots to delete for 48 hours).
   deleteOnRead: boolean("delete_on_read").default(false).notNull(),
+  // Staff with a connected account may approve sign-ins in Telegram instead
+  // of typing an authenticator code (organization sign-in plan, D7).
+  signInApproval: boolean("sign_in_approval").default(true).notNull(),
   // Stopgap until the organization/branding section exists; read it through
   // getOrgDisplayName() only.
   orgDisplayName: varchar("org_display_name", { length: 200 }),
@@ -162,6 +166,9 @@ export const notificationDeliveries = pgTable(
     // Where /go/<id> sends the signed-in user. Stays on the server.
     targetPath: varchar("target_path", { length: 500 }),
     buttonLabel: varchar("button_label", { length: 64 }),
+    // Buttons that answer back to the bot instead of opening a link, as rows:
+    // [[{ "text": "47", "data": "c:<id>:47" }]]. Only confirmations use them.
+    callbackButtons: jsonb("callback_buttons").$type<{ text: string; data: string }[][]>(),
     silent: boolean("silent").default(false).notNull(),
     // 'send' | 'edit' | 'delete' — edits and deletes target an earlier row.
     action: varchar("action", { length: 10 }).default("send").notNull(),
@@ -223,3 +230,45 @@ export type StaffBotLink = typeof staffBotLinks.$inferSelect;
 export type StaffBotLinkToken = typeof staffBotLinkTokens.$inferSelect;
 export type NotificationDelivery = typeof notificationDeliveries.$inferSelect;
 export type NewNotificationDelivery = typeof notificationDeliveries.$inferInsert;
+
+/**
+ * Something a staff member confirms in Telegram, such as a sign-in
+ * (organization sign-in plan, D6 and D9). The web app creates and decides
+ * every row; the bot only relays the tap. Short-lived and not clinical, so not
+ * in backups or sync.
+ */
+export const staffConfirmations = pgTable(
+  "staff_confirmations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // 'sign_in' for now.
+    kind: varchar("kind", { length: 30 }).notNull(),
+    // 'pending' | 'approved' | 'denied' | 'expired' | 'cancelled' | 'used'
+    status: varchar("status", { length: 20 }).default("pending").notNull(),
+    // The number shown on the device (10-99); Telegram offers it among others.
+    matchNumber: smallint("match_number").notNull(),
+    choices: jsonb("choices").$type<number[]>().notNull(),
+    // { platform, device, serverHost }. No IP addresses, no location.
+    context: jsonb("context").$type<Record<string, string>>().notNull(),
+    // Hash of the sign-in attempt's loginToken: only that attempt can read
+    // the result.
+    loginTokenHash: varchar("login_token_hash", { length: 64 }),
+    // The outbox row that carried the message, for editing it later.
+    deliveryId: uuid("delivery_id"),
+    // 'wrong_number' | 'not_me' when denied.
+    reason: varchar("reason", { length: 20 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // 'telegram' | 'expired' | 'cancelled'
+    decidedVia: varchar("decided_via", { length: 20 }),
+  },
+  (table) => ({
+    userIdx: index("staff_confirmations_user_idx").on(table.userId, table.createdAt),
+  }),
+);
+
+export type StaffConfirmation = typeof staffConfirmations.$inferSelect;

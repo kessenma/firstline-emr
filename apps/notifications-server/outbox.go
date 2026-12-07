@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -54,6 +55,15 @@ type Delivery struct {
 	Attempts         int
 	ExpiresAt        time.Time
 	ChatID           int64 // preset only for link events (no link yet / any more)
+	// Buttons that answer back to the bot (confirmations), as rows.
+	CallbackButtons [][]CallbackButton
+}
+
+// CallbackButton is one confirmation button: label and the data Telegram
+// sends back when it's tapped.
+type CallbackButton struct {
+	Text string `json:"text"`
+	Data string `json:"data"`
 }
 
 // Kinds that go out even when the bot is switched off or the user isn't
@@ -217,15 +227,22 @@ func (o *Outbox) claimNext(ctx context.Context) (*Delivery, error) {
 		)
 		RETURNING id, user_id, kind, COALESCE(text, ''), COALESCE(button_url, ''),
 			COALESCE(button_label, ''), silent, action, COALESCE(target_delivery_id::text, ''),
-			attempts, expires_at, COALESCE(chat_id, 0)`)
+			attempts, expires_at, COALESCE(chat_id, 0), COALESCE(callback_buttons::text, '')`)
 	var d Delivery
+	var buttons string
 	err := row.Scan(&d.ID, &d.UserID, &d.Kind, &d.Text, &d.ButtonURL, &d.ButtonLabel, &d.Silent,
-		&d.Action, &d.TargetDeliveryID, &d.Attempts, &d.ExpiresAt, &d.ChatID)
+		&d.Action, &d.TargetDeliveryID, &d.Attempts, &d.ExpiresAt, &d.ChatID, &buttons)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	if buttons != "" {
+		if jerr := json.Unmarshal([]byte(buttons), &d.CallbackButtons); jerr != nil {
+			log.Printf("⚠️ Staff bot outbox: bad callback_buttons on %s: %v", d.ID, jerr)
+			d.CallbackButtons = nil
+		}
 	}
 	return &d, nil
 }
@@ -405,6 +422,24 @@ func (o *Outbox) send(ctx context.Context, chatID int64, d *Delivery) (int64, er
 }
 
 func buttonMarkup(d *Delivery) models.ReplyMarkup {
+	if len(d.CallbackButtons) > 0 {
+		rows := make([][]models.InlineKeyboardButton, 0, len(d.CallbackButtons))
+		for _, r := range d.CallbackButtons {
+			row := make([]models.InlineKeyboardButton, 0, len(r))
+			for _, b := range r {
+				if b.Text == "" || b.Data == "" || len(b.Data) > 64 {
+					continue
+				}
+				row = append(row, models.InlineKeyboardButton{Text: b.Text, CallbackData: b.Data})
+			}
+			if len(row) > 0 {
+				rows = append(rows, row)
+			}
+		}
+		if len(rows) > 0 {
+			return &models.InlineKeyboardMarkup{InlineKeyboard: rows}
+		}
+	}
 	if d.ButtonURL == "" {
 		return nil
 	}
