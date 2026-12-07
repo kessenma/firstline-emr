@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 2026_08_12_02_rx_order_cancellation
+-- covers-journal-through: 0048_organization_identity
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -46,6 +46,7 @@ CREATE TYPE "public"."call_kind" AS ENUM('audio', 'video');
 CREATE TYPE "public"."call_participant_role" AS ENUM('caller', 'callee');
 CREATE TYPE "public"."call_participant_status" AS ENUM('ringing', 'accepted', 'declined', 'missed', 'left', 'failed');
 CREATE TYPE "public"."call_status" AS ENUM('ringing', 'active', 'completed', 'missed', 'declined', 'canceled', 'failed');
+CREATE TYPE "public"."legal_document_kind" AS ENUM('staff_terms', 'staff_privacy', 'patient_agreement', 'patient_privacy');
 CREATE TABLE "security_questions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -914,6 +915,79 @@ CREATE TABLE "calls" (
 	CONSTRAINT "calls_room_name_unique" UNIQUE("room_name")
 );
 
+CREATE TABLE "legal_document_versions" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"document_id" uuid NOT NULL,
+	"version" integer NOT NULL,
+	"markdown" text NOT NULL,
+	"source_markdown" text NOT NULL,
+	"source_checkboxes" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"content" jsonb NOT NULL,
+	"checkboxes" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"requires_reacceptance" boolean DEFAULT false NOT NULL,
+	"translation_checked" boolean DEFAULT true NOT NULL,
+	"base_version_id" uuid,
+	"effective_at" timestamp with time zone NOT NULL,
+	"published_by" uuid,
+	"published_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "legal_documents" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kind" "legal_document_kind" NOT NULL,
+	"language" varchar(20) NOT NULL,
+	"draft_markdown" text DEFAULT '' NOT NULL,
+	"draft_checkboxes" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"template_id" varchar(60),
+	"translation_checked_by" uuid,
+	"translation_checked_at" timestamp with time zone,
+	"current_version_id" uuid,
+	"updated_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "organization_profile" (
+	"id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
+	"name" varchar(200),
+	"short_name" varchar(40),
+	"legal_name" varchar(200),
+	"address" text,
+	"contact_email" varchar(320),
+	"contact_phone" varchar(50),
+	"website" varchar(500),
+	"logo_original_key" text,
+	"logo_keys" jsonb,
+	"logo_hash" varchar(16),
+	"primary_color" varchar(7),
+	"secondary_color" varchar(7),
+	"brand_patient_pages" boolean DEFAULT false NOT NULL,
+	"show_powered_by" boolean DEFAULT true NOT NULL,
+	"updated_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
+);
+
+CREATE TABLE "patient_consents" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"version_id" uuid,
+	"template_id" varchar(60),
+	"language" varchar(20) NOT NULL,
+	"checked" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"intake_token_id" uuid,
+	"accepted_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "user_agreements" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"version_id" uuid,
+	"kind" "legal_document_kind" NOT NULL,
+	"template_id" varchar(60),
+	"platform" varchar(20) NOT NULL,
+	"accepted_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -989,6 +1063,16 @@ ALTER TABLE "backups" ADD CONSTRAINT "backups_created_by_users_id_fk" FOREIGN KE
 ALTER TABLE "call_participants" ADD CONSTRAINT "call_participants_call_id_calls_id_fk" FOREIGN KEY ("call_id") REFERENCES "public"."calls"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "call_participants" ADD CONSTRAINT "call_participants_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "calls" ADD CONSTRAINT "calls_initiator_id_users_id_fk" FOREIGN KEY ("initiator_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "legal_document_versions" ADD CONSTRAINT "legal_document_versions_document_id_legal_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."legal_documents"("id") ON DELETE restrict ON UPDATE no action;
+ALTER TABLE "legal_document_versions" ADD CONSTRAINT "legal_document_versions_published_by_users_id_fk" FOREIGN KEY ("published_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "legal_documents" ADD CONSTRAINT "legal_documents_translation_checked_by_users_id_fk" FOREIGN KEY ("translation_checked_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "legal_documents" ADD CONSTRAINT "legal_documents_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "organization_profile" ADD CONSTRAINT "organization_profile_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_consents" ADD CONSTRAINT "patient_consents_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "patient_consents" ADD CONSTRAINT "patient_consents_version_id_legal_document_versions_id_fk" FOREIGN KEY ("version_id") REFERENCES "public"."legal_document_versions"("id") ON DELETE restrict ON UPDATE no action;
+ALTER TABLE "patient_consents" ADD CONSTRAINT "patient_consents_intake_token_id_telegram_intake_tokens_id_fk" FOREIGN KEY ("intake_token_id") REFERENCES "public"."telegram_intake_tokens"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "user_agreements" ADD CONSTRAINT "user_agreements_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "user_agreements" ADD CONSTRAINT "user_agreements_version_id_legal_document_versions_id_fk" FOREIGN KEY ("version_id") REFERENCES "public"."legal_document_versions"("id") ON DELETE restrict ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -1160,3 +1244,8 @@ CREATE INDEX "call_participants_call_idx" ON "call_participants" USING btree ("c
 CREATE INDEX "calls_initiator_idx" ON "calls" USING btree ("initiator_id");
 CREATE INDEX "calls_started_at_idx" ON "calls" USING btree ("started_at");
 CREATE INDEX "calls_status_started_idx" ON "calls" USING btree ("status","started_at");
+CREATE UNIQUE INDEX "legal_document_versions_document_version_idx" ON "legal_document_versions" USING btree ("document_id","version");
+CREATE UNIQUE INDEX "legal_documents_kind_language_idx" ON "legal_documents" USING btree ("kind","language");
+CREATE INDEX "patient_consents_patient_idx" ON "patient_consents" USING btree ("patient_id");
+CREATE UNIQUE INDEX "user_agreements_user_version_idx" ON "user_agreements" USING btree ("user_id","version_id");
+CREATE INDEX "user_agreements_user_idx" ON "user_agreements" USING btree ("user_id");

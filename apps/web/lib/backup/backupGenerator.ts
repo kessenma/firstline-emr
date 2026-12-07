@@ -32,9 +32,11 @@ function convertRowToSnakeCase(
 
     // Stringify JSON columns to match PowerSync text storage
     if (
-      reverseMap.jsonColumns.includes(camelCol) &&
+      (reverseMap.jsonColumns.includes(camelCol) ||
+        reverseMap.jsonTextColumns.includes(camelCol)) &&
       value !== null &&
-      typeof value === "object"
+      typeof value === "object" &&
+      !(value instanceof Date)
     ) {
       finalValue = JSON.stringify(value);
     }

@@ -7,6 +7,12 @@ export interface TableColumnMap {
   columns: Record<string, string>;
   /** Columns (Drizzle camelCase names) that are json() type and need JSON.parse() */
   jsonColumns: string[];
+  /**
+   * jsonb columns written to backups as JSON text and restored as that text,
+   * unparsed: Postgres casts it on insert, while node-pg would turn a parsed
+   * JS array into a Postgres array literal.
+   */
+  jsonTextColumns?: string[];
 }
 
 /**
@@ -543,6 +549,100 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     jsonColumns: [],
   },
 
+  // --- Organization identity (lib/org) ---
+
+  organization_profile: {
+    columns: {
+      id: "id",
+      name: "name",
+      short_name: "shortName",
+      legal_name: "legalName",
+      address: "address",
+      contact_email: "contactEmail",
+      contact_phone: "contactPhone",
+      website: "website",
+      logo_original_key: "logoOriginalKey",
+      logo_keys: "logoKeys",
+      logo_hash: "logoHash",
+      primary_color: "primaryColor",
+      secondary_color: "secondaryColor",
+      brand_patient_pages: "brandPatientPages",
+      show_powered_by: "showPoweredBy",
+      updated_by: "updatedBy",
+      updated_at: "updatedAt",
+    },
+    jsonColumns: [],
+    jsonTextColumns: ["logoKeys"],
+  },
+
+  legal_documents: {
+    columns: {
+      id: "id",
+      kind: "kind",
+      language: "language",
+      draft_markdown: "draftMarkdown",
+      draft_checkboxes: "draftCheckboxes",
+      template_id: "templateId",
+      translation_checked_by: "translationCheckedBy",
+      translation_checked_at: "translationCheckedAt",
+      current_version_id: "currentVersionId",
+      updated_by: "updatedBy",
+      updated_at: "updatedAt",
+    },
+    jsonColumns: [],
+    jsonTextColumns: ["draftCheckboxes"],
+  },
+
+  legal_document_versions: {
+    columns: {
+      id: "id",
+      document_id: "documentId",
+      version: "version",
+      markdown: "markdown",
+      source_markdown: "sourceMarkdown",
+      source_checkboxes: "sourceCheckboxes",
+      content: "content",
+      checkboxes: "checkboxes",
+      requires_reacceptance: "requiresReacceptance",
+      translation_checked: "translationChecked",
+      base_version_id: "baseVersionId",
+      effective_at: "effectiveAt",
+      published_by: "publishedBy",
+      published_at: "publishedAt",
+    },
+    jsonColumns: [],
+    jsonTextColumns: ["content", "checkboxes", "sourceCheckboxes"],
+  },
+
+  patient_consents: {
+    columns: {
+      id: "id",
+      patient_id: "patientId",
+      version_id: "versionId",
+      template_id: "templateId",
+      language: "language",
+      checked: "checked",
+      // intake_token_id left out: telegram_intake_tokens isn't backed up, so
+      // restoring it on another server would break the foreign key.
+      accepted_at: "acceptedAt",
+    },
+    jsonColumns: [],
+    jsonTextColumns: ["checked"],
+  },
+
+  user_agreements: {
+    columns: {
+      id: "id",
+      user_id: "userId",
+      version_id: "versionId",
+      kind: "kind",
+      template_id: "templateId",
+      platform: "platform",
+      accepted_at: "acceptedAt",
+    },
+    jsonColumns: [],
+  },
+
   // --- Auth credential tables ---
   // NOT part of CLINICAL_BACKUP_TABLES / FULL_MIGRATION_TABLES. These are only
   // ever exported/restored inside the encrypted "Include authentication" bundle
@@ -596,6 +696,8 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "admins",
   "user_settings",
   // Level 1: Depends on missions and/or users
+  "organization_profile",
+  "legal_documents",
   "patients",
   "mission_attachments",
   "mission_requests",
@@ -620,10 +722,13 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "notification_recipients",
   "telegram_thread_participants",
   "internal_message_thread_participants",
+  "legal_document_versions",
   // Level 3: Depends on notes or messages
   "note_edits",
   "telegram_messages",
   "internal_messages",
+  "patient_consents",
+  "user_agreements",
 ];
 
 /**
@@ -632,7 +737,7 @@ export const TABLE_RESTORE_ORDER: string[] = [
  */
 export function getReversedColumnMap(
   tableName: string,
-): { columns: Record<string, string>; jsonColumns: string[] } | null {
+): { columns: Record<string, string>; jsonColumns: string[]; jsonTextColumns: string[] } | null {
   const tableMap = TABLE_COLUMN_MAPS[tableName];
   if (!tableMap) return null;
 
@@ -641,5 +746,9 @@ export function getReversedColumnMap(
     reversed[camelCase] = snakeCase;
   }
 
-  return { columns: reversed, jsonColumns: tableMap.jsonColumns };
+  return {
+    columns: reversed,
+    jsonColumns: tableMap.jsonColumns,
+    jsonTextColumns: tableMap.jsonTextColumns ?? [],
+  };
 }

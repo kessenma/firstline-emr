@@ -528,6 +528,10 @@ export const CLINICAL_BACKUP_TABLES = [
   'user_feedback',
   'patient_follow_ups',
   'user_messages',
+  // Legal documents travel with clinical data: patient_consents points at them.
+  'legal_documents',
+  'legal_document_versions',
+  'patient_consents',
 ] as const;
 
 /** Tables for full server migration (clinical + user data, excludes credentials). */
@@ -539,6 +543,8 @@ export const FULL_MIGRATION_TABLES = [
   'user_profile_logs',
   'telegram_link_codes',
   'mission_requests',
+  'organization_profile',
+  'user_agreements',
 ] as const;
 
 export type ClinicalBackupTable = typeof CLINICAL_BACKUP_TABLES[number];

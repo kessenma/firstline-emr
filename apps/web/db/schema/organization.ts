@@ -1,0 +1,171 @@
+// db/schema/organization.ts
+//
+// The organization that runs this server (one per server), its legal documents
+// and the record of who agreed to which version. Plan:
+// docs/features/organization-identity-plan.md. Read everything here through
+// lib/org/, never directly from routes.
+
+import { sql } from "drizzle-orm";
+import {
+  pgTable,
+  pgEnum,
+  smallint,
+  uuid,
+  varchar,
+  text,
+  integer,
+  boolean,
+  jsonb,
+  timestamp,
+  index,
+  uniqueIndex,
+  check,
+} from "drizzle-orm/pg-core";
+import type { LegalDocument } from "@firstline/shared/legal-content";
+import type { ConsentCheckbox } from "@firstline/shared/org";
+import { users } from "./users";
+import { patients } from "./patients";
+import { telegramIntakeTokens } from "./patientIntake";
+
+/** Object keys under `branding/` for each generated logo size. */
+export type OrgLogoKeys = Partial<Record<"512" | "192" | "180" | "64", string>>;
+
+// Single row (id = 1). Null fields fall back to the product defaults.
+export const organizationProfile = pgTable(
+  "organization_profile",
+  {
+    id: smallint("id").primaryKey().default(1),
+    name: varchar("name", { length: 200 }),
+    shortName: varchar("short_name", { length: 40 }),
+    legalName: varchar("legal_name", { length: 200 }),
+    address: text("address"),
+    contactEmail: varchar("contact_email", { length: 320 }),
+    contactPhone: varchar("contact_phone", { length: 50 }),
+    website: varchar("website", { length: 500 }),
+    logoOriginalKey: text("logo_original_key"),
+    logoKeys: jsonb("logo_keys").$type<OrgLogoKeys>(),
+    logoHash: varchar("logo_hash", { length: 16 }),
+    primaryColor: varchar("primary_color", { length: 7 }),
+    secondaryColor: varchar("secondary_color", { length: 7 }),
+    brandPatientPages: boolean("brand_patient_pages").default(false).notNull(),
+    showPoweredBy: boolean("show_powered_by").default(true).notNull(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [check("organization_profile_single_row", sql`${table.id} = 1`)],
+);
+
+export const legalDocumentKindEnum = pgEnum("legal_document_kind", [
+  "staff_terms",
+  "staff_privacy",
+  "patient_agreement",
+  "patient_privacy",
+]);
+
+// One row per kind and language: the editable draft and a pointer to the
+// version currently in use.
+export const legalDocuments = pgTable(
+  "legal_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: legalDocumentKindEnum("kind").notNull(),
+    language: varchar("language", { length: 20 }).notNull(),
+    draftMarkdown: text("draft_markdown").notNull().default(""),
+    draftCheckboxes: jsonb("draft_checkboxes").$type<ConsentCheckbox[]>().default([]).notNull(),
+    templateId: varchar("template_id", { length: 60 }),
+    translationCheckedBy: uuid("translation_checked_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    translationCheckedAt: timestamp("translation_checked_at", { withTimezone: true }),
+    // No FK: legal_document_versions references this table, and a cycle would
+    // make inserts order-dependent. lib/org/legal.ts keeps it consistent.
+    currentVersionId: uuid("current_version_id"),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("legal_documents_kind_language_idx").on(table.kind, table.language)],
+);
+
+// Immutable once inserted. Fixing a typo means publishing a new version.
+export const legalDocumentVersions = pgTable(
+  "legal_document_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .references(() => legalDocuments.id, { onDelete: "restrict" })
+      .notNull(),
+    version: integer("version").notNull(),
+    /** Placeholders already filled in: what readers agreed to. */
+    markdown: text("markdown").notNull(),
+    /** The draft as published, placeholders intact, for "publish again with new details". */
+    sourceMarkdown: text("source_markdown").notNull(),
+    sourceCheckboxes: jsonb("source_checkboxes").$type<ConsentCheckbox[]>().default([]).notNull(),
+    content: jsonb("content").$type<LegalDocument>().notNull(),
+    checkboxes: jsonb("checkboxes").$type<ConsentCheckbox[]>().default([]).notNull(),
+    requiresReacceptance: boolean("requires_reacceptance").default(false).notNull(),
+    translationChecked: boolean("translation_checked").default(true).notNull(),
+    /** English version this translation was published against (patient documents). */
+    baseVersionId: uuid("base_version_id"),
+    effectiveAt: timestamp("effective_at", { withTimezone: true }).notNull(),
+    publishedBy: uuid("published_by").references(() => users.id, { onDelete: "set null" }),
+    publishedAt: timestamp("published_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("legal_document_versions_document_version_idx").on(table.documentId, table.version),
+  ],
+);
+
+// One row per patient per agreement version they accepted on the intake form.
+export const patientConsents = pgTable(
+  "patient_consents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    patientId: uuid("patient_id")
+      .references(() => patients.id, { onDelete: "cascade" })
+      .notNull(),
+    /** Null when the built-in agreement was shown (nothing published yet). */
+    versionId: uuid("version_id").references(() => legalDocumentVersions.id, {
+      onDelete: "restrict",
+    }),
+    /** Boilerplate id shown when versionId is null, e.g. "patient_agreement@2026-12". */
+    templateId: varchar("template_id", { length: 60 }),
+    /** Language shown, which may differ from the patient's when it fell back to English. */
+    language: varchar("language", { length: 20 }).notNull(),
+    /** Keys of the checkboxes ticked. */
+    checked: jsonb("checked").$type<string[]>().default([]).notNull(),
+    intakeTokenId: uuid("intake_token_id").references(() => telegramIntakeTokens.id, {
+      onDelete: "set null",
+    }),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("patient_consents_patient_idx").on(table.patientId)],
+);
+
+// One row per staff member per staff document version accepted.
+export const userAgreements = pgTable(
+  "user_agreements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    /** Null when the built-in document was shown (nothing published yet). */
+    versionId: uuid("version_id").references(() => legalDocumentVersions.id, {
+      onDelete: "restrict",
+    }),
+    kind: legalDocumentKindEnum("kind").notNull(),
+    templateId: varchar("template_id", { length: 60 }),
+    platform: varchar("platform", { length: 20 }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("user_agreements_user_version_idx").on(table.userId, table.versionId),
+    index("user_agreements_user_idx").on(table.userId),
+  ],
+);
+
+export type OrganizationProfileRow = typeof organizationProfile.$inferSelect;
+export type LegalDocumentRow = typeof legalDocuments.$inferSelect;
+export type LegalDocumentVersionRow = typeof legalDocumentVersions.$inferSelect;
+export type PatientConsentRow = typeof patientConsents.$inferSelect;
+export type UserAgreementRow = typeof userAgreements.$inferSelect;
