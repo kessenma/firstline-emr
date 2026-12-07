@@ -1,0 +1,131 @@
+// packages/shared/src/org/types.ts
+//
+// The organization that runs this server: its name, contact details, logo and
+// colors, plus the legal documents it publishes. One server serves one
+// organization; the shared iPhone app reads whichever server it points at.
+
+import type { LegalDocument } from "../legal-content/types";
+
+/** The 8 languages the patient intake form offers. English is the base. */
+export const PATIENT_LANGUAGES = [
+  "English",
+  "Arabic",
+  "Farsi",
+  "Pashto",
+  "Turkish",
+  "Urdu",
+  "Spanish",
+  "French",
+] as const;
+
+export type PatientLanguage = (typeof PATIENT_LANGUAGES)[number];
+
+/** Legal documents are written in English first; other languages are translations of it. */
+export const BASE_LANGUAGE: PatientLanguage = "English";
+
+export const RTL_LANGUAGES: readonly PatientLanguage[] = ["Arabic", "Farsi", "Pashto", "Urdu"];
+
+/** BCP 47 tags, for `lang` attributes and date formatting. */
+export const LANGUAGE_TAGS: Record<PatientLanguage, string> = {
+  English: "en",
+  Arabic: "ar",
+  Farsi: "fa",
+  Pashto: "ps",
+  Turkish: "tr",
+  Urdu: "ur",
+  Spanish: "es",
+  French: "fr",
+};
+
+export function isPatientLanguage(value: unknown): value is PatientLanguage {
+  return typeof value === "string" && (PATIENT_LANGUAGES as readonly string[]).includes(value);
+}
+
+/** Accepts "arabic", "Arabic", "ARABIC"; anything else is English. */
+export function toPatientLanguage(value: unknown): PatientLanguage {
+  if (typeof value !== "string") return BASE_LANGUAGE;
+  const match = PATIENT_LANGUAGES.find((l) => l.toLowerCase() === value.trim().toLowerCase());
+  return match ?? BASE_LANGUAGE;
+}
+
+/** Sizes the server makes from an uploaded logo (square PNGs). */
+export const LOGO_SIZES = [512, 192, 180, 64] as const;
+export type LogoSize = (typeof LOGO_SIZES)[number];
+
+export const LEGAL_DOCUMENT_KINDS = [
+  "staff_terms",
+  "staff_privacy",
+  "patient_agreement",
+  "patient_privacy",
+] as const;
+
+export type LegalDocumentKind = (typeof LEGAL_DOCUMENT_KINDS)[number];
+
+export function isLegalDocumentKind(value: unknown): value is LegalDocumentKind {
+  return typeof value === "string" && (LEGAL_DOCUMENT_KINDS as readonly string[]).includes(value);
+}
+
+/** Staff documents exist in English only; patient documents in every intake language. */
+export function isPatientDocument(kind: LegalDocumentKind): boolean {
+  return kind === "patient_agreement" || kind === "patient_privacy";
+}
+
+export const LEGAL_DOCUMENT_LABELS: Record<LegalDocumentKind, string> = {
+  staff_terms: "Staff terms of service",
+  staff_privacy: "Staff privacy policy",
+  patient_agreement: "Patient agreement",
+  patient_privacy: "Patient privacy notice",
+};
+
+/** A line the patient ticks before submitting the intake form. */
+export interface ConsentCheckbox {
+  /** Stable id, kept across languages and versions (e.g. "declare_true"). */
+  key: string;
+  text: string;
+  required: boolean;
+}
+
+/**
+ * Everything about the organization that can be shown without signing in.
+ * Served by GET /api/org/profile and passed to every web page.
+ */
+export interface PublicOrgProfile {
+  /** Null until an admin sets it; show `displayName` instead. */
+  name: string | null;
+  /** The name to show: `name`, or the product name on a fresh install. */
+  displayName: string;
+  shortName: string;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  website: string | null;
+  /** Hash of the current logo; null when there is none (show the Firstline mark). */
+  logoHash: string | null;
+  /** Relative URLs per size, with the hash as cache buster. Null when there is no logo. */
+  logoUrls: Record<`${LogoSize}`, string> | null;
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  /** Organization colors on patient pages (intake form, prescription, call). */
+  brandPatientPages: boolean;
+  showPoweredBy: boolean;
+  /** Version ids of the current staff documents; null when only the built-in text exists. */
+  staffDocumentVersions: {
+    staff_terms: string | null;
+    staff_privacy: string | null;
+  };
+}
+
+/** A document as shown to a reader. */
+export interface PublishedLegalDocument {
+  kind: LegalDocumentKind;
+  /** Null for the built-in text (nothing published yet). */
+  versionId: string | null;
+  version: number | null;
+  /** Language of the text returned. */
+  language: PatientLanguage;
+  /** The language asked for. Differs from `language` when falling back to English. */
+  requestedLanguage: PatientLanguage;
+  content: LegalDocument;
+  /** Patient agreement only. */
+  checkboxes: ConsentCheckbox[];
+  effectiveAt: string | null;
+}

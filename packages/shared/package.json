@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./legal-content": "./src/legal-content/index.ts",
+    "./legal-content/templates": "./src/legal-content/templates/index.ts",
+    "./org": "./src/org/index.ts",
     "./theme": "./src/theme/index.ts",
     "./2fa": "./src/2fa/index.ts",
     "./signup": "./src/signup/index.ts",
@@ -31,6 +33,7 @@
     "tsx": "^4.19.0"
   },
   "scripts": {
-    "generate:css": "tsx scripts/generate-css-palette.ts"
+    "generate:css": "tsx scripts/generate-css-palette.ts",
+    "test": "~/.bun/bin/bun test src"
   }
 }
