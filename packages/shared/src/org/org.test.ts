@@ -82,7 +82,15 @@ describe("colors", () => {
   test("brand variables and css", () => {
     const v = brandVariables("#8b1e1e", "#d4a017");
     expect(Object.keys(v.light).sort()).toEqual(
-      ["--accent", "--accent-foreground", "--primary", "--primary-foreground", "--ring"].sort(),
+      [
+        "--accent",
+        "--accent-foreground",
+        "--org-primary",
+        "--org-secondary",
+        "--primary",
+        "--primary-foreground",
+        "--ring",
+      ].sort(),
     );
     expect(v.light["--primary-foreground"]).toBe("0 0% 100%");
     const css = brandCss("#8b1e1e", "#d4a017");

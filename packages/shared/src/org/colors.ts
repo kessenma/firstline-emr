@@ -145,7 +145,10 @@ export interface BrandVariables {
 }
 
 /**
- * Theme variables for the organization's colors, light and dark. In dark mode
+ * Theme variables for the organization's colors, light and dark: the theme's
+ * HSL triplets (--primary, --accent...) plus --org-primary / --org-secondary
+ * as plain colors, for places that keep a Firstline default when unset
+ * (`var(--org-secondary, #359d98)`). In dark mode
  * the colors are lightened just enough to stand out on the dark background.
  */
 export function brandVariables(primary: string | null, secondary: string | null): BrandVariables {
@@ -156,16 +159,20 @@ export function brandVariables(primary: string | null, secondary: string | null)
     light["--primary"] = hslTriplet(primary);
     light["--primary-foreground"] = hslTriplet(readableTextOn(primary));
     light["--ring"] = hslTriplet(primary);
+    light["--org-primary"] = primary;
     dark["--primary"] = hslTriplet(darkPrimary);
     dark["--primary-foreground"] = hslTriplet(readableTextOn(darkPrimary));
     dark["--ring"] = hslTriplet(darkPrimary);
+    dark["--org-primary"] = darkPrimary;
   }
   if (secondary) {
     const darkSecondary = adjustForContrast(secondary, DARK_BACKGROUND);
     light["--accent"] = hslTriplet(secondary);
     light["--accent-foreground"] = hslTriplet(readableTextOn(secondary));
+    light["--org-secondary"] = secondary;
     dark["--accent"] = hslTriplet(darkSecondary);
     dark["--accent-foreground"] = hslTriplet(readableTextOn(darkSecondary));
+    dark["--org-secondary"] = darkSecondary;
   }
   return { light, dark };
 }

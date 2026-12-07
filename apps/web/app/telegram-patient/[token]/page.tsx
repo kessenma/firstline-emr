@@ -24,10 +24,10 @@ export default function TelegramPatientPage() {
 
   return (
     <div className="bg-background w-full h-full min-h-screen relative">
-      {/* Teal Spotlight Effect */}
+      {/* Spotlight: the organization's secondary color when set, else teal */}
       <Spotlight
         className="fixed -top-20 -left-20 md:-left-40 md:-top-40"
-        fill="#359D98"
+        fill="var(--org-secondary, #359D98)"
         isInView={true}
       />
       <div className="relative z-10 w-full h-full">
