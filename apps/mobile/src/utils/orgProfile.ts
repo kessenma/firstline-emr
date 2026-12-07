@@ -101,6 +101,8 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
       ? (o.staffDocumentVersions as Record<string, unknown>)
       : {};
 
+  const services = parseServerServices(o.services);
+
   return {
     name,
     displayName,
@@ -118,6 +120,29 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
       staff_terms: str(versions.staff_terms),
       staff_privacy: str(versions.staff_privacy),
     },
+    ...(services ? { services } : {}),
+  };
+}
+
+/** A service address the server advertises: http(s) or ws(s), no spaces; else null. */
+function serviceUrl(v: unknown, schemes: RegExp): string | null {
+  const s = str(v)?.trim();
+  if (!s || /\s/.test(s) || !schemes.test(s)) return null;
+  return s.replace(/\/+$/, '');
+}
+
+/**
+ * The `services` block of a profile (plan D4): the server's public PowerSync and LiveKit
+ * addresses. Undefined when absent (older servers); each address null when unset or unusable.
+ */
+export function parseServerServices(
+  v: unknown,
+): { powersync: string | null; livekit: string | null } | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  return {
+    powersync: serviceUrl(o.powersync, /^https?:\/\/[^/]/i),
+    livekit: serviceUrl(o.livekit, /^(wss?|https?):\/\/[^/]/i),
   };
 }
 

@@ -8,6 +8,7 @@ import {
   orgProfileStorageKey,
   parseCachedOrgProfile,
   parseOrgProfile,
+  parseServerServices,
   resolveServerUrl,
 } from '../orgProfile';
 
@@ -113,6 +114,36 @@ describe('parseOrgProfile', () => {
     expect(parseOrgProfile(missingSize)?.logoUrls).toBeNull();
     expect(parseOrgProfile(missingSize)?.logoHash).toBeNull();
     expect(parseOrgProfile({ ...fullProfile, logoHash: null })?.logoUrls).toBeNull();
+  });
+
+  it('keeps the advertised service addresses, and nothing when absent', () => {
+    expect(parseOrgProfile(fullProfile)?.services).toBeUndefined();
+    const withServices = {
+      ...fullProfile,
+      services: { powersync: 'https://sync.test.clinic/', livekit: 'wss://lk.test.clinic' },
+    };
+    expect(parseOrgProfile(withServices)?.services).toEqual({
+      powersync: 'https://sync.test.clinic',
+      livekit: 'wss://lk.test.clinic',
+    });
+    const unset = { ...fullProfile, services: { powersync: null, livekit: null } };
+    expect(parseOrgProfile(unset)?.services).toEqual({ powersync: null, livekit: null });
+  });
+
+  it('drops service addresses that are not usable', () => {
+    expect(
+      parseServerServices({ powersync: 'javascript:alert(1)', livekit: 'https://lk.x.org' }),
+    ).toEqual({ powersync: null, livekit: 'https://lk.x.org' });
+    expect(parseServerServices({ powersync: 'wss://sync.x.org', livekit: 'ftp://x' })).toEqual({
+      powersync: null,
+      livekit: null,
+    });
+    expect(parseServerServices({ powersync: 'https://a b', livekit: 42 })).toEqual({
+      powersync: null,
+      livekit: null,
+    });
+    expect(parseServerServices(null)).toBeUndefined();
+    expect(parseServerServices([])).toBeUndefined();
   });
 
   it('rejects things that are not a profile', () => {
