@@ -37,6 +37,8 @@ import { orgProfileStore } from '../services/OrgProfileService';
 import { prepareSignIn } from '../services/LocalDataGuard';
 import { storageUtils } from '../utils/storage';
 import { hostLabel, isFirstlineCloud } from '../utils/serverAddress';
+import { TelegramApprovalPanel } from '../components/auth/TelegramApprovalPanel';
+import { firstTwoFactorMethod } from '../utils/telegramApproval';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -75,6 +77,10 @@ export default function LoginScreen({
   } | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [twoFALoading, setTwoFALoading] = useState(false);
+  // With Telegram offered it comes first; this switches to the authenticator code.
+  const [useCodeInstead, setUseCodeInstead] = useState(false);
+  const showTelegram =
+    !!twoFAState && firstTwoFactorMethod(twoFAState.methods) === 'telegram' && !useCodeInstead;
   const [termsDrawerOpen, setTermsDrawerOpen] = useState(false);
   const org = useOrgProfile();
 
@@ -302,54 +308,60 @@ export default function LoginScreen({
     }
   };
 
+  // Finish a two-step sign-in with verify-2fa (code, passkey token or Telegram approval).
+  // Returns false (with a toast) when the server refuses.
+  const completeTwoFactor = async (proof: { totpCode?: string; passkeyToken?: string }): Promise<boolean> => {
+    if (!twoFAState) return false;
+    const res = await fetch(`${BASE_URL}/api/auth/mobile-login/verify-2fa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ loginToken: twoFAState.loginToken, ...proof }),
+    });
+    const data = await res.json();
+    if (!data.success) {
+      if (toastFunction) {
+        toastFunction({ title: data.error || 'Invalid code', variant: 'destructive' });
+      }
+      return false;
+    }
+
+    // Store tokens and complete login (same as normal login success)
+    const authToken = data.authToken || data.token;
+    if (authToken) {
+      TokenStorage.setAuthToken(authToken);
+    }
+    if (data.powerSyncToken) {
+      TokenStorage.setPowerSyncToken(data.powerSyncToken);
+    }
+    if (data.user) {
+      if (!(await confirmLocalData(data.user))) {
+        setTwoFAState(null);
+        setTotpCode('');
+        setUseCodeInstead(false);
+        setTwoFALoading(false);
+        return true;
+      }
+      TokenStorage.setUser(data.user);
+      const powerSyncToken = TokenStorage.getPowerSyncToken();
+      if (powerSyncToken) {
+        await login(powerSyncToken, data.user);
+      }
+      setTimeout(() => {
+        pushNotificationService.initialize().catch(() => {});
+      }, 1000);
+      playExitAnimation(data.user);
+    }
+    return true;
+  };
+
   // Handle 2FA TOTP verification
   const handleTotpVerify = async () => {
     if (!twoFAState || totpCode.length !== 6) return;
     setTwoFALoading(true);
 
     try {
-      const res = await fetch(`${BASE_URL}/api/auth/mobile-login/verify-2fa`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          loginToken: twoFAState.loginToken,
-          totpCode,
-        }),
-      });
-
-      const data = await res.json();
-      if (!data.success) {
-        if (toastFunction) {
-          toastFunction({ title: data.error || 'Invalid code', variant: 'destructive' });
-        }
+      if (!(await completeTwoFactor({ totpCode }))) {
         setTwoFALoading(false);
-        return;
-      }
-
-      // Store tokens and complete login (same as normal login success)
-      const authToken = data.authToken || data.token;
-      if (authToken) {
-        TokenStorage.setAuthToken(authToken);
-      }
-      if (data.powerSyncToken) {
-        TokenStorage.setPowerSyncToken(data.powerSyncToken);
-      }
-      if (data.user) {
-        if (!(await confirmLocalData(data.user))) {
-          setTwoFAState(null);
-          setTotpCode('');
-          setTwoFALoading(false);
-          return;
-        }
-        TokenStorage.setUser(data.user);
-        const powerSyncToken = TokenStorage.getPowerSyncToken();
-        if (powerSyncToken) {
-          await login(powerSyncToken, data.user);
-        }
-        setTimeout(() => {
-          pushNotificationService.initialize().catch(() => {});
-        }, 1000);
-        playExitAnimation(data.user);
       }
     } catch {
       if (toastFunction) {
@@ -443,7 +455,7 @@ export default function LoginScreen({
           {twoFAState ? (
             <View style={styles.form}>
               <TouchableOpacity
-                onPress={() => { setTwoFAState(null); setTotpCode(''); }}
+                onPress={() => { setTwoFAState(null); setTotpCode(''); setUseCodeInstead(false); }}
                 style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}
               >
                 <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14 }}>{'< Back'}</Text>
@@ -454,13 +466,44 @@ export default function LoginScreen({
                   Two-Factor Authentication
                 </Text>
                 <Text style={styles.subtitle}>
-                  {twoFAState.methods.includes('totp')
-                    ? 'Enter the 6-digit code from your authenticator app'
-                    : 'Verify with your passkey to continue'}
+                  {showTelegram
+                    ? "Confirm it's you in Telegram"
+                    : twoFAState.methods.includes('totp')
+                      ? 'Enter the 6-digit code from your authenticator app'
+                      : 'Verify with your passkey to continue'}
                 </Text>
               </View>
 
-              {twoFAState.methods.includes('totp') && (
+              {showTelegram && (
+                <>
+                  <TelegramApprovalPanel
+                    baseUrl={BASE_URL}
+                    loginToken={twoFAState.loginToken}
+                    onToken={(token) => {
+                      setTwoFALoading(true);
+                      completeTwoFactor({ passkeyToken: token })
+                        .then((ok) => { if (!ok) setTwoFALoading(false); })
+                        .catch(() => {
+                          setTwoFALoading(false);
+                          toastFunction?.({ title: "Couldn't finish signing in. Please try again.", variant: 'destructive' });
+                        });
+                    }}
+                  />
+                  {twoFAState.methods.includes('totp') && (
+                    <TouchableOpacity onPress={() => setUseCodeInstead(true)} style={styles.methodSwitch}>
+                      <Text style={styles.methodSwitchText}>Use authenticator code instead</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+
+              {!showTelegram && twoFAState.methods.includes('telegram') && (
+                <TouchableOpacity onPress={() => setUseCodeInstead(false)} style={styles.methodSwitch}>
+                  <Text style={styles.methodSwitchText}>Approve in Telegram instead</Text>
+                </TouchableOpacity>
+              )}
+
+              {!showTelegram && twoFAState.methods.includes('totp') && (
                 <>
                   <View style={styles.inputContainer}>
                     <Text style={styles.label}>Verification Code</Text>
@@ -819,6 +862,16 @@ const styles = StyleSheet.create({
     color: brandColors.white,
     fontSize: 14,
     fontWeight: '500',
+  },
+  methodSwitch: {
+    alignSelf: 'center',
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  methodSwitchText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 14,
+    textDecorationLine: 'underline',
   },
   buttonTextOutline: {
     color: brandColors.white,
