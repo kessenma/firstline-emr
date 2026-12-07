@@ -3,8 +3,12 @@
 // Every call has a timeout through AbortController: Hermes has no
 // AbortSignal.timeout().
 import type {
+  DeliveryLogRow,
+  StaffBotAdminAction,
+  StaffBotAdminOverview,
   StaffBotLinkTokenResponse,
   StaffBotMe,
+  StaffBotSettingsUpdate,
 } from '@firstline/shared/staff-bot';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
@@ -160,4 +164,26 @@ export const staffBotApi = {
       'GET',
       `/staff-bot/go/${encodeURIComponent(deliveryId)}`,
     ),
+};
+
+// ---------------------------------------------------------------------------
+// Admin dashboard (admins only; 403 otherwise)
+// ---------------------------------------------------------------------------
+
+export const staffBotAdminApi = {
+  getOverview: () => request<StaffBotAdminOverview>('GET', '/admin/staff-bot'),
+  updateSettings: (update: StaffBotSettingsUpdate) =>
+    request<StaffBotAdminOverview>('PATCH', '/admin/staff-bot', update),
+  getDeliveries: (status?: string) =>
+    request<{ deliveries: DeliveryLogRow[] }>(
+      'GET',
+      `/admin/staff-bot/deliveries?limit=200${
+        status ? `&status=${encodeURIComponent(status)}` : ''
+      }`,
+    ),
+  runAction: (action: StaffBotAdminAction, userIds: string[]) =>
+    request<{ count: number }>('POST', '/admin/staff-bot/actions', {
+      action,
+      userIds,
+    }),
 };
