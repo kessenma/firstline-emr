@@ -11,7 +11,8 @@ import { UserDrawer } from "@/components/ui/userDrawer";
 import { BottomMenu } from "@/components/ui/bottom-menu";
 import ChangeAccountTypeView from "@/components/adminDashboard/sections/ChangeAccountTypeView";
 import { RotatingArrows } from "@/components/nav/rotating-arrows";
-import { FirstlineMark } from "@/components/icons/FirstlineMark";
+import { OrgLogo } from "@/components/org/OrgLogo";
+import { useOrg } from "@/components/org/OrgProvider";
 import { SaveButton } from "@/components/nav/save-button";
 import { NotificationToast } from "../notifications/NotificationToast";
 import { motion, useMotionValue, useTransform } from "framer-motion";
@@ -48,6 +49,8 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
   const languagePopoverTranslateX = useTransform(scrollY, [0, 100], [0, 120]);
   const languagePopoverTranslateY = useTransform(scrollY, [0, 100], [0, -35]);
   const languagePopoverScale = useTransform(scrollY, [0, 50], [1, 0.9]);
+
+  const org = useOrg();
 
   const handleLogoClick = () => {
     setisPulsing(true);
@@ -119,13 +122,13 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
                     isPulsing ? "pulse-on-click" : "hover:scale-150"
                   }`}
                 >
-                  <FirstlineMark className="h-[30px] w-[30px] text-foreground" />
+                  <OrgLogo size={30} className="h-[30px] w-[30px]" />
                 </div>
                 <span
                   className="text-xl font-bold cursor-pointer text-foreground"
                   onClick={handleLogoClick}
                 >
-                  Firstline
+                  <bdi>{org.shortName}</bdi>
                 </span>
               </Link>
             </div>

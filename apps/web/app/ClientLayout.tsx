@@ -20,6 +20,9 @@ import Script from "next/script";
 import { GlobalContextProvider } from "@/components/globalContext/GlobalContext";
 import { LastPageRedirect } from "@/components/nav/last-page-redirect";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
+import { OrgProvider } from "@/components/org/OrgProvider";
+import { StaffAgreementPrompt } from "@/components/org/StaffAgreementPrompt";
+import type { PublicOrgProfile } from "@firstline/shared/org";
 
 const dmSerifText = DM_Serif_Text({
   weight: ["400"],
@@ -44,10 +47,12 @@ export default function ClientLayout({
   children,
   initialHtmlClass,
   initialDataTheme,
+  org,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
   initialDataTheme?: string;
+  org: PublicOrgProfile;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -103,6 +108,7 @@ export default function ClientLayout({
       </head>
       <body className="flex flex-col w-full h-full">
           <Providers>
+            <OrgProvider profile={org}>
             <ThemeProvider>
               <GlobalContextProvider>
                 <ToastContext.Provider value={{ ...toastState, api }}>
@@ -113,9 +119,11 @@ export default function ClientLayout({
                   <ToastComponent />
                   {/* Add the LastPageRedirect component here */}
                   <LastPageRedirect />
+                  <StaffAgreementPrompt />
                 </ToastContext.Provider>
               </GlobalContextProvider>
             </ThemeProvider>
+            </OrgProvider>
           </Providers>
       </body>
     </html>

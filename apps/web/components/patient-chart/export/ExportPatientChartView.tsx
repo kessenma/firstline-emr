@@ -1,5 +1,6 @@
 import React from 'react';
-import Image from 'next/image';
+import { OrgLogo } from '@/components/org/OrgLogo';
+import { useOrg } from '@/components/org/OrgProvider';
 
 type ExportData = {
   patient: any;
@@ -34,6 +35,7 @@ const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, valu
 );
 
 export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO }) => {
+  const org = useOrg();
   if (!data || !data.patient) {
     return (
       <div className="p-6">
@@ -62,14 +64,10 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
     <div className="p-6 bg-background text-foreground">
       {/* Logo */}
       <div className="mb-4">
-        <Image
-          src="/assets/images/logo.svg"
-          alt="Firstline"
-          width={48}
-          height={48}
-          priority
-          className="h-12 w-12"
-        />
+        <div className="flex items-center gap-3">
+          <OrgLogo size={48} className="h-12 w-12" />
+          {org.name && <span className="text-lg font-semibold">{org.name}</span>}
+        </div>
       </div>
       {/* Header */}
       <div className="mb-4">

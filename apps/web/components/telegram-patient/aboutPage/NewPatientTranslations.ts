@@ -1,6 +1,7 @@
-import { CONTACT_EMAIL } from '@firstline/shared/constants';
 // apps/web/form-ui/telegram-patient/aboutPage/NewPatientTranslations.ts
 import { getTelegramBotUrl } from '@/utils/telegram';
+
+// Strings use {org} for the organization name (withOrg from @firstline/shared/org).
 
 interface Step {
     title: string;
@@ -16,6 +17,7 @@ export interface TranslationContent {
     getStarted: string;
     buttonText: string;
     helpText: string;
+    /** "{email}" is replaced with the organization's contact email; hidden when there is none. */
     contactInfo: string;
     telegramLink: string;
 }
@@ -31,11 +33,11 @@ export const newPatientTranslations: Translations = {
     english: {
         title: "New Patient Registration",
         subtitlePart1: "If you are a patient who needs a medical consultation and would like to register for our free telehealth app",
-        subtitlePart2: "Firstline,",
+        subtitlePart2: "{org},",
         subtitlePart3: "please follow the steps below:",
         steps: [
             {
-                title: "Click the button Below to chat with Our Firstline Telegram chatbot",
+                title: "Click the button below to chat with the {org} Telegram chatbot",
                 description: "Connect with our team on Telegram. This ensures flexible, quick, and easy communication.",
             },
             {
@@ -50,17 +52,17 @@ export const newPatientTranslations: Translations = {
         getStarted: "Ready to Get Started?",
         buttonText: "Chat with Our Team on Telegram",
         helpText: "Need Help?",
-        contactInfo: `If you have any issues or need further assistance, send us an email at ${CONTACT_EMAIL} or send us a message on Instagram @TODO-SET-INSTAGRAM.`,
+        contactInfo: "If you have any issues or need further assistance, send us an email at {email}.",
         telegramLink: getTelegramBotUrl(),
     },
     arabic: {
         title: "تسجيل المرضى الجدد",
         subtitlePart1: "إذا كنت مريضًا يحتاج إلى استشارة طبية وترغب في التسجيل في تطبيقنا المجاني للرعاية الصحية عن بعد،",
-        subtitlePart2: "Firstline,",
+        subtitlePart2: "{org},",
         subtitlePart3: "يرجى اتباع الخطوات أدناه:",
         steps: [
             {
-                title: "اضغط على الزر أدناه للدردشة مع بوت تليجرام الخاص بـ Firstline",
+                title: "اضغط على الزر أدناه للدردشة مع بوت تليجرام الخاص بنا ({org})",
                 description: "تواصل مع فريقنا على تليجرام لضمان تواصل مرن وسريع وسهل.",
             },
             {
@@ -75,17 +77,17 @@ export const newPatientTranslations: Translations = {
         getStarted: "هل أنت مستعد للبدء؟",
         buttonText: "تواصل مع فريقنا على تليجرام",
         helpText: "تحتاج مساعدة؟",
-        contactInfo: `إذا واجهت أي مشكلات أو كنت بحاجة إلى مساعدة إضافية، يرجى إرسال بريد إلكتروني إلى ${CONTACT_EMAIL} أو رسالة على إنستغرام @TODO-SET-INSTAGRAM.`,
+        contactInfo: "إذا واجهت أي مشكلات أو كنت بحاجة إلى مساعدة إضافية، يرجى إرسال بريد إلكتروني إلى {email}.",
         telegramLink: getTelegramBotUrl(),
     },
     pashto: {
         title: "د نوي ناروغ ثبت کول",
         subtitlePart1: "که تاسو یو ناروغ یاست چې طبي مشورې ته اړتیا لرئ او غواړئ زموږ د وړیا ټیلی هیلت ایپ لپاره نوم لیکنه وکړئ،",
-        subtitlePart2: "Firstline,",
+        subtitlePart2: "{org},",
         subtitlePart3: "مهرباني وکړئ لاندې ګامونه تعقیب کړئ:",
         steps: [
             {
-                title: "لاندې تڼۍ کېکاږئ ترڅو زموږ د Firstline ټلیګرام چټ بوټ سره خبرې وکړئ",
+                title: "لاندې تڼۍ کېکاږئ ترڅو زموږ د ټلیګرام چټ بوټ ({org}) سره خبرې وکړئ",
                 description: "زموږ له ټیم سره په ټلیګرام اړیکه ونیسئ. دا د انعطاف وړ، چټک، او اسانه اړیکې ډاډ ورکوي.",
             },
             {
@@ -100,17 +102,17 @@ export const newPatientTranslations: Translations = {
         getStarted: "د پیل لپاره چمتو یاست؟",
         buttonText: "زموږ ټیم سره په ټلیګرام خبرې وکړئ",
         helpText: "مرستې ته اړتیا لرئ؟",
-        contactInfo: `که تاسو کومه ستونزه لرئ یا اضافي مرستې ته اړتیا لرئ، موږ ته په ${CONTACT_EMAIL} بریښنالیک واستوئ یا زموږ انسټاګرام کې پیغام ولیکئ @TODO-SET-INSTAGRAM.`,
+        contactInfo: "که تاسو کومه ستونزه لرئ یا اضافي مرستې ته اړتیا لرئ، موږ ته په {email} بریښنالیک واستوئ.",
         telegramLink: getTelegramBotUrl(),
     },
     farsi: {
         title: "ثبت نام بیمار جدید",
         subtitlePart1: "اگر بیمار هستید که نیاز به مشاوره پزشکی دارید و می خواهید در برنامه رایگان بهداشت از راه دور ما ثبت نام کنید،",
-        subtitlePart2: "Firstline",
+        subtitlePart2: "{org}",
         subtitlePart3: "لطفا مراحل زیر را دنبال کنید:",
         steps: [
             {
-                title: "بر روی دکمه زیر کلیک کنید تا با ربات تلگرام Firstline گفتگو کنید",
+                title: "بر روی دکمه زیر کلیک کنید تا با ربات تلگرام {org} گفتگو کنید",
                 description: "با تیم ما در تلگرام ارتباط برقرار کنید. این امر ارتباط آسان، سریع و منعطف را تضمین می‌کند.",
             },
             {
@@ -125,7 +127,7 @@ export const newPatientTranslations: Translations = {
         getStarted: "آماده شروع هستید؟",
         buttonText: "با تیم ما در تلگرام گفتگو کنید",
         helpText: "نیاز به کمک دارید؟",
-        contactInfo: `اگر مشکلی دارید یا به کمک بیشتری نیاز دارید، لطفاً یک ایمیل به ${CONTACT_EMAIL} ارسال کنید یا به ما در اینستاگرام پیام دهید @TODO-SET-INSTAGRAM.`,
+        contactInfo: "اگر مشکلی دارید یا به کمک بیشتری نیاز دارید، لطفاً یک ایمیل به {email} ارسال کنید.",
         telegramLink: getTelegramBotUrl(),
     },
 };

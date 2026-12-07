@@ -1,6 +1,8 @@
 // utils/emails/new-user-admin-email.ts
 import { sendEmail } from './resend-config';
 import { BRAND_NAME, BRAND_DOMAIN } from '@firstline/shared/constants';
+import { getOrgDisplayName } from '@/lib/org/profile';
+import { escapeHtml } from './escape';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${BRAND_DOMAIN}`;
 
@@ -54,7 +56,9 @@ export const sendNewUserEmail = async ({
             ? `This account was created by ${adminSender.firstName} ${adminSender.lastName} (${adminSender.email}) from the admin dashboard.`
             : 'This account was created by an administrator.';
 
-        const subject = environmentLabel ? `[${environmentLabel}] Welcome to ${BRAND_NAME} - Complete Your Account Setup` : `Welcome to ${BRAND_NAME} - Complete Your Account Setup`;
+        // The organization's name (Organization Profile); the app stays BRAND_NAME.
+        const orgName = await getOrgDisplayName();
+        const subject = environmentLabel ? `[${environmentLabel}] Welcome to ${orgName} - Complete Your Account Setup` : `Welcome to ${orgName} - Complete Your Account Setup`;
         const verifyUrl = process.env.NODE_ENV === 'production'
             ? `${SITE_URL}/admin-signup/verify?email=${encodeURIComponent(email)}`
             : `http://localhost:3000/admin-signup/verify?email=${encodeURIComponent(email)}`;
@@ -68,7 +72,7 @@ export const sendNewUserEmail = async ({
             ${greeting}
           </h3>
           <p style="font-size: 16px; line-height: 1.6; color: #120f0b;">
-            Welcome to ${BRAND_NAME}! Your ${accountType} account has been created.
+            Welcome to ${escapeHtml(orgName)}! Your ${accountType} account has been created.
           </p>
           <p style="font-size: 14px; line-height: 1.6; color: #120f0b;">
             ${senderInfo}

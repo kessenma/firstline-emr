@@ -11,6 +11,8 @@ import StepItem from "./StepItem";
 import { newPatientTranslations, TranslationContent } from "./NewPatientTranslations";
 import AnimatedLogo from "@/components/telegram-patient/aboutPage/AnimatedLogo";
 import { useLanguageStore } from "@/stores/useLanguageStore";
+import { withOrg } from "@firstline/shared/org";
+import { useOrg } from "@/components/org/OrgProvider";
 
 
 interface NewPatientWithTimelineProps {
@@ -51,7 +53,17 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
     };
 
     const language = mapGlobalToLocalLanguage(globalLanguage);
-    const content: TranslationContent = newPatientTranslations[language];
+    const org = useOrg();
+    const content: TranslationContent = useMemo(() => {
+        const raw = newPatientTranslations[language];
+        const fill = (t: string) => withOrg(t, org.displayName);
+        return {
+            ...raw,
+            subtitlePart2: fill(raw.subtitlePart2),
+            steps: raw.steps.map((step) => ({ title: fill(step.title), description: fill(step.description) })),
+            contactInfo: org.contactEmail ? raw.contactInfo.split("{email}").join(org.contactEmail) : "",
+        };
+    }, [language, org.displayName, org.contactEmail]);
 
     // Update global language when prop changes
     useEffect(() => {
@@ -201,8 +213,12 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
                 animate={{opacity: 1}}
                 transition={{duration: 0.8, delay: 1.5, ease: "easeOut"}}
             >
-                <h3 className="mt-48 text-lg font-semibold text-foreground">{content.helpText}</h3>
-                <p className="mr-12 ml-12 text-sm text-muted-foreground">{content.contactInfo}</p>
+                {content.contactInfo && (
+                    <>
+                        <h3 className="mt-48 text-lg font-semibold text-foreground">{content.helpText}</h3>
+                        <p className="mr-12 ml-12 text-sm text-muted-foreground">{content.contactInfo}</p>
+                    </>
+                )}
             </motion.div>
             </div>
         </div>

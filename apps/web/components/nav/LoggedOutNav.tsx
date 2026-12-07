@@ -5,7 +5,8 @@ import type React from "react"
 import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { Menu } from 'lucide-react'
-import { FirstlineMark } from "@/components/icons/FirstlineMark"
+import { OrgLogo } from "@/components/org/OrgLogo"
+import { useOrg } from "@/components/org/OrgProvider"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-motion"
 import LanguagePopover from "../telegram-patient/aboutPage/LanguagePopover"
@@ -27,6 +28,8 @@ const LoggedOutNav: React.FC<LoggedOutNavProps> = ({ className }) => {
     const languagePopoverTranslateX = useTransform(scrollY, [0, 100], [0, 120])
     const languagePopoverTranslateY = useTransform(scrollY, [0, 100], [0, -35])
     const languagePopoverScale = useTransform(scrollY, [0, 50], [1, 0.9])
+
+    const org = useOrg()
 
     const handleLogoClick = () => {
         setIsPulsing(true)
@@ -85,13 +88,13 @@ const LoggedOutNav: React.FC<LoggedOutNavProps> = ({ className }) => {
                                 onClick={handleLogoClick}
                                 className={`cursor-pointer transition-transform duration-300 ease-in-out ${isPulsing ? 'pulse-on-click' : 'hover:scale-150'}`}
                             >
-                                <FirstlineMark className="h-[30px] w-[30px] text-foreground" />
+                                <OrgLogo size={30} className="h-[30px] w-[30px]" />
                             </div>
                             <motion.p
                                 className={`text-xl font-bold text-foreground cursor-pointer transition-opacity duration-300 ${isScrolled ? "opacity-0" : "opacity-100"}`}
                                 onClick={handleLogoClick}
                             >
-                                Firstline
+                                <bdi>{org.shortName}</bdi>
                             </motion.p>
                         </Link>
                     </div>

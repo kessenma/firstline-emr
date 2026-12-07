@@ -5,19 +5,29 @@ import { Inter } from "next/font/google";
 import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
+import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
 
 const inter = Inter({ subsets: ["latin"] });
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
 // automatically by file convention, so they are deliberately not listed here.
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://firstline.care",
-  ),
-  title: "Firstline",
-  description: "Offline-first electronic medical records for field clinical work",
-};
+//
+// With an organization logo, the icons point at it instead (lib/org).
+export async function generateMetadata(): Promise<Metadata> {
+  const org = await getOrgProfile();
+  const urls = logoUrls(org);
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL ?? "https://firstline.care",
+    ),
+    title: org.displayName,
+    description: "Offline-first electronic medical records for field clinical work",
+    ...(urls
+      ? { icons: { icon: [{ url: urls["64"], sizes: "64x64", type: "image/png" }], apple: urls["180"] } }
+      : {}),
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -29,11 +39,13 @@ export default async function RootLayout({
   const initialHtmlClass = themeMode === "dark" ? "dark" : undefined;
   const initialDataTheme =
     themeMode === "dark" || themeMode === "light" ? themeMode : undefined;
+  const org = toPublicProfile(await getOrgProfile());
 
   return (
     <ClientLayout
       initialHtmlClass={initialHtmlClass}
       initialDataTheme={initialDataTheme}
+      org={org}
     >
       {children}
     </ClientLayout>

@@ -1,6 +1,8 @@
 // utils/emails/user-signup.ts
 import { sendEmail } from './resend-config';
 import { BRAND_NAME } from '@firstline/shared/constants';
+import { getOrgDisplayName } from '@/lib/org/profile';
+import { escapeHtml } from './escape';
 
 // Points at the currently published listing. The rebranded app ships under a new
 // bundle identifier and therefore a new App Store listing (see
@@ -33,7 +35,10 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
             greeting = `Hello ${firstName},`;
         }
 
-        const subject = environmentLabel ? `[${environmentLabel}] Welcome to ${BRAND_NAME}` : `Welcome to ${BRAND_NAME}`;
+        // The organization's name (Organization Profile); the app stays BRAND_NAME.
+        const orgName = await getOrgDisplayName();
+        const org = escapeHtml(orgName);
+        const subject = environmentLabel ? `[${environmentLabel}] Welcome to ${orgName}` : `Welcome to ${orgName}`;
 
         await sendEmail({
             to: email,
@@ -44,7 +49,7 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
             ${greeting}
           </h3>
           <p style="color: #ffffff; font-size: 16px; line-height: 1.6;">
-            Thank you for signing up for ${BRAND_NAME}!<br><br>
+            Thank you for signing up for ${org}!<br><br>
             We're excited to have you on board. Your account has been created successfully.<br><br>
             Your account is pending administrator approval. You will receive a notification once you've been authorized.
           </p>
@@ -67,7 +72,7 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
 
           <p style="color: #ffffff; font-size: 16px; line-height: 1.6;">
             <strong>Best regards,</strong><br>
-            <strong>The ${BRAND_NAME} Team</strong>
+            <strong>The ${org} Team</strong>
           </p>
           ${environmentLabel ? `<p style="color: gray; font-size: 0.9em;">This email was sent from the ${environmentLabel}.</p>` : ''}
         </div>

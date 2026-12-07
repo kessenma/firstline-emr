@@ -33,6 +33,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {cn} from "@/lib/utils";
+import { OrgLogo } from "@/components/org/OrgLogo";
 
 interface QRCodeDisplayProps {
     uuid: string;
@@ -143,13 +144,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <div className="flex items-center space-x-4">
-                    <Image
-                        src="/assets/images/logo.svg"
-                        alt="Firstline Logo"
-                        width={80}
-                        height={80}
-                        className=""
-                    />
+                    <OrgLogo size={80} />
                     <CardTitle>{t('prescriptionDetails')}</CardTitle>
                 </div>
             </CardHeader>

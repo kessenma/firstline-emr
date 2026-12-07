@@ -2,9 +2,11 @@
 "use client"
 
 import { motion } from "framer-motion"
-import Image from "next/image"
+import { OrgLogo } from "@/components/org/OrgLogo"
+import { useOrg } from "@/components/org/OrgProvider"
 
 export default function AnimatedLogo() {
+    const org = useOrg()
     return (
         <motion.div
             className="w-48 relative"
@@ -30,14 +32,14 @@ export default function AnimatedLogo() {
                 }}
                 transition={{ duration: 0.3 }}
             >
-                <Image
-                    src="/assets/images/logo.svg"
-                    alt="Firstline"
-                    width={96}
-                    height={96}
-                    className="relative z-10 mt-16 mb-12"
-                    priority
-                />
+                <div className="relative z-10 mt-16 mb-12 flex flex-col items-center gap-3">
+                    <OrgLogo size={96} />
+                    {org.name && (
+                        <span className="text-center text-lg font-semibold text-primary">
+                            <bdi>{org.name}</bdi>
+                        </span>
+                    )}
+                </div>
             </motion.div>
         </motion.div>
     )
