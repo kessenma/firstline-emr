@@ -454,6 +454,9 @@ language with a note.
 | Offline at launch | Cached profile and logo for that server; first launch with no cache shows the Firstline mark | 6 |
 | Server switched in Settings | Show the cached profile for the new server if there is one, then fetch again; never show one client's logo on another client's server | 6 |
 | Older server without `/api/org/profile` (404) | Firstline mark and bundled terms | 6 |
+| iOS moves the app's document directory on updates | The cache stores the logo's file name only; the path is rebuilt at launch | 6 |
+| Signup agreement is recorded in the background; the check right after sign-in could ask again | The app remembers the version ids agreed to on this device this session and skips them | 6 |
+| Offline, or the agreement can't be saved for lack of a connection | Fail open: no prompt, or the prompt closes; it asks again at the next sign-in | 6 |
 
 ---
 
@@ -562,10 +565,10 @@ shows the contrast warning.
 
 ### Phase 6: iPhone app
 
-- [ ] Fetch `/api/org/profile` and cache it per server address; handle 404 from older servers.
-- [ ] `OrgLogo` on the 6 screens in F10.
-- [ ] `TermsDrawer` fetches staff documents, bundled fallback; signup sends version ids.
-- [ ] "Must agree again" screen after sign-in.
+- [x] Fetch `/api/org/profile` and cache it per server address; handle 404 from older servers.
+- [x] `OrgLogo` on the 6 screens in F10.
+- [x] `TermsDrawer` fetches staff documents, bundled fallback; signup sends version ids.
+- [x] "Must agree again" screen after sign-in.
 
 **Done when:** on the simulator pointed at the dummy organization's server, the login screen shows
 its logo, signup shows its published terms and records the agreement, and in airplane mode the
@@ -644,7 +647,7 @@ an AI translation of the English text by the agent doing Phase 4, marked not che
 | 3 Staff legal documents | Done | |
 | 4 Patient agreement | Done | Translations of the boilerplate are marked not checked |
 | 5 Patient-facing colors | Done | |
-| 6 iPhone app | In progress | Needs an app release |
+| 6 iPhone app | Built, not yet tried on a device | Needs an app release |
 | 7 Later | Being explored | |
 
 Checks and the manual test list: [organization-identity-testing.md](./organization-identity-testing.md).
