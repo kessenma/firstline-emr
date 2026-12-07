@@ -6,6 +6,7 @@ import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
 import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
+import { getServerBaseUrl } from "@/lib/org/serverUrl";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -18,9 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const org = await getOrgProfile();
   const urls = logoUrls(org);
   return {
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL ?? "https://firstline.care",
-    ),
+    metadataBase: new URL(getServerBaseUrl()),
     title: org.displayName,
     description: "Offline-first electronic medical records for field clinical work",
     ...(urls

@@ -4,12 +4,7 @@ import { BRAND_NAME } from '@firstline/shared/constants';
 import { getOrgDisplayName } from '@/lib/org/profile';
 import { escapeHtml } from './escape';
 
-// Points at the currently published listing. The rebranded app ships under a new
-// bundle identifier and therefore a new App Store listing (see
-// docs/rebrand/native-identity-migration.md); set APP_STORE_URL when that is live.
-const APP_STORE_URL =
-    process.env.APP_STORE_URL ??
-    'https://apps.apple.com/us/app/fajr-mission-emr/id6755454120';
+import { APP_STORE_URL, getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
 
 const getEnvironmentLabel = () => {
     const env = process.env.NODE_ENV || 'production';
@@ -38,6 +33,9 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
         // The organization's name (Organization Profile); the app stays BRAND_NAME.
         const orgName = await getOrgDisplayName();
         const org = escapeHtml(orgName);
+        const base = getServerBaseUrl();
+        const appPage = escapeHtml(`${base}/app`);
+        const host = serverHostLabel(base);
         const subject = environmentLabel ? `[${environmentLabel}] Welcome to ${orgName}` : `Welcome to ${orgName}`;
 
         await sendEmail({
@@ -64,6 +62,7 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
             </p>
             <ol style="color: #cccccc; font-size: 14px; line-height: 1.8;">
               <li>Apple App Store link <a href="${APP_STORE_URL}" style="color: #ff5722;">${BRAND_NAME}</a> (if you don't have it already)</li>
+              <li>On your phone, open <a href="${appPage}" style="color: #ff5722;">${appPage}</a> and tap <strong>Open in the app</strong>, or type <strong>${escapeHtml(host)}</strong> in the app</li>
               <li>For Android, please reach out to an admin for the latest apk file</li>
             </ol>
             <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">

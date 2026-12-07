@@ -23,6 +23,7 @@ import { TotpManagement } from "./TotpManagement"
 import { AudioRecorderTest } from "./AudioRecorderTest"
 import { FeedbackSubmissionModal } from "./FeedbackSubmissionModal"
 import { NotificationSettings } from "./NotificationSettings"
+import { UseTheAppCard } from "./UseTheAppCard"
 import { MyFeedbackList } from "./MyFeedbackList"
 import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
@@ -456,6 +457,11 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 )}
                             </div>
                         )}
+
+                        {/* iPhone app: QR code and address */}
+                        <div className="md:col-span-2 mt-4">
+                            <UseTheAppCard />
+                        </div>
 
                         {/* Feedback & Support Section */}
                         {!isAdmin && (

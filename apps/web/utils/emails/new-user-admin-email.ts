@@ -1,10 +1,12 @@
 // utils/emails/new-user-admin-email.ts
 import { sendEmail } from './resend-config';
-import { BRAND_NAME, BRAND_DOMAIN } from '@firstline/shared/constants';
+import { BRAND_NAME } from '@firstline/shared/constants';
+import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
 import { getOrgDisplayName } from '@/lib/org/profile';
 import { escapeHtml } from './escape';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${BRAND_DOMAIN}`;
+// This server's own address (not the product site): links must come back here.
+const SITE_URL = getServerBaseUrl();
 
 const getEnvironmentLabel = () => {
     const env = process.env.NODE_ENV || 'production';
@@ -111,6 +113,7 @@ export const sendNewUserEmail = async ({
               <li>Install <a href="https://apps.apple.com/us/app/testflight/id899247664" style="color: #ff5722;">TestFlight</a> from the App Store</li>
               <li>Open <a href="https://testflight.apple.com/join/Arz6Fn8F" style="color: #ff5722;">this TestFlight invite link</a> to join the beta</li>
               <li>Install the ${BRAND_NAME} app from TestFlight</li>
+              <li>On your phone, open <a href="${SITE_URL}/app" style="color: #ff5722;">${SITE_URL}/app</a> and tap <strong>Open in the app</strong>, or type <strong>${escapeHtml(serverHostLabel(SITE_URL))}</strong> in the app</li>
             </ol>
             <p style="color: #999999; font-size: 12px;">
               Android version coming soon. iOS only for now.

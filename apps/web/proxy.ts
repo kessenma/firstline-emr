@@ -66,9 +66,11 @@ export async function proxy(req: NextRequest) {
   ];
 
   // Check if the current path matches any of the public routes
-  const isPublicRoute = publicRoutes.some((route) =>
-    pathname.startsWith(route),
-  );
+  const isPublicRoute =
+    publicRoutes.some((route) => pathname.startsWith(route)) ||
+    // "Use the app" page (QR code and app link). Exact, so it can't open
+    // anything else that happens to start with /app.
+    pathname === "/app";
 
   // Also allow static files
   const isStaticFile = pathname.match(/\.(.*)$/);

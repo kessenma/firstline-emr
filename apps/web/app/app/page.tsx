@@ -1,0 +1,89 @@
+// apps/web/app/app/page.tsx
+//
+// "Use <organization> on your phone": the page emails, the profile and the
+// staff bot link to (public, no sign-in). On a phone it opens the iPhone app
+// with this server filled in; on a computer it shows a QR code of this page.
+// Nothing secret is in the link or the code: only this server's address.
+
+import { headers } from "next/headers"
+import QRCode from "qrcode"
+import { getOrgProfile } from "@/lib/org/profile"
+import {
+  APP_STORE_URL,
+  appConnectLink,
+  getServerBaseUrl,
+  serverHostLabel,
+} from "@/lib/org/serverUrl"
+import { OrgLogo } from "@/components/org/OrgLogo"
+
+export const dynamic = "force-dynamic"
+
+export async function generateMetadata() {
+  const org = await getOrgProfile()
+  return { title: `${org.displayName} on your phone` }
+}
+
+export default async function AppConnectPage() {
+  const org = await getOrgProfile()
+  const base = getServerBaseUrl()
+  const host = serverHostLabel(base)
+  const ua = (await headers()).get("user-agent") ?? ""
+  const isPhone = /iPhone|iPad|iPod|Android/i.test(ua)
+  const isAndroid = /Android/i.test(ua)
+  const qr = isPhone
+    ? null
+    : await QRCode.toDataURL(`${base}/app`, { margin: 1, width: 240, errorCorrectionLevel: "M" })
+
+  return (
+    <div className="mx-auto flex min-h-full max-w-md flex-col items-center gap-6 px-4 pb-10 pt-20 text-center">
+      <OrgLogo size={72} />
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold">{org.displayName} on your phone</h1>
+        <p className="text-muted-foreground">
+          Install the Firstline app, then connect it to {org.displayName}.
+        </p>
+      </div>
+
+      {isPhone ? (
+        <div className="flex w-full flex-col gap-3">
+          <a
+            href={appConnectLink(base)}
+            className="rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground"
+          >
+            Open in the app
+          </a>
+          {isAndroid ? (
+            <p className="text-sm text-muted-foreground">
+              The Android app isn&apos;t in the Play Store yet. Ask an admin.
+            </p>
+          ) : (
+            <a href={APP_STORE_URL} className="rounded-lg border px-4 py-3 font-medium">
+              Get the app
+            </a>
+          )}
+          <p className="text-sm text-muted-foreground">
+            If &quot;Open in the app&quot; does nothing, install the app first, then come back to this
+            page.
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-3">
+          {qr && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qr} alt={`QR code for ${base}/app`} width={240} height={240} className="rounded-lg bg-white p-2" />
+          )}
+          <p className="text-sm text-muted-foreground">
+            Scan this with your phone&apos;s camera.
+          </p>
+        </div>
+      )}
+
+      <div className="flex w-full flex-col gap-1 rounded-lg border p-4">
+        <p className="text-sm text-muted-foreground">Or type this address in the app</p>
+        <p className="break-all font-mono text-xl font-semibold" dir="ltr">
+          {host}
+        </p>
+      </div>
+    </div>
+  )
+}
