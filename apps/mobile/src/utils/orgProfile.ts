@@ -58,6 +58,16 @@ export function resolveServerUrl(baseUrl: string, pathOrUrl: string): string {
   return `${base}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
 }
 
+/**
+ * The logo route redirects to the Firstline icon (/icon.png) when the logo is missing or
+ * storage is down. True when a response ended up somewhere other than the logo route,
+ * so that image isn't cached as the organization's logo. An empty URL (unknown) is trusted.
+ */
+export function isLogoFallbackUrl(finalUrl: string | null | undefined): boolean {
+  if (!finalUrl) return false;
+  return !/\/api\/org\/logo\/\d+/.test(finalUrl);
+}
+
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
 
 /**

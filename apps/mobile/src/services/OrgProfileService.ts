@@ -18,6 +18,7 @@ import { storage } from '../utils/storage';
 import {
   APP_LOGO_SIZE,
   interpretProfileResponse,
+  isLogoFallbackUrl,
   logoCacheFileName,
   normalizeServerKey,
   orgProfileStorageKey,
@@ -68,6 +69,16 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Re
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Blob → data: URL. No Buffer on Hermes; FileReader is RN's own. */
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read the logo'));
+    reader.readAsDataURL(blob);
+  });
 }
 
 class OrgProfileStore {
@@ -253,18 +264,18 @@ class OrgProfileStore {
       const name = logoCacheFileName(serverKey, profile.logoHash);
       const path = `${dir}/${name}`;
       if (await rnfs.exists(path)) return name;
+      // fetch rather than RNFS.downloadFile: the logo route redirects to the Firstline
+      // icon when storage is down, and only fetch tells us where we ended up. Caching
+      // that icon under the logo's hash would keep it until the next upload.
+      const res = await fetchWithTimeout(
+        resolveServerUrl(baseUrl, profile.logoUrls[APP_LOGO_SIZE]),
+      );
+      if (!res.ok || isLogoFallbackUrl(res.url)) return null;
+      const dataUrl = await blobToDataUrl(await res.blob());
+      const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      if (!base64) return null;
       const tmp = `${path}.download`;
-      const { promise } = rnfs.downloadFile({
-        fromUrl: resolveServerUrl(baseUrl, profile.logoUrls[APP_LOGO_SIZE]),
-        toFile: tmp,
-        connectionTimeout: FETCH_TIMEOUT_MS,
-        readTimeout: FETCH_TIMEOUT_MS,
-      });
-      const result = await promise;
-      if (result.statusCode < 200 || result.statusCode >= 300) {
-        await rnfs.unlink(tmp).catch(() => {});
-        return null;
-      }
+      await rnfs.writeFile(tmp, base64, 'base64');
       await rnfs.moveFile(tmp, path);
       return name;
     } catch (error) {

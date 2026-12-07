@@ -2,6 +2,7 @@ import {
   FIRSTLINE_NAME,
   hasOrgName,
   interpretProfileResponse,
+  isLogoFallbackUrl,
   logoCacheFileName,
   normalizeServerKey,
   orgProfileStorageKey,
@@ -80,6 +81,15 @@ describe('resolveServerUrl', () => {
     );
     expect(resolveServerUrl('https://a.org', 'api/x')).toBe('https://a.org/api/x');
     expect(resolveServerUrl('https://a.org', 'https://cdn.org/l.png')).toBe('https://cdn.org/l.png');
+  });
+});
+
+describe('isLogoFallbackUrl', () => {
+  it('spots the redirect to the Firstline icon', () => {
+    expect(isLogoFallbackUrl('https://a.org/icon.png')).toBe(true);
+    expect(isLogoFallbackUrl('https://a.org/api/org/logo/512?v=abc')).toBe(false);
+    expect(isLogoFallbackUrl('')).toBe(false);
+    expect(isLogoFallbackUrl(undefined)).toBe(false);
   });
 });
 
