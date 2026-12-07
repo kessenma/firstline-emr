@@ -684,7 +684,7 @@ is corrected when the call ends.
 - [x] Optional delete-on-read within 48 h (admin setting, Go sweep every 30 s).
 - [ ] Translated bot messages and templates. Blocked: the app has no translation setup or per-user
       language yet. Bot text is keyed in `packages/shared/src/staff-bot/`, ready for it.
-- [ ] Mobile admin dashboard section (in progress, branch `staff-bot-mobile-admin`).
+- [x] Mobile admin dashboard section (same content as the web one; 5 jest tests for its wording).
 
 Considered and dropped (D12): bot buttons such as Mark read or Mute, a `/status` command, and a
 staff group chat for announcements.
@@ -769,6 +769,6 @@ admin section for the organization's name, legal documents and logos. For this p
 | 4 Mobile app | Done | Telegram card in Settings and the waiting room, no push prompt without Apple push, patient_message taps, refresh on foreground. Types 0 errors, 16 jest tests |
 | 5 Open in the app | Done (needs an app release) | `/go` offers Open in app / Continue in browser on phones; the app handles `firstline://go/<id>?server=…` and refuses other servers |
 | 6 Calls | Done (web + server) | Telegram notice for callees the app can't ring, edited when the call ends; caller screen on the web says "Told on Telegram". End-to-end 18/18. Mobile caller screen updated too |
-| 7 Polish | Mostly | Delete-on-read, coalescing done. Mobile admin section in progress. Translations blocked on app i18n |
+| 7 Polish | Done except translations | Delete-on-read, coalescing, mobile admin section. Translations blocked on app i18n |
 
-**Next task:** merge the mobile admin section, then testing (see [staff-bot-testing.md](staff-bot-testing.md)).
+**Next task:** testing (see [staff-bot-testing.md](staff-bot-testing.md)), then review and merge.
