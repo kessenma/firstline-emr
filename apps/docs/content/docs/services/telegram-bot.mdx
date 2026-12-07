@@ -44,7 +44,7 @@ servers their own bot.
 
 | Variable | Set on | Value |
 | --- | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | Notifications server **and** web app | The BotFather token (required) |
+| `TELEGRAM_BOT_TOKEN` | Notifications server **and** web app | The BotFather token. Leave empty if you don't use the patient bot |
 | `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | The bot's username without `@` |
 | `FIRSTLINE_SERVICE_KEY` | Notifications server **and** web app | The same random value in both (required) |
 | `PUBLIC_URL` | Notifications server | `https://emr.example.org`. **Set this**: it's the address in the intake links the bot sends, and it defaults to `https://firstline.care` |
@@ -63,7 +63,8 @@ hostname, and the bot doesn't need one). If your object storage is external, als
 - Push is **iOS only**. Android push is turned off.
 - Apple only accepts pushes for an app signed with the publishing team's key. The App Store app is
   published by Firstline, so a self-hosted server can't send push to it. Staff on a self-hosted
-  install get notifications inside the web app instead.
+  install get notifications inside the app, and can get them in Telegram through the
+  [staff Telegram bot](/services/staff-bot/).
 - The notification text passes through Apple's push service.
 
 ## Check it works
@@ -75,8 +76,9 @@ hostname, and the bot doesn't need one). If your object storage is external, als
   docker exec <notifications-server-container> wget -qO- http://localhost:8080/health
   ```
 
-  `"status":"healthy"` means it reached the database. In the admin dashboard, **Notifications → Push
-  Notifications Monitoring** shows the same check.
+  `"status":"healthy"` means every part you've set up is working. `components` lists each part
+  (`database`, `patient_bot`, `staff_bot`, `apns`) as `ok`, `down` or `not_configured`. In the admin
+  dashboard, **Notifications → Push Notifications Monitoring** shows the same check.
 - Message your bot from a personal Telegram account. The conversation should appear in the web app,
   and links the bot sends should start with your own domain.
 
@@ -85,6 +87,7 @@ hostname, and the bot doesn't need one). If your object storage is external, als
 - [For patients](/patients/for-patients/)
 - [Messaging patients](/clinicians/messaging/)
 - [Notifications and announcements (admin)](/admin/notifications/)
+- [Staff Telegram bot](/services/staff-bot/)
 
 ## Upstream docs
 

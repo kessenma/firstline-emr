@@ -1,5 +1,6 @@
 // apps/web/app/api/notifications/stats/route.ts
 import { NextResponse } from "next/server";
+import { notificationsServerHeaders } from "@/lib/notificationsServer";
 
 /**
  * Statistics endpoint for push notifications
@@ -13,9 +14,7 @@ export async function GET() {
 
     const response = await fetch(`${notificationsServerUrl}/api/push/stats`, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: notificationsServerHeaders(),
       // 5 second timeout
       signal: AbortSignal.timeout(5000),
     });

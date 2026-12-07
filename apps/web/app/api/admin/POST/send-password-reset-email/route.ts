@@ -8,6 +8,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { sendVerificationEmail } from "@/utils/emails/forgot-password";
+import { describeLinkedTelegram } from "@/lib/staff-bot/linking";
 
 export async function POST(request: NextRequest) {
   try {
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
 
     // Send the verification email
     console.log("Sending verification email to:", user.email);
-    await sendVerificationEmail(user.email, verificationCode);
+    await sendVerificationEmail(user.email, verificationCode, await describeLinkedTelegram(user.id));
     console.log("Verification email sent successfully.");
 
     return NextResponse.json({

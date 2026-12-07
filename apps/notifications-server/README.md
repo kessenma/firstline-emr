@@ -52,9 +52,10 @@ NOTIFICATIONS_PORT=8080
 # Health check
 curl http://localhost:8080/health
 
-# Send test notification
+# Send test notification (every /api/push/* route needs the service key)
 curl -X POST http://localhost:8080/api/push/send \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $FIRSTLINE_SERVICE_KEY" \
   -d '{
     "user_id": "USER_ID",
     "title": "Test",
@@ -350,7 +351,8 @@ curl http://localhost:8088/api/stat/app
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `TELEGRAM_BOT_TOKEN` | Telegram bot API token | Yes |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot API token (patient bot) | No: without it the server sends push only |
+| `TELEGRAM_BOT_API_URL` | Bot API base URL, for a self-hosted Bot API server or proxy | No (default: https://api.telegram.org) |
 | `FIRSTLINE_SERVICE_KEY` | API authorization key | Yes |
 | `API_BASE_URL` | Firstline backend URL | Yes |
 | `GORUSH_URL` | Gorush server URL | No (default: http://gorush:8088) |

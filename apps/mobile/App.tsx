@@ -43,6 +43,7 @@ import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
 import { pushNotificationService } from './src/services/PushNotificationService';
+import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
@@ -133,6 +134,12 @@ export default function App() {
     } catch (err) {
       console.warn('⚠️ [App] ExecuTorch init failed (non-fatal):', err);
     }
+  }, []);
+
+  // Telegram notice links (firstline://go/<id>). Listening starts before sign-in
+  // so a link that opened the app is kept and handled once signed in.
+  useEffect(() => {
+    initGoLinks();
   }, []);
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);

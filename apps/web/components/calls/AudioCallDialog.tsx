@@ -134,6 +134,8 @@ function CallSurface({
     return () => clearInterval(id);
   }, [answered]);
 
+  const toldOnTelegram = call.callees.some((c) => c.delivery === "notified");
+
   const status = answered
     ? formatDuration(elapsed)
     : connectionState === ConnectionState.Connecting ||
@@ -141,7 +143,9 @@ function CallSurface({
       ? "Connecting…"
       : call.deliverable
         ? "Ringing…"
-        : "Not reachable";
+        : toldOnTelegram
+          ? "Told on Telegram"
+          : "Not reachable";
 
   return (
     <div className="flex flex-col items-center gap-5 py-4">
@@ -177,7 +181,15 @@ function CallSurface({
       {/* Unreachable is a dead end, not a slow ring: notifications are off or
           no VoIP device is registered. Distinct from quiet hours, and not
           something the caller can override — so say so instead of spinning. */}
-      {!call.deliverable && !answered && (
+      {!call.deliverable && !answered && toldOnTelegram && (
+        <div className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs text-muted-foreground">
+          <span>
+            {displayName(call.callee)} can&apos;t be rung, but was told on Telegram that you
+            called. They can call you back.
+          </span>
+        </div>
+      )}
+      {!call.deliverable && !answered && !toldOnTelegram && (
         <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>

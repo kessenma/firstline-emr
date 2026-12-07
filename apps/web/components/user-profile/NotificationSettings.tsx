@@ -15,6 +15,7 @@ import {
   Info,
 } from "lucide-react";
 import { useUserSettings } from "./settings/UserSettingsViewModel";
+import { StaffBotCard } from "./StaffBotCard";
 
 interface NotificationToggleProps {
   icon: React.ReactNode;
@@ -233,6 +234,9 @@ export function NotificationSettings() {
           disabled={!pushEnabled}
         />
       </div>
+
+      {/* Telegram notices (staff bot); renders nothing unless switched on */}
+      <StaffBotCard />
 
       {/* Quiet Hours */}
       <div className="space-y-3">

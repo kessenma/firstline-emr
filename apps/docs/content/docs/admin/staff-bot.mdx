@@ -1,0 +1,67 @@
+---
+title: Staff Telegram Bot
+description: Switch Telegram notices for staff on or off, choose how much they say, and see who can be reached.
+---
+
+The **Staff Telegram Bot** section (under **Notifications**) controls notices sent to staff in
+Telegram. It's for servers where Apple push doesn't work, which is most self-hosted ones. Your IT
+person has to create the bot first (see [the service page](/services/staff-bot/)).
+
+Who should use it: IT to set it up; the mission lead to choose the settings.
+
+<Shot id="staffbot-01-section" where="web" alt="The Staff Telegram Bot section with status, settings and the list of who can be reached">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Staff
+  Telegram Bot, right after seeding (the demo bot shows Running for two minutes). Blur emails.
+</Shot>
+
+## Status
+
+- The bot's username and its token hint (first and last two characters). The token itself can only
+  be changed on the server.
+- **Running**, or when it was last seen.
+- Whether Apple push is set up on this server.
+- How many notices were sent, failed or not sent in the last 24 hours.
+
+## Settings
+
+| Setting | Choices |
+| --- | --- |
+| **Send notices to Telegram** | Off: nothing goes to Telegram and staff can't connect. |
+| **Who gets what** | **Telegram only**; **Apple push, Telegram as backup** (people with the iPhone app get Apple push, everyone else Telegram); **Both** |
+| **How much a notice says** | **Minimal** (default): only that something happened. **Standard**: what kind, and which colleague. **Full**: the same text as an Apple push, which can include patient names |
+| **During someone's quiet hours** | **Don't send** (default) or **Send without sound** |
+| **Tell people about calls** | Off by default. Telegram can't ring, but when a colleague calls, the bot can say who is calling, and changes the message to "Missed call" or "Answered call" afterwards. With **Apple push, Telegram as backup**, only people the app can't ring get it |
+| **Remove notices once read** | Off by default. When someone reads a notice in the app, the bot deletes the Telegram copy, within about a minute. Telegram only allows this for 48 hours |
+| **Organization name** | Shown in the bot's welcome and test messages |
+
+The page shows an example message for the chosen detail level. Telegram keeps messages on its
+servers, so think carefully before choosing **Full**.
+
+Announcements follow the same detail level: at **Minimal** staff see "New announcement from your
+admin team" and open the app to read it.
+
+## Who can be reached
+
+A count of approved staff by Apple push, Telegram, both or neither, and a table of everyone with their
+Telegram status: **Connected**, **Paused**, **Blocked the bot**, **Needs to connect again** or **Not
+connected**.
+
+Select people, then:
+
+- **Remind to connect** sends an in-app notice to those not connected yet.
+- **Send test** sends a test message to those connected.
+- **Disconnect** removes their Telegram connection.
+
+Admins can't connect Telegram for someone else. Each person does it from their profile and confirms
+it in the app.
+
+## Delivery log
+
+Every notice from the last 30 days: who, what kind, when, and whether it arrived. **Not sent** shows
+why (for example quiet hours, paused, or the person was denied). Message text isn't kept.
+
+## Related
+
+- [Notifications and announcements](/admin/notifications/)
+- [Telegram notices (clinicians)](/clinicians/telegram-notices/)
+- [Service: staff Telegram bot](/services/staff-bot/)

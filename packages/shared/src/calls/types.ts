@@ -71,7 +71,13 @@ export interface QuietHoursCallee {
 export interface CalleeReachability {
   id: string;
   name: string;
+  /** The app will ring (Apple VoIP push). */
   reachable: boolean;
+  /**
+   * ringing: the app rings. notified: can't ring, but the staff Telegram bot
+   * told them. unreachable: neither. Absent from older servers.
+   */
+  delivery?: 'ringing' | 'notified' | 'unreachable';
 }
 
 /** Raw success body of POST /api/calls. */

@@ -4,7 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { users, adminNotifications } from "@/db/schema";
 import { inArray } from "drizzle-orm";
-import { pushNotificationService } from "@/lib/pushNotifications";
+import { deliverExternal } from "@/lib/delivery";
 
 export const dynamic = "force-dynamic";
 
@@ -68,18 +68,26 @@ export async function POST(req: NextRequest) {
       })
       .returning();
 
-    // Send push notifications
+    // Send push notifications.
+    // Announcements are the one sender that skips each person's settings and
+    // quiet hours, on purpose: apps/docs/content/docs/admin/notifications.mdx
+    // tells admins so. Everything else goes through NotificationService.
     const userIds = targetUsers.map((u) => u.id);
-    try {
-      await pushNotificationService.sendNotificationToUsers(userIds, {
-        title: `${(type || "announcement").charAt(0).toUpperCase() + (type || "announcement").slice(1)} Notification`,
-        body: message,
-        data: { type: "admin_notification", notificationId: savedNotification[0].id },
-      });
-      console.log(`Sent admin push notifications to ${userIds.length} users`);
-    } catch (pushError) {
-      console.error("Failed to send push notifications:", pushError);
-    }
+    const { pushUserIds } = await deliverExternal({
+      userIds,
+      title: `${(type || "announcement").charAt(0).toUpperCase() + (type || "announcement").slice(1)} Notification`,
+      body: message,
+      data: { type: "admin_notification", notificationId: savedNotification[0].id },
+      respectPreferences: false,
+      // Telegram: announcements queue behind everything else (they can be
+      // hundreds of messages) and open the announcements page.
+      kind: "admin_notification",
+      dedupeScope: `admin:${savedNotification[0].id}`,
+      senderId: session.userId,
+      priority: 2,
+      targetPath: "/messages/admin-notifications",
+    });
+    console.log(`Sent admin push notifications to ${pushUserIds.length} users`);
 
     return NextResponse.json(
       {

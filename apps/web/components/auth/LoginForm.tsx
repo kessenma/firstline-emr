@@ -35,6 +35,18 @@ interface LoginFormProps {
   onSuccessfulLogin?: () => void;
 }
 
+
+/**
+ * Where to go after signing in. Normally /home; a Telegram notice's /go/<id>
+ * link sends people here with ?next=/go/<id> so they land where they meant to.
+ * Only that exact shape is accepted, so this can't become an open redirect.
+ */
+function postLoginPath(): string {
+  if (typeof window === "undefined") return "/home";
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && /^\/go\/[0-9a-f-]{36}$/.test(next) ? next : "/home";
+}
+
 export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
   const router = useRouter();
   const api = useApi();
@@ -135,7 +147,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
           // Force a delay to ensure logs are visible
           setTimeout(() => {
             console.log("✅ LoginForm - REDIRECT EXECUTING");
-            window.location.href = "/home";
+            window.location.href = postLoginPath();
           }, 100);
         }
       } else {
@@ -224,7 +236,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
         if (onSuccessfulLogin) {
           onSuccessfulLogin();
         } else {
-          setTimeout(() => { window.location.href = "/home"; }, 100);
+          setTimeout(() => { window.location.href = postLoginPath(); }, 100);
         }
       } else {
         setToast({
@@ -264,7 +276,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
           if (onSuccessfulLogin) {
             onSuccessfulLogin();
           } else {
-            setTimeout(() => { window.location.href = "/home"; }, 100);
+            setTimeout(() => { window.location.href = postLoginPath(); }, 100);
           }
         } else {
           throw new Error(response?.error || "Passkey login failed");
@@ -312,7 +324,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
             onSuccessfulLogin();
           } else {
             setTimeout(() => {
-              window.location.href = "/home";
+              window.location.href = postLoginPath();
             }, 100);
           }
         } else {

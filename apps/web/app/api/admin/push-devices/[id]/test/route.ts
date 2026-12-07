@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { notificationsServerHeaders } from "@/lib/notificationsServer";
 
 export async function POST(
   request: NextRequest,
@@ -71,9 +72,7 @@ export async function POST(
     // Send notification to notifications server
     const response = await fetch(`${notificationsServerUrl}/api/push/send`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: notificationsServerHeaders(),
       body: JSON.stringify(notification),
     });
 

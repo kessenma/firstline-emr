@@ -6,13 +6,11 @@ import {
   notificationRecipients,
   userMessages,
   users,
-  userSettings,
   admins,
   type Notification,
 } from "@/db/schema";
-import { eq, and, inArray } from "drizzle-orm";
-import { pushNotificationService } from "./pushNotifications";
-import { isInQuietHours, type QuietHoursSettings } from "./quietHours";
+import { eq, and } from "drizzle-orm";
+import { deliverExternal, type NotificationCategory } from "./delivery";
 
 // Notification types from the schema
 export type NotificationType =
@@ -29,18 +27,8 @@ export type NotificationType =
 
 export type AccountType = "Doctor" | "Triage";
 
-export type NotificationCategory =
-  | "internal_message"
-  | "patient_message"
-  | "patient_action"
-  // A LIVE staff-to-staff call ringing. Gated by userSettings.notifyCalls and,
-  // uniquely, exempt from quiet hours — see getUsersWithPushEnabled.
-  | "call"
-  // The after-the-fact "you missed a call" notice. Shares the notifyCalls
-  // toggle with "call" — someone who turned calls off does not want either —
-  // but is NOT exempt from quiet hours: it is informational, and waking a
-  // clinician at 3am to tell them they missed a call inverts the intent.
-  | "missed_call";
+// Defined next to the preference filter that interprets it.
+export type { NotificationCategory };
 
 export interface SendNotificationOptions {
   type: NotificationType;
@@ -52,6 +40,24 @@ export interface SendNotificationOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /**
+   * Extra fields for the push payload, merged over the defaults (type,
+   * notificationId, patientId, redirectTo). The app routes taps and some
+   * screens on `type`, e.g. the waiting room listens for "account_approved".
+   */
+  pushData?: Record<string, unknown>;
+  /**
+   * false: in-app only, nothing outside the app. For notices about the
+   * notification channels themselves ("Telegram connected"), which would
+   * otherwise arrive in the channel they describe.
+   */
+  external?: boolean;
+  /** People not to tell on Telegram; see DeliverExternalOptions.skipBotFor. */
+  skipBotFor?: string[];
+  /** The colleague who caused it, named in Telegram notices. Defaults to sourceId. */
+  senderId?: string | null;
+  /** Fold notices about the same thing into one Telegram message; see DeliverExternalOptions.coalesceKey. */
+  coalesceKey?: string;
 }
 
 export interface NotificationResult {
@@ -103,8 +109,8 @@ export interface SendToSpecialtyOptions {
  * into a single entry point. It:
  * 1. Creates the in-app notification (DB records)
  * 2. Creates user_notifications records for each recipient
- * 3. Checks userSettings.pushNotificationsEnabled for each recipient
- * 4. Sends push notifications to users who have them enabled
+ * 3. Hands off to lib/delivery, which applies each recipient's notification
+ *    settings and quiet hours and sends push
  */
 class NotificationService {
   /**
@@ -122,6 +128,8 @@ class NotificationService {
       redirectTo,
       sourceId,
       category,
+      pushData,
+      external = true,
     } = options;
 
     if (recipientIds.length === 0) {
@@ -171,14 +179,11 @@ class NotificationService {
       await this.incrementUserNotificationCount(userId);
     }
 
-    // 5. Query which users have push notifications enabled (respects per-category prefs + quiet hours)
-    const pushEnabledUsers = await this.getUsersWithPushEnabled(recipientIds, category);
-
-    // 6. Send push notifications to enabled users
-    let pushSentCount = 0;
-    if (pushEnabledUsers.length > 0) {
-      try {
-        await pushNotificationService.sendNotificationToUsers(pushEnabledUsers, {
+    // 5. Tell recipients outside the app, respecting each person's toggles
+    //    and quiet hours (lib/delivery). Never throws.
+    const { pushUserIds } = external
+      ? await deliverExternal({
+          userIds: recipientIds,
           title: title || this.getDefaultTitle(type),
           body: message,
           data: {
@@ -186,16 +191,23 @@ class NotificationService {
             notificationId: notification.id,
             patientId,
             redirectTo,
+            ...pushData,
           },
-        });
-        pushSentCount = pushEnabledUsers.length;
-        console.log(
-          `📱 Sent push notifications to ${pushSentCount}/${recipientIds.length} users`,
-        );
-      } catch (error) {
-        console.error("❌ Failed to send push notifications:", error);
-        // Don't throw - push notification failure shouldn't break the main flow
-      }
+          category,
+          kind: (pushData?.type as string | undefined) ?? category ?? type,
+          notificationId: notification.id,
+          senderId: options.senderId !== undefined ? options.senderId : sourceId,
+          coalesceKey: options.coalesceKey,
+          targetPath:
+            redirectTo ?? (patientId ? `/patient/${patientId}` : "/notifications"),
+          skipBotFor: options.skipBotFor,
+        })
+      : { pushUserIds: [] as string[] };
+    const pushSentCount = pushUserIds.length;
+    if (pushSentCount > 0) {
+      console.log(
+        `📱 Sent push notifications to ${pushSentCount}/${recipientIds.length} users`,
+      );
     } else {
       console.log("📭 No users have push notifications enabled");
     }
@@ -326,79 +338,6 @@ class NotificationService {
       ...notificationOptions,
       recipientIds,
     });
-  }
-
-  /**
-   * Get users who have push notifications enabled, respecting per-category
-   * preferences and quiet hours.
-   */
-  private async getUsersWithPushEnabled(
-    userIds: string[],
-    category?: NotificationCategory,
-  ): Promise<string[]> {
-    if (userIds.length === 0) return [];
-
-    const settings = await db
-      .select({
-        userId: userSettings.userId,
-        pushNotificationsEnabled: userSettings.pushNotificationsEnabled,
-        notifyInternalMessages: userSettings.notifyInternalMessages,
-        notifyPatientMessages: userSettings.notifyPatientMessages,
-        notifyPatientActions: userSettings.notifyPatientActions,
-        notifyCalls: userSettings.notifyCalls,
-        quietHoursEnabled: userSettings.quietHoursEnabled,
-        quietHoursStart: userSettings.quietHoursStart,
-        quietHoursEnd: userSettings.quietHoursEnd,
-        quietHoursTimezone: userSettings.quietHoursTimezone,
-      })
-      .from(userSettings)
-      .where(inArray(userSettings.userId, userIds));
-
-    const settingsMap = new Map(settings.map((s) => [s.userId, s]));
-    const enabledUserIds: string[] = [];
-
-    for (const userId of userIds) {
-      const s = settingsMap.get(userId);
-
-      // No settings record → defaults to all enabled, no quiet hours
-      if (!s) {
-        enabledUserIds.push(userId);
-        continue;
-      }
-
-      // Master push toggle
-      if (s.pushNotificationsEnabled === false) continue;
-
-      // Per-category preference check
-      if (category === "internal_message" && s.notifyInternalMessages === false) continue;
-      if (category === "patient_message" && s.notifyPatientMessages === false) continue;
-      if (category === "patient_action" && s.notifyPatientActions === false) continue;
-      if (
-        (category === "call" || category === "missed_call") &&
-        s.notifyCalls === false
-      )
-        continue;
-
-      // Quiet hours check.
-      // Live calls deliberately bypass quiet hours — a colleague ringing you is
-      // urgent by definition, and a silently-dropped clinical call is worse than
-      // a 2am ring. The notifyCalls toggle above is the user's explicit opt-out.
-      // The caller is warned and must confirm before a quiet-hours call is placed
-      // (see app/api/calls/route.ts).
-      if (category !== "call" && this.isInQuietHours(s)) continue;
-
-      enabledUserIds.push(userId);
-    }
-
-    return enabledUserIds;
-  }
-
-  /**
-   * Check if the current time falls within the user's quiet hours window.
-   * Delegates to lib/quietHours.ts, which the call routes share.
-   */
-  private isInQuietHours(settings: QuietHoursSettings): boolean {
-    return isInQuietHours(settings);
   }
 
   /**

@@ -21,6 +21,8 @@ Web backend
 
 ## Endpoints
 
+Every `/api/push/*` route requires `Authorization: Bearer $FIRSTLINE_SERVICE_KEY` (`requireServiceKey` in `main.go`). `/health` is open and reports each part in `components` (`database`, `patient_bot`, `apns`: `ok` / `down` / `not_configured`); it is unhealthy only when a configured part is down.
+
 | Route | Method | Purpose |
 |-------|--------|---------|
 | `/health` | GET | Status + uptime + DB/Gorush connectivity |
@@ -41,6 +43,10 @@ Web backend
 - Gorush platform codes: 1 = iOS, 2 = Android
 
 ## Environment Variables
+
+- `TELEGRAM_BOT_TOKEN` — patient bot. Optional: without it the server runs for push only
+- `TELEGRAM_BOT_API_URL` — optional Bot API base URL (self-hosted Bot API server or proxy). Media download links come from `b.FileDownloadLink()`, so they follow it. Those links contain the token: never log them
+- `FIRSTLINE_SERVICE_KEY`, `API_BASE_URL` — required
 
 - `DATABASE_URL` — PostgreSQL connection string
 - `GORUSH_URL` — Gorush endpoint (default: `http://gorush:8088`)

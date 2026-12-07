@@ -13,6 +13,8 @@ interface NotificationsServerHealth {
   timestamp: string;
   database_connected: boolean;
   gorush_connected: boolean;
+  /** Each part: "ok", "down" or "not_configured". */
+  components?: Partial<Record<"database" | "apns" | "patient_bot" | "staff_bot", string>>;
   duration?: number;
 }
 

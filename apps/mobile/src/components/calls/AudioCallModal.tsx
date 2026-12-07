@@ -49,11 +49,16 @@ export function AudioCallModal({
 }: AudioCallModalProps) {
   const colors = useThemeColors();
 
+  // Can't ring them, but the staff Telegram bot told them (server says so).
+  const toldOnTelegram = call.callees.some(c => c.delivery === 'notified');
+
   const status = answered
     ? formatDuration(elapsedSeconds)
     : call.deliverable
       ? 'Ringing…'
-      : 'Not reachable';
+      : toldOnTelegram
+        ? 'Told on Telegram'
+        : 'Not reachable';
 
   return (
     <Modal visible animationType="slide" onRequestClose={onHangUp}>
@@ -87,7 +92,20 @@ export function AudioCallModal({
               or no VoIP device is registered. Distinct from quiet hours, and
               not something the caller can override — so say so rather than
               letting them watch a ring that will never land. */}
-          {!call.deliverable && !answered && (
+          {!call.deliverable && !answered && toldOnTelegram && (
+            <View
+              style={[
+                styles.warning,
+                { borderColor: colors.textSecondary + '40' },
+              ]}
+            >
+              <Text style={[styles.warningText, { color: colors.textSecondary }]}>
+                {displayName(call.callee)} can&apos;t be rung, but was told on
+                Telegram that you called. They can call you back.
+              </Text>
+            </View>
+          )}
+          {!call.deliverable && !answered && !toldOnTelegram && (
             <View
               style={[
                 styles.warning,

@@ -13,6 +13,7 @@ import DeviceInfo from 'react-native-device-info';
 import { TokenStorage } from './TokenStorage';
 import { getApiUrl } from '../config';
 import { apnsDiagnostics } from './APNsDiagnostics';
+import { serverSupportsApplePush } from './StaffBotService';
 
 // Navigation ref for handling notification taps
 let navigationRef: any = null;
@@ -69,6 +70,17 @@ class PushNotificationService {
     if (this.initialized) return;
 
     try {
+      // A server without an Apple push key can't reach this phone, so don't
+      // ask for permission or register a token it can't use. Telegram notices
+      // (Settings) take its place. If the server can't be asked, push stays on.
+      if (!(await serverSupportsApplePush())) {
+        console.log('ℹ️ Server has no Apple push; skipping permission and token registration');
+        this.setupNotificationHandlers();
+        this.lastRegisteredUserId = currentUserId;
+        this.initialized = true;
+        return;
+      }
+
       // Request permission
       const settings = await notifee.requestPermission();
 
@@ -370,14 +382,21 @@ class PushNotificationService {
 
   private handleNotificationTap(notification: any) {
     console.log('[PushNotification] Handle tap:', notification);
+    this.openNotificationTarget(notification?.data || {});
+  }
 
+  /**
+   * Open the screen for a notice, from its push data (`type`, `patientId`).
+   * Also used for Telegram notice links (GoLinkService), whose `kind` uses the
+   * same values.
+   */
+  openNotificationTarget(data: { type?: string; patientId?: string | null; [key: string]: unknown }) {
     if (!navigationRef?.current) {
       console.warn('Navigation ref not available for notification tap');
       return;
     }
 
     try {
-      const data = notification?.data || {};
       const nav = navigationRef.current;
 
       // Type-aware deep linking — push taps use navigation (not sheets)
@@ -418,6 +437,8 @@ class PushNotificationService {
         // the draft note now lives or where Retry is offered.
         case 'transcription_complete':
         case 'alert':
+        // A patient wrote in (staff bot notices). Their chart has the thread.
+        case 'patient_message':
         case 'patient_update':
         case 'specialty_no_doctors':
           if (data.patientId) {
@@ -425,6 +446,10 @@ class PushNotificationService {
               screen: 'PatientChart',
               params: { patientId: data.patientId },
             });
+            return;
+          }
+          if (data.type === 'patient_message') {
+            nav.navigate('Messages');
             return;
           }
           break;

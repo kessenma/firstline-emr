@@ -6,11 +6,10 @@ import { missionRequests } from "@/db/schema/missionRequests";
 import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
-import { notifications, userNotifications, notificationRecipients } from "@/db/schema/notifications";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
-import { pushNotificationService } from "@/lib/pushNotifications";
+import { notificationService } from "@/lib/NotificationService";
 
 export async function POST(request: NextRequest) {
   try {
@@ -142,49 +141,26 @@ export async function POST(request: NextRequest) {
           ? `Your request to join ${missionLabel} has been approved by ${adminName}.${reviewNotes ? ` Note: ${reviewNotes}` : ""}`
           : `Your request to join ${missionLabel} has been denied by ${adminName}.${reviewNotes ? ` Reason: ${reviewNotes}` : ""}`;
 
-      // Create in-app notification
-      const [notification] = await db
-        .insert(notifications)
-        .values({
-          message: notifMessage,
-          type: "system_notification",
-          subject: action === "approve" ? "Mission Request Approved" : "Mission Request Denied",
-          sourceId: missionRequest.userId,
-          redirectTo: "/my-profile",
-        })
-        .returning();
-
-      await Promise.all([
-        db.insert(userNotifications).values({
-          userId: missionRequest.userId,
-          notificationId: notification.id,
-          read: false,
-        }),
-        db.insert(notificationRecipients).values({
-          notificationId: notification.id,
-          userId: missionRequest.userId,
-        }),
-      ]);
-
-      // Send push notification
-      const pushTitle =
+      const subject =
         action === "approve"
           ? "Mission Request Approved"
           : "Mission Request Denied";
 
-      await pushNotificationService.sendNotificationToUser(
-        missionRequest.userId,
-        {
-          title: pushTitle,
-          body: notifMessage,
-          data: {
-            type: "mission_request_review",
-            action,
-            missionId: missionRequest.missionId,
-            requestId: missionRequest.id,
-          },
+      await notificationService.send({
+        type: "system_notification",
+        message: notifMessage,
+        recipientIds: [missionRequest.userId],
+        title: subject,
+        subject,
+        sourceId: missionRequest.userId,
+        redirectTo: "/my-profile",
+        pushData: {
+          type: "mission_request_review",
+          action,
+          missionId: missionRequest.missionId,
+          requestId: missionRequest.id,
         },
-      );
+      });
     } catch (notifError) {
       // Don't fail the request if notifications fail
       console.error("Failed to send mission request notification:", notifError);

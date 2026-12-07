@@ -1,0 +1,107 @@
+---
+title: "Service: staff Telegram bot"
+description: A second Telegram bot that sends staff their notices when the app is closed, without Apple push.
+---
+
+Apple push only works for the App Store app on Firstline's own server (see [Telegram bot and
+push](/services/telegram-bot/#push-notifications)). On your own server, staff otherwise only see
+notices while the app or web page is open.
+
+The staff bot fills that gap. Each staff member connects their own Telegram account, and their
+notices arrive there as short messages with an **Open** button back to Firstline.
+
+**Optional.** It runs inside the notifications server, next to the patient bot, but it's a separate
+bot with its own token.
+
+## How it works
+
+- The web app writes each notice to a queue in the database (`notification_deliveries`). The
+  notifications server sends them, retries on errors, and keeps under Telegram's sending limit (25
+  messages a second by default, at most one a second per person).
+- Urgent notices go first; announcements to everyone go last.
+- How much a message says is an admin setting. By default it says only that something happened,
+  with no names. See [the admin section](/admin/staff-bot/).
+- The message text is deleted from the queue once sent. Delivery records (who, what kind, when,
+  whether it arrived) are kept for 30 days.
+- The **Open** button links to `https://<your server>/go/<id>`. That page asks the person to sign in
+  if needed, checks the notice is theirs, marks it read and opens the right page.
+- Notices that can't be sent in time are dropped rather than sent late: most after 6 hours.
+- **Calls** (if the admin turns them on): Telegram can't ring a phone, so the bot sends "Incoming
+  call from …" ahead of everything else and edits it when the call ends. A notice still waiting when
+  the call ends is never sent.
+- **Remove notices once read** (if the admin turns it on): every 30 seconds the server deletes the
+  Telegram copies of notices read in the app since, up to 47 hours after sending.
+
+| Item | Details |
+| --- | --- |
+| Code | <Source path="apps/notifications-server/staffbot.go" />, <Source path="apps/notifications-server/outbox.go" />, <Source path="apps/web/lib/delivery/" /> |
+| Container | `notifications-server` (no extra container) |
+| Talks to | PostgreSQL, the web app, and Telegram |
+
+Like the patient bot, it **polls** Telegram, so it doesn't need a public hostname.
+
+## Create the bot
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`.
+2. Pick a name staff will recognize (for example "Al-Awda Clinic staff") and a username ending in
+   `bot`.
+3. Copy the **token**. Treat it like a password.
+4. Optional: `/setuserpic` and `/setdescription` so staff know it's yours.
+
+Use a **different bot from the patient bot**: anyone who writes to the patient bot becomes a patient
+record.
+
+## Environment variables
+
+| Variable | Set on | Value |
+| --- | --- | --- |
+| `STAFF_BOT_TOKEN` | Notifications server | The BotFather token. Leave empty to turn the staff bot off |
+| `FIRSTLINE_SERVICE_KEY` | Notifications server **and** web app | Already set for the patient bot |
+| `PUBLIC_URL` | Web app | Your address, e.g. `https://emr.example.org`, used in the **Open** button. Falls back to `NEXTAUTH_URL` |
+| `STAFF_BOT_MAX_PER_SECOND` | Notifications server | Optional. Messages per second across all staff, 1 to 30. Default 25 |
+
+The token is only ever read from the environment. The admin dashboard shows its first and last two
+characters so you can tell which bot is in use, and can't show or change it.
+
+Restart the notifications server after setting it, then:
+
+1. In the admin dashboard, open **Notifications → Staff Telegram Bot**. **Status** should show the
+   bot's username and **Running** within a minute.
+2. Turn on **Send notices to Telegram** and check the other settings.
+3. Ask staff to connect (see [Telegram notices](/clinicians/telegram-notices/)), or select them under
+   **Who can be reached** and click **Remind to connect**.
+
+## Check it works
+
+- The health check now lists each part separately:
+
+  ```bash
+  docker exec <notifications-server-container> wget -qO- http://localhost:8080/health
+  ```
+
+  `"staff_bot":"ok"` means the bot is running. Parts you haven't set up show `"not_configured"` and
+  don't make the server unhealthy.
+- Connect your own Telegram from your profile and click **Send test**.
+- The **Delivery log** in the admin section shows each notice and whether it arrived.
+
+## Things to know
+
+- If you change `STAFF_BOT_TOKEN` to a different bot, staff have to connect again: the old chats
+  belong to the old bot. Their profile shows **Connect again**.
+- If someone blocks the bot in Telegram, their notices stop and the admin section shows **Blocked the
+  bot**. They can unblock it and connect again.
+- Denying an account disconnects its Telegram.
+- Telegram stores bot messages on its servers, and bot chats aren't end-to-end encrypted. That's why
+  the default detail level leaves names out. See [Data and privacy](/leadership/data-and-privacy/).
+- Telegram is blocked in some countries. Check before relying on it.
+
+## Related
+
+- [Staff Telegram Bot (admin)](/admin/staff-bot/)
+- [Telegram notices (clinicians)](/clinicians/telegram-notices/)
+- [Telegram bot and push](/services/telegram-bot/)
+
+## Upstream docs
+
+- [Telegram: BotFather](https://core.telegram.org/bots/features#botfather)
+- [Telegram: bot limits](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this)

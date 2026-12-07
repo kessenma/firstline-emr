@@ -4,6 +4,7 @@
     "web",
     "object-storage",
     "telegram-bot",
+    "staff-bot",
     "video-calls",
     "translation",
     "offline-sync",

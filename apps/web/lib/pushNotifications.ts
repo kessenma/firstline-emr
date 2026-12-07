@@ -1,5 +1,6 @@
 // apps/web/lib/pushNotifications.ts
 import axios from "axios";
+import { notificationsServerHeaders } from "./notificationsServer";
 
 interface PushNotificationData {
   title: string;
@@ -48,9 +49,7 @@ class PushNotificationService {
           data: notification.data || {},
         },
         {
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: notificationsServerHeaders(),
         },
       );
 
@@ -86,9 +85,7 @@ class PushNotificationService {
         `${this.notificationsServerUrl}/api/push/send-batch`,
         notifications,
         {
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: notificationsServerHeaders(),
         },
       );
 

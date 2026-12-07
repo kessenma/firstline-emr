@@ -28,7 +28,8 @@ Notifications span the entire monorepo. This section is the map.
 ```
 Trigger (API route or backend helper)
   → DB: notifications + user_notifications + notification_recipients
-  → Push: web pushNotificationService → notifications-server (Go) → Gorush → APNs/FCM
+  → Out of app: lib/delivery deliverExternal() (each person's toggles + quiet hours)
+      → pushNotificationService → notifications-server (Go) → Gorush → APNs/FCM
   → Display: web NotificationsView / mobile NotificationsScreen
 ```
 
@@ -46,16 +47,18 @@ Trigger (API route or backend helper)
 
 ### Creating Notifications (Server-Side)
 
+- **Entry point**: `apps/web/lib/NotificationService.ts` — `notificationService.send()` and friends write the in-app rows and hand off to `lib/delivery`. New code uses this; don't call `pushNotificationService` from a route.
+- **Out-of-app delivery**: `apps/web/lib/delivery/` — `deliverExternal()` applies each recipient's settings and quiet hours (`filterByPreferences`, unit-tested with `pnpm --filter web test`), then sends. Only senders with no in-app row (admin announcements) call it directly.
+
 - **Helper**: `apps/web/utils/notifications.ts` — `createNotificationForUser()`, `createNotificationForMultipleUsers()`, `createNotificationForAccountType()`
 - **DB helpers**: `apps/web/lib/notification-helpers.ts` — `createNotificationWithRecipients()`, `markNotificationAsRead()`, `getUnreadNotificationCount()`
-- **Push client**: `apps/web/lib/pushNotifications.ts` — singleton `pushNotificationService`, calls notifications-server `/api/push/send` and `/api/push/send-batch`
+- **Push client**: `apps/web/lib/pushNotifications.ts` — singleton `pushNotificationService`, calls notifications-server `/api/push/send` and `/api/push/send-batch`. Used only by `lib/delivery`. Every `/api/push/*` call needs the service key (`lib/notificationsServer.ts`).
 
 ### API Routes (`apps/web/app/api/notifications/`)
 
 | Route | Method | Purpose |
 |-------|--------|---------|
 | `/notifications/[userId]` | GET | Paginated notifications (skip/limit) |
-| `/notifications/[userId]` | POST | Create notification |
 | `/notifications/[id]` | PATCH | Mark as read |
 | `/notifications/mark-all-read/[userId]` | PATCH | Mark all read |
 | `/notifications/unread-count/[userId]` | GET | Unread count |

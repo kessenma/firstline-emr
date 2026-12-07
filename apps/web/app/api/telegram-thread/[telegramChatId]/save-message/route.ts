@@ -1,4 +1,5 @@
 // app/api/telegram-thread/[telegramChatId]/save-message/route.ts
+import { notifyPatientMessage } from "@/lib/notifications/patientMessageNotices";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -124,6 +125,18 @@ export async function PATCH(request: NextRequest) {
     // Get the saved message (last message in the array)
     const messages = (updatedThread.messages as TelegramMessage[]) || [];
     const savedMessage = messages[messages.length - 1];
+
+    // Tell the care team outside the app. Never throws, not awaited: saving
+    // the patient's message must not wait on or fail because of it.
+    if (newMessage.sender === "patient") {
+      void notifyPatientMessage({
+        chatId: telegramChatId,
+        patientId: thread.patientId ?? null,
+        messageId: newMessage.id,
+        type: newMessage.type,
+        text: newMessage.text,
+      });
+    }
 
     // Real-time WebSocket broadcasting removed
 

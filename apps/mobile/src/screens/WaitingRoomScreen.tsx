@@ -9,6 +9,7 @@ import {
   AppState,
   AppStateStatus,
   Linking,
+  ScrollView,
 } from 'react-native';
 import notifee, { EventType } from '@notifee/react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +22,9 @@ import { authService } from '../services/AuthService';
 import { SessionUser } from '../navigation/MainNavigator';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { OrgLogo } from '../components/org/OrgLogo';
+import { StaffBotCard } from '../components/StaffBotCard';
+import { getCachedServerInfo, serverSupportsApplePush } from '../services/StaffBotService';
+import { useServerInfo } from '../hooks/useServerInfo';
 
 interface WaitingRoomScreenProps {
   user: SessionUser;
@@ -35,6 +39,13 @@ export default function WaitingRoomScreen({
 }: WaitingRoomScreenProps) {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [notificationsDenied, setNotificationsDenied] = useState(false);
+  // This server can't send Apple push (most self-hosted servers): don't ask
+  // for permission; Telegram is the way to be told.
+  const [pushUnavailable, setPushUnavailable] = useState(
+    () => getCachedServerInfo()?.push?.apns === false,
+  );
+  const { serverInfo } = useServerInfo();
+  const telegramOffered = !!serverInfo?.staffBot?.available;
   const isCheckingRef = useRef(false);
   const notificationsEnabledRef = useRef(false);
 
@@ -79,6 +90,7 @@ export default function WaitingRoomScreen({
 
         // Re-check notification permissions (user may have enabled in Settings)
         try {
+          if (!(await serverSupportsApplePush())) return;
           const status = await apnsDiagnostics.getNotificationAuthorizationStatus();
           if (status?.authorizationStatus === 'authorized' && !notificationsEnabledRef.current) {
             console.log('🔔 [WaitingRoom] Notifications now authorized, registering...');
@@ -116,6 +128,11 @@ export default function WaitingRoomScreen({
   // Register for push notifications on mount (force: true shows the iOS/Android permission dialog)
   useEffect(() => {
     const registerNotifications = async () => {
+      if (!(await serverSupportsApplePush())) {
+        console.log('ℹ️ [WaitingRoom] Server has no Apple push; not asking for permission');
+        setPushUnavailable(true);
+        return;
+      }
       try {
         console.log('🔔 [WaitingRoom] Requesting push notification permissions...');
         const token = await pushNotificationService.registerDeviceToken({ force: true });
@@ -145,7 +162,7 @@ export default function WaitingRoomScreen({
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {/* Logo */}
         <View style={styles.logoContainer}>
           <OrgLogo style={styles.logoImage} />
@@ -170,55 +187,60 @@ export default function WaitingRoomScreen({
         </Card>
 
         {/* Notifications Card */}
-        <Card style={[
-          styles.notificationCard,
-          notificationsEnabled && { backgroundColor: colors.success + '15', borderColor: colors.success, borderWidth: 1 },
-          notificationsDenied && { backgroundColor: colors.warning + '15', borderColor: colors.warning, borderWidth: 1 },
-        ]}>
-          <View style={styles.notificationHeader}>
-            {notificationsEnabled ? (
-              <CheckCircle size={24} color={colors.success} />
-            ) : notificationsDenied ? (
-              <AlertCircle size={24} color={colors.warning} />
-            ) : (
-              <Bell size={24} color={colors.info} />
-            )}
-            <Text style={[styles.notificationTitle, { color: colors.text }]}>
-              {notificationsEnabled
-                ? 'Notifications Enabled'
-                : notificationsDenied
-                  ? 'Notifications Not Enabled'
-                  : 'Setting Up Notifications...'}
-            </Text>
-          </View>
-
-          {notificationsEnabled ? (
-            <Text style={[styles.enabledText, { color: colors.successDark }]}>
-              You'll receive a push notification when your account is approved.
-            </Text>
-          ) : notificationsDenied ? (
-            <>
-              <Text style={[styles.deniedText, { color: colors.warningDark }]}>
-                Please check back later to see the status of your account, or
-                contact the admin.
+        {!pushUnavailable && (
+          <Card style={[
+            styles.notificationCard,
+            notificationsEnabled && { backgroundColor: colors.success + '15', borderColor: colors.success, borderWidth: 1 },
+            notificationsDenied && { backgroundColor: colors.warning + '15', borderColor: colors.warning, borderWidth: 1 },
+          ]}>
+            <View style={styles.notificationHeader}>
+              {notificationsEnabled ? (
+                <CheckCircle size={24} color={colors.success} />
+              ) : notificationsDenied ? (
+                <AlertCircle size={24} color={colors.warning} />
+              ) : (
+                <Bell size={24} color={colors.info} />
+              )}
+              <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                {notificationsEnabled
+                  ? 'Notifications Enabled'
+                  : notificationsDenied
+                    ? 'Notifications Not Enabled'
+                    : 'Setting Up Notifications...'}
               </Text>
-              <Button
-                variant="default"
-                onPress={handleOpenSettings}
-                style={styles.settingsButton}
-              >
-                <View style={styles.settingsButtonContent}>
-                  <Settings size={16} color={colors.textInverse} />
-                  <Text style={[styles.settingsButtonText, { color: colors.textInverse }]}>Open Notification Settings</Text>
-                </View>
-              </Button>
-            </>
-          ) : (
-            <Text style={[styles.notificationDescription, { color: colors.textSecondary }]}>
-              Requesting notification permissions...
-            </Text>
-          )}
-        </Card>
+            </View>
+
+            {notificationsEnabled ? (
+              <Text style={[styles.enabledText, { color: colors.successDark }]}>
+                You'll receive a push notification when your account is approved.
+              </Text>
+            ) : notificationsDenied ? (
+              <>
+                <Text style={[styles.deniedText, { color: colors.warningDark }]}>
+                  Please check back later to see the status of your account, or
+                  contact the admin.
+                </Text>
+                <Button
+                  variant="default"
+                  onPress={handleOpenSettings}
+                  style={styles.settingsButton}
+                >
+                  <View style={styles.settingsButtonContent}>
+                    <Settings size={16} color={colors.textInverse} />
+                    <Text style={[styles.settingsButtonText, { color: colors.textInverse }]}>Open Notification Settings</Text>
+                  </View>
+                </Button>
+              </>
+            ) : (
+              <Text style={[styles.notificationDescription, { color: colors.textSecondary }]}>
+                Requesting notification permissions...
+              </Text>
+            )}
+          </Card>
+        )}
+
+        {/* Telegram notices (hidden when the organization hasn't switched them on) */}
+        <StaffBotCard variant="waitingRoom" style={styles.telegramCard} />
 
         {/* Info Card */}
         <Card style={[styles.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -232,7 +254,11 @@ export default function WaitingRoomScreen({
           <View style={styles.infoItem}>
             <Text style={[styles.infoBullet, { color: colors.info }]}>2.</Text>
             <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-              You'll receive a push notification when approved
+              {!pushUnavailable
+                ? "You'll receive a push notification when approved"
+                : telegramOffered
+                  ? "Connect Telegram above to be told when you're approved"
+                  : 'Open the app again later to see if you\'re approved'}
             </Text>
           </View>
           <View style={styles.infoItem}>
@@ -243,7 +269,7 @@ export default function WaitingRoomScreen({
           </View>
         </Card>
 
-      </View>
+      </ScrollView>
 
       {/* Logout Button */}
       <View style={styles.footer}>
@@ -269,10 +295,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
+  scroll: {
     flex: 1,
+  },
+  content: {
     paddingHorizontal: 24,
     paddingTop: 20,
+  },
+  telegramCard: {
+    marginBottom: 16,
   },
   logoContainer: {
     alignItems: 'center',

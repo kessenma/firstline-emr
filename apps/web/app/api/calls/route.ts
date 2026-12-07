@@ -15,6 +15,12 @@ import {
   staffRoomName,
 } from "@/lib/calls";
 import { sendVoipCallPush } from "@/lib/voipPush";
+import {
+  callBotLinked,
+  calleeDelivery,
+  callNoticeTargets,
+  sendCallInvites,
+} from "@/lib/staff-bot/calls";
 
 export async function POST(req: NextRequest) {
   const session = await verifySessionFromRequest(req);
@@ -59,6 +65,11 @@ export async function POST(req: NextRequest) {
     }
 
     const evaluations = await evaluateCallees(calleeIds);
+    // Telegram can't ring, but can tell people the app can't ring (Phase 6).
+    const bot = await callBotLinked(calleeIds);
+    const telegramIds = new Set(
+      bot ? callNoticeTargets({ mode: bot.mode, callees: evaluations, linked: bot.linked }) : [],
+    );
 
     // Quiet hours: warn the caller and create nothing until they confirm.
     // A live call is allowed to break quiet hours, but not silently.
@@ -155,6 +166,11 @@ export async function POST(req: NextRequest) {
         }),
       ),
     ).catch((err) => console.error("VoIP invite fan-out failed:", err));
+    void sendCallInvites({
+      callId: call.id,
+      callerId: session.userId,
+      userIds: Array.from(telegramIds),
+    });
 
     const token = await mintStaffCallToken({
       roomName: call.roomName,
@@ -180,6 +196,8 @@ export async function POST(req: NextRequest) {
         id: e.id,
         name: e.name,
         reachable: e.notificationsAllowed && e.hasVoipDevice,
+        // ringing | notified (told on Telegram, can't ring) | unreachable
+        delivery: calleeDelivery(e, telegramIds),
       })),
     });
   } catch (error) {

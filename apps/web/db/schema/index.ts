@@ -33,6 +33,7 @@ export * from "./videoCallSessions";
 export * from "./backups";
 export * from "./calls";
 export * from "./organization";
+export * from "./staffBot";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";

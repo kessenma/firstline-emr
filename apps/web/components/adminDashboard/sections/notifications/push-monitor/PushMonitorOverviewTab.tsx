@@ -45,6 +45,18 @@ const PushMonitorOverviewTab: React.FC<PushMonitorOverviewTabProps> = ({
         </Alert>
       )}
 
+      {notificationsServerHealth?.components?.apns === "not_configured" && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Apple push isn&apos;t set up on this server</AlertTitle>
+          <AlertDescription>
+            {notificationsServerHealth.components.staff_bot === "ok"
+              ? "That's expected on most self-hosted servers. Staff get their notices through the Staff Telegram Bot instead; see that section for who is connected."
+              : "That's expected on most self-hosted servers. Without it, staff only see notices when the app is open. The Staff Telegram Bot section explains how to send them to Telegram instead."}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Notifications Server Status */}
         <Card>

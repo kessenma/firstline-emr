@@ -14,7 +14,8 @@ CREATE TABLE "legal_document_versions" (
 	"effective_at" timestamp with time zone NOT NULL,
 	"published_by" uuid,
 	"published_at" timestamp with time zone DEFAULT now() NOT NULL
-);--> statement-breakpoint
+);
+--> statement-breakpoint
 CREATE TABLE "legal_documents" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"kind" "legal_document_kind" NOT NULL,
@@ -27,7 +28,8 @@ CREATE TABLE "legal_documents" (
 	"current_version_id" uuid,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
-);--> statement-breakpoint
+);
+--> statement-breakpoint
 CREATE TABLE "organization_profile" (
 	"id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
 	"name" varchar(200),
@@ -47,7 +49,8 @@ CREATE TABLE "organization_profile" (
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
-);--> statement-breakpoint
+);
+--> statement-breakpoint
 CREATE TABLE "patient_consents" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -57,7 +60,8 @@ CREATE TABLE "patient_consents" (
 	"checked" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"intake_token_id" uuid,
 	"accepted_at" timestamp with time zone DEFAULT now() NOT NULL
-);--> statement-breakpoint
+);
+--> statement-breakpoint
 CREATE TABLE "user_agreements" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -66,7 +70,8 @@ CREATE TABLE "user_agreements" (
 	"template_id" varchar(60),
 	"platform" varchar(20) NOT NULL,
 	"accepted_at" timestamp with time zone DEFAULT now() NOT NULL
-);--> statement-breakpoint
+);
+--> statement-breakpoint
 ALTER TABLE "legal_document_versions" ADD CONSTRAINT "legal_document_versions_document_id_legal_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."legal_documents"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "legal_document_versions" ADD CONSTRAINT "legal_document_versions_published_by_users_id_fk" FOREIGN KEY ("published_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "legal_documents" ADD CONSTRAINT "legal_documents_translation_checked_by_users_id_fk" FOREIGN KEY ("translation_checked_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint

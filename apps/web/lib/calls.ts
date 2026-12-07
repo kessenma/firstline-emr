@@ -475,7 +475,7 @@ export async function countRingingCallees(
  *
  * Uses category "missed_call" rather than "call": both honour the notifyCalls
  * toggle, but only a *live* ring is exempt from quiet hours. See
- * NotificationService.getUsersWithPushEnabled.
+ * filterByPreferences in lib/delivery/preferences.ts.
  *
  * Best-effort — a notification failure must not fail the hang-up that produced
  * it, so the caller should not await this.
@@ -484,6 +484,8 @@ export async function notifyMissedCall(opts: {
   callId: string;
   initiatorId: string;
   missedUserIds: string[];
+  /** Already told in Telegram, by editing their call notice. */
+  skipBotFor?: string[];
 }): Promise<void> {
   if (opts.missedUserIds.length === 0) return;
 
@@ -508,8 +510,10 @@ export async function notifyMissedCall(opts: {
       message: `You missed a call from ${callerName}`,
       recipientIds: opts.missedUserIds,
       sourceId: opts.callId,
+      senderId: opts.initiatorId,
       // Lands on Messages, where the call-summary card for this call lives.
       redirectTo: "/messages",
+      skipBotFor: opts.skipBotFor,
     });
   } catch (error) {
     console.error("Failed to send missed-call notification:", error);

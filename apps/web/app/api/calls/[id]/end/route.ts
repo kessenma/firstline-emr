@@ -1,4 +1,5 @@
 // app/api/calls/[id]/end/route.ts
+import { settleCallInvites, type CallOutcomeForCallee } from "@/lib/staff-bot/calls";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
@@ -127,6 +128,29 @@ export async function POST(
       .where(eq(calls.id, callId))
       .returning();
 
+    // Correct any Telegram call notices: answered, declined or missed.
+    const participantsNow = await db
+      .select({ userId: callParticipants.userId, status: callParticipants.status })
+      .from(callParticipants)
+      .where(and(eq(callParticipants.callId, callId), eq(callParticipants.role, "callee")));
+    const outcomes = new Map<string, CallOutcomeForCallee>(
+      participantsNow.map((p) => [
+        p.userId,
+        p.status === "ringing" || p.status === "missed"
+          ? "missed"
+          : p.status === "declined"
+            ? "declined"
+            : p.status === "accepted" || p.status === "left"
+              ? "answered"
+              : "ended",
+      ]),
+    );
+    const toldOnTelegram = await settleCallInvites({
+      callId,
+      callerId: call.initiatorId,
+      outcomes,
+    });
+
     // Anyone still ringing when the call ends was missed, not left hanging.
     const stillRinging = await db
       .update(callParticipants)
@@ -165,6 +189,7 @@ export async function POST(
           // The caller hanging up on their own unanswered call has not
           // "missed" anything.
           .filter((id) => id !== call.initiatorId),
+        skipBotFor: Array.from(toldOnTelegram),
       });
     }
 

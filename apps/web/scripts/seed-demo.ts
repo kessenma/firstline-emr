@@ -1173,6 +1173,78 @@ async function main() {
       },
     ]);
 
+    // ── Staff Telegram bot ───────────────────────────────────────────────────
+    // A made-up bot, a few connected staff and recent deliveries, so the admin
+    // section and profile card have something to show. No bot actually runs:
+    // with no notifications server, the section shows "Not running" after
+    // two minutes and nothing is sent.
+    const DEMO_BOT_ID = 7000000001;
+    await db.insert(t.staffBotSettings).values({
+      id: 1,
+      enabled: true,
+      mode: "bot_only",
+      detailLevel: "minimal",
+      quietHoursBehavior: "drop",
+      orgDisplayName: "Demo Clinic",
+      botId: DEMO_BOT_ID,
+      botUsername: "demo_staff_bot",
+      botTokenHint: "70…Qk",
+      botHeartbeatAt: new Date(),
+      updatedBy: staff.amira.id,
+    });
+    const tgLinks: Array<[string, number, string, string, "active" | "paused" | "blocked"]> = [
+      ["amira", 9100001, "amira_h", "Amira", "active"],
+      ["omar", 9100002, "omar.k", "Omar", "active"],
+      ["sara", 9100003, "sara_n", "Sara", "paused"],
+      ["huda", 9100004, "huda_t", "Huda", "blocked"],
+    ];
+    await db.insert(t.staffBotLinks).values(
+      tgLinks.map(([key, tgId, username, first, status]) => ({
+        userId: staff[key].id,
+        telegramUserId: tgId,
+        chatId: tgId,
+        telegramUsername: username,
+        telegramFirstName: first,
+        botId: DEMO_BOT_ID,
+        status,
+        confirmedAt: daysAgo(14),
+        lastDeliveryAt: status === "blocked" ? daysAgo(3) : daysAgo(0, 2),
+        lastError: status === "blocked" ? "Forbidden: bot was blocked by the user" : null,
+        lastErrorAt: status === "blocked" ? daysAgo(2) : null,
+      })),
+    );
+    const delivery = (
+      key: string,
+      kind: string,
+      hoursAgo: number,
+      status: "sent" | "dropped" | "failed",
+      extra: { dropReason?: string; lastError?: string; attempts?: number } = {},
+    ) => ({
+      userId: staff[key].id,
+      kind,
+      status,
+      attempts: extra.attempts ?? (status === "dropped" ? 0 : 1),
+      dropReason: extra.dropReason ?? null,
+      lastError: extra.lastError ?? null,
+      chatId: tgLinks.find(([k]) => k === key)?.[1] ?? null,
+      createdAt: daysAgo(0, hoursAgo),
+      sentAt: status === "sent" ? daysAgo(0, hoursAgo) : null,
+      expiresAt: daysAgo(0, hoursAgo - 24),
+      priority: kind === "admin_notification" ? 2 : 1,
+    });
+    await db.insert(t.notificationDeliveries).values([
+      delivery("amira", "admin_notification", 8, "sent"),
+      delivery("omar", "admin_notification", 8, "sent"),
+      delivery("sara", "admin_notification", 8, "dropped", { dropReason: "paused" }),
+      delivery("omar", "patient_update", 5, "sent"),
+      delivery("amira", "patient_message", 3, "sent", { attempts: 2 }),
+      delivery("omar", "patient_message", 3, "dropped", { dropReason: "quiet_hours" }),
+      delivery("huda", "internal_message", 50, "failed", {
+        lastError: "Forbidden: bot was blocked by the user",
+      }),
+      delivery("amira", "internal_message", 2, "sent"),
+    ]);
+
     console.log("✔ Demo data seeded.");
     console.log(
       `  ${staffSeed.length} staff accounts (password: ${process.env.DEMO_PASSWORD ? "$DEMO_PASSWORD" : DEMO_PASSWORD}):`,

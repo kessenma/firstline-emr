@@ -8,7 +8,7 @@ import { users } from "@/db/schema";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { inArray, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { pushNotificationService } from "@/lib/pushNotifications";
+import { notificationService } from "@/lib/NotificationService";
 import { getOrgDisplayName } from "@/lib/org/profile";
 
 export async function POST(request: NextRequest) {
@@ -91,19 +91,25 @@ export async function POST(request: NextRequest) {
       console.log(`Assigned mission ${missionId} to ${usersToApprove.length} users`);
     }
 
-    // Send push notifications to approved users
-    // This notifies users in the WaitingRoom that they've been approved
+    // Tell approved users: an in-app notification, plus push where their
+    // settings and quiet hours allow. The app's waiting room listens for the
+    // "account_approved" push, and also re-checks whenever it comes to the
+    // foreground, so a push skipped for quiet hours doesn't strand anyone.
     try {
       const orgName = await getOrgDisplayName();
-      await pushNotificationService.sendNotificationToUsers(userIds, {
+      const result = await notificationService.send({
+        type: "system_notification",
+        message: `Your ${orgName} account has been approved. You can now access the app.`,
+        recipientIds: usersToApprove.map((u) => u.id),
         title: "Account Approved!",
-        body: `Your ${orgName} account has been approved. You can now access the app.`,
-        data: { type: "account_approved" },
+        subject: "Account Approved",
+        sourceId: session.userId,
+        pushData: { type: "account_approved" },
       });
-      console.log(`✅ Sent approval push notifications to ${userIds.length} users`);
-    } catch (pushError) {
-      // Don't fail the request if push notifications fail
-      console.error("Failed to send approval push notifications:", pushError);
+      console.log(`✅ Sent approval notifications to ${result.totalCount} users (${result.pushSentCount} push)`);
+    } catch (notifError) {
+      // Don't fail the request if notifications fail
+      console.error("Failed to send approval notifications:", notifError);
     }
 
     return NextResponse.json(

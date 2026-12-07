@@ -1,0 +1,1 @@
+ALTER TABLE "staff_bot_settings" ADD COLUMN "delete_on_read" boolean DEFAULT false NOT NULL;

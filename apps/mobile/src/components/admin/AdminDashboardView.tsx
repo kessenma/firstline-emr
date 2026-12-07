@@ -35,6 +35,7 @@ import {
   MessageSquare,
   MapPin,
   HardDriveDownload,
+  Send,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -51,6 +52,7 @@ import { PatientMediaView } from './sections/patientMedia';
 import { CreateUserView } from './sections/createUser';
 import { PasswordResetView } from './sections/passwordReset';
 import { NotificationsView } from './sections/notifications';
+import { StaffBotAdminView } from './sections/staffBot';
 import { MedOrdersView } from './sections/medicalOrders';
 import { AnalyticsView } from './sections/analytics';
 import { PatientIntakeView } from './sections/patientIntake';
@@ -124,6 +126,12 @@ const ADMIN_SECTIONS: SectionConfig[] = [
     title: 'Notifications',
     subtitle: 'Send notifications to users',
     icon: Bell,
+  },
+  {
+    id: 'staffBot',
+    title: 'Staff Telegram Bot',
+    subtitle: 'Notices in Telegram, without Apple push',
+    icon: Send,
   },
   {
     id: 'missions',
@@ -331,6 +339,9 @@ export default function AdminDashboardView({
 
         case 'notifications':
           return <NotificationsView />;
+
+        case 'staffBot':
+          return <StaffBotAdminView />;
 
         case 'missions':
           return <MissionsView />;

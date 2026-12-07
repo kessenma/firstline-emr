@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { disconnectStaffBot } from "@/lib/staff-bot/linking";
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,6 +39,10 @@ export async function POST(request: NextRequest) {
         updatedAt: new Date(),
       })
       .where(inArray(users.id, userIds));
+
+    // A denied account keeps no Telegram connection. Nothing more is sent to
+    // it (the notifications server also checks the account at send time).
+    await disconnectStaffBot(userIds);
 
     return NextResponse.json({
       message: "Users denied successfully",

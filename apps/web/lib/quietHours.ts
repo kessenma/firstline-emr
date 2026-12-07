@@ -17,7 +17,10 @@ export interface QuietHoursSettings {
  * Fails open (returns false) on an invalid timezone or malformed window —
  * suppressing a notification because of bad config is worse than sending one.
  */
-export function isInQuietHours(settings: QuietHoursSettings): boolean {
+export function isInQuietHours(
+  settings: QuietHoursSettings,
+  now: Date = new Date(),
+): boolean {
   if (!settings.quietHoursEnabled) return false;
   if (
     !settings.quietHoursStart ||
@@ -29,7 +32,6 @@ export function isInQuietHours(settings: QuietHoursSettings): boolean {
 
   try {
     // Get current time in user's timezone
-    const now = new Date();
     const formatter = new Intl.DateTimeFormat("en-US", {
       timeZone: settings.quietHoursTimezone,
       hour: "2-digit",

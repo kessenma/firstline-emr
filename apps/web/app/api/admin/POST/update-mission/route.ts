@@ -6,8 +6,7 @@ import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { createNotificationForUser } from "@/utils/notifications/createNotification";
-import { pushNotificationService } from "@/lib/pushNotifications";
+import { notificationService } from "@/lib/NotificationService";
 import type { MissionHospital } from "@/db/schema/missions";
 
 function computeChangeSummary(
@@ -167,21 +166,16 @@ export async function POST(request: NextRequest) {
         const memberIds = memberRows.map((r) => r.id);
 
         if (memberIds.length > 0) {
-          // Send in-app notifications
-          for (const memberId of memberIds) {
-            await createNotificationForUser({
-              userId: memberId,
-              message: notificationMessage,
-              type: "alert",
-              redirectTo: `/missions/${missionId}`,
-            });
-          }
-
-          // Send push notifications
-          await pushNotificationService.sendNotificationToUsers(memberIds, {
+          // One notification for all members: in-app rows, then push
+          // where each person's settings and quiet hours allow.
+          await notificationService.send({
+            type: "alert",
+            message: notificationMessage,
+            recipientIds: memberIds,
             title: `${missionDisplayName} Updated`,
-            body: changeSummary.length > 100 ? changeSummary.slice(0, 97) + "..." : changeSummary,
-            data: { type: "mission_updated", missionId },
+            sourceId: session.userId,
+            redirectTo: `/missions/${missionId}`,
+            pushData: { type: "mission_updated", missionId },
           });
 
           console.log(`Sent mission update notifications to ${memberIds.length} members`);
