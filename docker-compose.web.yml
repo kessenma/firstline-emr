@@ -96,6 +96,9 @@ services:
       NEXT_PUBLIC_LIVEKIT_URL: ${NEXT_PUBLIC_LIVEKIT_URL}
       LIVEKIT_URL: ${LIVEKIT_URL}
       POWERSYNC_JWT_SECRET: ${POWERSYNC_JWT_SECRET}
+      # Public offline-sync address the iPhone app should use (optional; the
+      # app guesses sync.<your domain> when it's empty).
+      PUBLIC_POWERSYNC_URL: ${PUBLIC_POWERSYNC_URL:-}
       TRANSLATION_SERVICE_URL: ${TRANSLATION_SERVICE_URL:-http://translation-service:9000}
       TRANSLATION_PORT: ${TRANSLATION_PORT:-9000}
       TRANSLATION_API_KEY: ${TRANSLATION_API_KEY}

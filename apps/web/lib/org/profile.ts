@@ -126,6 +126,22 @@ export function toPublicProfile(
     brandPatientPages: profile.brandPatientPages,
     showPoweredBy: profile.showPoweredBy,
     staffDocumentVersions,
+    services: publicServiceUrls(),
+  };
+}
+
+/** An http(s) address from the environment, without a trailing slash, or null. */
+function envUrl(name: string): string | null {
+  const v = process.env[name]?.trim();
+  if (!v || !/^(https?|wss?):\/\/[^\s]+$/i.test(v)) return null;
+  return v.replace(/\/+$/, "");
+}
+
+/** Where the app finds offline sync and video calls for this server. */
+export function publicServiceUrls(): NonNullable<PublicOrgProfile["services"]> {
+  return {
+    powersync: envUrl("PUBLIC_POWERSYNC_URL"),
+    livekit: envUrl("NEXT_PUBLIC_LIVEKIT_URL"),
   };
 }
 

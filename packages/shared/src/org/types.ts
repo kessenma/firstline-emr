@@ -112,6 +112,15 @@ export interface PublicOrgProfile {
     staff_terms: string | null;
     staff_privacy: string | null;
   };
+  /**
+   * Public addresses of this server's other services, for the iPhone app.
+   * Null when the server doesn't set them; the app then guesses from the
+   * web address (sync. / livekit.). Absent on older servers.
+   */
+  services?: {
+    powersync: string | null;
+    livekit: string | null;
+  };
 }
 
 /** A document as shown to a reader. */
