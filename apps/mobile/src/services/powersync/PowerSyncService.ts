@@ -15,7 +15,7 @@ import { storageUtils } from '../../utils/storage';
 import { TokenStorage } from '../TokenStorage';
 import { getOrCreateEncryptionKey, deleteEncryptionKey } from '../EncryptionKeyManager';
 import { migrateToCipherDb } from './migrateToCipherDb';
-import { DB_NAME, deleteDbFiles } from './dbFiles';
+import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -1522,6 +1522,78 @@ export class PowerSyncService {
       this.isResettingDb = false;
       console.error('❌ PowerSync database reset failed:', error);
     }
+  }
+
+  /**
+   * Unsent changes (ps_crud rows) in the local database, even when nobody is signed in.
+   *
+   * After sign-out the database handle usually still exists and is used directly. On a
+   * cold start before sign-in there is none, so the file is opened just long enough to
+   * count, without connecting, and closed again. Used before switching organization or
+   * account (organization sign-in plan, D3). An unreadable database counts as 0: its
+   * changes can't be sent anyway.
+   */
+  async countPendingChangesOnDisk(schema: any): Promise<number> {
+    if (this.db) return this.getPendingChangesCount();
+    if (!(await this.localDatabaseExists())) return 0;
+
+    let probe: PowerSyncDatabase | null = null;
+    try {
+      const encryptionKey = await getOrCreateEncryptionKey();
+      probe = new PowerSyncDatabase({
+        schema,
+        database: { dbFilename: DB_NAME, sqliteOptions: { encryptionKey } },
+        logger: this.createSdkLogger(),
+      });
+      await withTimeout(probe.waitForReady(), 15_000, 'Opening the local database');
+      const rows = await probe.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
+      return rows[0]?.count || 0;
+    } catch (error) {
+      console.warn('[PowerSync] Could not count unsent changes on disk:', error);
+      return 0;
+    } finally {
+      try {
+        await probe?.close();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  /** True when a local database file exists (signed in or not). */
+  async localDatabaseExists(): Promise<boolean> {
+    if (this.db) return true;
+    return dbFileExists(DB_NAME);
+  }
+
+  /**
+   * Delete the local database before another organization or another person uses this
+   * phone (organization sign-in plan, D3). Unsent changes are lost: callers ask first.
+   *
+   * Unlike resetDatabase() this does NOT re-create or reconnect anything: nobody is signed
+   * in at this point. The service goes back to its never-initialized state, so the next
+   * sign-in's initialize() opens a fresh, empty database for the new server.
+   */
+  async clearForNewAccount(): Promise<void> {
+    const db = this.db;
+    this.db = null;
+    this.config = null;
+    this.isInitialized = false;
+    this.isConnecting = false;
+    this.isReconnecting = false;
+    this.reconnectAttempts = 0;
+    this.busyErrorCount = 0;
+    this.pendingNoteDeletes.clear();
+
+    if (db) {
+      try { await db.disconnect(); } catch { /* ignore */ }
+      // Release the SQLite handle before unlinking, or SQLite can recreate the file.
+      try { await db.close(); } catch { /* ignore */ }
+      this.eventListeners.onDisconnected?.();
+    }
+
+    const removed = await deleteDbFiles(DB_NAME);
+    console.log(`🗄️ Cleared the local database for a new account (${removed.length} file(s))`);
   }
 
   // Disconnect

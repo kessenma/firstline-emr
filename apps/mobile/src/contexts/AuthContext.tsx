@@ -31,6 +31,8 @@ import {
 } from '../utils/dataOnboarding';
 import { storage } from '../utils/mmkv';
 import { TRANSLATION_MODEL_WIFI_ONLY_KEY } from '../hooks/useTranslationModelWifiOnly';
+import { ensureLocalDataBelongsTo } from '../services/LocalDataGuard';
+import { sessionEvents } from '../services/sessionEvents';
 
 // How long login will wait for the first sync before carrying on without it.
 // Generous, because the whole patient + notes corpus lands in that first sync
@@ -109,6 +111,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const powerSync = PowerSyncService.getInstance();
 
         if (!powerSync.isReady()) {
+          // The local database must belong to this person on this server (organization
+          // sign-in plan, D3). Sign-in normally settles this first (LoginScreen); this
+          // catches the other ways in. False: unsent changes of someone else, don't sync.
+          if (!(await ensureLocalDataBelongsTo(userId))) return;
+
           console.log('[AuthContext] Initializing PowerSync for user...');
           await powerSync.initialize({
             serverUrl: API_CONFIG.current.POWERSYNC_URL,
@@ -314,10 +321,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
 
       console.log('[AuthContext] Logout successful');
+      // App.tsx owns the signed-in screens: tell it, wherever the sign-out came from.
+      sessionEvents.emitSignedOut();
     } catch (error) {
       console.error('[AuthContext] Logout error:', error);
       setIsAuthenticated(false);
       setUser(null);
+      sessionEvents.emitSignedOut();
       throw error;
     }
   }, []);

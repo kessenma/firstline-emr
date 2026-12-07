@@ -63,3 +63,15 @@ export async function deleteDbFiles(dbName: string): Promise<string[]> {
 
   return deleted;
 }
+
+/** True when the database's main file exists in either directory. Never throws. */
+export async function dbFileExists(dbName: string): Promise<boolean> {
+  for (const dir of SEARCH_DIRS) {
+    try {
+      if (await exists(`${dir}/${dbName}`)) return true;
+    } catch {
+      // Treat an unreadable path as absent.
+    }
+  }
+  return false;
+}
