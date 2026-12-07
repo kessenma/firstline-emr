@@ -572,6 +572,12 @@ export class AuthService {
       encryptionTag: string;
     };
     missionIds?: string[];
+    /** Version ids of the staff documents shown (null = bundled/built-in text). */
+    agreements?: {
+      staff_terms: string | null;
+      staff_privacy: string | null;
+      platform: 'ios' | 'android';
+    };
   }): Promise<{ success: boolean; userId?: string; error?: string }> {
     try {
       console.log('📱 Mobile signup attempt for:', data.email);
@@ -605,6 +611,7 @@ export class AuthService {
           ...(data.missionIds && data.missionIds.length > 0 && {
             missionIds: data.missionIds,
           }),
+          ...(data.agreements && { agreements: data.agreements }),
         }),
         signal: controller.signal,
       });

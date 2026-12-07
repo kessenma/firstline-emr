@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+// apps/mobile/src/screens/signup/components/TermsDrawer.tsx
+//
+// Staff terms of service and privacy policy, as published on the server the app
+// points at; the text bundled with the app when the server can't be reached or is
+// older. Signup passes the documents it loaded so the version ids it sends are the
+// ones shown here; the login screen lets the drawer load them itself.
+
+import React from 'react';
 import {
   View,
   Text,
@@ -7,120 +14,60 @@ import {
   StyleSheet,
   Modal,
   SafeAreaView,
+  ActivityIndicator,
 } from 'react-native';
-import { X, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { palette } from '../../../utils/colors';
-import {
-  privacyPolicy,
-  termsOfService,
-} from '@firstline/shared/legal-content';
-import type { LegalDocument, ContentBlock } from '@firstline/shared/legal-content';
+import { LegalDocumentView } from '../../../components/legal/LegalDocumentView';
+import { useStaffDocuments } from '../../../hooks/useStaffDocuments';
+import type { ShownStaffDocument } from '../../../utils/staffAgreements';
 
 interface TermsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Documents already loaded by the caller (signup). Loaded here when omitted. */
+  documents?: ShownStaffDocument[] | null;
 }
 
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({
-  title,
-  children,
-}) => {
-  const [expanded, setExpanded] = useState(false);
+export const TermsDrawer: React.FC<TermsDrawerProps> = ({ isOpen, onClose, documents }) => {
+  const own = useStaffDocuments(isOpen && documents === undefined);
+  const docs = documents === undefined ? own : documents;
+  const contactEmail = docs?.map((d) => d.content.contactEmail).find((e) => !!e);
 
   return (
-    <View style={styles.section}>
-      <TouchableOpacity
-        style={styles.sectionHeader}
-        onPress={() => setExpanded(!expanded)}
-        activeOpacity={0.7}
-      >
-        <Text style={styles.sectionTitle}>{title}</Text>
-        {expanded ? (
-          <ChevronUp size={18} color="rgba(255,255,255,0.6)" />
-        ) : (
-          <ChevronDown size={18} color="rgba(255,255,255,0.6)" />
-        )}
-      </TouchableOpacity>
-      {expanded && <View style={styles.sectionContent}>{children}</View>}
-    </View>
-  );
-};
-
-function renderContentBlock(block: ContentBlock, index: number) {
-  switch (block.type) {
-    case 'paragraph':
-      return (
-        <Text key={index} style={styles.bodyText}>
-          {block.text}
-        </Text>
-      );
-    case 'list':
-      return (
-        <View key={index}>
-          {block.items.map((item, i) => (
-            <Text key={i} style={styles.bodyText}>
-              {'\u2022'} {item}
-            </Text>
-          ))}
-        </View>
-      );
-    case 'labeledList':
-      return (
-        <View key={index}>
-          {block.items.map((item, i) => (
-            <Text key={i} style={styles.bodyText}>
-              {'\u2022'} <Text style={styles.boldText}>{item.bold}</Text> {item.text}
-            </Text>
-          ))}
-        </View>
-      );
-  }
-}
-
-function renderDocument(doc: LegalDocument) {
-  return (
-    <>
-      <Text style={styles.documentTitle}>{doc.title}</Text>
-      <Text style={styles.lastUpdated}>Last updated: {doc.lastUpdated}</Text>
-
-      {doc.intro && <Text style={styles.bodyText}>{doc.intro}</Text>}
-
-      {doc.sections.map((section, sectionIndex) => (
-        <Section key={sectionIndex} title={section.title}>
-          {section.content.map((block, blockIndex) =>
-            renderContentBlock(block, blockIndex)
-          )}
-        </Section>
-      ))}
-    </>
-  );
-}
-
-export const TermsDrawer: React.FC<TermsDrawerProps> = ({ isOpen, onClose }) => {
-  return (
-    <Modal visible={isOpen} animationType="slide" transparent>
+    <Modal visible={isOpen} animationType="slide" transparent onRequestClose={onClose}>
       <SafeAreaView style={styles.overlay}>
         <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Terms & Privacy</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <X size={22} color="rgba(255,255,255,0.7)" />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-            {renderDocument(termsOfService)}
+            {docs === null ? (
+              <ActivityIndicator style={styles.loading} color="rgba(255,255,255,0.7)" />
+            ) : (
+              docs.map((doc, i) => (
+                <React.Fragment key={doc.kind}>
+                  {i > 0 && <View style={styles.divider} />}
+                  <LegalDocumentView document={doc.content} />
+                </React.Fragment>
+              ))
+            )}
 
-            <View style={styles.divider} />
+            {!!contactEmail && (
+              <Text style={styles.contactText}>Questions? Contact {contactEmail}</Text>
+            )}
 
-            {renderDocument(privacyPolicy)}
-
-            <Text style={styles.contactText}>
-              Questions? Contact us at {privacyPolicy.contactEmail}
-            </Text>
-
-            <View style={{ height: 40 }} />
+            <View style={styles.bottomSpace} />
           </ScrollView>
         </View>
       </SafeAreaView>
@@ -158,49 +105,8 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: 20,
   },
-  documentTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: palette.teal[400],
-    marginTop: 20,
-    marginBottom: 4,
-  },
-  lastUpdated: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
-    fontStyle: 'italic',
-    marginBottom: 12,
-  },
-  bodyText: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.75)',
-    lineHeight: 22,
-    marginBottom: 8,
-  },
-  boldText: {
-    fontWeight: '700',
-  },
-  section: {
-    marginBottom: 4,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.85)',
-    flex: 1,
-  },
-  sectionContent: {
-    paddingHorizontal: 4,
-    paddingBottom: 8,
+  loading: {
+    marginTop: 40,
   },
   divider: {
     height: 1,
@@ -212,5 +118,8 @@ const styles = StyleSheet.create({
     color: palette.teal[400],
     textAlign: 'center',
     marginTop: 16,
+  },
+  bottomSpace: {
+    height: 40,
   },
 });

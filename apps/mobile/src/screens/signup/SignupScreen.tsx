@@ -32,6 +32,9 @@ import { authService } from '../../services/AuthService';
 import { usePasskey } from '../../hooks/usePasskey';
 import { useOptionalToast } from '../../hooks/useToast';
 import { OrgLogo } from '../../components/org/OrgLogo';
+import { useStaffDocuments } from '../../hooks/useStaffDocuments';
+import { loadStaffDocuments, rememberAgreed } from '../../services/OrgLegalService';
+import { buildSignupAgreements, toAgreementPlatform } from '../../utils/staffAgreements';
 
 interface SignupScreenProps {
   onSignupComplete: (user: any) => void;
@@ -53,6 +56,9 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
   } = useSignupContext();
 
   const [termsOpen, setTermsOpen] = useState(false);
+  // The server's published terms and privacy policy (or the bundled text): shown in the
+  // drawer, and their version ids go with the signup request.
+  const staffDocuments = useStaffDocuments();
   const { register: registerPasskey, isSupported: passkeySupported } = usePasskey();
   const scrollRef = useRef<ScrollView>(null);
   const pendingUserRef = useRef<any>(null);
@@ -132,6 +138,11 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
     try {
       // 1. Create account
       console.log('[Signup] Creating account...');
+      // Normally loaded long before; if not, the same request is shared.
+      const agreements = buildSignupAgreements(
+        staffDocuments ?? (await loadStaffDocuments()),
+        toAgreementPlatform(Platform.OS),
+      );
       const signupResult = await authService.signup({
         email: formData.email,
         password: formData.password,
@@ -145,6 +156,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
         countries: formData.countries,
         gender: formData.gender || undefined,
         missionIds: formData.missionIds,
+        agreements,
       });
 
       if (!signupResult.success || !signupResult.userId) {
@@ -154,6 +166,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
       }
 
       console.log('[Signup] Account created:', signupResult.userId);
+      rememberAgreed([agreements.staff_terms, agreements.staff_privacy]);
 
       // 2. Upload medical licenses (Doctor only)
       if (
@@ -287,7 +300,11 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
       </KeyboardAvoidingView>
 
       {/* Terms Drawer */}
-      <TermsDrawer isOpen={termsOpen} onClose={() => setTermsOpen(false)} />
+      <TermsDrawer
+        isOpen={termsOpen}
+        onClose={() => setTermsOpen(false)}
+        documents={staffDocuments}
+      />
     </Animated.View>
   );
 };
