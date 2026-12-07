@@ -21,7 +21,9 @@ server.
 | Web type check (`pnpm check-types`) | clean, apart from the existing `migrate-license-keys` errors |
 | Migration `0048_organization_identity`, fresh database and on top of a main baseline | both apply |
 | `db:baseline:check` | pass |
-| End-to-end API run, all phases (script below) | 91 / 91, and passes when run again |
+| End-to-end API run, all phases (script below) | 92 / 92, and passes when run again |
+| iPhone app type check (`pnpm --filter mobile check-types`) | 0 errors |
+| iPhone app unit tests (profile cache, agreements) | 27 new tests pass. 5 old suites fail as on `main` (App, AdminContext, adminApi, SharedComponents, AdminAccordion) |
 
 The end-to-end run covered:
 
@@ -39,7 +41,8 @@ The end-to-end run covered:
   - The sign-in page links show the published text.
   - "Staff must agree again" puts the document in front of staff, and their agreement is recorded.
   - Signup records both document versions; older clients are recorded with the built-in text.
-  - Two admins editing at once get a conflict warning.
+  - Two admins editing at once get a conflict warning, even a second apart.
+  - Agreeing to the built-in text is recorded once, not on every request.
   - Publishing refuses misspelled or empty `{{org.*}}` fields.
   - When the address changes, **Publish again** updates both documents without asking staff to
     agree again.
@@ -238,6 +241,8 @@ Use a simulator build from the branch first, then TestFlight on your phone.
 - [ ] Offline at sign-in: the agree screen doesn't block you.
 - [ ] Against a server still on `main` (no `/api/org/profile`): the app shows Firstline and the
       bundled terms, with no error.
+- [ ] First open on a new server while its logo file is missing from storage: the app shows the
+      Firstline icon from the server, and doesn't keep it as the organization's logo.
 
 ---
 
@@ -246,7 +251,7 @@ Use a simulator build from the branch first, then TestFlight on your phone.
 The scratch setup lives outside the repo, in `~/.hermes/cache/scratch/orgid/` on the Mac mini:
 
 - `env.sh`: environment for the dev server, with throwaway local values;
-- `e2e.ts`: the 91-check end-to-end script.
+- `e2e.ts`: the 92-check end-to-end script.
 
 It needs:
 
