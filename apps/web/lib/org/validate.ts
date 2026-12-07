@@ -1,0 +1,100 @@
+// apps/web/lib/org/validate.ts
+//
+// Checks for what an admin sends to the Organization profile section. Pure, so
+// it is unit-tested without a database.
+
+import { normalizeHex } from "@firstline/shared/org";
+import type { OrgProfilePatch } from "./profile";
+
+export interface ValidationResult {
+  patch: OrgProfilePatch;
+  errors: Record<string, string>;
+}
+
+const TEXT_FIELDS = {
+  name: 200,
+  shortName: 40,
+  legalName: 200,
+  address: 1000,
+  contactEmail: 320,
+  contactPhone: 50,
+  website: 500,
+} as const;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^[+()\d\s.\-\/]{3,50}$/;
+
+/**
+ * Only keys present in `body` end up in the patch, so a form can save one
+ * group of fields without clearing the others. Empty strings become null.
+ */
+export function validateProfileInput(body: unknown): ValidationResult {
+  const patch: OrgProfilePatch = {};
+  const errors: Record<string, string> = {};
+  if (!body || typeof body !== "object") return { patch, errors: { body: "Expected an object." } };
+  const input = body as Record<string, unknown>;
+
+  for (const [key, max] of Object.entries(TEXT_FIELDS) as [keyof typeof TEXT_FIELDS, number][]) {
+    if (!(key in input)) continue;
+    const raw = input[key];
+    if (raw !== null && typeof raw !== "string") {
+      errors[key] = "Must be text.";
+      continue;
+    }
+    // Collapse whitespace except in the address, which is multi-line.
+    const value =
+      raw === null
+        ? null
+        : key === "address"
+          ? raw.replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim()).join("\n").trim()
+          : raw.replace(/\s+/g, " ").trim();
+    if (value && value.length > max) {
+      errors[key] = `Keep it under ${max} characters.`;
+      continue;
+    }
+    if (value && key === "contactEmail" && !EMAIL.test(value)) {
+      errors[key] = "Enter an email address like team@clinic.org.";
+      continue;
+    }
+    if (value && key === "contactPhone" && !PHONE.test(value)) {
+      errors[key] = "Use digits, spaces and + ( ) - only.";
+      continue;
+    }
+    if (value && key === "website") {
+      let ok = false;
+      try {
+        const url = new URL(value.includes("://") ? value : `https://${value}`);
+        ok = url.protocol === "https:" || url.protocol === "http:";
+        if (ok) {
+          patch.website = url.toString().replace(/\/$/, "");
+          continue;
+        }
+      } catch {
+        ok = false;
+      }
+      errors[key] = "Enter a web address like clinic.org.";
+      continue;
+    }
+    patch[key] = value || null;
+  }
+
+  for (const key of ["primaryColor", "secondaryColor"] as const) {
+    if (!(key in input)) continue;
+    const raw = input[key];
+    if (raw === null || raw === "") {
+      patch[key] = null;
+      continue;
+    }
+    const hex = typeof raw === "string" ? normalizeHex(raw) : null;
+    if (!hex) errors[key] = "Use a color like #1e3a8a.";
+    else patch[key] = hex;
+  }
+
+  for (const key of ["brandPatientPages", "showPoweredBy"] as const) {
+    if (!(key in input)) continue;
+    if (typeof input[key] !== "boolean") errors[key] = "Must be on or off.";
+    else patch[key] = input[key] as boolean;
+  }
+
+  return { patch, errors };
+}

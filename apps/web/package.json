@@ -15,6 +15,7 @@
     "lint": "echo '⚠️  Linting skipped (ESLint 9 config migration needed)' && exit 0",
     "lint:check": "eslint --version && echo 'ESLint available but config needs migration to flat config'",
     "check-types": "~/.bun/bin/bun --bun tsc --noEmit",
+    "test": "~/.bun/bin/bun test lib",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "~/.bun/bin/bun db/migrate.ts",
     "db:push": "drizzle-kit push",

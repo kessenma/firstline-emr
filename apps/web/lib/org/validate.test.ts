@@ -1,0 +1,44 @@
+import { describe, expect, test } from "bun:test";
+import { validateProfileInput } from "./validate";
+
+describe("validateProfileInput", () => {
+  test("only keys present are patched; empty strings clear", () => {
+    const r = validateProfileInput({ name: "  Test   Clinic ", website: "" });
+    expect(r.errors).toEqual({});
+    expect(r.patch).toEqual({ name: "Test Clinic", website: null });
+  });
+
+  test("address keeps line breaks, trims lines", () => {
+    const r = validateProfileInput({ address: " 1 Main St \r\n  Town  \n" });
+    expect(r.patch.address).toBe("1 Main St\nTown");
+  });
+
+  test("email, phone and website checks", () => {
+    const bad = validateProfileInput({ contactEmail: "nope", contactPhone: "call me", website: "javascript:alert(1)" });
+    expect(Object.keys(bad.errors).sort()).toEqual(["contactEmail", "contactPhone", "website"]);
+    const good = validateProfileInput({ contactEmail: "a@b.org", contactPhone: "+1 (555) 010-0000", website: "clinic.org/" });
+    expect(good.errors).toEqual({});
+    expect(good.patch.website).toBe("https://clinic.org");
+  });
+
+  test("length limits", () => {
+    const r = validateProfileInput({ shortName: "x".repeat(41) });
+    expect(r.errors.shortName).toContain("40");
+  });
+
+  test("colors are normalized or rejected; null clears", () => {
+    const r = validateProfileInput({ primaryColor: "#ABC", secondaryColor: "blue" });
+    expect(r.patch.primaryColor).toBe("#aabbcc");
+    expect(r.errors.secondaryColor).toBeDefined();
+    expect(validateProfileInput({ primaryColor: null }).patch).toEqual({ primaryColor: null });
+  });
+
+  test("booleans must be booleans", () => {
+    expect(validateProfileInput({ showPoweredBy: "yes" }).errors.showPoweredBy).toBeDefined();
+    expect(validateProfileInput({ brandPatientPages: true }).patch).toEqual({ brandPatientPages: true });
+  });
+
+  test("non-object body", () => {
+    expect(validateProfileInput(null).errors.body).toBeDefined();
+  });
+});
