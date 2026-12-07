@@ -84,6 +84,8 @@ export async function getMyStaffBot(userId: string): Promise<StaffBotMe> {
   return {
     available,
     botUsername: settings?.botUsername ?? null,
+    signInApproval:
+      available && (settings?.signInApproval ?? true) && link?.status === "active",
     link: link
       ? {
           status: link.status as NonNullable<StaffBotMe["link"]>["status"],
@@ -443,7 +445,7 @@ export async function sendTestMessage(userId: string): Promise<void> {
 }
 
 /** A record in the user's notification list, without sending it anywhere. */
-async function recordInApp(userId: string, message: string): Promise<void> {
+export async function recordInApp(userId: string, message: string): Promise<void> {
   try {
     await notificationService.send({
       type: "system_notification",

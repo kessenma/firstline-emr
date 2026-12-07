@@ -37,6 +37,7 @@ import {
 } from "./settings";
 import { enqueueStaffBotMessages, PRIORITY } from "./outbox";
 import { unlinkUser } from "./linking";
+import { cancelOpenSignInConfirmations } from "@/lib/confirmations/signIn";
 
 
 
@@ -122,6 +123,7 @@ export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview>
       quietHoursBehavior: (s?.quietHoursBehavior as StaffBotQuietHoursBehavior) ?? "drop",
       callsEnabled: !!s?.callsEnabled,
       deleteOnRead: !!s?.deleteOnRead,
+      signInApproval: s?.signInApproval ?? true,
       orgDisplayName: s?.orgDisplayName ?? null,
     },
     bot: {
@@ -156,6 +158,7 @@ export function validateSettingsUpdate(u: Record<string, unknown>): string | nul
   if (u.enabled !== undefined && typeof u.enabled !== "boolean") return "enabled must be true or false";
   if (u.callsEnabled !== undefined && typeof u.callsEnabled !== "boolean") return "callsEnabled must be true or false";
   if (u.deleteOnRead !== undefined && typeof u.deleteOnRead !== "boolean") return "deleteOnRead must be true or false";
+  if (u.signInApproval !== undefined && typeof u.signInApproval !== "boolean") return "signInApproval must be true or false";
   if (u.mode !== undefined && !MODES.includes(u.mode as string)) return "Unknown mode";
   if (u.detailLevel !== undefined && !LEVELS.includes(u.detailLevel as string)) return "Unknown detail level";
   if (u.quietHoursBehavior !== undefined && !QUIET.includes(u.quietHoursBehavior as string)) return "Unknown quiet hours behaviour";
@@ -184,6 +187,7 @@ export async function updateStaffBotSettings(
   if (update.quietHoursBehavior !== undefined) values.quietHoursBehavior = update.quietHoursBehavior;
   if (update.callsEnabled !== undefined) values.callsEnabled = update.callsEnabled;
   if (update.deleteOnRead !== undefined) values.deleteOnRead = update.deleteOnRead;
+  if (update.signInApproval !== undefined) values.signInApproval = update.signInApproval;
   if (update.orgDisplayName !== undefined) {
     values.orgDisplayName = update.orgDisplayName?.trim() || null;
   }
@@ -197,6 +201,11 @@ export async function updateStaffBotSettings(
     .insert(staffBotSettings)
     .values({ id: 1, ...values })
     .onConflictDoUpdate({ target: staffBotSettings.id, set: values });
+
+  // Switching approvals (or the bot) off closes any open sign-in request.
+  if (update.signInApproval === false || update.enabled === false) {
+    await cancelOpenSignInConfirmations();
+  }
 }
 
 

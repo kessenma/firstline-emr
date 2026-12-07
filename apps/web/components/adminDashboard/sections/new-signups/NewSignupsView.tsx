@@ -8,6 +8,7 @@ import {
   Loader2,
   Mail,
   User as UserIcon,
+  Send,
 } from "lucide-react";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import InfiniteScroll from "@/components/ui/infiniteScroll";
@@ -194,6 +195,15 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                   <Mail className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground break-all">
                     {user.email}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Send className="h-4 w-4 flex-shrink-0" />
+                  <span>
+                    {user.telegramLinked
+                      ? `Telegram: connected as ${user.telegramUsername ? `@${user.telegramUsername}` : user.telegramFirstName || "(no username)"}`
+                      : "Telegram: not connected"}
                   </span>
                 </div>
 

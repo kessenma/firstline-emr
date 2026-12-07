@@ -13,6 +13,8 @@ export interface StaffBotAdminOverview {
     quietHoursBehavior: StaffBotQuietHoursBehavior;
     callsEnabled: boolean;
     deleteOnRead: boolean;
+    /** Staff may approve sign-ins in Telegram (organization sign-in plan, D7). */
+    signInApproval: boolean;
     orgDisplayName: string | null;
   };
   bot: {
@@ -58,6 +60,7 @@ export interface StaffBotSettingsUpdate {
   quietHoursBehavior?: StaffBotQuietHoursBehavior;
   callsEnabled?: boolean;
   deleteOnRead?: boolean;
+  signInApproval?: boolean;
   orgDisplayName?: string | null;
 }
 

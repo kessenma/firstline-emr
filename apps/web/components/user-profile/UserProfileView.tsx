@@ -24,6 +24,7 @@ import { AudioRecorderTest } from "./AudioRecorderTest"
 import { FeedbackSubmissionModal } from "./FeedbackSubmissionModal"
 import { NotificationSettings } from "./NotificationSettings"
 import { UseTheAppCard } from "./UseTheAppCard"
+import { TelegramSignInNote } from "./TelegramSignInNote"
 import { MyFeedbackList } from "./MyFeedbackList"
 import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
@@ -407,6 +408,11 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                                 onClearError={vm.clearPasskeyError}
                                             />
                                         </div>
+
+                                        <TelegramSignInNote
+                                            email={vm.profile.email ?? ""}
+                                            hasPasskey={(vm.passkeys?.length ?? 0) > 0}
+                                        />
 
                                         {/* Authenticator App */}
                                         <div className="pl-4">

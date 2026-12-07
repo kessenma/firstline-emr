@@ -17,6 +17,7 @@ import { Eye, EyeOff, Fingerprint, KeyRound, ShieldCheck, ArrowLeft } from "luci
 import { usePasskey } from "@/hooks/usePasskey";
 import Link from "next/link";
 import type { TwoFactorMethod } from "@firstline/shared/2fa";
+import { TelegramApproval } from "./TelegramApproval";
 
 const loginSchema = z.object({
   email: z
@@ -66,6 +67,9 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
   } | null>(null);
   const [totpCode, setTotpCode] = useState("");
   const [twoFASubmitting, setTwoFASubmitting] = useState(false);
+  // Telegram approval is offered first; this switches to the authenticator code.
+  const [useCode, setUseCode] = useState(false);
+  const showTelegram = !!twoFAState?.methods.includes("telegram") && !useCode;
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -197,6 +201,37 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
   };
 
   // Handle 2FA TOTP verification
+  // Finish sign-in with a second-step token (authenticator code or Telegram).
+  const finishWithToken = async (token: string) => {
+    if (!twoFAState) return;
+    setTwoFASubmitting(true);
+    try {
+      const response = await api.signIn("credentials", {
+        email: twoFAState.email,
+        passkeyToken: token,
+      });
+      const isSuccess =
+        response?.ok === true || (!response?.error && response?.status === 200);
+      if (isSuccess) {
+        if (onSuccessfulLogin) {
+          onSuccessfulLogin();
+        } else {
+          setTimeout(() => { window.location.href = postLoginPath(); }, 100);
+        }
+      } else {
+        setToast({
+          title: "Error",
+          description: response?.error || "Login failed after 2FA verification.",
+          variant: "destructive",
+        });
+        setTwoFASubmitting(false);
+      }
+    } catch {
+      setToast({ title: "Error", description: "Sign-in failed. Please try again.", variant: "destructive" });
+      setTwoFASubmitting(false);
+    }
+  };
+
   const handleTotpVerify = async () => {
     if (!twoFAState || !totpCode || totpCode.length !== 6) return;
     setTwoFASubmitting(true);
@@ -223,29 +258,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
         return;
       }
 
-      // Use the token to complete sign-in via NextAuth
-      const response = await api.signIn("credentials", {
-        email: twoFAState.email,
-        passkeyToken: data.token,
-      });
-
-      const isSuccess =
-        response?.ok === true || (!response?.error && response?.status === 200);
-
-      if (isSuccess) {
-        if (onSuccessfulLogin) {
-          onSuccessfulLogin();
-        } else {
-          setTimeout(() => { window.location.href = postLoginPath(); }, 100);
-        }
-      } else {
-        setToast({
-          title: "Error",
-          description: response?.error || "Login failed after 2FA verification.",
-          variant: "destructive",
-        });
-        setTwoFASubmitting(false);
-      }
+      await finishWithToken(data.token);
     } catch {
       setToast({
         title: "Error",
@@ -363,7 +376,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
           <div className="space-y-4">
             <button
               type="button"
-              onClick={() => { setTwoFAState(null); setTotpCode(""); }}
+              onClick={() => { setTwoFAState(null); setTotpCode(""); setUseCode(false); }}
               className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -374,12 +387,32 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
               <ShieldCheck className="h-10 w-10 text-primary mx-auto mb-2" />
               <h2 className="text-lg font-semibold text-foreground">Two-Factor Authentication</h2>
               <p className="text-sm text-muted-foreground mt-1">
-                Enter the 6-digit code from your authenticator app
+                {showTelegram
+                  ? "Confirm it's you in Telegram"
+                  : "Enter the 6-digit code from your authenticator app"}
               </p>
             </div>
 
+            {/* Approve in the staff Telegram bot (offered first when available) */}
+            {showTelegram && (
+              <>
+                <TelegramApproval loginToken={twoFAState.loginToken} onToken={finishWithToken} />
+                {twoFAState.methods.includes("totp") && (
+                  <Button type="button" variant="link" className="w-full" onClick={() => setUseCode(true)}>
+                    Use authenticator code instead
+                  </Button>
+                )}
+              </>
+            )}
+
+            {!showTelegram && twoFAState.methods.includes("telegram") && (
+              <Button type="button" variant="link" className="w-full" onClick={() => setUseCode(false)}>
+                Approve in Telegram instead
+              </Button>
+            )}
+
             {/* TOTP Code Input */}
-            {twoFAState.methods.includes("totp") && (
+            {!showTelegram && twoFAState.methods.includes("totp") && (
               <div>
                 <label
                   htmlFor="totp-code"

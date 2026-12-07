@@ -8,6 +8,7 @@ import { users, passkeyCredentials, totpCredentials } from "@/db/schema";
 import { eq, and, count } from "drizzle-orm";
 import { FeatureFlags } from "@/lib/featureFlags";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -142,10 +143,13 @@ export async function POST(request: NextRequest) {
 
       const hasPasskey = (passkeyCount?.count ?? 0) > 0;
       const hasTotp = (totpCount?.count ?? 0) > 0;
-      const has2FA = hasPasskey || hasTotp;
+      // Approving in the staff Telegram bot counts as a second step (sign-in plan, D7).
+      const hasTelegram = await telegramSignInAvailable(user.id);
+      const has2FA = hasPasskey || hasTotp || hasTelegram;
 
       if (has2FA) {
         const methods: string[] = [];
+        if (hasTelegram) methods.push("telegram");
         if (hasTotp) methods.push("totp");
         if (hasPasskey) methods.push("passkey");
 

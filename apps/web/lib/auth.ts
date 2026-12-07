@@ -18,6 +18,7 @@ import { Languages } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
+import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
 
@@ -227,11 +228,14 @@ export const authOptions: NextAuthOptions = {
 
           const hasPasskey = (passkeyCount?.count ?? 0) > 0;
           const hasTotp = (totpCount?.count ?? 0) > 0;
-          const has2FA = hasPasskey || hasTotp;
+          // Approving in the staff Telegram bot counts as a second step (sign-in plan, D7).
+          const hasTelegram = await telegramSignInAvailable(user.id);
+          const has2FA = hasPasskey || hasTotp || hasTelegram;
 
           if (has2FA) {
             // User has 2FA configured — require verification
             const methods: string[] = [];
+            if (hasTelegram) methods.push("telegram");
             if (hasTotp) methods.push("totp");
             if (hasPasskey) methods.push("passkey");
 

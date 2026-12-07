@@ -20,6 +20,10 @@ export interface User {
   countries?: string[];
   doctorSpecialty?: string;
   medicalLicense?: string; // Add medical license field
+  /** Telegram account connected to the staff bot, if any. */
+  telegramLinked?: string | null;
+  telegramUsername?: string | null;
+  telegramFirstName?: string | null;
 }
 
 export interface MissionOption {

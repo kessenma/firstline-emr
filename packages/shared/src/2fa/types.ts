@@ -1,7 +1,24 @@
 // packages/shared/src/2fa/types.ts
 // Shared 2FA types used by both web and mobile
 
-export type TwoFactorMethod = "passkey" | "totp";
+export type TwoFactorMethod = "passkey" | "totp" | "telegram";
+
+/** POST /api/auth/2fa/telegram/start */
+export interface TelegramApprovalStarted {
+  confirmationId: string;
+  /** Shown on the sign-in screen; the person taps it in Telegram. */
+  matchNumber: number;
+  expiresAt: string;
+}
+
+/** POST /api/auth/2fa/telegram/status */
+export interface TelegramApprovalStatus {
+  status: "pending" | "approved" | "denied" | "expired" | "cancelled" | "used";
+  /** When denied: "wrong_number" or "not_me". */
+  reason?: string | null;
+  /** Only with "approved", once: finish sign-in with it like a passkey token. */
+  token?: string;
+}
 
 export type TwoFactorStatus = null | "setup_pending" | "active";
 

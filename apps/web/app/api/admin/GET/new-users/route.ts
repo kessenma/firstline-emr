@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { users, staffBotLinks } from "@/db/schema";
 import { isNull, desc, count, or, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 
@@ -45,8 +45,14 @@ export async function GET(request: NextRequest) {
         accountType: users.accountType,
         countries: users.countries,
         createdAt: users.createdAt,
+        // The Telegram account connected to the staff bot, if any: helps an
+        // admin recognise the person (organization sign-in plan, D8).
+        telegramUsername: staffBotLinks.telegramUsername,
+        telegramFirstName: staffBotLinks.telegramFirstName,
+        telegramLinked: staffBotLinks.id,
       })
       .from(users)
+      .leftJoin(staffBotLinks, eq(staffBotLinks.userId, users.id))
       .where(filter)
       .orderBy(desc(users.createdAt))
       .limit(limit)

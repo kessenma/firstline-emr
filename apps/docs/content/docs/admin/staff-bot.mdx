@@ -32,6 +32,7 @@ Who should use it: IT to set it up; the mission lead to choose the settings.
 | **During someone's quiet hours** | **Don't send** (default) or **Send without sound** |
 | **Tell people about calls** | Off by default. Telegram can't ring, but when a colleague calls, the bot can say who is calling, and changes the message to "Missed call" or "Answered call" afterwards. With **Apple push, Telegram as backup**, only people the app can't ring get it |
 | **Remove notices once read** | Off by default. When someone reads a notice in the app, the bot deletes the Telegram copy, within about a minute. Telegram only allows this for 48 hours |
+| **Let staff approve sign-ins in Telegram** | On by default. Staff who connected Telegram can approve a sign-in there instead of typing an authenticator code (see below). Switching it off cancels any open requests |
 | **Organization name** | Shown in the bot's welcome and test messages. Set it in [Organization Profile](/admin/organization/#organization-profile) |
 
 The page shows an example message for the chosen detail level. Telegram keeps messages on its
@@ -39,6 +40,20 @@ servers, so think carefully before choosing **Full**.
 
 Announcements follow the same detail level: at **Minimal** staff see "New announcement from your
 admin team" and open the app to read it.
+
+## Approving sign-ins
+
+When two-step sign-in is required, staff who connected Telegram can approve a sign-in there:
+
+- The sign-in screen shows a two-digit number. Telegram shows three numbers and **Not me**. Tapping
+  the matching number signs them in; any other choice denies it.
+- A request is open for 2 minutes and works once. Only the Telegram account connected to that
+  person can answer it. Each person can start 5 requests in 15 minutes.
+- The message says which device and server address, and nothing about patients.
+- **Not me** also leaves a note in the person's notifications suggesting a password change.
+- It counts as a second step like an authenticator app. People whose only second step is Telegram
+  are asked on their profile to add an authenticator app as a backup, for when Telegram can't be
+  reached.
 
 ## Who can be reached
 

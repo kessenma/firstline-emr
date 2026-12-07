@@ -289,6 +289,22 @@ export default function StaffBotAdminView() {
           />
         </div>
 
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <Label htmlFor="staff-bot-sign-in">Let staff approve sign-ins in Telegram</Label>
+            <p className="text-sm text-muted-foreground">
+              Staff who connected Telegram can approve a sign-in there instead of typing an
+              authenticator code. They tap the number shown on the sign-in screen.
+            </p>
+          </div>
+          <Switch
+            id="staff-bot-sign-in"
+            checked={s.signInApproval}
+            disabled={vm.saving}
+            onCheckedChange={(signInApproval) => vm.save({ signInApproval })}
+          />
+        </div>
+
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">Organization name</p>
           <p className="text-sm text-muted-foreground">

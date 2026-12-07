@@ -44,11 +44,13 @@ phone" part.
 ## Non-goals
 
 - Not a chat interface to the EMR. Staff can't read charts, reply to patients, or take clinical
-  actions from Telegram. No bot menus, no buttons that change anything (D12).
+  actions from Telegram. No bot menus. The only buttons that change anything are confirmations
+  the web app creates, such as approving a sign-in (D12, and the organization sign-in plan, D6).
 - Not a replacement for in-app notifications. The database rows (`notifications`,
   `user_notifications`) stay the source of truth.
 - Not for patients. The patient bot is untouched.
-- No 2FA codes, password resets, or anything that authenticates a person, through the bot.
+- No codes or passwords through the bot, and no password resets. Since 7 Dec 2026 (Kyle) the bot
+  may confirm a sign-in by number matching: see [organization sign-in plan](./organization-sign-in-plan.md), D6 and D7.
 - No true call ringing. Telegram can't drive CallKit (see Phase 6 for what it can do).
 - Other messengers (Signal, Matrix, WhatsApp, ntfy) are out of scope, but the delivery layer is
   built so one could be added as another channel.
@@ -210,6 +212,12 @@ Linking, confirming, pausing, testing, settings and reading the notification all
 Firstline. The bot understands `/start` and `/stop` (people expect `/stop` to work) and answers
 everything else with one short pointer back to the app. When a choice comes up later, pick the
 version that keeps the work in the app.
+
+*Changed 7 Dec 2026 (Kyle):* the bot also answers `/app` with the server's app setup page, and
+relays taps on confirmation buttons (sign-in approval) to the web app, which decides. Rules for
+those buttons: [organization sign-in plan](./organization-sign-in-plan.md), D6. Kyle wants the
+bot to grow toward more agent-style features later; confirmations are the building block for
+that.
 
 ---
 
