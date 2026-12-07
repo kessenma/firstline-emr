@@ -351,7 +351,8 @@ export type StorageCategoryId =
   | 'profile-pictures'
   | 'missions'
   | 'admin-notifications'
-  | 'feedback';
+  | 'feedback'
+  | 'branding';
 
 export interface StorageCategory {
   id: StorageCategoryId;

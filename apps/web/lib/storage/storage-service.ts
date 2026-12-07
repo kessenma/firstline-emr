@@ -155,7 +155,9 @@ export class StorageService {
     const bucket = process.env.OBJECT_STORAGE_BUCKET!;
 
     this.s3Client = new S3Client({
-      endpoint: `https://${endpoint}`,
+      // A bare host means https. A full URL (http://localhost:9100) is used as
+      // given, for local development against RustFS without TLS.
+      endpoint: endpoint?.includes("://") ? endpoint : `https://${endpoint}`,
       region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
       credentials: {
         accessKeyId: process.env.OBJECT_STORAGE_KEY!,
@@ -584,6 +586,28 @@ export class StorageService {
       };
     } catch {
       return { exists: false, size: 0 };
+    }
+  }
+
+  /**
+   * Read a small object into memory, e.g. a logo served to browsers. Returns
+   * null when it doesn't exist or is bigger than `maxBytes`.
+   */
+  async getSmallObject(
+    key: string,
+    maxBytes: number,
+  ): Promise<{ body: Buffer; contentType: string | undefined } | null> {
+    try {
+      const response = await this.s3Client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (!response.Body) return null;
+      if ((response.ContentLength ?? 0) > maxBytes) return null;
+      const bytes = await response.Body.transformToByteArray();
+      if (bytes.byteLength > maxBytes) return null;
+      return { body: Buffer.from(bytes), contentType: response.ContentType };
+    } catch {
+      return null;
     }
   }
 

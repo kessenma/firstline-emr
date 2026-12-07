@@ -59,6 +59,9 @@ export async function proxy(req: NextRequest) {
     "/api/admin/validate-verification-access",
     "/api/admin/verify-user-code",
     "/api/upload-license",
+    // Organization name, logo and legal documents: shown on the login page,
+    // patient pages and the iPhone app before sign-in. Read-only.
+    "/api/org",
   ];
 
   // Check if the current path matches any of the public routes
