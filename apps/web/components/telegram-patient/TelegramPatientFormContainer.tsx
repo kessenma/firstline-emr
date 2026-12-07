@@ -4,7 +4,9 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { NewPatientFormTelegramView } from "@/components/telegram-patient/container/intake-form/view/NewPatientFormTelegramView";
-import ConfirmationContent from "@/components/telegram-patient/container/intake-form/confirmation/confirmation-content";
+import ConfirmationContent, {
+  type IntakeConsent,
+} from "@/components/telegram-patient/container/intake-form/confirmation/confirmation-content";
 import ErrorModal from "@/components/telegram-patient/container/intake-form/ErrorModal";
 import { SubmittedPatientView } from "@/components/telegram-patient/container/existing-patient/SubmittedPatientView";
 import { useTelegramPatientViewModel } from "@/components/telegram-patient/container/intake-form/view-model/NewPatientFormTelegramViewModel";
@@ -73,11 +75,11 @@ export function TelegramPatientFormContainer({
   };
 
   // This function will be called when the user confirms in the modal
-  const handleConfirmSubmit = async (): Promise<void> => {
+  const handleConfirmSubmit = async (consent: IntakeConsent): Promise<void> => {
     if (formDataState) {
       try {
         // Now we make the API call after confirmation
-        await createOrUpdatePatient(formDataState as PartialPatientFormData);
+        await createOrUpdatePatient(formDataState as PartialPatientFormData, consent);
       } catch (error) {
         console.error("Error submitting form:", error);
         setShowErrorModal(true);

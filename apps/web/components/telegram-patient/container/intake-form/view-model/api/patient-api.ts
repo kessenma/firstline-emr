@@ -1,5 +1,6 @@
 // apps/web/components/telegram-patient/container/intake-form/view-model/api/patient-api.ts
 import type { PartialPatientFormData } from "../../types/patient";
+import type { IntakeConsent } from "../../confirmation/confirmation-content";
 
 // Function to fetch patient data
 export async function fetchPatientData(token: string): Promise<any> {
@@ -61,6 +62,7 @@ export async function createOrUpdatePatient(
   formData: PartialPatientFormData,
   language: string,
   telegramChatId: string,
+  consent?: IntakeConsent,
 ): Promise<any> {
   if (!token) {
     throw new Error("Missing token");
@@ -83,6 +85,8 @@ export async function createOrUpdatePatient(
     hasSubmittedInfo: true, // Always mark as submitted when updating
     preferredLanguage: formData.preferredLanguage || language,
     telegramChatId: telegramChatId || "",
+    // What the patient agreed to in the confirmation drawer (recorded server-side).
+    consent,
   };
 
   // Use the token for the API call

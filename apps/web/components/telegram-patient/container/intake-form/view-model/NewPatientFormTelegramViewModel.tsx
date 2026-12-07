@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { useLanguageStore } from "@/stores/useLanguageStore"
 import { usePatientFormStore } from "@/stores/usePatientFormStore"
 import { fetchPatientData, createOrUpdatePatient } from "./api/patient-api"
+import type { IntakeConsent } from "../confirmation/confirmation-content"
 import type { PartialPatientFormData } from "./../types/patient"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -118,8 +119,8 @@ export function useNewPatientFormTelegramViewModel({
             setFormDataState(data)
             setStoreFormData(data)
 
-            // Call the API to create/update patient
-            await createOrUpdatePatient(data)
+            // No API call here: the form is sent once the patient has agreed
+            // to the terms in the confirmation drawer (with what they agreed to).
 
             // Call the provided onSubmit callback
             await onSubmit(data)
@@ -206,7 +207,7 @@ export function useTelegramPatientViewModel(token: string | undefined) {
     }, [token, setError, setLanguage, router])
 
     // Handle patient update
-    const handlePatientUpdate = async (formData: PartialPatientFormData): Promise<any> => {
+    const handlePatientUpdate = async (formData: PartialPatientFormData, consent?: IntakeConsent): Promise<any> => {
         setSubmitting(true)
 
         try {
@@ -214,7 +215,7 @@ export function useTelegramPatientViewModel(token: string | undefined) {
             formData.preferredLanguage = language
 
             // Make sure we're using the token from the URL, not the patient ID
-            const data = await createOrUpdatePatient(token || "", formData, language, telegramChatId)
+            const data = await createOrUpdatePatient(token || "", formData, language, telegramChatId, consent)
 
             console.log("Update response:", data)
             setPatientData(data.patient)

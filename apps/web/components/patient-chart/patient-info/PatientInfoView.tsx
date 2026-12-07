@@ -16,6 +16,7 @@ import { LanguagesList } from '@/data/languages.enum';
 import { format } from 'date-fns';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
+import { PatientConsentLine } from './PatientConsentLine';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import {
     Select,
@@ -167,6 +168,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                             {isEditing ? "Save Information" : "Edit Information"}
                         </Button>
                     </div>
+                    <PatientConsentLine patientId={expandedDetails?.patientID} />
                     <FormProvider {...form}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing

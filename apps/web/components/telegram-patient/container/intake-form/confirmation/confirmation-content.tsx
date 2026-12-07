@@ -1,19 +1,40 @@
 // apps/web/components/telegram-patient/container/intake-form/confirmation/confirmation-content.tsx
 "use client"
 
-import { useRef, useState, useEffect } from "react"
-import Image from "next/image"
+// The last step of the intake form: the organization's patient agreement in
+// the patient's language (or English with a note), and its checkboxes. What
+// was shown and ticked is sent with the form and recorded (patient_consents).
+
+import { useEffect, useState } from "react"
 import { CircleLoader } from "react-spinners"
+import {
+    LANGUAGE_TAGS,
+    RTL_LANGUAGES,
+    toPatientLanguage,
+    withOrg,
+    type PublishedLegalDocument,
+} from "@firstline/shared/org"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { confirmationModal } from "./confirmation-drawer-translations"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { LegalDocumentContent } from "@/components/legal/LegalDocumentView"
+import { OrgLogo } from "@/components/org/OrgLogo"
+import { useOrg } from "@/components/org/OrgProvider"
+import { notAvailableText, privacyLinkText } from "@/components/org/legalTranslations"
 import type { LanguageString } from "@/components/telegram-patient/container/intake-form/patient-form-translations"
 
 type PatientName = {
     firstName: string
     lastName: string
+}
+
+/** What the patient agreed to, sent with the intake form. */
+export type IntakeConsent = {
+    versionId: string | null
+    language: string
+    checked: string[]
 }
 
 type ConfirmationContentProps = {
@@ -22,7 +43,7 @@ type ConfirmationContentProps = {
     onClose: () => void
     submittingFromNoSession: boolean
     setSubmittingFromNoSession: (value: boolean) => void
-    submit: () => Promise<void>
+    submit: (consent: IntakeConsent) => Promise<void>
     language: LanguageString
 }
 
@@ -31,115 +52,130 @@ const ConfirmationContent = ({
                                  patientName,
                                  onClose,
                                  submittingFromNoSession,
-                                 setSubmittingFromNoSession,
                                  submit,
                                  language,
                              }: ConfirmationContentProps) => {
-    const patientSubmitting = useRef(submittingFromNoSession)
+    const org = useOrg()
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [agreeChecked, setAgreeChecked] = useState(false)
-    const [agreeSMSChecked, setAgreeSMSChecked] = useState(false)
-    const [declareChecked, setDeclareChecked] = useState(false)
-    const [requestChecked, setRequestChecked] = useState(false)
-    const [fadeOut, setFadeOut] = useState(false)
-    const [allChecked, setAllChecked] = useState(false)
+    const [agreement, setAgreement] = useState<PublishedLegalDocument | null>(null)
+    const [loadError, setLoadError] = useState(false)
+    const [checked, setChecked] = useState<string[]>([])
 
-    // Check if all checkboxes are checked
     useEffect(() => {
-        setAllChecked(declareChecked && requestChecked && agreeChecked && agreeSMSChecked)
-    }, [declareChecked, requestChecked, agreeChecked, agreeSMSChecked])
+        let cancelled = false
+        setAgreement(null)
+        setLoadError(false)
+        setChecked([])
+        fetch(`/api/org/legal/patient_agreement?lang=${encodeURIComponent(language)}`)
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+            .then((doc: PublishedLegalDocument) => {
+                if (!cancelled) setAgreement(doc)
+            })
+            .catch(() => {
+                if (!cancelled) setLoadError(true)
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [language])
+
+    const allChecked =
+        !!agreement && agreement.checkboxes.every((c) => !c.required || checked.includes(c.key))
+
+    const toggle = (key: string, on: boolean) =>
+        setChecked((prev) => (on ? [...prev.filter((k) => k !== key), key] : prev.filter((k) => k !== key)))
 
     const handleSubmit = async () => {
-        if (allChecked) {
-            setIsSubmitting(true)
-            try {
-                // Now we make the API call when the user confirms
-                await submit()
-                // Close the modal after successful submission
-                setTimeout(() => {
-                    onClose()
-                }, 500) // Short delay before closing
-            } catch (error) {
-                console.error("Error submitting form:", error)
-                setIsSubmitting(false)
-                // Handle error (maybe show an error message)
-            }
-        } else {
+        if (!agreement || !allChecked) {
             alert(confirmationModal.agreeToTerms[language])
+            return
+        }
+        setIsSubmitting(true)
+        try {
+            await submit({ versionId: agreement.versionId, language: agreement.language, checked })
+            setTimeout(() => {
+                onClose()
+            }, 500)
+        } catch (error) {
+            console.error("Error submitting form:", error)
+            setIsSubmitting(false)
         }
     }
 
+    const docDir = agreement && RTL_LANGUAGES.includes(agreement.language) ? "rtl" : "ltr"
+    const patientDir = RTL_LANGUAGES.includes(toPatientLanguage(language)) ? "rtl" : "ltr"
+
     return (
-        <div className={`w-full h-full flex flex-col transition-all duration-1000 ${fadeOut ? "opacity-0" : ""}`}>
+        <div className="w-full h-full flex flex-col transition-all duration-1000">
             {submittingFromNoSession ? (
                 <div className="flex flex-col h-full">
                     <div className="flex justify-center p-4">
-                        <Image src="/assets/images/logo.svg" alt="Firstline" width={64} height={64} priority />
+                        <OrgLogo size={64} />
                     </div>
 
                     <div className="px-6 py-4 bg-muted">
-                        <h2 className="text-xl text-center text-primary font-semibold">Terms and Conditions</h2>
+                        <h2 className="text-xl text-center text-primary font-semibold" dir={docDir}>
+                            {agreement?.content.title ?? ""}
+                        </h2>
                     </div>
 
-                    {isSubmitting ? (
+                    {isSubmitting || (!agreement && !loadError) ? (
                         <div className="flex flex-col items-center justify-center p-12 space-y-4">
-                            <CircleLoader color="hsl(var(--accent))" size={60} />
-                            <p className="text-primary font-medium text-center">{"Submitting..."}</p>
+                            <CircleLoader color="var(--org-secondary, #359d98)" size={60} />
+                            {isSubmitting && <p className="text-primary font-medium text-center">{"Submitting..."}</p>}
+                        </div>
+                    ) : loadError || !agreement ? (
+                        <div className="p-6 text-center text-destructive">
+                            Could not load the registration terms. Please check your connection and try again.
                         </div>
                     ) : (
                         <>
                             <ScrollArea className="flex-1 overflow-y-auto">
                                 <div className="p-6 space-y-6">
-                                    <ul className="space-y-4 list-disc pl-6">
-                                        <li className="text-foreground">{confirmationModal.shareData[language]}</li>
-                                        <li className="text-foreground">{confirmationModal.transferData[language]}</li>
-                                    </ul>
+                                    {agreement.language !== agreement.requestedLanguage && (
+                                        <p
+                                            className="rounded-lg border p-3 text-sm text-muted-foreground"
+                                            dir={patientDir}
+                                            lang={LANGUAGE_TAGS[agreement.requestedLanguage]}
+                                        >
+                                            {notAvailableText(agreement.requestedLanguage)}
+                                        </p>
+                                    )}
 
-                                    <div className="space-y-4 mt-6">
-                                        <div className="flex items-start space-x-3">
-                                            <Checkbox
-                                                id="declare"
-                                                checked={declareChecked}
-                                                onCheckedChange={(checked) => setDeclareChecked(checked === true)}
-                                            />
-                                            <Label htmlFor="declare" className="text-sm text-foreground font-normal">
-                                                {confirmationModal.declareTrue[language]}
-                                            </Label>
-                                        </div>
+                                    <LegalDocumentContent
+                                        document={agreement.content}
+                                        dir={docDir}
+                                        lang={LANGUAGE_TAGS[agreement.language]}
+                                    />
 
-                                        <div className="flex items-start space-x-3">
-                                            <Checkbox
-                                                id="request"
-                                                checked={requestChecked}
-                                                onCheckedChange={(checked) => setRequestChecked(checked === true)}
-                                            />
-                                            <Label htmlFor="request" className="text-sm text-foreground font-normal">
-                                                {confirmationModal.requestServices[language]}
-                                            </Label>
-                                        </div>
-
-                                        <div className="flex items-start space-x-3">
-                                            <Checkbox
-                                                id="agree"
-                                                checked={agreeChecked}
-                                                onCheckedChange={(checked) => setAgreeChecked(checked === true)}
-                                            />
-                                            <Label htmlFor="agree" className="text-sm text-foreground font-normal">
-                                                {confirmationModal.agree[language]}
-                                            </Label>
-                                        </div>
-
-                                        <div className="flex items-start space-x-3">
-                                            <Checkbox
-                                                id="agreeSMS"
-                                                checked={agreeSMSChecked}
-                                                onCheckedChange={(checked) => setAgreeSMSChecked(checked === true)}
-                                            />
-                                            <Label htmlFor="agreeSMS" className="text-sm text-foreground font-normal">
-                                                {confirmationModal.agreeSMS[language]}
-                                            </Label>
-                                        </div>
+                                    <div className="space-y-4 mt-6" dir={docDir} lang={LANGUAGE_TAGS[agreement.language]}>
+                                        {agreement.checkboxes.map((c) => (
+                                            <div key={c.key} className="flex items-start gap-3">
+                                                <Checkbox
+                                                    id={`consent-${c.key}`}
+                                                    checked={checked.includes(c.key)}
+                                                    onCheckedChange={(v) => toggle(c.key, v === true)}
+                                                />
+                                                <Label
+                                                    htmlFor={`consent-${c.key}`}
+                                                    className="text-sm text-foreground font-normal whitespace-pre-line"
+                                                >
+                                                    {c.text}
+                                                </Label>
+                                            </div>
+                                        ))}
                                     </div>
+
+                                    <p className="text-sm" dir={patientDir}>
+                                        <a
+                                            href={`/patient-privacy?lang=${encodeURIComponent(language)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-primary underline"
+                                        >
+                                            {privacyLinkText(language)}
+                                        </a>
+                                    </p>
                                 </div>
                             </ScrollArea>
 
@@ -177,9 +213,9 @@ const ConfirmationContent = ({
                         <p className="text-foreground">
                             {confirmationModal.name[language]}: {patientName.firstName} {patientName.lastName}
                         </p>
-                        {patientSubmitting.current && (
-                            <p className="text-foreground">{confirmationModal.confirmationMessage[language]}</p>
-                        )}
+                        <p className="text-foreground">
+                            {withOrg(confirmationModal.confirmationMessage[language], org.displayName)}
+                        </p>
                     </div>
 
                     <div className="flex justify-end mt-4">

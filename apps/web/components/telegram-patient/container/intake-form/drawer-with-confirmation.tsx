@@ -18,7 +18,7 @@ export default function DrawerWithConfirmation() {
     // Mock function for demo - in real app you'd use your API call
     const getPatientId = () => "PT12345"
 
-    const handleConfirmSubmit = async (): Promise<void> => {
+    const handleConfirmSubmit = async (_consent: unknown): Promise<void> => {
         setSubmitting(true)
         try {
             // Your actual submit logic here

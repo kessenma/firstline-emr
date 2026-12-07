@@ -3,6 +3,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { isValidUuid } from "@/lib/validation";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
+import { toPatientLanguage } from "@firstline/shared/org";
 
 /**
  * GET /api/telegram-intake-form/[token]
@@ -160,7 +161,7 @@ export async function POST(
       );
     }
 
-    const { patientId, telegramChatId } = tokenData;
+    const { patientId, telegramChatId, tokenId } = tokenData;
 
     console.log(
       "[telegram-intake-form][POST] Token valid - Patient ID:",
@@ -208,6 +209,24 @@ export async function POST(
     const formData = await request.json();
     console.log("[telegram-intake-form][POST] Received form data");
 
+    // The patient must have agreed to the organization's patient agreement in
+    // the confirmation drawer. Checked before anything is saved.
+    const consent = parseConsent(formData?.consent);
+    if (!consent) {
+      return NextResponse.json(
+        { error: "Missing agreement", message: "Please agree to the registration terms." },
+        { status: 400 },
+      );
+    }
+    const { checkPatientConsent, recordPatientConsent } = await import("@/lib/org/legal");
+    const consentProblem = await checkPatientConsent(consent);
+    if (consentProblem) {
+      return NextResponse.json(
+        { error: "Invalid agreement", message: consentProblem },
+        { status: 400 },
+      );
+    }
+
     // Import here to avoid circular dependencies
     const { updatePatientById, markTokenAsSubmitted } = await import(
       "@/lib/telegram-db-helpers"
@@ -246,6 +265,17 @@ export async function POST(
 
     console.log("[telegram-intake-form][POST] Patient updated successfully");
 
+    // Record what the patient agreed to. The registration itself is saved, so
+    // a failure here is logged rather than shown to the patient.
+    try {
+      await recordPatientConsent(patientId, consent, tokenId);
+    } catch (consentError) {
+      console.error(
+        "[telegram-intake-form][POST] Error recording patient consent:",
+        consentError,
+      );
+    }
+
     // Mark the token as submitted
     await markTokenAsSubmitted(token);
     console.log(`[telegram-intake-form][POST] Token marked as submitted`);
@@ -261,7 +291,8 @@ export async function POST(
 
       // Get the language from the updated patient data
       const patientLanguage = updatedPatient.language || formData.preferredLanguage || "english";
-      const thankYouMessage = getRegistrationMessage(patientLanguage);
+      const { getOrgDisplayName } = await import("@/lib/org/profile");
+      const thankYouMessage = getRegistrationMessage(patientLanguage, await getOrgDisplayName());
 
       await sendPatientRegistrationMessage(telegramChatId, thankYouMessage);
       console.log(
@@ -321,6 +352,20 @@ export async function POST(
       { status: 500 },
     );
   }
+}
+
+/** The agreement the patient accepted, as sent by the confirmation drawer. */
+function parseConsent(raw: unknown) {
+  if (!raw || typeof raw !== "object") return null;
+  const c = raw as Record<string, unknown>;
+  const versionId =
+    typeof c.versionId === "string" && isValidUuid(c.versionId) ? c.versionId : null;
+  if (c.versionId != null && versionId === null) return null;
+  if (!Array.isArray(c.checked)) return null;
+  const checked = c.checked
+    .filter((k): k is string => typeof k === "string" && /^[a-z0-9_]{1,40}$/.test(k))
+    .slice(0, 20);
+  return { versionId, language: toPatientLanguage(c.language), checked };
 }
 
 /**

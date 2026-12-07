@@ -943,6 +943,7 @@ export async function findExistingValidToken(
  * @returns Token data with validation result or null if invalid
  */
 export async function validateIntakeToken(token: string): Promise<{
+  tokenId: string;
   patientId: string;
   telegramChatId: string;
   submitted: boolean;
@@ -973,6 +974,7 @@ export async function validateIntakeToken(token: string): Promise<{
     }
 
     return {
+      tokenId: tokenRecord.id,
       patientId: tokenRecord.patientId,
       telegramChatId: tokenRecord.telegramChatId,
       submitted: tokenRecord.submitted,
