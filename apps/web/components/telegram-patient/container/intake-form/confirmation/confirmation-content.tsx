@@ -120,7 +120,7 @@ const ConfirmationContent = ({
                     </div>
 
                     {isSubmitting || (!agreement && !loadError) ? (
-                        <div className="flex flex-col items-center justify-center p-12 space-y-4">
+                        <div className="flex flex-col items-center justify-center p-12 gap-4">
                             <CircleLoader color="var(--org-secondary, #359d98)" size={60} />
                             {isSubmitting && <p className="text-primary font-medium text-center">{"Submitting..."}</p>}
                         </div>
@@ -131,7 +131,7 @@ const ConfirmationContent = ({
                     ) : (
                         <>
                             <ScrollArea className="flex-1 overflow-y-auto">
-                                <div className="p-6 space-y-6">
+                                <div className="p-6 flex flex-col gap-6">
                                     {agreement.language !== agreement.requestedLanguage && (
                                         <p
                                             className="rounded-lg border p-3 text-sm text-muted-foreground"
@@ -148,7 +148,7 @@ const ConfirmationContent = ({
                                         lang={LANGUAGE_TAGS[agreement.language]}
                                     />
 
-                                    <div className="space-y-4 mt-6" dir={docDir} lang={LANGUAGE_TAGS[agreement.language]}>
+                                    <div className="flex flex-col gap-4 mt-6" dir={docDir} lang={LANGUAGE_TAGS[agreement.language]}>
                                         {agreement.checkboxes.map((c) => (
                                             <div key={c.key} className="flex items-start gap-3">
                                                 <Checkbox
@@ -206,7 +206,7 @@ const ConfirmationContent = ({
                         <h2 className="text-xl font-bold text-primary">{confirmationModal.successful[language]}</h2>
                     </div>
 
-                    <div className="py-4 space-y-2">
+                    <div className="py-4 flex flex-col gap-2">
                         <p className="text-foreground">
                             {confirmationModal.patientId[language]}: {patientId}
                         </p>

@@ -89,7 +89,7 @@ export function StaffAgreementPrompt() {
           </DialogTitle>
           <DialogDescription>Please read and agree to continue.</DialogDescription>
         </DialogHeader>
-        <div className="max-h-[60vh] space-y-8 overflow-y-auto pr-2">
+        <div className="max-h-[60vh] flex flex-col gap-8 overflow-y-auto pr-2">
           {pending.map((p) =>
             docs[p.kind] ? (
               <div key={p.kind}>

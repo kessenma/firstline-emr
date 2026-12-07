@@ -42,7 +42,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
   }
 
   return (
-    <div className={`space-y-6 ${isDialog ? "" : "max-w-4xl"}`}>
+    <div className={`flex flex-col gap-6 ${isDialog ? "" : "max-w-4xl"}`}>
       {vm.documentsWithOldDetails > 0 && (
         <div className="flex flex-col gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground">
@@ -79,7 +79,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             }}
           >
             {FIELDS.map((f) => (
-              <div key={f.key} className={f.multiline || f.key === "name" ? "sm:col-span-2 space-y-1" : "space-y-1"}>
+              <div key={f.key} className={f.multiline || f.key === "name" ? "sm:col-span-2 flex flex-col gap-1" : "flex flex-col gap-1"}>
                 <Label htmlFor={`org-${f.key}`}>{f.label}</Label>
                 {f.multiline ? (
                   <Textarea
@@ -121,7 +121,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             Shown on the login page, patient pages, the iPhone app and chart exports.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-4">
             <div className="flex flex-col items-center gap-1">
               <div className="flex h-28 w-28 items-center justify-center rounded-lg border bg-white">
@@ -181,7 +181,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             Text on your colors is set to black or white automatically.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="flex flex-col gap-6">
           <div className="grid gap-6 sm:grid-cols-2">
             <ColorField
               label="Primary"
@@ -224,7 +224,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             profile={previewProfile}
           />
 
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <label className="flex items-center justify-between gap-4">
               <span>
                 <span className="block text-sm font-medium">Use these colors on patient pages</span>
@@ -272,7 +272,7 @@ function ColorField({
   const id = `org-color-${label.toLowerCase()}`
   const valid = /^#[0-9a-f]{6}$/i.test(value)
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
       <div className="flex items-center gap-2">
         <input
@@ -316,6 +316,28 @@ function ColorField({
   )
 }
 
+/** Firstline's own page colors (styles/globals.css), used when no color is picked. */
+const PREVIEW_BASE = {
+  light: {
+    "--background": "27 100% 98%",
+    "--foreground": "0 0% 3.9%",
+    "--muted": "0 0% 96.1%",
+    "--primary": "0 0% 9%",
+    "--primary-foreground": "0 0% 98%",
+    "--accent": "172 45% 41%",
+    "--accent-foreground": "0 0% 98%",
+  },
+  dark: {
+    "--background": "0 0% 3.9%",
+    "--foreground": "0 0% 98%",
+    "--muted": "0 0% 14.9%",
+    "--primary": "0 0% 98%",
+    "--primary-foreground": "0 0% 9%",
+    "--accent": "172 45% 41%",
+    "--accent-foreground": "0 0% 98%",
+  },
+} as const
+
 /** A small mock of the intake form header, light and dark, with the picked colors. */
 function BrandPreview({
   primary,
@@ -329,11 +351,25 @@ function BrandPreview({
   profile: { logoUrls: any; displayName: string }
 }) {
   const vars = brandVariables(primary, secondary)
+  // Tailwind resolves --color-* at :root, so a box can't restyle itself through
+  // --primary alone: set the resolved colors here, with each mode's own page
+  // colors so the light preview is light inside the dark dashboard.
+  const panelStyle = (mode: "light" | "dark"): React.CSSProperties => {
+    const base = PREVIEW_BASE[mode]
+    const v = { ...base, ...vars[mode] } as Record<string, string>
+    return {
+      ...v,
+      "--color-primary": `hsl(${v["--primary"]})`,
+      "--color-primary-foreground": `hsl(${v["--primary-foreground"]})`,
+      "--color-accent": `hsl(${v["--accent"]})`,
+      "--color-accent-foreground": `hsl(${v["--accent-foreground"]})`,
+      "--color-background": `hsl(${base["--background"]})`,
+      "--color-foreground": `hsl(${base["--foreground"]})`,
+      "--color-muted": `hsl(${base["--muted"]})`,
+    } as React.CSSProperties
+  }
   const panel = (mode: "light" | "dark") => (
-    <div
-      className={`${mode === "dark" ? "dark" : ""} rounded-lg border`}
-      style={vars[mode] as React.CSSProperties}
-    >
+    <div className="overflow-hidden rounded-lg border" style={panelStyle(mode)}>
       <div className="relative overflow-hidden rounded-lg bg-background p-4 text-foreground">
         <div
           className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full opacity-40 blur-2xl"
@@ -352,7 +388,7 @@ function BrandPreview({
     </div>
   )
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">Preview</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {panel("light")}

@@ -62,7 +62,7 @@ export const LegalDocumentContent: React.FC<LegalDocumentContentProps> = ({
   lang,
   showTitle = false,
 }) => (
-  <div className="space-y-6" dir={dir} lang={lang}>
+  <div className="flex flex-col gap-6" dir={dir} lang={lang}>
     {showTitle && (
       <h2 className="font-aleo text-2xl font-bold text-primary">{doc.title}</h2>
     )}
@@ -70,9 +70,9 @@ export const LegalDocumentContent: React.FC<LegalDocumentContentProps> = ({
       <p className="text-foreground bg-muted p-4 rounded-lg whitespace-pre-line">{doc.intro}</p>
     )}
     {doc.sections.map((section, sectionIndex) => (
-      <section key={sectionIndex}>
-        <h3 className="text-xl font-semibold text-primary mb-2 font-aleo">{section.title}</h3>
-        <div className="space-y-2">
+      <section key={sectionIndex} className="flex flex-col gap-2">
+        <h3 className="text-xl font-semibold text-primary font-aleo">{section.title}</h3>
+        <div className="flex flex-col gap-2">
           {section.content.map((block, blockIndex) => renderContentBlock(block, blockIndex))}
         </div>
       </section>

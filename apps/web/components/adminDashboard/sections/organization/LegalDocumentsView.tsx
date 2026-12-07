@@ -64,10 +64,11 @@ function LegalDocumentsList({
   if (error) return <p className="p-6 text-destructive">{error}</p>
 
   return (
-    <div className={`space-y-6 ${isDialog ? "" : "max-w-4xl"}`}>
+    <div className={`flex flex-col gap-6 ${isDialog ? "" : "max-w-4xl"}`}>
       <Disclaimer />
       {LEGAL_DOCUMENT_KINDS.map((kind) => {
         const rows = documents.filter((d) => d.kind === kind)
+        const englishPublished = rows.some((r) => r.language === "English" && r.currentVersion)
         return (
           <Card key={kind}>
             <CardHeader>
@@ -80,7 +81,7 @@ function LegalDocumentsList({
                   <li key={row.language} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="w-20 text-sm font-medium">{row.language}</span>
-                      <StatusBadges row={row} />
+                      <StatusBadges row={row} englishPublished={englishPublished} />
                     </div>
                     <Button size="sm" variant="outline" onClick={() => onOpen(kind, row.language)}>
                       {row.status === "not_started" ? "Start" : "Edit"}
@@ -96,11 +97,15 @@ function LegalDocumentsList({
   )
 }
 
-function StatusBadges({ row }: { row: LegalDocumentSummary }) {
+function StatusBadges({ row, englishPublished }: { row: LegalDocumentSummary; englishPublished: boolean }) {
+  // What readers get while this language has nothing published: the published
+  // English version once there is one, else the built-in text in this language.
+  const fallback =
+    row.language !== "English" && englishPublished ? "patients see English" : "built-in text in use"
   return (
     <>
-      {row.status === "not_started" && <Badge variant="outline">Not started (built-in text in use)</Badge>}
-      {row.status === "draft" && <Badge variant="secondary">Draft</Badge>}
+      {row.status === "not_started" && <Badge variant="outline">Not started ({fallback})</Badge>}
+      {row.status === "draft" && <Badge variant="secondary">Draft ({fallback})</Badge>}
       {row.status === "published" && (
         <Badge variant="success">
           Published v{row.currentVersion}
@@ -157,7 +162,7 @@ function LegalDocumentEditor({
   const isTranslation = language !== BASE_LANGUAGE
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="mr-2 h-4 w-4" /> All documents
@@ -177,7 +182,7 @@ function LegalDocumentEditor({
 
       {vm.markdown.trim() === "" ? (
         <Card>
-          <CardContent className="space-y-3 pt-6">
+          <CardContent className="flex flex-col gap-3 pt-6">
             <p className="text-sm">
               This document is empty. Until you publish one, readers see the built-in boilerplate with your
               organization’s details filled in.
@@ -191,7 +196,7 @@ function LegalDocumentEditor({
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="legal-markdown">Text</Label>
             {vm.markdown.trim() !== "" && (
@@ -210,7 +215,7 @@ function LegalDocumentEditor({
           />
           <details className="text-xs text-muted-foreground">
             <summary className="cursor-pointer">Formatting and placeholders</summary>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
+            <ul className="mt-2 list-disc flex flex-col gap-1 pl-5">
               <li><code># Title</code> on the first line, <code>## Heading</code> for each section.</li>
               <li>Leave a blank line between paragraphs.</li>
               <li><code>- item</code> for a list, <code>- **Label:** text</code> for a labeled list.</li>
@@ -226,12 +231,12 @@ function LegalDocumentEditor({
           )}
         </div>
 
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label>Preview</Label>
           <div className="max-h-[640px] overflow-y-auto rounded-lg border bg-background p-4">
             <LegalDocumentContent document={vm.preview.content} dir={dir} lang={LANGUAGE_TAGS[language]} showTitle />
             {kind === "patient_agreement" && vm.preview.checkboxes.length > 0 && (
-              <div className="mt-6 space-y-3" dir={dir}>
+              <div className="mt-6 flex flex-col gap-3" dir={dir}>
                 {vm.preview.checkboxes.map((c) => (
                   <label key={c.key} className="flex items-start gap-3 text-sm">
                     <Checkbox disabled />
@@ -282,7 +287,7 @@ function LegalDocumentEditor({
       )}
 
       {vm.problems.length > 0 && (
-        <ul className="list-disc space-y-1 rounded-lg border border-destructive/50 bg-destructive/10 p-3 pl-8 text-sm">
+        <ul className="list-disc flex flex-col gap-1 rounded-lg border border-destructive/50 bg-destructive/10 p-3 pl-8 text-sm">
           {vm.problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
@@ -407,7 +412,7 @@ function LegalDocumentEditor({
             <div className="max-h-[70vh] overflow-y-auto">
               <LegalDocumentContent document={viewing.content} dir={dir} showTitle />
               {viewing.checkboxes.length > 0 && (
-                <ul className="mt-4 list-disc space-y-1 pl-5 text-sm" dir={dir}>
+                <ul className="mt-4 list-disc flex flex-col gap-1 pl-5 text-sm" dir={dir}>
                   {viewing.checkboxes.map((c) => <li key={c.key}>☐ {c.text}</li>)}
                 </ul>
               )}
@@ -442,13 +447,13 @@ function CheckboxEditor({
     return `item_${n}`
   }
   return (
-    <div className="space-y-2 rounded-lg border p-3">
+    <div className="flex flex-col gap-2 rounded-lg border p-3">
       <p className="text-sm font-medium">Checkboxes patients tick</p>
       <p className="text-xs text-muted-foreground">
         At least one must be required. Keep the same boxes in every language: the key links them.
       </p>
       {value.map((c, i) => (
-        <div key={i} className="space-y-1 rounded border p-2">
+        <div key={i} className="flex flex-col gap-1 rounded border p-2">
           <Textarea dir={dir} rows={2} value={c.text} onChange={(e) => update(i, { text: e.target.value })} />
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1">
@@ -512,13 +517,13 @@ function PublishDialog({
             The organization’s details are filled in now. Readers see this version from the moment you publish.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
             <Label htmlFor="effective-date">Effective date (shown on the document)</Label>
             <Input id="effective-date" type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} />
           </div>
           {staff && (
-            <fieldset className="space-y-2">
+            <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-medium">Existing staff</legend>
               <label className="flex items-start gap-2 text-sm">
                 <input type="radio" name="reaccept" checked={!reaccept} onChange={() => setReaccept(false)} className="mt-1" />
