@@ -1,0 +1,130 @@
+---
+title: Organization and legal documents
+description: Set your organization's name, logo and colors, and manage the terms, privacy policy and patient agreement people see.
+---
+
+Each Firstline server belongs to one organization. Two sections in the **Organization** category
+set what patients and staff see: **Organization Profile** and **Legal Documents**.
+
+Who should use them: an admin who can speak for the organization. Have someone who knows your local
+rules read the legal documents before you publish them.
+
+## Organization Profile
+
+<Shot id="org-01-profile" where="web" alt="Organization Profile with the details form, the logo previews and the patient page colors"
+  marks={[
+    { title: 'Details', text: 'Name, contact details and address.' },
+    { title: 'Logo', text: 'Previews on light and dark backgrounds and in a browser tab.' },
+    { title: 'Patient pages', text: 'Colors, a preview, and the switches.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Organization Profile, with
+  a made-up organization name, a sample logo and two colors set. Scroll so the logo and the color
+  preview are both visible.
+</Shot>
+
+### Details
+
+- **Organization name** is what patients and staff see: on the intake form, in Telegram messages,
+  in emails and in the browser tab. Leave it empty and Firstline shows "Firstline".
+- **Short name** is used where space is tight, such as the top bar.
+- **Legal name** is used in the legal documents when it differs from the name.
+- **Address** appears only in the legal documents.
+- **Contact email** and **Contact phone** appear in the legal documents and at the bottom of
+  patient pages.
+
+Changes show everywhere within a minute.
+
+### Logo
+
+- Upload one square image: a **1024 × 1024 PNG with a transparent background** works best. PNG,
+  JPEG and WebP are accepted, up to 5 MB and at least 256 × 256. SVG isn't accepted.
+- Firstline makes the smaller sizes itself. An image that isn't square is centered on a square
+  with empty space around it.
+- The logo replaces the Firstline mark on the sign-in page, the top bar, patient pages, the
+  browser tab and exported charts.
+- **Remove** brings back the Firstline mark.
+
+The logo is stored in your server's file storage, so it isn't part of a database backup. Upload
+it again after moving to a new server.
+
+### Colors on patient pages
+
+- Pick a **Primary** color (buttons, links, headings) and a **Secondary** color (highlights,
+  the background glow, the progress bar). The chips under each field suggest colors from your
+  logo.
+- The **Preview** shows both the light and dark versions. Text on your colors is set to black or
+  white automatically, and colors are lightened a little on dark backgrounds so they stay
+  readable. A warning appears when a color is hard to read on a light page.
+- Colors apply only after you turn on **Use these colors on patient pages**: the intake form, the
+  new patient page, the prescription page, the video call page and the privacy notice. Staff pages
+  keep Firstline's colors.
+- **Show "Powered by Firstline"** adds a small link at the bottom of patient pages. It's on by
+  default.
+
+## Legal Documents
+
+<Shot id="org-02-legal-list" where="web" alt="The Legal Documents section listing each document and language with its status">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Legal Documents. Staff
+  terms published, patient agreement published in English and Arabic, other languages not started.
+</Shot>
+
+There are four documents:
+
+| Document | Where people see it | Languages |
+| --- | --- | --- |
+| **Staff terms of service** | Staff signup (web and app) and the link on the sign-in page | English |
+| **Staff privacy policy** | Same as the terms | English |
+| **Patient agreement** | The intake form, before the patient submits. Patients tick its checkboxes | The 8 intake form languages |
+| **Patient privacy notice** | A link on the intake form and at the bottom of patient pages | The 8 intake form languages |
+
+Until you publish a document, people see Firstline's built-in text with your organization's
+details filled in.
+
+### Start and edit
+
+1. Click **Start** next to a document. The draft begins from boilerplate text written in plain
+   language. It makes no claims about any particular law, so adapt it to your organization.
+2. Edit the text. Words like `{{org.name}}` are filled in from Organization Profile; **Preview**
+   shows the result. The first line `# Title` is the title, `## Heading` starts a section, `- item`
+   is a list item, and a blank line separates paragraphs. Links and tables show as plain text.
+3. **Save draft** keeps your changes without showing them to anyone. If another admin saved the
+   same draft in the meantime, you're asked before their changes are replaced.
+
+### Publish
+
+- **Publish** makes the draft the version people see, with the **Effective date** you choose.
+  Each publish adds a version; earlier versions are kept and listed under **Published versions**.
+- For staff documents, choose under **Existing staff**: **Small change** asks nobody again;
+  **Staff must agree again** means staff see the new text the next time they open Firstline, on the web or the
+  app, and agree once before they continue.
+- Publishing is refused if the text uses a detail Organization Profile doesn't have yet, such as
+  a phone number.
+- When you change your organization's details later, documents show **Uses old organization
+  details**, and Organization Profile offers **Publish them again**. That updates them without
+  asking staff to agree again.
+
+### Patient documents in other languages
+
+- Publish the English version first. Each other language starts from a translation of the
+  boilerplate.
+- Translations are marked **Translation not checked** until you tick **A native speaker checked
+  this**. You can publish before that, after a confirmation. Patients never see the badge.
+- A patient whose language has nothing published sees the English version with a short note in
+  their language.
+- A translation shows **Older than English** after you publish a newer English version.
+
+### The patient agreement's checkboxes
+
+- Under **Checkboxes patients tick**, add, reorder and remove checkboxes, and mark each one
+  required or optional. At least one must be required.
+- The patient can't submit until the required boxes are ticked. Firstline records which version
+  and language they saw and which boxes they ticked. The patient's chart shows the agreement and
+  when it was accepted.
+
+## Related
+
+- [Data and privacy](/leadership/data-and-privacy/)
+- [Telegram Bot Settings](/admin/clinical/#telegram-bot-settings): the bot's message to new
+  patients.
+- Code: <Source path="apps/web/lib/org/" />,
+  <Source path="packages/shared/src/legal-content/templates/" />.
