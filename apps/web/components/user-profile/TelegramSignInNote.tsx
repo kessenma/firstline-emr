@@ -39,7 +39,7 @@ export function TelegramSignInNote({ email, hasPasskey }: { email: string; hasPa
   const onlyTelegram = hasTotp === false && !hasPasskey
 
   return (
-    <div className="flex flex-col gap-2 pl-4">
+    <div className="flex flex-col gap-2 pb-4 pl-4">
       <p className="flex items-center gap-2 text-sm">
         <Send className="h-4 w-4 text-primary" />
         You can approve sign-ins in Telegram: tap the number shown on the sign-in screen.
