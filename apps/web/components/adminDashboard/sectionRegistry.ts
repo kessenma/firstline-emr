@@ -21,6 +21,8 @@ import {
   MessageSquare,
   ClipboardList,
   HardDriveDownload,
+  Building2,
+  Scale,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -47,6 +49,8 @@ import ImageStorageView from "@/components/adminDashboard/sections/image-storage
 import AnalyticsView from "@/components/adminDashboard/sections/analytics/AnalyticsView";
 import DatabaseBackupsView from "./sections/database-backups/DatabaseBackupsView";
 import VerifyAuthMigrationView from "./sections/verify-auth-migration/VerifyAuthMigrationView";
+import OrganizationProfileView from "./sections/organization/OrganizationProfileView";
+import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 
 /** @deprecated Use AdminSectionCategory from @firstline/shared/admin */
 export type SectionCategory = AdminSectionCategory;
@@ -146,6 +150,22 @@ export const sections: SectionDefinition[] = [
     icon: BotMessageSquare,
     category: "patientIntake",
     component: PatientIntakeView,
+  },
+
+  // Organization
+  {
+    id: "organization-profile",
+    title: "Organization Profile",
+    icon: Building2,
+    category: "organization",
+    component: OrganizationProfileView,
+  },
+  {
+    id: "legal-documents",
+    title: "Legal Documents",
+    icon: Scale,
+    category: "organization",
+    component: LegalDocumentsView,
   },
 
   // Missions

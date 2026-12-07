@@ -1,0 +1,36 @@
+// apps/web/components/org/OrgProvider.tsx
+"use client"
+
+// The organization's public profile for client components. The root layout
+// reads it on the server (lib/org) and passes it in, so pages render with the
+// right name and logo on first paint.
+
+import { createContext, useContext, type ReactNode } from "react"
+import type { PublicOrgProfile } from "@firstline/shared/org"
+import { BRAND_NAME } from "@firstline/shared/constants"
+
+export const DEFAULT_ORG_PROFILE: PublicOrgProfile = {
+  name: null,
+  displayName: BRAND_NAME,
+  shortName: BRAND_NAME,
+  contactEmail: null,
+  contactPhone: null,
+  website: null,
+  logoHash: null,
+  logoUrls: null,
+  primaryColor: null,
+  secondaryColor: null,
+  brandPatientPages: false,
+  showPoweredBy: true,
+  staffDocumentVersions: { staff_terms: null, staff_privacy: null },
+}
+
+const OrgContext = createContext<PublicOrgProfile>(DEFAULT_ORG_PROFILE)
+
+export function OrgProvider({ profile, children }: { profile: PublicOrgProfile; children: ReactNode }) {
+  return <OrgContext.Provider value={profile}>{children}</OrgContext.Provider>
+}
+
+export function useOrg(): PublicOrgProfile {
+  return useContext(OrgContext)
+}

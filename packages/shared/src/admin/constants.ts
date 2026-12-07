@@ -10,6 +10,7 @@ export type AdminSectionCategory =
   | 'notifications'
   | 'clinicalOperations'
   | 'patientIntake'
+  | 'organization'
   | 'missions'
   | 'analyticsStatistics'
   | 'systemTools'
@@ -20,6 +21,7 @@ export const ADMIN_CATEGORY_LABELS: Record<AdminSectionCategory, string> = {
   notifications: 'Notifications',
   clinicalOperations: 'Clinical Operations',
   patientIntake: 'Patient Intake',
+  organization: 'Organization',
   missions: 'Missions',
   analyticsStatistics: 'Analytics & Statistics',
   systemTools: 'System Tools',
@@ -31,6 +33,7 @@ export const ADMIN_CATEGORY_ORDER: AdminSectionCategory[] = [
   'notifications',
   'clinicalOperations',
   'patientIntake',
+  'organization',
   'missions',
   'analyticsStatistics',
   'systemTools',
@@ -52,6 +55,8 @@ export type AdminSectionId =
   | 'medical-orders'
   | 'care-team-conflicts'
   | 'telegram-bot-settings'
+  | 'organization-profile'
+  | 'legal-documents'
   | 'missions-management'
   | 'mission-join-requests'
   | 'statistics'
@@ -91,6 +96,10 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Patient Intake
   { id: 'telegram-bot-settings', title: 'Telegram Bot Settings', subtitle: 'Patient intake configuration', category: 'patientIntake' },
+
+  // Organization
+  { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details, logo and colors', category: 'organization' },
+  { id: 'legal-documents', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
 
   // Missions
   { id: 'missions-management', title: 'Missions Management', subtitle: 'Create and manage medical missions', category: 'missions' },
@@ -220,6 +229,14 @@ export const STORAGE_CATEGORIES: StorageCategory[] = [
     group: 'operational',
     prefixes: ['feedback/'],
     ownerKind: 'staff', // scopeId = uploader's user id
+  },
+  {
+    id: 'branding',
+    label: 'Organization Logo',
+    description: 'The logo uploaded in Organization Profile, and its generated sizes',
+    group: 'operational',
+    prefixes: ['branding/'],
+    ownerKind: 'system', // scopeId = logo hash
   },
 ];
 

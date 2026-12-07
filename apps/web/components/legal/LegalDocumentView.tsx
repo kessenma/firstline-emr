@@ -46,6 +46,40 @@ function renderContentBlock(block: ContentBlock, index: number) {
   }
 }
 
+interface LegalDocumentContentProps {
+  document: LegalDocument;
+  /** "rtl" for Arabic, Farsi, Pashto and Urdu. */
+  dir?: 'ltr' | 'rtl';
+  lang?: string;
+  /** Show the title. Off when the surrounding UI already shows it. */
+  showTitle?: boolean;
+}
+
+/** The sections of a legal document, without a card or scroll area. */
+export const LegalDocumentContent: React.FC<LegalDocumentContentProps> = ({
+  document: doc,
+  dir,
+  lang,
+  showTitle = false,
+}) => (
+  <div className="space-y-6" dir={dir} lang={lang}>
+    {showTitle && (
+      <h2 className="font-aleo text-2xl font-bold text-primary">{doc.title}</h2>
+    )}
+    {doc.intro && (
+      <p className="text-foreground bg-muted p-4 rounded-lg whitespace-pre-line">{doc.intro}</p>
+    )}
+    {doc.sections.map((section, sectionIndex) => (
+      <section key={sectionIndex}>
+        <h3 className="text-xl font-semibold text-primary mb-2 font-aleo">{section.title}</h3>
+        <div className="space-y-2">
+          {section.content.map((block, blockIndex) => renderContentBlock(block, blockIndex))}
+        </div>
+      </section>
+    ))}
+  </div>
+);
+
 interface LegalDocumentViewProps {
   document: LegalDocument;
 }
@@ -66,33 +100,20 @@ const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ document: doc }) 
                 Last updated: <u>{doc.lastUpdated}</u>
               </p>
 
-              {doc.intro && (
-                <p className="text-foreground bg-muted p-4 rounded-lg">
-                  {doc.intro}
+              <LegalDocumentContent document={doc} />
+
+              {doc.contactEmail && (
+                <p className="text-muted-foreground text-center bg-muted mt-8 py-2 rounded-lg">
+                  If you have any questions, please contact us at{' '}
+                  <a
+                    href={`mailto:${doc.contactEmail}`}
+                    className="text-primary hover:underline"
+                  >
+                    {doc.contactEmail}
+                  </a>
+                  .
                 </p>
               )}
-
-              {doc.sections.map((section, sectionIndex) => (
-                <section key={sectionIndex}>
-                  <h3 className="text-xl font-semibold text-primary mb-2 font-aleo">
-                    {section.title}
-                  </h3>
-                  {section.content.map((block, blockIndex) =>
-                    renderContentBlock(block, blockIndex)
-                  )}
-                </section>
-              ))}
-
-              <p className="text-muted-foreground text-center bg-muted mt-8 py-2 rounded-lg">
-                If you have any questions, please contact us at{' '}
-                <a
-                  href={`mailto:${doc.contactEmail}`}
-                  className="text-primary hover:underline"
-                >
-                  {doc.contactEmail}
-                </a>
-                .
-              </p>
             </div>
           </ScrollArea>
         </CardContent>
