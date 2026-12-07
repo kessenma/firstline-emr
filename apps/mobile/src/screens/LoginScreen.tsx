@@ -34,16 +34,27 @@ import { TermsDrawer } from './signup/components/TermsDrawer';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useOrgProfile } from '../hooks/useOrgProfile';
 import { orgProfileStore } from '../services/OrgProfileService';
+import { prepareSignIn } from '../services/LocalDataGuard';
+import { storageUtils } from '../utils/storage';
+import { hostLabel, isFirstlineCloud } from '../utils/serverAddress';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
   onNavigateToSignup?: () => void;
+  /** Back to "Your organization's address" (ServerChoiceScreen). */
+  onChangeServer?: () => void;
 }
 
-export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: LoginScreenProps) {
+export default function LoginScreen({
+  onLoginSuccess,
+  onNavigateToSignup,
+  onChangeServer,
+}: LoginScreenProps) {
   // Read the active server fresh on each mount so switching servers (Settings →
   // Server) takes effect on the next login instead of using a stale import-time value.
   const BASE_URL = API_CONFIG.current.BASE_URL;
+  // Passkeys only work for firstline.care: the app's webcredentials entitlement names it.
+  const passkeysForServer = isFirstlineCloud(BASE_URL);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -106,6 +117,20 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
 
   // ToastProvider may not be mounted yet during auth
   const toastFunction = useOptionalToast()?.toast;
+
+  /**
+   * Before finishing a sign-in: a different person or server than the local data belongs
+   * to starts from an empty database, after any unsent changes are dealt with (plan D3).
+   * On cancel, the new session's tokens are dropped again.
+   */
+  const confirmLocalData = async (signedInUser: any): Promise<boolean> => {
+    if (!signedInUser?.id) return true;
+    if (await prepareSignIn(signedInUser.id)) return true;
+    TokenStorage.clearAll();
+    storageUtils.clearAuth();
+    toastFunction?.({ title: 'Not signed in. Nothing on this phone was changed.' });
+    return false;
+  };
 
   // Test network connectivity
   const testNetworkConnectivity = async () => {
@@ -175,6 +200,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
 
       if (response.success && response.user) {
         console.log('✅ Login successful:', response.user.email);
+        if (!(await confirmLocalData(response.user))) return;
 
         // Tokens are now stored separately in TokenStorage by AuthService
         // Notify AuthContext to initialize PowerSync for admin users
@@ -238,6 +264,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
 
       if (response.success && response.user) {
         console.log('✅ Passkey login successful:', response.user.email);
+        if (!(await confirmLocalData(response.user))) return;
 
         // Notify AuthContext to initialize PowerSync
         const powerSyncToken = TokenStorage.getPowerSyncToken();
@@ -308,6 +335,12 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
         TokenStorage.setPowerSyncToken(data.powerSyncToken);
       }
       if (data.user) {
+        if (!(await confirmLocalData(data.user))) {
+          setTwoFAState(null);
+          setTotpCode('');
+          setTwoFALoading(false);
+          return;
+        }
         TokenStorage.setUser(data.user);
         const powerSyncToken = TokenStorage.getPowerSyncToken();
         if (powerSyncToken) {
@@ -370,6 +403,25 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
             <Text style={styles.subtitle}>
               {org.isNamed ? 'Powered by Firstline' : 'Electronic Medical Records'}
             </Text>
+            {/* Which server this is: the address is what tells a look-alike apart (plan D2). */}
+            <View style={styles.serverRow}>
+              <Text style={styles.serverText} numberOfLines={2}>
+                {org.displayName}
+                {' · '}
+                <Text style={styles.serverHost}>{hostLabel(BASE_URL)}</Text>
+                {onChangeServer ? ' · ' : ''}
+                {onChangeServer ? (
+                  <Text
+                    style={styles.serverChange}
+                    onPress={onChangeServer}
+                    accessibilityRole="link"
+                    suppressHighlighting={false}
+                  >
+                    Change
+                  </Text>
+                ) : null}
+              </Text>
+            </View>
           </View>
 
           {/* Network Status */}
@@ -442,7 +494,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
                 </>
               )}
 
-              {twoFAState.methods.includes('passkey') && passkeySupported && (
+              {twoFAState.methods.includes('passkey') && passkeySupported && passkeysForServer && (
                 <Button
                   variant={twoFAState.methods.includes('totp') ? 'tealOutline' : 'teal'}
                   onPress={async () => {
@@ -460,6 +512,10 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
                           const authToken = data.authToken || data.token;
                           if (authToken) TokenStorage.setAuthToken(authToken);
                           if (data.powerSyncToken) TokenStorage.setPowerSyncToken(data.powerSyncToken);
+                          if (!(await confirmLocalData(data.user))) {
+                            setTwoFAState(null);
+                            return;
+                          }
                           TokenStorage.setUser(data.user);
                           const pst = TokenStorage.getPowerSyncToken();
                           if (pst) await login(pst, data.user);
@@ -562,7 +618,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToSignup }: Logi
                 )}
               </Button>
 
-              {passkeySupported && (
+              {passkeySupported && passkeysForServer && (
                 <Button
                   variant="tealOutline"
                   onPress={handlePasskeyLogin}
@@ -667,6 +723,29 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: 'rgba(255,255,255,0.7)',
     fontWeight: '400',
+  },
+  serverRow: {
+    marginTop: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    maxWidth: '100%',
+  },
+  serverText: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
+  },
+  serverHost: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: brandColors.white,
+  },
+  serverChange: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: palette.teal[400],
   },
   offlineBanner: {
     flexDirection: 'row',

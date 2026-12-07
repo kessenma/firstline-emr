@@ -15,10 +15,19 @@ interface OrgLogoProps {
   /** Tint for the Firstline mark fallback (the organization logo is never tinted). */
   color?: string;
   style?: StyleProp<ImageStyle>;
+  /**
+   * Show this logo instead of the active server's (e.g. a server being confirmed before
+   * switching to it). Null shows the Firstline mark.
+   */
+  uri?: string | null;
+  /** Accessibility label to go with `uri`. */
+  label?: string;
 }
 
-export const OrgLogo: React.FC<OrgLogoProps> = ({ size = 72, color, style }) => {
-  const { logoUri, displayName } = useOrgProfile();
+export const OrgLogo: React.FC<OrgLogoProps> = ({ size = 72, color, style, uri, label }) => {
+  const active = useOrgProfile();
+  const logoUri = uri !== undefined ? uri : active.logoUri;
+  const displayName = uri !== undefined ? (label ?? '') : active.displayName;
   // Remember which image failed, so a new logo gets a fresh try.
   const [failedUri, setFailedUri] = useState<string | null>(null);
 

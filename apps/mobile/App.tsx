@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StatusBar,
   StyleSheet,
@@ -37,8 +37,10 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { LoadingScreen } from './src/components/ui/LoadingScreen';
 import { MainNavigator, SessionUser } from './src/navigation/MainNavigator';
 import { authService } from './src/services/AuthService';
-import { getBaseUrl, getApiUrl } from './src/config';
+import { getBaseUrl, getApiUrl, getActiveBaseUrl, isServerChosen } from './src/config';
 import LoginScreen from './src/screens/LoginScreen';
+import ServerChoiceScreen from './src/screens/ServerChoiceScreen';
+import { sessionEvents } from './src/services/sessionEvents';
 import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
@@ -144,6 +146,14 @@ export default function App() {
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
+  // "Your organization's address" (ServerChoiceScreen) comes before the sign-in form until
+  // a server is chosen, and again on "Change" or a firstline://connect link.
+  const [serverChosen, setServerChosen] = useState(() => isServerChosen());
+  const [serverChoice, setServerChoice] = useState<{
+    open: boolean;
+    initialServer: string | null;
+    key: number;
+  }>({ open: false, initialServer: null, key: 0 });
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [initError, setInitError] = useState<Error | null>(null);
   const [isNavigatorReady, setIsNavigatorReady] = useState(false);
@@ -300,6 +310,21 @@ export default function App() {
     }, 500);
   };
 
+  const openServerChoice = useCallback((initialServer: string | null = null) => {
+    setSignupMounted(false);
+    setAuthScreen('login');
+    setServerChoice((prev) => ({ open: true, initialServer, key: prev.key + 1 }));
+  }, []);
+
+  const handleServerChosen = useCallback(() => {
+    setServerChosen(true);
+    setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
+  }, []);
+
+  const closeServerChoice = useCallback(() => {
+    setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
+  }, []);
+
   const handleLogout = async () => {
     console.log('🔓 Logging out...');
     setIsNavigatorReady(false);
@@ -315,6 +340,22 @@ export default function App() {
     setSignupMounted(false);
     setWaitingRoomOverlay(false);
   };
+
+  // A sign-out from anywhere (Settings → Server, a connect link, the profile screen) returns
+  // here to the sign-in form.
+  const handleLogoutRef = useRef(handleLogout);
+  handleLogoutRef.current = handleLogout;
+  useEffect(
+    () =>
+      sessionEvents.onSignedOut(() => {
+        void handleLogoutRef.current();
+      }),
+    [],
+  );
+
+  // The local database was cleared for another organization or person: drop cached
+  // server answers too, so nothing from the previous one shows after the next sign-in.
+  useEffect(() => sessionEvents.onLocalDataCleared(() => queryClient.clear()), []);
 
   // Handle when user gets approved (called from WaitingRoom)
   const handleApprovalGranted = useCallback(() => {
@@ -450,6 +491,15 @@ export default function App() {
                               '📱 [App] MainNavigator element created',
                             );
                             return nav;
+                          } else if (!isAuthenticated && (!serverChosen || serverChoice.open)) {
+                            return (
+                              <ServerChoiceScreen
+                                key={`server-choice-${serverChoice.key}`}
+                                initialServer={serverChoice.initialServer}
+                                onChosen={handleServerChosen}
+                                onCancel={serverChosen ? closeServerChoice : undefined}
+                              />
+                            );
                           } else if (!isAuthenticated) {
                             console.log('📱 [App] Rendering LoginScreen');
 
@@ -462,8 +512,11 @@ export default function App() {
                             return (
                               <View style={StyleSheet.absoluteFill}>
                                 <LoginScreen
+                                  // A new server means a fresh form for it.
+                                  key={getActiveBaseUrl()}
                                   onLoginSuccess={handleLoginSuccess}
                                   onNavigateToSignup={handleNavigateToSignup}
+                                  onChangeServer={() => openServerChoice()}
                                 />
                                 {signupMounted && (
                                   <Animated.View style={[StyleSheet.absoluteFill, signupAnimatedStyle]}>

@@ -242,6 +242,19 @@ status approved → { token } once (later reads say "used"); the web signs in wi
 | Different person signs in on the same server | Same as switching (D3), keyed by the last user per server | A |
 | Passkey button on a server other than `firstline.care` | Hidden (F6) | A |
 | PowerSync guess wrong | Server's `services.powersync` used (D4); manual override still in Settings | A |
+| Address with something before `@` (`firstline.care@evil.example`) | Refused: "Leave out anything before an @". It would show one host and connect to another | A |
+| Host name with non-Latin letters (look-alikes such as Cyrillic `і`) | Refused. Punycode (`xn--…`) is accepted and shown as typed | A |
+| `localhost:3300` or a private IP typed without `http://` | Plain `http://` assumed for local and private addresses only; `https://` for everything else | A |
+| Address redirects to another host | "This address forwards to <host>. Try entering that address instead." Never followed silently | A |
+| Server answers 5xx (restarting, proxy up but app down) | "<host> isn't answering properly right now. Try again in a moment." | A |
+| Signed out with unsent changes, then another server chosen | Nobody's session can send them: "sign in to <old address> first", or discard after naming the count | A |
+| Another person signs in while the previous one's changes are unsent | Never uploaded under the new person. Discard (second confirmation) or cancel; cancel drops the new session's tokens | A |
+| Signed in but sync not running (data step not confirmed, Wi-Fi only on cellular) | **Send now** not offered: discard or cancel | A |
+| Sign-ins that skip the sign-in form (sign-up auto sign-in, restored session) | Checked again before sync starts: a stranger's database is cleared when nothing is unsent; otherwise sync doesn't start and the person is told to sign out and in | A |
+| Installs from before this version that were signed out | Previous person unknown, so their data is kept as before; the server is marked as chosen | A |
+| Unsent changes are uploaded to the active server's API | The new server is chosen only after **Send now** has finished | A |
+| Cached server answers (React Query) from the previous organization | Cleared together with the local database | A |
+| Settings → Server sign-out left the app on the signed-in screens (two separate sign-outs) | One sign-out signal: every sign-out returns to the sign-in form | A |
 
 ### Links and QR
 
@@ -250,6 +263,9 @@ status approved → { token } once (later reads say "used"); the web signs in wi
 | App not installed and the link is opened | `/app` page shows **Get the app**; the app link is only on its button | B |
 | Link opened while the app is closed | Handled on launch (initial URL), before the sign-in screen | B |
 | Link with a malformed `server` | Ignored with a toast | B |
+| Link for the server you're signed in to | "Already connected to <org>"; nothing changes | B |
+| The same link opened twice | Checked and confirmed again each time | B |
+| Link opened on Android | No `firstline` intent filter on this branch yet (the bot branch adds one) | C |
 | QR code scanned by a computer user's phone | Opens `https://<server>/app`, which offers the app | B |
 | Bot branch's `firstline://go/…` links | Both kinds are handled by one link handler; `connect` doesn't require sign-in, `go` does | C |
 
