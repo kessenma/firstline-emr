@@ -261,6 +261,23 @@ Checked automatically:
 | Go: confirmation buttons | 3 tests, plus the existing suite |
 | Web sign-in screen in a browser: number shown, approve in (fake) Telegram, lands signed in | done |
 | `/app` page on a computer (QR code) and a phone (Open in the app, Get the app) | checked in a browser |
+| iPhone app in a simulator (debug build), against a scratch server and the fake Telegram | see below |
+
+iPhone simulator pass (7 Dec 2026), all as expected:
+
+- New install opens on **Your organization's address**. `example.com` → "This doesn't look like a
+  Firstline server"; a stopped server → "Couldn't reach …"; `localhost:3400` → the confirm card
+  with the organization's name, the address in large text and the http warning.
+- A `firstline://connect?server=…` link (via `simctl openurl`) opens the same card.
+- Sign-in form shows "Avicenna Test Clinic · localhost:3400 · Change".
+- Telegram second step: the screen shows the number; the bot message says "on the iPhone app at
+  localhost:3400"; tapping the number in (fake) Telegram signs the app in.
+- Signed in, a link to the same server says "Already connected to …". A link to another address
+  shows "Switch and sign out" with the warning that this organization's data is removed; after
+  switching, the app is signed out and the local database file is gone.
+- After a cold restart the app keeps the chosen server.
+- Not tried: unsent changes when switching (no sync service in this setup; covered by unit tests),
+  and a real device.
 
 By hand, with a real bot (server A needs `STAFF_BOT_TOKEN` and the notifications server from
 this branch):

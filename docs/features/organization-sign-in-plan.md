@@ -381,9 +381,9 @@ Each has a default, so work doesn't stop.
 
 | Phase | Status | Notes |
 | --- | --- | --- |
-| A Choose the organization | In progress | Server side done (`services`); app in progress |
-| B Links and QR code | In progress | Web done (`/app`, profile card, emails); app link handler in progress |
+| A Choose the organization | Done, tried in a simulator | Address screen, confirm card, data removed on switching. Needs an app release |
+| B Links and QR code | Done | `/app` page, profile QR card, emails; app opens `firstline://connect` links (simulator) |
 | C Bring in the staff bot | Done | Merged; migration renumbered to `0050`; `/app` command; bot uses the profile's name |
-| D Confirm in Telegram | Web and server done | 35 end-to-end checks against a fake Telegram, web sign-in checked in a browser. App screen next |
+| D Confirm in Telegram | Done | Web, server and app; 35 end-to-end checks against a fake Telegram; web and simulator sign-in tried |
 
-**Next task:** the app's sign-in screen for Telegram approval, after the Phase A app work merges.
+**Next task:** Kyle tests with a real bot and phone ([testing list](./organization-identity-testing.md), section 5b), then an app release.
