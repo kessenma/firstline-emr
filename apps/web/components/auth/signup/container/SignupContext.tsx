@@ -57,6 +57,11 @@ interface SignupContextValue {
     setAgreedToTerms: React.Dispatch<React.SetStateAction<boolean>>;
     isDrawerOpen: boolean;
     setIsDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
+    /** Version ids of the staff terms and privacy policy shown (null = built-in text). */
+    agreementVersions: { staff_terms: string | null; staff_privacy: string | null };
+    setAgreementVersions: React.Dispatch<
+        React.SetStateAction<{ staff_terms: string | null; staff_privacy: string | null }>
+    >;
     // TwoFactorSetup
     twoFactorSetupCompleted: boolean;
     setTwoFactorSetupCompleted: React.Dispatch<React.SetStateAction<boolean>>;
@@ -104,6 +109,10 @@ export const SignupProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const [passwordsMatch, setPasswordsMatch] = useState(false);
     const [agreedToTerms, setAgreedToTerms] = useState(false);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const [agreementVersions, setAgreementVersions] = useState<{
+        staff_terms: string | null;
+        staff_privacy: string | null;
+    }>({ staff_terms: null, staff_privacy: null });
 
     const [twoFactorSetupCompleted, setTwoFactorSetupCompleted] = useState(false);
     const [doctorSignupFormCompleted, setDoctorSignupFormCompleted] = useState(false);
@@ -256,6 +265,8 @@ export const SignupProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 setAgreedToTerms,
                 isDrawerOpen,
                 setIsDrawerOpen,
+                agreementVersions,
+                setAgreementVersions,
 
                 twoFactorSetupCompleted,
                 setTwoFactorSetupCompleted,

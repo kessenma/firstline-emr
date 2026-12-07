@@ -11,7 +11,7 @@ import { usePasskey } from "@/hooks/usePasskey";
 
 export default function Submit() {
     const router = useRouter();
-    const { formData, accountType, doctorSignupFormCompleted, triageSignupFormCompleted, medicalLicenseFormCompleted, passkeyEnabled } = useSignupContext();
+    const { formData, accountType, doctorSignupFormCompleted, triageSignupFormCompleted, medicalLicenseFormCompleted, passkeyEnabled, agreementVersions } = useSignupContext();
     const { register: registerPasskey, isSupported: passkeySupported } = usePasskey();
     const [isLoading, setIsLoading] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
@@ -54,6 +54,8 @@ export default function Submit() {
                     passkeyCredentialData: formData.passkeyCredential || undefined,
                     // Optional mission join requests picked on the final step
                     missionIds: formData.missionIds || [],
+                    // Which terms and privacy policy versions were agreed to
+                    agreements: { ...agreementVersions, platform: 'web' },
                 }),
             });
     

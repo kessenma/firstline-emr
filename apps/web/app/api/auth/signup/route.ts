@@ -5,6 +5,7 @@ import { users, admins, userSettings, totpCredentials, passkeyCredentials, missi
 import { eq, count, inArray, and } from "drizzle-orm";
 import { sendWelcomeEmail } from "@/utils/emails/user-signup";
 import { notifyAdminsOfNewSignup } from "@/lib/notification-helpers";
+import { recordStaffAgreements } from "@/lib/org/legal";
 import bcrypt from "bcryptjs";
 
 export async function POST(request: Request) {
@@ -203,6 +204,27 @@ export async function POST(request: Request) {
 
       return newUser;
     });
+
+    // 4b. Record agreement to the staff terms and privacy policy shown during
+    // signup (version ids from /api/org/legal). Clients that don't send them
+    // (older app builds with the text bundled) are recorded as such.
+    {
+      const sent = body?.agreements as Record<string, unknown> | undefined;
+      const shown =
+        sent && typeof sent === "object"
+          ? {
+              staff_terms: typeof sent.staff_terms === "string" ? sent.staff_terms : null,
+              staff_privacy: typeof sent.staff_privacy === "string" ? sent.staff_privacy : null,
+            }
+          : { staff_terms: null, staff_privacy: null };
+      const platform =
+        sent?.platform === "ios" || sent?.platform === "android" || sent?.platform === "web"
+          ? sent.platform
+          : "unknown";
+      recordStaffAgreements(result.id, shown, platform).catch((err) => {
+        console.error("⚠️ Failed to record staff agreements:", err);
+      });
+    }
 
     // 5. Send welcome email (async, don't wait for it)
     sendWelcomeEmail(email, firstName, lastName, accountType).catch((err) => {

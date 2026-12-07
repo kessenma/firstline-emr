@@ -661,7 +661,7 @@ export async function getPendingStaffAgreements(userId: string): Promise<Pending
   return out;
 }
 
-export type AgreementPlatform = "web" | "ios" | "android";
+export type AgreementPlatform = "web" | "ios" | "android" | "unknown";
 
 /**
  * Record a staff member's agreement to the documents they were shown.

@@ -1,16 +1,29 @@
-// apps/web/components/auth/signup/TermsAgreementDrawer.tsx
-import React from 'react';
+// apps/web/components/auth/signup/policy-and-terms/TermsAgreementDrawer.tsx
+//
+// "I agree to the Terms of Service and Privacy Policy" on the signup form. The
+// documents are the organization's published ones (or the built-in text); the
+// versions shown are kept so the signup records what was agreed to.
+import React, { useEffect } from 'react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import PrivacyPolicy from '@/components/auth/signup/policy-and-terms/0PrivacyPolicy';
-import TermsOfService from '@/components/auth/signup/policy-and-terms/0TermsOfService';
+import LegalDocumentView from '@/components/legal/LegalDocumentView';
+import { useLegalDocument } from '@/components/legal/useLegalDocument';
 import { useSignupContext } from '../container/SignupContext';
 import { Button } from "@/components/ui/button";
 
 const TermsAgreementDrawer: React.FC = () => {
-    const { agreedToTerms, setAgreedToTerms, isDrawerOpen, setIsDrawerOpen } = useSignupContext();
+    const { agreedToTerms, setAgreedToTerms, isDrawerOpen, setIsDrawerOpen, setAgreementVersions } = useSignupContext();
+    const terms = useLegalDocument('staff_terms');
+    const privacy = useLegalDocument('staff_privacy');
+
+    useEffect(() => {
+        setAgreementVersions({
+            staff_terms: terms.doc?.versionId ?? null,
+            staff_privacy: privacy.doc?.versionId ?? null,
+        });
+    }, [terms.doc?.versionId, privacy.doc?.versionId, setAgreementVersions]);
 
     const handleAgreementChange = (checked: boolean) => {
         setAgreedToTerms(checked);
@@ -19,6 +32,7 @@ const TermsAgreementDrawer: React.FC = () => {
     const openDrawer = () => setIsDrawerOpen(true);
     const closeDrawer = () => setIsDrawerOpen(false);
 
+    const loading = <p className="p-4 text-muted-foreground">Loading…</p>;
 
     return (
         <div className="flex items-center space-x-2">
@@ -49,13 +63,13 @@ const TermsAgreementDrawer: React.FC = () => {
                             <AccordionItem className={'border-primary border-2 mt-36 hover:border-accent'} value="terms">
                                 <AccordionTrigger>Terms of Service</AccordionTrigger>
                                 <AccordionContent>
-                                    <TermsOfService />
+                                    {terms.doc ? <LegalDocumentView document={terms.doc.content} /> : loading}
                                 </AccordionContent>
                             </AccordionItem>
                             <AccordionItem className={'border-primary border-2 mt-24 hover:border-accent'} value="privacy">
                                 <AccordionTrigger>Privacy Policy</AccordionTrigger>
                                 <AccordionContent>
-                                    <PrivacyPolicy />
+                                    {privacy.doc ? <LegalDocumentView document={privacy.doc.content} /> : loading}
                                 </AccordionContent>
                             </AccordionItem>
                         </Accordion>
