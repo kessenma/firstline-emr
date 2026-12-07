@@ -5,6 +5,7 @@ import { validateApiKey } from "@/utils/telegram/validateApiKey";
 import { db } from "@/db";
 import { telegramThreads } from "@/db/schema";
 import { and, eq, lt } from "drizzle-orm";
+import { getOrgDisplayName } from "@/lib/org/profile";
 
 /**
  * GET /api/telegram-thread/CRON/v1-chat-follow-up
@@ -90,7 +91,9 @@ export async function GET(req: NextRequest) {
       status: thread.status,
     }));
 
-    return NextResponse.json({ followUps }, { status: 200 });
+    // The organization's name, for the reminder text the notifications server sends.
+    const orgName = await getOrgDisplayName();
+    return NextResponse.json({ followUps, orgName }, { status: 200 });
   } catch (error) {
     console.error("[v1-chat-follow-up] Error:", error);
     return NextResponse.json(

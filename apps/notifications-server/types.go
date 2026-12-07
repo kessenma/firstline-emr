@@ -58,6 +58,9 @@ type FollowUpThread struct {
 // FollowUpResponse from CRON endpoint
 type FollowUpResponse struct {
 	FollowUps []FollowUpThread `json:"followUps"`
+	// OrgName is the organization's display name (Organization Profile in the
+	// admin dashboard). Empty from older web servers.
+	OrgName string `json:"orgName"`
 }
 
 // LinkPatientRequest for linking a patient to a Telegram chat via code

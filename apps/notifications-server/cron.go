@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-telegram/bot"
@@ -34,7 +35,7 @@ func (fc *FollowUpCron) Run(ctx context.Context) error {
 	log.Println("🔄 Starting follow-up CRON job")
 
 	// Fetch threads needing follow-up
-	threads, err := fc.fetchFollowUpThreads(ctx)
+	threads, orgName, err := fc.fetchFollowUpThreads(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to fetch threads: %w", err)
 	}
@@ -47,7 +48,7 @@ func (fc *FollowUpCron) Run(ctx context.Context) error {
 	log.Printf("📋 Processing %d follow-ups", len(threads))
 
 	for _, thread := range threads {
-		if err := fc.sendFollowUp(ctx, thread); err != nil {
+		if err := fc.sendFollowUp(ctx, thread, orgName); err != nil {
 			log.Printf("❌ Failed to send follow-up to %s: %v", thread.ChatID, err)
 			continue
 		}
@@ -58,35 +59,35 @@ func (fc *FollowUpCron) Run(ctx context.Context) error {
 }
 
 // fetchFollowUpThreads retrieves threads needing follow-up
-func (fc *FollowUpCron) fetchFollowUpThreads(ctx context.Context) ([]FollowUpThread, error) {
+func (fc *FollowUpCron) fetchFollowUpThreads(ctx context.Context) ([]FollowUpThread, string, error) {
 	url := fmt.Sprintf("%s/api/telegram-thread/CRON/v1-chat-follow-up", fc.config.APIBaseURL)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", fc.config.ServiceKey))
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("API returned status %d", resp.StatusCode)
+		return nil, "", fmt.Errorf("API returned status %d", resp.StatusCode)
 	}
 
 	var result FollowUpResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
-	return result.FollowUps, nil
+	return result.FollowUps, result.OrgName, nil
 }
 
 // sendFollowUp sends a follow-up message to a thread
-func (fc *FollowUpCron) sendFollowUp(ctx context.Context, thread FollowUpThread) error {
+func (fc *FollowUpCron) sendFollowUp(ctx context.Context, thread FollowUpThread, orgName string) error {
 	// Check if follow-up already sent
 	if fc.hasFollowUp(thread) {
 		log.Printf("ℹ️ Chat %s already has follow-up, skipping", thread.ChatID)
@@ -94,11 +95,7 @@ func (fc *FollowUpCron) sendFollowUp(ctx context.Context, thread FollowUpThread)
 	}
 
 	// Follow-up message template
-	followUpText := `Hi! This is a friendly reminder from the Firstline team.
-
-We noticed you started a conversation with us, and we'd love to help you complete your registration.
-
-If you have any questions or need assistance, please don't hesitate to reach out!`
+	followUpText := followUpMessage(orgName)
 
 	// Send message on Telegram
 	chatID, err := strconv.ParseInt(thread.ChatID, 10, 64)
@@ -149,6 +146,23 @@ var followUpSenders = []string{followUpSenderName, "MedFlow Team"}
 
 // followUpSenderName is the display name follow-up reminders are attributed to.
 const followUpSenderName = "Firstline Team"
+
+// defaultOrgName is used when the web server doesn't send the organization's name.
+const defaultOrgName = "Firstline"
+
+// followUpMessage is the reminder text, naming the organization that runs the
+// server. It must keep starting with followUpTextPrefix.
+func followUpMessage(orgName string) string {
+	name := strings.TrimSpace(orgName)
+	if name == "" {
+		name = defaultOrgName
+	}
+	return "Hi! This is a friendly reminder from the " + name + ` team.
+
+We noticed you started a conversation with us, and we'd love to help you complete your registration.
+
+If you have any questions or need assistance, please don't hesitate to reach out!`
+}
 
 // followUpTextPrefix is the leading text used to recognise a follow-up message.
 // It stops before the brand name so the check survives renames.
