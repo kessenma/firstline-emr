@@ -315,11 +315,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = FajrEMR/FajrEMR.Release.entitlements;
+				CODE_SIGN_ENTITLEMENTS = FajrEMR/FajrEMR.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 131;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 132;
 				DEVELOPMENT_TEAM = RHPLRY9X9P;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = RHPLRY9X9P;
 				ENABLE_BITCODE = NO;
@@ -329,16 +329,14 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.130;
+				MARKETING_VERSION = 1.0.131;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.fajr.emr;
+				PRODUCT_BUNDLE_IDENTIFIER = care.firstline;
 				PRODUCT_NAME = FajrEMR;
-				PROVISIONING_PROFILE_SPECIFIER = "match Development com.fajr.emr";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match Development com.fajr.emr";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OBJC_BRIDGING_HEADER = "FajrEMR/FajrEMR-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -355,10 +353,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = FajrEMR/FajrEMR.Release.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 131;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 132;
 				DEVELOPMENT_TEAM = RHPLRY9X9P;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = RHPLRY9X9P;
 				INFOPLIST_FILE = FajrEMR/Info.plist;
@@ -367,16 +365,14 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.130;
+				MARKETING_VERSION = 1.0.131;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.fajr.emr;
+				PRODUCT_BUNDLE_IDENTIFIER = care.firstline;
 				PRODUCT_NAME = FajrEMR;
-				PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.fajr.emr";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match AppStore com.fajr.emr";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OBJC_BRIDGING_HEADER = "FajrEMR/FajrEMR-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
