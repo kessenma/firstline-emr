@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["RHPLRY9X9P.care.firstline"],
+        "components": [
+          { "/": "/connect", "comment": "Invite links: open the app connected to an organization" },
+          { "/": "/connect/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["RHPLRY9X9P.care.firstline", "RHPLRY9X9P.com.fajr.emr"]
+  }
+}
