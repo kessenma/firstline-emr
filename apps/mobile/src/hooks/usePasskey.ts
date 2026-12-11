@@ -40,7 +40,7 @@ export function usePasskey() {
     if (Platform.OS === 'android' && env === 'development') {
       return API_CONFIG.DEV.BASE_URL.replace('localhost', '10.0.2.2');
     }
-    return env === 'production' ? API_CONFIG.PROD.BASE_URL : API_CONFIG.DEV.BASE_URL;
+    return env === 'production' ? API_CONFIG.current.BASE_URL : API_CONFIG.DEV.BASE_URL;
   }, []);
 
   /**

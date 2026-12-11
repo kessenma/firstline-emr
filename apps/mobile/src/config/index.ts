@@ -66,11 +66,13 @@ const LAST_USER_BY_SERVER_KEY = '@fajr_emr:lastUserByServer';
 // and whether the one-time upgrade for older installs has run.
 const ORG_SIGN_IN_UPGRADE_KEY = '@fajr_emr:orgSignInUpgradeDone';
 
-// Canonical production URLs (also exposed as API_CONFIG.PROD for legacy callers).
+// The built-in server (also exposed as API_CONFIG.PROD for legacy callers). It is Firstline's
+// test server, not an organization: new installs ask for their organization's address first.
+// firstline.care itself is the public site and serves no API.
 const PRODUCTION_URLS: ServerUrls = {
-  BASE_URL: 'https://firstline.care',
-  API_URL: 'https://firstline.care/api',
-  WS_URL: 'wss://firstline.care',
+  BASE_URL: 'https://app.firstline.care',
+  API_URL: 'https://app.firstline.care/api',
+  WS_URL: 'wss://app.firstline.care',
   POWERSYNC_URL: 'https://sync.firstline.care',
   STORAGE_ADMIN_URL: 'https://storage-admin.firstline.care',
   LIVEKIT_URL: 'wss://livekit.firstline.care',
@@ -424,7 +426,8 @@ export const getActiveServerUrls = (): ServerUrls => {
       );
     }
   }
-  return PRODUCTION_URLS;
+  // Like any other server, use the sync and call addresses it advertises.
+  return resolveServiceUrls(PRODUCTION_URLS, getServerServices(PRODUCTION_URLS.BASE_URL), false);
 };
 
 // Order matters: the upgrade looks at the stored server before launch arguments change it.

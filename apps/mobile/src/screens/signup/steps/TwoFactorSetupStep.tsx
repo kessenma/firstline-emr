@@ -40,7 +40,7 @@ export const TwoFactorSetupStep: React.FC = () => {
     setTotpError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.PROD.BASE_URL}/api/auth/totp/setup`, {
+      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/setup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: formData.email }),
@@ -70,7 +70,7 @@ export const TwoFactorSetupStep: React.FC = () => {
     setTotpError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.PROD.BASE_URL}/api/auth/totp/verify-setup`, {
+      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/verify-setup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: totpCode, setupToken }),

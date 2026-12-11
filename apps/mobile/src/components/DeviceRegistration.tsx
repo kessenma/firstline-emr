@@ -23,6 +23,7 @@ import DeviceInfo from 'react-native-device-info';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { pushNotificationService } from '../services/PushNotificationService';
 import { apnsDiagnostics } from '../services/APNsDiagnostics';
+import { getApiUrl } from '../config';
 import { spacing, borderRadius, typography, shadows } from '../utils/theme';
 import {
   Dialog,
@@ -253,7 +254,7 @@ export const DeviceRegistration: React.FC = () => {
       debugLog.push('Checking backend APNs configuration...');
       try {
         const configCheckResponse = await fetch(
-          'https://firstline.care/api/admin/notifications/validate-apns',
+          getApiUrl('/admin/notifications/validate-apns'),
         );
         if (configCheckResponse.ok) {
           const configData = await configCheckResponse.json();

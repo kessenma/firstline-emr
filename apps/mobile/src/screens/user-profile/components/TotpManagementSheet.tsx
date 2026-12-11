@@ -55,7 +55,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
   const checkStatus = useCallback(async () => {
     try {
       const res = await fetch(
-        `${API_CONFIG.PROD.BASE_URL}/api/auth/2fa/status?email=${encodeURIComponent(userEmail)}`,
+        `${API_CONFIG.current.BASE_URL}/api/auth/2fa/status?email=${encodeURIComponent(userEmail)}`,
       );
       const data = await res.json();
       setHasTotp(data.hasTotp ?? false);
@@ -78,7 +78,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     setSetupError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.PROD.BASE_URL}/api/auth/totp/setup`, {
+      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/setup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: userEmail }),
@@ -109,7 +109,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     setSetupError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.PROD.BASE_URL}/api/auth/totp/verify-setup`, {
+      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/verify-setup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: totpCode, setupToken }),
@@ -158,7 +158,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     setTestResult(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.PROD.BASE_URL}/api/auth/totp/test`, {
+      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: userEmail, code: testCode }),
