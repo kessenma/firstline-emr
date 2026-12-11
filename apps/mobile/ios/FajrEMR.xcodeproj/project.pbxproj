@@ -319,7 +319,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = RHPLRY9X9P;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = RHPLRY9X9P;
 				ENABLE_BITCODE = NO;
@@ -329,7 +329,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.131;
+				MARKETING_VERSION = 1.0.132;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -356,7 +356,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 132;
+				CURRENT_PROJECT_VERSION = 133;
 				DEVELOPMENT_TEAM = RHPLRY9X9P;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = RHPLRY9X9P;
 				INFOPLIST_FILE = FajrEMR/Info.plist;
@@ -365,7 +365,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.131;
+				MARKETING_VERSION = 1.0.132;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
