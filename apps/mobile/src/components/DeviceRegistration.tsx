@@ -33,6 +33,9 @@ import {
   DialogFooter,
 } from './ui/Dialog';
 
+// care.firstline = Firstline listing; com.fajr.emr = the old Fajr listing.
+const PRODUCTION_BUNDLE_IDS = ['care.firstline', 'com.fajr.emr'];
+
 interface RegistrationResult {
   success: boolean;
   token: string | null;
@@ -185,11 +188,11 @@ export const DeviceRegistration: React.FC = () => {
           debugLog.push(`Bundle ID: ${bundleId}`);
 
           // Verify it matches expected production bundle
-          if (bundleId === 'com.fajr.emr') {
-            debugLog.push('✅ Bundle ID matches production (com.fajr.emr)');
+          if (PRODUCTION_BUNDLE_IDS.includes(bundleId)) {
+            debugLog.push(`✅ Bundle ID matches production (${bundleId})`);
           } else {
             debugLog.push(`⚠️ Bundle ID is different: ${bundleId}`);
-            debugLog.push('   Expected: com.fajr.emr');
+            debugLog.push(`   Expected one of: ${PRODUCTION_BUNDLE_IDS.join(', ')}`);
           }
         } catch (bundleError) {
           debugLog.push(`⚠️ Could not verify bundle ID: ${bundleError}`);
