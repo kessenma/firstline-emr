@@ -1,12 +1,13 @@
 // apps/web/components/user-profile/UseTheAppCard.tsx
 "use client"
 
-// "Use the iPhone app" on the profile page: a QR code of this server's /app
-// page, which opens the app with the address filled in.
+// "Use the iPhone app" on the profile page: a QR code of this server's invite
+// link, which opens the app with the address filled in (or the download page).
 
 import { useEffect, useState } from "react"
 import QRCode from "qrcode"
 import { Smartphone } from "lucide-react"
+import { appInviteLink } from "@firstline/shared/org"
 import { useOrg } from "@/components/org/OrgProvider"
 
 export function UseTheAppCard() {
@@ -17,7 +18,7 @@ export function UseTheAppCard() {
   useEffect(() => {
     const o = window.location.origin
     setOrigin(o)
-    QRCode.toDataURL(`${o}/app`, { margin: 1, width: 160, errorCorrectionLevel: "M" })
+    QRCode.toDataURL(appInviteLink(o), { margin: 1, width: 160, errorCorrectionLevel: "M" })
       .then(setQr)
       .catch(() => setQr(null))
   }, [])

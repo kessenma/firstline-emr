@@ -4,7 +4,8 @@ import { BRAND_NAME } from '@firstline/shared/constants';
 import { getOrgDisplayName } from '@/lib/org/profile';
 import { escapeHtml } from './escape';
 
-import { APP_STORE_URL, getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
+import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
+import { appInviteLink } from '@firstline/shared/org';
 
 const getEnvironmentLabel = () => {
     const env = process.env.NODE_ENV || 'production';
@@ -34,7 +35,8 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
         const orgName = await getOrgDisplayName();
         const org = escapeHtml(orgName);
         const base = getServerBaseUrl();
-        const appPage = escapeHtml(`${base}/app`);
+        // Opens the app connected to this server, or the download page (app invite links plan).
+        const appPage = escapeHtml(appInviteLink(base));
         const host = serverHostLabel(base);
         const subject = environmentLabel ? `[${environmentLabel}] Welcome to ${orgName}` : `Welcome to ${orgName}`;
 
@@ -55,14 +57,11 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
           <div style="background-color: #1f1f1f; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #333;">
             <h4 style="color: #ff5722; margin-top: 0;">Download the Mobile App:</h4>
             <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">
-              The ${BRAND_NAME} mobile app is currently on the Apple App Store and available via an APK file for Android.
-            </p>
-            <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">
               <strong>To get started:</strong>
             </p>
             <ol style="color: #cccccc; font-size: 14px; line-height: 1.8;">
-              <li>Apple App Store link <a href="${APP_STORE_URL}" style="color: #ff5722;">${BRAND_NAME}</a> (if you don't have it already)</li>
-              <li>On your phone, open <a href="${appPage}" style="color: #ff5722;">${appPage}</a> and tap <strong>Open in the app</strong>, or type <strong>${escapeHtml(host)}</strong> in the app</li>
+              <li>On your phone, open <a href="${appPage}" style="color: #ff5722;">this link</a>. It opens the ${BRAND_NAME} app connected to ${org}, or shows how to get the app.</li>
+              <li>Or type <strong>${escapeHtml(host)}</strong> in the app</li>
               <li>For Android, please reach out to an admin for the latest apk file</li>
             </ol>
             <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">

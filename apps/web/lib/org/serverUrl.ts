@@ -5,6 +5,7 @@
 // the most reliable; the product site is only a last resort.
 
 import { BRAND_DOMAIN } from "@firstline/shared/constants";
+import { appInviteLink } from "@firstline/shared/org";
 
 export function getServerBaseUrl(): string {
   const candidates = [process.env.NEXTAUTH_URL, process.env.NEXT_PUBLIC_SITE_URL];
@@ -25,7 +26,16 @@ export function serverHostLabel(baseUrl: string): string {
   return baseUrl.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
 }
 
-// Points at the currently published listing. Set APP_STORE_URL when the
-// renamed listing is live (docs/rebrand/native-identity-migration.md).
-export const APP_STORE_URL =
-  process.env.APP_STORE_URL ?? "https://apps.apple.com/us/app/fajr-mission-emr/id6755454120";
+/**
+ * This server's invite link: https://firstline.care/connect?server=<this server>.
+ * Opens the app connected here, or the download page when the app isn't installed
+ * (docs/features/app-invite-links-plan.md).
+ */
+export function appInviteUrl(): string {
+  return appInviteLink(getServerBaseUrl());
+}
+
+// Store listings. Unset = not public yet, and pages say "Coming soon". The
+// Firstline Care listing isn't public; the old Fajr listing is being retired.
+export const APP_STORE_URL: string | null = process.env.APP_STORE_URL?.trim() || null;
+export const PLAY_STORE_URL: string | null = process.env.PLAY_STORE_URL?.trim() || null;
