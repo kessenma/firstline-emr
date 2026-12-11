@@ -1,12 +1,27 @@
 ---
 title: The iPhone app with your server
-description: What the iPhone app can do with a self-hosted server today, and what's planned.
+description: How staff connect the iPhone app to your server, and its limits on a self-hosted install.
 ---
 
-The iPhone app is published on the App Store, currently listed as **Fajr Mission EMR**. Out of the box
-it connects to Firstline's own server. It has a setting to point it at another server, but a
-self-hosted install can't fully support the app yet. Until then, staff on a self-hosted install
-should use the **web app**, which works in any modern browser on desktop, tablet and phone.
+One iPhone app serves every organization. It isn't in the App Store yet (testers use TestFlight).
+On first launch it asks for the organization's address and shows the name and logo your server
+reports before sign-in. A self-hosted install can't fully support the app yet (limits below), so
+staff may be better served by the **web app** for now.
+
+## Connecting staff to your server
+
+- **Invite link.** In **Admin Dashboard → Staff Telegram Bot**, **Invite to the app** shows a link
+  like `https://firstline.care/connect?server=https%3A%2F%2Femr.example.org`, with **Copy link**,
+  **Copy message** and a QR code. With the app installed, the link opens it connected to your
+  server. Without the app, firstline.care shows your organization's name and how to get the app.
+  The link carries only your server's address. It doesn't sign anyone in.
+- **Your own page.** `https://<your address>/app` and the **Use the iPhone app** card on each
+  person's web profile do the same from your server.
+- **Typing the address.** Staff can always type your address in the app.
+
+The invite link goes through firstline.care, which reads your organization's name from
+`/api/org/profile` on your server. If your server isn't reachable from the internet, the page
+shows only the address.
 
 <Shot id="itmobile-01-settings-server" where="ios-sim" alt="The SERVER section of the app's Settings, with Custom selected and a base URL entered"
   marks={[
@@ -19,15 +34,14 @@ should use the **web app**, which works in any modern browser on desktop, tablet
   the Base URL so the RESOLVED preview shows. Don't select Switch & Sign Out.
 </Shot>
 
-## What works today: Settings → Server
+## Changing the server later: Settings → Server
 
-- In the app's **Settings** (the gear on **Profile**), the **SERVER** section has two choices: **Production** (Firstline's own
-  server) and **Custom**.
-- For **Custom**, enter the **Base URL** of your web app. The app works out the other addresses from
-  it: `sync.`, `livekit.` and `storage-admin.` in front of your domain. **PowerSync URL (optional)**
-  overrides the sync address.
-- **Save**, then **Switch & Sign Out** in the confirmation, saves the choice and signs the user out. They then sign in with their account
-  on your server.
+- In the app's **Settings** (the gear on **Profile**), **Server** takes another
+  **Organization's address**, with the same check and confirm card as the first launch.
+- **PowerSync address (optional)** is for servers that don't state their own sync address. Without
+  it the app uses `sync.` in front of your domain.
+- Switching sends or discards unsent changes (it asks first), clears the phone's copy of the old
+  organization's data and signs the person out.
 - Use `https://` addresses. iOS refuses unencrypted connections to anything but a local test server.
 
 Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
@@ -35,9 +49,6 @@ Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
 
 ## Limits on a self-hosted server
 
-- **You have to sign in before you can switch.** Settings is only reachable after signing in, so a new
-  user would first need an account on Firstline's own server. That makes the switch useful for
-  testing and server moves, not for rolling the app out to your staff.
 - **Offline sync isn't set up for self-hosted installs.** The app reads patients from its own
   on-device database, which offline sync fills. Without sync on your server, the app has nothing to
   show. See [offline sync](/services/offline-sync/).
@@ -49,11 +60,6 @@ Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
 - **Passkeys in the app** are tied to Firstline's own domain. On your server, staff sign in to the app
   with their password (and authenticator code, if you require one).
 - **Android** builds exist in the repository but aren't distributed.
-
-## What's planned
-
-One shared app for every organization, where staff enter their organization's server address on the
-sign-in screen. This isn't built yet; see the [Roadmap](/about/roadmap/).
 
 ## Related
 
