@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { useStaffBotAdmin } from "./StaffBotAdminViewModel";
 import { useOrg } from "@/components/org/OrgProvider";
+import { InviteToAppCard } from "./InviteToAppCard";
 
 const MODE_TEXT: Record<StaffBotMode, { label: string; help: string }> = {
   bot_only: {
@@ -119,6 +120,8 @@ export default function StaffBotAdminView() {
           </button>
         </div>
       )}
+
+      <InviteToAppCard orgName={org.displayName} />
 
       {/* Status */}
       <section className="flex flex-col gap-3 rounded-lg border p-4">
