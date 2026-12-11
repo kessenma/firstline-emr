@@ -20,6 +20,7 @@ import {
   type StaffBotQuietHoursBehavior,
 } from '@firstline/shared/staff-bot';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { InviteToAppCard } from './InviteToAppCard';
 import { useStaffBotAdminViewModel } from '../../../../viewModels/admin/useStaffBotAdminViewModel';
 import { Button, Input, ToggleSwitch } from '../../../ui';
 import { ErrorState, LoadingState } from '../../shared';
@@ -156,6 +157,8 @@ export function StaffBotAdminView() {
           <Text style={text}>{vm.notice}</Text>
         </TouchableOpacity>
       )}
+
+      <InviteToAppCard />
 
       <Section title="Status">
         {!bot.configured ? (
