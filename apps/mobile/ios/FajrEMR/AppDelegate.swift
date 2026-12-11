@@ -189,6 +189,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var launchOptions = appDelegate.launchOptions ?? [:]
     if let url = connectionOptions.urlContexts.first?.url {
       launchOptions[.url] = url
+    } else if let url = connectionOptions.userActivities
+      .first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?.webpageURL {
+      // A universal link (https://firstline.care/connect?server=…) that launched the app.
+      launchOptions[.url] = url
     }
 
     factory.startReactNative(
@@ -202,6 +206,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     guard let url = URLContexts.first?.url else { return }
     RCTLinkingManager.application(UIApplication.shared, open: url, options: [:])
+  }
+
+  /// A universal link (https://firstline.care/connect?server=…) opened while the app is running.
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    guard userActivity.activityType == NSUserActivityTypeBrowsingWeb else { return }
+    _ = RCTLinkingManager.application(
+      UIApplication.shared,
+      continue: userActivity,
+      restorationHandler: { _ in }
+    )
   }
 }
 

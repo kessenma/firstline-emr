@@ -15,7 +15,11 @@ describe('isConnectLink', () => {
     expect(isConnectLink('firstline://dashboard/patient/123')).toBe(false);
     expect(isConnectLink('firstline://connected')).toBe(false);
     expect(isConnectLink('firstline://go/abc?server=x')).toBe(false);
-    expect(isConnectLink('https://firstline.care/connect')).toBe(false);
+    expect(isConnectLink('https://firstline.care/connected')).toBe(false);
+    expect(isConnectLink('https://evil.example/connect?server=x')).toBe(false);
+    expect(isConnectLink('https://firstline.care.evil.example/connect?server=x')).toBe(false);
+    expect(isConnectLink('http://firstline.care/connect?server=x')).toBe(false);
+    expect(isConnectLink('https://firstline.care/download')).toBe(false);
     expect(isConnectLink(null)).toBe(false);
     expect(isHandledAppLink('firstline://home')).toBe(false);
   });
@@ -76,5 +80,27 @@ describe('getQueryParam', () => {
     expect(getQueryParam('a=1', 'server')).toBeNull();
     expect(getQueryParam('', 'server')).toBeNull();
     expect(getQueryParam('q=a+b', 'q')).toBe('a b');
+  });
+});
+
+describe('invite links (https://firstline.care/connect)', () => {
+  it('are connect links', () => {
+    expect(isConnectLink('https://firstline.care/connect?server=x')).toBe(true);
+    expect(isConnectLink('https://www.firstline.care/connect/?server=x')).toBe(true);
+    expect(isConnectLink('HTTPS://Firstline.care/Connect')).toBe(true);
+    expect(isHandledAppLink('https://firstline.care/connect?server=x')).toBe(true);
+  });
+
+  it('read the server the same way', () => {
+    expect(parseAppLink(`https://firstline.care/connect?server=${enc('https://emr.example.org')}`)).toEqual({
+      type: 'connect',
+      server: 'https://emr.example.org',
+    });
+    expect(parseAppLink(`https://firstline.care/connect/?server=${enc('http://127.0.0.1:3000')}`)).toEqual({
+      type: 'connect',
+      server: 'http://127.0.0.1:3000',
+    });
+    expect(parseAppLink('https://firstline.care/connect')).toMatchObject({ type: 'invalid' });
+    expect(parseAppLink('https://firstline.care/about')).toBeNull();
   });
 });

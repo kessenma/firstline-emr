@@ -2,7 +2,8 @@
 //
 // Links that open the app (organization sign-in plan, D5):
 //   firstline://connect?server=<url-encoded base URL>
-// The web page https://<server>/app offers exactly this link.
+//   https://firstline.care/connect?server=<url-encoded base URL>   (invite links, a universal
+//     link: docs/features/app-invite-links-plan.md; iOS opens it here when the app is installed)
 //
 // One parser for every firstline:// link the app handles itself, so the staff bot's
 // firstline://go/<id> links can be added here (plan Phase C). Links this returns null
@@ -18,8 +19,10 @@ export type AppLink =
   /** A connect link we can't use; `reason` is short and plain. */
   | { type: 'invalid'; link: 'connect'; reason: string };
 
-const CONNECT_PREFIX = /^firstline:\/\/\/?connect(?:[/?#]|$)/i;
-const CONNECT_LINK = /^firstline:\/\/\/?connect\/?(?:\?([^#]*))?(?:#.*)?$/i;
+// firstline://connect or https://(www.)firstline.care/connect
+const CONNECT_START = '(?:firstline:\\/\\/\\/?|https:\\/\\/(?:www\\.)?firstline\\.care\\/)connect';
+const CONNECT_PREFIX = new RegExp(`^${CONNECT_START}(?:[/?#]|$)`, 'i');
+const CONNECT_LINK = new RegExp(`^${CONNECT_START}\\/?(?:\\?([^#]*))?(?:#.*)?$`, 'i');
 
 /** True for anything shaped like a connect link, even a broken one. */
 export function isConnectLink(url: string | null | undefined): boolean {
@@ -52,7 +55,7 @@ export function getQueryParam(query: string | null | undefined, name: string): s
   return null;
 }
 
-/** Parse a firstline:// link the app handles itself, or null for anything else. */
+/** Parse a link the app handles itself (firstline:// or an invite link), or null for anything else. */
 export function parseAppLink(url: string | null | undefined): AppLink | null {
   if (typeof url !== 'string' || !isConnectLink(url)) return null;
 
