@@ -1,6 +1,6 @@
 # App invite links: plan
 
-Status: in progress. Branch: `feat/app-invite-links`. Builds on
+Status: built; waiting on a check on a real iPhone. Branch: `feat/app-invite-links`. Builds on
 [signing in to your organization](./organization-sign-in-plan.md).
 
 ## Goal
@@ -86,23 +86,23 @@ opens a download page on firstline.care.
 
 ### Phase A: site and web (no app release)
 
-- [ ] `@firstline/shared/org`: `APP_LINK_ORIGIN`, `appInviteLink()`, `parseInviteServer()`, tests.
-- [ ] Site: `/.well-known/apple-app-site-association` (applinks for `/connect`), nginx content type.
-- [ ] Site: `/connect` and `/download` pages.
-- [ ] Web: CORS on `/api/org/profile`; `/app` page and profile QR use the invite link; "Coming soon".
-- [ ] Web admin, Staff Telegram bot section: **Invite to the app** card.
-- [ ] Staff bot `/app` button uses the invite link.
+- [x] `@firstline/shared/org`: `APP_LINK_ORIGIN`, `appInviteLink()`, `parseInviteServer()`, tests.
+- [x] Site: `/.well-known/apple-app-site-association` (applinks for `/connect`), nginx content type.
+- [x] Site: `/connect` and `/download` pages.
+- [x] Web: CORS on `/api/org/profile`; `/app` page and profile QR use the invite link; "Coming soon".
+- [x] Web admin, Staff Telegram bot section: **Invite to the app** card.
+- [x] Staff bot `/app` button uses the invite link.
 
 **Done when:** `firstline.care/connect?server=https://app.firstline.care` shows "Firstline" on a
 phone and a computer, and Apple's CDN returns the association file.
 
 ### Phase B: the app
 
-- [ ] `applinks:firstline.care` in both entitlements; SceneDelegate forwards browsing activities.
-- [ ] `appLinks.ts` accepts `https://firstline.care/connect?server=…`, with tests.
-- [ ] Built-in server `app.firstline.care` (D6); TOTP, 2FA status and passkeys use the active server (F6).
-- [ ] Mobile admin, Staff Telegram bot section: **Invite to the app** card (Share, Copy, QR).
-- [ ] Docs: iPhone app pages for staff and self-hosting, staff bot admin page.
+- [x] `applinks:firstline.care` in both entitlements; SceneDelegate forwards browsing activities.
+- [x] `appLinks.ts` accepts `https://firstline.care/connect?server=…`, with tests.
+- [x] Built-in server `app.firstline.care` (D6); TOTP, 2FA status and passkeys use the active server (F6).
+- [x] Mobile admin, Staff Telegram bot section: **Invite to the app** card (Share, Copy, QR).
+- [x] Docs: iPhone app pages for staff and self-hosting, staff bot admin page.
 - [ ] TestFlight build.
 
 **Done when:** on the simulator, opening the https link launches the app to the confirm card.
@@ -118,7 +118,24 @@ phone and a computer, and Apple's CDN returns the association file.
 
 | Phase | Status |
 | --- | --- |
-| A | In progress |
-| B | Not started |
+| A | Done, deployed |
+| B | Done; TestFlight build pending |
 
-Next task: Phase A, shared helpers.
+Next task: check on a real iPhone (below).
+
+## Checks on a real iPhone
+
+- [ ] With the TestFlight build installed, tap an invite link in Telegram: the app opens to the
+      organization card. If Telegram opens its own browser instead, tap **Open in the app** there.
+- [ ] Scan the QR code on `/app` (computer) with the Camera: the app opens.
+- [ ] Delete the app, tap the link: firstline.care shows the name, "coming soon" and the address.
+- [ ] Admin dashboard on the phone → Staff Telegram Bot → **Share** and **Show QR code**.
+
+## Found along the way (not fixed)
+
+- The screenshot block on the self-hosting iPhone page still marks the old Production/Custom
+  switcher; it needs a new capture.
+- Passkeys in the app only show on `https://firstline.care`, which serves no API, so they show
+  nowhere. The web's passkey domain and the app's `webcredentials` entry need a decision.
+- The welcome email for admin-created accounts links a public TestFlight invite
+  (`testflight.apple.com/join/Arz6Fn8F`); check it belongs to Firstline Care, not the Fajr app.
