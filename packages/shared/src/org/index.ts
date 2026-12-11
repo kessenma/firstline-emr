@@ -3,6 +3,7 @@ export * from "./types";
 export * from "./placeholders";
 export * from "./colors";
 export * from "./legal";
+export * from "./appLinks";
 
 /**
  * Put the organization name into a translated string: "Welcome to {org}".
