@@ -86,7 +86,7 @@ install() {
   remote_in "mkdir -p $STATE_DIR && cat > $STATE_DIR/install.sh && chmod 700 $STATE_DIR/install.sh" < "$script"
   log "running install.sh ${extra[*]:-}"
   set +e
-  remote "FIRSTLINE_TEST_LABEL=1 $STATE_DIR/install.sh --domain $host --storage-domain $name-storage.$TEST_DOMAIN --non-interactive ${extra[*]:-}" 2>&1 \
+  remote "FIRSTLINE_TEST_LABEL=1 $STATE_DIR/install.sh --domain $host --storage-domain $name-storage.$TEST_DOMAIN --project firstline-test-$name --non-interactive ${extra[*]:-}" 2>&1 \
     | redact | tee "$run_dir/install.log" >&2
   local rc=${PIPESTATUS[0]}
   set -e

@@ -1,0 +1,447 @@
+#!/usr/bin/env bash
+# Firstline installer.
+#
+#   curl -fsSL https://firstline.care/install.sh | sudo bash
+#
+# Run it on the server, as root. It uses the Coolify already on the server, or
+# installs Coolify first if there isn't one. Then it deploys Firstline (web app,
+# database, file storage, notifications server) as one Coolify resource and
+# prints the address and setup code for the first admin.
+#
+# On a server that already runs Coolify it only adds a "Firstline" project: it
+# doesn't change Coolify's settings, proxy or other resources.
+#
+# Options (all optional; it asks for what it needs):
+#   --domain HOST            address for Firstline, e.g. emr.example.org
+#   --storage-domain HOST    address for file storage (default: storage.<domain>)
+#   --email EMAIL            admin email for a new Coolify (fresh servers only)
+#   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
+#   --patient-bot-token TOKEN --patient-bot-name NAME   patient Telegram bot
+#   --resend-key KEY --email-from ADDRESS               email through Resend
+#   --project NAME           Coolify project name (default: Firstline)
+#   --repo URL --branch NAME source to deploy (default: the public repo, main)
+#   --token TOKEN            use your own Coolify API token
+#   --keep-token             keep the installer's Coolify API token for the CLI
+#   --skip-dns               don't wait for DNS to point at this server
+#   --check-only             run the checks and stop
+#   --non-interactive        never ask; fail when something required is missing
+#   -h, --help
+#
+# Every option can also be set as an environment variable: FIRSTLINE_DOMAIN,
+# FIRSTLINE_STORAGE_DOMAIN, FIRSTLINE_STAFF_BOT_TOKEN, and so on.
+
+set -euo pipefail
+
+VERSION="0.1.0"
+MIN_COOLIFY="4.0.0"
+COOLIFY_API="http://127.0.0.1:8000/api/v1"
+INSTALL_TXT="/root/firstline-install.txt"
+
+DOMAIN="${FIRSTLINE_DOMAIN:-}"
+STORAGE_DOMAIN="${FIRSTLINE_STORAGE_DOMAIN:-}"
+ADMIN_EMAIL="${FIRSTLINE_EMAIL:-}"
+STAFF_BOT_TOKEN="${FIRSTLINE_STAFF_BOT_TOKEN:-}"
+PATIENT_BOT_TOKEN="${FIRSTLINE_PATIENT_BOT_TOKEN:-}"
+PATIENT_BOT_NAME="${FIRSTLINE_PATIENT_BOT_NAME:-}"
+RESEND_KEY="${FIRSTLINE_RESEND_KEY:-}"
+EMAIL_FROM="${FIRSTLINE_EMAIL_FROM:-}"
+PROJECT="${FIRSTLINE_PROJECT:-Firstline}"
+REPO="${FIRSTLINE_REPO:-https://github.com/kessenma/firstline-emr}"
+BRANCH="${FIRSTLINE_BRANCH:-main}"
+TOKEN="${FIRSTLINE_COOLIFY_TOKEN:-}"
+KEEP_TOKEN="${FIRSTLINE_KEEP_TOKEN:-0}"
+SKIP_DNS="${FIRSTLINE_SKIP_DNS:-0}"
+CHECK_ONLY=0
+INTERACTIVE=1
+[ "${FIRSTLINE_NON_INTERACTIVE:-0}" = 1 ] && INTERACTIVE=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --domain) DOMAIN="$2"; shift 2 ;;
+    --storage-domain) STORAGE_DOMAIN="$2"; shift 2 ;;
+    --email) ADMIN_EMAIL="$2"; shift 2 ;;
+    --staff-bot-token) STAFF_BOT_TOKEN="$2"; shift 2 ;;
+    --patient-bot-token) PATIENT_BOT_TOKEN="$2"; shift 2 ;;
+    --patient-bot-name) PATIENT_BOT_NAME="$2"; shift 2 ;;
+    --resend-key) RESEND_KEY="$2"; shift 2 ;;
+    --email-from) EMAIL_FROM="$2"; shift 2 ;;
+    --project) PROJECT="$2"; shift 2 ;;
+    --repo) REPO="$2"; shift 2 ;;
+    --branch) BRANCH="$2"; shift 2 ;;
+    --token) TOKEN="$2"; shift 2 ;;
+    --keep-token) KEEP_TOKEN=1; shift ;;
+    --skip-dns) SKIP_DNS=1; shift ;;
+    --check-only) CHECK_ONLY=1; shift ;;
+    --non-interactive) INTERACTIVE=0; shift ;;
+    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
+  esac
+done
+
+# When piped from curl, stdin is the script: read answers from the terminal.
+if [ "$INTERACTIVE" = 1 ]; then
+  if [ -r /dev/tty ]; then exec 3</dev/tty; else INTERACTIVE=0; fi
+fi
+
+# ---------------------------------------------------------------- output
+
+if [ -t 1 ]; then
+  B=$'\033[1m'; D=$'\033[2m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; C=$'\033[36m'; N=$'\033[0m'
+else
+  B=""; D=""; G=""; Y=""; R=""; C=""; N=""
+fi
+step() { printf '\n%s%s%s\n' "$B" "$*" "$N"; }
+ok() { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+info() { printf '  %s·%s %s\n' "$D" "$N" "$*"; }
+warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
+fail() { printf '\n  %s✗ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
+
+ask() { # ask VAR "Question" [default]
+  local __var="$1" __q="$2" __def="${3:-}" __ans=""
+  if [ "$INTERACTIVE" = 0 ]; then printf -v "$__var" '%s' "$__def"; return; fi
+  if [ -n "$__def" ]; then printf '  %s?%s %s %s[%s]%s ' "$C" "$N" "$__q" "$D" "$__def" "$N"
+  else printf '  %s?%s %s ' "$C" "$N" "$__q"; fi
+  read -r __ans <&3 || true
+  printf -v "$__var" '%s' "${__ans:-$__def}"
+}
+ask_secret() { # like ask, without echo
+  local __var="$1" __q="$2" __ans=""
+  if [ "$INTERACTIVE" = 0 ]; then return; fi
+  printf '  %s?%s %s ' "$C" "$N" "$__q"
+  read -rs __ans <&3 || true; echo
+  printf -v "$__var" '%s' "$__ans"
+}
+confirm() { # confirm "Question" Y|N
+  local q="$1" def="${2:-Y}" a=""
+  if [ "$INTERACTIVE" = 0 ]; then [ "$def" = Y ]; return; fi
+  local hint="[Y/n]"; [ "$def" = N ] && hint="[y/N]"
+  printf '  %s?%s %s %s%s%s ' "$C" "$N" "$q" "$D" "$hint" "$N"
+  read -r a <&3 || true
+  a="${a:-$def}"
+  case "$a" in [Yy]*) return 0 ;; *) return 1 ;; esac
+}
+
+valid_host() { printf '%s' "$1" | grep -Eq '^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$'; }
+
+# ---------------------------------------------------------------- Coolify API
+
+api() { # api METHOD PATH [JSON]
+  local method="$1" path="$2" body="${3:-}" out code
+  out="$(mktemp)"
+  if [ -n "$body" ]; then
+    code="$(curl -sS -o "$out" -w '%{http_code}' -X "$method" "$COOLIFY_API$path" \
+      -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'Accept: application/json' \
+      --data "$body")" || code=000
+  else
+    code="$(curl -sS -o "$out" -w '%{http_code}' -X "$method" "$COOLIFY_API$path" \
+      -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json')" || code=000
+  fi
+  API_STATUS="$code"
+  cat "$out"; rm -f "$out"
+  case "$code" in 2??) return 0 ;; *) return 1 ;; esac
+}
+
+tinker() { # run PHP inside the Coolify container
+  local f
+  f="$(mktemp)"; printf '%s' "$1" > "$f"
+  docker cp "$f" coolify:/tmp/firstline-installer.php >/dev/null
+  rm -f "$f"
+  docker exec coolify sh -c 'php artisan tinker --execute="$(cat /tmp/firstline-installer.php)"; rm -f /tmp/firstline-installer.php'
+}
+
+TOKEN_ID=""
+API_WAS_ENABLED=""
+cleanup_token() {
+  if [ -n "$TOKEN_ID" ] && [ "$KEEP_TOKEN" != 1 ]; then
+    tinker "Laravel\\Sanctum\\PersonalAccessToken::where('id', $TOKEN_ID)->delete();" >/dev/null 2>&1 || true
+    if [ "$API_WAS_ENABLED" = "0" ]; then
+      tinker "\$s = App\\Models\\InstanceSettings::get(); \$s->is_api_enabled = false; \$s->save();" >/dev/null 2>&1 || true
+    fi
+  fi
+}
+trap cleanup_token EXIT
+
+# ---------------------------------------------------------------- 1. checks
+
+printf '\n%sFirstline installer%s %s%s%s\n' "$B" "$N" "$D" "$VERSION" "$N"
+
+step "Checking this server"
+[ "$(id -u)" = 0 ] || fail "Run as root: curl -fsSL https://firstline.care/install.sh | sudo bash"
+OS_ID="$(. /etc/os-release 2>/dev/null && echo "${ID:-unknown}")"
+OS_VER="$(. /etc/os-release 2>/dev/null && echo "${VERSION_ID:-}")"
+case "$OS_ID" in
+  ubuntu|debian) ok "$OS_ID $OS_VER, $(uname -m)" ;;
+  *) warn "$OS_ID $OS_VER isn't tested (Ubuntu LTS is). Continuing." ;;
+esac
+CPUS="$(nproc)"
+MEM_MB="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
+SWAP_MB="$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)"
+DISK_GB="$(df -BG --output=avail / | tail -1 | tr -dc 0-9)"
+info "$CPUS CPU, $(( (MEM_MB + 512) / 1024 )) GB memory, $(( (SWAP_MB + 512) / 1024 )) GB swap, $DISK_GB GB free disk"
+[ "$MEM_MB" -ge 3500 ] || fail "Firstline needs at least 4 GB of memory."
+[ "$DISK_GB" -ge 15 ] || fail "Firstline needs at least 15 GB of free disk."
+if [ "$MEM_MB" -lt 7000 ] && [ "$SWAP_MB" -lt 1024 ]; then
+  warn "Under 8 GB of memory and no swap: building the web app can run out of memory."
+  if confirm "Add a 4 GB swap file?" Y; then
+    fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+    grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    ok "4 GB swap added"
+  fi
+fi
+for c in curl openssl; do command -v "$c" >/dev/null || fail "$c is missing"; done
+if ! command -v jq >/dev/null; then
+  info "installing jq"
+  (apt-get update -qq && apt-get install -y -qq jq) >/dev/null 2>&1 || fail "Couldn't install jq"
+fi
+
+COOLIFY_VERSION=""
+if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx coolify; then
+  COOLIFY_VERSION="$(docker exec coolify sh -c "grep -oE \"'version' => '[^']+'\" config/constants.php | head -1" | sed -E "s/.*'([^']+)'$/\1/")"
+  PROXY_IMAGE="$(docker inspect coolify-proxy --format '{{.Config.Image}}' 2>/dev/null || echo none)"
+  case "$PROXY_IMAGE" in *traefik*) PROXY=Traefik ;; *caddy*) PROXY=Caddy ;; *) PROXY="no proxy" ;; esac
+  info "found Coolify $COOLIFY_VERSION ($PROXY)"
+  newest="$(printf '%s\n%s\n' "$MIN_COOLIFY" "${COOLIFY_VERSION%%-*}" | sort -V | tail -1)"
+  if [ "$newest" != "${COOLIFY_VERSION%%-*}" ] || printf '%s' "$COOLIFY_VERSION" | grep -q -- '-beta'; then
+    fail "Coolify $COOLIFY_VERSION is too old; Firstline needs $MIN_COOLIFY or newer.
+    Update Coolify first (Settings → Update in Coolify, or: curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash),
+    then run this installer again."
+  fi
+  [ "$PROXY" != "no proxy" ] || fail "Coolify's proxy isn't running. Start it in Coolify (Servers → Proxy), then run this again."
+  ok "Using the Coolify already here. Only a '$PROJECT' project is added; nothing else changes."
+  NEW_COOLIFY=0
+else
+  ok "No Coolify yet: it will be installed first"
+  for p in 80 443 8000; do
+    if ss -ltn "( sport = :$p )" 2>/dev/null | grep -q LISTEN; then
+      fail "Port $p is already in use by $(ss -ltnp "( sport = :$p )" | awk 'NR==2 {print $6}'). Coolify needs ports 80, 443 and 8000."
+    fi
+  done
+  NEW_COOLIFY=1
+fi
+
+if [ "$CHECK_ONLY" = 1 ]; then
+  step "Checks passed"; exit 0
+fi
+
+# ---------------------------------------------------------------- 2. questions
+
+step "A few questions"
+while ! valid_host "$DOMAIN"; do
+  [ -z "$DOMAIN" ] || warn "'$DOMAIN' isn't a domain name"
+  [ "$INTERACTIVE" = 1 ] || fail "--domain is required"
+  ask DOMAIN "Address for Firstline (e.g. emr.example.org):"
+done
+[ -n "$STORAGE_DOMAIN" ] || ask STORAGE_DOMAIN "Address for file storage:" "storage.$DOMAIN"
+valid_host "$STORAGE_DOMAIN" || fail "'$STORAGE_DOMAIN' isn't a domain name"
+if [ "$NEW_COOLIFY" = 1 ]; then
+  [ -n "$ADMIN_EMAIL" ] || ask ADMIN_EMAIL "Your email (for the Coolify admin account):"
+  printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[^@ ]+@[^@ ]+\.[^@ ]+$' || fail "A valid email is needed for the Coolify admin account (--email)"
+fi
+
+if [ "$INTERACTIVE" = 1 ]; then
+  echo
+  info "Notifications. iPhone push only works on servers Firstline runs: Apple accepts"
+  info "push only from the app's publisher. On your own server, staff get their notices"
+  info "through a staff Telegram bot instead (recommended)."
+  if [ -z "$STAFF_BOT_TOKEN" ] && confirm "Set up the staff Telegram bot?" Y; then
+    info "In Telegram, message @BotFather, send /newbot, and paste the token here."
+    ask_secret STAFF_BOT_TOKEN "Staff bot token (Enter to add it later):"
+  fi
+  if [ -z "$PATIENT_BOT_TOKEN" ] && confirm "Will patients or families message you through Telegram?" N; then
+    info "Create a second bot in @BotFather for patients (not the staff bot)."
+    ask_secret PATIENT_BOT_TOKEN "Patient bot token (Enter to add it later):"
+    [ -z "$PATIENT_BOT_TOKEN" ] || ask PATIENT_BOT_NAME "Patient bot username, without @:"
+  fi
+  if [ -z "$RESEND_KEY" ] && confirm "Send email (sign-up confirmations, password resets) through Resend?" Y; then
+    info "Get an API key at resend.com and verify your sending domain there."
+    ask_secret RESEND_KEY "Resend API key (Enter to add it later):"
+    [ -z "$RESEND_KEY" ] || ask EMAIL_FROM "Send emails from:" "Firstline <no-reply@${DOMAIN#*.}>"
+  fi
+fi
+if [ -n "$STAFF_BOT_TOKEN" ] && [ "$STAFF_BOT_TOKEN" = "$PATIENT_BOT_TOKEN" ]; then
+  fail "The staff bot and the patient bot must be two different bots."
+fi
+for t in "$STAFF_BOT_TOKEN" "$PATIENT_BOT_TOKEN"; do
+  if [ -n "$t" ] && ! printf '%s' "$t" | grep -Eq '^[0-9]+:[A-Za-z0-9_-]{30,}$'; then
+    fail "That doesn't look like a Telegram bot token (it looks like 123456:ABC...)."
+  fi
+done
+
+# ---------------------------------------------------------------- 3. DNS
+
+step "Checking DNS"
+PUBLIC_IP="$(curl -s4 --max-time 10 https://api.ipify.org || curl -s4 --max-time 10 https://ifconfig.me || true)"
+[ -n "$PUBLIC_IP" ] || fail "Couldn't find this server's public IPv4 address."
+info "this server: $PUBLIC_IP"
+resolve() { getent ahostsv4 "$1" 2>/dev/null | awk '{print $1; exit}'; }
+dns_ok() { [ "$(resolve "$DOMAIN")" = "$PUBLIC_IP" ] && [ "$(resolve "$STORAGE_DOMAIN")" = "$PUBLIC_IP" ]; }
+if dns_ok; then
+  ok "$DOMAIN and $STORAGE_DOMAIN point here"
+elif [ "$SKIP_DNS" = 1 ]; then
+  warn "DNS doesn't point here yet (--skip-dns): certificates come once it does"
+else
+  warn "Add these DNS records at your domain registrar:"
+  printf '\n      %-6s %-40s %s\n' "A" "$DOMAIN" "$PUBLIC_IP"
+  printf '      %-6s %-40s %s\n\n' "A" "$STORAGE_DOMAIN" "$PUBLIC_IP"
+  info "Waiting for them (Ctrl+C to stop; run again with --skip-dns to go ahead without)."
+  for _ in $(seq 1 90); do dns_ok && break; sleep 10; printf '.'; done; echo
+  dns_ok || fail "DNS still doesn't point here after 15 minutes."
+  ok "DNS points here"
+fi
+
+# ---------------------------------------------------------------- 4. Coolify
+
+if [ "$NEW_COOLIFY" = 1 ]; then
+  step "Installing Coolify"
+  COOLIFY_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
+  info "this takes a few minutes"
+  curl -fsSL https://cdn.coollabs.io/coolify/install.sh | \
+    env ROOT_USERNAME="admin" ROOT_USER_EMAIL="$ADMIN_EMAIL" ROOT_USER_PASSWORD="$COOLIFY_PASSWORD" bash \
+    > /root/coolify-install.log 2>&1 || fail "Coolify's installer failed; see /root/coolify-install.log"
+  ok "Coolify installed (log: /root/coolify-install.log)"
+fi
+
+step "Connecting to Coolify"
+for _ in $(seq 1 60); do
+  curl -s -o /dev/null --max-time 5 "$COOLIFY_API/health" && break
+  sleep 5
+done
+curl -s -o /dev/null --max-time 5 "$COOLIFY_API/health" || fail "Coolify doesn't answer on port 8000."
+
+if [ -z "$TOKEN" ]; then
+  # A short-lived token for the root team, made inside Coolify so nobody has to
+  # click through Keys & Tokens. Deleted again at the end (unless --keep-token).
+  out="$(tinker '
+$s = App\Models\InstanceSettings::get();
+echo "API_WAS_ENABLED=" . ($s->is_api_enabled ? 1 : 0) . PHP_EOL;
+$s->is_api_enabled = true; $s->save();
+$t = App\Models\User::find(0)->createToken("firstline-installer", ["root"], now()->addHours(3), 0);
+echo "TOKEN=" . $t->plainTextToken . PHP_EOL;
+' 2>&1)" || fail "Couldn't create a Coolify API token: $out"
+  API_WAS_ENABLED="$(printf '%s\n' "$out" | sed -n 's/^API_WAS_ENABLED=//p')"
+  TOKEN="$(printf '%s\n' "$out" | sed -n 's/^TOKEN=//p')"
+  TOKEN_ID="${TOKEN%%|*}"
+  [ -n "$TOKEN_ID" ] || fail "Couldn't create a Coolify API token: $out"
+fi
+api GET /version >/dev/null || fail "Coolify API refused the token (HTTP $API_STATUS). If Coolify limits API access by IP, allow 127.0.0.1."
+ok "Coolify API ready"
+
+if [ "$NEW_COOLIFY" = 1 ]; then
+  SERVER_UUID="$(api GET /servers | jq -r '.[0].uuid')"
+  api PATCH "/servers/$SERVER_UUID" '{"proxy_type":"caddy"}' >/dev/null 2>&1 || true
+fi
+SERVER_UUID="$(api GET /servers | jq -r '[.[] | select(.ip == "host.docker.internal" or .name == "localhost")][0].uuid // .[0].uuid')"
+[ -n "$SERVER_UUID" ] && [ "$SERVER_UUID" != null ] || fail "Couldn't find this server in Coolify."
+
+# ---------------------------------------------------------------- 5. deploy
+
+step "Creating Firstline in Coolify"
+PROJECT_UUID="$(api GET /projects | jq -r --arg n "$PROJECT" '[.[] | select(.name == $n)][0].uuid // empty')"
+if [ -n "$PROJECT_UUID" ]; then
+  info "project '$PROJECT' exists; reusing it"
+else
+  PROJECT_UUID="$(api POST /projects "$(jq -nc --arg n "$PROJECT" '{name: $n, description: "Firstline EMR"}')" | jq -r .uuid)" \
+    || fail "Couldn't create the project (HTTP $API_STATUS)"
+  ok "project '$PROJECT'"
+fi
+
+APP_UUID="$(api GET /applications | jq -r --arg p "$PROJECT_UUID" --arg n "firstline" \
+  '[.[] | select(.name == $n)][0].uuid // empty' 2>/dev/null || true)"
+if [ -n "$APP_UUID" ]; then
+  info "resource 'firstline' exists; updating and redeploying it"
+else
+  body="$(jq -nc \
+    --arg project "$PROJECT_UUID" --arg server "$SERVER_UUID" \
+    --arg repo "$REPO" --arg branch "$BRANCH" \
+    --arg web "https://$DOMAIN:3000" --arg storage "https://$STORAGE_DOMAIN:9100" \
+    '{project_uuid: $project, server_uuid: $server, environment_name: "production",
+      git_repository: $repo, git_branch: $branch, build_pack: "dockercompose",
+      ports_exposes: "3000", docker_compose_location: "/docker-compose.yaml",
+      name: "firstline", description: "Firstline EMR",
+      docker_compose_domains: [{name: "web", domain: $web}, {name: "rustfs-server", domain: $storage}],
+      instant_deploy: false}')"
+  resp="$(api POST /applications/public "$body")" || fail "Couldn't create the resource (HTTP $API_STATUS): $resp"
+  APP_UUID="$(printf '%s' "$resp" | jq -r .uuid)"
+  ok "resource 'firstline' (web, database, storage, notifications)"
+fi
+
+set_env() { # set_env KEY VALUE: create or update one variable on the resource
+  [ -n "$2" ] || return 0
+  local body
+  body="$(jq -nc --arg k "$1" --arg v "$2" '{key: $k, value: $v, is_preview: false}')"
+  api PATCH "/applications/$APP_UUID/envs" "$body" >/dev/null 2>&1 ||
+    api POST "/applications/$APP_UUID/envs" "$body" >/dev/null ||
+    fail "Couldn't set $1 (HTTP $API_STATUS)"
+}
+set_env STAFF_BOT_TOKEN "$STAFF_BOT_TOKEN"
+set_env TELEGRAM_BOT_TOKEN "$PATIENT_BOT_TOKEN"
+set_env NEXT_PUBLIC_TELEGRAM_BOT_NAME "$PATIENT_BOT_NAME"
+set_env RESEND_API_KEY "$RESEND_KEY"
+set_env EMAIL_FROM_ADDRESS "$EMAIL_FROM"
+[ -z "${FIRSTLINE_TEST_LABEL:-}" ] || info "test run"
+
+step "Building and starting Firstline"
+info "the first build takes 5-15 minutes"
+DEPLOY_UUID="$(api POST "/deploy?uuid=$APP_UUID&force=false" | jq -r '.deployments[0].deployment_uuid // empty')" ||
+  fail "Couldn't start the deployment (HTTP $API_STATUS)"
+[ -n "$DEPLOY_UUID" ] || fail "Coolify didn't return a deployment"
+start=$(date +%s); last=""
+while :; do
+  status="$(api GET "/deployments/$DEPLOY_UUID" | jq -r '.status // empty' 2>/dev/null || true)"
+  if [ "$status" != "$last" ]; then [ -z "$status" ] || info "$status"; last="$status"; fi
+  case "$status" in
+    finished) break ;;
+    failed|cancelled*)
+      warn "Last lines of the deployment log:"
+      api GET "/deployments/$DEPLOY_UUID" | jq -r '.logs // "[]"' | jq -r '.[]?.output // empty' 2>/dev/null | tail -25 | sed 's/^/      /'
+      fail "The deployment $status. Full log in Coolify → $PROJECT → firstline → Deployments." ;;
+  esac
+  [ $(( $(date +%s) - start )) -lt 2400 ] || fail "The deployment is taking more than 40 minutes; check it in Coolify."
+  sleep 10
+done
+ok "built and started in $(( ($(date +%s) - start) / 60 )) min"
+
+step "Waiting for https://$DOMAIN"
+for _ in $(seq 1 60); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/api/health")" = 200 ] && break
+  sleep 5
+done
+[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/api/health")" = 200 ] ||
+  fail "https://$DOMAIN/api/health doesn't answer yet. Check DNS and the certificate in Coolify, then open the address."
+ok "online, with a certificate"
+
+# ---------------------------------------------------------------- 6. summary
+
+SETUP_CODE="$(api GET "/applications/$APP_UUID/envs" | jq -r '[.[] | select(.key == "SERVICE_PASSWORD_SETUPCODE")][0].value // empty')"
+COOLIFY_URL="http://$PUBLIC_IP:8000"
+umask 077
+{
+  echo "Firstline install, $(date -u +%Y-%m-%dT%H:%MZ)"
+  echo
+  echo "Open:        https://$DOMAIN/setup"
+  echo "Setup code:  $SETUP_CODE"
+  echo "Storage:     https://$STORAGE_DOMAIN"
+  echo "Coolify:     $COOLIFY_URL (project '$PROJECT', resource 'firstline')"
+  if [ "$NEW_COOLIFY" = 1 ]; then
+    echo "Coolify login: $ADMIN_EMAIL / $COOLIFY_PASSWORD"
+  fi
+  echo
+  echo "Keep a copy of /data/coolify/source/.env somewhere safe: Coolify needs it to"
+  echo "read its own stored secrets after a restore."
+} > "$INSTALL_TXT"
+
+printf '\n%s  Firstline is ready.%s\n\n' "$G$B" "$N"
+printf '  Open        %shttps://%s/setup%s\n' "$B" "$DOMAIN" "$N"
+printf '  Setup code  %s%s%s\n\n' "$B" "${SETUP_CODE:-see Coolify: SERVICE_PASSWORD_SETUPCODE}" "$N"
+printf '  Staff bot   %s\n' "$([ -n "$STAFF_BOT_TOKEN" ] && echo "on" || echo "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
+printf '  Email       %s\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
+printf '  Patient bot %s\n\n' "$([ -n "$PATIENT_BOT_TOKEN" ] && echo "on" || echo "off")"
+info "Saved to $INSTALL_TXT (only root can read it)."
+info "After signing in: Admin → Server setup shows every setting and what's missing."
+if [ "$NEW_COOLIFY" = 1 ]; then
+  info "Coolify: $COOLIFY_URL. Give it a domain in Settings, then close port 8000."
+fi
+if [ "$KEEP_TOKEN" = 1 ] && [ -n "$TOKEN_ID" ]; then
+  info "Coolify API token kept for the CLI: coolify context add firstline $COOLIFY_URL '$TOKEN'"
+fi
+echo
