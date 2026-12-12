@@ -10,6 +10,9 @@ export function SiteFooter() {
           <span className="text-sm">Firstline. Open-source EMR, Apache-2.0.</span>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          <a href="/install/" className="hover:text-foreground">
+            Install on your server
+          </a>
           <a href={DOCS_URL} className="hover:text-foreground">
             Self-hosting docs
           </a>

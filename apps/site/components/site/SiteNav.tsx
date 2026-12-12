@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { FirstlineMark } from '@/components/icons/FirstlineMark';
 import { APP_URL, DOCS_URL, GITHUB_URL } from '@/lib/links';
 
-/** Top bar for firstline.care: brand on the left, Docs / GitHub / Sign in on the right. */
+/** Top bar for firstline.care: brand on the left, Docs / Self-host / GitHub / Sign in on the right. */
 export function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
 
@@ -29,6 +29,9 @@ export function SiteNav() {
         <div className="flex items-center gap-1 text-sm font-medium sm:gap-2">
           <a href={DOCS_URL} className="rounded-md px-3 py-2 text-foreground/80 hover:text-foreground">
             Docs
+          </a>
+          <a href="/install/" className="hidden rounded-md px-3 py-2 text-foreground/80 hover:text-foreground sm:inline-block">
+            Self-host
           </a>
           <a
             href={GITHUB_URL}
