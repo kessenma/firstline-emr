@@ -29,7 +29,14 @@ Read the script first if you like: <Source path="scripts/install/install.sh" />.
   keep the token. A second bot for staff is recommended too.
 
 Coolify is optional: if the server already runs it (4.0 or newer), the installer uses it and only
-adds a **Firstline** project. Nothing else on the server changes. If not, it installs Coolify first.
+adds a **Firstline** project. Nothing else on the server changes. If not, it installs it first:
+
+- **Docker** from Docker's official packages, unless a suitable Docker is already there (Engine 24
+  or newer with the Compose plugin; snap and Ubuntu's `docker.io` aren't). See
+  [Install Docker](/self-hosting/install-docker/).
+- **Coolify**, at the version Firstline is tested with. The installer says which before it starts.
+  `--coolify-version latest` installs the newest instead. Coolify can update itself afterwards
+  (Coolify → Settings → Update).
 
 ## Run it
 

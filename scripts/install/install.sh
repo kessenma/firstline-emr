@@ -33,7 +33,7 @@
 # Every option can also be set as an environment variable: FIRSTLINE_DOMAIN,
 # FIRSTLINE_STORAGE_DOMAIN, FIRSTLINE_STAFF_BOT_TOKEN, and so on.
 
-set -euo pipefail
+set -Eeuo pipefail
 
 VERSION="0.2.0"
 MIN_COOLIFY="4.0.0"
@@ -221,6 +221,8 @@ cleanup_token() {
   fi
 }
 trap cleanup_token EXIT
+# set -e stops on any failed command; say so instead of ending silently.
+trap 'printf "\n  %s✗ The installer stopped unexpectedly (line %s). Running it again is safe.%s\n" "$R" "$LINENO" "$N" >&2' ERR
 
 # ---------------------------------------------------------------- Docker
 
@@ -259,7 +261,9 @@ install_docker() {
     apt-get update -qq
   } > /root/docker-install.log 2>&1 || fail "Couldn't add Docker's package repository (see /root/docker-install.log)."
   if [ -n "$DOCKER_PIN" ]; then
-    pkg_ver="$(apt-cache madison docker-ce | awk -v v="$DOCKER_PIN" '{ if ($3 ~ "^([0-9]+:)?" v "-") { print $3; exit } }')"
+    # No early exit in awk: with pipefail, apt-cache would die of SIGPIPE.
+    pkg_ver="$(apt-cache madison docker-ce 2>/dev/null |
+      awk -v v="$DOCKER_PIN" '!found && $3 ~ "^([0-9]+:)?" v "-" { print $3; found = 1 }' || true)"
     [ -n "$pkg_ver" ] || fail "Docker $DOCKER_PIN isn't available for $OS_ID $codename. Versions: apt-cache madison docker-ce"
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --allow-downgrades \
       "docker-ce=$pkg_ver" "docker-ce-cli=$pkg_ver" containerd.io docker-buildx-plugin docker-compose-plugin \

@@ -10,9 +10,11 @@ Everything in Firstline runs in Docker containers, and Coolify itself runs on Do
 | | Version |
 | --- | --- |
 | **Minimum** | Docker Engine **24** or newer, with the Docker Compose v2 plugin. This is Coolify's requirement, and it also covers Firstline's needs (BuildKit builds and Compose v2 health-check dependencies) |
-| **Known good** | Docker Engine **29.6.1** + Docker Compose **v5.3.0** on **Ubuntu 26.04 LTS**, the combination Firstline's production server runs (checked Nov 2026) |
+| **Known good** | Docker Engine **29.10.0** + Docker Compose **v5.7.1** on **Ubuntu 26.04 LTS**, the combination Firstline's production server runs (checked Dec 2026) |
 
-Install Docker from **Docker's official packages**.
+Install Docker from **Docker's official packages**. Any version from the minimum up works; Firstline
+doesn't need one exact version. Docker's packages update with the rest of the system unless you hold
+them.
 
 <Callout type="error" title="Don't use the snap package or Ubuntu's docker.io">
   Coolify doesn't support Docker installed through **snap**. Ubuntu's own `docker.io` package is also
@@ -22,8 +24,22 @@ Install Docker from **Docker's official packages**.
 
 ## Install it
 
-<Tabs items={['Let Coolify install it (recommended)', 'Install manually']}>
-<Tab value="Let Coolify install it (recommended)">
+<Tabs items={['Quick install (recommended)', 'Let Coolify install it', 'Install manually']}>
+<Tab value="Quick install (recommended)">
+
+The [quick install](/self-hosting/quick-install/) checks Docker before anything else:
+
+- **No Docker:** it installs Docker Engine and the Compose plugin from Docker's official apt
+  repository, the same steps as the manual tab, and prints the versions it got.
+- **A specific version:** add `--docker-version 29.10.0` and it installs exactly that version and
+  holds it (`apt-mark hold`), so system updates don't move it. `apt-mark unhold docker-ce
+  docker-ce-cli` allows upgrades again.
+- **Docker from snap or Ubuntu's `docker.io`:** it stops and tells you what to remove.
+- **Docker older than 24, or no Compose plugin:** it stops and says how to upgrade.
+- **Docker already fine:** it leaves it alone.
+
+</Tab>
+<Tab value="Let Coolify install it">
 
 On a fresh server you don't need to install Docker yourself. **The Coolify installer installs Docker
 Engine from Docker's official packages** when your distribution supports it, and configures logging
