@@ -1,0 +1,197 @@
+# Firstline starter stack: one Coolify resource with everything a new server
+# needs. Web app, Postgres, file storage and the notifications server (for the
+# Telegram bots). Coolify generates every password and key below the first time
+# it reads this file, and keeps them across redeploys.
+#
+# In Coolify: New resource → Public repository → this repo → Build pack
+# "Docker Compose" → compose file /docker-compose.yaml. Then give two services
+# a domain and deploy:
+#
+#   web             https://emr.example.org:3000
+#   rustfs-server   https://storage.emr.example.org:9100
+#
+# (":3000" / ":9100" tell Coolify which container port to route to; people
+# still use plain https.) Or run scripts/install/install.sh, which does all of
+# this for you. Firstline's own production uses separate resources
+# (docker-compose.web.yml and friends); this file is for new installs.
+#
+# Optional features (email, Telegram bots, video calls...) are switched on by
+# setting their variables on the resource and redeploying. The admin dashboard's
+# Server setup section lists them.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SERVICE_USER_POSTGRES}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: firstline
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d firstline"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rustfs-server:
+    build:
+      context: ./apps/object-storage
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # Routed by Coolify's proxy at the storage domain; browsers load media
+      # from there through signed links.
+      - SERVICE_URL_RUSTFS_SERVER_9100
+      - RUSTFS_ACCESS_KEY=${SERVICE_USER_RUSTFS}
+      - RUSTFS_SECRET_KEY=${SERVICE_PASSWORD_64_RUSTFS}
+      - RUSTFS_ADDRESS=:9100
+      # The web console stays off: the admin dashboard has its own storage
+      # browser. Turn it on only behind a login (see docs: Admin SSO).
+      - RUSTFS_CONSOLE_ENABLE=false
+    command: ["--address", ":9100", "--region", "us-east-1", "/data"]
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9100/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Creates the bucket on first deploy (and does nothing after that), then exits.
+  storage-init:
+    image: curlimages/curl:8.11.1
+    restart: "no"
+    depends_on:
+      rustfs-server:
+        condition: service_healthy
+    environment:
+      ACCESS_KEY: ${SERVICE_USER_RUSTFS}
+      SECRET_KEY: ${SERVICE_PASSWORD_64_RUSTFS}
+      BUCKET: ${OBJECT_STORAGE_BUCKET:-firstline-media}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        url="http://rustfs-server:9100/$$BUCKET"
+        sign="aws:amz:us-east-1:s3"
+        code=$$(curl -s -o /dev/null -w '%{http_code}' --aws-sigv4 "$$sign" --user "$$ACCESS_KEY:$$SECRET_KEY" -I "$$url")
+        if [ "$$code" = 200 ]; then echo "bucket $$BUCKET already exists"; exit 0; fi
+        code=$$(curl -s -o /tmp/out -w '%{http_code}' --aws-sigv4 "$$sign" --user "$$ACCESS_KEY:$$SECRET_KEY" -X PUT "$$url")
+        case "$$code" in
+          200|409) echo "bucket $$BUCKET ready" ;;
+          *) echo "could not create bucket $$BUCKET (HTTP $$code)"; cat /tmp/out; exit 1 ;;
+        esac
+
+  # Applies database migrations before the web app starts (see
+  # docker-compose.web.yml for why this is a service and not a pre-deploy hook).
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: migrator
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/firstline
+      TELEGRAM_OPS_BOT_TOKEN: ${TELEGRAM_OPS_BOT_TOKEN:-}
+      TELEGRAM_OPS_CHAT_ID: ${TELEGRAM_OPS_CHAT_ID:-}
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runner
+      args:
+        NODE_ENV: production
+        NEXT_PUBLIC_API_URL: ${SERVICE_URL_WEB}
+        NEXT_PUBLIC_TELEGRAM_BOT_NAME: ${NEXT_PUBLIC_TELEGRAM_BOT_NAME:-}
+        NEXT_PUBLIC_ANALYTICS_URL: ${NEXT_PUBLIC_ANALYTICS_URL:-}
+        NEXT_PUBLIC_LIVEKIT_URL: ${NEXT_PUBLIC_LIVEKIT_URL:-}
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+    environment:
+      # Address and domain
+      - SERVICE_URL_WEB_3000
+      - NODE_ENV=production
+      - PORT=3000
+      - NEXTAUTH_URL=${SERVICE_URL_WEB}
+      - PUBLIC_URL=${SERVICE_URL_WEB}
+      - WEBAUTHN_ORIGIN=${SERVICE_URL_WEB}
+      - WEBAUTHN_RP_ID=${SERVICE_FQDN_WEB}
+      # Generated secrets
+      - DATABASE_URL=postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/firstline
+      - NEXTAUTH_SECRET=${SERVICE_PASSWORD_64_NEXTAUTH}
+      - TOTP_ENCRYPTION_KEY=${SERVICE_PASSWORD_64_TOTP}
+      - FIRSTLINE_SERVICE_KEY=${SERVICE_PASSWORD_64_SERVICEKEY}
+      - FIRSTLINE_SETUP_CODE=${SERVICE_PASSWORD_SETUPCODE}
+      # File storage (same keys as rustfs-server)
+      - OBJECT_STORAGE_ENDPOINT=${OBJECT_STORAGE_ENDPOINT:-${SERVICE_FQDN_RUSTFS_SERVER}}
+      - OBJECT_STORAGE_KEY=${SERVICE_USER_RUSTFS}
+      - OBJECT_STORAGE_SECRET=${SERVICE_PASSWORD_64_RUSTFS}
+      - OBJECT_STORAGE_BUCKET=${OBJECT_STORAGE_BUCKET:-firstline-media}
+      - OBJECT_STORAGE_REGION=us-east-1
+      - OBJECT_STORAGE_QUOTA_BYTES=${OBJECT_STORAGE_QUOTA_BYTES:-}
+      - NOTIFICATIONS_SERVER_URL=http://notifications-server:8080
+      # Recommended: email and the staff Telegram bot
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - EMAIL_FROM_ADDRESS=${EMAIL_FROM_ADDRESS:-}
+      - STAFF_BOT_TOKEN=${STAFF_BOT_TOKEN:-}
+      # Optional features
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - NEXT_PUBLIC_TELEGRAM_BOT_NAME=${NEXT_PUBLIC_TELEGRAM_BOT_NAME:-}
+      - LIVEKIT_URL=${LIVEKIT_URL:-}
+      - NEXT_PUBLIC_LIVEKIT_URL=${NEXT_PUBLIC_LIVEKIT_URL:-}
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY:-}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-}
+      - REQUIRE_2FA_LOGIN=${REQUIRE_2FA_LOGIN:-}
+      - TWO_FA_GRACE_PERIOD_DAYS=${TWO_FA_GRACE_PERIOD_DAYS:-}
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Telegram bots (staff and patient) and the delivery queue. Idles until a bot
+  # token is set; costs a few MB of memory.
+  notifications-server:
+    build:
+      context: ./apps/notifications-server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      # Internal network only, so no TLS to Postgres (the Go driver asks for it by default).
+      DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/firstline?sslmode=disable
+      FIRSTLINE_SERVICE_KEY: ${SERVICE_PASSWORD_64_SERVICEKEY}
+      API_BASE_URL: http://web:3000
+      PUBLIC_URL: ${SERVICE_URL_WEB}
+      NODE_ENV: production
+      NOTIFICATIONS_PORT: "8080"
+      STAFF_BOT_TOKEN: ${STAFF_BOT_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      OBJECT_STORAGE_ENDPOINT: http://rustfs-server:9100
+      OBJECT_STORAGE_KEY: ${SERVICE_USER_RUSTFS}
+      OBJECT_STORAGE_SECRET: ${SERVICE_PASSWORD_64_RUSTFS}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-firstline-media}
+      OBJECT_STORAGE_REGION: us-east-1
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --no-verbose --tries=1 --spider http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  postgres-data:
+  rustfs-data:
