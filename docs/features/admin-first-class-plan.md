@@ -98,34 +98,34 @@ delete paths need it.
 ## Phases
 
 ### Phase 1: setup checklist
-- [ ] Table + migration + baseline (`db/schema/adminSetupChecklist.ts`).
-- [ ] `lib/admin/setupChecklist.ts`: computes every step; unit tests for the pure parts.
-- [ ] `GET /api/admin/GET/setup-checklist`, `POST /api/admin/POST/setup-checklist` (tick, untick, hide, show).
-- [ ] `components/adminDashboard/setup-checklist/` View + ViewModel above the grid.
+- [x] Table + migration + baseline (`db/schema/adminSetupChecklist.ts`).
+- [x] `lib/admin/setupChecklist.ts`: computes every step; unit tests for the pure parts.
+- [x] `GET /api/admin/GET/setup-checklist`, `POST /api/admin/POST/setup-checklist` (tick, untick, hide, show).
+- [x] `components/adminDashboard/setup-checklist/` View + ViewModel above the grid.
 - **Done when** a fresh install shows the list with the right ticks, and ticking, hiding and showing
   survive a reload.
 
 ### Phase 2: version and updates
-- [ ] `lib/server-config/version.ts`: running version from F1, GitHub compare with a 1-hour cache.
-- [ ] Shown at the top of Server Setup with "what changed" and how to update.
-- [ ] Registry entries for `FIRSTLINE_UPDATE_CHECK` and `FIRSTLINE_UPDATE_REPO`.
+- [x] `lib/server-config/version.ts`: running version from F1, GitHub compare with a 1-hour cache.
+- [x] Shown at the top of Server Setup with "what changed" and how to update.
+- [x] Registry entries for `FIRSTLINE_UPDATE_CHECK` and `FIRSTLINE_UPDATE_REPO`.
 - **Done when** the test server (on an older commit) shows "N commits behind" with their titles.
 
 ### Phase 3: diagnostic report
-- [ ] `lib/server-config/report.ts` builds the text; test that no value or hint appears in it.
-- [ ] "Copy diagnostic report" in Server Setup, with a preview.
+- [x] `lib/server-config/report.ts` builds the text; test that no value or hint appears in it.
+- [x] "Copy diagnostic report" in Server Setup, with a preview.
 
 ### Phase 4: `install.sh --doctor`
-- [ ] Checks: Coolify running and version, admin has logged in, Coolify has a domain, proxy, Firstline
+- [x] Checks: Coolify running and version, admin has logged in, Coolify has a domain, proxy, Firstline
   containers and their health, last deployment, disk, memory, certificate expiry, DNS.
-- [ ] `--support-bundle` writes the doctor output and container states to a root-only file;
+- [x] `--support-bundle` writes the doctor output and container states to a root-only file;
   `--with-logs` adds recent logs after a warning.
-- [ ] Tested on the shared test server.
+- [x] Tested on the shared test server.
 
 ### Phase 5: docs
-- [ ] `self-hosting/running-your-server.mdx`: update, back up, restore, move, rotate secrets,
+- [x] `self-hosting/running-your-server.mdx`: update, back up, restore, move, rotate secrets,
   troubleshooting table, the doctor command.
-- [ ] Quick install and Server Setup point to it.
+- [x] Quick install and Server Setup point to it.
 
 ## Open questions
 
@@ -147,10 +147,10 @@ delete paths need it.
 
 | Phase | Status |
 | --- | --- |
-| 1 Setup checklist | Not started |
-| 2 Version and updates | Not started |
-| 3 Diagnostic report | Not started |
-| 4 `--doctor` | Not started |
-| 5 Docs | Not started |
+| 1 Setup checklist | Done |
+| 2 Version and updates | Done |
+| 3 Diagnostic report | Done |
+| 4 `--doctor` | Done |
+| 5 Docs | Done |
 
-**Next task:** Phase 1.
+**Next task:** Kyle's review (`admin-first-class-testing.md`). Ideas not built yet are listed there.
