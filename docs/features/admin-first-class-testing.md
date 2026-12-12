@@ -32,13 +32,14 @@ Branch `feat/admin-first-class`. Plan: `admin-first-class-plan.md`.
 - Found and fixed while testing: re-running the installer ignored `--branch` on an existing
   resource; with no terminal at all (cloud-init) the installer crashed opening `/dev/tty`.
 
-## For Kyle
+## Kyle's answers (Dec 12)
 
-- [ ] Is nine steps the right list? Order? Anything missing (e.g. "Upload your legal documents")?
-- [ ] Wording of the checklist steps and the Server Setup "Getting help" text.
-- [ ] Update check on by default (sends repo, branch and commit to GitHub hourly), OK?
-- [ ] The mobile admin dashboard doesn't show the checklist yet (API is ready for it).
-- [ ] Merge when happy: one migration, additive.
+- Checklist: keep all nine steps as they are.
+- Update check: daily (was hourly), on by default; `FIRSTLINE_UPDATE_CHECK=off` turns it off.
+- Mobile: the app's admin screen shows the same checklist (built before merging).
+- Done or hidden: the checklist goes away; "Show the setup checklist again" in Server Setup (web)
+  and at the bottom of the app's admin screen brings it back, also when every step is done.
+- Ship: resolve the merge conflict, retest on the test server, merge to main.
 
 ## Ideas not built
 
