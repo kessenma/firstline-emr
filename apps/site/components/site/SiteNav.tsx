@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { FirstlineMark } from '@/components/icons/FirstlineMark';
-import { APP_URL, DOCS_URL, GITHUB_URL } from '@/lib/links';
+import { DOCS_URL, GITHUB_URL } from '@/lib/links';
 
-/** Top bar for firstline.care: brand on the left, Docs / Self-host / GitHub / Sign in on the right. */
+/** Top bar for firstline.care: brand on the left, Docs / Self-host / GitHub / Get the app on the right. */
 export function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
 
@@ -41,11 +41,12 @@ export function SiteNav() {
           >
             GitHub
           </a>
+          {/* Each organization has its own server, so the site links to the app, not one sign-in page. */}
           <a
-            href={APP_URL}
+            href="/download/"
             className="rounded-md bg-primary px-3 py-2 text-primary-foreground hover:bg-primary/90"
           >
-            Sign in
+            Get the app
           </a>
         </div>
       </div>

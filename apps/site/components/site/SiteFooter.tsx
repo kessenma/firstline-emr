@@ -1,5 +1,5 @@
 import { FirstlineMark } from '@/components/icons/FirstlineMark';
-import { APP_URL, DOCS_URL, GITHUB_URL } from '@/lib/links';
+import { DOCS_URL, GITHUB_URL } from '@/lib/links';
 
 export function SiteFooter() {
   return (
@@ -22,8 +22,8 @@ export function SiteFooter() {
           <a href={`${GITHUB_URL}/issues`} className="hover:text-foreground" target="_blank" rel="noopener noreferrer">
             Contact &amp; issues
           </a>
-          <a href={APP_URL} className="hover:text-foreground">
-            Sign in
+          <a href="/download/" className="hover:text-foreground">
+            Get the app
           </a>
         </div>
       </div>
