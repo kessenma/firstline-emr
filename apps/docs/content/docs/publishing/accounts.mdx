@@ -1,6 +1,6 @@
 ---
 title: Developer accounts and D-U-N-S
-description: Why a healthcare app needs organization accounts with Apple and Google, and how to get them.
+description: Why a healthcare app needs organization accounts with Apple and Google, and the paperwork and waits to get them.
 ---
 
 Both stores refuse healthcare apps from individual developers. You'll enroll your **organization**,
@@ -17,22 +17,47 @@ and both stores check it against its D-U-N-S record.
 An individual account isn't a shortcut: the app gets rejected at review, and moving an app to
 another account later is slow.
 
-## 1. Get a D-U-N-S number
+If you don't have a legal entity yet, this page is the slow part. If that's more than you want to
+take on, staying on the [shared app](/self-hosting/mobile-app/) is a fine answer.
 
-A D-U-N-S number is a free nine-digit ID that Dun & Bradstreet gives a business. Apple and Google
-use it to check that your organization exists and is a legal entity.
+## 1. Register your organization (US)
+
+Skip this if your organization already exists and has a tax ID. Elsewhere, the steps differ by
+country, but you still need a registered legal entity before D&B will give you a number.
+
+1. **Register a legal entity with your state**, such as an LLC or a nonprofit corporation, with the
+   state's business filing office. Processing time varies by state and is often a week or two. Many
+   states will expedite a filing for an extra fee, in some cases within 24 to 48 hours.
+2. **Get an EIN** (Employer Identification Number, the federal tax ID) from the
+   [IRS](https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number).
+   It's free, and the online application gives you the number straight away. Applying by fax or mail
+   takes longer. Never pay a website for an EIN.
+
+D&B checks your request against these public records, so wait until both are done, and use the
+legal name exactly as it appears on them.
+
+## 2. Get a D-U-N-S number
+
+A D-U-N-S number is a free nine-digit ID that Dun & Bradstreet (D&B) gives a business. Apple and
+Google use it to check that your organization exists and is a legal entity.
 
 1. Look your organization up with Apple's [D-U-N-S lookup](https://developer.apple.com/enroll/duns-lookup/).
-   Many organizations already have one.
-2. If it isn't listed, request one from the same page. Use the **legal entity name** exactly as
-   registered. Apple doesn't accept trade names (DBAs) or branches.
-3. Wait. Apple's guidance is up to 5 business days for D&B, then up to 2 more before Apple sees it.
-   D&B may phone you to check details; keep your registration documents ready.
+   Many established organizations already have one.
+2. If it isn't listed, request one from the same page. Requesting through Apple is free. Use the
+   **legal entity name** exactly as registered. Apple doesn't accept trade names (DBAs) or branches.
+3. Wait. Apple says to allow **up to 5 business days** for D&B to send the number, and paying D&B to
+   expedite doesn't shorten this. D&B may phone or email you to check details; keep your
+   registration documents ready.
+4. Wait again. Once you have the number, Apple says to allow **up to 2 more business days** before
+   Apple can see it. Until then, Apple's enrollment may not find your number.
+
+If two weeks pass with no number, contact D&B through the link on [Apple's D-U-N-S
+page](https://developer.apple.com/help/account/membership/D-U-N-S/).
 
 Keep the name, address and phone in your D&B record identical to what you'll type into Apple and
 Google. A mismatch is the most common reason enrollment stalls.
 
-## 2. Apple Developer Program
+## 3. Apple Developer Program
 
 Enroll at [developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/) as an
 **organization**. Apple checks:
@@ -50,7 +75,7 @@ the seller on the App Store.
 After enrollment, add the people who build the app in **App Store Connect → Users and Access**, and
 create an **App Store Connect API key** for the build Mac (see [A Mac to build on](/publishing/build-mac/)).
 
-## 3. Google Play Console
+## 4. Google Play Console
 
 Create the account at [play.google.com/console](https://play.google.com/console) and choose
 **Organization**. Google asks for the legal name and address, the D-U-N-S number, and contact
@@ -70,6 +95,7 @@ new personal accounts.
 ## Upstream docs
 
 - [Apple: App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [IRS: Get an EIN](https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number)
 - [Apple: D-U-N-S Number](https://developer.apple.com/help/account/membership/D-U-N-S/)
 - [Apple: Become a member](https://developer.apple.com/programs/enroll/)
 - [Google Play: Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890)

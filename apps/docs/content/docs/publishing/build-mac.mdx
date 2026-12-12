@@ -1,6 +1,6 @@
 ---
 title: A Mac to build on
-description: Make the app yours in your fork, then build, sign and upload it from a Mac.
+description: Register your team and app with Apple, make the app yours, then build, sign and upload it from a Mac.
 ---
 
 Apple's build tools (Xcode) only run on macOS, so the iPhone app has to be built and signed on a
@@ -35,6 +35,22 @@ cd ios && pod install
 
 Leave plenty of free disk: Xcode, simulators and build caches grow quickly.
 
+## Register your team and app with Apple
+
+Do this once Apple has enrolled your organization. Nothing builds or uploads until it's done.
+
+1. **Find your Team ID** in your Apple Developer account under **Membership details**. It's ten
+   characters, like `AB12CD34EF`. Builds, signing and push all use it.
+2. **Accept the agreements.** The Account Holder signs the latest Program License Agreement in the
+   developer account, and the agreements in App Store Connect under **Business**. Uploads are
+   refused while one is waiting.
+3. **Add your team.** In App Store Connect → **Users and Access**, invite whoever builds and submits
+   the app (the App Manager or Developer role), so the Account Holder isn't the only one who can.
+4. **Register a bundle ID** in **Certificates, Identifiers & Profiles → Identifiers**, such as
+   `org.example.emr`, with **Push Notifications** turned on. It can't be changed after release.
+5. **Create the app** in App Store Connect → **Apps → New App**, with that bundle ID and a name of
+   your own. Store names are unique, so "Firstline" is taken.
+
 ## Make the app yours
 
 In your fork, change everything that names Firstline's own app:
@@ -48,13 +64,14 @@ In your fork, change everything that names Firstline's own app:
 | The server the app opens by default | Production URLs in <Source path="apps/mobile/src/config/index.ts" /> |
 | Android package (`com.fajremr`) | `namespace` and `applicationId` in <Source path="apps/mobile/android/app/build.gradle" /> |
 
-Store names are unique, so pick a name of your own. Then create the app: register the bundle ID in
-**Certificates, Identifiers & Profiles** with **Push Notifications** turned on, and add a new app with
-that bundle ID in App Store Connect.
-
 ## Signing
 
-The project signs with [Fastlane Match](https://docs.fastlane.tools/actions/match/), which keeps the
+Firstline builds and uploads with [Fastlane](https://fastlane.tools). The lanes are in the
+[Fastfile](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/ios/fastlane/Fastfile) in Firstline's repository, and the scripts that call them are in
+[apps/mobile/scripts](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/scripts). Your
+fork has the same files.
+
+Signing uses [Fastlane Match](https://docs.fastlane.tools/actions/match/), which keeps the
 certificates and profiles encrypted in a **private git repository** you create.
 
 1. Create an **App Store Connect API key** (App Store Connect → Users and Access → Integrations) and
@@ -82,8 +99,21 @@ pnpm deploy:ios:rock-beta      # build, sign and upload to TestFlight
 pnpm deploy:ios:rock-release   # build, sign and upload for App Store review
 ```
 
-The build number goes up automatically. Apple takes a few minutes to process a build before it
-shows in TestFlight.
+The build number goes up automatically. Under the hood these run the `rock_beta` and `rock_release`
+lanes in the [Fastfile](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/ios/fastlane/Fastfile).
+
+## After you upload
+
+- **Processing.** Apple processes each build before it shows in App Store Connect and TestFlight.
+  Usually that's minutes; sometimes it's an hour or more. Apple emails you if the build has a
+  problem.
+- **App Review.** Apple says it reviews half of submissions within 24 hours and 90% within 48 hours.
+  Plan for about two days, but it can take longer, and the status doesn't always say why.
+- **First submissions take longer.** A new app from a new organization, in a medical category,
+  gets a closer look. Expect questions, and possibly a rejection you reply to before it goes
+  through. See [Store review](/publishing/store-review/).
+
+Don't promise a launch date until the first version is approved.
 
 **Android:** release builds need your own upload key. Create one with `keytool`, pass it to Gradle as
 the `ROCK_UPLOAD_*` properties, and turn on Play App Signing so Google holds the key that signs what
@@ -92,6 +122,7 @@ users install. Never commit the keystore.
 ## Upstream docs
 
 - [Fastlane Match](https://docs.fastlane.tools/actions/match/)
+- [Apple: App Review](https://developer.apple.com/distribute/app-review/)
 - [Apple: Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds)
 - [GitHub: Self-hosted runners](https://docs.github.com/en/actions/hosting-your-own-runners)
 - [React Native: Publishing to Google Play](https://reactnative.dev/docs/signed-apk-android)
