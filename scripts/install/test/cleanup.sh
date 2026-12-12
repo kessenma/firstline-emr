@@ -37,7 +37,7 @@ foreach ($projects as $p) {
   $p->delete();
   echo "deleted project ".$p->name.PHP_EOL;
 }'
-  printf '%s' "$php" | remote_in "cat > /tmp/fltest-cleanup.php && docker cp /tmp/fltest-cleanup.php coolify:/tmp/fltest-cleanup.php && rm /tmp/fltest-cleanup.php && docker exec coolify sh -c 'php artisan tinker --execute=\"\$(cat /tmp/fltest-cleanup.php)\"; rm -f /tmp/fltest-cleanup.php'" >&2
+  printf '%s' "$php" | remote_in 'docker exec -e FLTEST_PHP="$(cat)" coolify sh -c '"'"'php artisan tinker --execute="$FLTEST_PHP"'"'" >&2
 fi
 
 left="$(remote "docker ps -a --filter label=$TEST_LABEL --format '{{.Names}}'")"

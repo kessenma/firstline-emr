@@ -142,11 +142,8 @@ api() { # api METHOD PATH [JSON]
 }
 
 tinker() { # run PHP inside the Coolify container
-  local f
-  f="$(mktemp)"; printf '%s' "$1" > "$f"
-  docker cp "$f" coolify:/tmp/firstline-installer.php >/dev/null
-  rm -f "$f"
-  docker exec coolify sh -c 'php artisan tinker --execute="$(cat /tmp/firstline-installer.php)"; rm -f /tmp/firstline-installer.php'
+  # shellcheck disable=SC2016  # $FIRSTLINE_PHP expands inside the container
+  docker exec -e FIRSTLINE_PHP="$1" coolify sh -c 'php artisan tinker --execute="$FIRSTLINE_PHP"'
 }
 
 TOKEN_ID=""
@@ -196,7 +193,9 @@ fi
 
 COOLIFY_VERSION=""
 if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx coolify; then
-  COOLIFY_VERSION="$(docker exec coolify sh -c "grep -oE \"'version' => '[^']+'\" config/constants.php | head -1" | sed -E "s/.*'([^']+)'$/\1/")"
+  # Laravel config, so it works across Coolify versions (constants.php changed shape).
+  COOLIFY_VERSION="$(docker exec coolify php artisan tinker --execute="echo config('constants.coolify.version');" 2>/dev/null | tr -d '[:space:]')"
+  [ -n "$COOLIFY_VERSION" ] || COOLIFY_VERSION="$(docker inspect coolify --format '{{.Config.Image}}' | sed 's/.*://')"
   PROXY_IMAGE="$(docker inspect coolify-proxy --format '{{.Config.Image}}' 2>/dev/null || echo none)"
   case "$PROXY_IMAGE" in *traefik*) PROXY=Traefik ;; *caddy*) PROXY=Caddy ;; *) PROXY="no proxy" ;; esac
   info "found Coolify $COOLIFY_VERSION ($PROXY)"

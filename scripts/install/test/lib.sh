@@ -63,5 +63,6 @@ new_run_dir() {
 redact() {
   sed -E \
     -e 's/((PASSWORD|SECRET|TOKEN|KEY|CODE)[A-Z_]*[=:][[:space:]]*)[^[:space:]"]+/\1***/g' \
-    -e 's#(postgres(ql)?://[^:]+:)[^@]+@#\1***@#g'
+    -e 's#(postgres(ql)?://[^:]+:)[^@]+@#\1***@#g' \
+    -e 's/(Setup code[[:space:]]+)[^[:space:]]+/\1***/'
 }
