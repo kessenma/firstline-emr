@@ -684,8 +684,14 @@ fi
 if [ -n "$APP_UUID" ]; then
   info "resource 'firstline' exists; updating and redeploying it"
   # Follow --repo / --branch on a re-run too (only this resource is touched).
-  api PATCH "/applications/$APP_UUID" "$(jq -nc --arg repo "$REPO" --arg branch "$BRANCH" \
-    '{git_repository: $repo, git_branch: $branch}')" >/dev/null || fail "Couldn't update the resource's branch (HTTP $API_STATUS)"
+  # Coolify stores GitHub repositories as "owner/name" and adds the host back.
+  repo_short="$(printf '%s' "$REPO" | sed -E 's#^https?://github\.com/##; s#\.git$##; s#/$##')"
+  current_repo="$(api GET "/applications/$APP_UUID" | jq -r '.git_repository // empty' || true)"
+  patch_body="$(jq -nc --arg branch "$BRANCH" '{git_branch: $branch}')"
+  if [ -n "$current_repo" ] && [ "${current_repo%/}" != "$repo_short" ]; then
+    patch_body="$(jq -nc --arg branch "$BRANCH" --arg repo "$repo_short" '{git_branch: $branch, git_repository: $repo}')"
+  fi
+  api PATCH "/applications/$APP_UUID" "$patch_body" >/dev/null || fail "Couldn't update the resource's branch (HTTP $API_STATUS)"
 else
   body="$(jq -nc \
     --arg project "$PROJECT_UUID" --arg server "$SERVER_UUID" \
@@ -786,6 +792,11 @@ info "In Firstline: Admin → Server setup lists every setting, what's set and w
 info "Day-to-day settings (staff accounts, sign-in rules, the staff bot) are in the admin dashboard."
 info "Server settings live in Coolify: $PROJECT → firstline → Environment Variables."
 info "Change a value there, then press Redeploy."
+echo
+printf '  %sNext%s\n' "$B" "$N"
+info "After you sign in, the admin dashboard opens with a checklist of the steps that are left."
+info "If something goes wrong later, run the same command with --doctor: it checks the server"
+info "and says how to fix what it finds."
 if [ "$NEW_COOLIFY" = 1 ]; then
   echo
   if [ "$COOLIFY_LOGGED_IN" = 1 ]; then

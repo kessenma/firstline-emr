@@ -50,7 +50,7 @@ const STEPS: { title: string; points: React.ReactNode[] }[] = [
       <>
         Enter the setup code the installer printed. It is also saved in <Mono>/root/firstline-install.txt</Mono>.
       </>,
-      'Create the first admin account.',
+      'Create the first admin account. A checklist of the steps that are left opens with it.',
     ],
   },
 ];

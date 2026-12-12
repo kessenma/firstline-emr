@@ -140,6 +140,8 @@ export const TRANSCRIPT: TranscriptLine[] = [
       'Day-to-day settings (staff accounts, sign-in rules, the staff bot) are in the admin dashboard.',
       'Server settings live in Coolify: Firstline → firstline → Environment Variables. Change a value, then Redeploy.',
       'Coolify: http://203.0.113.10:8000. Next: give it a domain in Settings, then close port 8000.',
+      'Next: after you sign in, the admin dashboard opens with a checklist of the steps that are left.',
+      'If something goes wrong later, run the same command with --doctor.',
     ],
   },
 ];
