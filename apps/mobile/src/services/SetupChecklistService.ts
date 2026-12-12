@@ -3,6 +3,7 @@
 // apps/web/app/api/admin/{GET,POST}/setup-checklist). Timeouts through
 // AbortController: Hermes has no AbortSignal.timeout().
 import type { ChecklistAction, SetupChecklist } from '@firstline/shared/admin';
+import type { CoolifyLinks } from '@firstline/shared/server-config';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
 
@@ -15,7 +16,7 @@ export class SetupChecklistError extends Error {
   }
 }
 
-async function request(method: 'GET' | 'POST', endpoint: string, body?: unknown): Promise<SetupChecklist> {
+async function request<T = SetupChecklist>(method: 'GET' | 'POST', endpoint: string, body?: unknown): Promise<T> {
   const token = storageUtils.getToken();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
@@ -47,10 +48,13 @@ async function request(method: 'GET' | 'POST', endpoint: string, body?: unknown)
       (data && typeof data.message === 'string' && data.message) || 'Something went wrong. Try again.';
     throw new SetupChecklistError(response.status, message);
   }
-  return data as SetupChecklist;
+  return data as T;
 }
 
 export const setupChecklistApi = {
   get: () => request('GET', '/admin/GET/setup-checklist'),
   act: (action: ChecklistAction) => request('POST', '/admin/POST/setup-checklist', action),
+  /** Links into Coolify (null when the server doesn't know its address). */
+  coolify: async () =>
+    (await request<{ coolify: CoolifyLinks | null }>('GET', '/admin/GET/server-links')).coolify,
 };

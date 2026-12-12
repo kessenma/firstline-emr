@@ -164,6 +164,26 @@ export function SetupChecklistCard({
   );
 }
 
+/** "Open Coolify" at the top of the admin screen, when the server knows Coolify's address. */
+export function OpenCoolifyRow({ vm }: { vm: SetupChecklistViewModel }) {
+  const colors = useThemeColors();
+  const c = vm.coolify;
+  if (!c) return null;
+  return (
+    <View style={styles.coolifyRow}>
+      <Button variant="outline" size="sm" onPress={() => Linking.openURL(c.resource ?? c.dashboard).catch(() => {})}>
+        <Text style={[styles.small, { color: colors.text }]}>Open Coolify</Text>
+        <ExternalLink size={13} color={colors.textSecondary} style={styles.iconAfter} />
+      </Button>
+      <Text style={[styles.tiny, styles.coolifyNote, { color: colors.textSecondary }]}>
+        {c.https
+          ? 'Server settings, deploys and logs.'
+          : 'Server settings, deploys and logs. No HTTPS address yet: see Secure Coolify.'}
+      </Text>
+    </View>
+  );
+}
+
 /** At the end of the admin screen when the checklist is hidden or finished. */
 export function SetupChecklistShowAgain({ vm }: { vm: SetupChecklistViewModel }) {
   const colors = useThemeColors();
@@ -204,4 +224,6 @@ const styles = StyleSheet.create({
   iconAfter: { marginLeft: 4 },
   link: { fontSize: typography.fontSize.sm, textDecorationLine: 'underline', paddingVertical: spacing.xs },
   showAgain: { alignSelf: 'center', marginTop: spacing.base },
+  coolifyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
+  coolifyNote: { flex: 1 },
 });
