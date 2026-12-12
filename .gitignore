@@ -116,3 +116,7 @@ apps/notifications-server/notifications-server
 # Python bytecode (brand asset generator)
 __pycache__/
 *.pyc
+
+# install test scripts: local config and run logs
+scripts/install/test/.env.local
+scripts/install/test/runs/
