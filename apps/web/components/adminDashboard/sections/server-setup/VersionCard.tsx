@@ -26,7 +26,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
             <GitCommitHorizontal className="h-4 w-4" aria-hidden="true" />
             {version.shortCommit ? (
               commitUrl ? (
-                <a href={commitUrl} target="_blank" rel="noopener noreferrer" className="font-mono text-foreground hover:underline">
+                <a href={commitUrl} target="_blank" rel="noopener noreferrer" className="font-mono text-sm text-foreground hover:underline">
                   {version.shortCommit}
                 </a>
               ) : (
@@ -49,7 +49,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
         )}
         {version.status === "behind" && (
           <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-            <ArrowUpCircle className="h-3.5 w-3.5" /> {version.behindBy} newer commit{version.behindBy === 1 ? "" : "s"}
+            <ArrowUpCircle className="h-3.5 w-3.5" /> {`${version.behindBy} newer commit${version.behindBy === 1 ? "" : "s"}`}
           </span>
         )}
       </div>
@@ -71,7 +71,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
                   >
                     {c.kind === "new" ? "New" : c.kind === "fix" ? "Fix" : "Other"}
                   </span>
-                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">
+                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-sm text-foreground hover:underline">
                     {c.title}
                   </a>
                 </li>
@@ -85,7 +85,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
               </button>
             )}
             {version.compareUrl && (
-              <a href={version.compareUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">
+              <a href={version.compareUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
                 Every change on GitHub <ExternalLink className="h-3 w-3" />
               </a>
             )}
@@ -93,7 +93,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
           <p className="text-sm text-muted-foreground">
             To update, open Coolify → your project → firstline and press <span className="font-medium text-foreground">Redeploy</span>, or run
             the install command on the server again. Your data and settings stay.{" "}
-            <a href={`${DOCS}/self-hosting/running-your-server/#updating`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+            <a href={`${DOCS}/self-hosting/running-your-server/#updating`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
               Before you update
             </a>
           </p>

@@ -251,13 +251,14 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
         </h3>
         <p className="text-sm text-muted-foreground">
           If something isn&apos;t working, a diagnostic report saves a few rounds of questions. On the server itself, the install command
-          with <code className="rounded bg-muted px-1 text-xs">--doctor</code> checks Coolify, the containers, disk and certificates, even
+          with <code className="rounded bg-muted px-1 text-xs">--doctor</code>{" "}
+          checks Coolify, the containers, disk and certificates, even
           when this page won&apos;t load.{" "}
           <a
             href={`${DOCS}/self-hosting/running-your-server/#when-something-is-wrong`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="text-sm text-primary hover:underline"
           >
             When something is wrong
           </a>
@@ -269,7 +270,7 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
             onClick={() => checklist.act({ action: "show" })}
             className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            Show the setup checklist again ({checklist.data.doneCount} of {checklist.data.total} done)
+            {`Show the setup checklist again (${checklist.data.doneCount} of ${checklist.data.total} done)`}
           </button>
         )}
       </section>

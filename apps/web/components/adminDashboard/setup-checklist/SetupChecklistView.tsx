@@ -102,7 +102,7 @@ export default function SetupChecklistView() {
             Getting your server ready
           </h2>
           <p className="text-sm text-muted-foreground">
-            {doneCount} of {total} done. Steps tick themselves when Firstline can see they&apos;re done.
+            {`${doneCount} of ${total} done. `}Steps tick themselves when Firstline can see they&apos;re done.
           </p>
         </div>
         <div className="flex items-center gap-1">
