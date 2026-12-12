@@ -233,7 +233,7 @@ const AdminDashboardContent = () => {
     <div className="bg-background container px-4 py-8 mx-auto">
       <div className="flex flex-col justify-between items-center mb-8 space-y-4 md:flex-row md:space-y-0">
         <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <OpenCoolifyButton />
           <div className="relative">
             <Input
