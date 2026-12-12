@@ -15,6 +15,8 @@ Read the script first if you like: <Source path="scripts/install/install.sh" />.
 - Two DNS records pointing at the server: one for Firstline (`emr.example.org`) and one for file
   storage (`storage.emr.example.org`).
 - SSH access as root.
+- A **patient Telegram bot**. Patients and families message the care team through it. In Telegram,
+  message @BotFather, send `/newbot` and keep the token. A second bot for staff is recommended too.
 
 Coolify is optional: if the server already runs it (4.0 or newer), the installer uses it and only
 adds a **Firstline** project. Nothing else on the server changes. If not, it installs Coolify first.
@@ -29,15 +31,34 @@ It asks:
 
 1. The address for Firstline, and for file storage (`storage.` in front, unless you change it).
 2. On a fresh server, your email for the Coolify admin account.
-3. About notifications. iPhone push only works on servers Firstline runs, because Apple accepts push
-   only from the app's publisher. On your server, staff get their notices through a **staff Telegram
-   bot** instead, so the installer recommends one. Paste its token from @BotFather, or press Enter to
-   add it later. See [Staff bot](/services/staff-bot/).
-4. Whether patients will message you through Telegram (a second bot, optional).
+3. The **patient bot** token. The installer checks it with Telegram and reads the bot's name from
+   there, so you don't type the name. See [Telegram bot](/services/telegram-bot/).
+4. About staff notifications. iPhone push goes through Firstline's **central push server**, and
+   Apple accepts pushes only from the app's publisher, so the central server serves organizations
+   Firstline hosts. On your server, staff get their notices through a **staff Telegram bot** instead,
+   so the installer recommends one. Its name is read from Telegram too. See
+   [Staff bot](/services/staff-bot/).
 5. Whether to send email through [Resend](https://resend.com) (recommended: sign-up confirmations and
    password resets).
 
-Then it checks DNS, builds and starts Firstline, waits for the HTTPS certificate and prints:
+Every token can wait: press Enter and add it in Coolify later.
+
+## Log in to Coolify right away
+
+On a fresh server, the installer installs Coolify and then **stops** with a red box: the Coolify
+address (`http://<server IP>:8000`), your email and a one-time password. Log in straight away.
+
+Coolify controls the whole server, including the database with every patient record. Until you log
+in, its only password is the one printed in your terminal, and its login page is open to the
+internet over plain HTTP. At the first login Coolify makes you choose your own password; the
+installer sees that and carries on. (You can type `skip` to go on without logging in. Don't.)
+
+Afterwards, give Coolify a domain with HTTPS in its Settings and close port 8000. See the
+[Security checklist](/self-hosting/security-checklist/).
+
+## When it finishes
+
+It checks DNS, builds and starts Firstline, waits for the HTTPS certificate and prints:
 
 ```text
   Firstline is ready.
@@ -60,9 +81,15 @@ are missing, and checks the database, file storage and notifications server.
 
 ## Change settings later
 
-Settings are environment variables on the **firstline** resource in Coolify. Change one there and
-redeploy. Settings whose name starts with `NEXT_PUBLIC_` are built into the app, so they always need
-a redeploy. Server Setup shows which is which.
+You can change anything the installer set up:
+
+- **In Firstline's admin dashboard**: day-to-day settings such as staff accounts, sign-in rules and
+  the staff bot. These take effect without a redeploy.
+- **In Coolify**: server settings are environment variables on the **firstline** resource (your
+  project → firstline → Environment Variables). Change one there and press **Redeploy**. Settings
+  whose name starts with `NEXT_PUBLIC_` are built into the app, so they always need a redeploy.
+
+**Admin → Server Setup** shows every server setting and which of the two places it lives in.
 
 ## Options
 
@@ -71,10 +98,11 @@ For scripts and cloud-init, every question has an option, and `--non-interactive
 ```bash
 curl -fsSL https://firstline.care/install.sh | sudo bash -s -- \
   --domain emr.example.org --email it@example.org \
-  --staff-bot-token 123456:ABC... --non-interactive
+  --patient-bot-token 123456:ABC... --staff-bot-token 654321:DEF... --non-interactive
 ```
 
-Run `install.sh --help` for the full list. Running it again is safe: it reuses the project and keeps
+Without a terminal the installer can't wait for your Coolify login: it prints the login details
+and goes on, so log in as soon as it finishes. Run `install.sh --help` for the full list. Running it again is safe: it reuses the project and keeps
 every generated password.
 
 ## Doing it by hand

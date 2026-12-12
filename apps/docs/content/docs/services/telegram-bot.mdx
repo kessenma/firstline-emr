@@ -61,10 +61,11 @@ hostname, and the bot doesn't need one). If your object storage is external, als
 ## Push notifications
 
 - Push is **iOS only**. Android push is turned off.
-- Apple only accepts pushes for an app signed with the publishing team's key. The App Store app is
-  published by Firstline, so a self-hosted server can't send push to it. Staff on a self-hosted
-  install get notifications inside the app, and can get them in Telegram through the
-  [staff Telegram bot](/services/staff-bot/).
+- Push to the App Store app goes through Firstline's **central push server**. Apple only accepts
+  pushes signed with the publishing team's key, and the App Store app is published by Firstline, so
+  the central server serves organizations Firstline hosts and a self-hosted server can't send push
+  to it. Staff on a self-hosted install get notifications inside the app, and in Telegram through
+  the [staff Telegram bot](/services/staff-bot/).
 - The notification text passes through Apple's push service.
 
 ## Check it works

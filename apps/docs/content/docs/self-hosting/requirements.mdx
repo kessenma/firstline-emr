@@ -133,13 +133,16 @@ For an external database, set the web app's `DATABASE_URL` to it (see [Web app](
 - Coolify issues HTTPS certificates automatically once DNS points at the server and ports 80 and 443 are
   open.
 
-## Accounts you may need
+## Accounts you need
+
+- **Telegram**, for the patient bot: patients and families message the care team through it. Create
+  it with [@BotFather](https://t.me/BotFather) and keep the token.
 
 These are only needed for the features that use them:
 
 | Feature | Account |
 | --- | --- |
-| Patient Telegram bot | A Telegram bot token from [@BotFather](https://t.me/BotFather) |
+| Staff Telegram bot (recommended) | A second bot token from [@BotFather](https://t.me/BotFather) |
 | Outgoing email | A [Resend](https://resend.com) API key, a verified sending domain, and `EMAIL_FROM_ADDRESS` set to an address on it |
 | Translation | Outbound internet on first start, to download the models from Hugging Face |
 | Deploying from your own fork | A GitHub account or organization |

@@ -22,7 +22,7 @@ const LEVELS: { level: ConfigLevel; title: string; note: string; dot: string }[]
   {
     level: 'required',
     title: 'Required',
-    note: 'The installer fills these in. They are generated, or worked out from your domain.',
+    note: 'The installer fills in almost all of these. The patient bot is the one you bring: it asks for the token and reads the name.',
     dot: 'bg-neutral-900',
   },
   {

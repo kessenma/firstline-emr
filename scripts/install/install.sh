@@ -15,8 +15,8 @@
 #   --domain HOST            address for Firstline, e.g. emr.example.org
 #   --storage-domain HOST    address for file storage (default: storage.<domain>)
 #   --email EMAIL            admin email for a new Coolify (fresh servers only)
+#   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
 #   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
-#   --patient-bot-token TOKEN --patient-bot-name NAME   patient Telegram bot
 #   --resend-key KEY --email-from ADDRESS               email through Resend
 #   --project NAME           Coolify project name (default: Firstline)
 #   --repo URL --branch NAME source to deploy (default: the public repo, main)
@@ -24,6 +24,7 @@
 #   --keep-token             keep the installer's Coolify API token for the CLI
 #   --skip-dns               don't wait for DNS to point at this server
 #   --check-only             run the checks and stop
+#   --no-login-wait          new Coolify: don't wait for you to log in to it
 #   --non-interactive        never ask; fail when something required is missing
 #   -h, --help
 #
@@ -32,7 +33,7 @@
 
 set -euo pipefail
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 MIN_COOLIFY="4.0.0"
 COOLIFY_API="http://127.0.0.1:8000/api/v1"
 INSTALL_TXT="/root/firstline-install.txt"
@@ -51,6 +52,7 @@ BRANCH="${FIRSTLINE_BRANCH:-main}"
 TOKEN="${FIRSTLINE_COOLIFY_TOKEN:-}"
 KEEP_TOKEN="${FIRSTLINE_KEEP_TOKEN:-0}"
 SKIP_DNS="${FIRSTLINE_SKIP_DNS:-0}"
+LOGIN_WAIT="${FIRSTLINE_LOGIN_WAIT:-1}"
 CHECK_ONLY=0
 INTERACTIVE=1
 [ "${FIRSTLINE_NON_INTERACTIVE:-0}" = 1 ] && INTERACTIVE=0
@@ -64,8 +66,8 @@ Firstline installer. Run on the server as root:
   --domain HOST            address for Firstline, e.g. emr.example.org
   --storage-domain HOST    address for file storage (default: storage.<domain>)
   --email EMAIL            admin email for a new Coolify (fresh servers only)
+  --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
-  --patient-bot-token TOKEN --patient-bot-name NAME   patient Telegram bot
   --resend-key KEY --email-from ADDRESS               email through Resend
   --project NAME           Coolify project name (default: Firstline)
   --repo URL --branch NAME source to deploy (default: the public repo, main)
@@ -73,6 +75,7 @@ Firstline installer. Run on the server as root:
   --keep-token             keep the installer's Coolify API token for the CLI
   --skip-dns               don't wait for DNS to point at this server
   --check-only             run the checks and stop
+  --no-login-wait          new Coolify: don't wait for you to log in to it
   --non-interactive        never ask; fail when something required is missing
 USAGE
 }
@@ -94,6 +97,7 @@ while [ $# -gt 0 ]; do
     --keep-token) KEEP_TOKEN=1; shift ;;
     --skip-dns) SKIP_DNS=1; shift ;;
     --check-only) CHECK_ONLY=1; shift ;;
+    --no-login-wait) LOGIN_WAIT=0; shift ;;
     --non-interactive) INTERACTIVE=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
@@ -144,6 +148,31 @@ confirm() { # confirm "Question" Y|N
 }
 
 valid_host() { printf '%s' "$1" | grep -Eq '^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$'; }
+
+# bot_check TOKEN: prints the bot's username. Exit 1 if Telegram rejects the
+# token, 2 if Telegram can't be reached (then the token is kept as it is).
+bot_check() {
+  local out
+  out="$(curl -s --max-time 10 "https://api.telegram.org/bot$1/getMe" 2>/dev/null)" || return 2
+  [ -n "$out" ] || return 2
+  printf '%s' "$out" | jq -e '.ok == true' >/dev/null 2>&1 || return 1
+  printf '%s' "$out" | jq -r '.result.username // empty'
+}
+# ask_bot VAR NAME_VAR "label": ask for a token until Telegram accepts it or it's skipped.
+ask_bot() {
+  local __tok="$1" __name="$2" __label="$3" __t __n __rc
+  while :; do
+    ask_secret "$__tok" "$__label token (Enter to add it later):"
+    __t="${!__tok}"
+    [ -n "$__t" ] || return 0
+    __rc=0; __n="$(bot_check "$__t")" || __rc=$?
+    case "$__rc" in
+      0) printf -v "$__name" '%s' "$__n"; ok "$__label: @$__n"; return 0 ;;
+      2) warn "Couldn't reach Telegram to check the token; keeping it."; return 0 ;;
+      *) warn "Telegram doesn't accept that token. Copy it again from @BotFather." ;;
+    esac
+  done
+}
 
 # ---------------------------------------------------------------- Coolify API
 
@@ -259,20 +288,23 @@ if [ "$NEW_COOLIFY" = 1 ]; then
   printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[^@ ]+@[^@ ]+\.[^@ ]+$' || fail "A valid email is needed for the Coolify admin account (--email)"
 fi
 
+STAFF_BOT_NAME=""
 if [ "$INTERACTIVE" = 1 ]; then
   echo
-  info "Notifications. iPhone push only works on servers Firstline runs: Apple accepts"
-  info "push only from the app's publisher. On your own server, staff get their notices"
-  info "through a staff Telegram bot instead (recommended)."
+  info "Patient Telegram bot. Patients and families message your care team through it,"
+  info "so Firstline needs one. In Telegram, message @BotFather, send /newbot, and paste"
+  info "the token here. Its name is read from Telegram."
+  [ -n "$PATIENT_BOT_TOKEN" ] || ask_bot PATIENT_BOT_TOKEN PATIENT_BOT_NAME "Patient bot"
+  [ -n "$PATIENT_BOT_TOKEN" ] || warn "No patient bot: patients can't message you until you add one in Coolify."
+  echo
+  info "Staff notifications. iPhone push goes through Firstline's central push server,"
+  info "which only serves organizations Firstline hosts: Apple accepts pushes only from"
+  info "the app's publisher. On your own server, staff get their notices through a staff"
+  info "Telegram bot instead (recommended). Make it a second bot, not the patient bot."
   if [ -z "$STAFF_BOT_TOKEN" ] && confirm "Set up the staff Telegram bot?" Y; then
-    info "In Telegram, message @BotFather, send /newbot, and paste the token here."
-    ask_secret STAFF_BOT_TOKEN "Staff bot token (Enter to add it later):"
+    ask_bot STAFF_BOT_TOKEN STAFF_BOT_NAME "Staff bot"
   fi
-  if [ -z "$PATIENT_BOT_TOKEN" ] && confirm "Will patients or families message you through Telegram?" N; then
-    info "Create a second bot in @BotFather for patients (not the staff bot)."
-    ask_secret PATIENT_BOT_TOKEN "Patient bot token (Enter to add it later):"
-    [ -z "$PATIENT_BOT_TOKEN" ] || ask PATIENT_BOT_NAME "Patient bot username, without @:"
-  fi
+  echo
   if [ -z "$RESEND_KEY" ] && confirm "Send email (sign-up confirmations, password resets) through Resend?" Y; then
     info "Get an API key at resend.com and verify your sending domain there."
     ask_secret RESEND_KEY "Resend API key (Enter to add it later):"
@@ -287,6 +319,19 @@ for t in "$STAFF_BOT_TOKEN" "$PATIENT_BOT_TOKEN"; do
     fail "That doesn't look like a Telegram bot token (it looks like 123456:ABC...)."
   fi
 done
+# Tokens given as options: check them and read the patient bot's name.
+if [ -n "$PATIENT_BOT_TOKEN" ] && [ -z "$PATIENT_BOT_NAME" ]; then
+  rc=0; PATIENT_BOT_NAME="$(bot_check "$PATIENT_BOT_TOKEN")" || rc=$?
+  [ "$rc" != 1 ] || fail "Telegram doesn't accept the patient bot token."
+  [ -n "$PATIENT_BOT_NAME" ] || fail "Couldn't read the patient bot's name from Telegram; pass --patient-bot-name."
+fi
+if [ -n "$STAFF_BOT_TOKEN" ] && [ -z "$STAFF_BOT_NAME" ]; then
+  rc=0; STAFF_BOT_NAME="$(bot_check "$STAFF_BOT_TOKEN")" || rc=$?
+  [ "$rc" != 1 ] || fail "Telegram doesn't accept the staff bot token."
+fi
+if [ "$INTERACTIVE" = 0 ] && [ -z "$PATIENT_BOT_TOKEN" ]; then
+  warn "No patient bot (--patient-bot-token): patients can't message you until you add one."
+fi
 
 # ---------------------------------------------------------------- 3. DNS
 
@@ -321,6 +366,44 @@ fi
 
 # ---------------------------------------------------------------- 4. Coolify
 
+COOLIFY_LOGGED_IN=0
+coolify_password_changed() {
+  [ "$(docker exec coolify-db psql -U coolify -d coolify -At -c \
+    "select force_password_reset from users where id = 0" 2>/dev/null)" = "f" ]
+}
+login_gate() {
+  local line="  ${R}${B}════════════════════════════════════════════════════════════════════${N}"
+  printf '\n%s\n' "$line"
+  printf '  %s%s  STOP. LOG IN TO COOLIFY NOW, BEFORE ANYTHING ELSE.%s\n' "$R" "$B" "$N"
+  printf '%s\n\n' "$line"
+  printf '  Coolify controls this whole server: Firstline, its database and every\n'
+  printf '  patient record. Right now its only password is the one on this screen,\n'
+  printf '  and its login page is open to the internet over plain HTTP.\n'
+  printf '  Log in now and choose your own password. Do not skip this.\n\n'
+  printf '    Open      %s%s%s\n' "$B" "http://$PUBLIC_IP:8000" "$N"
+  printf '    Email     %s%s%s\n' "$B" "$ADMIN_EMAIL" "$N"
+  printf '    Password  %s%s%s   (works once: Coolify makes you choose a new one)\n\n' "$B" "$COOLIFY_PASSWORD" "$N"
+  if [ "$INTERACTIVE" = 0 ] || [ "$LOGIN_WAIT" = 0 ]; then
+    warn "Not waiting (--no-login-wait / --non-interactive). Log in as soon as you can."
+    return 0
+  fi
+  info "Waiting until you've logged in and set your own password. Firstline is built after that."
+  info "Type skip and press Enter to go on without logging in (not recommended)."
+  local ans="" waited=0
+  while ! coolify_password_changed; do
+    ans=""
+    read -r -t 5 ans <&3 || true
+    if [ "$ans" = "skip" ]; then
+      warn "${R}${B}Skipped. Log in to Coolify and change its password as soon as this finishes.${N}"
+      return 0
+    fi
+    waited=$((waited + 5))
+    [ $((waited % 60)) -ne 0 ] || info "still waiting for you to log in at http://$PUBLIC_IP:8000"
+  done
+  COOLIFY_LOGGED_IN=1
+  ok "Logged in to Coolify, with your own password. Thank you."
+}
+
 if [ "$NEW_COOLIFY" = 1 ]; then
   step "Installing Coolify"
   # Coolify wants upper and lower case, a number and a symbol.
@@ -333,6 +416,13 @@ if [ "$NEW_COOLIFY" = 1 ]; then
     fail "Coolify installed, but its admin account wasn't created (see /root/coolify-install.log)."
   fi
   ok "Coolify installed (log: /root/coolify-install.log)"
+  # Make Coolify ask for a new password at the first login, so the one printed
+  # below stops working as soon as the admin has logged in.
+  for _ in $(seq 1 30); do
+    tinker 'App\Models\User::where("id", 0)->update(["force_password_reset" => true]); echo "OK";' 2>/dev/null | grep -q OK && break
+    sleep 5
+  done
+  login_gate
 fi
 
 step "Connecting to Coolify"
@@ -458,6 +548,7 @@ ok "online, with a certificate"
 
 SETUP_CODE="$(api GET "/applications/$APP_UUID/envs" | jq -r '[.[] | select(.key == "SERVICE_PASSWORD_SETUPCODE")][0].value // empty')"
 COOLIFY_URL="http://$PUBLIC_IP:8000"
+if [ "$NEW_COOLIFY" = 1 ] && coolify_password_changed; then COOLIFY_LOGGED_IN=1; fi
 umask 077
 {
   echo "Firstline install, $(date -u +%Y-%m-%dT%H:%MZ)"
@@ -466,8 +557,10 @@ umask 077
   echo "Setup code:  $SETUP_CODE"
   echo "Storage:     https://$STORAGE_DOMAIN"
   echo "Coolify:     $COOLIFY_URL (project '$PROJECT', resource 'firstline')"
-  if [ "$NEW_COOLIFY" = 1 ]; then
-    echo "Coolify login: $ADMIN_EMAIL / $COOLIFY_PASSWORD"
+  if [ "$NEW_COOLIFY" = 1 ] && [ "$COOLIFY_LOGGED_IN" = 1 ]; then
+    echo "Coolify login: $ADMIN_EMAIL (with the password you chose)"
+  elif [ "$NEW_COOLIFY" = 1 ]; then
+    echo "Coolify login: $ADMIN_EMAIL / $COOLIFY_PASSWORD (one-time: log in and change it now)"
   fi
   echo
   echo "Keep a copy of /data/coolify/source/.env somewhere safe: Coolify needs it to"
@@ -477,13 +570,27 @@ umask 077
 printf '\n%s  Firstline is ready.%s\n\n' "$G$B" "$N"
 printf '  Open        %shttps://%s/setup%s\n' "$B" "$DOMAIN" "$N"
 printf '  Setup code  %s%s%s\n\n' "$B" "${SETUP_CODE:-see Coolify: SERVICE_PASSWORD_SETUPCODE}" "$N"
-printf '  Staff bot   %s\n' "$([ -n "$STAFF_BOT_TOKEN" ] && echo "on" || echo "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
-printf '  Email       %s\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
-printf '  Patient bot %s\n\n' "$([ -n "$PATIENT_BOT_TOKEN" ] && echo "on" || echo "off")"
+bot_line() { # bot_line TOKEN NAME OFF_TEXT
+  if [ -n "$1" ]; then echo "on${2:+ (@$2)}"; else echo "$3"; fi
+}
+printf '  Patient bot %s\n' "$(bot_line "$PATIENT_BOT_TOKEN" "$PATIENT_BOT_NAME" "${R}off: patients can't message you. Add TELEGRAM_BOT_TOKEN and NEXT_PUBLIC_TELEGRAM_BOT_NAME in Coolify${N}")"
+printf '  Staff bot   %s\n' "$(bot_line "$STAFF_BOT_TOKEN" "$STAFF_BOT_NAME" "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
+printf '  Email       %s\n\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
 info "Saved to $INSTALL_TXT (only root can read it)."
-info "After signing in: Admin → Server setup shows every setting and what's missing."
+echo
+printf '  %sChanging settings later%s\n' "$B" "$N"
+info "In Firstline: Admin → Server setup lists every setting, what's set and what's missing."
+info "Day-to-day settings (staff accounts, sign-in rules, the staff bot) are in the admin dashboard."
+info "Server settings live in Coolify: $PROJECT → firstline → Environment Variables."
+info "Change a value there, then press Redeploy."
 if [ "$NEW_COOLIFY" = 1 ]; then
-  info "Coolify: $COOLIFY_URL. Give it a domain in Settings, then close port 8000."
+  echo
+  if [ "$COOLIFY_LOGGED_IN" = 1 ]; then
+    info "Coolify: http://$PUBLIC_IP:8000. Next: give it a domain in Settings, then close port 8000."
+  else
+    printf '  %s%s! You have not logged in to Coolify yet. Do it now: http://%s:8000%s\n' "$R" "$B" "$PUBLIC_IP" "$N"
+    printf '  %s  Email %s, password %s (Coolify then asks for a new one).%s\n' "$R" "$ADMIN_EMAIL" "$COOLIFY_PASSWORD" "$N"
+  fi
 fi
 if [ "$KEEP_TOKEN" = 1 ] && [ -n "$TOKEN_ID" ]; then
   info "Coolify API token kept for the CLI: coolify context add firstline $COOLIFY_URL '$TOKEN'"

@@ -26,6 +26,8 @@ export type TranscriptLine =
   /** A long wait, replayed in a couple of seconds with a note saying how long it really takes. */
   | { kind: 'progress'; text: string; note: string }
   | { kind: 'blank' }
+  /** The red "log in to Coolify now" box: a title, text lines and label/value rows. */
+  | { kind: 'alert'; title: string; lines: string[]; rows: { label: string; value: string; note?: string }[] }
   /** The closing box: a title, label/value rows and the lines after them. */
   | {
       kind: 'summary';
@@ -39,7 +41,7 @@ export const INSTALL_COMMAND = 'curl -fsSL https://firstline.care/install.sh | s
 export const TRANSCRIPT: TranscriptLine[] = [
   { kind: 'command', text: INSTALL_COMMAND },
   { kind: 'blank' },
-  { kind: 'heading', text: 'Firstline installer', dim: '0.1.0' },
+  { kind: 'heading', text: 'Firstline installer', dim: '0.2.0' },
   { kind: 'blank' },
   { kind: 'heading', text: 'Checking this server' },
   { kind: 'ok', text: 'ubuntu 24.04, aarch64' },
@@ -55,13 +57,20 @@ export const TRANSCRIPT: TranscriptLine[] = [
   { kind: 'question', text: 'Address for file storage:', hint: '[storage.emr.example.org]', answer: '' },
   { kind: 'question', text: 'Your email (for the Coolify admin account):', answer: 'it@example.org' },
   { kind: 'blank' },
-  { kind: 'info', text: 'Notifications. iPhone push only works on servers Firstline runs: Apple accepts' },
-  { kind: 'info', text: "push only from the app's publisher. On your own server, staff get their notices" },
-  { kind: 'info', text: 'through a staff Telegram bot instead (recommended).' },
+  { kind: 'info', text: 'Patient Telegram bot. Patients and families message your care team through it,' },
+  { kind: 'info', text: 'so Firstline needs one. In Telegram, message @BotFather, send /newbot, and paste' },
+  { kind: 'info', text: 'the token here. Its name is read from Telegram.' },
+  { kind: 'question', text: 'Patient bot token (Enter to add it later):', answer: '0000000000:EXAMPLE-not-a-real-token', secret: true },
+  { kind: 'ok', text: 'Patient bot: @ExampleClinicBot' },
+  { kind: 'blank' },
+  { kind: 'info', text: "Staff notifications. iPhone push goes through Firstline's central push server," },
+  { kind: 'info', text: 'which only serves organizations Firstline hosts: Apple accepts pushes only from' },
+  { kind: 'info', text: "the app's publisher. On your own server, staff get their notices through a staff" },
+  { kind: 'info', text: 'Telegram bot instead (recommended). Make it a second bot, not the patient bot.' },
   { kind: 'question', text: 'Set up the staff Telegram bot?', hint: '[Y/n]', answer: 'y' },
-  { kind: 'info', text: 'In Telegram, message @BotFather, send /newbot, and paste the token here.' },
-  { kind: 'question', text: 'Staff bot token (Enter to add it later):', answer: '0000000000:EXAMPLE-not-a-real-token', secret: true },
-  { kind: 'question', text: 'Will patients or families message you through Telegram?', hint: '[y/N]', answer: '' },
+  { kind: 'question', text: 'Staff bot token (Enter to add it later):', answer: '1111111111:EXAMPLE-not-a-real-token', secret: true },
+  { kind: 'ok', text: 'Staff bot: @ExampleClinicStaffBot' },
+  { kind: 'blank' },
   { kind: 'question', text: 'Send email (sign-up confirmations, password resets) through Resend?', hint: '[Y/n]', answer: 'y' },
   { kind: 'info', text: 'Get an API key at resend.com and verify your sending domain there.' },
   { kind: 'question', text: 'Resend API key (Enter to add it later):', answer: 're_EXAMPLE_not_real', secret: true },
@@ -74,6 +83,23 @@ export const TRANSCRIPT: TranscriptLine[] = [
   { kind: 'heading', text: 'Installing Coolify' },
   { kind: 'progress', text: 'this takes a few minutes', note: 'about 3 minutes' },
   { kind: 'ok', text: 'Coolify installed (log: /root/coolify-install.log)' },
+  {
+    kind: 'alert',
+    title: 'STOP. LOG IN TO COOLIFY NOW, BEFORE ANYTHING ELSE.',
+    lines: [
+      'Coolify controls this whole server: Firstline, its database and every',
+      'patient record. Right now its only password is the one on this screen,',
+      'and its login page is open to the internet over plain HTTP.',
+      'Log in now and choose your own password. Do not skip this.',
+    ],
+    rows: [
+      { label: 'Open', value: 'http://203.0.113.10:8000' },
+      { label: 'Email', value: 'it@example.org' },
+      { label: 'Password', value: 'EXAMPLEpw7Qz-Fl9', note: 'works once: Coolify makes you choose a new one' },
+    ],
+  },
+  { kind: 'progress', text: "Waiting until you've logged in and set your own password", note: 'until you do' },
+  { kind: 'ok', text: 'Logged in to Coolify, with your own password. Thank you.' },
   { kind: 'blank' },
   { kind: 'heading', text: 'Connecting to Coolify' },
   { kind: 'ok', text: 'Coolify API ready' },
@@ -101,15 +127,17 @@ export const TRANSCRIPT: TranscriptLine[] = [
         { label: 'Setup code', value: 'EXAMPLEcode4t9Kq', strong: true },
       ],
       [
-        { label: 'Staff bot', value: 'on' },
+        { label: 'Patient bot', value: 'on (@ExampleClinicBot)' },
+        { label: 'Staff bot', value: 'on (@ExampleClinicStaffBot)' },
         { label: 'Email', value: 'on' },
-        { label: 'Patient bot', value: 'off' },
       ],
     ],
     notes: [
       'Saved to /root/firstline-install.txt (only root can read it).',
-      "After signing in: Admin → Server setup shows every setting and what's missing.",
-      'Coolify: http://203.0.113.10:8000. Give it a domain in Settings, then close port 8000.',
+      "Changing settings later: Admin → Server setup in Firstline lists every setting, what's set and what's missing.",
+      'Day-to-day settings (staff accounts, sign-in rules, the staff bot) are in the admin dashboard.',
+      'Server settings live in Coolify: Firstline → firstline → Environment Variables. Change a value, then Redeploy.',
+      'Coolify: http://203.0.113.10:8000. Next: give it a domain in Settings, then close port 8000.',
     ],
   },
 ];
@@ -135,6 +163,12 @@ export function transcriptText(lines: TranscriptLine[] = TRANSCRIPT): string {
           return `  · ${l.text} (${l.note})`;
         case 'blank':
           return '';
+        case 'alert':
+          return [
+            `  ${l.title}`,
+            ...l.lines.map((t) => `  ${t}`),
+            ...l.rows.map((r) => `    ${r.label.padEnd(10)}${r.value}${r.note ? `   (${r.note})` : ''}`),
+          ].join('\n');
         case 'summary':
           return [
             `  ${l.title}`,

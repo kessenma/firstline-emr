@@ -75,7 +75,7 @@ function FeatureRow({ feature }: { feature: FeatureStatus }) {
             <span className={`rounded px-2 py-0.5 text-xs ${badge.className}`}>{badge.text}</span>
           </div>
           <span className="text-sm text-muted-foreground">{feature.summary}</span>
-          {feature.state !== "ready" && feature.level !== "required" && (
+          {feature.state !== "ready" && feature.id !== "core" && (
             <span className="text-xs text-muted-foreground">When off: {feature.whenOff}</span>
           )}
           {feature.missing.length > 0 && (
@@ -160,6 +160,10 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
           Every setting this server uses. They live in the server&apos;s environment: in Coolify, open the
           Firstline resource → Environment Variables, change the value, then redeploy. Secrets only show their
           first and last two characters.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Day-to-day settings, such as staff accounts, sign-in rules and the staff bot, are changed in the other
+          sections of this dashboard and need no redeploy.
         </p>
       </div>
 

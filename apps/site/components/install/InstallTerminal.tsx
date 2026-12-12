@@ -34,6 +34,7 @@ function delayBefore(line: TranscriptLine, index: number): number {
     case 'warn':
       return 300;
     case 'summary':
+    case 'alert':
       return 600;
     case 'question':
       return 200;
@@ -193,6 +194,29 @@ function Line({ line, cursor, caret }: { line: TranscriptLine; cursor?: Cursor; 
             {line.text}
             <ProgressBar pct={cursor ? cursor.pct : 1} note={line.note} />
           </span>
+        </div>
+      );
+
+    case 'alert':
+      return (
+        <div className="my-1 flex flex-col gap-3 rounded-lg border-2 border-red-500/80 bg-red-950/40 px-4 py-3">
+          <div className="font-bold text-red-400">{line.title}</div>
+          <div className="flex flex-col text-neutral-100">
+            {line.lines.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
+          <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2">
+            {line.rows.map((r) => (
+              <div key={r.label} className="contents">
+                <dt className="text-neutral-400">{r.label}</dt>
+                <dd className="[overflow-wrap:anywhere] font-semibold text-neutral-50">
+                  {r.value}
+                  {r.note && <span className="ml-2 font-normal text-neutral-400">({r.note})</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       );
 

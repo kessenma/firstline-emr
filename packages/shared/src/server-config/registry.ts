@@ -89,6 +89,15 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     docs: "/services/object-storage/",
   },
   {
+    id: "patient-telegram",
+    label: "Patient Telegram bot",
+    level: "required",
+    summary:
+      "How patients and families talk with the care team. You create the bot in Telegram; the installer asks for its token and reads its name.",
+    whenOff: "Patients and families can't message the care team.",
+    docs: "/services/telegram-bot/",
+  },
+  {
     id: "email",
     label: "Email",
     level: "recommended",
@@ -106,19 +115,11 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     docs: "/services/staff-bot/",
   },
   {
-    id: "patient-telegram",
-    label: "Patient Telegram bot",
-    level: "optional",
-    summary: "Patients and families message the care team through Telegram.",
-    whenOff: "Patients can't reach the care team through Telegram.",
-    docs: "/services/telegram-bot/",
-  },
-  {
     id: "push",
     label: "iPhone push notifications",
     level: "optional",
     summary:
-      "Push to the App Store app. Apple only accepts Firstline's own key, so this works on Firstline's servers, not on yours.",
+      "Push to the App Store app goes through Firstline's central push server. Apple accepts pushes only from the app's publisher, so the central server serves organizations Firstline hosts, not self-hosted servers.",
     whenOff: "Use the staff Telegram bot instead.",
     docs: "/services/telegram-bot/#push-notifications",
   },
@@ -220,13 +221,13 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "EMAIL_FROM_ADDRESS", feature: "email", need: "optional", source: "you", secret: false, services: W, description: "Sender address, on a domain verified in Resend.", example: "Firstline <no-reply@example.org>" },
 
   // staff bot
-  { name: "STAFF_BOT_TOKEN", feature: "staff-bot", need: "required", source: "you", secret: true, services: WN, description: "Token of a bot you create in Telegram's @BotFather, separate from the patient bot." },
+  { name: "STAFF_BOT_TOKEN", feature: "staff-bot", need: "required", source: "you", secret: true, services: WN, description: "Token of a bot you create in Telegram's @BotFather, separate from the patient bot. Its name is read from Telegram, so there's no name setting." },
   { name: "STAFF_BOT_MAX_PER_SECOND", feature: "staff-bot", need: "optional", source: "fixed", secret: false, services: N, description: "Sending limit.", fallback: "25 messages a second." },
   { name: "PUBLIC_URL", feature: "staff-bot", need: "required", source: "domain", secret: false, services: WN, description: "Address used in the bots' Open buttons.", example: "https://emr.example.org" },
 
   // patient Telegram
   { name: "TELEGRAM_BOT_TOKEN", feature: "patient-telegram", need: "required", source: "you", secret: true, services: WN, description: "Token of the patient bot from @BotFather." },
-  { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @.", example: "ExampleClinicBot" },
+  { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @. The installer reads it from Telegram.", example: "ExampleClinicBot" },
   { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
   { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
   { name: "NEXT_PUBLIC_PATIENT_INTAKE_FORM_CRYPTO_ENCRYPTION", feature: "patient-telegram", need: "optional", source: "generated", secret: false, buildTime: true, services: W, description: "Key for the Telegram intake form." },

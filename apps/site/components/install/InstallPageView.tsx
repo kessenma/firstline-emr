@@ -27,9 +27,9 @@ const STEPS: { title: string; points: React.ReactNode[] }[] = [
     title: 'Run the command',
     points: [
       'SSH in and run it as root.',
-      'It asks for your domain, then offers to set up a staff Telegram bot and email. Both can wait.',
+      'It asks for your domain and your patient Telegram bot, then offers a staff bot and email.',
       'Already running Coolify? It uses it and only adds a Firstline project. Nothing else changes.',
-      'No Coolify yet? It installs it first.',
+      'No Coolify yet? It installs it, then stops until you log in to Coolify and choose your own password.',
     ],
   },
   {
@@ -152,9 +152,9 @@ export function InstallPageView() {
         <div className="flex gap-3 rounded-xl border border-border bg-muted/50 p-4 sm:p-5">
           <BellOff className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-foreground/80">
-            iPhone push notifications only work on servers Firstline runs, because Apple accepts them only with the
-            app publisher&apos;s key. On your own server, staff get their notices through a staff Telegram bot instead.
-            The installer offers to set one up.
+            iPhone push notifications go through Firstline&apos;s central push server. Apple accepts pushes only from the
+            app&apos;s publisher, so the central server serves organizations Firstline hosts. On your own server, staff
+            get their notices through a staff Telegram bot instead. The installer offers to set one up.
           </p>
         </div>
 
@@ -173,7 +173,8 @@ export function InstallPageView() {
           <SectionHeading id="settings">Every setting, and who fills it in</SectionHeading>
           <ul className="flex flex-col gap-2 text-base text-foreground/80">
             <li>
-              <span className="font-semibold text-foreground">Required:</span> the installer fills in all of it.
+              <span className="font-semibold text-foreground">Required:</span> the installer fills in all of it, except
+              the patient Telegram bot. You create that bot in Telegram and paste its token.
             </li>
             <li>
               <span className="font-semibold text-foreground">Recommended:</span> the staff Telegram bot and email. The
@@ -182,7 +183,10 @@ export function InstallPageView() {
             <li>
               <span className="font-semibold text-foreground">Optional:</span> add them in Coolify when you need them.
             </li>
-            <li>After install, Admin → Server setup in Firstline shows what is set and what is missing.</li>
+            <li>
+              After install, Admin → Server setup in Firstline shows what is set and what is missing. Change server
+              settings in Coolify and redeploy; day-to-day settings are in the admin dashboard.
+            </li>
           </ul>
           <p className="text-sm text-muted-foreground">
             This list is read from the same file as Firstline&apos;s Server setup page, so it matches the code.
