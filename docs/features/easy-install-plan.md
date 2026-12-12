@@ -75,6 +75,8 @@ Once the web app is up, in-app setup is easy. Everything above it is the problem
 | F18 | The `test` Hetzner project (hcloud context `test`) is empty: no servers, SSH keys, firewalls or primary IPs. | `hcloud … list` | Short-lived test servers (fresh-Ubuntu scenarios) go in `test`, away from every production project. |
 | F19 | Prices (gross, Hetzner API, 2026-12-12): `cax11` (arm, 2 vCPU, 4 GB) €6.99/mo or €0.0112/h; `cx23` (x86, 2 vCPU, 4 GB) €6.49/mo or €0.0104/h; `cax21` (arm, 4 vCPU, 8 GB) €12.49/mo; primary IPv4 €0.60/mo; snapshots €0.0199/GB/mo. | `hcloud server-type describe`, `/v1/pricing` | A one-hour test run costs about €0.01–0.02. Keeping one reserved IP costs €0.60/mo. |
 | F20 | `firstline.care` DNS is Namecheap BasicDNS with six A records (`@`, `app`, `coolify`, `docs`, `s3`, `www`), all → prod. `dns_records_save` adds records next to existing ones; it never replaces the zone. | Namecheap `dns_records_get` | Adding `testing` records can't disturb prod. DNS is changed through Hermes's Namecheap connection, not from a script, so test DNS should be set once and not per run. |
+| F21 | Coolify's installer refuses a `ROOT_USER_PASSWORD` without a symbol (and then creates no admin, silently). Coolify 4.7 tokens need `team_id` and the user's team access; `User::createToken(name, abilities, expiresAt, teamId)` takes the team. | fresh-server run 2026-12-12; `app/Models/User.php` in Coolify 4.7.10 | The installer adds a symbol, checks the install log for the warning, and creates its token for team 0. |
+| F22 | A server's resolver can cache the wildcard answer for a new test name for 5 minutes. | fresh-server run | The installer checks DNS against 1.1.1.1 (what Let's Encrypt sees) when `dig` is installed, and flushes the local cache otherwise. |
 
 ## Architecture decisions
 
@@ -109,6 +111,19 @@ Once the web app is up, in-app setup is easy. Everything above it is the problem
   to update Coolify first. Proxy switching (to Caddy) happens only on a Coolify it just installed.
 - **D10. Test on a shared existing Coolify server under `testing.firstline.care`**, plus short-lived
   servers only for the fresh-Ubuntu path. See **Test environment**.
+- **D11. One registry of settings** in `@firstline/shared/server-config` drives the admin Server
+  Setup section, the /install page and the tests. Rejected: separate lists in docs, UI and installer
+  (they drifted already: the docs listed `JWT_REFRESH_SECRET` as required, but nothing reads it).
+- **D12. The notifications server is in the starter stack, idle until a bot token is set.** Kyle asked
+  for the installer to offer the staff Telegram bot, which runs in the notifications server. It needs
+  only the database and the shared key, uses a few MB, and starts its bots when tokens appear.
+  Reverses Q4's earlier default. Rejected: a second compose resource created only when the admin says
+  yes (two resources to keep in step, and the existing notifications compose file hard-codes
+  Firstline's hostnames).
+- **D13. The installer asks about notifications as one honest question.** iPhone push only works on
+  Firstline-run servers (Apple accepts push only from the app's publisher), so it says that and
+  recommends the staff Telegram bot, then asks about the patient bot (default no) and email through
+  Resend (recommended). Each token can be skipped and added later in Coolify.
 - **D8. Prebuilt images come last.** They remove the on-server build but need runtime config for
   `NEXT_PUBLIC_*` (F9). Everything before Phase 6 works with on-server builds.
 
@@ -167,6 +182,29 @@ the resource's env vars.
   token configured (F14) it can show each Coolify resource's status. It does not create or delete
   resources in this plan.
 - Deliberately not in the UI: editing env vars, showing secrets (hint only: first/last two chars).
+
+## Settings overview (the "mini app")
+
+Kyle asked for one place where an admin sees every setting Firstline uses: what they have, what is
+recommended and what is needed. It is one list shown in three places.
+
+**One source:** `packages/shared/src/server-config/registry.ts` (D11). Each setting has a feature, a
+need (required/optional within its feature), who fills it in (`generated` by Coolify, `domain`, a
+`fixed` default, or `you`), whether it's secret, and whether it's compiled in at build time. Each
+feature has a level (required / recommended / optional), a one-line summary and "what happens when
+it's off". `serverConfigStatus(env)` turns an environment into ready / half set up / off per
+feature, with secrets reduced to a hint. `apps/web/lib/server-config/registry.test.ts` fails when
+the web app reads a variable the registry doesn't list, or the registry lists one nothing reads.
+
+| Where | Who it's for | What it shows |
+| --- | --- | --- |
+| Installer (end of `install.sh`) | The admin installing | Staff bot / Email / Patient bot on or off, and which variable turns each on |
+| Admin → **Server Setup** | The admin after sign-in | Summary (required x/y ready, recommended x/y, optional n on), live checks (database, storage bucket, notifications server, public address, two-factor key), then every feature grouped by level with its variables: set or not, value or secret hint, who fills it in, build-time note, docs link. Filters: Everything / Needs attention / Things you add |
+| firstline.care/install | An admin deciding whether to install | The same features and variables, without values: what's required (the installer fills it in), what's recommended (the installer asks), what's optional |
+
+Deliberately not in it: editing values (they live in Coolify; editing them in the app would need a
+Coolify token in the web app, which the on-demand admin tools plan, F14, is designing), showing
+secret values, or anything about Firstline's own production servers.
 
 ## Edge cases
 
@@ -272,13 +310,14 @@ they share Let's Encrypt's 50-per-week limit with everyone and often fail.
 
 - [x] Env audit: [easy-install-env-audit.md](easy-install-env-audit.md) (every var: needed / domain-derived /
       optional by feature / never read / scripts only / `firstline.care` fallbacks).
-- [ ] Audit follow-ups: remove never-read vars from the compose file, fix `services/web.mdx`, one
-      `OBJECT_STORAGE_REGION` default, delete `lib/mongodb.js` (list at the end of the audit).
-- [ ] Optional features never block boot when their vars are empty (Telegram, LiveKit, translation,
-      analytics, Google, Resend). Fix any throw at import time.
-- [ ] `lib/totp.ts`: D5 key handling; unit test both formats and the "rows exist" guard.
-- [ ] `apps/web/app/api/health/route.ts`: 200 when the DB answers; no secrets, no details. Add it to
-      the public allow-list in `apps/web/proxy.ts` (exact match). Add a compose `healthcheck`.
+- [x] Audit follow-ups: never-read vars removed from `docker-compose.web.yml` (Google, `JWT_REFRESH_SECRET`,
+      `POWERSYNC_JWT_SECRET`, `RUSTFS_CONSOLE_*`, `ANALYTICS_URL`, `OBJECT_STORAGE_CDN_ENDPOINT`),
+      `services/web.mdx` fixed, one `OBJECT_STORAGE_REGION` default, `lib/mongodb.js` deleted.
+- [x] Optional features never block boot: production build booted with only the required variables.
+- [x] `lib/totp.ts`: D5 key handling with tests. The "rows exist" guard wasn't needed: every key the
+      new derivation accepts was rejected by the old code, so no secret was ever stored under it.
+- [x] `apps/web/app/api/health/route.ts`, public in `proxy.ts` (exact match), compose `healthcheck`.
+      `/setup` is public too: signed-out visitors couldn't reach it before.
 - **Done when:** the web app boots and signs in with only the "required" vars set, and today's prod
   env still works unchanged.
 
@@ -296,39 +335,44 @@ they share Let's Encrypt's 50-per-week limit with everyone and often fail.
 
 ### Phase 1 — starter compose
 
-- [ ] `docker-compose.yaml` at the repo root: `postgres` (17-alpine, volume, no published port),
-      `rustfs-server`, `storage-init` (creates the bucket, idempotent, exits 0), `migrate`, `web`.
-- [ ] Secrets from `SERVICE_PASSWORD_*` / `SERVICE_BASE64_64_*`; URLs from `SERVICE_URL_WEB` and
-      `SERVICE_URL_RUSTFS_SERVER` (D2, F2). No published host ports; routing only through the proxy.
-- [ ] Check that Coolify on the Caddy proxy routes both hostnames with no Caddy file (F6).
-- [ ] Test with the harness (S2, S3): create the resource by hand from the branch, deploy, open
-      `/setup`, redeploy, confirm secrets didn't change, upload a photo.
+- [x] `docker-compose.yaml` at the repo root: `postgres`, `rustfs-server`, `storage-init`, `migrate`,
+      `web`, plus `notifications-server` (D12).
+- [x] Secrets from `SERVICE_USER_*` / `SERVICE_PASSWORD_*` / `SERVICE_PASSWORD_64_*`; URLs from
+      `SERVICE_URL_WEB` / `SERVICE_FQDN_*`. No published host ports.
+- [x] Coolify on Caddy (fresh server) and on Traefik (test server) routes both hostnames with no
+      proxy file (F6).
+- [x] Tested through the installer (S2, S3, S5): deploy, `/setup`, redeploy with secrets unchanged,
+      organization logo uploaded to storage and read back.
 - **Done when:** an existing Coolify (Traefik on the test server; Caddy checked against prod's config) + this
   one resource + domain fields gives a working app with media uploads.
 
 ### Phase 2 — installer script
 
-- [ ] `scripts/install/install.sh` (POSIX sh + `curl`, `jq`, `openssl`; no Node). Flow above.
-- [ ] Token via tinker (D4); Coolify CLI or REST calls on localhost; compose location (F11).
-- [ ] Serve it at `https://firstline.care/install.sh` from `apps/site` (static file + checksum).
-- [ ] `--non-interactive` with env vars, for cloud-init (`hcloud server create --user-data-from-file`).
-- [ ] Existing-Coolify mode (D9) and the minimum-version check.
-- [ ] Run S8, S2, S3, S5 on the test server; S4 + S6 on one short-lived server.
+- [x] `scripts/install/install.sh` (bash + `curl`, `jq`, `openssl`; installs `jq` if missing).
+- [x] Token via tinker (D4: `createToken(..., ["root"], 3 h expiry, team 0)`, deleted at the end, API
+      switched back off if it was off); REST calls on localhost. Compose location set through the API.
+- [ ] Serve it at `https://firstline.care/install.sh` from `apps/site` (in progress on
+      `feat/install-page`).
+- [x] `--non-interactive`, and every option as an environment variable.
+- [x] Existing-Coolify mode (D9) and the minimum-version check (4.0.0, no betas).
+- [x] S8, S2, S3, S5 on the test server; S4 + S6 on one short-lived x86 server (2 vCPU / 4 GB):
+      fresh Ubuntu → Coolify → Caddy → Firstline with certificates in about 12 minutes.
 - **Done when:** existing Coolify (both proxies) or fresh Ubuntu → Setup page with one command and two
   answers, under 25 minutes on a `cax11` (2 vCPU / 4 GB, same as Firstline prod).
 
 ### Phase 3 — setup code
 
-- [ ] `FIRSTLINE_SETUP_CODE` in the starter compose; checked by the setup and signup routes on an empty
-      DB only (D6). Field on the Setup page. Rate limit.
+- [x] `FIRSTLINE_SETUP_CODE` in the starter compose; checked by the setup and signup routes on an empty
+      DB only (D6). Field on the Setup page. Rate limit (10 wrong codes per address per 15 minutes).
 - **Done when:** sign-up on an empty DB fails without the code and succeeds with it; old installs
   without the var behave as before.
 
 ### Phase 4 — Server check and Server setup section
 
-- [ ] Server check on `/setup` (see Admin and user experience).
-- [ ] Admin dashboard **Server setup** section following `components/adminDashboard/CLAUDE.md`; Coolify
-      status only if F14's token is configured. Coordinate with the on-demand admin tools plan.
+- [ ] Server check on `/setup` (see Admin and user experience). Moved after sign-in instead: the
+      checks are in Server Setup, which needs an admin session; `/setup` stays short.
+- [x] Admin dashboard **Server Setup** section (see Settings overview). Coolify resource status is
+      left for the on-demand admin tools plan (F14).
 - **Done when:** a missing bucket, wrong `NEXTAUTH_URL` or unreachable storage shows as a clear row,
   not a broken page.
 
@@ -350,9 +394,9 @@ they share Let's Encrypt's 50-per-week limit with everyone and often fail.
 
 ### Phase 7 — docs
 
-- [ ] New **Quick install** page first in the self-hosting sidebar; the current pages become **Manual
-      install**. Update `getting-started.mdx`, `next-steps.mdx`, `install-coolify.mdx` (ROOT_USER_*),
-      `overview.mdx` (first-account callout → setup code).
+- [x] New **Quick install** page second in the self-hosting sidebar; `getting-started.mdx` points to it,
+      and its first-account callout explains the setup code. `services/web.mdx` lists it.
+- [ ] `next-steps.mdx`, `install-coolify.mdx` (ROOT_USER_* for manual installs), `overview.mdx`.
 - [ ] Run `node apps/docs/scripts/code-refs.mjs` and `pnpm build` in `apps/docs`.
 - **Done when:** a new admin can follow Quick install without opening another page.
 
@@ -365,7 +409,7 @@ Kyle accepted the defaults on 2026-12-12.
 | Q1 | Quick install deploys `main` or a release tag? | `main` until release tags exist, then the latest tag |
 | Q2 | Keep a Coolify API token after install? | Ask during install; default no |
 | Q3 | Where is `install.sh` served? | Both `firstline.care/install.sh` and raw GitHub; docs show a pinned-commit GitHub URL for the cautious |
-| Q4 | Notifications server (Telegram bot) in the starter stack? | No; added later via the Phase 5 page |
+| Q4 | Notifications server (Telegram bot) in the starter stack? | Changed 2026-12-12: yes, idle until a token is set (D12), because Kyle wants the installer to offer the staff bot |
 | Q5 | Should the installer create the Hetzner server? | No; docs show cloud-init user data. (The test harness creates servers, but only for testing.) |
 | Q6 | Do Phase 6 (prebuilt images)? | Yes, after Phase 2 ships |
 
@@ -389,14 +433,14 @@ Kyle accepted the defaults on 2026-12-12.
 | Phase | Status |
 | --- | --- |
 | T Test environment | Done |
-| 0 Groundwork | Env audit done |
-| 1 Starter compose | Not started |
-| 2 Installer | Not started |
-| 3 Setup code | Not started |
-| 4 Server check | Not started |
+| 0 Groundwork | Done |
+| 1 Starter compose | Done |
+| 2 Installer | Done, except serving it from firstline.care (`feat/install-page`) |
+| 3 Setup code | Done |
+| 4 Server check | Done (Server Setup section) |
 | 5 Optional services | Not started |
 | 6 Prebuilt images | Not started |
-| 7 Docs | Not started |
+| 7 Docs | Quick install page done; manual pages not updated yet |
 
-**Next task:** Phase 0: audit follow-ups, TOTP key handling, `/api/health`, boot test with only the
-audit's section 1 variables.
+**Next task:** merge `feat/install-page` into this branch, then Phase 5 (optional services follow the
+domain) or Phase 6 (prebuilt images).

@@ -55,6 +55,28 @@ CHECK_ONLY=0
 INTERACTIVE=1
 [ "${FIRSTLINE_NON_INTERACTIVE:-0}" = 1 ] && INTERACTIVE=0
 
+usage() {
+  cat <<'USAGE'
+Firstline installer. Run on the server as root:
+  curl -fsSL https://firstline.care/install.sh | sudo bash
+  curl -fsSL https://firstline.care/install.sh | sudo bash -s -- [options]
+
+  --domain HOST            address for Firstline, e.g. emr.example.org
+  --storage-domain HOST    address for file storage (default: storage.<domain>)
+  --email EMAIL            admin email for a new Coolify (fresh servers only)
+  --staff-bot-token TOKEN  staff Telegram bot token (recommended)
+  --patient-bot-token TOKEN --patient-bot-name NAME   patient Telegram bot
+  --resend-key KEY --email-from ADDRESS               email through Resend
+  --project NAME           Coolify project name (default: Firstline)
+  --repo URL --branch NAME source to deploy (default: the public repo, main)
+  --token TOKEN            use your own Coolify API token
+  --keep-token             keep the installer's Coolify API token for the CLI
+  --skip-dns               don't wait for DNS to point at this server
+  --check-only             run the checks and stop
+  --non-interactive        never ask; fail when something required is missing
+USAGE
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
@@ -73,7 +95,7 @@ while [ $# -gt 0 ]; do
     --skip-dns) SKIP_DNS=1; shift ;;
     --check-only) CHECK_ONLY=1; shift ;;
     --non-interactive) INTERACTIVE=0; shift ;;
-    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
 done

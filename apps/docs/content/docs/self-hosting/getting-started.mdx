@@ -27,6 +27,12 @@ Linux terminal.
 
 Expect to learn Coolify's dashboard: that's where most day-to-day work happens.
 
+## The quick way
+
+One command sets up everything on a server with Coolify, or on a fresh Ubuntu server: see
+[Quick install](/self-hosting/quick-install/). The pages below explain each part, and how to do it
+by hand.
+
 ## The path to a running install
 
 <Cards>
@@ -73,7 +79,10 @@ On an empty database, the sign-in page sends you to **Firstline Setup**, which o
   under **Database Backups** instead (see [Backups and restore](/self-hosting/backups/)).
 
 <Callout type="error" title="Sign up right after the first deploy">
-  Create your own account as soon as the web app is up, before you share the URL with anyone else.
+  Servers set up with the [installer](/self-hosting/quick-install/) ask for a one-time **setup code**
+  before the first account, so nobody else can claim the new server. On a server set up by hand,
+  set `FIRSTLINE_SETUP_CODE` to a random value for the same protection, or create your own account
+  as soon as the web app is up, before you share the URL with anyone else.
 </Callout>
 
 ## Try it with fake data first

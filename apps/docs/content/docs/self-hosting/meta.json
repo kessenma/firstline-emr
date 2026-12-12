@@ -2,6 +2,7 @@
   "title": "Self-hosting",
   "pages": [
     "getting-started",
+    "quick-install",
     "overview",
     "requirements",
     "provision-server",

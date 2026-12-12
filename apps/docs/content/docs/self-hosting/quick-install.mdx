@@ -1,0 +1,90 @@
+---
+title: "Quick install"
+description: One command on a server with Coolify, or on a fresh Ubuntu server.
+---
+
+The installer sets up a complete Firstline server: web app, database, file storage and the
+notifications server for the Telegram bots. It takes about 15 minutes, most of it building the app.
+
+Read the script first if you like: <Source path="scripts/install/install.sh" />.
+
+## What you need
+
+- A Linux server with **4 GB of memory or more** and 20 GB of free disk. Ubuntu 24.04 is what we
+  test on. See [Requirements](/self-hosting/requirements/).
+- Two DNS records pointing at the server: one for Firstline (`emr.example.org`) and one for file
+  storage (`storage.emr.example.org`).
+- SSH access as root.
+
+Coolify is optional: if the server already runs it (4.0 or newer), the installer uses it and only
+adds a **Firstline** project. Nothing else on the server changes. If not, it installs Coolify first.
+
+## Run it
+
+```bash
+curl -fsSL https://firstline.care/install.sh | sudo bash
+```
+
+It asks:
+
+1. The address for Firstline, and for file storage (`storage.` in front, unless you change it).
+2. On a fresh server, your email for the Coolify admin account.
+3. About notifications. iPhone push only works on servers Firstline runs, because Apple accepts push
+   only from the app's publisher. On your server, staff get their notices through a **staff Telegram
+   bot** instead, so the installer recommends one. Paste its token from @BotFather, or press Enter to
+   add it later. See [Staff bot](/services/staff-bot/).
+4. Whether patients will message you through Telegram (a second bot, optional).
+5. Whether to send email through [Resend](https://resend.com) (recommended: sign-up confirmations and
+   password resets).
+
+Then it checks DNS, builds and starts Firstline, waits for the HTTPS certificate and prints:
+
+```text
+  Firstline is ready.
+
+  Open        https://emr.example.org/setup
+  Setup code  ••••••••••••••••
+```
+
+The same details are saved in `/root/firstline-install.txt`, readable only by root.
+
+## First sign-in
+
+Open the address, enter the **setup code**, choose **Start Fresh** and create your account. The first
+account becomes the admin. The code stops anyone else who finds the new server first from taking it
+over (<Source path="apps/web/lib/setup/setupCode.ts" />). Once an account exists, it isn't needed
+any more.
+
+Then open **Admin → Server Setup**. It lists every setting Firstline uses, which are set and which
+are missing, and checks the database, file storage and notifications server.
+
+## Change settings later
+
+Settings are environment variables on the **firstline** resource in Coolify. Change one there and
+redeploy. Settings whose name starts with `NEXT_PUBLIC_` are built into the app, so they always need
+a redeploy. Server Setup shows which is which.
+
+## Options
+
+For scripts and cloud-init, every question has an option, and `--non-interactive` never asks:
+
+```bash
+curl -fsSL https://firstline.care/install.sh | sudo bash -s -- \
+  --domain emr.example.org --email it@example.org \
+  --staff-bot-token 123456:ABC... --non-interactive
+```
+
+Run `install.sh --help` for the full list. Running it again is safe: it reuses the project and keeps
+every generated password.
+
+## Doing it by hand
+
+The installer deploys <Source path="docker-compose.yaml" /> as one Coolify resource. To do the same
+yourself, or to run each service as its own resource, follow [Install Coolify](/self-hosting/install-coolify/)
+and [Next steps](/self-hosting/next-steps/).
+
+## Related
+
+- [IT: start here](/self-hosting/getting-started/)
+- [Security checklist](/self-hosting/security-checklist/)
+- [Backups](/self-hosting/backups/)
