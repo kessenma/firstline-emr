@@ -1,0 +1,122 @@
+---
+title: Running your server
+description: Day-to-day care of a Firstline server. Updating, checking its health, getting help and fixing common problems.
+---
+
+This page is for whoever looks after the server once Firstline is installed. Most of it happens in
+two places: Firstline's **Admin → Server Setup**, and the install command run with `--doctor`.
+
+## Your first week
+
+The admin dashboard opens with **Getting your server ready**, a checklist of the steps after
+install. Steps tick themselves when Firstline can see they're done (an organization name, the
+bots, email, two-factor sign-in for your account, staff accounts, a recent backup). Two steps
+Firstline can't see, so an admin ticks them by hand and the list records who did:
+
+- **Secure Coolify.** Give Coolify its own domain with HTTPS (Coolify → Settings), then close port
+  8000 in your firewall. See the [Security checklist](/self-hosting/security-checklist/).
+- **Test a restore.** Restore a backup on a spare server once. See
+  [Backups and restore](/self-hosting/backups/).
+
+You can hide the checklist; **Server Setup → Show the setup checklist again** brings it back.
+
+## Updating
+
+**Server Setup** shows the commit the server runs, and whether its branch has newer commits, with
+their titles. It asks GitHub at most once an hour and sends only the repository, branch and commit.
+To turn the check off, set `FIRSTLINE_UPDATE_CHECK=off` on the **firstline** resource; if you deploy
+a fork, set `FIRSTLINE_UPDATE_REPO` to it (for example `your-org/firstline-emr`).
+
+To update a server set up with the quick install:
+
+1. Take a backup (see below), outside clinic hours.
+2. In Coolify, open your project → **firstline** → **Redeploy**. Coolify pulls the newest commit of
+   the branch and rebuilds. Running the install command again does the same.
+3. The database check runs before the new version starts. If it stops the deploy, nothing has
+   changed yet; see [Updating → If the check stops a deploy](/self-hosting/updating/#if-the-check-stops-a-deploy).
+
+Your data, files and settings stay through an update. [Updating Firstline](/self-hosting/updating/)
+covers forks and the database check in detail.
+
+## Backups
+
+Two kinds, and you want both:
+
+- **Database Backups** in the admin dashboard: an encrypted export you can restore from inside
+  Firstline.
+- **A PostgreSQL dump and a copy of the file storage**, kept off the server.
+
+Also keep a copy of `/data/coolify/source/.env` somewhere safe: Coolify needs it to read its own
+stored settings after a restore. Details in [Backups and restore](/self-hosting/backups/).
+
+## When something is wrong
+
+Start with the doctor. Run it on the server as root:
+
+```bash
+curl -fsSL https://firstline.care/install.sh | sudo bash -s -- --doctor
+```
+
+It only reads; nothing is changed. It checks the disk and memory, Coolify (running, its version,
+whether its admin has logged in, whether it has a domain), the proxy, each Firstline container and
+its health, the last deploy, DNS and the HTTPS certificates, and that the web app answers. Each
+problem comes with the command or the Coolify screen that fixes it.
+
+If the web app is up, **Server Setup** runs its own checks (database, file storage, notifications
+server, public address, two-factor key) and lists every setting with what's missing.
+
+| What you see | Usually | What to do |
+| --- | --- | --- |
+| The site doesn't load at all | The proxy or the web container stopped | Run the doctor; then Coolify → firstline → Redeploy |
+| A certificate warning in the browser | DNS doesn't point at the server yet, or ports 80/443 are closed | Check the A records and the firewall; the doctor shows both |
+| A deploy failed | The database check stopped it, or the build ran out of memory | The deploy log in Coolify says which; see [Updating](/self-hosting/updating/) |
+| Photos or documents don't upload | The storage address has no certificate or doesn't resolve | Server Setup → File storage check; the doctor checks its certificate |
+| Patients' Telegram messages don't arrive | The patient bot token or name is missing, or the notifications server is down | Server Setup → Patient Telegram bot; a name change needs a redeploy |
+| The staff bot says it isn't running | The token is missing or wrong | Admin → Staff bot shows the last error |
+| You can't log in to Coolify | Lost password | On the server: `docker exec -ti coolify php artisan root:reset-password` |
+| The server is out of disk | Old Docker images from earlier builds | `docker system prune -a` removes images no container uses |
+
+## Asking for help
+
+Two reports, both without setting values, secrets or patient data:
+
+- **Server Setup → Getting help → Build a diagnostic report.** Versions, check results and which
+  settings are set. You see the whole text before copying it.
+- **On the server**, when the web app won't load:
+
+  ```bash
+  curl -fsSL https://firstline.care/install.sh | sudo bash -s -- --support-bundle
+  ```
+
+  It saves the doctor's results and the container list to a file only root can read, and prints
+  the path. Add `--with-logs` only if you're asked for logs: logs can hold patient names or message
+  text, and the filter that removes secrets can miss things, so read the file before you share it.
+
+Then open an issue on [GitHub](https://github.com/kessenma/firstline-emr/issues) with the report.
+
+## Changing generated secrets
+
+The installer has Coolify generate every password and key. Most can stay as they are for the
+life of the server. If you change one, know what it touches:
+
+| Setting | What changing it does |
+| --- | --- |
+| `NEXTAUTH_SECRET` | Signs everyone out. Safe otherwise. |
+| `TOTP_ENCRYPTION_KEY` | **Don't.** Two-factor secrets are stored encrypted with it; everyone's authenticator stops working. |
+| The database password | Changing the variable doesn't change the password inside an existing database. Change both, together. |
+| `FIRSTLINE_SETUP_CODE` | Only used before the first account exists. |
+
+## Moving to another server
+
+1. Make both backups on the old server.
+2. Run the quick install on the new server, with the same addresses if you can.
+3. Restore the database backup from the admin dashboard (or the PostgreSQL dump), and copy the file
+   storage across.
+4. Point the DNS records at the new server. Certificates follow within a few minutes.
+
+## Related
+
+- [Quick install](/self-hosting/quick-install/)
+- [Updating Firstline](/self-hosting/updating/)
+- [Backups and restore](/self-hosting/backups/)
+- [Security checklist](/self-hosting/security-checklist/)
