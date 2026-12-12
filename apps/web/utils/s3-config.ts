@@ -39,7 +39,8 @@ export function createS3Client(): S3Client | null {
   }
 
   return new S3Client({
-    endpoint: config.endpoint.startsWith("https://")
+    // A bare host means https; a full URL (http://rustfs-server:9100) is used as given.
+    endpoint: config.endpoint.includes("://")
       ? config.endpoint
       : `https://${config.endpoint}`,
     region: config.region,
