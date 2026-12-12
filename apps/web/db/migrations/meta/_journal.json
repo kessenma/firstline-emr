@@ -365,6 +365,13 @@
       "when": 1796631042612,
       "tag": "0051_staff_confirmations",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797064197548,
+      "tag": "0052_admin_setup_checklist",
+      "breakpoints": true
     }
   ]
 }

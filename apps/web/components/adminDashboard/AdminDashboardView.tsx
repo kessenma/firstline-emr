@@ -27,6 +27,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { AdminConfigProvider } from "@/components/adminDashboard/context/AdminConfigContext";
 import { useAdminSectionNav } from "./context/AdminSectionNavContext";
+import SetupChecklistView from "./setup-checklist/SetupChecklistView";
 import { ExpandableSection } from "./shared/ExpandableSection";
 import { ToastContext, useToastState } from "@/components/hooks/useToast";
 import { ToastComponent } from "@/components/hooks/useToast";
@@ -302,6 +303,8 @@ const AdminDashboardContent = () => {
           </Dialog>
         </div>
       </div>
+
+      {!searchTerm && <SetupChecklistView />}
 
       {viewMode === "grid" ? (
         <SectionGrid

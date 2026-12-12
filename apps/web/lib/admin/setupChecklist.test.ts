@@ -1,0 +1,79 @@
+import { describe, expect, test } from "bun:test";
+import { buildChecklist, parseChecklistAction, type SetupFacts } from "./setupChecklist";
+
+const base: SetupFacts = {
+  env: {},
+  orgName: null,
+  notificationsServerUp: false,
+  staffBotOnline: false,
+  adminHasTwoFactor: false,
+  staffCount: 0,
+  recentBackup: false,
+  manual: {},
+  hidden: false,
+};
+
+describe("buildChecklist", () => {
+  test("a fresh server has nothing done", () => {
+    const c = buildChecklist(base);
+    expect(c.doneCount).toBe(0);
+    expect(c.total).toBe(9);
+    expect(c.complete).toBe(false);
+  });
+
+  test("the patient bot needs both settings and a running notifications server", () => {
+    const env = { TELEGRAM_BOT_TOKEN: "1:abc", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "ClinicBot" };
+    const down = buildChecklist({ ...base, env }).steps.find((s) => s.id === "patient-bot")!;
+    expect(down.done).toBe(false);
+    expect(down.detail).toContain("isn't answering");
+    const up = buildChecklist({ ...base, env, notificationsServerUp: true }).steps.find((s) => s.id === "patient-bot")!;
+    expect(up.done).toBe(true);
+    const half = buildChecklist({ ...base, env: { TELEGRAM_BOT_TOKEN: "1:abc" }, notificationsServerUp: true });
+    expect(half.steps.find((s) => s.id === "patient-bot")!.done).toBe(false);
+  });
+
+  test("manual steps carry who ticked them", () => {
+    const at = new Date("2026-12-12T10:00:00Z");
+    const c = buildChecklist({ ...base, manual: { "coolify-secured": { doneAt: at, doneByName: "Ada L" } } });
+    const s = c.steps.find((x) => x.id === "coolify-secured")!;
+    expect(s.done).toBe(true);
+    expect(s.manual).toBe(true);
+    expect(s.doneByName).toBe("Ada L");
+    expect(s.doneAt).toBe(at.toISOString());
+  });
+
+  test("everything done is complete", () => {
+    const now = { doneAt: new Date(), doneByName: null };
+    const c = buildChecklist({
+      env: {
+        TELEGRAM_BOT_TOKEN: "1:abc",
+        NEXT_PUBLIC_TELEGRAM_BOT_NAME: "ClinicBot",
+        RESEND_API_KEY: "re_x",
+        EMAIL_FROM_ADDRESS: "a@b.org",
+      },
+      orgName: "Clinic",
+      notificationsServerUp: true,
+      staffBotOnline: true,
+      adminHasTwoFactor: true,
+      staffCount: 3,
+      recentBackup: true,
+      manual: { "coolify-secured": now, "restore-tested": now },
+      hidden: false,
+    });
+    expect(c.complete).toBe(true);
+    expect(c.steps.find((s) => s.id === "staff")!.detail).toBe("3 staff accounts so far.");
+  });
+});
+
+describe("parseChecklistAction", () => {
+  test("accepts only known actions and manual steps", () => {
+    expect(parseChecklistAction({ action: "hide" })).toEqual({ action: "hide" });
+    expect(parseChecklistAction({ action: "tick", step: "restore-tested" })).toEqual({
+      action: "tick",
+      step: "restore-tested",
+    });
+    expect(parseChecklistAction({ action: "tick", step: "backup" })).toBeNull();
+    expect(parseChecklistAction({ action: "drop" })).toBeNull();
+    expect(parseChecklistAction(null)).toBeNull();
+  });
+});
