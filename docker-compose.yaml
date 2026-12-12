@@ -153,6 +153,11 @@ services:
       - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-}
       - REQUIRE_2FA_LOGIN=${REQUIRE_2FA_LOGIN:-}
       - TWO_FA_GRACE_PERIOD_DAYS=${TWO_FA_GRACE_PERIOD_DAYS:-}
+      # Admin dashboard: link to Coolify (set by the installer) and the update check
+      - FIRSTLINE_COOLIFY_URL=${FIRSTLINE_COOLIFY_URL:-}
+      - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}
+      - FIRSTLINE_UPDATE_CHECK=${FIRSTLINE_UPDATE_CHECK:-}
+      - FIRSTLINE_UPDATE_REPO=${FIRSTLINE_UPDATE_REPO:-}
     healthcheck:
       test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 15s

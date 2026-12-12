@@ -1,1 +1,1 @@
-export { SetupChecklistCard, SetupChecklistShowAgain } from './SetupChecklistCard';
+export { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './SetupChecklistCard';

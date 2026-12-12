@@ -65,7 +65,7 @@ import { MissionsView } from './sections/missions';
 import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { checkAdminApiHealth } from '../../utils/admin/apiDebug';
-import { SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
+import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
 
 // Section configurations
@@ -602,7 +602,10 @@ export default function AdminDashboardView({
         data={filteredSections}
         ListHeaderComponent={
           debouncedSearchTerm.trim() ? null : (
-            <SetupChecklistCard vm={checklist} onOpenSection={openSectionFromChecklist} />
+            <>
+              <OpenCoolifyRow vm={checklist} />
+              <SetupChecklistCard vm={checklist} onOpenSection={openSectionFromChecklist} />
+            </>
           )
         }
         ListFooterComponent={

@@ -24,6 +24,7 @@ import {
   type SetupChecklist,
   type SetupStep,
 } from "@firstline/shared/admin";
+import { coolifyLinks } from "@firstline/shared/server-config";
 
 export type { ChecklistAction, ManualStepKey, SetupChecklist, SetupStep } from "@firstline/shared/admin";
 export { MANUAL_STEPS } from "@firstline/shared/admin";
@@ -54,6 +55,7 @@ const has = (env: SetupFacts["env"], k: string) => !!env[k]?.trim();
 
 export function buildChecklist(f: SetupFacts): SetupChecklist {
   const patientBotSet = has(f.env, "TELEGRAM_BOT_TOKEN") && has(f.env, "NEXT_PUBLIC_TELEGRAM_BOT_NAME");
+  const coolifyHttps = coolifyLinks(f.env)?.https ?? false;
   const manualStep = (
     id: ManualStepKey,
     title: string,
@@ -152,7 +154,9 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     manualStep(
       "coolify-secured",
       "Secure Coolify",
-      "Give Coolify its own domain with HTTPS, then close port 8000. Coolify controls the whole server.",
+      coolifyHttps
+        ? "Coolify has an HTTPS address. Close port 8000 in your firewall, then mark this done."
+        : "Give Coolify its own domain with HTTPS, then close port 8000. Coolify controls the whole server.",
       `${DOCS}/self-hosting/security-checklist/`,
     ),
     manualStep(

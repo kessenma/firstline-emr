@@ -20,6 +20,7 @@ import type { ConfigSource, FeatureStatus } from "@firstline/shared/server-confi
 import { Button } from "@/components/ui/button";
 import { useServerSetup, type ServerSetupFilter } from "./ServerSetupViewModel";
 import VersionCard from "./VersionCard";
+import CoolifyCard from "../../coolify/CoolifyCard";
 import DiagnosticReport from "./DiagnosticReport";
 import { useSetupChecklist } from "../../setup-checklist/SetupChecklistViewModel";
 
@@ -170,6 +171,8 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
           sections of this dashboard and need no redeploy.
         </p>
       </div>
+
+      <CoolifyCard />
 
       {vm.data.version && <VersionCard version={vm.data.version} />}
 
