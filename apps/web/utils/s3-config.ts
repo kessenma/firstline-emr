@@ -14,7 +14,7 @@ export function validateS3Config(): S3Config | null {
   const key = process.env.OBJECT_STORAGE_KEY;
   const secret = process.env.OBJECT_STORAGE_SECRET;
   const bucket = process.env.OBJECT_STORAGE_BUCKET;
-  const region = process.env.OBJECT_STORAGE_REGION || "fra1";
+  const region = process.env.OBJECT_STORAGE_REGION || "us-east-1";
 
   // Check if any required config is missing or set to 'test'
   if (!endpoint || !key || !secret || !bucket ||

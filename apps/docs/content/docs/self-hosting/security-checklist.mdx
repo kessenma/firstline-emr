@@ -18,7 +18,7 @@ it only in Coolify's environment variables and your organization's password mana
 
 | Secret | Used by | Generate with |
 | --- | --- | --- |
-| `NEXTAUTH_SECRET`, `JWT_SECRET`, `JWT_REFRESH_SECRET` | Web app (sign-in sessions and app tokens) | `openssl rand -base64 48` |
+| `NEXTAUTH_SECRET`, `JWT_SECRET` | Web app (sign-in sessions and app tokens) | `openssl rand -base64 48` |
 | `TOTP_ENCRYPTION_KEY` | Web app (encrypts authenticator-app secrets) | `openssl rand -hex 32` |
 | `FIRSTLINE_SERVICE_KEY` | Web app and notifications server (same value in both) | `openssl rand -hex 32` |
 | `TRANSLATION_API_KEY` | Web app and translation service (same value in both) | `openssl rand -hex 32` |

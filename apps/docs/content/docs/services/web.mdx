@@ -55,11 +55,10 @@ in the compose file.
 | `NODE_ENV` | `production` |
 | `PORT_ENV` | The container port, e.g. `3000` |
 | `NEXTAUTH_URL`, `NEXT_PUBLIC_API_URL` | `https://emr.example.org` |
-| `NEXTAUTH_SECRET`, `JWT_SECRET`, `JWT_REFRESH_SECRET` | Random secrets (see [Security checklist](/self-hosting/security-checklist/#secrets)) |
-| `TOTP_ENCRYPTION_KEY` | 64 hex characters: `openssl rand -hex 32` |
-| `FIRSTLINE_SERVICE_KEY` | Shared with the notifications server |
+| `NEXTAUTH_SECRET` | Random secret (see [Security checklist](/self-hosting/security-checklist/#secrets)) |
+| `TOTP_ENCRYPTION_KEY` | `openssl rand -hex 32`, or any random string of at least 32 characters |
 | `OBJECT_STORAGE_ENDPOINT` | Storage hostname **without** `https://`, e.g. `storage.example.org` |
-| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_REGION` | Bucket name; region, e.g. `us-east-1` |
+| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_REGION` | Bucket name; region (`us-east-1` if unset) |
 | `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | Storage access key and secret |
 | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | `emr.example.org`, `https://emr.example.org` (for passkeys) |
 
@@ -69,20 +68,22 @@ in the compose file.
 | --- | --- |
 | Email (sign-up, approval, password reset) | `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS` |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME` (see [Telegram bot](/services/telegram-bot/)) |
+| Notifications server (Telegram bots, push) | `FIRSTLINE_SERVICE_KEY`, shared with the notifications server |
+| App sign-in tokens | `JWT_SECRET` (uses `NEXTAUTH_SECRET` when unset) |
 | Video calls | `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (see [Video calls](/services/video-calls/)) |
 | Translation | `TRANSLATION_API_KEY`, `TRANSLATION_SERVICE_URL` (see [Translation](/services/translation/)) |
 | iPhone app | `PUBLIC_POWERSYNC_URL`: the offline sync address the app should use, when it isn't `sync.` in front of your domain |
 | Storage usage bar | `OBJECT_STORAGE_QUOTA_BYTES`: your intended storage budget, in bytes |
 | Two-factor policy | `REQUIRE_2FA_LOGIN`, `TWO_FA_GRACE_PERIOD_DAYS` (see [Security checklist](/self-hosting/security-checklist/#sign-in-settings)) |
 | Deploy alerts | `TELEGRAM_OPS_BOT_TOKEN`, `TELEGRAM_OPS_CHAT_ID` |
-| Admin consoles | `NEXT_PUBLIC_ANALYTICS_URL`, `ANALYTICS_URL`, `ANALYTICS_PASSPHRASE`, `RUSTFS_CONSOLE_URL` (see [Admin SSO](/services/auth/)) |
+| Admin consoles | `NEXT_PUBLIC_ANALYTICS_URL`, `ANALYTICS_PASSPHRASE`, `NEXT_PUBLIC_RUSTFS_CONSOLE_URL` (see [Admin SSO](/services/auth/)) |
 
 `NEXT_PUBLIC_*` variables are **build-time**: they're compiled into the app, so redeploy after
-changing one. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `POWERSYNC_JWT_SECRET` appear in the
-compose file but aren't used; leave them empty.
+changing one.
 
 ## Check it works
 
+- `https://emr.example.org/api/health` returns `{"status":"ok"}` (the app reaches its database).
 - `https://emr.example.org` loads with a valid certificate and shows the sign-in page (or **Firstline
   Setup** on an empty database).
 - The deployment log shows the `migrate` service finishing before `web` starts.
