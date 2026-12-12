@@ -15,10 +15,19 @@ const STEPS: { title: string; points: React.ReactNode[] }[] = [
   {
     title: 'What you need',
     points: [
-      'A server with 4 GB of memory or more. Ubuntu LTS is tested.',
       <>
-        A domain and a storage address pointed at it, e.g. <Mono>emr.example.org</Mono> and{' '}
-        <Mono>storage.emr.example.org</Mono>.
+        A server the internet can reach, with 4 GB of memory or more: a cloud server from Hetzner, AWS,
+        DigitalOcean or similar. A computer on a home internet connection usually won&apos;t work. Ubuntu LTS is
+        tested.
+      </>,
+      <>
+        A domain with two A records pointing at the server&apos;s IP address, e.g. <Mono>emr.example.org</Mono>{' '}
+        and <Mono>storage.emr.example.org</Mono>. Not sure of the IP? Run the command with{' '}
+        <Mono>--check-only</Mono> first: it shows the IP and the records to add.
+      </>,
+      <>
+        An active Telegram account and a new bot from <Mono>@BotFather</Mono> for patients. A second bot for
+        staff is recommended.
       </>,
       'About 15 minutes. Most of it is the first build.',
     ],

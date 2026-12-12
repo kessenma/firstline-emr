@@ -10,13 +10,23 @@ Read the script first if you like: <Source path="scripts/install/install.sh" />.
 
 ## What you need
 
-- A Linux server with **4 GB of memory or more** and 20 GB of free disk. Ubuntu 24.04 is what we
-  test on. See [Requirements](/self-hosting/requirements/).
-- Two DNS records pointing at the server: one for Firstline (`emr.example.org`) and one for file
-  storage (`storage.emr.example.org`).
+- A Linux server **the internet can reach**, with **4 GB of memory or more** and 20 GB of free disk:
+  a cloud server from Hetzner, AWS, DigitalOcean or similar. Patients' Telegram messages and the
+  HTTPS certificates both need to reach it on ports 80 and 443, so a computer on a home internet
+  connection usually won't work. Ubuntu 24.04 is what we test on. See
+  [Requirements](/self-hosting/requirements/).
+- A domain, with two **A records** pointing at the server's IP address: one for Firstline
+  (`emr.example.org`) and one for file storage (`storage.emr.example.org`). To see the IP and the
+  exact records, run the installer with `--check-only` first:
+
+  ```bash
+  curl -fsSL https://firstline.care/install.sh | sudo bash -s -- --check-only --domain emr.example.org
+  ```
+
 - SSH access as root.
-- A **patient Telegram bot**. Patients and families message the care team through it. In Telegram,
-  message @BotFather, send `/newbot` and keep the token. A second bot for staff is recommended too.
+- An **active Telegram account** and a **new bot from @BotFather** for patients: patients and
+  families message the care team through it. In Telegram, message @BotFather, send `/newbot` and
+  keep the token. A second bot for staff is recommended too.
 
 Coolify is optional: if the server already runs it (4.0 or newer), the installer uses it and only
 adds a **Firstline** project. Nothing else on the server changes. If not, it installs Coolify first.

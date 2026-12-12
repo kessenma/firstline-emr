@@ -23,7 +23,7 @@
 #   --token TOKEN            use your own Coolify API token
 #   --keep-token             keep the installer's Coolify API token for the CLI
 #   --skip-dns               don't wait for DNS to point at this server
-#   --check-only             run the checks and stop
+#   --check-only             run the checks, show this server's IP address and stop
 #   --no-login-wait          new Coolify: don't wait for you to log in to it
 #   --non-interactive        never ask; fail when something required is missing
 #   -h, --help
@@ -74,7 +74,7 @@ Firstline installer. Run on the server as root:
   --token TOKEN            use your own Coolify API token
   --keep-token             keep the installer's Coolify API token for the CLI
   --skip-dns               don't wait for DNS to point at this server
-  --check-only             run the checks and stop
+  --check-only             run the checks, show this server's IP address and stop
   --no-login-wait          new Coolify: don't wait for you to log in to it
   --non-interactive        never ask; fail when something required is missing
 USAGE
@@ -237,6 +237,16 @@ if [ "$MEM_MB" -lt 7000 ] && [ "$SWAP_MB" -lt 1024 ]; then
   fi
 fi
 for c in curl openssl; do command -v "$c" >/dev/null || fail "$c is missing"; done
+PUBLIC_IP="$(curl -s4 --max-time 10 https://api.ipify.org || curl -s4 --max-time 10 https://ifconfig.me || true)"
+[ -n "$PUBLIC_IP" ] || fail "Couldn't find this server's public IPv4 address. Is it online?"
+ok "public IP address: $PUBLIC_IP"
+LOCAL_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')"
+case "$LOCAL_IP" in
+  192.168.*)
+    warn "This server's own address is $LOCAL_IP, which usually means a home or office network."
+    warn "Firstline needs a server the internet can reach on ports 80 and 443: a cloud server"
+    warn "(Hetzner, AWS, DigitalOcean...) works; a home internet connection usually doesn't." ;;
+esac
 if ! command -v jq >/dev/null; then
   info "installing jq"
   (apt-get update -qq && apt-get install -y -qq jq) >/dev/null 2>&1 || fail "Couldn't install jq"
@@ -270,12 +280,17 @@ else
 fi
 
 if [ "$CHECK_ONLY" = 1 ]; then
-  step "Checks passed"; exit 0
+  step "Checks passed"
+  info "Point your two addresses at this server with A records at your domain registrar:"
+  printf '\n      %-6s %-40s %s\n' "A" "${DOMAIN:-emr.example.org}" "$PUBLIC_IP"
+  printf '      %-6s %-40s %s\n\n' "A" "${STORAGE_DOMAIN:-storage.${DOMAIN:-emr.example.org}}" "$PUBLIC_IP"
+  exit 0
 fi
 
 # ---------------------------------------------------------------- 2. questions
 
 step "A few questions"
+info "You need two addresses (domain names) with A records pointing at $PUBLIC_IP."
 while ! valid_host "$DOMAIN"; do
   [ -z "$DOMAIN" ] || warn "'$DOMAIN' isn't a domain name"
   [ "$INTERACTIVE" = 1 ] || fail "--domain is required"
@@ -336,8 +351,6 @@ fi
 # ---------------------------------------------------------------- 3. DNS
 
 step "Checking DNS"
-PUBLIC_IP="$(curl -s4 --max-time 10 https://api.ipify.org || curl -s4 --max-time 10 https://ifconfig.me || true)"
-[ -n "$PUBLIC_IP" ] || fail "Couldn't find this server's public IPv4 address."
 info "this server: $PUBLIC_IP"
 resolve() {
   # Ask public DNS (what Let's Encrypt sees) when dig is there; otherwise the
