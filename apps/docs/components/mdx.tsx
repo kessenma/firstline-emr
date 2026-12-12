@@ -4,6 +4,8 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import type { MDXComponents } from "mdx/types";
 import { RepoValues, Source } from "@/components/source";
 import { Shot, Shots } from "@/components/shot";
+import { PublishTimeline } from "@/components/publish-timeline";
+import { UploadParticles } from "@/components/upload-particles";
 
 /**
  * Components available in every MDX page without importing.
@@ -21,6 +23,8 @@ export function getMDXComponents(components?: MDXComponents) {
     RepoValues,
     Shot,
     Shots,
+    PublishTimeline,
+    UploadParticles,
     ...components,
   } satisfies MDXComponents;
 }

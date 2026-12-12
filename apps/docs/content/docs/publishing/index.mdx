@@ -30,14 +30,27 @@ your notifications server signs with your key. See [Your own push server](/publi
 
 A rough timeline for a US organization starting from nothing. Each step waits on the one before.
 
-| Step | Typical wait |
-| --- | --- |
-| Register a legal entity with your state (company or nonprofit) | Varies by state, often a week or two. Many states will speed it up for a fee, sometimes to 24 to 48 hours |
-| Get an EIN (federal tax ID) from the IRS | Same day if you apply online; longer by fax or mail |
-| Get a D-U-N-S number through Apple | Up to 5 business days from D&B, then up to 2 more before Apple sees it |
-| Enroll in the Apple Developer Program as an organization | A few days. Apple may phone to check you can sign for the organization |
-| Register your app, build it and upload it | A few days the first time |
-| App Review | Usually 1 to 2 days, but it can take longer, especially the first time |
+<PublishTimeline
+  total="About a month"
+  steps={[
+    { title: "Legal entity", wait: "1–2 weeks", weight: 10 },
+    { title: "EIN", wait: "Same day", weight: 1 },
+    { title: "D-U-N-S", wait: "Up to 5 + 2 business days", weight: 7 },
+    { title: "Apple enrollment", wait: "A few days", weight: 3 },
+    { title: "Build and upload", wait: "A few days", weight: 3 },
+    { title: "App Review", wait: "1–2 days, or more", weight: 2 },
+  ]}
+/>
+
+- **Legal entity.** Register a company or nonprofit with your state. It varies by state, often a
+  week or two. Many states will speed it up for a fee, sometimes to 24 to 48 hours.
+- **EIN** (federal tax ID) from the IRS. Same day if you apply online; longer by fax or mail.
+- **D-U-N-S number** through Apple. Up to 5 business days from D&B, then up to 2 more before Apple
+  sees it.
+- **Apple enrollment** as an organization. A few days. Apple may phone to check you can sign for the
+  organization.
+- **Build and upload.** Register your app, make it yours and upload it. A few days the first time.
+- **App Review.** Usually 1 to 2 days, but it can take longer, especially the first time.
 
 That's **about a month** if nothing goes wrong, and longer if your D&B record doesn't match what you
 type into Apple. If your organization already exists and has a D-U-N-S number, skip the first rows.
