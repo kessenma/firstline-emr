@@ -566,6 +566,7 @@ if [ "$NEW_COOLIFY" = 1 ]; then
     warn "Asked for Coolify $COOLIFY_INSTALL_VERSION, but $installed_version is running."
   fi
   ok "Coolify ${installed_version:-$COOLIFY_INSTALL_VERSION} installed (log: /root/coolify-install.log)"
+  info "Coolify updates itself every night by default; change that in Coolify → Settings → Update."
   # Make Coolify ask for a new password at the first login, so the one printed
   # below stops working as soon as the admin has logged in.
   for _ in $(seq 1 30); do
