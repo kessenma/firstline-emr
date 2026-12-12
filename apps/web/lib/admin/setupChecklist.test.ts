@@ -86,6 +86,17 @@ describe("buildChecklist", () => {
   });
 });
 
+describe("secure Coolify step", () => {
+  test("says what's left once Coolify has an HTTPS address", () => {
+    const http = buildChecklist({ ...base, env: { FIRSTLINE_COOLIFY_URL: "http://203.0.113.5:8000" } });
+    expect(http.steps.find((s) => s.id === "coolify-secured")!.detail).toContain("Give Coolify its own domain");
+    const https = buildChecklist({ ...base, env: { FIRSTLINE_COOLIFY_URL: "https://coolify.example.org" } });
+    const s = https.steps.find((x) => x.id === "coolify-secured")!;
+    expect(s.detail).toContain("Close port 8000");
+    expect(s.done).toBe(false);
+  });
+});
+
 describe("parseChecklistAction", () => {
   test("accepts only known actions and manual steps", () => {
     expect(parseChecklistAction({ action: "hide" })).toEqual({ action: "hide" });

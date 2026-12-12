@@ -855,6 +855,20 @@ set_env() { # set_env KEY VALUE: create or update one variable on the resource
     fail "Couldn't set $1 (HTTP $API_STATUS)"
 }
 set_env STAFF_BOT_TOKEN "$STAFF_BOT_TOKEN"
+# Where admins open Coolify from Firstline's admin dashboard: Coolify's own
+# domain if it has one, otherwise the server's address on port 8000.
+coolify_fqdn="$(cq "select coalesce(fqdn, '') from instance_settings limit 1" || true)"
+case "$coolify_fqdn" in
+  "") COOLIFY_DASHBOARD="http://$PUBLIC_IP:8000" ;;
+  http://*|https://*) COOLIFY_DASHBOARD="${coolify_fqdn%/}" ;;
+  *) COOLIFY_DASHBOARD="https://${coolify_fqdn%/}" ;;
+esac
+[ -n "$PUBLIC_IP" ] || [ -n "$coolify_fqdn" ] || COOLIFY_DASHBOARD=""
+set_env FIRSTLINE_COOLIFY_URL "$COOLIFY_DASHBOARD"
+env_uuid="$(api GET "/projects/$PROJECT_UUID/production" 2>/dev/null | jq -r '.uuid // empty' 2>/dev/null || true)"
+if [ -n "$env_uuid" ]; then
+  set_env FIRSTLINE_COOLIFY_RESOURCE_PATH "/project/$PROJECT_UUID/environment/$env_uuid/application/$APP_UUID"
+fi
 set_env TELEGRAM_BOT_TOKEN "$PATIENT_BOT_TOKEN"
 set_env NEXT_PUBLIC_TELEGRAM_BOT_NAME "$PATIENT_BOT_NAME"
 set_env RESEND_API_KEY "$RESEND_KEY"

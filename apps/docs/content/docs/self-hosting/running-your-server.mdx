@@ -22,6 +22,15 @@ You can hide the checklist, and it goes away by itself once every step is done.
 **Server Setup → Show the setup checklist again** brings it back. Admins see the same checklist at
 the top of the admin screen in the Firstline app.
 
+## Opening Coolify
+
+**Open Coolify**, next to the admin dashboard's title (and at the top of the app's admin screen),
+opens the Firstline resource in Coolify. **Server Setup → Coolify** goes straight to its
+Environment Variables. The installer records Coolify's address in `FIRSTLINE_COOLIFY_URL`: its
+domain if it has one, otherwise `http://<server IP>:8000`. After you give Coolify a domain, change
+`FIRSTLINE_COOLIFY_URL` to it (or run the installer again) and redeploy. On an older install
+without it, add it yourself to get the button.
+
 ## Updating
 
 **Server Setup** shows the commit the server runs, and whether its branch has newer commits, with
