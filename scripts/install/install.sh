@@ -15,6 +15,8 @@
 #   --domain HOST            address for Firstline, e.g. emr.example.org
 #   --storage-domain HOST    address for file storage (default: storage.<domain>)
 #   --email EMAIL            admin email for a new Coolify (fresh servers only)
+#   --coolify-version VER   Coolify for a fresh server (default: the tested one; or "latest")
+#   --docker-version VER    install exactly this Docker Engine and hold it (e.g. 29.10.0)
 #   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
 #   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
 #   --resend-key KEY --email-from ADDRESS               email through Resend
@@ -35,6 +37,10 @@ set -euo pipefail
 
 VERSION="0.2.0"
 MIN_COOLIFY="4.0.0"
+# The Coolify version a new server gets: the one Firstline is tested with.
+# Change it here after testing a newer one (scripts/install/test/).
+COOLIFY_TESTED="4.7.10"
+MIN_DOCKER_MAJOR=24
 COOLIFY_API="http://127.0.0.1:8000/api/v1"
 INSTALL_TXT="/root/firstline-install.txt"
 
@@ -53,6 +59,8 @@ TOKEN="${FIRSTLINE_COOLIFY_TOKEN:-}"
 KEEP_TOKEN="${FIRSTLINE_KEEP_TOKEN:-0}"
 SKIP_DNS="${FIRSTLINE_SKIP_DNS:-0}"
 LOGIN_WAIT="${FIRSTLINE_LOGIN_WAIT:-1}"
+COOLIFY_INSTALL_VERSION="${FIRSTLINE_COOLIFY_VERSION:-$COOLIFY_TESTED}"
+DOCKER_PIN="${FIRSTLINE_DOCKER_VERSION:-}"
 CHECK_ONLY=0
 INTERACTIVE=1
 [ "${FIRSTLINE_NON_INTERACTIVE:-0}" = 1 ] && INTERACTIVE=0
@@ -66,6 +74,8 @@ Firstline installer. Run on the server as root:
   --domain HOST            address for Firstline, e.g. emr.example.org
   --storage-domain HOST    address for file storage (default: storage.<domain>)
   --email EMAIL            admin email for a new Coolify (fresh servers only)
+  --coolify-version VER    Coolify for a fresh server (default: the tested one; or "latest")
+  --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
   --resend-key KEY --email-from ADDRESS               email through Resend
@@ -98,6 +108,8 @@ while [ $# -gt 0 ]; do
     --skip-dns) SKIP_DNS=1; shift ;;
     --check-only) CHECK_ONLY=1; shift ;;
     --no-login-wait) LOGIN_WAIT=0; shift ;;
+    --coolify-version) COOLIFY_INSTALL_VERSION="${2#v}"; shift 2 ;;
+    --docker-version) DOCKER_PIN="$2"; shift 2 ;;
     --non-interactive) INTERACTIVE=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
@@ -106,7 +118,8 @@ done
 
 # When piped from curl, stdin is the script: read answers from the terminal.
 if [ "$INTERACTIVE" = 1 ]; then
-  if [ -r /dev/tty ]; then exec 3</dev/tty; else INTERACTIVE=0; fi
+  # -r can pass with no terminal attached (cloud-init, cron), so try to open it.
+  if { exec 3</dev/tty; } 2>/dev/null; then :; else INTERACTIVE=0; fi
 fi
 
 # ---------------------------------------------------------------- output
@@ -209,6 +222,57 @@ cleanup_token() {
 }
 trap cleanup_token EXIT
 
+# ---------------------------------------------------------------- Docker
+
+# What's installed: sets DOCKER_SOURCE (none | official | snap | distro),
+# DOCKER_ENGINE (e.g. 29.10.0) and DOCKER_COMPOSE (e.g. 5.7.1, empty if missing).
+docker_state() {
+  DOCKER_SOURCE=none; DOCKER_ENGINE=""; DOCKER_COMPOSE=""
+  if command -v snap >/dev/null 2>&1 && snap list docker >/dev/null 2>&1; then DOCKER_SOURCE=snap; return; fi
+  if dpkg-query -W -f='${Status}' docker.io 2>/dev/null | grep -q "install ok installed" ||
+     dpkg-query -W -f='${Status}' podman-docker 2>/dev/null | grep -q "install ok installed"; then
+    DOCKER_SOURCE=distro
+  elif command -v docker >/dev/null 2>&1; then
+    DOCKER_SOURCE=official
+  fi
+  if command -v docker >/dev/null 2>&1; then
+    DOCKER_ENGINE="$(docker version --format '{{.Server.Version}}' 2>/dev/null || true)"
+    DOCKER_COMPOSE="$(docker compose version --short 2>/dev/null | sed 's/^v//' || true)"
+  fi
+}
+
+# Docker Engine and the Compose plugin from Docker's own apt repository, the
+# same steps as the Install Docker docs page. DOCKER_PIN installs exactly that
+# version and holds it so apt upgrades don't move it.
+install_docker() {
+  local repo_os="$OS_ID" codename arch pkg_ver=""
+  codename="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")"
+  arch="$(dpkg --print-architecture)"
+  {
+    apt-get update -qq
+    apt-get install -y -qq ca-certificates curl
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL "https://download.docker.com/linux/$repo_os/gpg" -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+    printf 'Types: deb\nURIs: https://download.docker.com/linux/%s\nSuites: %s\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' \
+      "$repo_os" "$codename" "$arch" > /etc/apt/sources.list.d/docker.sources
+    apt-get update -qq
+  } > /root/docker-install.log 2>&1 || fail "Couldn't add Docker's package repository (see /root/docker-install.log)."
+  if [ -n "$DOCKER_PIN" ]; then
+    pkg_ver="$(apt-cache madison docker-ce | awk -v v="$DOCKER_PIN" '{ if ($3 ~ "^([0-9]+:)?" v "-") { print $3; exit } }')"
+    [ -n "$pkg_ver" ] || fail "Docker $DOCKER_PIN isn't available for $OS_ID $codename. Versions: apt-cache madison docker-ce"
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --allow-downgrades \
+      "docker-ce=$pkg_ver" "docker-ce-cli=$pkg_ver" containerd.io docker-buildx-plugin docker-compose-plugin \
+      >> /root/docker-install.log 2>&1 || fail "Installing Docker $DOCKER_PIN failed (see /root/docker-install.log)."
+    apt-mark hold docker-ce docker-ce-cli >/dev/null
+  else
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+      docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
+      >> /root/docker-install.log 2>&1 || fail "Installing Docker failed (see /root/docker-install.log)."
+  fi
+  systemctl enable --now docker >/dev/null 2>&1 || true
+}
+
 # ---------------------------------------------------------------- 1. checks
 
 printf '\n%sFirstline installer%s %s%s%s\n' "$B" "$N" "$D" "$VERSION" "$N"
@@ -230,7 +294,9 @@ info "$CPUS CPU, $(( (MEM_MB + 512) / 1024 )) GB memory, $(( (SWAP_MB + 512) / 1
 [ "$DISK_GB" -ge 15 ] || fail "Firstline needs at least 15 GB of free disk."
 if [ "$MEM_MB" -lt 7000 ] && [ "$SWAP_MB" -lt 1024 ]; then
   warn "Under 8 GB of memory and no swap: building the web app can run out of memory."
-  if confirm "Add a 4 GB swap file?" Y; then
+  if [ "$CHECK_ONLY" = 1 ]; then
+    info "The installer offers to add a 4 GB swap file."
+  elif confirm "Add a 4 GB swap file?" Y; then
     fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
     grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
     ok "4 GB swap added"
@@ -247,13 +313,48 @@ case "$LOCAL_IP" in
     warn "Firstline needs a server the internet can reach on ports 80 and 443: a cloud server"
     warn "(Hetzner, AWS, DigitalOcean...) works; a home internet connection usually doesn't." ;;
 esac
-if ! command -v jq >/dev/null; then
+if ! command -v jq >/dev/null && [ "$CHECK_ONLY" = 0 ]; then
   info "installing jq"
   (apt-get update -qq && apt-get install -y -qq jq) >/dev/null 2>&1 || fail "Couldn't install jq"
 fi
 
+docker_state
+HAS_COOLIFY=0
+docker ps --format '{{.Names}}' 2>/dev/null | grep -qx coolify && HAS_COOLIFY=1
+if [ "$HAS_COOLIFY" = 1 ] && { [ "$DOCKER_SOURCE" = snap ] || [ "$DOCKER_SOURCE" = distro ]; }; then
+  # An existing Coolify is left as it is, whatever Docker it runs on.
+  warn "Docker here isn't from Docker's official packages ($DOCKER_SOURCE). Coolify supports only those; it's left as it is."
+  DOCKER_SOURCE=official
+fi
+case "$DOCKER_SOURCE" in
+  snap)
+    fail "Docker is installed as a snap, which Coolify doesn't support.
+    Remove it (snap remove docker), then run this again: Docker's official packages are installed for you." ;;
+  distro)
+    fail "Docker here comes from the distribution's docker.io (or podman-docker) package, not Docker's
+    official packages. Remove it, then run this again and the official ones are installed:
+      apt remove docker.io docker-compose docker-compose-v2 docker-doc podman-docker" ;;
+  official)
+    if [ "${DOCKER_ENGINE%%.*}" -lt "$MIN_DOCKER_MAJOR" ] 2>/dev/null; then
+      fail "Docker $DOCKER_ENGINE is too old: Coolify and Firstline need Docker Engine $MIN_DOCKER_MAJOR or newer.
+    Upgrade it from Docker's packages: apt-get update && apt-get install docker-ce docker-ce-cli docker-compose-plugin"
+    fi
+    [ -n "$DOCKER_COMPOSE" ] || fail "Docker's Compose plugin is missing: apt-get install docker-compose-plugin"
+    ok "Docker Engine ${DOCKER_ENGINE:-?}, Compose ${DOCKER_COMPOSE}"
+    if [ -n "$DOCKER_PIN" ] && [ "$DOCKER_ENGINE" != "$DOCKER_PIN" ]; then
+      warn "Docker $DOCKER_ENGINE is already installed; --docker-version $DOCKER_PIN is ignored (a running Docker isn't changed)."
+    fi ;;
+  none)
+    case "$OS_ID" in
+      ubuntu|debian)
+        if [ -n "$DOCKER_PIN" ]; then ok "No Docker yet: Docker Engine $DOCKER_PIN from Docker's official packages will be installed, and held"
+        else ok "No Docker yet: the current Docker Engine from Docker's official packages will be installed"; fi ;;
+      *) info "No Docker yet: Coolify's installer will install it" ;;
+    esac ;;
+esac
+
 COOLIFY_VERSION=""
-if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx coolify; then
+if [ "$HAS_COOLIFY" = 1 ]; then
   # Laravel config, so it works across Coolify versions (constants.php changed shape).
   COOLIFY_VERSION="$(docker exec coolify php artisan tinker --execute="echo config('constants.coolify.version');" 2>/dev/null | tr -d '[:space:]')"
   [ -n "$COOLIFY_VERSION" ] || COOLIFY_VERSION="$(docker inspect coolify --format '{{.Config.Image}}' | sed 's/.*://')"
@@ -270,7 +371,24 @@ if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx coolify; then
   ok "Using the Coolify already here. Only a '$PROJECT' project is added; nothing else changes."
   NEW_COOLIFY=0
 else
-  ok "No Coolify yet: it will be installed first"
+  COOLIFY_LATEST="$(curl -fsSL --max-time 10 https://cdn.coollabs.io/coolify/versions.json 2>/dev/null |
+    tr -d '\n ' | sed -n 's/.*"v4":{"version":"\([^"]*\)".*/\1/p' || true)"
+  if [ "$COOLIFY_INSTALL_VERSION" = latest ]; then
+    COOLIFY_INSTALL_VERSION="${COOLIFY_LATEST:-latest}"
+    ok "No Coolify yet: Coolify $COOLIFY_INSTALL_VERSION (the newest) will be installed"
+  else
+    printf '%s' "$COOLIFY_INSTALL_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
+      fail "--coolify-version wants a version like $COOLIFY_TESTED, or latest"
+    if [ "$COOLIFY_INSTALL_VERSION" = "$COOLIFY_TESTED" ]; then
+      ok "No Coolify yet: Coolify $COOLIFY_INSTALL_VERSION will be installed (the version Firstline is tested with)"
+    else
+      ok "No Coolify yet: Coolify $COOLIFY_INSTALL_VERSION will be installed"
+      warn "Firstline is tested with Coolify $COOLIFY_TESTED."
+    fi
+    if [ -n "$COOLIFY_LATEST" ] && [ "$COOLIFY_LATEST" != "$COOLIFY_INSTALL_VERSION" ]; then
+      info "Coolify $COOLIFY_LATEST is the newest; install it with --coolify-version latest"
+    fi
+  fi
   for p in 80 443 8000; do
     if ss -ltn "( sport = :$p )" 2>/dev/null | grep -q LISTEN; then
       fail "Port $p is already in use by $(ss -ltnp "( sport = :$p )" | awk 'NR==2 {print $6}'). Coolify needs ports 80, 443 and 8000."
@@ -417,18 +535,33 @@ login_gate() {
   ok "Logged in to Coolify, with your own password. Thank you."
 }
 
+if [ "$NEW_COOLIFY" = 1 ] && [ "$DOCKER_SOURCE" = none ] && { [ "$OS_ID" = ubuntu ] || [ "$OS_ID" = debian ]; }; then
+  step "Installing Docker"
+  info "from Docker's official packages${DOCKER_PIN:+, version $DOCKER_PIN}"
+  install_docker
+  docker_state
+  [ -n "$DOCKER_ENGINE" ] || fail "Docker was installed but doesn't answer (see /root/docker-install.log)."
+  ok "Docker Engine $DOCKER_ENGINE, Compose $DOCKER_COMPOSE${DOCKER_PIN:+ (held at this version: apt-mark unhold docker-ce docker-ce-cli to allow upgrades)}"
+fi
+
 if [ "$NEW_COOLIFY" = 1 ]; then
-  step "Installing Coolify"
+  step "Installing Coolify $COOLIFY_INSTALL_VERSION"
   # Coolify wants upper and lower case, a number and a symbol.
   COOLIFY_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-20)-Fl9"
   info "this takes a few minutes"
+  coolify_arg="$COOLIFY_INSTALL_VERSION"; [ "$coolify_arg" != latest ] || coolify_arg=""
+  # shellcheck disable=SC2086  # empty means no argument: Coolify's newest
   curl -fsSL https://cdn.coollabs.io/coolify/install.sh | \
-    env ROOT_USERNAME="admin" ROOT_USER_EMAIL="$ADMIN_EMAIL" ROOT_USER_PASSWORD="$COOLIFY_PASSWORD" bash \
+    env ROOT_USERNAME="admin" ROOT_USER_EMAIL="$ADMIN_EMAIL" ROOT_USER_PASSWORD="$COOLIFY_PASSWORD" bash -s -- $coolify_arg \
     > /root/coolify-install.log 2>&1 || fail "Coolify's installer failed; see /root/coolify-install.log"
   if grep -q "root user was not created" /root/coolify-install.log; then
     fail "Coolify installed, but its admin account wasn't created (see /root/coolify-install.log)."
   fi
-  ok "Coolify installed (log: /root/coolify-install.log)"
+  installed_version="$(docker inspect coolify --format '{{.Config.Image}}' 2>/dev/null | sed 's/.*://')"
+  if [ "$COOLIFY_INSTALL_VERSION" != latest ] && [ -n "$installed_version" ] && [ "$installed_version" != "$COOLIFY_INSTALL_VERSION" ]; then
+    warn "Asked for Coolify $COOLIFY_INSTALL_VERSION, but $installed_version is running."
+  fi
+  ok "Coolify ${installed_version:-$COOLIFY_INSTALL_VERSION} installed (log: /root/coolify-install.log)"
   # Make Coolify ask for a new password at the first login, so the one printed
   # below stops working as soon as the admin has logged in.
   for _ in $(seq 1 30); do
@@ -496,6 +629,15 @@ if [ -n "$ENV_ID" ]; then
 fi
 if [ -n "$APP_UUID" ]; then
   info "resource 'firstline' exists; updating and redeploying it"
+  # Follow --repo / --branch on a re-run too (only this resource is touched).
+  # Coolify stores GitHub repositories as "owner/name" and adds the host back.
+  repo_short="$(printf '%s' "$REPO" | sed -E 's#^https?://github\.com/##; s#\.git$##; s#/$##')"
+  current_repo="$(api GET "/applications/$APP_UUID" | jq -r '.git_repository // empty' || true)"
+  patch_body="$(jq -nc --arg branch "$BRANCH" '{git_branch: $branch}')"
+  if [ -n "$current_repo" ] && [ "${current_repo%/}" != "$repo_short" ]; then
+    patch_body="$(jq -nc --arg branch "$BRANCH" --arg repo "$repo_short" '{git_branch: $branch, git_repository: $repo}')"
+  fi
+  api PATCH "/applications/$APP_UUID" "$patch_body" >/dev/null || fail "Couldn't update the resource's branch (HTTP $API_STATUS)"
 else
   body="$(jq -nc \
     --arg project "$PROJECT_UUID" --arg server "$SERVER_UUID" \
