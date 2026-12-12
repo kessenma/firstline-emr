@@ -53,8 +53,12 @@ needs a person. Newest first within each section.
 - [ ] Open `https://t2.testing.firstline.care` (left running on the test server). Sign-in details
       are in `~/.hermes/cache/scratch/easy/t2-admin.txt` on the Mac mini. Look at Admin →
       Server Setup and the `/setup` screen wording.
-- [ ] Read the installer's questions and summary (`scripts/install/install.sh`, or the transcript
-      on the /install page) for tone.
+- [ ] Read the installer's questions and summary (`scripts/install/install.sh`) for tone.
+- [ ] Look at the /install page (`cd apps/site && pnpm build && npx serve out`, or after deploy at
+      firstline.care/install). Things added beyond the ask: a pre-production note, a "download and
+      read it first" block, a `/install.sh.sha256` file, "Skip to end" / "Expand all" buttons; the nav
+      link says "Self-host" and is hidden on phones (the footer link isn't). The replay is written
+      from the script's output with example values, not recorded from a run.
 - [ ] Try the installer with a real staff bot token (the test runs skipped tokens: a fake token
       would make the notifications server retry Telegram all night).
 - [ ] Decide when to remove the test install: `scripts/install/test/cleanup.sh` (deletes only

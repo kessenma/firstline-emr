@@ -351,8 +351,9 @@ they share Let's Encrypt's 50-per-week limit with everyone and often fail.
 - [x] `scripts/install/install.sh` (bash + `curl`, `jq`, `openssl`; installs `jq` if missing).
 - [x] Token via tinker (D4: `createToken(..., ["root"], 3 h expiry, team 0)`, deleted at the end, API
       switched back off if it was off); REST calls on localhost. Compose location set through the API.
-- [ ] Serve it at `https://firstline.care/install.sh` from `apps/site` (in progress on
-      `feat/install-page`).
+- [x] Served at `https://firstline.care/install.sh` from `apps/site` (copied at build time, with a
+      `.sha256`), and a public **/install** page: installer replay, the command, and the settings
+      list from the registry.
 - [x] `--non-interactive`, and every option as an environment variable.
 - [x] Existing-Coolify mode (D9) and the minimum-version check (4.0.0, no betas).
 - [x] S8, S2, S3, S5 on the test server; S4 + S6 on one short-lived x86 server (2 vCPU / 4 GB):
@@ -435,12 +436,12 @@ Kyle accepted the defaults on 2026-12-12.
 | T Test environment | Done |
 | 0 Groundwork | Done |
 | 1 Starter compose | Done |
-| 2 Installer | Done, except serving it from firstline.care (`feat/install-page`) |
+| 2 Installer | Done |
 | 3 Setup code | Done |
 | 4 Server check | Done (Server Setup section) |
 | 5 Optional services | Not started |
 | 6 Prebuilt images | Not started |
 | 7 Docs | Quick install page done; manual pages not updated yet |
 
-**Next task:** merge `feat/install-page` into this branch, then Phase 5 (optional services follow the
+**Next task:** Kyle's review (see the testing checklist), then Phase 5 (optional services follow the
 domain) or Phase 6 (prebuilt images).
