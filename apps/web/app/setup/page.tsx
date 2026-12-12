@@ -227,7 +227,8 @@ export default function SetupPage() {
             </div>
             <p className="text-sm text-muted-foreground">
               Enter the setup code shown at the end of the install. It&apos;s also saved on the server in{" "}
-              <code>/root/firstline-install.txt</code> and in Coolify as <code>FIRSTLINE_SETUP_CODE</code>.
+              <code>/root/firstline-install.txt</code>, and in Coolify under the resource&apos;s environment variables as{" "}
+              <code>SERVICE_PASSWORD_SETUPCODE</code>.
             </p>
             <form
               className="flex flex-col sm:flex-row gap-3"
@@ -243,7 +244,7 @@ export default function SetupPage() {
                 autoComplete="off"
                 autoFocus
                 spellCheck={false}
-                placeholder="XXXX-XXXX-XXXX"
+                placeholder="Paste the setup code"
                 aria-label="Setup code"
                 className="flex-1 rounded-lg border border-border bg-background px-3 py-2 font-mono text-foreground"
               />
