@@ -646,7 +646,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.base,
-    paddingBottom: spacing.xl,
+    // Room for the collapsed Data Preferences sheet and the tab bar, which
+    // sit over the end of the list (about 140 pt).
+    paddingBottom: 160,
   },
   loadingContainer: {
     padding: spacing.xl,
