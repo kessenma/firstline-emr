@@ -1,0 +1,303 @@
+// packages/shared/src/server-config/registry.ts
+//
+// Every environment variable a Firstline server reads, in one list.
+//
+// Used by the admin dashboard's Server setup section (what's set, what's
+// missing), the public /install page, and tests that keep this list, the
+// starter compose file and the code in step. When you add a variable to the
+// code, add it here too: apps/web/lib/server-config/registry.test.ts fails
+// otherwise.
+
+/** How much a server needs a feature. */
+export type ConfigLevel = "required" | "recommended" | "optional";
+
+/**
+ * Where the installer gets the value:
+ * - generated: a random secret Coolify creates
+ * - domain: worked out from the domain the admin types
+ * - fixed: a sensible default the installer writes
+ * - you: only the admin can supply it (an API key, a bot token)
+ */
+export type ConfigSource = "generated" | "domain" | "fixed" | "you";
+
+/** Container that reads the variable. */
+export type ConfigService = "web" | "notifications" | "migrate";
+
+export type ConfigFeatureId =
+  | "core"
+  | "storage"
+  | "email"
+  | "staff-bot"
+  | "patient-telegram"
+  | "push"
+  | "video-calls"
+  | "translation"
+  | "offline-sync"
+  | "sso"
+  | "admin-consoles"
+  | "sign-in-policy"
+  | "app-links"
+  | "deploy-alerts";
+
+export interface ConfigFeature {
+  id: ConfigFeatureId;
+  label: string;
+  level: ConfigLevel;
+  /** One plain sentence: what the feature gives the organization. */
+  summary: string;
+  /** What staff or patients notice when it is off. */
+  whenOff: string;
+  /** Path on docs.firstline.care. */
+  docs?: string;
+}
+
+export interface ConfigVar {
+  name: string;
+  feature: ConfigFeatureId;
+  /**
+   * required: the feature doesn't work without it.
+   * optional: the feature works without it (there is a fallback).
+   */
+  need: "required" | "optional";
+  source: ConfigSource;
+  secret: boolean;
+  /** NEXT_PUBLIC_*: compiled in at build time, so changing it needs a redeploy. */
+  buildTime?: boolean;
+  services: ConfigService[];
+  description: string;
+  /** Example value (never a real secret). */
+  example?: string;
+  /** What the app does when the variable is empty. */
+  fallback?: string;
+}
+
+export const CONFIG_FEATURES: readonly ConfigFeature[] = [
+  {
+    id: "core",
+    label: "Web app and database",
+    level: "required",
+    summary: "Sign-in, patient records and everything else in the web app.",
+    whenOff: "Nothing works.",
+    docs: "/services/web/",
+  },
+  {
+    id: "storage",
+    label: "File storage",
+    level: "required",
+    summary: "Photos, documents, voice notes and backups, kept on your own server.",
+    whenOff: "Uploads and media fail.",
+    docs: "/services/object-storage/",
+  },
+  {
+    id: "email",
+    label: "Email",
+    level: "recommended",
+    summary: "Sign-up confirmations, account approvals and password resets by email.",
+    whenOff: "No emails are sent; an admin resets passwords by hand.",
+    docs: "/services/web/#environment-variables",
+  },
+  {
+    id: "staff-bot",
+    label: "Staff Telegram bot",
+    level: "recommended",
+    summary:
+      "Staff get their notices in Telegram when Firstline is closed. The way to reach staff on your own server.",
+    whenOff: "Staff only see notices while Firstline is open.",
+    docs: "/services/staff-bot/",
+  },
+  {
+    id: "patient-telegram",
+    label: "Patient Telegram bot",
+    level: "optional",
+    summary: "Patients and families message the care team through Telegram.",
+    whenOff: "Patients can't reach the care team through Telegram.",
+    docs: "/services/telegram-bot/",
+  },
+  {
+    id: "push",
+    label: "iPhone push notifications",
+    level: "optional",
+    summary:
+      "Push to the App Store app. Apple only accepts Firstline's own key, so this works on Firstline's servers, not on yours.",
+    whenOff: "Use the staff Telegram bot instead.",
+    docs: "/services/telegram-bot/#push-notifications",
+  },
+  {
+    id: "video-calls",
+    label: "Video calls",
+    level: "optional",
+    summary: "Staff-to-staff and patient video calls through your own LiveKit server.",
+    whenOff: "The call buttons are hidden.",
+    docs: "/services/video-calls/",
+  },
+  {
+    id: "translation",
+    label: "Translation",
+    level: "optional",
+    summary: "Translate messages on your own server.",
+    whenOff: "Messages show in the language they were written in.",
+    docs: "/services/translation/",
+  },
+  {
+    id: "offline-sync",
+    label: "Offline sync (iPhone app)",
+    level: "optional",
+    summary: "The iPhone app keeps working without a connection and syncs later.",
+    whenOff: "The app needs a connection.",
+    docs: "/services/offline-sync/",
+  },
+  {
+    id: "sso",
+    label: "Single sign-on",
+    level: "optional",
+    summary: "Sign in through your organization's identity provider (Zitadel).",
+    whenOff: "Staff sign in with email and password or a passkey.",
+    docs: "/services/auth/",
+  },
+  {
+    id: "admin-consoles",
+    label: "Admin console links",
+    level: "optional",
+    summary: "Links from the admin dashboard to the storage and analytics consoles.",
+    whenOff: "The links are hidden or point nowhere useful.",
+    docs: "/services/auth/",
+  },
+  {
+    id: "sign-in-policy",
+    label: "Sign-in policy",
+    level: "optional",
+    summary: "Require two-factor sign-in, and passkeys in the Android app.",
+    whenOff: "Two-factor stays a choice for each person.",
+    docs: "/self-hosting/security-checklist/#sign-in-settings",
+  },
+  {
+    id: "app-links",
+    label: "Addresses and app links",
+    level: "optional",
+    summary: "Extra addresses for the app; all have working defaults.",
+    whenOff: "Defaults are used.",
+  },
+  {
+    id: "deploy-alerts",
+    label: "Deploy alerts",
+    level: "optional",
+    summary: "A Telegram message when a deploy stops on a database change that needs a person.",
+    whenOff: "Check the deployment log in Coolify.",
+  },
+];
+
+const W: ConfigService[] = ["web"];
+const N: ConfigService[] = ["notifications"];
+const WN: ConfigService[] = ["web", "notifications"];
+
+export const CONFIG_VARS: readonly ConfigVar[] = [
+  // core
+  { name: "DATABASE_URL", feature: "core", need: "required", source: "generated", secret: true, services: ["web", "notifications", "migrate"], description: "Postgres connection string.", example: "postgresql://firstline:…@postgres:5432/firstline" },
+  { name: "NEXTAUTH_SECRET", feature: "core", need: "required", source: "generated", secret: true, services: W, description: "Signs sign-in sessions." },
+  { name: "NEXTAUTH_URL", feature: "core", need: "required", source: "domain", secret: false, services: W, description: "The address people use to open Firstline.", example: "https://emr.example.org" },
+  { name: "TOTP_ENCRYPTION_KEY", feature: "core", need: "required", source: "generated", secret: true, services: W, description: "Encrypts authenticator-app secrets. 64 hex characters, or any random string of 32+ characters.", fallback: "Two-factor setup fails." },
+  { name: "WEBAUTHN_RP_ID", feature: "core", need: "required", source: "domain", secret: false, services: W, description: "Passkey domain: the host name only.", example: "emr.example.org", fallback: "localhost: passkeys fail." },
+  { name: "WEBAUTHN_ORIGIN", feature: "core", need: "optional", source: "domain", secret: false, services: W, description: "Passkey origin.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL." },
+  { name: "NODE_ENV", feature: "core", need: "required", source: "fixed", secret: false, services: WN, description: "Always production on a server.", example: "production" },
+  { name: "PORT_ENV", feature: "core", need: "required", source: "fixed", secret: false, services: W, description: "Port the web container listens on.", example: "3000" },
+  { name: "NEXT_PUBLIC_API_URL", feature: "core", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address, compiled into the app.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL where it matters." },
+  { name: "NEXTAUTH_URL_INTERNAL", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Address the server uses to reach itself.", fallback: "NEXTAUTH_URL." },
+  { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the notifications server." },
+  { name: "JWT_SECRET", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "Signs iPhone app sign-in tokens.", fallback: "NEXTAUTH_SECRET." },
+  { name: "FIRSTLINE_SETUP_CODE", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "One-time code the first admin enters on the Setup page.", fallback: "Anyone who opens the empty server first can become admin." },
+
+  // storage
+  { name: "OBJECT_STORAGE_ENDPOINT", feature: "storage", need: "required", source: "domain", secret: false, services: WN, description: "Storage host name, without https://.", example: "storage.emr.example.org" },
+  { name: "OBJECT_STORAGE_KEY", feature: "storage", need: "required", source: "generated", secret: true, services: WN, description: "Storage access key (same value in the storage service)." },
+  { name: "OBJECT_STORAGE_SECRET", feature: "storage", need: "required", source: "generated", secret: true, services: WN, description: "Storage secret key (same value in the storage service)." },
+  { name: "OBJECT_STORAGE_BUCKET", feature: "storage", need: "required", source: "fixed", secret: false, services: WN, description: "Bucket name.", example: "firstline-media" },
+  { name: "OBJECT_STORAGE_REGION", feature: "storage", need: "optional", source: "fixed", secret: false, services: WN, description: "Storage region.", example: "us-east-1", fallback: "us-east-1." },
+  { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
+  { name: "OBJECT_STORAGE_BROWSE_PREFIX", feature: "storage", need: "optional", source: "fixed", secret: false, services: W, description: "Folder the admin storage browser starts in." },
+
+  // email
+  { name: "RESEND_API_KEY", feature: "email", need: "required", source: "you", secret: true, services: W, description: "API key from resend.com." },
+  { name: "EMAIL_FROM_ADDRESS", feature: "email", need: "optional", source: "you", secret: false, services: W, description: "Sender address, on a domain verified in Resend.", example: "Firstline <no-reply@example.org>" },
+
+  // staff bot
+  { name: "STAFF_BOT_TOKEN", feature: "staff-bot", need: "required", source: "you", secret: true, services: WN, description: "Token of a bot you create in Telegram's @BotFather, separate from the patient bot." },
+  { name: "STAFF_BOT_MAX_PER_SECOND", feature: "staff-bot", need: "optional", source: "fixed", secret: false, services: N, description: "Sending limit.", fallback: "25 messages a second." },
+  { name: "PUBLIC_URL", feature: "staff-bot", need: "required", source: "domain", secret: false, services: WN, description: "Address used in the bots' Open buttons.", example: "https://emr.example.org" },
+
+  // patient Telegram
+  { name: "TELEGRAM_BOT_TOKEN", feature: "patient-telegram", need: "required", source: "you", secret: true, services: WN, description: "Token of the patient bot from @BotFather." },
+  { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @.", example: "ExampleClinicBot" },
+  { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
+  { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
+  { name: "NEXT_PUBLIC_PATIENT_INTAKE_FORM_CRYPTO_ENCRYPTION", feature: "patient-telegram", need: "optional", source: "generated", secret: false, buildTime: true, services: W, description: "Key for the Telegram intake form." },
+
+  // push (Firstline-run servers)
+  { name: "APNS_KEY_BASE64", feature: "push", need: "required", source: "you", secret: true, services: WN, description: "Apple push key (.p8), base64. Only the app's publisher has it." },
+  { name: "GORUSH_IOS_KEY_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple push key ID." },
+  { name: "GORUSH_IOS_TEAM_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple team ID." },
+  { name: "APNS_BUNDLE_TOPIC", feature: "push", need: "optional", source: "fixed", secret: false, services: N, description: "App bundle ID for push." },
+  { name: "GORUSH_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: WN, description: "Push gateway address.", fallback: "http://gorush:8088." },
+  { name: "GORUSH_SANDBOX_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: N, description: "Push gateway for development builds." },
+  { name: "NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL", feature: "push", need: "optional", source: "fixed", secret: false, buildTime: true, services: W, description: "Notifications server address for test pushes." },
+
+  // video calls
+  { name: "LIVEKIT_URL", feature: "video-calls", need: "required", source: "you", secret: false, services: W, description: "Your LiveKit server, server side.", example: "wss://calls.example.org" },
+  { name: "NEXT_PUBLIC_LIVEKIT_URL", feature: "video-calls", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "Your LiveKit server, for browsers.", example: "wss://calls.example.org" },
+  { name: "LIVEKIT_API_KEY", feature: "video-calls", need: "required", source: "you", secret: true, services: W, description: "LiveKit API key." },
+  { name: "LIVEKIT_API_SECRET", feature: "video-calls", need: "required", source: "you", secret: true, services: W, description: "LiveKit API secret." },
+  { name: "NEXT_PUBLIC_APP_URL", feature: "video-calls", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Address used in call invite links.", fallback: "NEXTAUTH_URL." },
+
+  // translation
+  { name: "TRANSLATION_SERVICE_URL", feature: "translation", need: "required", source: "fixed", secret: false, services: W, description: "Where the web app reaches the translation service.", example: "http://translation-service:9000" },
+  { name: "TRANSLATION_API_KEY", feature: "translation", need: "required", source: "generated", secret: true, services: W, description: "Shared key with the translation service." },
+  { name: "TRANSLATION_PORT", feature: "translation", need: "optional", source: "fixed", secret: false, services: W, description: "Translation service port.", fallback: "9000." },
+  { name: "NEXT_PUBLIC_TRANSLATION_API_KEY", feature: "translation", need: "optional", source: "fixed", secret: false, buildTime: true, services: W, description: "Only checked for being set: the admin translation section shows it as configured." },
+
+  // offline sync
+  { name: "PUBLIC_POWERSYNC_URL", feature: "offline-sync", need: "optional", source: "domain", secret: false, services: W, description: "Sync address for the iPhone app.", fallback: "sync.<your domain>." },
+  { name: "POWERSYNC_SERVICE_URL", feature: "offline-sync", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app checks the sync service's health." },
+
+  // SSO
+  { name: "OIDC_ISSUER_URL", feature: "sso", need: "required", source: "domain", secret: false, services: W, description: "Issuer address of Firstline's sign-in provider." },
+  { name: "OIDC_PROVIDER_SECRET", feature: "sso", need: "required", source: "generated", secret: true, services: W, description: "Signs sign-in provider cookies." },
+  { name: "OIDC_ZITADEL_CLIENT_ID", feature: "sso", need: "required", source: "you", secret: false, services: W, description: "Zitadel client ID." },
+  { name: "OIDC_ZITADEL_CLIENT_SECRET", feature: "sso", need: "required", source: "you", secret: true, services: W, description: "Zitadel client secret." },
+  { name: "ZITADEL_DOMAIN", feature: "sso", need: "required", source: "you", secret: false, services: W, description: "Zitadel host name." },
+  { name: "ZITADEL_CALLBACK_URL", feature: "sso", need: "optional", source: "domain", secret: false, services: W, description: "Zitadel's callback address." },
+  { name: "ZITADEL_MASTERKEY", feature: "sso", need: "optional", source: "you", secret: true, services: W, description: "Lets backups include the identity database." },
+  { name: "ZITADEL_VERSION", feature: "sso", need: "optional", source: "fixed", secret: false, services: W, description: "Zitadel version, recorded in backups." },
+
+  // admin consoles
+  { name: "NEXT_PUBLIC_RUSTFS_CONSOLE_URL", feature: "admin-consoles", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Storage console address." },
+  { name: "NEXT_PUBLIC_ANALYTICS_URL", feature: "admin-consoles", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Analytics console address." },
+  { name: "ANALYTICS_PASSPHRASE", feature: "admin-consoles", need: "optional", source: "you", secret: true, services: W, description: "Passphrase shown to admins for the analytics console." },
+
+  // sign-in policy
+  { name: "REQUIRE_2FA_LOGIN", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Require two-factor sign-in.", example: "true" },
+  { name: "TWO_FA_GRACE_PERIOD_DAYS", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Days staff have to set up two-factor.", example: "7" },
+  { name: "CROSS_DEVICE_PASSKEY_AUTH", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Allow signing in on one device with a passkey on another." },
+  { name: "WEBAUTHN_ANDROID_ORIGIN", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Android app signature for passkeys." },
+  { name: "WEBAUTHN_RP_NAME", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Name shown in passkey prompts.", fallback: "Firstline." },
+  { name: "SKIP_2FA_IN_DEV", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Development only. Leave false on a server.", example: "false" },
+
+  // app links
+  { name: "NEXT_PUBLIC_SITE_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address used by a few links.", fallback: "NEXTAUTH_URL (some older links use firstline.care)." },
+  { name: "APP_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "iPhone app link on the 'Use the app' page." },
+  { name: "PLAY_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "Android app link on the 'Use the app' page." },
+  { name: "NEXT_PUBLIC_WEBSOCKET_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, buildTime: true, services: W, description: "Live message updates address.", fallback: "Polling." },
+  { name: "NEXT_PUBLIC_NEXTAUTH_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Address used in patient intake links.", fallback: "The browser's address." },
+
+  // deploy alerts
+  { name: "TELEGRAM_OPS_BOT_TOKEN", feature: "deploy-alerts", need: "required", source: "you", secret: true, services: ["migrate"], description: "Bot that posts deploy problems." },
+  { name: "TELEGRAM_OPS_CHAT_ID", feature: "deploy-alerts", need: "required", source: "you", secret: false, services: ["migrate"], description: "Chat the deploy alerts go to." },
+];
+
+export function configFeature(id: ConfigFeatureId): ConfigFeature {
+  const f = CONFIG_FEATURES.find((x) => x.id === id);
+  if (!f) throw new Error(`unknown config feature ${id}`);
+  return f;
+}
+
+export function configVarsFor(id: ConfigFeatureId): ConfigVar[] {
+  return CONFIG_VARS.filter((v) => v.feature === id);
+}
