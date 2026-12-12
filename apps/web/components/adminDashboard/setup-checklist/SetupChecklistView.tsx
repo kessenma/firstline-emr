@@ -72,7 +72,7 @@ export default function SetupChecklistView() {
   const vm = useSetupChecklist();
   const nav = useAdminSectionNav();
 
-  if (vm.isLoading || !vm.data || vm.data.hidden || vm.data.complete) return null;
+  if (vm.isLoading || !vm.data || !vm.data.visible) return null;
   const { doneCount, total } = vm.data;
 
   const open = (step: SetupStep) => {

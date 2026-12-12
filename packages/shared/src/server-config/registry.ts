@@ -208,7 +208,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "FIRSTLINE_SETUP_CODE", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "One-time code the first admin enters on the Setup page.", fallback: "Anyone who opens the empty server first can become admin." },
   { name: "SOURCE_COMMIT", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "The commit this server runs. Coolify sets it on every deploy.", fallback: "Server Setup shows the version as unknown." },
   { name: "COOLIFY_BRANCH", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "The branch Coolify deploys. Coolify sets it.", fallback: "No update check." },
-  { name: "FIRSTLINE_UPDATE_CHECK", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Set to off to stop the hourly check for newer commits on GitHub.", fallback: "On. It sends GitHub only the repository, branch and commit." },
+  { name: "FIRSTLINE_UPDATE_CHECK", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Set to off to stop the daily check for newer commits on GitHub.", fallback: "On. It sends GitHub only the repository, branch and commit." },
   { name: "FIRSTLINE_UPDATE_REPO", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "The GitHub repository to compare with, if you deploy a fork.", example: "your-org/firstline-emr", fallback: "kessenma/firstline-emr." },
 
   // storage

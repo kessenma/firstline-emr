@@ -61,7 +61,28 @@ describe("buildChecklist", () => {
       hidden: false,
     });
     expect(c.complete).toBe(true);
+    expect(c.visible).toBe(false);
     expect(c.steps.find((s) => s.id === "staff")!.detail).toBe("3 staff accounts so far.");
+  });
+
+  test("visible until hidden or finished; 'show again' brings a finished one back", () => {
+    expect(buildChecklist(base).visible).toBe(true);
+    expect(buildChecklist({ ...base, hidden: true }).visible).toBe(false);
+    const allDone = { doneAt: new Date(), doneByName: null };
+    const done: SetupFacts = {
+      ...base,
+      env: { TELEGRAM_BOT_TOKEN: "1:a", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "B", RESEND_API_KEY: "r", EMAIL_FROM_ADDRESS: "a@b.org" },
+      orgName: "Clinic",
+      notificationsServerUp: true,
+      staffBotOnline: true,
+      adminHasTwoFactor: true,
+      staffCount: 1,
+      recentBackup: true,
+      manual: { "coolify-secured": allDone, "restore-tested": allDone },
+    };
+    expect(buildChecklist(done).visible).toBe(false);
+    expect(buildChecklist({ ...done, shown: true }).visible).toBe(true);
+    expect(buildChecklist({ ...done, shown: true, hidden: true }).visible).toBe(false);
   });
 });
 

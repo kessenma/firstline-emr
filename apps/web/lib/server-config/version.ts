@@ -3,7 +3,7 @@
 // Which version this server runs and whether its branch has newer commits
 // (docs/features/admin-first-class-plan.md, D3). Coolify puts SOURCE_COMMIT and
 // COOLIFY_BRANCH in the container. The server asks GitHub's compare API at
-// most once an hour; it sends only the repository, branch and commit.
+// most once a day; it sends only the repository, branch and commit.
 
 export interface UpdateCommit {
   sha: string;
@@ -32,8 +32,8 @@ export interface VersionInfo {
 }
 
 const DEFAULT_REPO = "kessenma/firstline-emr";
-const HOUR = 60 * 60 * 1000;
-const ERROR_TTL = 10 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const ERROR_TTL = 60 * 60 * 1000; // after a failure, try again in an hour
 
 const cache = new Map<string, { at: number; ttl: number; value: VersionInfo }>();
 
@@ -99,7 +99,7 @@ export async function getVersionInfo(
   if (hit && Date.now() - hit.at < hit.ttl) return hit.value;
 
   let value: VersionInfo;
-  let ttl = HOUR;
+  let ttl = DAY;
   try {
     const url = `https://api.github.com/repos/${repo}/compare/${encodeURIComponent(commit)}...${encodeURIComponent(branch)}`;
     const res = await fetchImpl(url, {

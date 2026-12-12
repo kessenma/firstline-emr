@@ -106,7 +106,7 @@ delete paths need it.
   survive a reload.
 
 ### Phase 2: version and updates
-- [x] `lib/server-config/version.ts`: running version from F1, GitHub compare with a 1-hour cache.
+- [x] `lib/server-config/version.ts`: running version from F1, GitHub compare with a 1-day cache (Kyle: daily, on by default).
 - [x] Shown at the top of Server Setup with "what changed" and how to update.
 - [x] Registry entries for `FIRSTLINE_UPDATE_CHECK` and `FIRSTLINE_UPDATE_REPO`.
 - **Done when** the test server (on an older commit) shows "N commits behind" with their titles.

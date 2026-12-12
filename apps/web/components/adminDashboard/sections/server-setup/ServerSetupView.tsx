@@ -264,13 +264,15 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
           </a>
         </p>
         <DiagnosticReport />
-        {checklist.data?.hidden && !checklist.data.complete && (
+        {checklist.data && !checklist.data.visible && (
           <button
             type="button"
             onClick={() => checklist.act({ action: "show" })}
             className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            {`Show the setup checklist again (${checklist.data.doneCount} of ${checklist.data.total} done)`}
+            {checklist.data.complete
+              ? `Show the setup checklist again (all ${checklist.data.total} done)`
+              : `Show the setup checklist again (${checklist.data.doneCount} of ${checklist.data.total} done)`}
           </button>
         )}
       </section>

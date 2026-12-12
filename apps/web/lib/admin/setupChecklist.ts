@@ -17,50 +17,20 @@ import {
   users,
 } from "@/db/schema";
 import { getStaffBotSettings, isStaffBotOnline } from "@/lib/staff-bot/settings";
+import {
+  isManualStep,
+  type ChecklistAction,
+  type ManualStepKey,
+  type SetupChecklist,
+  type SetupStep,
+} from "@firstline/shared/admin";
 
-export const MANUAL_STEPS = ["coolify-secured", "restore-tested"] as const;
-export type ManualStepKey = (typeof MANUAL_STEPS)[number];
+export type { ChecklistAction, ManualStepKey, SetupChecklist, SetupStep } from "@firstline/shared/admin";
+export { MANUAL_STEPS } from "@firstline/shared/admin";
+
 export const HIDDEN_KEY = "checklist-hidden";
-
-export type SetupStepId =
-  | "org-name"
-  | "patient-bot"
-  | "staff-bot"
-  | "email"
-  | "two-factor"
-  | "staff"
-  | "backup"
-  | ManualStepKey;
-
-/** Where a step's button takes the admin. */
-export type SetupStepTarget =
-  | { kind: "section"; section: string }
-  | { kind: "page"; href: string }
-  | { kind: "docs"; href: string };
-
-export interface SetupStep {
-  id: SetupStepId;
-  title: string;
-  /** One line: why it matters, or what is missing. */
-  detail: string;
-  done: boolean;
-  /** Ticked by hand rather than detected. */
-  manual: boolean;
-  /** For manual steps that are done. */
-  doneAt?: string;
-  doneByName?: string | null;
-  action: string;
-  target: SetupStepTarget;
-}
-
-export interface SetupChecklist {
-  steps: SetupStep[];
-  doneCount: number;
-  total: number;
-  hidden: boolean;
-  /** Every step is done. */
-  complete: boolean;
-}
+/** Set by "show again" so a finished checklist can be brought back. */
+export const SHOWN_KEY = "checklist-shown";
 
 /** What the checklist is worked out from. Kept plain so it can be tested without a database. */
 export interface SetupFacts {
@@ -75,6 +45,8 @@ export interface SetupFacts {
   recentBackup: boolean;
   manual: Partial<Record<ManualStepKey, { doneAt: Date; doneByName: string | null }>>;
   hidden: boolean;
+  /** An admin chose "show again". */
+  shown?: boolean;
 }
 
 const DOCS = "https://docs.firstline.care";
@@ -192,12 +164,14 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
   ];
 
   const doneCount = steps.filter((s) => s.done).length;
+  const complete = doneCount === steps.length;
   return {
     steps,
     doneCount,
     total: steps.length,
     hidden: f.hidden,
-    complete: doneCount === steps.length,
+    complete,
+    visible: !f.hidden && (!complete || !!f.shown),
   };
 }
 
@@ -255,11 +229,13 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
 
   const manual: SetupFacts["manual"] = {};
   let hidden = false;
+  let shown = false;
   for (const r of rows) {
     if (r.itemKey === HIDDEN_KEY) hidden = true;
-    else if ((MANUAL_STEPS as readonly string[]).includes(r.itemKey)) {
+    else if (r.itemKey === SHOWN_KEY) shown = true;
+    else if (isManualStep(r.itemKey)) {
       const name = [r.firstName, r.lastName].filter(Boolean).join(" ") || null;
-      manual[r.itemKey as ManualStepKey] = { doneAt: r.doneAt, doneByName: name };
+      manual[r.itemKey] = { doneAt: r.doneAt, doneByName: name };
     }
   }
 
@@ -273,6 +249,7 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
     recentBackup: (backup[0]?.n ?? 0) > 0,
     manual,
     hidden,
+    shown,
   };
 }
 
@@ -280,35 +257,41 @@ export async function getSetupChecklist(adminUserId: string): Promise<SetupCheck
   return buildChecklist(await loadSetupFacts(adminUserId));
 }
 
-export type ChecklistAction =
-  | { action: "tick"; step: ManualStepKey }
-  | { action: "untick"; step: ManualStepKey }
-  | { action: "hide" }
-  | { action: "show" };
-
 export function parseChecklistAction(body: unknown): ChecklistAction | null {
   const b = body as { action?: unknown; step?: unknown } | null;
   if (!b || typeof b.action !== "string") return null;
   if (b.action === "hide" || b.action === "show") return { action: b.action };
   if ((b.action === "tick" || b.action === "untick") && typeof b.step === "string") {
-    if ((MANUAL_STEPS as readonly string[]).includes(b.step)) {
-      return { action: b.action, step: b.step as ManualStepKey };
-    }
+    if (isManualStep(b.step)) return { action: b.action, step: b.step };
   }
   return null;
 }
 
+async function setKey(key: string, adminUserId: string) {
+  await db
+    .insert(adminSetupChecklist)
+    .values({ itemKey: key, doneBy: adminUserId })
+    .onConflictDoUpdate({
+      target: adminSetupChecklist.itemKey,
+      set: { doneAt: sql`now()`, doneBy: adminUserId },
+    });
+}
+
+async function clearKey(key: string) {
+  await db.delete(adminSetupChecklist).where(eq(adminSetupChecklist.itemKey, key));
+}
+
 export async function applyChecklistAction(a: ChecklistAction, adminUserId: string): Promise<void> {
-  const key = a.action === "hide" || a.action === "show" ? HIDDEN_KEY : a.step;
-  if (a.action === "tick" || a.action === "hide") {
-    await db
-      .insert(adminSetupChecklist)
-      .values({ itemKey: key, doneBy: adminUserId })
-      .onConflictDoUpdate({
-        target: adminSetupChecklist.itemKey,
-        set: { doneAt: sql`now()`, doneBy: adminUserId },
-      });
-  } else {
-    await db.delete(adminSetupChecklist).where(eq(adminSetupChecklist.itemKey, key));
+  switch (a.action) {
+    case "tick":
+      return setKey(a.step, adminUserId);
+    case "untick":
+      return clearKey(a.step);
+    case "hide":
+      await clearKey(SHOWN_KEY);
+      return setKey(HIDDEN_KEY, adminUserId);
+    case "show":
+      await clearKey(HIDDEN_KEY);
+      return setKey(SHOWN_KEY, adminUserId);
   }
 }
