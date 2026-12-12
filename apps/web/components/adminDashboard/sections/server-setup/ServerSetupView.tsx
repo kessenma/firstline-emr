@@ -19,6 +19,9 @@ import {
 import type { ConfigSource, FeatureStatus } from "@firstline/shared/server-config";
 import { Button } from "@/components/ui/button";
 import { useServerSetup, type ServerSetupFilter } from "./ServerSetupViewModel";
+import VersionCard from "./VersionCard";
+import DiagnosticReport from "./DiagnosticReport";
+import { useSetupChecklist } from "../../setup-checklist/SetupChecklistViewModel";
 
 const DOCS = "https://docs.firstline.care";
 
@@ -135,6 +138,7 @@ function FeatureRow({ feature }: { feature: FeatureStatus }) {
 
 export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: boolean }) {
   const vm = useServerSetup();
+  const checklist = useSetupChecklist();
 
   if (vm.isLoading) {
     return (
@@ -166,6 +170,8 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
           sections of this dashboard and need no redeploy.
         </p>
       </div>
+
+      {vm.data.version && <VersionCard version={vm.data.version} />}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {levels.map((level) => {
@@ -238,6 +244,35 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
       {vm.visibleFeatures.length === 0 && (
         <p className="text-sm text-muted-foreground">Nothing here: everything required and recommended is set.</p>
       )}
+
+      <section className="flex flex-col gap-3 border-t border-border pt-4" aria-labelledby="help-title">
+        <h3 id="help-title" className="font-semibold text-foreground">
+          Getting help
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          If something isn&apos;t working, a diagnostic report saves a few rounds of questions. On the server itself, the install command
+          with <code className="rounded bg-muted px-1 text-xs">--doctor</code> checks Coolify, the containers, disk and certificates, even
+          when this page won&apos;t load.{" "}
+          <a
+            href={`${DOCS}/self-hosting/running-your-server/#when-something-is-wrong`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+          >
+            When something is wrong
+          </a>
+        </p>
+        <DiagnosticReport />
+        {checklist.data?.hidden && !checklist.data.complete && (
+          <button
+            type="button"
+            onClick={() => checklist.act({ action: "show" })}
+            className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Show the setup checklist again ({checklist.data.doneCount} of {checklist.data.total} done)
+          </button>
+        )}
+      </section>
     </div>
   );
 }

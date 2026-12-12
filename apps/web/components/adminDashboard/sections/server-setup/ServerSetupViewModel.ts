@@ -6,10 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import type { FeatureStatus } from "@firstline/shared/server-config";
 import type { ServerCheck } from "@/lib/server-config/checks";
+import type { VersionInfo } from "@/lib/server-config/version";
 
 export interface ServerSetupData {
   features: FeatureStatus[];
   checks: ServerCheck[];
+  version: VersionInfo;
 }
 
 export type ServerSetupFilter = "all" | "missing" | "you";
