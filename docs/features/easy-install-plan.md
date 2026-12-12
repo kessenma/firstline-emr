@@ -58,8 +58,8 @@ Once the web app is up, in-app setup is easy. Everything above it is the problem
 | F1 | Coolify's installer takes `ROOT_USERNAME`, `ROOT_USER_EMAIL`, `ROOT_USER_PASSWORD` and pre-creates the root account, so the registration page is never exposed. | `https://cdn.coollabs.io/coolify/install.sh` header; Coolify docs "Installation → Root user" (checked 2026-12-12) | The installer removes the 10-minute race in `install-coolify.mdx`. |
 | F2 | Coolify generates values for `SERVICE_PASSWORD_<NAME>`, `SERVICE_PASSWORD_64_<NAME>`, `SERVICE_BASE64_64_<NAME>`, `SERVICE_USER_<NAME>`, `SERVICE_FQDN_<SERVICE>` / `SERVICE_URL_<SERVICE>` in a compose file and keeps them across redeploys. | Coolify docs "Docker Compose" (checked 2026-12-12) | Secrets and the storage hostname need no manual input. Generated passwords are alphanumeric, not hex (see F3). |
 | F3 | `TOTP_ENCRYPTION_KEY` must be 64 hex chars: `lib/totp.ts` checks only `length < 64`, then `Buffer.from(key, "hex")`. A non-hex value passes the check and silently yields a short, wrong key. | `apps/web/lib/totp.ts` | A Coolify-generated value can't be used as-is. Phase 0 makes the key format explicit. |
-| F4 | The web app has 41 env vars in `docker-compose.web.yml` (plus `.env`); most are for optional features. Which ones are needed to boot isn't written down anywhere. | `docker-compose.web.yml`, prod container env | Phase 0 audits and classifies them. |
-| F5 | Nothing creates the object-storage bucket; `lib/storage/diagnose-storage.ts` only checks it. | `apps/web/lib/storage/` | The starter stack needs a bucket-init step. |
+| F4 | The web app has 41 env vars in `docker-compose.web.yml` (plus `.env`); most are for optional features. The docs' list is close but not exact. | `docker-compose.web.yml`, [env audit](easy-install-env-audit.md) | The audit found 13 needed for a working install (one optional when `NEXTAUTH_URL` is right), 10 handed in but never read, and 7 places that fall back to `firstline.care` hosts. |
+| F5 | Nothing creates the object-storage bucket at deploy time; `lib/storage/diagnose-storage.ts` only checks it. `apps/object-storage/entrypoint.sh` has bucket-creation code, but its `Dockerfile` never runs it. | `apps/web/lib/storage/`, `apps/object-storage/` | The starter stack needs a bucket-init step; reuse that script's logic. |
 | F6 | `storage.` routing is a Caddy file the admin writes on the server. The repo's compose files have no working labels for it (comment in `docker-compose.object-storage.yml`). | `domains.mdx`, `docker-compose.object-storage.yml` | Use `SERVICE_FQDN_*` in the starter compose so Coolify writes the proxy config. Verify on the Caddy proxy. |
 | F7 | Several compose files hardcode `*.firstline.care` in Caddy labels, and some settings fall back to `firstline.care`. | `domains.mdx` table; `docker-compose.livekit.yml`, `.auth.yml`, `.powersync.yml`, `.notifications.yml` | The starter stack must derive every URL from the one domain the admin enters. Optional stacks fixed later (Phase 5). |
 | F8 | The web image is built on the server. A build peaks at ~2.5 GB on top of idle use. | `requirements.mdx` | First install on a 4 GB box is slow and can fail. Prebuilt images (Phase 6) fix this; `NEXT_PUBLIC_*` vars are baked at build time and block it today. |
@@ -270,9 +270,10 @@ they share Let's Encrypt's 50-per-week limit with everyone and often fail.
 
 ### Phase 0 — groundwork, no behaviour change
 
-- [ ] Env audit: table in `apps/docs/content/docs/services/web.mdx` (or a new reference page) of every
-      var in `docker-compose.web.yml`: required to boot / generated secret / derived from the domain /
-      optional feature / unused. Remove unused ones from the compose file.
+- [x] Env audit: [easy-install-env-audit.md](easy-install-env-audit.md) (every var: needed / domain-derived /
+      optional by feature / never read / scripts only / `firstline.care` fallbacks).
+- [ ] Audit follow-ups: remove never-read vars from the compose file, fix `services/web.mdx`, one
+      `OBJECT_STORAGE_REGION` default, delete `lib/mongodb.js` (list at the end of the audit).
 - [ ] Optional features never block boot when their vars are empty (Telegram, LiveKit, translation,
       analytics, Google, Resend). Fix any throw at import time.
 - [ ] `lib/totp.ts`: D5 key handling; unit test both formats and the "rows exist" guard.
@@ -285,8 +286,9 @@ they share Let's Encrypt's 50-per-week limit with everyone and often fail.
 
 - [x] DNS records `testing` and `*.testing` → the test server (resolve on Namecheap's servers and 1.1.1.1).
 - [x] 4 GB swap on the test server.
-- [ ] `scripts/install/test/` scripts (`session.sh`, `run.sh`, `check.sh`, `cleanup.sh`); `runs/` gitignored.
-- [ ] Smoke run on the test server: `session.sh start`, deploy a hello-world app at
+- [x] `scripts/install/test/` scripts (`session.sh`, `run.sh`, `check.sh`, `cleanup.sh`); `runs/` gitignored.
+- [x] Smoke run on the test server (2026-12-12, `run.sh smoke --name t1`: Let's Encrypt cert in ~25 s,
+      paused apps back and healthy, about 75 s in total): `session.sh start`, deploy a hello-world app at
       `https://t1.testing.firstline.care`, check the certificate, `cleanup.sh`, `session.sh end`, check
       the paused apps run again.
 - **Done when:** one command starts a test session and one ends it, and the test server is back exactly as
@@ -386,8 +388,8 @@ Kyle accepted the defaults on 2026-12-12.
 
 | Phase | Status |
 | --- | --- |
-| T Test environment | DNS + swap done; scripts not started |
-| 0 Groundwork | Not started |
+| T Test environment | Done |
+| 0 Groundwork | Env audit done |
 | 1 Starter compose | Not started |
 | 2 Installer | Not started |
 | 3 Setup code | Not started |
@@ -396,4 +398,5 @@ Kyle accepted the defaults on 2026-12-12.
 | 6 Prebuilt images | Not started |
 | 7 Docs | Not started |
 
-**Next task:** Phase T scripts + smoke run, and Phase 0 env audit. They don't depend on each other.
+**Next task:** Phase 0: audit follow-ups, TOTP key handling, `/api/health`, boot test with only the
+audit's section 1 variables.
