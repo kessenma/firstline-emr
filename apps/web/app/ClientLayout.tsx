@@ -3,7 +3,7 @@
 
 import type React from "react";
 
-import { DM_Serif_Text, Aleo, Figtree } from "next/font/google";
+import { aleo, dmSerifText, figtree } from "./fonts";
 import "@/styles/globals.css";
 import "@/styles/fonts.css";
 import LayoutWrapper from "@/components/nav/LayoutWrapper";
@@ -23,25 +23,6 @@ import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { OrgProvider } from "@/components/org/OrgProvider";
 import { StaffAgreementPrompt } from "@/components/org/StaffAgreementPrompt";
 import type { PublicOrgProfile } from "@firstline/shared/org";
-
-const dmSerifText = DM_Serif_Text({
-  weight: ["400"],
-  style: ["normal", "italic"],
-  subsets: ["latin"],
-  variable: "--font-dm-serif-text",
-});
-
-const aleo = Aleo({
-  weight: ["600", "700"],
-  subsets: ["latin"],
-  variable: "--font-aleo",
-});
-
-const figtree = Figtree({
-  weight: ["400", "600"],
-  subsets: ["latin"],
-  variable: "--font-figtree",
-});
 
 export default function ClientLayout({
   children,
