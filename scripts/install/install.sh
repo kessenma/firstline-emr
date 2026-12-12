@@ -272,7 +272,16 @@ step "Checking DNS"
 PUBLIC_IP="$(curl -s4 --max-time 10 https://api.ipify.org || curl -s4 --max-time 10 https://ifconfig.me || true)"
 [ -n "$PUBLIC_IP" ] || fail "Couldn't find this server's public IPv4 address."
 info "this server: $PUBLIC_IP"
-resolve() { getent ahostsv4 "$1" 2>/dev/null | awk '{print $1; exit}'; }
+resolve() {
+  # Ask public DNS (what Let's Encrypt sees) when dig is there; otherwise the
+  # system resolver, with its cache flushed so an old answer doesn't stick.
+  if command -v dig >/dev/null; then
+    dig +short A "$1" @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | tail -1
+  else
+    resolvectl flush-caches >/dev/null 2>&1 || true
+    getent ahostsv4 "$1" 2>/dev/null | awk '{print $1; exit}'
+  fi
+}
 dns_ok() { [ "$(resolve "$DOMAIN")" = "$PUBLIC_IP" ] && [ "$(resolve "$STORAGE_DOMAIN")" = "$PUBLIC_IP" ]; }
 if dns_ok; then
   ok "$DOMAIN and $STORAGE_DOMAIN point here"
@@ -292,11 +301,15 @@ fi
 
 if [ "$NEW_COOLIFY" = 1 ]; then
   step "Installing Coolify"
-  COOLIFY_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
+  # Coolify wants upper and lower case, a number and a symbol.
+  COOLIFY_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-20)-Fl9"
   info "this takes a few minutes"
   curl -fsSL https://cdn.coollabs.io/coolify/install.sh | \
     env ROOT_USERNAME="admin" ROOT_USER_EMAIL="$ADMIN_EMAIL" ROOT_USER_PASSWORD="$COOLIFY_PASSWORD" bash \
     > /root/coolify-install.log 2>&1 || fail "Coolify's installer failed; see /root/coolify-install.log"
+  if grep -q "root user was not created" /root/coolify-install.log; then
+    fail "Coolify installed, but its admin account wasn't created (see /root/coolify-install.log)."
+  fi
   ok "Coolify installed (log: /root/coolify-install.log)"
 fi
 
@@ -314,10 +327,15 @@ if [ -z "$TOKEN" ]; then
 $s = App\Models\InstanceSettings::get();
 echo "API_WAS_ENABLED=" . ($s->is_api_enabled ? 1 : 0) . PHP_EOL;
 $s->is_api_enabled = true; $s->save();
-$t = App\Models\User::find(0)->createToken("firstline-installer", ["root"], now()->addHours(3), 0);
+$u = App\Models\User::find(0) ?? App\Models\Team::find(0)?->members()->wherePivotIn("role", ["owner", "admin"])->first();
+if (! $u) { echo "NO_ADMIN" . PHP_EOL; return; }
+$t = $u->createToken("firstline-installer", ["root"], now()->addHours(3), 0);
 echo "TOKEN=" . $t->plainTextToken . PHP_EOL;
 ' 2>&1)" || fail "Couldn't create a Coolify API token: $out"
   API_WAS_ENABLED="$(printf '%s\n' "$out" | sed -n 's/^API_WAS_ENABLED=//p')"
+  if printf '%s' "$out" | grep -q NO_ADMIN; then
+    fail "Coolify has no admin account yet. Open http://$PUBLIC_IP:8000 and create it, then run this again."
+  fi
   TOKEN="$(printf '%s\n' "$out" | sed -n 's/^TOKEN=//p')"
   TOKEN_ID="${TOKEN%%|*}"
   [ -n "$TOKEN_ID" ] || fail "Couldn't create a Coolify API token: $out"
