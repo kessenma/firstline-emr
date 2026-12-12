@@ -156,8 +156,9 @@ apps/websocket-server/
 apps/0-examples/
 apps/*-mobile-certs/
 
-# Scripts that aren't needed
+# Scripts that aren't needed (the installer is: apps/site serves it at /install.sh)
 scripts/
+!scripts/install/install.sh
 
 # Brand design sources (generated rasters live in the apps)
 brand/

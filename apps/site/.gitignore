@@ -7,3 +7,7 @@
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# generated from scripts/install/install.sh (scripts/copy-installer.mjs)
+/public/install.sh
+/public/install.sh.sha256

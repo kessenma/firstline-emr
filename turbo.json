@@ -10,6 +10,11 @@
       "dependsOn": ["^build", "generate:css"],
       "outputs": [".next/**", "dist/**", "out/**", "!.next/cache/**"]
     },
+    "site#build": {
+      "dependsOn": ["^build", "generate:css"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/install/install.sh"],
+      "outputs": [".next/**", "out/**", "!.next/cache/**"]
+    },
     "lint": {
       "outputs": []
     },

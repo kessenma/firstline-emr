@@ -22,6 +22,9 @@ COPY --from=pruner /repo/out/json/ .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 COPY --from=pruner /repo/out/full/ .
+# The site serves the installer at /install.sh; the build copies it from here
+# (apps/site/scripts/copy-installer.mjs). turbo prune leaves scripts/ out.
+COPY scripts/install/install.sh ./scripts/install/install.sh
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter site build
 
