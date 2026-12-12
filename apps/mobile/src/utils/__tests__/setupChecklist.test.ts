@@ -1,0 +1,74 @@
+import type { SetupStep } from '@firstline/shared/admin';
+import {
+  finishedToggleText,
+  progressText,
+  showAgainText,
+  stepDestination,
+  tickedText,
+} from '../setupChecklist';
+
+const step = (over: Partial<SetupStep>): SetupStep => ({
+  id: 'staff',
+  title: 'Add your staff',
+  detail: '',
+  done: false,
+  manual: false,
+  action: 'Open',
+  target: { kind: 'section', section: 'create-user' },
+  ...over,
+});
+
+describe('stepDestination', () => {
+  const base = 'https://emr.example.org/';
+
+  it('opens the app section when the app has one', () => {
+    expect(stepDestination(step({}), base)).toEqual({ type: 'section', id: 'createUser' });
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'database-backups' } }), base),
+    ).toEqual({ type: 'section', id: 'databaseBackup' });
+  });
+
+  it('opens the web admin dashboard for sections the app lacks', () => {
+    expect(
+      stepDestination(step({ target: { kind: 'section', section: 'server-setup' } }), base),
+    ).toEqual({ type: 'url', url: 'https://emr.example.org/admin', inBrowser: true });
+  });
+
+  it('opens server pages and docs in the browser', () => {
+    expect(stepDestination(step({ target: { kind: 'page', href: '/auth/setup-2fa' } }), base)).toEqual({
+      type: 'url',
+      url: 'https://emr.example.org/auth/setup-2fa',
+      inBrowser: true,
+    });
+    const docs = 'https://docs.firstline.care/self-hosting/backups/';
+    expect(stepDestination(step({ target: { kind: 'docs', href: docs } }), base)).toEqual({
+      type: 'url',
+      url: docs,
+      inBrowser: true,
+    });
+  });
+});
+
+describe('wording', () => {
+  it('matches the web dashboard', () => {
+    expect(progressText({ doneCount: 3, total: 9 })).toBe(
+      "3 of 9 done. Steps tick themselves when Firstline can see they're done.",
+    );
+    expect(finishedToggleText(false, 1)).toBe('Show 1 finished step');
+    expect(finishedToggleText(false, 4)).toBe('Show 4 finished steps');
+    expect(finishedToggleText(true, 4)).toBe('Hide finished steps');
+    expect(showAgainText({ complete: false, doneCount: 5, total: 9 })).toBe(
+      'Show the setup checklist again (5 of 9 done)',
+    );
+    expect(showAgainText({ complete: true, doneCount: 9, total: 9 })).toBe(
+      'Show the setup checklist again (all 9 done)',
+    );
+  });
+
+  it('says who ticked a manual step', () => {
+    const s = step({ manual: true, done: true, doneAt: '2026-12-12T12:00:00Z', doneByName: 'Ada L' });
+    expect(tickedText(s)).toBe('Ticked by Ada L on 12 Dec 2026.');
+    expect(tickedText({ ...s, doneByName: null })).toBe('Ticked on 12 Dec 2026.');
+    expect(tickedText(step({ done: true }))).toBeNull();
+  });
+});

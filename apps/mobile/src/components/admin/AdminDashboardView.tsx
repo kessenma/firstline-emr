@@ -1,7 +1,7 @@
 // apps/mobile/src/components/admin/AdminDashboardView.tsx
 // Main Admin Dashboard View for mobile app
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -65,6 +65,8 @@ import { MissionsView } from './sections/missions';
 import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { checkAdminApiHealth } from '../../utils/admin/apiDebug';
+import { SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
+import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
 
 // Section configurations
 interface SectionConfig {
@@ -231,6 +233,8 @@ export default function AdminDashboardView({
   const [sectionLoadingStates, _setSectionLoadingStates] = useState<
     Record<string, boolean>
   >({});
+  const checklist = useSetupChecklistViewModel();
+  const listRef = useRef<FlatList<SectionConfig>>(null);
 
   // Debounced search with 300ms delay
   React.useEffect(() => {
@@ -262,9 +266,28 @@ export default function AdminDashboardView({
 
   const handleRefreshAll = useCallback(async () => {
     setIsRefreshing(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await Promise.all([
+      checklist.refetch(),
+      new Promise(resolve => setTimeout(resolve, 1000)),
+    ]);
     setIsRefreshing(false);
-  }, []);
+  }, [checklist.refetch]);
+
+  // A checklist step's button: open that section and scroll to it.
+  const openSectionFromChecklist = useCallback(
+    (sectionId: string) => {
+      setSearchTerm('');
+      setDebouncedSearchTerm('');
+      setOpenSection(sectionId);
+      const index = ADMIN_SECTIONS.findIndex(s => s.id === sectionId);
+      if (index >= 0) {
+        requestAnimationFrame(() =>
+          listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 }),
+        );
+      }
+    },
+    [],
+  );
 
   const handleSearchChange = useCallback((text: string) => {
     setSearchTerm(text);
@@ -575,7 +598,21 @@ export default function AdminDashboardView({
       />
 
       <FlatList
+        ref={listRef}
         data={filteredSections}
+        ListHeaderComponent={
+          debouncedSearchTerm.trim() ? null : (
+            <SetupChecklistCard vm={checklist} onOpenSection={openSectionFromChecklist} />
+          )
+        }
+        ListFooterComponent={
+          debouncedSearchTerm.trim() ? null : <SetupChecklistShowAgain vm={checklist} />
+        }
+        onScrollToIndexFailed={info => {
+          // Rows not measured yet: jump near it, then try again.
+          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+          setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true }), 250);
+        }}
         renderItem={renderSectionItem}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.scrollContent}
