@@ -1,14 +1,12 @@
 // apps/web/app/layout.tsx
 import type React from "react";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { inter } from "./fonts";
 import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
 import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
-
-const inter = Inter({ subsets: ["latin"] });
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
