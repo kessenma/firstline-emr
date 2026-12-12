@@ -51,11 +51,21 @@ interface RestoreResult {
 
 type WizardStep = "choice" | "upload" | "preview" | "restoring" | "complete" | "error";
 
+// Same key as lib/setup/setupCode.ts; the sign-up form sends it with the first account.
+const SETUP_CODE_STORAGE_KEY = "firstline-setup-code";
+
 export default function SetupPage() {
   const router = useRouter();
   const [isChecking, setIsChecking] = useState(true);
   const [dbIsEmpty, setDbIsEmpty] = useState(false);
   const [step, setStep] = useState<WizardStep>("choice");
+
+  // One-time setup code (servers installed with the installer have one)
+  const [codeRequired, setCodeRequired] = useState(false);
+  const [setupCode, setSetupCode] = useState("");
+  const [codeAccepted, setCodeAccepted] = useState(false);
+  const [codeError, setCodeError] = useState("");
+  const [isCheckingCode, setIsCheckingCode] = useState(false);
 
   // Upload state
   const [file, setFile] = useState<File | null>(null);
@@ -81,6 +91,7 @@ export default function SetupPage() {
       .then((res) => res.json())
       .then((data) => {
         setDbIsEmpty(data.isEmpty);
+        setCodeRequired(!!data.setupCodeRequired);
         if (!data.isEmpty) {
           router.replace("/auth");
         }
@@ -102,6 +113,7 @@ export default function SetupPage() {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("passphrase", passphrase);
+      formData.append("setupCode", setupCode);
 
       const res = await fetch("/api/setup/upload-and-preview", {
         method: "POST",
@@ -138,6 +150,7 @@ export default function SetupPage() {
         body: JSON.stringify({
           setupToken: preview.setupToken,
           requirePasswordReset,
+          setupCode,
         }),
       });
 
@@ -157,6 +170,26 @@ export default function SetupPage() {
       setIsRestoring(false);
     }
   }, [preview, requirePasswordReset]);
+
+  const handleCheckCode = useCallback(async () => {
+    setIsCheckingCode(true);
+    setCodeError("");
+    try {
+      const res = await fetch("/api/setup/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ setupCode }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "That setup code didn't work");
+      sessionStorage.setItem(SETUP_CODE_STORAGE_KEY, setupCode);
+      setCodeAccepted(true);
+    } catch (err: any) {
+      setCodeError(err.message || "That setup code didn't work");
+    } finally {
+      setIsCheckingCode(false);
+    }
+  }, [setupCode]);
 
   if (isChecking) {
     return (
@@ -185,8 +218,54 @@ export default function SetupPage() {
           </p>
         </div>
 
+        {/* Setup code, before anything else */}
+        {codeRequired && !codeAccepted && (
+          <div className="border border-border rounded-xl p-6 flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              <Lock className="h-6 w-6 text-primary" />
+              <h3 className="text-lg font-semibold text-foreground">Setup code</h3>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Enter the setup code shown at the end of the install. It&apos;s also saved on the server in{" "}
+              <code>/root/firstline-install.txt</code> and in Coolify as <code>FIRSTLINE_SETUP_CODE</code>.
+            </p>
+            <form
+              className="flex flex-col sm:flex-row gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (setupCode.trim()) handleCheckCode();
+              }}
+            >
+              <input
+                type="text"
+                value={setupCode}
+                onChange={(e) => setSetupCode(e.target.value)}
+                autoComplete="off"
+                autoFocus
+                spellCheck={false}
+                placeholder="XXXX-XXXX-XXXX"
+                aria-label="Setup code"
+                className="flex-1 rounded-lg border border-border bg-background px-3 py-2 font-mono text-foreground"
+              />
+              <button
+                type="submit"
+                disabled={!setupCode.trim() || isCheckingCode}
+                className="rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isCheckingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                Continue
+              </button>
+            </form>
+            {codeError && (
+              <p className="text-sm text-destructive flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" /> {codeError}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Step: Choice */}
-        {step === "choice" && (
+        {step === "choice" && (!codeRequired || codeAccepted) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button
               onClick={() => router.push("/auth")}

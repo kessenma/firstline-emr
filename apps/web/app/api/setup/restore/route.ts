@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
+import { checkSetupCode } from "@/lib/setup/setupCode";
 import { storageService } from "@/lib/storage";
 import { executeRestore } from "@/lib/backup/restoreService";
 import {
@@ -28,7 +29,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const { setupToken, requirePasswordReset } = await request.json();
+    const { setupToken, requirePasswordReset, setupCode } = await request.json();
+    const codeCheck = checkSetupCode(request, setupCode);
+    if (!codeCheck.ok) {
+      return NextResponse.json({ message: codeCheck.message, setupCodeRequired: true }, { status: codeCheck.status });
+    }
 
     if (!setupToken) {
       return NextResponse.json(

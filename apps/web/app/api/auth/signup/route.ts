@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db/connection";
 import { users, admins, userSettings, totpCredentials, passkeyCredentials, missions, missionRequests } from "@/db/schema";
 import { eq, count, inArray, and } from "drizzle-orm";
+import { checkSetupCode } from "@/lib/setup/setupCode";
 import { sendWelcomeEmail } from "@/utils/emails/user-signup";
 import { notifyAdminsOfNewSignup } from "@/lib/notification-helpers";
 import { recordStaffAgreements } from "@/lib/org/legal";
@@ -83,6 +84,15 @@ export async function POST(request: Request) {
       .from(users);
 
     const isFirstUser = userCount === 0;
+
+    // A new server's first account becomes the admin: on servers with a setup
+    // code, that account needs it (see lib/setup/setupCode.ts).
+    if (isFirstUser) {
+      const check = checkSetupCode(request, body.setupCode);
+      if (!check.ok) {
+        return NextResponse.json({ message: check.message, setupCodeRequired: true }, { status: check.status });
+      }
+    }
 
     console.log(`📊 Current user count: ${userCount}`);
     console.log(`🔑 Is first user: ${isFirstUser}`);

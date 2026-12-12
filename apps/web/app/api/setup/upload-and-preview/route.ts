@@ -8,6 +8,7 @@ import crypto from "crypto";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
+import { checkSetupCode } from "@/lib/setup/setupCode";
 import { decryptBackup } from "@/lib/backup/encryptionService";
 import { storageService } from "@/lib/storage";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
@@ -31,6 +32,10 @@ export async function POST(request: Request) {
     }
 
     const formData = await request.formData();
+    const codeCheck = checkSetupCode(request, formData.get("setupCode"));
+    if (!codeCheck.ok) {
+      return NextResponse.json({ message: codeCheck.message, setupCodeRequired: true }, { status: codeCheck.status });
+    }
     const file = formData.get("file") as File | null;
     const passphrase = formData.get("passphrase") as string | null;
 

@@ -37,6 +37,10 @@ export default function Submit() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    // Only sent on a new server's first account (from the Setup page).
+                    setupCode: typeof window !== 'undefined'
+                        ? sessionStorage.getItem('firstline-setup-code') ?? undefined
+                        : undefined,
                     email: formData.email,
                     password: formData.password,
                     accountType,
