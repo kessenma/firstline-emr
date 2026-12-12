@@ -25,6 +25,9 @@
 #   --skip-dns               don't wait for DNS to point at this server
 #   --check-only             run the checks, show this server's IP address and stop
 #   --no-login-wait          new Coolify: don't wait for you to log in to it
+#   --doctor                 check a running install and say how to fix problems; changes nothing
+#   --support-bundle         --doctor, and save the result to a root-only file to share
+#   --with-logs              with --support-bundle: add recent logs (read them first)
 #   --non-interactive        never ask; fail when something required is missing
 #   -h, --help
 #
@@ -54,6 +57,9 @@ KEEP_TOKEN="${FIRSTLINE_KEEP_TOKEN:-0}"
 SKIP_DNS="${FIRSTLINE_SKIP_DNS:-0}"
 LOGIN_WAIT="${FIRSTLINE_LOGIN_WAIT:-1}"
 CHECK_ONLY=0
+DOCTOR=0
+BUNDLE=0
+WITH_LOGS=0
 INTERACTIVE=1
 [ "${FIRSTLINE_NON_INTERACTIVE:-0}" = 1 ] && INTERACTIVE=0
 
@@ -76,6 +82,9 @@ Firstline installer. Run on the server as root:
   --skip-dns               don't wait for DNS to point at this server
   --check-only             run the checks, show this server's IP address and stop
   --no-login-wait          new Coolify: don't wait for you to log in to it
+  --doctor                 check a running install and say how to fix problems; changes nothing
+  --support-bundle         --doctor, and save the result to a root-only file to share
+  --with-logs              with --support-bundle: add recent logs (read them first)
   --non-interactive        never ask; fail when something required is missing
 USAGE
 }
@@ -98,6 +107,9 @@ while [ $# -gt 0 ]; do
     --skip-dns) SKIP_DNS=1; shift ;;
     --check-only) CHECK_ONLY=1; shift ;;
     --no-login-wait) LOGIN_WAIT=0; shift ;;
+    --doctor) DOCTOR=1; shift ;;
+    --support-bundle) DOCTOR=1; BUNDLE=1; shift ;;
+    --with-logs) WITH_LOGS=1; shift ;;
     --non-interactive) INTERACTIVE=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
@@ -106,7 +118,8 @@ done
 
 # When piped from curl, stdin is the script: read answers from the terminal.
 if [ "$INTERACTIVE" = 1 ]; then
-  if [ -r /dev/tty ]; then exec 3</dev/tty; else INTERACTIVE=0; fi
+  # -r can pass with no terminal attached (cloud-init, cron), so try to open it.
+  if { exec 3</dev/tty; } 2>/dev/null; then :; else INTERACTIVE=0; fi
 fi
 
 # ---------------------------------------------------------------- output
@@ -209,12 +222,186 @@ cleanup_token() {
 }
 trap cleanup_token EXIT
 
+# ---------------------------------------------------------------- doctor
+
+# --doctor: look at a running install and say what's wrong and how to fix it.
+# It only reads: no setting, container or file is changed (D5 in
+# docs/features/admin-first-class-plan.md).
+DOC_FAIL=0
+DOC_WARN=0
+doc_ok() { ok "$1"; }
+doc_warn() { warn "$1"; [ -z "${2:-}" ] || printf '      %sfix:%s %s\n' "$D" "$N" "$2"; DOC_WARN=$((DOC_WARN + 1)); }
+doc_fail() { printf '  %s✗%s %s\n' "$R" "$N" "$1"; [ -z "${2:-}" ] || printf '      %sfix:%s %s\n' "$D" "$N" "$2"; DOC_FAIL=$((DOC_FAIL + 1)); }
+cq() { docker exec coolify-db psql -U coolify -d coolify -At -F '|' -c "$1" 2>/dev/null; }
+
+doctor() {
+  printf '\n%sFirstline doctor%s %s%s%s\n' "$B" "$N" "$D" "$VERSION" "$N"
+  info "Only reads; nothing on this server is changed."
+
+  step "Server"
+  local mem_avail swap_mb disk_gb load ncpu
+  mem_avail="$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)"
+  swap_mb="$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)"
+  disk_gb="$(df -BG --output=avail / | tail -1 | tr -dc 0-9)"
+  ncpu="$(nproc)"
+  load="$(awk '{print $1}' /proc/loadavg)"
+  if [ "$disk_gb" -lt 2 ]; then doc_fail "Only $disk_gb GB of disk left." "docker system prune (removes unused images), or a bigger disk"
+  elif [ "$disk_gb" -lt 5 ]; then doc_warn "Only $disk_gb GB of disk left; builds need room." "docker system prune -a removes old images"
+  else doc_ok "$disk_gb GB of disk free"; fi
+  if [ "$mem_avail" -lt 300 ]; then doc_warn "Only $mem_avail MB of memory available." "check docker stats for a container using too much"
+  else doc_ok "$mem_avail MB of memory available, $(( (swap_mb + 512) / 1024 )) GB swap"; fi
+  if awk -v l="$load" -v c="$ncpu" 'BEGIN { exit !(l > c * 2) }'; then doc_warn "Load is $load on $ncpu CPUs." "a build may be running; check again in a few minutes"; fi
+
+  step "Coolify"
+  if ! docker info >/dev/null 2>&1; then doc_fail "Docker isn't running." "systemctl start docker"; doctor_end; return; fi
+  if ! docker ps --format '{{.Names}}' | grep -qx coolify; then
+    doc_fail "Coolify isn't running." "cd /data/coolify/source && docker compose up -d   (or run the install command again)"
+    doctor_end; return
+  fi
+  local cv proxy_img
+  cv="$(docker exec coolify php artisan tinker --execute="echo config('constants.coolify.version');" 2>/dev/null | tr -d '[:space:]')"
+  doc_ok "Coolify ${cv:-(version unknown)} is running"
+  proxy_img="$(docker inspect coolify-proxy --format '{{.Config.Image}} {{.State.Status}}' 2>/dev/null || echo "none missing")"
+  case "$proxy_img" in
+    *running) doc_ok "proxy running (${proxy_img%% *})" ;;
+    *) doc_fail "Coolify's proxy isn't running, so no site answers." "Coolify → Servers → localhost → Proxy → Start" ;;
+  esac
+  if [ "$(cq "select force_password_reset from users where id = 0")" = "t" ]; then
+    doc_fail "Nobody has logged in to Coolify yet: its only password is the one-time password from the install." "log in at http://$(curl -s4 --max-time 5 https://api.ipify.org || echo SERVER-IP):8000 now and choose your own"
+  fi
+  local fqdn reg
+  IFS='|' read -r fqdn reg <<<"$(cq "select coalesce(fqdn, ''), is_registration_enabled from instance_settings limit 1")"
+  if [ -z "$fqdn" ]; then
+    doc_warn "Coolify has no domain: its dashboard is only on http://<server IP>:8000, without HTTPS." "Coolify → Settings → Instance domain, then close port 8000 in your firewall"
+  else doc_ok "Coolify has its own address ($fqdn)"; fi
+  [ "$reg" != "t" ] || doc_warn "Anyone who opens Coolify can register an account." "Coolify → Settings → turn off Registration"
+
+  step "Firstline"
+  local apps
+  apps="$(cq "select id, uuid, coalesce(docker_compose_domains::text, '') from applications where name = 'firstline'")"
+  if [ -z "$apps" ]; then
+    doc_warn "No Coolify resource named 'firstline' on this server." "if you deployed by hand, check each resource in Coolify; otherwise run the install command"
+    doctor_end; return
+  fi
+  local id uuid domains
+  while IFS='|' read -r id uuid domains; do
+    [ -n "$uuid" ] || continue
+    info "resource $uuid"
+    local svc st health exit_code restarts name found=0
+    while read -r name; do
+      [ -n "$name" ] || continue
+      found=1
+      svc="${name%%-"$uuid"*}"
+      read -r st health exit_code restarts <<<"$(docker inspect "$name" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} {{.State.ExitCode}} {{.RestartCount}}')"
+      case "$svc:$st" in
+        migrate:exited|storage-init:exited)
+          if [ "$exit_code" = 0 ]; then doc_ok "$svc finished"
+          else doc_fail "$svc failed (exit $exit_code)." "docker logs $name | tail -40, then redeploy in Coolify"; fi ;;
+        *:running)
+          if [ "$health" = unhealthy ]; then doc_fail "$svc is running but unhealthy." "docker logs $name | tail -40"
+          elif [ "$restarts" -gt 0 ]; then doc_warn "$svc has restarted $restarts times." "docker logs $name | tail -40"
+          elif [ "$health" = "-" ]; then doc_ok "$svc running"
+          else doc_ok "$svc running ($health)"; fi ;;
+        *) doc_fail "$svc is $st (exit $exit_code)." "docker logs $name | tail -40, then Redeploy in Coolify" ;;
+      esac
+    done <<<"$(docker ps -a --format '{{.Names}}' | grep -- "-$uuid-" | sort)"
+    [ "$found" = 1 ] || doc_fail "No containers for this resource." "Coolify → firstline → Deploy"
+    local dep_status dep_commit dep_at
+    IFS='|' read -r dep_status dep_commit dep_at <<<"$(cq "select status, left(coalesce(commit, ''), 7), to_char(created_at, 'YYYY-MM-DD HH24:MI') from application_deployment_queues where application_id = '$id' order by created_at desc limit 1")"
+    case "$dep_status" in
+      finished) doc_ok "last deploy finished ($dep_commit, $dep_at UTC)" ;;
+      failed|cancelled*) doc_fail "The last deploy $dep_status ($dep_at UTC)." "Coolify → firstline → Deployments shows the log" ;;
+      "") ;;
+      *) info "a deploy is $dep_status ($dep_at UTC)" ;;
+    esac
+
+    local ip host url days end
+    ip="$(curl -s4 --max-time 10 https://api.ipify.org || true)"
+    for url in $(printf '%s' "$domains" | jq -r '.[]?.domain // empty' 2>/dev/null | tr ',' ' '); do
+      host="$(printf '%s' "$url" | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
+      [ -n "$host" ] || continue
+      local resolved
+      resolved="$(getent ahostsv4 "$host" 2>/dev/null | awk '{print $1; exit}')"
+      if [ -z "$resolved" ]; then doc_fail "$host doesn't resolve." "add an A record for $host pointing at $ip"; continue
+      elif [ -n "$ip" ] && [ "$resolved" != "$ip" ]; then doc_warn "$host points at $resolved, not this server ($ip)." "fix the A record at your registrar"; fi
+      end="$(echo | timeout 10 openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+      if [ -z "$end" ]; then doc_fail "$host has no working HTTPS certificate." "check DNS, that ports 80 and 443 are open, then Coolify → firstline → Redeploy"; continue; fi
+      days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+      if [ "$days" -lt 7 ]; then doc_fail "$host's certificate runs out in $days days." "Coolify renews it automatically; check the proxy logs: docker logs coolify-proxy | tail"
+      elif [ "$days" -lt 20 ]; then doc_warn "$host's certificate runs out in $days days (renewal usually happens at 30)." "docker logs coolify-proxy | grep -i acme | tail"
+      else doc_ok "$host: HTTPS certificate good for $days days"; fi
+    done
+    local web_host
+    web_host="$(printf '%s' "$domains" | jq -r '.web.domain // empty' 2>/dev/null | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
+    if [ -n "$web_host" ]; then
+      local code
+      code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$web_host/api/health" || true)"
+      if [ "$code" = 200 ]; then doc_ok "https://$web_host/api/health answers"
+      else doc_fail "https://$web_host/api/health answered ${code:-nothing}." "docker logs \$(docker ps -q -f name=web-$uuid) | tail -40"; fi
+    fi
+  done <<<"$apps"
+  doctor_end
+}
+
+doctor_end() {
+  echo
+  if [ "$DOC_FAIL" -gt 0 ]; then printf '  %s%s problem(s), %s warning(s).%s\n' "$R$B" "$DOC_FAIL" "$DOC_WARN" "$N"
+  elif [ "$DOC_WARN" -gt 0 ]; then printf '  %sNo problems, %s warning(s).%s\n' "$Y$B" "$DOC_WARN" "$N"
+  else printf '  %sEverything looks fine.%s\n' "$G$B" "$N"; fi
+  echo
+}
+
+# Removes things that look like secrets from text bound for a support bundle.
+scrub() {
+  sed -E \
+    -e 's/([A-Za-z0-9_]*(SECRET|TOKEN|PASSWORD|PASS|KEY)[A-Za-z0-9_]*)[=:][^ ]+/\1=[removed]/g' \
+    -e 's#(postgres(ql)?://[^:/ ]+):[^@ ]+@#\1:[removed]@#g' \
+    -e 's/[0-9]{6,12}:[A-Za-z0-9_-]{30,}/[bot token removed]/g' \
+    -e 's/(Bearer|bearer) [A-Za-z0-9._|-]+/\1 [removed]/g'
+}
+
+run_doctor() {
+  if [ "$BUNDLE" = 0 ]; then doctor; [ "$DOC_FAIL" = 0 ]; return; fi
+  local out
+  out="/root/firstline-support-$(date -u +%Y%m%d-%H%M%S).txt"
+  umask 077
+  (
+    B="" D="" G="" Y="" R="" C="" N=""
+    doctor
+    echo "---- containers"
+    docker ps -a --format '{{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E -- '-[a-z0-9]{24}-|coolify' || true
+    echo "---- memory"; free -m
+    echo "---- disk"; df -h /
+    echo "---- os"; . /etc/os-release && echo "$PRETTY_NAME, $(uname -m), kernel $(uname -r)"
+    if [ "$WITH_LOGS" = 1 ]; then
+      for n in $(docker ps -a --format '{{.Names}}' | grep -E '^(web|migrate|notifications-server)-[a-z0-9]{24}-'); do
+        echo "---- last 100 log lines: $n"
+        docker logs --tail 100 "$n" 2>&1 | scrub
+      done
+    fi
+  ) > "$out" 2>&1
+  sed '/^---- containers/,$d' "$out"
+  info "Saved to $out (only root can read it)."
+  if [ "$WITH_LOGS" = 1 ]; then
+    warn "It includes recent logs. Logs can hold patient names or message text, and the"
+    warn "secret filter can miss things. Read the whole file before you share it."
+  else
+    info "No logs are in it. Add --with-logs if you're asked for them."
+  fi
+  ! grep -q 'problem(s)' "$out"
+}
+
 # ---------------------------------------------------------------- 1. checks
 
-printf '\n%sFirstline installer%s %s%s%s\n' "$B" "$N" "$D" "$VERSION" "$N"
+[ "$DOCTOR" = 1 ] || printf '\n%sFirstline installer%s %s%s%s\n' "$B" "$N" "$D" "$VERSION" "$N"
+
+[ "$(id -u)" = 0 ] || fail "Run as root: curl -fsSL https://firstline.care/install.sh | sudo bash"
+if [ "$DOCTOR" = 1 ]; then
+  command -v jq >/dev/null || fail "--doctor needs jq: apt-get install -y jq"
+  run_doctor; exit $?
+fi
 
 step "Checking this server"
-[ "$(id -u)" = 0 ] || fail "Run as root: curl -fsSL https://firstline.care/install.sh | sudo bash"
 OS_ID="$(. /etc/os-release 2>/dev/null && echo "${ID:-unknown}")"
 OS_VER="$(. /etc/os-release 2>/dev/null && echo "${VERSION_ID:-}")"
 case "$OS_ID" in
@@ -496,6 +683,9 @@ if [ -n "$ENV_ID" ]; then
 fi
 if [ -n "$APP_UUID" ]; then
   info "resource 'firstline' exists; updating and redeploying it"
+  # Follow --repo / --branch on a re-run too (only this resource is touched).
+  api PATCH "/applications/$APP_UUID" "$(jq -nc --arg repo "$REPO" --arg branch "$BRANCH" \
+    '{git_repository: $repo, git_branch: $branch}')" >/dev/null || fail "Couldn't update the resource's branch (HTTP $API_STATUS)"
 else
   body="$(jq -nc \
     --arg project "$PROJECT_UUID" --arg server "$SERVER_UUID" \
