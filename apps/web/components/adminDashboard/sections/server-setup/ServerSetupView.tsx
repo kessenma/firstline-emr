@@ -258,7 +258,7 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
             href={`${DOCS}/self-hosting/running-your-server/#when-something-is-wrong`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-primary hover:underline"
+            className="text-sm text-primary underline underline-offset-4 hover:text-foreground"
           >
             When something is wrong
           </a>
