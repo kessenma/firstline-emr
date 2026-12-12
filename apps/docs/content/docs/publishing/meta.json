@@ -1,0 +1,10 @@
+{
+  "title": "Publishing the app yourself",
+  "pages": [
+    "index",
+    "accounts",
+    "build-mac",
+    "push",
+    "store-review"
+  ]
+}

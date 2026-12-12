@@ -1,0 +1,77 @@
+---
+title: Developer accounts and D-U-N-S
+description: Why a healthcare app needs organization accounts with Apple and Google, and how to get them.
+---
+
+Both stores refuse healthcare apps from individual developers. You'll enroll your **organization**,
+and both stores check it against its D-U-N-S record.
+
+## The rules
+
+- **Apple:** App Review Guideline 5.1.1(ix) says apps that provide services in highly regulated
+  fields, healthcare among them, should be submitted by a legal entity that provides those
+  services, not by an individual developer.
+- **Google:** the Play Console requirements list health apps (medical apps among them) as a category
+  that must register as an **Organization** account.
+
+An individual account isn't a shortcut: the app gets rejected at review, and moving an app to
+another account later is slow.
+
+## 1. Get a D-U-N-S number
+
+A D-U-N-S number is a free nine-digit ID that Dun & Bradstreet gives a business. Apple and Google
+use it to check that your organization exists and is a legal entity.
+
+1. Look your organization up with Apple's [D-U-N-S lookup](https://developer.apple.com/enroll/duns-lookup/).
+   Many organizations already have one.
+2. If it isn't listed, request one from the same page. Use the **legal entity name** exactly as
+   registered. Apple doesn't accept trade names (DBAs) or branches.
+3. Wait. Apple's guidance is up to 5 business days for D&B, then up to 2 more before Apple sees it.
+   D&B may phone you to check details; keep your registration documents ready.
+
+Keep the name, address and phone in your D&B record identical to what you'll type into Apple and
+Google. A mismatch is the most common reason enrollment stalls.
+
+## 2. Apple Developer Program
+
+Enroll at [developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/) as an
+**organization**. Apple checks:
+
+- **Legal binding authority.** The person who enrolls becomes the Account Holder and must be able
+  to sign agreements for the organization.
+- **A work email** on your organization's domain, and a **public website** on that domain with real
+  content.
+- **The D-U-N-S number** (optional for government bodies).
+
+The membership is 99 USD a year. Nonprofits, accredited schools and government bodies can request a
+[fee waiver](https://developer.apple.com/support/fee-waiver/). Your organization's name is shown as
+the seller on the App Store.
+
+After enrollment, add the people who build the app in **App Store Connect → Users and Access**, and
+create an **App Store Connect API key** for the build Mac (see [A Mac to build on](/publishing/build-mac/)).
+
+## 3. Google Play Console
+
+Create the account at [play.google.com/console](https://play.google.com/console) and choose
+**Organization**. Google asks for the legal name and address, the D-U-N-S number, and contact
+details, and these must match your D&B profile. Google verifies the account before you can publish.
+
+Organization accounts aren't subject to the 12-tester, 14-day closed test that Google requires of
+new personal accounts.
+
+## Other ways to hand out the iPhone app
+
+- **Custom app through Apple Business Manager.** If only your own staff will use the app, you can
+  publish it privately to your organization's Apple Business Manager account instead of the public
+  store. It still goes through App Review and still needs the developer account above.
+- **TestFlight** works for up to 10,000 testers, but builds expire after 90 days. Fine for a pilot,
+  not for daily clinical use.
+
+## Upstream docs
+
+- [Apple: App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Apple: D-U-N-S Number](https://developer.apple.com/help/account/membership/D-U-N-S/)
+- [Apple: Become a member](https://developer.apple.com/programs/enroll/)
+- [Google Play: Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890)
+- [Google Play: Required information for a developer account](https://support.google.com/googleplay/android-developer/answer/13628312)
+- [Apple Business: Custom apps](https://support.apple.com/guide/business/intro-to-apps-and-books-axme19b23f7f/web)

@@ -1,0 +1,98 @@
+---
+title: A Mac to build on
+description: Make the app yours in your fork, then build, sign and upload it from a Mac.
+---
+
+Apple's build tools (Xcode) only run on macOS, so the iPhone app has to be built and signed on a
+Mac. A Mac mini is enough. The same Mac can build the Android app.
+
+## Where the builds run
+
+- **Your own Mac (recommended).** Your signing keys stay on hardware you control. Run the build by
+  hand, or register the Mac as a [GitHub Actions self-hosted
+  runner](https://docs.github.com/en/actions/hosting-your-own-runners) so a button in GitHub starts
+  it.
+- **GitHub's hosted macOS runners.** The repository's <Source path=".github/workflows/deploy-ios.yml" />
+  workflow uses these (`runs-on: macos-latest`). No Mac to look after, but your signing secrets live
+  in GitHub. To use your own Mac with the same workflow, change `runs-on` to your runner's labels.
+
+Keep the Mac's login password, lock screen and FileVault on. It holds the keys that let anyone
+publish an update as your organization.
+
+## Set up the Mac
+
+1. Install **Xcode** from the Mac App Store and open it once to accept the licence. Apple requires
+   uploads built with a recent Xcode, so update it when Apple announces a new minimum.
+2. Install Ruby with rbenv, at the version in <Source path="apps/mobile/.ruby-version" />.
+3. Install Node.js 20 and pnpm, then the project's dependencies:
+
+```bash
+pnpm install
+cd apps/mobile
+bundle install
+cd ios && pod install
+```
+
+Leave plenty of free disk: Xcode, simulators and build caches grow quickly.
+
+## Make the app yours
+
+In your fork, change everything that names Firstline's own app:
+
+| What | Where |
+| --- | --- |
+| Bundle ID (`care.firstline`), e.g. `org.example.emr` | Xcode project (`PRODUCT_BUNDLE_IDENTIFIER`), and `app_identifier` in <Source path="apps/mobile/ios/fastlane/Matchfile" /> |
+| Apple team | `TEAM_ID` in the Fastlane environment (below) |
+| App name and icon | `CFBundleDisplayName` in <Source path="apps/mobile/ios/FajrEMR/Info.plist" />, `app_name` in <Source path="apps/mobile/android/app/src/main/res/values/strings.xml" />, and the icon sets |
+| Your domain for links and saved passwords | Both files in <Source path="apps/mobile/ios/FajrEMR/">the app's entitlements</Source>, and `<TEAM_ID>.<bundle ID>` in <Source path="apps/web/public/.well-known/apple-app-site-association" /> |
+| The server the app opens by default | Production URLs in <Source path="apps/mobile/src/config/index.ts" /> |
+| Android package (`com.fajremr`) | `namespace` and `applicationId` in <Source path="apps/mobile/android/app/build.gradle" /> |
+
+Store names are unique, so pick a name of your own. Then create the app: register the bundle ID in
+**Certificates, Identifiers & Profiles** with **Push Notifications** turned on, and add a new app with
+that bundle ID in App Store Connect.
+
+## Signing
+
+The project signs with [Fastlane Match](https://docs.fastlane.tools/actions/match/), which keeps the
+certificates and profiles encrypted in a **private git repository** you create.
+
+1. Create an **App Store Connect API key** (App Store Connect → Users and Access → Integrations) and
+   download the `.p8` file. This key uploads builds. It isn't the push key.
+2. In `apps/mobile`, copy `ios/fastlane/.match.env.template` to `ios/fastlane/.match.env` and fill
+   it in (bundle ID, team ID, Match repository and password, API key). The file is ignored by git.
+3. From `apps/mobile`, create the certificates once, then fetch them on any other Mac:
+
+```bash
+pnpm fastlane:setup   # first time: creates and encrypts certificates
+pnpm fastlane:sync    # other Macs: read-only copy
+```
+
+<Callout type="warn" title="Guard the Match password and API key">
+  Together they let someone sign and upload builds as your organization. Keep them in a password
+  manager or the Mac's Keychain, never in the repository.
+</Callout>
+
+## Build and upload
+
+From `apps/mobile`:
+
+```bash
+pnpm deploy:ios:rock-beta      # build, sign and upload to TestFlight
+pnpm deploy:ios:rock-release   # build, sign and upload for App Store review
+```
+
+The build number goes up automatically. Apple takes a few minutes to process a build before it
+shows in TestFlight.
+
+**Android:** release builds need your own upload key. Create one with `keytool`, pass it to Gradle as
+the `ROCK_UPLOAD_*` properties, and turn on Play App Signing so Google holds the key that signs what
+users install. Never commit the keystore.
+
+## Upstream docs
+
+- [Fastlane Match](https://docs.fastlane.tools/actions/match/)
+- [Apple: Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds)
+- [GitHub: Self-hosted runners](https://docs.github.com/en/actions/hosting-your-own-runners)
+- [React Native: Publishing to Google Play](https://reactnative.dev/docs/signed-apk-android)
+- [Google Play: App signing](https://support.google.com/googleplay/android-developer/answer/9842756)

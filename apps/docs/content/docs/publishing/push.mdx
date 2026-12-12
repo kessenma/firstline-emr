@@ -1,0 +1,94 @@
+---
+title: Your own push server (Gorush)
+description: Send push notifications and call rings to your own copy of the app, with your Apple key.
+---
+
+With your own copy of the app, your notifications server can send push notifications,
+including the ring for incoming video calls. It signs them with your Apple key and
+sends them through [Gorush](https://github.com/appleboy/gorush), an open-source push relay, which runs
+next to it.
+
+## How it fits
+
+- The **web app** asks the **notifications server** to notify someone.
+- The notifications server looks up that person's phones and hands ordinary notifications to
+  **Gorush**, which delivers them to Apple's push service (APNs).
+- There are two Gorush containers. `gorush` talks to Apple's production gateway (TestFlight and App
+  Store builds), and `gorush-sandbox` to the sandbox gateway (debug builds from Xcode). Each phone
+  is routed to the right one.
+- **Call rings** (PushKit) skip Gorush and go straight to Apple, so a failed ring can show "not
+  reachable" at once.
+- The notification text passes through Apple's push service.
+
+Everything is in <Source path="docker-compose.notifications.yml" />, the same resource described in
+[Telegram bot and push](/services/telegram-bot/).
+
+## 1. Create an Apple push key
+
+1. In your Apple Developer account, open **Certificates, Identifiers & Profiles → Keys** and add a
+   key with **Apple Push Notifications service (APNs)** turned on. If Apple asks which environment,
+   choose both: one key serves the sandbox and production gateways.
+2. Download the `.p8` file. Apple lets you download it **only once**.
+3. Note the **Key ID** (on the key's page) and your **Team ID** (top right, or **Membership**).
+
+This is a different key from the App Store Connect key the build Mac uses.
+
+## 2. Set the environment variables
+
+On the notifications resource in Coolify:
+
+| Variable | Value |
+| --- | --- |
+| `APNS_KEY_BASE64` | The `.p8` file, base64-encoded on one line (`base64 -i AuthKey_ABC123.p8 \| tr -d '\n'`) |
+| `GORUSH_IOS_KEY_ID` | The Key ID |
+| `GORUSH_IOS_TEAM_ID` | Your Team ID |
+| `APNS_BUNDLE_TOPIC` | Your app's bundle ID, exactly as in Xcode |
+
+<Callout type="warn" title="Set APNS_BUNDLE_TOPIC">
+  It defaults to Firstline's own bundle ID. If it doesn't match your app's bundle ID exactly, Apple
+  rejects every push and call ring, and nothing in the app says why.
+</Callout>
+
+<Callout type="warn" title="Treat the .p8 key like a password">
+  Anyone with it can send notifications to your app's users. Store it in Coolify's secret variables
+  and a password manager, not in your fork. If it leaks, revoke it in the Apple Developer account
+  and create a new one.
+</Callout>
+
+The `gorush-init` container decodes the key into a volume that both Gorush containers read. Redeploy
+the resource after changing it.
+
+Gorush publishes port 8088 on the server in this compose file. Keep it closed in your firewall (see
+the [security checklist](/self-hosting/security-checklist/)); only the notifications server needs to
+reach it, over Coolify's internal network.
+
+## 3. Let the app know
+
+The app asks your server whether it has Apple push. With it, the app asks staff for notification
+permission and registers the phone; without it, the app offers Telegram instead. Today the server
+records that it has Apple push while the [staff Telegram bot](/services/staff-bot/) runs, so set up
+the staff bot as well.
+
+## Check it works
+
+- `GET /health` on the notifications server lists `apns` as `ok`. In the admin dashboard,
+  **Notifications → Push Notifications Monitoring** shows the same check.
+- Install your build from TestFlight on a real iPhone (simulators can't receive push), sign in,
+  allow notifications, then send yourself a message from another account.
+- The Gorush logs show each delivery and Apple's reason when one fails (`BadDeviceToken` usually
+  means a debug build talking to production, or the wrong bundle ID).
+
+## Android
+
+Not built yet. Gorush can send Android notifications through Firebase Cloud Messaging, but the
+app has no Firebase setup and Android push is turned off (`GORUSH_ANDROID_ENABLED: "false"`).
+Publishing an Android app with push needs a Firebase project, the Firebase messaging library in the
+app, token registration for Android phones, and a Firebase service account for Gorush. See the
+[roadmap](/about/roadmap/).
+
+## Upstream docs
+
+- [Gorush](https://github.com/appleboy/gorush)
+- [Apple: Token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns)
+- [Apple: Handling notification responses from APNs](https://developer.apple.com/documentation/usernotifications/handling-notification-responses-from-apns)
+- [Firebase Cloud Messaging](https://firebase.google.com/docs/cloud-messaging)

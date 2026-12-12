@@ -1,0 +1,69 @@
+---
+title: Store review
+description: What Apple and Google ask of a healthcare app before it goes live, and how to prepare.
+---
+
+Both stores review every release. Healthcare apps get extra questions about data and medical
+claims. Prepare the items below before your first submission; most are forms you fill in once and
+keep up to date.
+
+## Before you submit (both stores)
+
+- **A privacy policy** on your organization's website that says what the app and your server
+  collect, where it's stored and who can see it. You run the server, so you answer for the data.
+- **A support page or email** that a person reads.
+- **A review account.** Reviewers sign in. Give them an account on a **test server with fake
+  patients**, never your real server, and put the server address and sign-in details in the review
+  notes. Give the reviewer account its own password, not one published in the repository.
+- **Accurate wording.** Describe the app as what it is: a records and messaging tool for your
+  clinic's staff. Don't claim it diagnoses or treats anything.
+- **Only the countries you work in.** Both stores let you choose where the app is available.
+
+## Apple
+
+- **App Privacy** in App Store Connect: declare each type of data the app collects (health records,
+  contact details, photos and audio, identifiers) and what it's used for. Answer for your setup,
+  not Firstline's.
+- **Medical apps** get closer scrutiny (Guideline 1.4.1). If your app has regulatory clearance where
+  you operate, link the documentation in the review notes.
+- **Account deletion.** The app has a sign-up screen, and Apple requires apps that let people
+  create accounts to also let them delete their account from inside the app (Guideline 5.1.1(v)).
+  The app doesn't offer this yet, so expect it to come up in review.
+- **Background modes and permissions.** The app runs in the background for calls (`voip`, `audio`)
+  and asks for the microphone, camera and photos. Reviewers may ask why; the answer is video calls
+  with patients and voice dictation. The permission texts in `Info.plist` name Firstline: change
+  them to your app's name.
+- **Export compliance.** App Store Connect asks whether the app uses encryption. Answer for your
+  build; see Apple's guidance below.
+
+A rejection comes with a reason, and you can reply to it in App Store Connect.
+
+## Google Play
+
+- **Health apps declaration** (under **App content** in Play Console): required for health and
+  medical apps.
+- **Data safety** form: the Play Store's version of Apple's privacy labels.
+- **App access**: the review account and server address, as above.
+- **Target API level**: Google requires new apps and updates to target a recent Android version.
+  Check the current minimum before each release.
+
+Android isn't published yet and has no push (see [Your own push server](/publishing/push/#android)),
+so expect work on the app itself before a Play release.
+
+## After launch
+
+- Every update goes through review again. Leave a few days before a release you've promised.
+- Apple and Google change their rules and minimum SDK versions every year. Someone needs to watch
+  for their emails and rebuild when they ask.
+- Keep your fork close to Firstline's `main` so fixes reach your app too (see
+  [Updating](/self-hosting/updating/)).
+
+## Upstream docs
+
+- [Apple: App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Apple: App privacy details](https://developer.apple.com/app-store/app-privacy-details/)
+- [Apple: Offering account deletion in your app](https://developer.apple.com/support/offering-account-deletion-in-your-app/)
+- [Apple: Complying with encryption export regulations](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)
+- [Google Play: Health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291)
+- [Google Play: Data safety section](https://support.google.com/googleplay/android-developer/answer/10787469)
+- [Google Play: Target API level requirements](https://support.google.com/googleplay/android-developer/answer/11926878)

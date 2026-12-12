@@ -1,0 +1,68 @@
+---
+title: "Publishing: start here"
+description: What it takes to publish the Firstline mobile app under your own organization's name.
+---
+
+The Firstline app in TestFlight is published by Firstline. These pages are for an organization that
+wants **its own copy** of the app in the App Store and Google Play: your name as the seller, your
+server built in, and push notifications sent by your own server.
+
+Most self-hosted installs don't need this. The [web app](/services/web/) works on any phone, and
+the shared iPhone app [connects to your server](/self-hosting/mobile-app/). Publish your own copy
+when you need what the shared app can't give a self-hosted server, mainly **push notifications**.
+
+<Callout type="warn" title="This is a project, not a setting">
+  Publishing a healthcare app means legal paperwork, a Mac, signing keys, store reviews, and an
+  update every time Apple or Google changes their rules. Plan for weeks before the first release,
+  and for someone who looks after it afterwards.
+</Callout>
+
+## Why push needs your own copy
+
+Apple only accepts a push notification signed with a key from the team that published the app.
+The shared app is published by Firstline, so only Firstline's key can reach it. With your own copy,
+your notifications server signs with your key. See [Your own push server](/publishing/push/).
+
+## What you'll need
+
+- **A legal entity** (company, nonprofit, hospital, government body). Apple and Google both require
+  healthcare apps to come from an organization, not a person.
+- **A D-U-N-S number** for that entity (free; government bodies are exempt at Apple).
+- **An Apple Developer Program membership** (99 USD a year; nonprofits can ask for a fee waiver)
+  and a **Google Play Console account** (one-time fee).
+- **A Mac** to build and sign the iPhone app. One Mac can build Android too.
+- **A public website and work email** on your organization's domain, a privacy policy, and a
+  support address.
+- **A running Firstline server** with a domain (see [IT: start here](/self-hosting/getting-started/)).
+- **Someone who can read a React Native project.** You'll change identifiers and config files in
+  your fork.
+
+## The order to do it in
+
+<Cards>
+  <Card title="1. Developer accounts" href="/publishing/accounts/">
+    Organization accounts with Apple and Google, and the D-U-N-S number they need.
+  </Card>
+  <Card title="2. A Mac to build on" href="/publishing/build-mac/">
+    Make the app yours in your fork, then build and sign it on a Mac.
+  </Card>
+  <Card title="3. Your own push server" href="/publishing/push/">
+    Point the notifications server and Gorush at your Apple key.
+  </Card>
+  <Card title="4. Store review" href="/publishing/store-review/">
+    Privacy answers, health declarations and what reviewers ask for.
+  </Card>
+</Cards>
+
+Start step 1 first: the D-U-N-S number and Apple's checks can take a week or two, and the rest can
+happen while you wait.
+
+## Limits today
+
+- **Android** builds from the repository but isn't published, and Android push isn't wired up.
+  Publishing on Google Play means finishing that work first (see [Your own push
+  server](/publishing/push/#android)).
+- **Offline sync** isn't set up for self-hosted installs, and the app needs it to show patients.
+  See [offline sync](/services/offline-sync/).
+- Firstline is pre-production and not certified for any regulatory regime. Your own copy doesn't
+  change that. See [Status and limits](/leadership/status-and-limits/).
