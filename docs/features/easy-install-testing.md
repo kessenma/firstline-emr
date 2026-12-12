@@ -14,6 +14,15 @@ needs a person. Newest first within each section.
 
 ## Checked automatically
 
+- **Coolify login gate, patient bot prompt (installer 0.2.0):** second fresh `cx23` run in tmux (a
+  real terminal). A fake patient bot token was rejected by Telegram and asked again; Enter skipped it
+  with a warning. The red "log in to Coolify now" box appeared right after Coolify installed and the
+  installer waited. A curl login with the one-time password landed on Coolify's
+  `/force-password-reset` page; after the password was changed (through tinker, standing in for that form) the installer went on by itself
+  ("Logged in to Coolify, with your own password") and finished in 6 minutes of build. The install
+  file then holds no Coolify password. `--check-only --domain` printed the IP and the two A records.
+  Not checked: a real bot token end to end (the getMe parsing was checked with stubbed answers).
+
 - **Fresh Ubuntu, no Coolify, x86 (S4, S6):** `install.sh` on a new Hetzner `cx23` (2 vCPU, 4 GB, no
   swap): added 4 GB swap, installed `jq`, waited for DNS, installed Coolify with a predefined admin,
   switched the proxy to Caddy, deployed Firstline; about 12 minutes from start to "Firstline is
