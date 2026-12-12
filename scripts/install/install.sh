@@ -344,8 +344,13 @@ else
   ok "project '$PROJECT'"
 fi
 
-APP_UUID="$(api GET /applications | jq -r --arg p "$PROJECT_UUID" --arg n "firstline" \
-  '[.[] | select(.name == $n)][0].uuid // empty' 2>/dev/null || true)"
+# Only look inside this project's production environment, never elsewhere on the server.
+ENV_ID="$(api GET "/projects/$PROJECT_UUID/production" 2>/dev/null | jq -r '.id // empty' || true)"
+APP_UUID=""
+if [ -n "$ENV_ID" ]; then
+  APP_UUID="$(api GET /applications | jq -r --argjson env "$ENV_ID" \
+    '[.[] | select(.name == "firstline" and .environment_id == $env)][0].uuid // empty' 2>/dev/null || true)"
+fi
 if [ -n "$APP_UUID" ]; then
   info "resource 'firstline' exists; updating and redeploying it"
 else
