@@ -71,7 +71,12 @@ export async function proxy(req: NextRequest) {
     publicRoutes.some((route) => pathname.startsWith(route)) ||
     // "Use the app" page (QR code and app link). Exact, so it can't open
     // anything else that happens to start with /app.
-    pathname === "/app";
+    pathname === "/app" ||
+    // First-run setup wizard. The page itself sends visitors to sign-in once
+    // the database has users, and its API routes check the same thing.
+    pathname === "/setup" ||
+    // Health check for installers and uptime monitors (no details returned).
+    pathname === "/api/health";
 
   // Also allow static files
   const isStaticFile = pathname.match(/\.(.*)$/);
