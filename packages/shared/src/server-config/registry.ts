@@ -199,7 +199,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "WEBAUTHN_RP_ID", feature: "core", need: "required", source: "domain", secret: false, services: W, description: "Passkey domain: the host name only.", example: "emr.example.org", fallback: "localhost: passkeys fail." },
   { name: "WEBAUTHN_ORIGIN", feature: "core", need: "optional", source: "domain", secret: false, services: W, description: "Passkey origin.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL." },
   { name: "NODE_ENV", feature: "core", need: "required", source: "fixed", secret: false, services: WN, description: "Always production on a server.", example: "production" },
-  { name: "PORT_ENV", feature: "core", need: "required", source: "fixed", secret: false, services: W, description: "Port the web container listens on.", example: "3000" },
+  { name: "PORT_ENV", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Port the web container listens on (docker-compose.web.yml only).", example: "3000", fallback: "3000." },
   { name: "NEXT_PUBLIC_API_URL", feature: "core", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address, compiled into the app.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL where it matters." },
   { name: "NEXTAUTH_URL_INTERNAL", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Address the server uses to reach itself.", fallback: "NEXTAUTH_URL." },
   { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the notifications server." },

@@ -68,7 +68,8 @@ export type AdminSectionId =
   | 'clear-test-data'
   | 'user-feedback'
   | 'database-backups'
-  | 'verify-auth-migration';
+  | 'verify-auth-migration'
+  | 'server-setup';
 
 /** Platform-agnostic section metadata (no icon/component). */
 export interface AdminSectionMeta {
@@ -112,6 +113,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'analytics-dashboard', title: 'Analytics Dashboard', subtitle: 'System analytics and metrics', category: 'analyticsStatistics' },
 
   // System Tools
+  { id: 'server-setup', title: 'Server Setup', subtitle: 'Every setting: what is set, what is missing', category: 'systemTools' },
   { id: 'powersync-service', title: 'PowerSync Service', subtitle: 'Offline sync functionality', category: 'systemTools' },
   { id: 'translation-service', title: 'Translation Service', subtitle: 'Translation health and testing', category: 'systemTools' },
   // Section id stays 'image-storage' — it is a routing key (deep links,
