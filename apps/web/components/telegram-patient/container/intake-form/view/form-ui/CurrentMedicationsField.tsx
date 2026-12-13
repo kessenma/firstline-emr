@@ -1,10 +1,9 @@
 // apps/web/components/telegram-patient/container/intake-form/view/form-ui/CurrentMedicationsField.tsx
 "use client";
 
-import { useState, useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { RadioCard } from "@/components/ui/radio-card";
-import { Textarea } from "@/components/ui/textarea";
+import { ListEntriesInput } from "@/components/create-patient/ListEntriesInput";
 import {
   translations,
   languageEnumToString,
@@ -16,73 +15,48 @@ interface CurrentMedicationsFieldProps {
   language: string;
 }
 
+/** "Are you currently taking any medications?" Yes opens a list, one entry per medicine. */
 export function CurrentMedicationsField({
   form,
   language,
 }: CurrentMedicationsFieldProps) {
   const safeLanguage = languageEnumToString(language);
-  const [hasMedications, setHasMedications] = useState<string | null>(null);
-
-  // Get the translated options
-  const options = translations.currentMedications.options[safeLanguage];
-  const yesOption = options[0]; // "Yes" in the current language
-  const noOption = options[1]; // "No" in the current language
-
-  // Initialize state from form value
-  useEffect(() => {
-    const currentMeds = form.getValues("currentMeds");
-    if (currentMeds && currentMeds.trim() !== "") {
-      setHasMedications(yesOption);
-    }
-  }, [form, yesOption]);
-
-  const handleRadioChange = (value: string) => {
-    setHasMedications(value);
-
-    // If "No" is selected, clear the medications field
-    if (value === noOption) {
-      form.setValue("currentMeds", "");
-    }
-  };
+  const [yesLabel, noLabel] = translations.currentMedications.options[safeLanguage];
+  const answer: string = form.watch("medicationAnswer") || "";
+  const items: string[] = form.watch("medicationItems") || [];
 
   return (
-    <div className="space-y-4">
-      {/* Radio Card for Yes/No */}
-      <div className="space-y-2">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
         <Label className="text-muted-foreground text-sm">
           {translations.currentMedications.label[safeLanguage]}
         </Label>
         <RadioCard.Root
-          value={hasMedications || ""}
-          onValueChange={handleRadioChange}
+          value={answer}
+          onValueChange={(value) => form.setValue("medicationAnswer", value)}
           className="flex gap-3"
         >
-          {options.map((option) => (
-            <RadioCard.Item
-              key={option}
-              value={option}
-              className="flex-1"
-            >
-              <div className="text-center font-medium text-sm">
-                {option}
-              </div>
+          {[
+            { value: "yes", label: yesLabel },
+            { value: "no", label: noLabel },
+          ].map((option) => (
+            <RadioCard.Item key={option.value} value={option.value} className="flex-1">
+              <div className="text-center font-medium text-sm">{option.label}</div>
             </RadioCard.Item>
           ))}
         </RadioCard.Root>
       </div>
 
-      {/* Conditional Text Area for Medications */}
-      {hasMedications === yesOption && (
-        <div className="space-y-2">
-          <Textarea
-            placeholder={translations.currentMedications.placeholder[safeLanguage]}
-            value={form.watch("currentMeds") || ""}
-            onChange={(e) => {
-              form.setValue("currentMeds", e.target.value);
-            }}
-            className="min-h-[100px] rounded-md border-border focus:ring-0 focus:border-border shadow-xl"
-          />
-        </div>
+      {answer === "yes" && (
+        <ListEntriesInput
+          name="medication"
+          values={items}
+          onChange={(next) => form.setValue("medicationItems", next)}
+          placeholder={translations.currentMedications.itemPlaceholder[safeLanguage]}
+          addLabel={translations.currentMedications.addAnother[safeLanguage]}
+          removeLabel={translations.removeEntry[safeLanguage]}
+          inputClassName="rounded-md border-border focus:ring-0 shadow-xl"
+        />
       )}
     </div>
   );

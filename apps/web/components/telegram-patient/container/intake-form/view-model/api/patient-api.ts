@@ -2,6 +2,27 @@
 import type { PartialPatientFormData } from "../../types/patient";
 import type { IntakeConsent } from "../../confirmation/confirmation-content";
 
+function filledEntries(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter((v) => v !== "");
+}
+
+/**
+ * The list part of an intake submission: entries only count when the patient answered
+ * "Yes"; "No allergies" is sent as `noKnownAllergies`.
+ */
+export function intakeListPayload(formData: PartialPatientFormData) {
+  return {
+    medicationItems:
+      formData.medicationAnswer === "yes" ? filledEntries(formData.medicationItems) : [],
+    allergyItems: formData.allergyAnswer === "yes" ? filledEntries(formData.allergyItems) : [],
+    noKnownAllergies: formData.allergyAnswer === "none",
+  };
+}
+
 // Function to fetch patient data
 export async function fetchPatientData(token: string): Promise<any> {
   console.log("=== FETCH PATIENT DATA DEBUG ===");
@@ -78,8 +99,8 @@ export async function createOrUpdatePatient(
     country: formData.country || "",
     genderPreference: formData.genderPreference || "",
     chiefComplaint: formData.chiefComplaint || "",
-    currentMeds: formData.currentMeds || "",
-    allergies: formData.allergies || "",
+    // Allergies and medicines go as lists; the server stores one row per entry.
+    ...intakeListPayload(formData),
     isPatient: formData.isPatientFields?.isPatient || false,
     patientRelation: formData.isPatientFields?.patientRelation || "",
     hasSubmittedInfo: true, // Always mark as submitted when updating

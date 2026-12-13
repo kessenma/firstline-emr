@@ -1,9 +1,15 @@
 // apps/web/app/api/telegram-intake-form/[token]/route.ts
 
 import { type NextRequest, NextResponse } from "next/server";
+import { and, eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import { patients, patientListItems } from "@/db/schema";
 import { isValidUuid } from "@/lib/validation";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
+import { createListItems } from "@/lib/clinical/listItems";
 import { toPatientLanguage } from "@firstline/shared/org";
+import { validateCreateListItems } from "@firstline/shared/clinical";
+import { intakeListItems, readIntakeListAnswers } from "./intakeListItems";
 
 /**
  * GET /api/telegram-intake-form/[token]
@@ -228,9 +234,7 @@ export async function POST(
     }
 
     // Import here to avoid circular dependencies
-    const { updatePatientById, markTokenAsSubmitted } = await import(
-      "@/lib/telegram-db-helpers"
-    );
+    const { markTokenAsSubmitted } = await import("@/lib/telegram-db-helpers");
     const { getActiveIntakeMission } = await import(
       "@/lib/missions/getActiveIntakeMission"
     );
@@ -246,13 +250,50 @@ export async function POST(
         }
       : {};
 
-    // Update patient with form data. Only the fields the intake form collects
-    // are accepted: this endpoint is public (token-protected), so spreading the
-    // raw body would let a submission overwrite any patient column.
-    const updatedPatient = await updatePatientById(patientId, {
-      ...pickIntakeFields(formData),
-      ...missionTag,
-      hasSubmittedInfo: true,
+    // Update the patient and add their allergies and medicines as list rows
+    // (source = patient) in one transaction. Only the fields the intake form
+    // collects are accepted: this endpoint is public (token-protected), so
+    // spreading the raw body would let a submission overwrite any patient column.
+    // The old allergies / current_meds columns are never written here: the list
+    // service refreshes them as summaries of the rows.
+    const listAnswers = readIntakeListAnswers(formData);
+    const updatedPatient = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(patients)
+        .set({
+          ...pickIntakeFields(formData),
+          ...missionTag,
+          hasSubmittedInfo: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(patients.id, patientId))
+        .returning({ id: patients.id });
+      if (!updated) return null;
+
+      const existing = await tx
+        .select({
+          kind: patientListItems.kind,
+          text: patientListItems.text,
+          status: patientListItems.status,
+          code: patientListItems.code,
+          codeSystem: patientListItems.codeSystem,
+        })
+        .from(patientListItems)
+        .where(
+          and(
+            eq(patientListItems.patientId, patientId),
+            inArray(patientListItems.kind, ["allergy", "medication"]),
+          ),
+        );
+      const items = intakeListItems(listAnswers, existing);
+      if (items.length > 0) {
+        const checked = validateCreateListItems({ items });
+        if (!checked.ok) throw new Error(`intake list items: ${checked.errors.join("; ")}`);
+        await createListItems(tx, patientId, checked.value.items, { source: "patient", user: null });
+      }
+
+      const [fresh] = await tx.select().from(patients).where(eq(patients.id, patientId));
+      return fresh ?? null;
     });
 
     if (!updatedPatient) {
@@ -369,8 +410,9 @@ function parseConsent(raw: unknown) {
 }
 
 /**
- * Fields a patient may set through the Telegram intake form.
+ * Patient-row fields a patient may set through the Telegram intake form.
  * The form sends `preferredLanguage`; the patients table stores it as `language`.
+ * Allergies and medicines are list rows (see intakeListItems.ts), not columns.
  */
 function pickIntakeFields(formData: Record<string, unknown>) {
   const out: Record<string, unknown> = {};
@@ -390,10 +432,15 @@ function pickIntakeFields(formData: Record<string, unknown>) {
   text("country");
   text("genderPreference");
   text("chiefComplaint");
-  text("currentMeds");
-  text("allergies");
   text("patientRelation");
   text("preferredLanguage", "language");
+
+  // The patients table stores dob as a timestamp.
+  if (typeof out.dob === "string") {
+    const dob = new Date(out.dob);
+    if (Number.isNaN(dob.getTime())) delete out.dob;
+    else out.dob = dob;
+  }
 
   const phone = formData?.phone as
     | { countryCode?: unknown; phoneNumber?: unknown }

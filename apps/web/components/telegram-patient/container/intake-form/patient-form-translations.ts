@@ -129,13 +129,16 @@ type TranslationsType = {
   currentMedications: {
     label: Record<LanguageString, string>;
     options: Record<LanguageString, string[]>;
-    placeholder: Record<LanguageString, string>;
+    itemPlaceholder: Record<LanguageString, string>;
+    addAnother: Record<LanguageString, string>;
   };
   allergies: {
     label: Record<LanguageString, string>;
     options: Record<LanguageString, string[]>;
-    placeholder: Record<LanguageString, string>;
+    itemPlaceholder: Record<LanguageString, string>;
+    addAnother: Record<LanguageString, string>;
   };
+  removeEntry: Record<LanguageString, string>;
   isPatient: Record<LanguageString, string>;
   patientRelation: Record<LanguageString, string>;
   submitting: Record<LanguageString, string[]>;
@@ -269,15 +272,26 @@ export const translations: TranslationsType = {
       Spanish: ["Sí", "No"],
       French: ["Oui", "Non"],
     },
-    placeholder: {
-      English: "Please list your current medications",
-      Arabic: "يرجى ذكر أدويتك الحالية",
-      Farsi: "لطفاً داروهای فعلی خود را ذکر کنید",
-      Pashto: "مهرباني وکړئ خپل اوسني درمل ولیکئ",
-      Turkish: "Lütfen mevcut ilaçlarınızı listeleyin",
-      Urdu: "براہ کرم اپنی موجودہ دوائیں درج کریں",
-      Spanish: "Por favor, enumere sus medicamentos actuales",
-      French: "Veuillez lister vos médicaments actuels",
+    // One entry per medicine (OpenEMR plan P1-C). Non-English strings need a check.
+    itemPlaceholder: {
+      English: "Medicine name",
+      Arabic: "اسم الدواء",
+      Farsi: "نام دارو",
+      Pashto: "د درمل نوم",
+      Turkish: "İlaç adı",
+      Urdu: "دوائی کا نام",
+      Spanish: "Nombre del medicamento",
+      French: "Nom du médicament",
+    },
+    addAnother: {
+      English: "Add another medicine",
+      Arabic: "إضافة دواء آخر",
+      Farsi: "افزودن داروی دیگر",
+      Pashto: "بل درمل اضافه کړئ",
+      Turkish: "Başka bir ilaç ekle",
+      Urdu: "ایک اور دوائی شامل کریں",
+      Spanish: "Añadir otro medicamento",
+      French: "Ajouter un autre médicament",
     },
   },
   allergies: {
@@ -301,16 +315,38 @@ export const translations: TranslationsType = {
       Spanish: ["Sí", "Sin alergias"],
       French: ["Oui", "Pas d'allergies"],
     },
-    placeholder: {
-      English: "Please list your allergies",
-      Arabic: "يرجى ذكر حساسيتك",
-      Farsi: "لطفاً آلرژی‌های خود را ذکر کنید",
-      Pashto: "مهرباني وکړئ خپل الرجي ولیکئ",
-      Turkish: "Lütfen alerjilerinizi listeleyin",
-      Urdu: "براہ کرم اپنی الرجی درج کریں",
-      Spanish: "Por favor, enumere sus alergias",
-      French: "Veuillez lister vos allergies",
+    // One entry per allergy (OpenEMR plan P1-C). Non-English strings need a check.
+    itemPlaceholder: {
+      English: "What are you allergic to?",
+      Arabic: "ما الذي لديك حساسية منه؟",
+      Farsi: "به چه چیزی آلرژی دارید؟",
+      Pashto: "تاسو له څه شي سره الرجي لرئ؟",
+      Turkish: "Neye alerjiniz var?",
+      Urdu: "آپ کو کس چیز سے الرجی ہے؟",
+      Spanish: "¿A qué es alérgico?",
+      French: "À quoi êtes-vous allergique ?",
     },
+    addAnother: {
+      English: "Add another allergy",
+      Arabic: "إضافة حساسية أخرى",
+      Farsi: "افزودن آلرژی دیگر",
+      Pashto: "بله الرجي اضافه کړئ",
+      Turkish: "Başka bir alerji ekle",
+      Urdu: "ایک اور الرجی شامل کریں",
+      Spanish: "Añadir otra alergia",
+      French: "Ajouter une autre allergie",
+    },
+  },
+  // Button that removes one entry from a list (P1-C). Non-English strings need a check.
+  removeEntry: {
+    English: "Remove",
+    Arabic: "إزالة",
+    Farsi: "حذف",
+    Pashto: "لرې کول",
+    Turkish: "Kaldır",
+    Urdu: "ہٹائیں",
+    Spanish: "Quitar",
+    French: "Retirer",
   },
   isPatient: {
     English: "I confirm I am filling this form out on my own.",

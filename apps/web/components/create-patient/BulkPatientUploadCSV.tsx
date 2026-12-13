@@ -15,6 +15,7 @@ import { useMissions, type MissionOption } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
+import { csvRowListItems } from "./listItemPayload";
 
 
 // Valid enum values for validation (cast to string[] for includes() checks)
@@ -187,8 +188,10 @@ const CSV_HEADERS = [
 // - phoneCountryCode: include the + prefix (e.g., +1, +972)
 // - phoneNumber: digits only, no spaces or dashes
 // - country, language, specialty must match allowed enum values
+// - currentMeds, allergies: several items in one cell separated by ";" (each becomes one
+//   list row); "No allergies" for none; "None" for no medicines
 const TEMPLATE_DATA = `firstName,lastName,dob,gender,language,chiefComplaint,currentMeds,allergies,city,country,phoneCountryCode,phoneNumber,specialty
-Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Ibuprofen,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
+Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Ibuprofen; Paracetamol,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
 Fatima,Ali,1985-06-20,Female,English,Chronic back pain,None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine`;
 
 interface PatientRow {
@@ -927,7 +930,7 @@ export function BulkPatientUploadCSV() {
         language: language || "English",
         chiefComplaint: row.chiefComplaint || "",
         currentMeds: row.currentMeds || "",
-        allergies: row.allergies || "Unknown",
+        allergies: row.allergies || "",
         city: row.city || "",
         country: country || "",
         phone: {
@@ -1318,33 +1321,37 @@ export function BulkPatientUploadCSV() {
 
     for (let i = 0; i < patients.length; i++) {
       const patient = patients[i];
+      const name = `${patient.firstName} ${patient.lastName}`;
       try {
+        // Medicines and allergies are not sent as text: each cell is split into list
+        // rows (newline and ";"), created with the patient in the same request.
+        const { currentMeds: _meds, allergies: _allergies, id: _row, ...fields } = patient;
+        const listItems = csvRowListItems(patient);
         const response = await fetch("/api/patient", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            ...patient,
+            ...fields,
             missionId: patient.missionId || undefined,
             hospital: patient.hospital || undefined,
+            ...(listItems.length > 0 ? { listItems } : {}),
           }),
         });
 
         if (!response.ok) {
-          const { message } = await response.json();
-          throw new Error(message || "Failed to create patient");
+          const body = await response.json().catch(() => ({}));
+          throw new Error(
+            [body.message, body.error].filter(Boolean).join(" ") || "Failed to create patient",
+          );
         }
 
-        uploadResults.push({
-          row: i + 1,
-          name: `${patient.firstName} ${patient.lastName}`,
-          success: true,
-        });
+        uploadResults.push({ row: i + 1, name, success: true });
       } catch (err) {
         uploadResults.push({
           row: i + 1,
-          name: `${patient.firstName} ${patient.lastName}`,
+          name,
           success: false,
           error: err instanceof Error ? err.message : "Unknown error",
         });
@@ -1374,6 +1381,11 @@ export function BulkPatientUploadCSV() {
       <div className="flex flex-col items-center gap-3 p-6 border border-dashed border-border rounded-lg bg-muted/30">
         <p className="text-sm text-muted-foreground text-center">
           Download the template CSV file to see the required format
+        </p>
+        <p className="text-xs text-muted-foreground text-center" data-testid="csv-list-help">
+          currentMeds and allergies: put several items in one cell separated by &quot;;&quot;
+          (for example, &quot;Ibuprofen; Paracetamol&quot;). Each one becomes its own entry.
+          Write &quot;No allergies&quot; when the patient has none.
         </p>
         <div className="flex gap-2">
           <Button
