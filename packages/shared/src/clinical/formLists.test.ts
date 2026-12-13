@@ -12,6 +12,8 @@ import {
   formListItems,
   formListsToDraftText,
   hasListContent,
+  isNoMedicationAnswer,
+  isUnansweredAllergies,
   listItemsError,
   uniqueEntries,
   type FormLists,
@@ -175,6 +177,21 @@ describe('csvRowListItems', () => {
 
   it('"No allergies" is the no-known-allergies row', () => {
     expect(csvRowListItems({ allergies: 'No allergies' })).toEqual([nka]);
+  });
+
+  it('"Unknown" (what old phone builds wrote for an empty cell) makes no allergy row', () => {
+    expect(csvRowListItems({ allergies: 'Unknown' })).toEqual([]);
+    expect(csvRowListItems({ allergies: ' unknown ' })).toEqual([]);
+    expect(csvRowListItems({ allergies: 'Unknown; Latex' }).map((i) => i.text)).toEqual(['Unknown', 'Latex']);
+  });
+
+  it('the whole-cell answers are exported for the server bridge', () => {
+    expect(isNoMedicationAnswer('None')).toBe(true);
+    expect(isNoMedicationAnswer('Aspirin')).toBe(false);
+    expect(isNoMedicationAnswer(null)).toBe(false);
+    expect(isUnansweredAllergies('UNKNOWN')).toBe(true);
+    expect(isUnansweredAllergies('None')).toBe(false);
+    expect(isUnansweredAllergies(undefined)).toBe(false);
   });
 
   it('"No allergies; Penicillin" keeps the allergy and drops the "no"', () => {

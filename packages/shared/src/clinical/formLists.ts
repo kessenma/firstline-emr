@@ -156,16 +156,33 @@ export function formListItems(lists: FormLists): ListItemInput[] {
 
 /** A CSV medicines cell meaning "takes no medicines" (the template's own example uses "None"). */
 const NO_MEDICATION_CELLS = ["none", "no", "nil", "n/a", "na", "-"];
+/**
+ * An allergies cell meaning "not asked". Old phone builds wrote "Unknown" for an empty
+ * allergies cell, so the server sees the word, not the empty cell.
+ */
+const UNANSWERED_ALLERGY_CELLS = ["unknown"];
+
+/** True when a whole medicines cell (or old-app field) says "no medicines" ("None", "N/A"…). */
+export function isNoMedicationAnswer(text: string | null | undefined): boolean {
+  return typeof text === "string" && NO_MEDICATION_CELLS.includes(normalizeLine(text));
+}
+
+/** True when a whole allergies cell (or old-app field) is the "Unknown" an empty cell became. */
+export function isUnansweredAllergies(text: string | null | undefined): boolean {
+  return typeof text === "string" && UNANSWERED_ALLERGY_CELLS.includes(normalizeLine(text));
+}
 
 /**
  * List items for one CSV row. Cells stay text for the person filling the sheet; each cell is
  * split on newline and ";". An empty cell makes no row. "None" in the medicines column makes
- * no row; "No allergies" (or "None") in the allergies column is the no-known-allergies row.
+ * no row; "No allergies" (or "None") in the allergies column is the no-known-allergies row;
+ * "Unknown" in the allergies column makes no row. The server applies the same rules to the
+ * old text fields older phone builds still send (apps/web/lib/clinical/bridge.ts).
  */
 export function csvRowListItems(row: { currentMeds?: string; allergies?: string }): ListItemInput[] {
-  const meds = (row.currentMeds ?? "").trim();
-  const medItems = NO_MEDICATION_CELLS.includes(normalizeLine(meds)) ? [] : columnItems("current_meds", meds);
-  return [...allergyItemsFromText(row.allergies), ...medItems];
+  const medItems = isNoMedicationAnswer(row.currentMeds) ? [] : columnItems("current_meds", row.currentMeds);
+  const allergyItems = isUnansweredAllergies(row.allergies) ? [] : allergyItemsFromText(row.allergies);
+  return [...allergyItems, ...medItems];
 }
 
 /** The rows a CSV row will create, as short text for its preview ("" when none). */

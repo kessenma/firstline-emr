@@ -8,6 +8,8 @@
 import {
   LEGACY_COLUMNS,
   LEGACY_COLUMN_CAMEL,
+  isNoMedicationAnswer,
+  isUnansweredAllergies,
   newItemsFromLegacyText,
   type LegacyColumn,
   type LegacyComparableItem,
@@ -63,6 +65,22 @@ export function stripLegacyFields<T extends Record<string, unknown>>(obj: T): T 
     if (!ALL_LEGACY_KEYS.has(k)) out[k] = v;
   }
   return out as T;
+}
+
+/**
+ * The old fields an older phone build sent, minus the placeholders that mean "no answer", by
+ * the same rules as the CSV uploads (`csvRowListItems` in @firstline/shared/clinical, Q46):
+ * a whole medicines field of "None" (the old CSV template's example) and a whole allergies
+ * field of "Unknown" (what old builds sent for an empty allergies cell) make no row. "No
+ * allergies" / "None" under allergies stays the no-known-allergies row (planLegacyItems).
+ * Only for requests from older apps; column text already stored is never re-read this way.
+ */
+export function oldAppLegacyFields(fields: LegacyFields): LegacyFields {
+  const out: LegacyFields = { ...fields };
+  if (isUnansweredAllergies(out.allergies)) delete out.allergies;
+  if (isNoMedicationAnswer(out.current_meds)) delete out.current_meds;
+  if (isNoMedicationAnswer(out.prev_meds)) delete out.prev_meds;
+  return out;
 }
 
 /**

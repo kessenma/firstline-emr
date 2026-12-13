@@ -12,7 +12,7 @@ import { PatientStatusList } from "@/data/patientStatus.enum";
 import { getActiveIntakeMission } from "@/lib/missions/getActiveIntakeMission";
 import { notificationService } from "@/lib/NotificationService";
 import { validateCreateListItems, type ListItemInput } from "@firstline/shared/clinical";
-import { hasLegacyText, pickLegacyFields } from "@/lib/clinical/bridge";
+import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 
@@ -363,7 +363,7 @@ export async function PATCH(request: NextRequest) {
 
     // Perform update. The six history fields from older clients become list rows (new lines
     // only); the columns are rewritten from the rows, never from the request text.
-    const legacyFields = pickLegacyFields(payload);
+    const legacyFields = oldAppLegacyFields(pickLegacyFields(payload));
     const updatedPatient = await db.transaction(async (tx) => {
       if (hasLegacyText(legacyFields)) {
         await applyLegacyText(tx, patientId, legacyFields, {
@@ -591,7 +591,7 @@ export async function POST(request: NextRequest) {
       }
       listItems = parsed.value.items;
     }
-    const legacyFields = pickLegacyFields(payload);
+    const legacyFields = oldAppLegacyFields(pickLegacyFields(payload));
     const recorder = listItemUser(session);
 
     // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent). The history

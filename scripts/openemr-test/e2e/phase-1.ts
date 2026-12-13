@@ -337,6 +337,48 @@ await step("text written straight to a column (seed, old restore) is kept as row
   eq([cols.pmhx, cols.allergies], ["Epilepsy\nMigraine\nAnaemia", "Peanuts"], "summaries");
 });
 
+await step("old phone CSV payloads (Q46): 'Unknown' and 'None' make no rows, 'No allergies' stays", async () => {
+  // Exactly what builds before P5-C post per CSV row: currentMeds `|| undefined` and the
+  // allergies cell, which their parser had already turned into "Unknown" when empty.
+  const base = {
+    gender: "Female",
+    language: "English",
+    chiefComplaint: "Chronic back pain",
+    city: "Ramallah",
+    country: "Palestine - West Bank",
+    phone: { countryCode: "+970", phoneNumber: "598765432" },
+    specialty: "Spine",
+    status: "Pre-Op / Not Cleared",
+  };
+  const cases: Array<[string, Record<string, string>, string[][]]> = [
+    ["template", { currentMeds: "None", allergies: "No allergies" }, [["allergy", "No known allergies", NKA_CODE]]],
+    ["empty", { allergies: "Unknown" }, []],
+    ["filled", { currentMeds: "Ibuprofen", allergies: "Penicillin" }, [["allergy", "Penicillin", ""], ["medication", "Ibuprofen", ""]]],
+  ];
+  for (const [name, cells, expected] of cases) {
+    const res = await api("POST", "/api/patient", {
+      ...base,
+      firstName: "E2E",
+      lastName: `OldCsv-${name}-${run}`,
+      dob: "1985-06-20",
+      ...cells,
+    });
+    eq(res.status, 201, `${name}: status`);
+    const id = res.json.patient.id;
+    createdPatients.push(id);
+    notified.push(id);
+    const got = (await rows(id)).map((r) => [r.kind, r.text, r.code ?? ""]);
+    eq(got.sort(), [...expected].sort(), `${name}: rows`);
+    const cols = await columns(id);
+    if (name === "empty") eq([cols.allergies, cols.current_meds], [null, null], "empty: summaries");
+  }
+  // An old chart edit typing "None" under medicines adds nothing either.
+  const id = createdPatients[createdPatients.length - 2];
+  const res = await api("PATCH", `/api/patient/${id}`, { currentMeds: "None", allergies: "Unknown" });
+  eq(res.status, 200, "patch status");
+  eq((await rows(id)).length, 0, "rows after old-chart PATCH");
+});
+
 // ---------- cleanup + total ----------
 
 try {
