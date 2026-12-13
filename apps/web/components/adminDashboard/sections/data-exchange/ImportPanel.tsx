@@ -277,7 +277,16 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
     );
   }
 
-  // failed or cancelled
+  if (job.status === "cancelled") {
+    return (
+      <div className="flex flex-col gap-3">
+        <RunHeader vm={vm} job={job} />
+        <p className="text-sm">Cancelled before importing. Nothing was saved.</p>
+      </div>
+    );
+  }
+
+  // failed
   return (
     <div className="flex flex-col gap-3">
       <RunHeader vm={vm} job={job} />
