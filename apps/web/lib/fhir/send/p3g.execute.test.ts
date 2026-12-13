@@ -56,7 +56,7 @@ describe("notes and surgeries in a patient send", () => {
   // execute.ts calls pid() outside the try of surgeryStep / notesStep / medicationStep, so a
   // non-transient lookup failure ends the whole job today. Fix listed for the lead (P3-G report);
   // this turns into a plain test once it lands.
-  test.todo("patient id lookup fails: notes and surgery are refused with a reason, the job goes on", async () => {
+  test("patient id lookup fails: notes and surgery are refused with a reason, the job goes on", async () => {
     const data = patientData();
     data.listItems = [item(data.patient.id, "surgery", "Made-up hernia repair")];
     data.notes = [note(data.patient.id)];

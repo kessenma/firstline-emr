@@ -24,7 +24,7 @@ type HttpDeps = Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate">;
 export type ConnectionPatch = Partial<NewFhirConnection>;
 
 /** OpenEMR menu path for enabling the registered clients (shown on the connect screen). */
-export const OPENEMR_CLIENTS_PATH = "Administration → System → API Clients";
+export const OPENEMR_CLIENTS_PATH = "Admin → System → API Clients";
 
 /** Builds the client from a row. `saveRow` persists a patch of the same row (DB in production). */
 export function clientFromConnection(
@@ -146,7 +146,7 @@ export async function prepareConnection(input: {
   if (!caps.tokenUrl || !caps.registrationUrl) {
     throw new RemoteError(
       "version",
-      "The server doesn't offer SMART sign-in and client registration. In OpenEMR, turn on Administration → Config → Connectors → \"Enable OpenEMR Standard FHIR REST API\".",
+      "The server doesn't offer SMART sign-in and client registration. In OpenEMR, turn on Admin → Config → Connectors → \"Enable OpenEMR Standard FHIR REST API\".",
     );
   }
   if (!caps.bulkExport) notes.push("The server doesn't list bulk export, so pulling may not work.");

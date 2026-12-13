@@ -501,10 +501,6 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = await request.json();
-    console.log(
-      "[Debug] Incoming POST payload:",
-      JSON.stringify(payload, null, 2),
-    );
 
     const {
       id, // client-provided UUID (e.g. from PowerSync offline create)

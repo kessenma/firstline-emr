@@ -461,7 +461,13 @@ export async function runPlan(
 
   async function medicationStep(step: MedicationWrite): Promise<SendItemReport> {
     const { kind, localId, resourceType, entry } = step;
-    const patientNumber = await pid();
+    let patientNumber: string;
+    try {
+      patientNumber = await pid();
+    } catch (err) {
+      if (err instanceof RemoteError) return refusedItem(kind, localId, err);
+      throw err;
+    }
 
     if (step.action === "recover" && step.link) {
       const r = await recover(kind, resourceType, localId, step.link, (found) => sameText(titleOf(found), entry.title));
@@ -516,9 +522,9 @@ export async function runPlan(
   }
 
   async function surgeryStep(step: SurgeryStep): Promise<SendItemReport> {
-    const patientNumber = await pid();
     const ext = patientExt!.id;
     try {
+      const patientNumber = await pid();
       return await call(() =>
         deps.sendSurgery({
           api,
@@ -540,9 +546,9 @@ export async function runPlan(
   }
 
   async function notesStep(step: NotesStep): Promise<SendItemReport[]> {
-    const patientNumber = await pid();
     const ext = patientExt!.id;
     try {
+      const patientNumber = await pid();
       return await call(() =>
         deps.sendNotes({
           api,
