@@ -110,7 +110,7 @@ export const ExportChartDialog: React.FC<Props> = ({
           <RadioCard.Item value="anon">
             <div className="flex flex-col gap-1 pr-6">
               <div className="text-sm font-medium">Anonymous PDF</div>
-              <div className="text-xs opacity-80">Masks identity: only initials, no phone or email.</div>
+              <div className="text-xs opacity-80">Masks identity: initials and birth year only; no phone, email, city or hospital.</div>
             </div>
           </RadioCard.Item>
           <RadioCard.Item value="fhir">

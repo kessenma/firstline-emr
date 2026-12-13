@@ -66,6 +66,13 @@ function serializePatient(patient: any, mode: "full" | "anon") {
     base.email = null;
     base.phone = null;
     base.mrn = null;
+    base.telegramChatId = null;
+    base.telegramAccessHash = null;
+    // Birth year only; no city or hospital (Q40). Language stays.
+    base.birthYear = base.dob ? new Date(base.dob).getUTCFullYear() : null;
+    base.dob = null;
+    base.city = null;
+    base.hospital = null;
   }
 
   return base;

@@ -153,7 +153,8 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
           <SectionHeader title="Patient Details" />
           <div>
             {hasField('name') && <Row label="Name" value={patientName} />}
-            {hasField('dob') && <Row label="DOB" value={patient.dob ? new Date(patient.dob).toLocaleDateString(undefined, { timeZone: 'UTC' }) : undefined} />}
+            {hasField('dob') && (patient.dob || !patient.birthYear) && <Row label="DOB" value={patient.dob ? new Date(patient.dob).toLocaleDateString(undefined, { timeZone: 'UTC' }) : undefined} />}
+            {hasField('dob') && !patient.dob && patient.birthYear && <Row label="Birth year" value={String(patient.birthYear)} />}
             {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${String(patient.phone.countryCode ?? '').replace(/^\+/, '')} ${patient.phone.phoneNumber}` : undefined} />}
             {hasField('city') && <Row label="City" value={patient.city} />}
             {hasField('country') && <Row label="Country" value={patient.country} />}
