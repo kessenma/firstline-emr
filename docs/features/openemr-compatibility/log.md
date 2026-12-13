@@ -203,3 +203,13 @@ Next:       Merge A and B, then C, then D; P2-E (e2e, OpenEMR round trip, size m
             P2-F docs; phase check on t2.
 Watch out:  Unattended turns block `docker stop/rm`: remove `fl-oe-rustfs` and `fl-p1f-powersync`
             when a person is around (`docker rm -f`).
+## 2026-12-13 · P2-B import engine · worker
+
+Did:        `apps/web/lib/fhir/import/`: parse (Bundle, NDJSON, gzip, zip via node:zlib), incoming
+            mappers, pure planner, batched apply, undo, practitioners, step functions. 58 tests
+            (7 on a scratch DB, gated on IMPORT_TEST_DATABASE_URL; also run against the S3 bucket).
+State:      branch `openemr-p2-import`, pushed. Scratch DB oe_p2_import dropped.
+Next:       Lead: README edge-case rows and the listItems.ts delete helper (P2-B report).
+Watch out:  OpenEMR exports surgeries without their title and 7.0.0 sends 9 of 20 problems with
+            neither code nor text; allergy titles are only in the narrative. Files without
+            meta.source get their source system from their single Organization.
