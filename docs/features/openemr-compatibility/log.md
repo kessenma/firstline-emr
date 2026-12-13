@@ -351,7 +351,8 @@ Watch out:  A missing document category answers `true` and files nothing; only a
 - Phase 3 check passed (testing.md → Phase 3 → Phase check). Browser pass fixes 6e9bfa1.
 - Q17 is due: screenshots saved (see testing.md). Phase 3 is "done, Q17 pending"; nothing later
   depends on Q17.
-- Ready for Kyle to merge: `openemr` at the commit after this entry (marker branch
-  `openemr-phase-3`).
+- Marker branch `openemr-phase-3` (e31d9de). It also holds the merged Phase 5 packages 0, A–D
+  (phone lists, not yet through the Phase 5 check), because the Phase 3 fixes came after them;
+  merge it together with Phase 5, or merge `openemr-phase-2` first.
 - Running: P5-E, P5-F. Next: Phase 5 check, then Phase 4.
 
