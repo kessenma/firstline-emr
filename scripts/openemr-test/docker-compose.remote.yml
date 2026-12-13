@@ -1,0 +1,81 @@
+# Test OpenEMR on the shared test server, behind Coolify's proxy (Traefik). Made-up patients only.
+# Started by remote-up.sh as compose project "fl-openemr-test"; removed by remote-down.sh.
+# No published ports: Traefik reaches OpenEMR over the "coolify" network and serves HTTPS with
+# a Let's Encrypt certificate for OEMR_HOST. Passwords come from the env file remote-up.sh
+# writes on the server (generated on the spot, never committed).
+services:
+  mysql:
+    image: mariadb:11.8
+    command: ['mariadbd', '--character-set-server=utf8mb4']
+    mem_limit: 512m
+    restart: 'no'
+    labels:
+      - firstline-openemr-test=1
+    volumes:
+      - databasevolume:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASS:-}
+      MARIADB_AUTO_UPGRADE: '1'
+    healthcheck:
+      test: ['CMD', '/usr/local/bin/healthcheck.sh', '--su-mysql', '--connect', '--innodb_initialized']
+      start_period: 1m
+      start_interval: 5s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  openemr:
+    image: openemr/openemr:8.6.0
+    mem_limit: 1g
+    restart: 'no'
+    networks:
+      - default
+      - coolify
+    volumes:
+      - logvolume:/var/log
+      - sitevolume:/var/www/localhost/htdocs/openemr/sites
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_ROOT_PASS: ${MYSQL_ROOT_PASS:-}
+      MYSQL_USER: openemr
+      MYSQL_PASS: ${MYSQL_PASS:-}
+      OE_USER: admin
+      OE_PASS: ${OE_PASS:-}
+      # Applied by the image's entrypoint (setGlobalSettings) on every start.
+      OPENEMR_SETTING_site_addr_oath: 'https://${OEMR_HOST:-}'
+      OPENEMR_SETTING_rest_api: 1
+      OPENEMR_SETTING_rest_fhir_api: 1
+      OPENEMR_SETTING_rest_system_scopes_api: 1
+    labels:
+      - firstline-openemr-test=1
+      # Same entrypoints and resolver Coolify uses for its own apps (see run.sh smoke).
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.fl-openemr-test.rule=Host(`${OEMR_HOST:-}`)
+      - traefik.http.routers.fl-openemr-test.entrypoints=https
+      - traefik.http.routers.fl-openemr-test.tls=true
+      - traefik.http.routers.fl-openemr-test.tls.certresolver=letsencrypt
+      - traefik.http.services.fl-openemr-test.loadbalancer.server.port=80
+      - traefik.http.routers.fl-openemr-test-http.rule=Host(`${OEMR_HOST:-}`)
+      - traefik.http.routers.fl-openemr-test-http.entrypoints=http
+      - traefik.http.routers.fl-openemr-test-http.middlewares=fl-openemr-test-redirect
+      - traefik.http.middlewares.fl-openemr-test-redirect.redirectscheme.scheme=https
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', '/usr/bin/curl', '--fail', '--insecure', '--silent', 'https://localhost/meta/health/readyz']
+      start_period: 10m
+      start_interval: 10s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  coolify:
+    external: true
+
+volumes:
+  databasevolume: {}
+  sitevolume: {}
+  logvolume: {}

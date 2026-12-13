@@ -277,8 +277,47 @@ other apps alone, and uninstall only what you installed.
 - Phone sign-in uses the password only. Passkeys work only on the domains in the app's
   entitlements.
 
+### OpenEMR on the test server
+
+From Phase 3, Firstline on the test install talks to a test OpenEMR over real HTTPS. The same
+OpenEMR 8.6.0 runs on the test server as a plain compose project `fl-openemr-test` (not a Coolify
+app), on Docker network `coolify` behind Coolify's proxy, at `https://oemr-test.$TEST_DOMAIN`
+with a Let's Encrypt certificate. Memory limits: OpenEMR 1 GiB, MariaDB 512 MiB. No ports are
+published. It holds made-up data only. Stop it when the check is done.
+
+```sh
+scripts/openemr-test/remote-up.sh [env-file]     # about 3 minutes, image pull included
+scripts/openemr-test/remote-run.sh register-clients.ts
+scripts/openemr-test/remote-run.sh seed.ts
+scripts/openemr-test/remote-run.sh verify.ts --no-fixture
+scripts/openemr-test/remote-down.sh [env-file]   # stops it and deletes its containers and volumes
+```
+
+- The env file is the harness config (default `scripts/install/test/.env.local`, or
+  `TEST_ENV_FILE`). The scripts use `TEST_SSH_HOST` and `TEST_DOMAIN` from it.
+  `OPENEMR_REMOTE_NAME` changes the host to `oemr-<name>.$TEST_DOMAIN`.
+- `remote-up.sh` refuses to start when the server has less than 2000 MiB available
+  (`OPENEMR_REMOTE_MIN_FREE_MB`). It prints `free -m` before and after, waits on the container's
+  health check, then on `/apis/default/fhir/metadata` from this machine **without** `--insecure`,
+  so a pass means the certificate is valid. A new host name can take a minute for its certificate.
+- The admin and database passwords are generated on the first start and kept in the gitignored
+  `.state/remote.env` (mode 600). On the server they sit in a root-only `.env` next to the compose
+  file (`/root/fl-openemr-test/`), which `remote-down.sh` deletes. Never print either file.
+- `remote-run.sh` points the TypeScript scripts at the test server (`OPENEMR_TEST_BASE`,
+  `OPENEMR_TEST_ADMIN_PASS`, and `db.sh` over SSH) and keeps their keys and tokens in
+  `.state/remote/`, apart from the local stack's. Pass `--no-fixture` to `verify.ts`: the fixture
+  comes from the local stack.
+- It doesn't use the harness session: the other apps keep running alongside it. Check they are
+  still up afterwards (`remote-down.sh` lists the running containers).
+- Measured after seeding and a verify run: OpenEMR about 120–160 MiB, MariaDB about 200–220 MiB;
+  the server's available memory dropped by about 400 MiB and came back after `remote-down.sh`.
+- The first start pulls the 3.7 GB image. `remote-down.sh` leaves the image on the server for the
+  next start; `docker image rm openemr/openemr:8.6.0 mariadb:11.8` there frees the disk.
+
 ### When you're done
 
 - `scripts/install/test/session.sh status` shows "no open session" and the other apps running.
+- The test OpenEMR is down: `remote-down.sh` ran, or nothing is labelled `fl-openemr-test` in
+  `docker ps -a` on the server.
 - Leave the install up for the next phase check. `scripts/install/test/cleanup.sh` deletes it,
   database included: ask Kyle first.
