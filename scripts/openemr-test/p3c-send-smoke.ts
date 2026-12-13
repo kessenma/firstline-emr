@@ -7,7 +7,10 @@
 //
 // --factory: a module exporting `createSendClients: SendClientFactory` (P3-A's signed-in FHIR
 // client + OpenEMR API for a connection; the connection row must exist, made through the admin
-// screen or P3-E's script). --fake runs the same steps against the in-memory OpenEMR and a
+// screen or P3-E's script). For the local test server: ../../scripts/openemr-test/p3-connection.ts
+// (the real factory; run p3g-notes-smoke.ts once first so the row exists). On the shared test
+// server pass --patients with made-up patients named "Zzp3c …" (p3g-notes-smoke.ts --p3c-patients).
+// Notes and surgeries go through P3-G's senders. --fake runs the same steps against the in-memory OpenEMR and a
 // temporary connection row, to check the script itself. Other code can import runSendSmoke and
 // pass a factory directly. Exits 1 when a check fails.
 
@@ -18,7 +21,8 @@ import type { StepRegistry } from "../../apps/web/lib/fhir/jobs/registry";
 import type { JobReport } from "../../apps/web/lib/fhir/jobs/types";
 import { createSendJob } from "../../apps/web/lib/fhir/send/job";
 import { makeSendStep, connectionSystem } from "../../apps/web/lib/fhir/send/step";
-import { notesNotYetSent, surgeryNotYetSent } from "../../apps/web/lib/fhir/send/stubs";
+import { sendNotes as realSendNotes } from "../../apps/web/lib/fhir/send/notes";
+import { sendSurgery as realSendSurgery } from "../../apps/web/lib/fhir/send/surgeries";
 import { FakeOpenEmr } from "../../apps/web/lib/fhir/send/fakeOpenEmr";
 import type { SendClientFactory, SendClients, SendNotes, SendSurgery } from "../../apps/web/lib/fhir/send/types";
 import type { FhirConnection } from "../../apps/web/db/schema/dataExchange";
@@ -116,8 +120,8 @@ export async function runSendSmoke(factory: SendClientFactory, opts: SmokeOption
     send: makeSendStep({
       db,
       clients: async () => clients,
-      sendNotes: opts.sendNotes ?? notesNotYetSent,
-      sendSurgery: opts.sendSurgery ?? surgeryNotYetSent,
+      sendNotes: opts.sendNotes ?? realSendNotes,
+      sendSurgery: opts.sendSurgery ?? realSendSurgery,
     }) as never,
   };
 

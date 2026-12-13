@@ -1,7 +1,7 @@
 // lib/fhir/send/stubs.ts
-// Stand-ins for P3-G's note and surgery senders until they merge: every note and surgery is
-// reported as not sent yet. The lead swaps these for send/notes.ts and send/surgeries.ts in
-// send/index.ts.
+// Stand-ins for P3-G's note and surgery senders: every note and surgery is reported as not sent
+// yet. The app uses send/notes.ts and send/surgeries.ts (send/index.ts); these remain for
+// send.db.test.ts, which checks the job without OpenEMR's own API.
 
 import type { SendNotes, SendSurgery } from "./types";
 
