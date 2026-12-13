@@ -245,3 +245,20 @@ Send rules this adds for Phase 3 (in `send/plan.ts`, not in the export mappers):
 `use` mobile unless known; the record number as identifier type `PT`; no `onsetDateTime` on
 AllergyIntolerance (start date, reaction and severity go in the note); a stopped order created,
 then updated to stopped; reported medicines through OpenEMR's medication list (Q19).
+
+Also applied by `send/plan.ts` (P3-C): a short title (under 2 characters) skips only that item,
+not the patient; a reported medicine marked entered in error goes to OpenEMR's medication list as
+an end date plus "Removed in Firstline (entered in error)" (that list has no status); a cleared
+patient-row diagnosis is left as it is in OpenEMR.
+
+## Client facts (P3-A, test server 8.6.0)
+
+| Fact | Effect |
+|---|---|
+| `metadata` has no `software.version` | The version is read from `GET /api/version` after sign-in (needs `api:oemr`); before sign-in, writes listed for Patient, Condition and AllergyIntolerance mean 8.5 or newer |
+| The export manifest's `transactionTime` is a PHP DateTime object, not a string | Converted to ISO text; used as the next pull's `_since` (the server's clock) |
+| The export manifest has no `count` and no `Retry-After`; the first poll may already answer 200 | Polling backs off 2/5/15/30 s without `Retry-After` |
+| A token without a resource's scope gets 401, not 403 | Mapped to the auth error |
+| smart-configuration lists no registration endpoint | Derived from the token URL (`…/oauth2/default/registration`) |
+| The id token carries no name, email or user name | "Signed in as" stays empty |
+| JWT client authentication takes RSA keys only | Firstline makes an RSA 2048 key and signs RS384 |

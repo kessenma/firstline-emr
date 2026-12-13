@@ -28,6 +28,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q32 | An undone import keeps its job row, its log rows and its one summary notification, as history. OK? | Yes, kept. | Phase 2 |
 | Q33 | The docs' "What moves" page has a column for what will be sent to OpenEMR, headed "planned", before sending is built. Keep it? | Keep, marked planned; it becomes real in Phase 3. | Phase 2 |
 | Q34 | Docs home page: add one line under the Leadership card pointing to the OpenEMR pages? | Not added; the home page is short on purpose. | Phase 2 |
+| Q35 | An OpenEMR on a private network (VPN) often has a self-signed certificate. Connecting refuses it today (only a local test server may skip the check). Add a "trust this certificate" option (pinning its fingerprint)? | No: a real certificate is needed (e.g. from the organization's own certificate authority, or a public name). | Phase 3 |
 
 ## Answered
 

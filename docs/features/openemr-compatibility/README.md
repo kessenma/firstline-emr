@@ -420,6 +420,10 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | OpenEMR older than 8.5 | Pull works; send is refused with the version it found | 3 |
 | FHIR API or system scopes switched off in OpenEMR | Setup check names the OpenEMR setting to turn on | 3 |
 | Refresh token revoked | Connection shows "sign in again"; sending pauses | 3 |
+| Send interrupted after OpenEMR answered, before the id was stored | A pending link is written first; the next send looks the record up before creating, and leaves it "failed, check OpenEMR" when it can't tell | 3 |
+| A token without a resource's scope | OpenEMR answers 401, the same as an expired sign-in; shown as "sign in again or check the client's scopes" | 3 |
+| OpenEMR with a self-signed certificate on a private network | Refused; only a localhost test server outside production skips the check (Q35) | 3 |
+| A row unchanged since its last send | Not sent again; reported "unchanged" | 3 |
 | OpenEMR down for a day (automatic sending) | Backoff up to 1 h; order kept per patient | 6 |
 | Edited twice before a send | Outbox keeps the latest | 6 |
 
