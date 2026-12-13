@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
 import { RemoteError } from "@/lib/fhir/remote/types";
+import { PinnedCertificateError, PIN_MESSAGES } from "@/lib/fhir/remote/pinnedCert";
 import { SecretsNotConfiguredError } from "@/lib/fhir/secrets";
 import { makeGuard, type GuardDeps, type LogEntry } from "./guard";
 import { OPENEMR_SETTINGS } from "./rules";
@@ -108,5 +109,25 @@ describe("connection route guard", () => {
       console.error = origError;
     }
     expect(lines.join("\n")).not.toContain("Made-up Person");
+  });
+
+  test("Check certificate (Q35): 401 and 403 before the handshake; a refusal is a 502 with its reason", async () => {
+    let ran = 0;
+    const handler = async () => {
+      ran++;
+      return new Response("ok");
+    };
+    const noSession = await setup({ session: null }).guard(req(), "certificate_check", handler);
+    expect(noSession.status).toBe(401);
+    const nonAdmin = await setup({ session: { userId: "u", isAdmin: false } }).guard(req(), "certificate_check", handler);
+    expect(nonAdmin.status).toBe(403);
+    expect(ran).toBe(0);
+    const { guard, logs } = setup();
+    const changed = await guard(req(), "certificate_check", async () => {
+      throw new PinnedCertificateError("changed", PIN_MESSAGES.changed);
+    });
+    expect(changed.status).toBe(502);
+    expect(await changed.json()).toEqual({ error: PIN_MESSAGES.changed });
+    expect(logs).toEqual([{ action: "certificate_check", outcome: "failed", detail: "remote connection" }]);
   });
 });

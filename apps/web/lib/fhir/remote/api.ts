@@ -16,6 +16,11 @@
 //   PATCH  /api/admin/data-exchange/connection        body UpdateConnectionRequest → ConnectionResponse
 //          The document category is normalised (400 with the reason if refused). The certificate
 //          authority is checked (caCert.ts) and the server is tried with it; a note says how that went.
+//          A pinned certificate (Q35) is fetched again and must still match what the admin confirmed
+//          (409 if it changed); then the server is tried with it.
+//   POST   /api/admin/data-exchange/connection/certificate body CertificateCheckRequest
+//          → CertificateCheckResponse. "Check certificate" (Q35): a TLS handshake with the address
+//          (the connection's URL rules apply; https only), no request sent; the certificate's facts.
 //   DELETE /api/admin/data-exchange/connection                    → 204
 //          Forgets keys and tokens; keeps external_identifiers.
 //   POST   /api/admin/data-exchange/connection/pull               → JobResponse (201)
@@ -45,6 +50,33 @@ export interface ConnectRequest {
    * addition to the public roots for this connection only. Checked (caCert.ts); 400 with the reason.
    */
   caCertificate?: string | null;
+  /**
+   * "Trust this server's certificate" (Q35): the fingerprint the admin confirmed after "Check
+   * certificate". The server fetches the certificate again; 409 if it changed. Not with caCertificate.
+   */
+  pinnedCertificate?: PinnedCertificateChoice | null;
+}
+
+/** The certificate the admin confirmed, by its SHA-256 fingerprint. */
+export interface PinnedCertificateChoice {
+  fingerprint256: string;
+}
+
+/** "Check certificate": a typed address before connecting; nothing for the connected server. */
+export interface CertificateCheckRequest {
+  baseUrl?: string;
+  privateNetwork?: boolean;
+}
+
+/** What the admin sees before confirming (never the certificate itself). */
+export type { ServerCertificateFacts as CertificateCheckResponse } from "./pinnedCert";
+
+/** The trusted server certificate as the status shows it. */
+export interface PinnedCertificateView {
+  /** SHA-256, colon-separated hex. */
+  fingerprint256: string;
+  /** ISO date-time, or null when unknown. */
+  expiresAt: string | null;
 }
 
 /** A trusted certificate authority as the screen shows it (never the PEM itself). */
@@ -62,6 +94,8 @@ export interface ConnectionView {
   privateNetwork: boolean;
   /** The organization's own certificate authority this connection trusts, or null (Q54). */
   caCertificates: CaCertificateView[] | null;
+  /** The one server certificate trusted by fingerprint instead, or null (Q35). */
+  pinnedCertificate: PinnedCertificateView | null;
   serverSoftware: string | null;
   serverVersion: string | null;
   fhirVersion: string | null;
@@ -105,6 +139,8 @@ export interface UpdateConnectionRequest {
   documentCategory?: string;
   /** Replace the trusted certificate authority (PEM), or null to remove it (Q54). */
   caCertificate?: string | null;
+  /** Trust this certificate (confirmed after a check), or null to stop trusting it (Q35). */
+  pinnedCertificate?: PinnedCertificateChoice | null;
 }
 
 export interface TestResponse {

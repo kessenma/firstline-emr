@@ -10,6 +10,8 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
 import { actorFor } from "@/lib/fhir/jobs/service";
 import type {
+  CertificateCheckRequest,
+  CertificateCheckResponse,
   ConnectionResponse,
   ConnectRequest,
   ReadinessResponse,
@@ -27,6 +29,7 @@ import { checkCaCertificate } from "@/lib/fhir/remote/caCert";
 import { createFhirClient } from "@/lib/fhir/remote/client";
 import { sendSupport } from "@/lib/fhir/remote/discovery";
 import { fetchOpenEmrVersion } from "@/lib/fhir/remote/openemrInfo";
+import { checkServerCertificate, PIN_MESSAGES } from "@/lib/fhir/remote/pinnedCert";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { checkServerUrl } from "@/lib/fhir/remote/urlRules";
 import { decryptSecret, isConfigured, secretHint } from "@/lib/fhir/secrets";
@@ -37,10 +40,12 @@ import { makeGuard, type GuardActor, type LogEntry } from "./guard";
 import {
   callbackUrl,
   checkDocumentCategory,
+  checkTrustChoice,
   explainFailure,
   failedTest,
   normalizeOpenEmrAddress,
   OPENEMR_SETTINGS,
+  parsePinChoice,
   publicBaseUrl,
   pullOkMessage,
   sendOkMessage,
@@ -170,15 +175,24 @@ export async function connect(actor: GuardActor, body: unknown): Promise<Connect
     if (!ca.ok) throw new JobApiError(400, ca.error);
     caCertificate = ca.pem;
   }
+  // "Trust this server's certificate" (Q35): the fingerprint the admin confirmed.
+  const pinChoice = parsePinChoice(req.pinnedCertificate);
+  if (!pinChoice.ok) throw new JobApiError(400, pinChoice.error);
+  const both = checkTrustChoice({ caCertificate, pinnedSha256: pinChoice.value });
+  if (both) throw new JobApiError(400, both);
   const baseUrl = normalizeOpenEmrAddress(req.baseUrl);
   const checked = checkServerUrl(baseUrl, { allowPrivate: !!req.privateNetwork, nodeEnv: process.env.NODE_ENV });
   if (!checked.ok) throw new JobApiError(400, checked.message);
   if (await loadConnection()) throw new JobApiError(409, "A server is already connected. Disconnect it first.");
+  const pinnedCertificate = pinChoice.value
+    ? await confirmPinnedCertificate(baseUrl, !!req.privateNetwork, pinChoice.value)
+    : null;
 
   const prepared = await prepareConnection({
     baseUrl,
     privateNetwork: !!req.privateNetwork,
     caCertificate,
+    pinnedCertificate,
     redirectUri: callbackUrl(requireBaseUrl()),
   });
   let row: FhirConnection;
@@ -198,12 +212,108 @@ export async function connect(actor: GuardActor, body: unknown): Promise<Connect
     action: "connect",
     outcome: "succeeded",
     connectionId: row.id,
-    detail: [row.serverVersion ? `version ${row.serverVersion}` : null, caCertificate ? "own certificate authority" : null]
+    detail: [
+      row.serverVersion ? `version ${row.serverVersion}` : null,
+      caCertificate ? "own certificate authority" : null,
+      pinnedCertificate ? "trusted server certificate" : null,
+    ]
       .filter(Boolean)
       .join(", ")
       .slice(0, 64) || null,
   });
   return connectionResult(row, prepared.notes.map(withClientsPath));
+}
+
+// ── "Trust this server's certificate" (Q35) ──
+
+/**
+ * Fetches the server's certificate again and returns what to store when it is still the one the
+ * admin confirmed and usable as it is; otherwise 409 (it changed) or 400 (wrong name, dates).
+ */
+async function confirmPinnedCertificate(
+  baseUrl: string,
+  privateNetwork: boolean,
+  fingerprint: string,
+): Promise<{ sha256: string; expiresAt: Date }> {
+  const facts = await checkServerCertificate({ baseUrl, allowPrivate: privateNetwork });
+  if (facts.fingerprint256 !== fingerprint) throw new JobApiError(409, PIN_MESSAGES.changedSinceCheck);
+  if (facts.problem) throw new JobApiError(400, facts.problem);
+  return { sha256: facts.fingerprint256, expiresAt: new Date(facts.validTo) };
+}
+
+/**
+ * "Check certificate": the certificate the address presents (a TLS handshake only; no request is
+ * sent). A typed address before connecting, else the connected server. Logged with the
+ * fingerprint only.
+ */
+export async function checkCertificate(actor: GuardActor, body: unknown): Promise<CertificateCheckResponse> {
+  const req = (body && typeof body === "object" ? body : {}) as CertificateCheckRequest;
+  if (req.privateNetwork !== undefined && typeof req.privateNetwork !== "boolean") {
+    throw new JobApiError(400, "privateNetwork must be true or false");
+  }
+  let baseUrl: string;
+  let privateNetwork: boolean;
+  let connectionId: string | null = null;
+  if (typeof req.baseUrl === "string" && req.baseUrl.trim()) {
+    baseUrl = normalizeOpenEmrAddress(req.baseUrl);
+    privateNetwork = !!req.privateNetwork;
+  } else {
+    const row = await loadConnection();
+    if (!row) throw new JobApiError(400, "Enter the OpenEMR address");
+    baseUrl = row.baseUrl;
+    privateNetwork = row.privateNetwork;
+    connectionId = row.id;
+  }
+  const checked = checkServerUrl(baseUrl, { allowPrivate: privateNetwork, nodeEnv: process.env.NODE_ENV });
+  if (!checked.ok) throw new JobApiError(400, checked.message);
+  if (checked.url.protocol !== "https:") throw new JobApiError(400, PIN_MESSAGES.httpsOnly);
+  const facts = await checkServerCertificate({ baseUrl, allowPrivate: privateNetwork });
+  await logConnection(actor, {
+    action: "certificate_check",
+    outcome: "succeeded",
+    connectionId,
+    detail: `SHA-256 ${facts.fingerprint256}`,
+  });
+  return facts;
+}
+
+/**
+ * Trust the confirmed certificate, or stop trusting it (null). Saved, logged (fingerprint only),
+ * then the server is tried and a note says whether Firstline reaches it.
+ */
+async function updatePinnedCertificate(actor: GuardActor, row: FhirConnection, value: unknown): Promise<ConnectionResult> {
+  const choice = parsePinChoice(value);
+  if (!choice.ok) throw new JobApiError(400, choice.error);
+  const both = checkTrustChoice({ caCertificate: row.caCertificate, pinnedSha256: choice.value });
+  if (both) throw new JobApiError(409, both);
+  const pin = choice.value ? await confirmPinnedCertificate(row.baseUrl, row.privateNetwork, choice.value) : null;
+  const saved = await saveRow(row.id, {
+    pinnedCertificateSha256: pin?.sha256 ?? null,
+    pinnedCertificateExpiresAt: pin?.expiresAt ?? null,
+    updatedAt: new Date(),
+  });
+  await logConnection(actor, {
+    action: "connection_update",
+    outcome: "succeeded",
+    connectionId: row.id,
+    detail: pin ? `trusted server certificate SHA-256 ${pin.sha256}` : "trusted server certificate removed",
+  });
+  let note: string;
+  try {
+    const client = createFhirClient({
+      baseUrl: saved.baseUrl,
+      allowPrivate: saved.privateNetwork,
+      caCertificate: saved.caCertificate,
+      pinnedCertificateSha256: saved.pinnedCertificateSha256,
+    });
+    await client.capabilities();
+    note = pin ? "Saved. Firstline reached OpenEMR with this certificate." : "Removed. Firstline still reaches OpenEMR without it.";
+  } catch (err) {
+    note = pin
+      ? `Saved, but Firstline couldn't reach OpenEMR with it: ${explainFailure(err, "connect").message}`
+      : `Removed, but Firstline can't reach OpenEMR without it: ${explainFailure(err, "connect").message}`;
+  }
+  return connectionResult(saved, [...standingNotes(saved), note]);
 }
 
 // ── Steps 2 and 3: test ──
@@ -288,6 +398,7 @@ export async function finishSignIn(
 export async function updateConnection(actor: GuardActor, body: unknown): Promise<ConnectionResult> {
   const req = (body && typeof body === "object" ? body : {}) as UpdateConnectionRequest;
   const row = await mustLoad();
+  if (req.pinnedCertificate !== undefined) return updatePinnedCertificate(actor, row, req.pinnedCertificate);
   if (req.caCertificate !== undefined) return updateCaCertificate(actor, row, req.caCertificate);
   if (req.documentCategory === undefined) return connectionResult(row);
   const checked = checkDocumentCategory(req.documentCategory);
@@ -319,6 +430,8 @@ async function updateCaCertificate(actor: GuardActor, row: FhirConnection, value
     if (!ca.ok) throw new JobApiError(400, ca.error);
     pem = ca.pem;
   }
+  const both = checkTrustChoice({ caCertificate: pem, pinnedSha256: row.pinnedCertificateSha256 });
+  if (both) throw new JobApiError(409, both);
   const saved = await saveRow(row.id, { caCertificate: pem, updatedAt: new Date() });
   await logConnection(actor, {
     action: "connection_update",
@@ -328,7 +441,12 @@ async function updateCaCertificate(actor: GuardActor, row: FhirConnection, value
   });
   let note: string;
   try {
-    const client = createFhirClient({ baseUrl: saved.baseUrl, allowPrivate: saved.privateNetwork, caCertificate: saved.caCertificate });
+    const client = createFhirClient({
+      baseUrl: saved.baseUrl,
+      allowPrivate: saved.privateNetwork,
+      caCertificate: saved.caCertificate,
+      pinnedCertificateSha256: saved.pinnedCertificateSha256,
+    });
     await client.capabilities();
     note = pem
       ? "Saved. Firstline reached OpenEMR with this certificate authority."

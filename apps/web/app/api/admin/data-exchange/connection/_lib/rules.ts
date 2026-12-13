@@ -10,6 +10,8 @@ import type { ConnectionView, TestResponse } from "@/lib/fhir/remote/api";
 import { caCertificateInfo } from "@/lib/fhir/remote/caCert";
 import { OWN_CA_LABEL } from "@/lib/fhir/remote/ownCaLabel";
 import { OPENEMR_CLIENTS_PATH } from "@/lib/fhir/remote/connection";
+import { normalizeFingerprint } from "@/lib/fhir/remote/pinnedCert";
+import { PIN_LABEL, PIN_MESSAGES } from "@/lib/fhir/remote/pinnedCertWords";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { decryptSecret, encryptSecret } from "@/lib/fhir/secrets";
 
@@ -167,6 +169,9 @@ export function toConnectionView(
     baseUrl: row.baseUrl,
     privateNetwork: row.privateNetwork,
     caCertificates: caCertificateInfo(row.caCertificate),
+    pinnedCertificate: row.pinnedCertificateSha256
+      ? { fingerprint256: row.pinnedCertificateSha256, expiresAt: iso(row.pinnedCertificateExpiresAt) }
+      : null,
     serverSoftware: row.serverSoftware,
     serverVersion: row.serverVersion,
     fhirVersion: row.fhirVersion,
@@ -225,9 +230,25 @@ export function certificateMessage(msg: string): string {
   if (/NOT_YET_VALID/.test(code)) return `OpenEMR's certificate isn't valid yet (${code}). Check the server's clock and certificate.`;
   return (
     `Firstline doesn't trust OpenEMR's certificate${code ? ` (${code})` : ""}. If it comes from your organization's own ` +
-    `certificate authority, turn on "${OWN_CA_LABEL}" and paste that authority's certificate. A certificate the server ` +
-    "made for itself is refused unless it is pasted there."
+    `certificate authority, turn on "${OWN_CA_LABEL}" and paste that authority's certificate. If the server made the ` +
+    `certificate for itself, turn on "${PIN_LABEL}" instead.`
   );
+}
+
+/**
+ * The admin's "trust this certificate" confirmation from a request body: undefined when absent,
+ * null to remove it, a normalised fingerprint, or an error (Q35).
+ */
+export function parsePinChoice(value: unknown): { ok: true; value: string | null | undefined } | { ok: false; error: string } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null) return { ok: true, value: null };
+  const fp = value && typeof value === "object" ? normalizeFingerprint((value as { fingerprint256?: unknown }).fingerprint256) : null;
+  return fp ? { ok: true, value: fp } : { ok: false, error: PIN_MESSAGES.badFingerprint };
+}
+
+/** Own certificate authority and a trusted server certificate exclude each other (Q35). */
+export function checkTrustChoice(state: { caCertificate: string | null | undefined; pinnedSha256: string | null | undefined }): string | null {
+  return state.caCertificate && state.pinnedSha256 ? PIN_MESSAGES.bothChoices : null;
 }
 
 export function explainFailure(err: unknown, step: CheckStep): { message: string; fix?: string } {

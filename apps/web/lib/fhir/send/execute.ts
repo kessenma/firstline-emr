@@ -12,6 +12,7 @@
 // Server messages (`details.serverMessage`) may hold patient text: they never reach the report.
 
 import { RemoteError, type CreateResult } from "../remote/types";
+import { pinRefusalMessage } from "../remote/pinnedCert";
 import type { MapperContext, SendItemReport, SendPatientReport } from "../jobs/types";
 import type { Bundle, FhirResource, Patient } from "../types";
 import type { CodeableConcept } from "../mappers/fhirTypes";
@@ -94,11 +95,15 @@ export interface ExecuteResult {
 
 /** The job must stop (auth or connection). Carries what was done for this patient so far. */
 export class SendStopped extends Error {
+  /** Shown instead of the stock message (a refused trusted certificate, Q35), or null. */
+  readonly reason: string | null;
   constructor(
     readonly kind: "auth" | "connection",
     readonly report: SendPatientReport | null = null,
+    reason: string | null = null,
   ) {
-    super(STOP_MESSAGES[kind]);
+    super(reason ?? STOP_MESSAGES[kind]);
+    this.reason = reason;
     this.name = "SendStopped";
   }
 }
@@ -194,7 +199,7 @@ export async function runPlan(
       } catch (err) {
         if (!(err instanceof RemoteError)) throw err;
         if (err.kind === "auth") throw new SendStopped("auth");
-        if (err.kind === "connection") throw new SendStopped("connection");
+        if (err.kind === "connection") throw new SendStopped("connection", null, pinRefusalMessage(err));
         if (err.kind !== "transient") throw err;
         if (attempt >= delays.length) throw new Pause();
         const wait = Math.max(delays[attempt], (err.details.retryAfter ?? 0) * 1000);
@@ -414,7 +419,7 @@ export async function runPlan(
       } catch (err) {
         if (!(err instanceof RemoteError)) throw err; // a crash: the pending link stays
         if (err.kind === "auth") throw new SendStopped("auth");
-        if (err.kind === "connection") throw new SendStopped("connection");
+        if (err.kind === "connection") throw new SendStopped("connection", null, pinRefusalMessage(err));
         if (err.kind !== "transient") {
           // Refused (or not found): nothing was made there.
           await links.dropPending(resourceType, localId);
@@ -660,7 +665,7 @@ export async function runPlan(
   } catch (err) {
     if (err instanceof Pause) return { status: "paused", report, notes: plan.notes, fills: plan.fills };
     if (err instanceof OutOfTime) return { status: "out_of_time", report, notes: plan.notes, fills: plan.fills };
-    if (err instanceof SendStopped) throw new SendStopped(err.kind, report);
+    if (err instanceof SendStopped) throw new SendStopped(err.kind, report, err.reason);
     throw err;
   }
   return { status: "done", report, notes: plan.notes, fills: plan.fills };

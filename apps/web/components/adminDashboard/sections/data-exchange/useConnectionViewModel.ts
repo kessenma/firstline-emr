@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/hooks/useToast";
-import type { ReadinessResponse, SendSelection, TestResponse } from "@/lib/fhir/remote/api";
+import type { CertificateCheckRequest, CertificateCheckResponse, ReadinessResponse, SendSelection, TestResponse } from "@/lib/fhir/remote/api";
 import { CONNECTION_KEY, type DataExchangeViewModel } from "./DataExchangeViewModel";
 import { connectionApi, ConnectionError, SIGN_IN_PATH, type ConnectionResult } from "./connectionApi";
 import { readSignInResult, signInErrorMessage } from "./connectionDisplay";
@@ -59,12 +59,17 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
 
   const [connectError, setConnectError] = useState<{ message: string; details: string[] } | null>(null);
   const connect = useMutation({
-    mutationFn: (body: { baseUrl: string; privateNetwork: boolean; caCertificate: string | null }) =>
-      connectionApi.connect(body, token),
+    mutationFn: (body: {
+      baseUrl: string;
+      privateNetwork: boolean;
+      caCertificate: string | null;
+      pinnedCertificate: { fingerprint256: string } | null;
+    }) => connectionApi.connect(body, token),
     onMutate: () => setConnectError(null),
     onSuccess: (r) => {
       setResult(r);
       setTests({});
+      setCertFacts(null);
     },
     onError: (err) => {
       if (err instanceof ConnectionError && err.status === 401) return handleError(err, "");
@@ -237,6 +242,59 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
     [saveCa],
   );
 
+  // ── Trust this server's certificate (Q35) ──
+
+  const [certFacts, setCertFacts] = useState<CertificateCheckResponse | null>(null);
+  const [certError, setCertError] = useState<{ message: string; details: string[] } | null>(null);
+  const checkCertificate = useMutation({
+    mutationFn: (body: CertificateCheckRequest) => connectionApi.checkCertificate(body, token),
+    onMutate: () => {
+      setCertFacts(null);
+      setCertError(null);
+    },
+    onSuccess: (facts) => setCertFacts(facts),
+    onError: (err) => {
+      if (err instanceof ConnectionError && err.status === 401) return handleError(err, "");
+      setCertError({
+        message: err instanceof Error ? err.message : "Couldn't check the certificate.",
+        details: err instanceof ConnectionError ? err.details : [],
+      });
+    },
+  });
+  const clearCertificateCheck = useCallback(() => {
+    setCertFacts(null);
+    setCertError(null);
+  }, []);
+
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinNote, setPinNote] = useState<string | null>(null);
+  const savePin = useMutation({
+    mutationFn: (fingerprint256: string | null) =>
+      connectionApi.update({ pinnedCertificate: fingerprint256 ? { fingerprint256 } : null }, token),
+    onMutate: () => {
+      setPinError(null);
+      setPinNote(null);
+    },
+    onSuccess: (r) => {
+      queryClient.setQueryData(CONNECTION_KEY, r);
+      const extra = (r.notes ?? []).filter((n) => !(result?.notes ?? []).includes(n));
+      setPinNote(extra[extra.length - 1] ?? null);
+      clearCertificateCheck();
+    },
+    onError: (err) => {
+      if (err instanceof ConnectionError && (err.status === 400 || err.status === 409)) setPinError(err.message);
+      else handleError(err, "Couldn't save the certificate");
+    },
+  });
+  const savePinnedCertificate = useCallback(
+    (fingerprint256: string | null) =>
+      savePin
+        .mutateAsync(fingerprint256)
+        .then(() => true)
+        .catch(() => false),
+    [savePin],
+  );
+
   // ── Disconnect ──
 
   const disconnect = useMutation({
@@ -353,6 +411,14 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
     savingCa: saveCa.isPending,
     caError,
     caNote,
+    checkCertificate,
+    certFacts,
+    certError,
+    clearCertificateCheck,
+    savePinnedCertificate,
+    savingPin: savePin.isPending,
+    pinError,
+    pinNote,
     // actions
     disconnect,
     startPull,

@@ -6,12 +6,15 @@ import { join } from "node:path";
 import type { FhirConnection } from "@/db/schema/dataExchange";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { OPENEMR_CLIENTS_PATH } from "@/lib/fhir/remote/connection";
+import { PinnedCertificateError, PIN_LABEL, PIN_MESSAGES } from "@/lib/fhir/remote/pinnedCert";
 import { encryptSecret, keyForTesting } from "@/lib/fhir/secrets";
 import {
   CALLBACK_PATH,
   CLIENTS_PATH,
   OWN_CA_LABEL,
   certificateMessage,
+  checkTrustChoice,
+  parsePinChoice,
   OPENEMR_SETTINGS,
   SIGN_IN_COOKIE_MAX_AGE_S,
   callbackUrl,
@@ -114,6 +117,8 @@ function row(over: Partial<FhirConnection> = {}): FhirConnection {
     baseUrl: "https://emr.example.org/apis/default/fhir",
     privateNetwork: false,
     caCertificate: null,
+    pinnedCertificateSha256: null,
+    pinnedCertificateExpiresAt: null,
     serverSoftware: "OpenEMR",
     serverVersion: "8.6.0",
     fhirVersion: "4.0.1",
@@ -149,6 +154,44 @@ describe("certificate refusals in plain words (Q54)", () => {
     expect(certificateMessage("x: the server's certificate wasn't accepted (ERR_TLS_CERT_ALTNAME_INVALID)")).toContain("different name");
     expect(certificateMessage("x: the server's certificate wasn't accepted (CERT_HAS_EXPIRED)")).toContain("expired");
     expect(certificateMessage("x: the server's certificate wasn't accepted (UNABLE_TO_VERIFY_LEAF_SIGNATURE)")).toContain(OWN_CA_LABEL);
+  });
+
+  test("a certificate the server made for itself: the reason names the trust option too (Q35)", () => {
+    const untrusted = explainFailure(new RemoteError("connection", "GET metadata: the server's certificate wasn't accepted (DEPTH_ZERO_SELF_SIGNED_CERT)"), "connect");
+    expect(untrusted.message).toContain(`turn on "${PIN_LABEL}" instead`);
+    expect(untrusted.message).toContain("doesn't trust OpenEMR's certificate");
+  });
+});
+
+describe("trusted server certificate (Q35)", () => {
+  const FP = "E8:84:E3:57:CB:4A:0B:A6:79:D4:28:94:07:9F:D2:DA:E6:1F:10:BC:16:CC:A0:F7:25:B9:DC:16:5F:E5:1C:12";
+
+  test("parsePinChoice: absent, removed, a fingerprint (normalised), or refused", () => {
+    expect(parsePinChoice(undefined)).toEqual({ ok: true, value: undefined });
+    expect(parsePinChoice(null)).toEqual({ ok: true, value: null });
+    expect(parsePinChoice({ fingerprint256: FP.toLowerCase().replace(/:/g, "") })).toEqual({ ok: true, value: FP });
+    for (const bad of [FP, {}, { fingerprint256: "AB:CD" }, { fingerprint256: 7 }, "yes", true]) {
+      expect(parsePinChoice(bad)).toEqual({ ok: false, error: PIN_MESSAGES.badFingerprint });
+    }
+  });
+
+  test("own certificate authority and a trusted server certificate exclude each other", () => {
+    expect(checkTrustChoice({ caCertificate: "-----BEGIN CERTIFICATE-----", pinnedSha256: FP })).toBe(PIN_MESSAGES.bothChoices);
+    expect(checkTrustChoice({ caCertificate: null, pinnedSha256: FP })).toBeNull();
+    expect(checkTrustChoice({ caCertificate: "-----BEGIN CERTIFICATE-----", pinnedSha256: null })).toBeNull();
+    expect(checkTrustChoice({ caCertificate: undefined, pinnedSha256: undefined })).toBeNull();
+  });
+
+  test("the view shows the fingerprint and expiry only; a refusal's reason reaches the admin as is", () => {
+    const counts = { patients: 0, listItems: 0, notes: 0, orders: 0 };
+    expect(toConnectionView(row(), { counts, tokenHint: null }).pinnedCertificate).toBeNull();
+    const view = toConnectionView(row({ pinnedCertificateSha256: FP, pinnedCertificateExpiresAt: new Date("2027-12-01T00:00:00Z") }), {
+      counts,
+      tokenHint: null,
+    });
+    expect(view.pinnedCertificate).toEqual({ fingerprint256: FP, expiresAt: "2027-12-01T00:00:00.000Z" });
+    expect(explainFailure(new PinnedCertificateError("changed", PIN_MESSAGES.changed), "connect")).toEqual({ message: PIN_MESSAGES.changed });
+    expect(failedTest(new PinnedCertificateError("changed", PIN_MESSAGES.changed), "pull")).toEqual({ ok: false, message: PIN_MESSAGES.changed });
   });
 });
 

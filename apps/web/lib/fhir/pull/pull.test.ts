@@ -10,6 +10,7 @@ import type { FhirJob } from "@/db/schema/dataExchange";
 import type { StepContext, StepFunction, StepResult } from "../jobs/types";
 import { folderImportStore, type ImportObjectStore } from "../import/store";
 import { RemoteError } from "../remote/types";
+import { PinnedCertificateError, PIN_MESSAGES } from "../remote/pinnedCert";
 import { makePullStep, MAX_TRANSIENT, PULL_MESSAGES } from "./step";
 import {
   FAKE_BASE,
@@ -207,6 +208,17 @@ describe("pull step", () => {
     emr.pollErrors = [new RemoteError("auth", "export status: 401")];
     await expect(stepWith(emr)(fakePullJob(), ctx())).rejects.toThrow(PULL_MESSAGES.auth);
     expect(store.errors).toEqual([PULL_MESSAGES.auth]);
+  });
+
+  test("a refused trusted certificate (Q35) stops the pull with its own reason", async () => {
+    const emr = server();
+    emr.pollErrors = [new PinnedCertificateError("changed", PIN_MESSAGES.changed)];
+    await expect(stepWith(emr)(fakePullJob(), ctx())).rejects.toThrow(PIN_MESSAGES.changed);
+    expect(store.errors).toEqual([PIN_MESSAGES.changed]);
+    // Any other connection failure still reads "couldn't be reached".
+    const emr2 = server();
+    emr2.pollErrors = [new RemoteError("connection", "export status: refused")];
+    await expect(stepWith(emr2)(fakePullJob(), ctx())).rejects.toThrow(PULL_MESSAGES.unreachable);
   });
 
   test("resumes after a step boundary, and a replayed step stores nothing twice", async () => {

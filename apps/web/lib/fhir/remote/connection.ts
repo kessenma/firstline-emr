@@ -20,7 +20,7 @@ import { fetchOpenEmrVersion, openEmrApiBase } from "./openemrInfo";
 import { registerPullClient, registerSendClient } from "./register";
 import { RemoteError, SEND_SCOPES_V2, type ServerCapabilities } from "./types";
 
-type HttpDeps = Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate">;
+type HttpDeps = Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate" | "pinnedCertificateSha256">;
 export type ConnectionPatch = Partial<NewFhirConnection>;
 
 /** OpenEMR menu path for enabling the registered clients (shown on the connect screen). */
@@ -49,6 +49,7 @@ export function clientFromConnection(
     baseUrl: row.baseUrl,
     allowPrivate: row.privateNetwork,
     caCertificate: row.caCertificate,
+    pinnedCertificateSha256: row.pinnedCertificateSha256,
     pull,
     send,
     http: opts.http,
@@ -136,6 +137,8 @@ export async function prepareConnection(input: {
   privateNetwork?: boolean;
   /** The organization's own certificate authority (PEM, already checked with caCert.ts), or none. */
   caCertificate?: string | null;
+  /** The confirmed server certificate (Q35; fingerprint and expiry, already re-checked), or none. */
+  pinnedCertificate?: { sha256: string; expiresAt: Date | null } | null;
   redirectUri: string;
   clientName?: string;
   http?: HttpDeps;
@@ -147,6 +150,7 @@ export async function prepareConnection(input: {
     baseUrl: input.baseUrl,
     allowPrivate: !!input.privateNetwork,
     caCertificate: input.caCertificate ?? null,
+    pinnedCertificateSha256: input.pinnedCertificate?.sha256 ?? null,
     http: input.http,
   });
   const caps = await client.capabilities();
@@ -175,6 +179,8 @@ export async function prepareConnection(input: {
       baseUrl: client.http.baseUrl,
       privateNetwork: !!input.privateNetwork,
       caCertificate: input.caCertificate ?? null,
+      pinnedCertificateSha256: input.pinnedCertificate?.sha256 ?? null,
+      pinnedCertificateExpiresAt: input.pinnedCertificate?.expiresAt ?? null,
       serverSoftware: caps.software,
       serverVersion: caps.version,
       fhirVersion: caps.fhirVersion,
@@ -203,6 +209,7 @@ export async function startSignIn(
     baseUrl: row.baseUrl,
     allowPrivate: row.privateNetwork,
     caCertificate: row.caCertificate,
+    pinnedCertificateSha256: row.pinnedCertificateSha256,
     http: opts.http,
   });
   const smart = await client.smart();
@@ -234,6 +241,7 @@ export async function completeSignIn(
     baseUrl: row.baseUrl,
     allowPrivate: row.privateNetwork,
     caCertificate: row.caCertificate,
+    pinnedCertificateSha256: row.pinnedCertificateSha256,
     http: input.http,
   });
   const smart = await client.smart();

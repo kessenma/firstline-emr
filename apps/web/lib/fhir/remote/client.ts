@@ -37,12 +37,14 @@ export interface FhirClientConfig {
   allowPrivate?: boolean;
   /** The organization's own certificate authority, trusted for this server only (Q54). */
   caCertificate?: string | null;
+  /** The one server certificate trusted by fingerprint instead (Q35; pinnedCert.ts). */
+  pinnedCertificateSha256?: string | null;
   pull?: PullCredentials | null;
   send?: SendCredentials | null;
   /** Required with `send`: persists each rotated refresh token before it is used (V6). */
   saveRefreshToken?: SaveRefreshToken;
   /** Time-outs, name resolution and the local test server's certificate (http.ts). */
-  http?: Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate">;
+  http?: Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate" | "pinnedCertificateSha256">;
   now?: () => Date;
 }
 
@@ -174,6 +176,7 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
     baseUrl: cfg.baseUrl,
     allowPrivate: cfg.allowPrivate,
     caCertificate: cfg.caCertificate,
+    pinnedCertificateSha256: cfg.pinnedCertificateSha256,
   });
 
   let capsPromise: Promise<ServerCapabilities & { authMethods: string[] }> | null = null;

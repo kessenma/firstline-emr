@@ -35,6 +35,7 @@ import { IMPORT_LIMITS } from "../jobs/api";
 import { linesWithOffsets, type ImportObjectStore } from "../import/store";
 import { ndjsonLines } from "../remote/export";
 import { RemoteError } from "../remote/types";
+import { pinRefusalMessage } from "../remote/pinnedCert";
 import { connectionSystem } from "../send/step";
 import type { PullClient, PullCursor, PullJobOptions, PullStepDeps, PullSummary, StoredFile } from "./types";
 
@@ -300,8 +301,10 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
         throw new Error(PULL_MESSAGES.auth);
       }
       if (err.kind === "connection") {
-        await deps.store.setConnectionError(connection.id, PULL_MESSAGES.unreachable);
-        throw new Error(PULL_MESSAGES.unreachable);
+        // A refused trusted certificate (Q35) says so; anything else reads "couldn't be reached".
+        const reason = pinRefusalMessage(err) ?? PULL_MESSAGES.unreachable;
+        await deps.store.setConnectionError(connection.id, reason);
+        throw new Error(reason);
       }
       // err.message is content-free (remote/errors.ts); the server's words stay in details.
       throw new Error(`OpenEMR refused part of the pull (${err.message})`);

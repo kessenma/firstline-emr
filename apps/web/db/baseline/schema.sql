@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0059_draft_history_lists
+-- covers-journal-through: 0060_pin_openemr_certificate
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1160,6 +1160,8 @@ CREATE TABLE "fhir_connections" (
 	"base_url" text NOT NULL,
 	"private_network" boolean DEFAULT false NOT NULL,
 	"ca_certificate" text,
+	"pinned_certificate_sha256" text,
+	"pinned_certificate_expires_at" timestamp with time zone,
 	"server_software" text,
 	"server_version" text,
 	"fhir_version" text,
@@ -1181,7 +1183,8 @@ CREATE TABLE "fhir_connections" (
 	"last_error" text,
 	"created_by_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "fhir_connections_one_trust_choice" CHECK ("fhir_connections"."ca_certificate" IS NULL OR "fhir_connections"."pinned_certificate_sha256" IS NULL)
 );
 
 CREATE TABLE "fhir_jobs" (

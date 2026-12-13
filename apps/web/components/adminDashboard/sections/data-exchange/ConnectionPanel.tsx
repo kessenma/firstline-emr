@@ -22,9 +22,10 @@ import {
 } from "@/components/ui/dialog";
 import type { TestResponse } from "@/lib/fhir/remote/api";
 import { cn } from "@/utils/classNames";
-import { hostOf, jwkText, notSentRows, sendFailures, setupSteps, stepStateLabel, type StepState } from "./connectionDisplay";
+import { hostOf, jwkText, notSentRows, pinExpiryWarning, sendFailures, setupSteps, stepStateLabel, type StepState } from "./connectionDisplay";
 import { MissionSelect } from "./MissionSelect";
 import { CaPemInput, OWN_CA_LABEL, OwnCaSetting } from "./OwnCaField";
+import { PIN_LABEL, PinnedCertCheck, PinnedCertHelp, PinnedCertSetting } from "./PinnedCertField";
 import { formatWhen, Panel } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import type { ConnectionViewModel } from "./useConnectionViewModel";
@@ -130,6 +131,17 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
   const [privateNetwork, setPrivateNetwork] = useState(false);
   const [ownCa, setOwnCa] = useState(false);
   const [caPem, setCaPem] = useState("");
+  // "Trust this server's certificate" (Q35): the fingerprint the admin confirmed, for these facts.
+  const [pin, setPin] = useState(false);
+  const [pinConfirmed, setPinConfirmed] = useState<string | null>(null);
+  const facts = cvm.certFacts;
+  const pinReady = !!facts && pinConfirmed === facts.fingerprint256;
+  const { clearCertificateCheck } = cvm;
+  // A changed address or network choice needs a new check.
+  useEffect(() => {
+    setPinConfirmed(null);
+    clearCertificateCheck();
+  }, [address, privateNetwork, clearCertificateCheck]);
   const allDone = steps.address === "done" && steps.pull === "done" && steps.send === "done";
   const [open, setOpen] = useState(!allDone);
   useEffect(() => {
@@ -165,6 +177,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                     conn.fhirVersion ? `FHIR ${conn.fhirVersion}` : null,
                     conn.privateNetwork ? "private network" : null,
                     conn.caCertificates ? "own certificate authority" : null,
+                    conn.pinnedCertificate ? "trusted server certificate" : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -182,8 +195,13 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                 className="flex flex-col gap-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (address.trim() && (!ownCa || caPem.trim())) {
-                    cvm.connect.mutate({ baseUrl: address.trim(), privateNetwork, caCertificate: ownCa ? caPem : null });
+                  if (address.trim() && (!ownCa || caPem.trim()) && (!pin || pinReady)) {
+                    cvm.connect.mutate({
+                      baseUrl: address.trim(),
+                      privateNetwork,
+                      caCertificate: ownCa ? caPem : null,
+                      pinnedCertificate: pin && facts ? { fingerprint256: facts.fingerprint256 } : null,
+                    });
                   }
                 }}
               >
@@ -213,12 +231,51 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                 </div>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <Switch id="dx-oe-own-ca" checked={ownCa} onCheckedChange={setOwnCa} />
+                    <Switch
+                      id="dx-oe-own-ca"
+                      checked={ownCa}
+                      onCheckedChange={(v) => {
+                        setOwnCa(v);
+                        if (v) setPin(false);
+                      }}
+                    />
                     <Label htmlFor="dx-oe-own-ca" className="text-sm font-normal">
                       {OWN_CA_LABEL}
                     </Label>
                   </div>
                   {ownCa && <CaPemInput id="dx-oe-ca" value={caPem} onChange={setCaPem} />}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="dx-oe-pin"
+                      checked={pin}
+                      onCheckedChange={(v) => {
+                        setPin(v);
+                        if (v) setOwnCa(false);
+                      }}
+                    />
+                    <Label htmlFor="dx-oe-pin" className="text-sm font-normal">
+                      {PIN_LABEL}
+                    </Label>
+                  </div>
+                  {pin && (
+                    <div className="flex flex-col gap-2 sm:max-w-xl">
+                      <PinnedCertHelp />
+                      <PinnedCertCheck
+                        checking={cvm.checkCertificate.isPending}
+                        facts={facts}
+                        error={cvm.certError}
+                        disabled={!address.trim()}
+                        confirmed={pinReady}
+                        onCheck={() => {
+                          setPinConfirmed(null);
+                          cvm.checkCertificate.mutate({ baseUrl: address.trim(), privateNetwork });
+                        }}
+                        onConfirm={(fp) => setPinConfirmed(fp)}
+                      />
+                    </div>
+                  )}
                 </div>
                 {cvm.callbackUrl && (
                   <p className="text-xs text-muted-foreground">
@@ -236,7 +293,10 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                   </div>
                 )}
                 <div>
-                  <Button type="submit" disabled={!address.trim() || (ownCa && !caPem.trim()) || cvm.connect.isPending}>
+                  <Button
+                    type="submit"
+                    disabled={!address.trim() || (ownCa && !caPem.trim()) || (pin && !pinReady) || cvm.connect.isPending}
+                  >
                     {cvm.connect.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
                     ) : (
@@ -364,6 +424,7 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
   const failures = sendFailures(lastSend);
   const notSent = notSentRows();
   const pullRunning = vm.jobs.some((j) => j.kind === "pull" && (j.status === "queued" || j.status === "running" || j.status === "applying"));
+  const pinWarning = pinExpiryWarning(conn.pinnedCertificate?.expiresAt);
 
   return (
     <Panel
@@ -388,6 +449,16 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
         </Fact>
       </dl>
 
+      {pinWarning && (
+        <div
+          className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+          role="status"
+          data-testid="dx-oe-pin-expiry"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>{pinWarning}</span>
+        </div>
+      )}
       {conn.lastError && (
         <p className="text-sm text-destructive" role="alert">
           {`Last problem: ${conn.lastError}`}
@@ -473,6 +544,21 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
         error={cvm.caError}
         note={cvm.caNote}
         onSave={cvm.saveCaCertificate}
+        blockedReason={conn.pinnedCertificate ? `Turn off "${PIN_LABEL}" first: Firstline uses one or the other.` : null}
+      />
+
+      <PinnedCertSetting
+        stored={conn.pinnedCertificate}
+        ownCaOn={!!conn.caCertificates}
+        checking={cvm.checkCertificate.isPending}
+        facts={cvm.certFacts}
+        checkError={cvm.certError}
+        onCheck={() => cvm.checkCertificate.mutate({})}
+        onClearCheck={cvm.clearCertificateCheck}
+        saving={cvm.savingPin}
+        error={cvm.pinError}
+        note={cvm.pinNote}
+        onSave={cvm.savePinnedCertificate}
       />
 
       <details className="rounded-md border border-border p-3 text-sm">

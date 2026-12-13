@@ -1,0 +1,3 @@
+ALTER TABLE "fhir_connections" ADD COLUMN "pinned_certificate_sha256" text;--> statement-breakpoint
+ALTER TABLE "fhir_connections" ADD COLUMN "pinned_certificate_expires_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "fhir_connections" ADD CONSTRAINT "fhir_connections_one_trust_choice" CHECK ("fhir_connections"."ca_certificate" IS NULL OR "fhir_connections"."pinned_certificate_sha256" IS NULL);

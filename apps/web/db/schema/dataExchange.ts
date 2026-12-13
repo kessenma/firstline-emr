@@ -13,7 +13,9 @@ import {
   uniqueIndex,
   pgEnum,
   boolean,
+  check,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { users } from "./users";
 
 /**
@@ -192,6 +194,12 @@ export const fhirConnections = pgTable(
     // The organization's own certificate authority (PEM; lib/fhir/remote/caCert.ts), trusted in
     // addition to the default roots for requests to this server only (Q54). Null: public roots.
     caCertificate: text("ca_certificate"),
+    // "Trust this server's certificate" (Q35; lib/fhir/remote/pinnedCert.ts): the SHA-256
+    // fingerprint (colon-separated hex) of the one certificate accepted from this server instead
+    // of a certificate-authority check, and that certificate's expiry for the status warning.
+    // Null: not used. Never set together with ca_certificate.
+    pinnedCertificateSha256: text("pinned_certificate_sha256"),
+    pinnedCertificateExpiresAt: timestamp("pinned_certificate_expires_at", { withTimezone: true }),
     // From /fhir/metadata at connect.
     serverSoftware: text("server_software"),
     serverVersion: text("server_version"),
@@ -225,7 +233,10 @@ export const fhirConnections = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [uniqueIndex("fhir_connections_singleton").on(t.singleton)],
+  (t) => [
+    uniqueIndex("fhir_connections_singleton").on(t.singleton),
+    check("fhir_connections_one_trust_choice", sql`${t.caCertificate} IS NULL OR ${t.pinnedCertificateSha256} IS NULL`),
+  ],
 );
 
 export type FhirConnection = typeof fhirConnections.$inferSelect;

@@ -11,15 +11,28 @@
 //   - certificates are always verified. A connection may add its organization's own certificate
 //     authority (`caCertificate`, Q54; caCert.ts): it joins the default roots for this client's
 //     requests only (they all go to the connection's origin, above). Never process-wide.
+//   - or, instead, a connection may trust one server certificate by its SHA-256 fingerprint
+//     (`pinnedCertificateSha256`, Q35; pinnedCert.ts): Firstline opens the TLS connection itself
+//     and hands it to the request only after the presented certificate has exactly that
+//     fingerprint, names the host and is within its dates; otherwise nothing is sent and the
+//     request fails with the reason. The local-test skip (`insecureLocalTls`) doesn't apply then.
 // Built on node:http / node:https (works in Node and Bun) so the lookup can be ours.
 
 import dns from "node:dns";
 import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
-import tls from "node:tls";
+import tls, { type TLSSocket } from "node:tls";
 import { caCertificateList } from "./caCert";
-import { checkServerUrl, classifyHost } from "./urlRules";
+import {
+  matchPinnedCertificate,
+  normalizeFingerprint,
+  openTlsSocket,
+  peerCertificateRaw,
+  PinnedCertificateError,
+  PIN_MESSAGES,
+} from "./pinnedCert";
+import { addressAllowed as addressAllowedByRules, checkServerUrl, classifyHost } from "./urlRules";
 import { RemoteError } from "./types";
 import { errorFromNetwork } from "./errors";
 
@@ -53,6 +66,11 @@ export interface RemoteHttpConfig {
    * in addition to the default roots for this connection's requests only (Q54).
    */
   caCertificate?: string | null;
+  /**
+   * The one server certificate this connection trusts, by SHA-256 fingerprint (Q35;
+   * pinnedCert.ts). Can't be combined with `caCertificate`.
+   */
+  pinnedCertificateSha256?: string | null;
 }
 
 export interface RemoteResponse {
@@ -102,14 +120,14 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
   const extraCas = caCertificateList(cfg.caCertificate);
   // Node replaces its trust store when `ca` is given, so the default roots go first.
   const trusted = extraCas.length ? [...defaultRoots(), ...extraCas] : null;
+  const pin = cfg.pinnedCertificateSha256 ? normalizeFingerprint(cfg.pinnedCertificateSha256) : null;
+  // A stored value that isn't a fingerprint is refused, never ignored (that would mean no check).
+  if (cfg.pinnedCertificateSha256 && !pin) throw new PinnedCertificateError("changed", PIN_MESSAGES.changed);
+  if (pin && extraCas.length) throw new RemoteError("connection", PIN_MESSAGES.bothChoices);
 
   /** May the socket connect to this address for this host name? */
   function addressAllowed(ip: string, hostname: string): boolean {
-    const cls = classifyHost(ip);
-    if (cls === "public") return true;
-    if (cls === "private") return ruleOpts.allowPrivate;
-    if (cls === "loopback") return classifyHost(hostname) === "loopback" && nodeEnv !== "production";
-    return false; // link_local, metadata, unspecified
+    return addressAllowedByRules(ip, hostname, ruleOpts);
   }
 
   const lookup: LookupFunction = (hostname, options, callback) => {
@@ -144,8 +162,9 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
   function request(method: string, target: string | URL, init: RequestInit = {}): Promise<RemoteResponse> {
     const u = typeof target === "string" ? url(target) : url(target.toString());
     const isHttps = u.protocol === "https:";
+    const pinned = isHttps && !!pin;
     const insecure =
-      !!cfg.insecureLocalTls && isHttps && classifyHost(u.hostname) === "loopback" && nodeEnv !== "production";
+      !pinned && !!cfg.insecureLocalTls && isHttps && classifyHost(u.hostname) === "loopback" && nodeEnv !== "production";
     const headers: Record<string, string> = { ...(init.headers ?? {}) };
     const body = init.body === undefined ? undefined : typeof init.body === "string" ? Buffer.from(init.body, "utf8") : Buffer.from(init.body);
     if (body) headers["Content-Length"] = String(body.length);
@@ -164,15 +183,45 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
           reject(errorFromNetwork(what, e));
         }
       };
+      let pinnedSocket: TLSSocket | null = null;
+      // Pinned (Q35): no agent; the request gets a socket only once its certificate has passed.
+      const connection = pinned
+        ? {
+            createConnection: (_opts: unknown, done: (err: Error | null, socket?: TLSSocket) => void) => {
+              openTlsSocket({
+                hostname: u.hostname,
+                port: Number(u.port) || 443,
+                allowPrivate: ruleOpts.allowPrivate,
+                nodeEnv,
+                resolve,
+                timeoutMs: init.timeoutMs ?? timeoutMs,
+              })
+                .then((socket) => {
+                  pinnedSocket = socket;
+                  const check = matchPinnedCertificate({ raw: peerCertificateRaw(socket), pin: pin!, hostname: u.hostname });
+                  if (!check.ok) {
+                    socket.destroy();
+                    throw new PinnedCertificateError(check.reason, check.message);
+                  }
+                  if (settled) {
+                    socket.destroy();
+                    return;
+                  }
+                  done(null, socket);
+                })
+                .catch((e) => done(e instanceof Error ? e : new Error(String(e))));
+              return undefined;
+            },
+          }
+        : { lookup, agent: false as const };
       const req = mod.request(
         u,
         {
           method,
           headers,
-          lookup,
-          agent: false,
-          ...(isHttps ? { rejectUnauthorized: !insecure, ...(trusted ? { ca: trusted } : {}) } : {}),
-        },
+          ...connection,
+          ...(isHttps && !pinned ? { rejectUnauthorized: !insecure, ...(trusted ? { ca: trusted } : {}) } : {}),
+        } as https.RequestOptions,
         (res) => {
           if (settled) {
             res.destroy();
@@ -185,6 +234,7 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
       );
       const timer = setTimeout(() => {
         req.destroy();
+        (pinnedSocket as TLSSocket | null)?.destroy();
         fail(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }));
       }, init.timeoutMs ?? timeoutMs);
       req.on("error", fail);
