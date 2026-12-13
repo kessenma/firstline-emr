@@ -399,3 +399,18 @@ Watch out:  mobile-app.mdx is ~980 words of prose (target ~450; it was ~700 befo
   ready patients), names on a reopened send via a quiet lookup, the iPhone docs page split (Q59).
 - After Kyle merges the Q51 fix into main: renumber openemr's migrations on top, rerun checks
   (Q60). After Phase 5's write-up: Phase 4, then 6 and 7.
+
+## 2026-12-13 · Q35 trusted server certificate · worker openemr-q35-pin
+
+Did:        "Trust this server's certificate" next to the own-CA switch: Check certificate (TLS
+            handshake only, URL rules apply), confirm, fingerprint + expiry stored (migration
+            0060, check constraint: never with ca_certificate). Every request opens its own TLS
+            socket and hands it to the request only after an exact SHA-256 match, the host name
+            and the dates pass; otherwise nothing is sent. Status warns 14 days before expiry.
+Decisions:  host name still checked (subject CN only when the certificate has no DNS names);
+            expired or not-yet-valid trusted certificates are refused; the local-test skip
+            (insecureLocalTls) is ignored for a pinned connection; confirm re-fetches the
+            certificate (409 if it changed since the check).
+State:      branch openemr-q35-pin, pushed; nothing left running.
+Watch out:  http.request({createConnection}) with agent undefined is what lets Node and Bun both
+            wait for the check; with agent:false both ignore createConnection (checked).

@@ -34,7 +34,8 @@ export const pullStep: StepFunction = makePullStep({
         await db.update(fhirConnections).set(patch).where(eq(fhirConnections.id, connection.id));
       },
       // Honoured only for a loopback address outside production (remote/http.ts): the local test
-      // OpenEMR's self-signed certificate. Ignored for every real server.
+      // OpenEMR's self-signed certificate. Ignored for every real server, and for a connection
+      // that trusts a server certificate by fingerprint (Q35), which is always checked.
       http: { insecureLocalTls: true },
     }),
   objects: lazyImportStore,

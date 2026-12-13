@@ -5,8 +5,12 @@ import type { SendPatientReport } from "@/lib/fhir/jobs/types";
 import type { ConnectionView } from "@/lib/fhir/remote/api";
 import {
   groupItems,
+  certificateFactRows,
+  fingerprintLines,
   hostOf,
   notSentRows,
+  pinExpiryWarning,
+  pinnedLine,
   patientSummary,
   patientUnchanged,
   plainSupportText,
@@ -265,5 +269,50 @@ describe("not sent to OpenEMR (support.ts)", () => {
     expect(hostOf("https://emr.example.org:9300/apis/default/fhir")).toBe("emr.example.org:9300");
     expect(hostOf("not a url")).toBe("not a url");
     expect(hostOf(null)).toBe("");
+  });
+});
+
+describe("trusted server certificate (Q35)", () => {
+  const FP = "E8:84:E3:57:CB:4A:0B:A6:79:D4:28:94:07:9F:D2:DA:E6:1F:10:BC:16:CC:A0:F7:25:B9:DC:16:5F:E5:1C:12";
+  const now = new Date("2026-12-13T12:00:00Z");
+  const inDays = (d: number) => new Date(now.getTime() + d * 86_400_000).toISOString();
+
+  test("expiry warning from 14 days before; none earlier, none without a date", () => {
+    expect(pinExpiryWarning(null, now)).toBeNull();
+    expect(pinExpiryWarning("not a date", now)).toBeNull();
+    expect(pinExpiryWarning(inDays(15), now)).toBeNull();
+    expect(pinExpiryWarning(inDays(14), now)).toBe(
+      "The trusted server certificate expires on 2026-12-27 (in 14 days). Renew it on the OpenEMR server before then, and check it again here.",
+    );
+    expect(pinExpiryWarning(inDays(0.5), now)).toContain("(in 1 day)");
+    expect(pinExpiryWarning(inDays(-1), now)).toBe(
+      "The trusted server certificate expired on 2026-12-12, so Firstline no longer connects. Renew it on the OpenEMR server, then check it again here.",
+    );
+  });
+
+  test("the fingerprint in two lines; the facts; the status line", () => {
+    expect(fingerprintLines(FP)).toEqual([FP.slice(0, 47), FP.slice(48)]);
+    expect(fingerprintLines("AB:CD")).toEqual(["AB:CD"]);
+    expect(
+      certificateFactRows({
+        subject: "emr.clinic.internal",
+        issuer: "emr.clinic.internal",
+        validFrom: "2026-12-01T00:00:00.000Z",
+        validTo: "2027-12-01T00:00:00.000Z",
+        fingerprint256: FP,
+        selfSigned: true,
+        namesHost: true,
+        publiclyTrusted: false,
+        problem: null,
+      }),
+    ).toEqual([
+      { label: "Made out to", value: "emr.clinic.internal" },
+      { label: "Issued by", value: "emr.clinic.internal (the server itself)" },
+      { label: "Valid until", value: "2027-12-01" },
+    ]);
+    expect(pinnedLine({ fingerprint256: FP, expiresAt: "2027-12-01T00:00:00.000Z" })).toBe(
+      "Trusted: SHA-256 E8:84:E3:57:CB:4A:0B:A6… · expires 2027-12-01",
+    );
+    expect(pinnedLine({ fingerprint256: FP, expiresAt: null })).toBe("Trusted: SHA-256 E8:84:E3:57:CB:4A:0B:A6…");
   });
 });

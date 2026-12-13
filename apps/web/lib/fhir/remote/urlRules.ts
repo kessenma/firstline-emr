@@ -141,3 +141,17 @@ export function checkServerUrl(input: string, opts: UrlRuleOptions = {}): UrlRul
   url.pathname = url.pathname.replace(/\/+$/, "");
   return { ok: true, url, isPrivate: cls === "private" || devLocal };
 }
+
+/**
+ * May a socket connect to this resolved address for this host name? The rule every connection to
+ * the OpenEMR server applies to each address its name resolves to (http.ts, and the certificate
+ * check in pinnedCert.ts): public yes; private only with `allowPrivate`; loopback only for a
+ * loopback name outside production; link-local, metadata and unspecified never.
+ */
+export function addressAllowed(ip: string, hostname: string, opts: UrlRuleOptions = {}): boolean {
+  const cls = classifyHost(ip);
+  if (cls === "public") return true;
+  if (cls === "private") return !!opts.allowPrivate;
+  if (cls === "loopback") return classifyHost(hostname) === "loopback" && opts.nodeEnv !== "production";
+  return false;
+}

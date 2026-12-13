@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { RemoteError } from "../remote/types";
+import { PinnedCertificateError, PIN_MESSAGES } from "../remote/pinnedCert";
 import type { MedicationRequest, Patient } from "../types";
 import { FakeOpenEmr } from "./fakeOpenEmr";
 import { memoryLinkStore, type MemoryLinkStore } from "./memoryStore";
@@ -297,6 +298,20 @@ describe("sending one patient", () => {
     expect(err).toBeInstanceOf(SendStopped);
     expect(err.message).toBe(STOP_MESSAGES.auth);
     expect(outcomes(err.report).slice(0, 5)).toEqual(["patient:created", "diagnosis:created", "problem:created", "problem:created", "allergy:created"]);
+  });
+
+  test("a refused trusted certificate (Q35) stops with its own reason; other connection errors don't", async () => {
+    const { emr, deps } = setup();
+    emr.fail("createMedication", () => new PinnedCertificateError("changed", PIN_MESSAGES.changed));
+    const err = await sendPatient(chart(), deps(), ctx).catch((e) => e);
+    expect(err).toBeInstanceOf(SendStopped);
+    expect(err.kind).toBe("connection");
+    expect(err.message).toBe(PIN_MESSAGES.changed);
+    expect(err.report).not.toBeNull();
+    const s2 = setup();
+    s2.emr.fail("createMedication", () => new RemoteError("connection", "no route"));
+    const err2 = await sendPatient(chart(), s2.deps(), ctx).catch((e) => e);
+    expect(err2.message).toBe(STOP_MESSAGES.connection);
   });
 
   test("the step budget: stops between writes, at least one write per call", async () => {

@@ -32,7 +32,9 @@
 // The local OpenEMR uses a self-signed certificate (CA:TRUE, kept in scripts/openemr-test/.tls/ and
 // put back after every reset). The script connects without it first (refused, with the reason),
 // then pastes it as the organization's own certificate authority (Q54), so the dev server needs no
-// NODE_EXTRA_CA_CERTS. A server started with it anyway skips only the refusal check.
+// NODE_EXTRA_CA_CERTS. A server started with it anyway skips only the refusal check. Then it
+// switches to trusting that certificate by its fingerprint (Q35: check, confirm, a changed one
+// refused) and pulls and sends through the pinned check; E2E_TLS=ca goes back to the CA instead.
 //
 // Also covered: the "Firstline summary" document (Q17: one copy per send while unchanged, a new
 // dated copy after a change) and the mission choice on a pull (Q55: created patients get it,
@@ -46,6 +48,7 @@
 // failure.
 
 import { SQL } from "bun";
+import { X509Certificate } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { API, BASE, FHIR, db as oeDb, http, rows, sqlString, userToken, type Res } from "../lib";
 import { completeOpenEmrSignIn } from "../p3-sign-in";
@@ -354,10 +357,12 @@ await step("sign in as the demo admin", async () => {
 await step("connection routes: no token 401, non-admin 403", async () => {
   eq((await call("GET", CONN, { auth: null })).status, 401, "GET without token");
   eq((await call("POST", `${CONN}/pull`, { auth: null })).status, 401, "pull without token");
+  eq((await call("POST", `${CONN}/certificate`, { body: { baseUrl: BASE }, auth: null })).status, 401, "certificate check without token");
   if (NON_ADMIN) {
     const other = (await login(NON_ADMIN)).token;
     eq((await call("GET", CONN, { auth: other })).status, 403, "non-admin GET");
     eq((await call("POST", `${CONN}/send`, { body: { selection: { patientIds: [] } }, auth: other })).status, 403, "non-admin send");
+    eq((await call("POST", `${CONN}/certificate`, { body: { baseUrl: BASE }, auth: other })).status, 403, "non-admin certificate check");
   }
 });
 
@@ -372,6 +377,8 @@ await step("refused addresses: metadata, private without the tick, plain http", 
     const reason = String(res.json?.error ?? "");
     expect(reason.length > 10, `${baseUrl}: no reason given`);
     console.log(`      ${baseUrl} → 400 "${reason}"`);
+    // "Check certificate" (Q35) follows the same address rules.
+    eq((await call("POST", `${CONN}/certificate`, { body: { baseUrl, privateNetwork } })).status, 400, `${baseUrl} certificate check`);
   }
 });
 
@@ -490,6 +497,78 @@ await step("own certificate authority (Q54): removed, Firstline can't reach Open
     expect(details.includes("certificate authority removed") && details.includes("certificate authority set"), `log details: ${details.join(", ")}`);
     expect(!JSON.stringify(rows).includes("BEGIN"), "no PEM in the log");
   });
+});
+
+// "Trust this server's certificate" (Q35). The local OpenEMR's certificate is self-signed; from
+// here on the run trusts it by fingerprint instead of as its own CA (E2E_TLS=ca keeps the CA), so
+// pulling and sending below go through the pinned check (the local-test skip doesn't apply).
+const PIN_FP = OWN_CA ? new X509Certificate(OWN_CA).fingerprint256 : null;
+const MADE_UP_FP = Array.from({ length: 32 }, (_, i) => (i * 7 + 16).toString(16).toUpperCase().padStart(2, "0")).join(":");
+
+await step("trust this server's certificate (Q35): check, confirm, connect through it; logged with the fingerprint only", async () => {
+  if (!PIN_FP) {
+    console.log("      (skipped: not the local test OpenEMR)");
+    return;
+  }
+  need(sendClientId, "a connection");
+  const check = await call("POST", `${CONN}/certificate`, { body: {} });
+  eq(check.status, 200, "check certificate");
+  eq(check.json.fingerprint256, PIN_FP, "the fingerprint of the certificate OpenEMR presents");
+  eq([check.json.subject, check.json.selfSigned, check.json.namesHost, check.json.problem], ["localhost", true, true, null], "facts");
+  expect(!check.text.includes("BEGIN CERTIFICATE"), "the check never returns the certificate");
+  // Before connecting, the typed address works the same.
+  eq((await call("POST", `${CONN}/certificate`, { body: { baseUrl: BASE } })).json?.fingerprint256, PIN_FP, "check by address");
+  const both = await call("PATCH", CONN, { body: { pinnedCertificate: { fingerprint256: PIN_FP } } });
+  eq(both.status, 409, "trust it while the own CA is on");
+  expect(/not both/.test(both.json?.error ?? ""), `reason: ${both.json?.error}`);
+  eq((await call("PATCH", CONN, { body: { caCertificate: null } })).status, 200, "own CA off");
+  const stale = await call("PATCH", CONN, { body: { pinnedCertificate: { fingerprint256: MADE_UP_FP } } });
+  eq(stale.status, 409, "confirming a fingerprint the server doesn't present");
+  eq(stale.json?.error, "The server's certificate changed since you checked it. Check it again.", "reason");
+  eq((await call("PATCH", CONN, { body: { pinnedCertificate: { fingerprint256: "AB:CD" } } })).status, 400, "not a fingerprint");
+  const on = await call("PATCH", CONN, { body: { pinnedCertificate: { fingerprint256: PIN_FP } } });
+  eq(on.status, 200, "trust it");
+  eq(on.json.connection.pinnedCertificate?.fingerprint256, PIN_FP, "the view shows the trusted fingerprint");
+  expect(String(on.json.connection.pinnedCertificate?.expiresAt ?? "").startsWith("20"), "and its expiry");
+  eq(on.json.connection.caCertificates, null, "no CA alongside it");
+  expect(/reached OpenEMR with this certificate/.test((on.json.notes ?? []).at(-1) ?? ""), `note: ${(on.json.notes ?? []).at(-1)}`);
+  eq((await call("PATCH", CONN, { body: { caCertificate: OWN_CA } })).status, 409, "own CA while a certificate is trusted");
+  await dbCheck("the fingerprint is stored, the CA isn't; the log holds the fingerprint, never the certificate", async (s) => {
+    const [row] = await s`SELECT ca_certificate, pinned_certificate_sha256, pinned_certificate_expires_at FROM fhir_connections`;
+    eq([row.ca_certificate, row.pinned_certificate_sha256], [null, PIN_FP], "stored");
+    expect(row.pinned_certificate_expires_at, "expiry stored");
+    const logs = await s`SELECT action, detail FROM data_exchange_log WHERE created_at > now() - interval '5 minutes' AND (action = 'certificate_check' OR detail LIKE 'trusted server certificate%')`;
+    const details = logs.map((r: any) => `${r.action}: ${r.detail}`);
+    expect(details.includes(`certificate_check: SHA-256 ${PIN_FP}`), `log: ${details.join(" | ")}`);
+    expect(details.includes(`connection_update: trusted server certificate SHA-256 ${PIN_FP}`), `log: ${details.join(" | ")}`);
+    expect(!JSON.stringify(logs).includes("BEGIN"), "no certificate in the log");
+  });
+});
+
+await step("trust this server's certificate (Q35): a different certificate is refused with the reason, never skipped", async () => {
+  if (!PIN_FP) {
+    console.log("      (skipped: not the local test OpenEMR)");
+    return;
+  }
+  // The stored fingerprint stands for a server whose certificate was replaced.
+  if (!sql) {
+    skippedDbChecks.push("a changed certificate is refused");
+    return;
+  }
+  await sql`UPDATE fhir_connections SET pinned_certificate_sha256 = ${MADE_UP_FP}`;
+  try {
+    const test = await call("POST", `${CONN}/test`, { body: { what: "pull" } });
+    eq(test.status, 200, "test status");
+    eq([test.json?.ok, test.json?.message], [false, "The server's certificate changed. Check it again."], "pull test with another certificate");
+    const view = await call("GET", CONN);
+    eq(view.json.connection.lastError, "The server's certificate changed. Check it again.", "the status shows the reason");
+  } finally {
+    await sql`UPDATE fhir_connections SET pinned_certificate_sha256 = ${PIN_FP}`;
+  }
+  if (process.env.E2E_TLS === "ca") {
+    eq((await call("PATCH", CONN, { body: { pinnedCertificate: null } })).status, 200, "stop trusting it");
+    eq((await call("PATCH", CONN, { body: { caCertificate: OWN_CA } })).status, 200, "own CA back (E2E_TLS=ca)");
+  }
 });
 
 await step("enable both Firstline clients in OpenEMR (Admin → System → API Clients, as SQL)", async () => {

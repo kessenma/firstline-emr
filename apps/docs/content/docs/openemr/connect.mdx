@@ -22,7 +22,8 @@ December 2026.
   - The certificate must come from a public authority (Let's Encrypt, for example) or from your
     organization's own certificate authority. For your own authority, turn on **This server uses
     our own certificate authority** and paste its certificate ([below](#your-own-certificate-authority)).
-    Other self-signed certificates are refused, also on a private network.
+    For a certificate the server made for itself (self-signed), turn on **Trust this server's
+    certificate** instead ([below](#a-certificate-the-server-made-for-itself)).
   - A private address (behind a VPN, for example) works only when you tick **This server is on our
     private network**.
   - Loopback, link-local and cloud metadata addresses are refused, and so are addresses with a user
@@ -52,7 +53,8 @@ Go to **Data Exchange → Connect to OpenEMR**.
 
 Type the address you open OpenEMR with (Firstline adds `/apis/default/fhir`), tick the private
 network box if it applies, turn on **This server uses our own certificate authority** and paste
-its certificate if that applies, and click **Check and connect**. Firstline checks the server and
+its certificate, or **Trust this server's certificate** and check it, if that applies, and click
+**Check and connect**. Firstline checks the server and
 registers two clients in OpenEMR: **Firstline (pull)** and **Firstline (send)**. Both start
 disabled.
 </Step>
@@ -135,12 +137,39 @@ What this does and doesn't do:
   the public authorities, only for requests to this OpenEMR server; nothing else Firstline's server
   connects to trusts it.
 - Only a CA certificate is accepted (it says `CA:TRUE`), and not an expired one.
-- A certificate OpenEMR made for itself is refused, unless that same certificate is the one pasted
-  here and it marks itself as a CA. Then Firstline trusts exactly that server certificate. That is
-  how you connect to a server with a self-signed certificate on purpose; when it is renewed, paste
-  the new one.
+- For a certificate OpenEMR made for itself, use
+  [Trust this server's certificate](#a-certificate-the-server-made-for-itself) instead. The two
+  can't be on at the same time.
 - When the CA's certificate is renewed, use **Replace**. Turning the switch off removes it.
   **Disconnect** removes it too. Admin only, and recorded like other connection changes.
+
+## A certificate the server made for itself
+
+An OpenEMR server on a private network often has a certificate it made for itself (self-signed).
+Firstline can trust that one certificate:
+
+1. Turn on **Trust this server's certificate** and click **Check certificate**. Firstline
+   connects to the address, reads the certificate and shows who it is made out to, who issued it,
+   until when it is valid and its SHA-256 fingerprint. It sends nothing to OpenEMR.
+2. Compare the fingerprint with the one on the OpenEMR server. Whoever runs it can read it there,
+   for example with
+   `openssl x509 -in <certificate file> -noout -fingerprint -sha256`.
+3. If they match, click **Trust this certificate**, then **Check and connect**. Once connected,
+   the same switch is on the status panel.
+
+What this does and doesn't do:
+
+- Firstline then talks to this server only while it presents exactly that certificate, made out to
+  the address you entered and within its dates. Nothing else Firstline connects to is affected.
+- When the certificate changes (renewed, or a different server answers), pulling and sending stop
+  with **The server's certificate changed. Check it again.** Nothing is sent until you check the
+  new certificate and trust it.
+- Fourteen days before the trusted certificate expires, the status panel shows a warning. Renew
+  it on the OpenEMR server, then use **Check again** and trust the new one.
+- Firstline stores only the fingerprint and the expiry date. Turning the switch off or
+  **Disconnect** removes them. Admin only, and recorded like other connection changes.
+- Your browser may also warn about the certificate when you sign in to OpenEMR (step 3). That is
+  between your browser and OpenEMR.
 
 ## Document category
 
@@ -151,8 +180,8 @@ exist.
 
 ## Disconnect
 
-**Disconnect** on the status panel forgets the keys, the sign-in and any certificate authority you
-pasted. Nothing is deleted in either
+**Disconnect** on the status panel forgets the keys, the sign-in, any certificate authority you
+pasted and any certificate you trusted. Nothing is deleted in either
 system, and Firstline remembers which records are linked, so connecting again to the same address
 makes no copies. The two clients stay listed in OpenEMR; disable them there.
 

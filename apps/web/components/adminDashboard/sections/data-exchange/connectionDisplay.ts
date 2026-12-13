@@ -5,7 +5,8 @@
 
 import type { JobView } from "@/lib/fhir/jobs/api";
 import type { SendItemOutcome, SendItemReport, SendPatientReport } from "@/lib/fhir/jobs/types";
-import type { ConnectionView, TestResponse } from "@/lib/fhir/remote/api";
+import type { CertificateCheckResponse, ConnectionView, TestResponse } from "@/lib/fhir/remote/api";
+import { PIN_EXPIRY_WARNING_DAYS } from "@/lib/fhir/remote/pinnedCertWords";
 import { SUPPORT } from "@/lib/fhir/support";
 
 // ── Setup steps ──
@@ -277,4 +278,48 @@ export function notSentRows(): NotSentRow[] {
     }
     return [];
   });
+}
+
+// ── Trusted server certificate (Q35) ──
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The status warning for a trusted server certificate that expires within
+ * PIN_EXPIRY_WARNING_DAYS days, or has expired (Firstline refuses it then); null otherwise.
+ */
+export function pinExpiryWarning(expiresAt: string | null | undefined, now: Date = new Date()): string | null {
+  if (!expiresAt) return null;
+  const at = new Date(expiresAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const left = at.getTime() - now.getTime();
+  const day = at.toISOString().slice(0, 10);
+  if (left <= 0) {
+    return `The trusted server certificate expired on ${day}, so Firstline no longer connects. Renew it on the OpenEMR server, then check it again here.`;
+  }
+  if (left > PIN_EXPIRY_WARNING_DAYS * DAY_MS) return null;
+  const days = Math.ceil(left / DAY_MS);
+  return `The trusted server certificate expires on ${day} (in ${days} ${days === 1 ? "day" : "days"}). Renew it on the OpenEMR server before then, and check it again here.`;
+}
+
+/** A fingerprint in two lines of 16 pairs, easier to compare by eye. */
+export function fingerprintLines(fp: string): string[] {
+  const parts = fp.split(":");
+  return parts.length > 16 ? [parts.slice(0, 16).join(":"), parts.slice(16).join(":")] : [fp];
+}
+
+/** The rows the admin compares before trusting a certificate. */
+export function certificateFactRows(facts: CertificateCheckResponse): Array<{ label: string; value: string }> {
+  return [
+    { label: "Made out to", value: facts.subject },
+    { label: "Issued by", value: facts.selfSigned ? `${facts.issuer} (the server itself)` : facts.issuer },
+    { label: "Valid until", value: facts.validTo.slice(0, 10) },
+  ];
+}
+
+/** One line for the status: the trusted fingerprint's start and the expiry day. */
+export function pinnedLine(pin: { fingerprint256: string; expiresAt: string | null }): string {
+  const parts = pin.fingerprint256.split(":");
+  const short = parts.length > 8 ? `${parts.slice(0, 8).join(":")}…` : pin.fingerprint256;
+  return `Trusted: SHA-256 ${short}${pin.expiresAt ? ` · expires ${pin.expiresAt.slice(0, 10)}` : ""}`;
 }

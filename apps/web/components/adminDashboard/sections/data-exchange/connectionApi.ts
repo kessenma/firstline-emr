@@ -3,6 +3,8 @@
 
 import type { JobView } from "@/lib/fhir/jobs/api";
 import type {
+  CertificateCheckRequest,
+  CertificateCheckResponse,
   ConnectionResponse,
   ConnectionView,
   ConnectRequest,
@@ -66,9 +68,18 @@ export const connectionApi = {
     }
   },
   connect: (body: ConnectRequest, token?: string) => request<ConnectionResult>("", json("POST", body), token),
-  update: (body: { documentCategory: string } | { caCertificate: string | null }, token?: string) =>
+  update: (
+    body:
+      | { documentCategory: string }
+      | { caCertificate: string | null }
+      | { pinnedCertificate: { fingerprint256: string } | null },
+    token?: string,
+  ) =>
     request<ConnectionResult>("", json("PATCH", body), token),
   disconnect: (token?: string) => request<void>("", { method: "DELETE" }, token),
+  /** "Check certificate" (Q35): a typed address before connecting, else the connected server. */
+  checkCertificate: (body: CertificateCheckRequest, token?: string) =>
+    request<CertificateCheckResponse>("/certificate", json("POST", body), token),
   test: (what: "pull" | "send", token?: string) => request<TestResponse>("/test", json("POST", { what }), token),
   /** Mission for the patients the pull creates (null: none), as with a file import (Q55). */
   pull: (missionId: string | null, token?: string) =>
@@ -78,4 +89,4 @@ export const connectionApi = {
   send: (body: SendRequest, token?: string) => request<{ job: JobView }>("/send", json("POST", body), token).then((r) => r.job),
 };
 
-export type { ConnectionView, ReadinessResponse, ReadinessRow, SendSelection, TestResponse };
+export type { CertificateCheckResponse, ConnectionView, ReadinessResponse, ReadinessRow, SendSelection, TestResponse };

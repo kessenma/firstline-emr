@@ -20,10 +20,11 @@ import { eq } from "drizzle-orm";
 import { db as appDb } from "@/db";
 import { fhirConnections, fhirJobs, type FhirConnection, type FhirJob } from "@/db/schema/dataExchange";
 import { RemoteError } from "../remote/types";
+import { pinRefusalMessage } from "../remote/pinnedCert";
 import type { JobReport, SendPatientReport, StepContext, StepFunction, StepResult } from "../jobs/types";
 import type { JobsDb } from "../jobs/runner";
 import { normalizeServerUrl } from "../systems";
-import { sendPatient, SendStopped, STOP_MESSAGES, type ExecuteResult } from "./execute";
+import { sendPatient, SendStopped, type ExecuteResult } from "./execute";
 import { loadSendData } from "./load";
 import { actorOf, logSend } from "./log";
 import { fillNotes } from "./plan";
@@ -145,7 +146,7 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
         err instanceof SendStopped
           ? err
           : err instanceof RemoteError && (err.kind === "auth" || err.kind === "connection")
-            ? new SendStopped(err.kind)
+            ? new SendStopped(err.kind, null, err.kind === "connection" ? pinRefusalMessage(err) : null)
             : null;
       if (!stop) throw err;
       if (stop.report) patients = upsertPatient(patients, stop.report, !!cursor.resuming);
@@ -157,7 +158,7 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
         .where(eq(fhirJobs.id, job.id));
       await db
         .update(fhirConnections)
-        .set({ lastError: STOP_MESSAGES[stop.kind], updatedAt: new Date() })
+        .set({ lastError: stop.message, updatedAt: new Date() })
         .where(eq(fhirConnections.id, connection.id));
       await logSend(db, actor, {
         outcome: "failed",
@@ -166,7 +167,7 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
         counts: stop.report ? outcomeCounts(stop.report.items) : null,
         detail: `patient ${patientId}: ${stop.kind === "auth" ? "sign in again" : "can't reach OpenEMR"}`,
       });
-      throw new Error(STOP_MESSAGES[stop.kind]);
+      throw new Error(stop.message);
     }
 
     patients = upsertPatient(patients, outcome.report, !!cursor.resuming);

@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { CaCertificateView } from "@/lib/fhir/remote/api";
 import { OWN_CA_LABEL } from "@/lib/fhir/remote/ownCaLabel";
+import { PIN_LABEL } from "@/lib/fhir/remote/pinnedCertWords";
 
 export { OWN_CA_LABEL };
 
@@ -23,8 +24,8 @@ export function OwnCaHelp() {
     <p className="text-xs text-muted-foreground">
       Ask whoever runs your OpenEMR server for the authority&apos;s certificate (the text from BEGIN CERTIFICATE
       to END CERTIFICATE). Firstline trusts it for this server only, as well as the usual public authorities,
-      and still checks the server&apos;s certificate every time. A certificate the server made for itself is
-      refused unless it is the one pasted here.
+      and still checks the server&apos;s certificate every time. For a certificate the server made for itself,
+      use &ldquo;{PIN_LABEL}&rdquo; instead.
     </p>
   );
 }
@@ -69,6 +70,7 @@ export function OwnCaSetting({
   error,
   note,
   onSave,
+  blockedReason = null,
 }: {
   stored: CaCertificateView[] | null;
   saving: boolean;
@@ -76,17 +78,20 @@ export function OwnCaSetting({
   note: string | null;
   /** Resolves true when saved (the field closes), false when refused (the paste stays). */
   onSave: (pem: string | null) => Promise<boolean>;
+  /** Why it can't be turned on now (a trusted server certificate is set, Q35), or null. */
+  blockedReason?: string | null;
 }) {
   const [editing, setEditing] = useState(false);
   const [pem, setPem] = useState("");
   const on = !!stored || editing;
+  const blocked = !!blockedReason && !stored;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <Switch
           id="dx-oe-own-ca-setting"
           checked={on}
-          disabled={saving}
+          disabled={saving || blocked}
           onCheckedChange={(v) => {
             if (v) {
               setEditing(true);
@@ -101,6 +106,7 @@ export function OwnCaSetting({
           {OWN_CA_LABEL}
         </Label>
       </div>
+      {blocked && <p className="text-xs text-muted-foreground">{blockedReason}</p>}
       {stored && !editing && (
         <div className="flex flex-col gap-1 text-sm">
           <ul className="flex flex-col gap-0.5 text-muted-foreground">

@@ -18,6 +18,7 @@ export interface GuardActor {
 export type ConnectionAction =
   | "connection_view"
   | "connect"
+  | "certificate_check"
   | "connection_test"
   | "sign_in"
   | "connection_update"
