@@ -82,6 +82,22 @@ Medical Record). Screenshots for V3, V14 and V17 are in `screenshots/`.
   (UTF-8 text, Arabic or Ukrainian line) for two. A patient with a 1-letter last name is
   attempted and must be refused.
 
+## Phase 5 end to end
+
+`e2e/phase-5.ts` replays the phone's list uploads with the phone's own code (`listItemUpload.ts`,
+`uploadRoutes.ts`' batch order, the shared `syncRowFromInput` / `syncColumnsFromUpdate`): create,
+create again with the same id, edit, a stale offline edit after a web edit (later edit wins per
+field), stop and restart a medicine, remove, "no known allergies", refused and retried answers,
+a patient created offline with an item in the same batch, and the old app's text `PATCH` and
+create. It checks rows and summary columns in the database. With `POWERSYNC_URL` it also reads
+PowerSync's `/sync/stream` with the login's PowerSync token and checks that `clinical_lists`
+matches the database, gets a new row and an edit, and drops a removed one.
+
+- Run on the local stack with PowerSync (`powersync/up.sh`, its dev server):
+  `BASE_URL=http://localhost:<web port> DATABASE_URL=<stack db> POWERSYNC_URL=http://localhost:<ps port>
+  bun scripts/openemr-test/e2e/phase-5.ts`. Without `POWERSYNC_URL` the stream checks are skipped.
+- Sign-in as phase-1.ts (`E2E_EMAIL` / `E2E_PASSWORD`). It deletes its own patients at the end.
+
 ## Phase 3 end to end
 
 `e2e/phase-3.ts` connects a Firstline dev server to the test OpenEMR, pulls, sends two made-up
