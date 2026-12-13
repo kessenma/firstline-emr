@@ -255,3 +255,13 @@ Watch out:  The browser tab is hidden between agent browser calls, so the page s
   (only one copy fits on this Mac; P2-E has it).
 - Next: P2-E/P2-F results → merge → Phase 2 check (tests, phase-2.ts twice, deploy to t2, browser
   pass) → merge the P3 contract → P3-B, P3-G, P3-D.
+## 2026-12-13 · P2-E end-to-end and size measurement · worker
+
+Did:        `scripts/openemr-test/e2e/phase-2.ts` (export chart + all, HL7 validator, fixture
+            import, re-import, undo, one summary notification), passes twice in a row (11/11).
+            Round trip of two demo charts into the local test OpenEMR; 1,000 / 5,000-patient
+            imports measured (`scripts/openemr-test/size/`). Findings in the P2-E report.
+State:      branch `openemr-p2-e2e`, pushed. OpenEMR down (--volumes), scratch DBs dropped.
+Next:       Lead: findings table into fhir-mapping.md, numbers into testing.md.
+Watch out:  The script undoes its own leftovers by file name (`phase2-e2e-*`). An allergy with
+            any `onsetDateTime` is refused by 8.6.0 (400); a stopped medicine is created active.
