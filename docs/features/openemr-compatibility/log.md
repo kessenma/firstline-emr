@@ -333,3 +333,15 @@ Watch out:  A missing document category answers `true` and files nothing; only a
   against no publication / table list / FOR ALL TABLES). Worker finishing P5-0 (shared helpers,
   sync row helpers, local PowerSync stack scripts, simulator checks, bucket size).
 - Next: P3-E/P3-F results → Phase 3 check and Q17; P5-0 result → merge → P5-A..D.
+
+## 2026-12-13 · Phase 5 packages merged
+
+- Merged P5-C (create-patient lists, drafts, CSV; phone CSV upload route fixed), P5-A (upload
+  connector, uploadRoutes registry, F9 guard test), P5-B (phone chart lists, record number),
+  P5-D (old fields out, dead screens deleted). Lead: draft columns for the three extra lists
+  (6a313a1, Q53), six old columns off the phone's patients table and the deprecated type
+  (0b82db6). Mobile types 0; mobile tests 337 pass / 4 old failures.
+- Phase 3: P3-E (phase-3.ts 19/19 twice locally, once on the test install) and P3-F (docs,
+  privacy drafts) merged; fix 4a0b4ad (sent records pulled back read "Sent from Firstline");
+  test install redeployed at 4a0b4ad; Phase 3 browser pass running.
+- Running: Phase 3 browser pass, P5-E (phase-5.ts, simulator, Pixel, old build), P5-F (docs).
