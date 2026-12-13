@@ -146,66 +146,10 @@ that image with the seed's own files copied in. It touches only containers label
 `firstline-test-<name>`. The password goes to the server over stdin into a root-only file and is
 deleted afterwards.
 
-Save it as `$TMPDIR/seed-test-install.sh` and run it from the worktree root:
-`bash $TMPDIR/seed-test-install.sh t2` (about 1 minute). It prints the demo accounts, not the password.
+Run it from the worktree root: `bash scripts/openemr-test/seed-test-install.sh t2` (about 1
+minute). It prints the demo accounts, not the password.
 
-```bash
-#!/usr/bin/env bash
-# Wipe a test install's database, reinstall the schema and load the demo seed.
-set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
-. scripts/install/test/.env.local
-: "${TEST_SSH_HOST:?}" "${TEST_DEMO_PASSWORD:?set TEST_DEMO_PASSWORD in .env.local}"
-NAME="${1:-t2}"
-PROJECT="firstline-test-$NAME"
-STATE=/root/firstline-install-test
-
-printf '%s' "$TEST_DEMO_PASSWORD" | ssh -o BatchMode=yes "$TEST_SSH_HOST" \
-  "umask 077; mkdir -p $STATE; cat > $STATE/demo-password"
-
-# Files the migrate image lacks: the seed, its data import, the path aliases, @firstline/shared.
-tmp="$(mktemp -d)"
-mkdir -p "$tmp/scripts" "$tmp/packages"
-cp apps/web/scripts/seed-demo.ts "$tmp/scripts/"
-cp -R apps/web/data "$tmp/"
-cp apps/web/tsconfig.json "$tmp/"
-rsync -a --exclude node_modules packages/shared "$tmp/packages/"
-COPYFILE_DISABLE=1 tar --no-xattrs -czf - -C "$tmp" . | ssh -o BatchMode=yes "$TEST_SSH_HOST" "cat > $STATE/seed.tgz"
-rm -rf "$tmp"
-
-ssh -o BatchMode=yes "$TEST_SSH_HOST" "PROJECT=$PROJECT STATE=$STATE bash -s" <<'REMOTE'
-set -euo pipefail
-q() { docker ps -aq --filter "label=coolify.projectName=$PROJECT" --filter "label=com.docker.compose.service=$1" | head -1; }
-W="$(q web)"; PG="$(q postgres)"
-[ -n "$W" ] && [ -n "$PG" ] || { echo "no running install for $PROJECT" >&2; exit 1; }
-UUID="$(docker inspect "$W" --format '{{index .Config.Labels "coolify.applicationUuid"}}')"
-IMG="${UUID}_migrate:$(docker exec "$W" printenv SOURCE_COMMIT)"
-docker image inspect "$IMG" >/dev/null
-umask 077
-{ echo "DATABASE_URL=$(docker exec "$W" printenv DATABASE_URL)"
-  echo "DEMO_PASSWORD=$(cat "$STATE/demo-password")"
-  echo "NODE_ENV=development"; } > "$STATE/seed.env"
-trap 'rm -f "$STATE/seed.env" "$STATE/seed.tgz" "$STATE/demo-password" "$STATE/seed.log"' EXIT
-
-echo "== wipe database ($PROJECT)"
-docker exec "$PG" sh -c 'psql -q -U "$POSTGRES_USER" -d postgres -c "drop database if exists firstline with (force)" -c "create database firstline"'
-echo "== install schema"
-docker run --rm --network "$UUID" --env-file "$STATE/seed.env" "$IMG" 2>&1 | tail -3
-echo "== seed"
-docker run --rm -i --network "$UUID" --env-file "$STATE/seed.env" "$IMG" sh -c '
-  tar xzf - -C /app &&
-  mkdir -p node_modules/@firstline && ln -sfn /app/packages/shared node_modules/@firstline/shared &&
-  bun scripts/seed-demo.ts' < "$STATE/seed.tgz" > "$STATE/seed.log" 2>&1 \
-  || { grep -viE password "$STATE/seed.log" | tail -20; exit 1; }
-grep -viE password "$STATE/seed.log" | tail -25
-echo "== restart web"   # drops cached settings and sessions from before the wipe
-docker restart "$W" >/dev/null
-for i in $(seq 1 30); do
-  s="$(docker inspect "$W" --format '{{.State.Health.Status}}')"; [ "$s" = healthy ] && break; sleep 4
-done
-echo "web: $s"
-REMOTE
-```
+The script is `scripts/openemr-test/seed-test-install.sh`.
 
 Expected output: 54 or more migrations recorded, "Demo data seeded", ten staff accounts and 16
 patients. Anyone signed in before the wipe has to sign in again.
