@@ -3,7 +3,7 @@
 // from lib/fhir/remote/connection.ts (prepareConnection, startSignIn, completeSignIn,
 // getConnectedClient), which return values; the writes and the D19 log rows happen here.
 
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dataExchangeLog, fhirConnections, type FhirConnection } from "@/db/schema/dataExchange";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -28,6 +28,7 @@ import { createFhirClient } from "@/lib/fhir/remote/client";
 import { sendSupport } from "@/lib/fhir/remote/discovery";
 import { fetchOpenEmrVersion } from "@/lib/fhir/remote/openemrInfo";
 import { RemoteError } from "@/lib/fhir/remote/types";
+import { linkCounts } from "./counts";
 import { checkServerUrl } from "@/lib/fhir/remote/urlRules";
 import { decryptSecret, isConfigured, secretHint } from "@/lib/fhir/secrets";
 import { connectionSystem } from "@/lib/fhir/send/step";
@@ -88,22 +89,7 @@ export type ConnectionResult = ConnectionResponse & {
 };
 
 async function countsFor(row: FhirConnection): Promise<ConnectionCounts> {
-  const system = connectionSystem(row);
-  const result = await db.execute(sql`
-    SELECT
-      count(*) FILTER (WHERE e.resource_type = 'Patient')::int AS patients,
-      count(*) FILTER (WHERE e.resource_type = 'DocumentReference' AND n.id IS NOT NULL)::int AS notes,
-      count(*) FILTER (WHERE e.resource_type NOT IN ('Patient', 'DocumentReference') AND li.id IS NOT NULL)::int AS list_items,
-      count(*) FILTER (WHERE e.resource_type = 'MedicationRequest' AND li.id IS NULL)::int AS orders
-    FROM external_identifiers e
-    LEFT JOIN patient_list_items li ON li.id = e.local_id
-    -- Firstline summary documents (Q17) are DocumentReference links too, keyed by a derived id.
-    LEFT JOIN notes n ON n.id = e.local_id
-    WHERE e.system = ${system} AND e.external_id NOT LIKE 'pending:%'
-  `);
-  const r = (result.rows?.[0] ?? {}) as Record<string, unknown>;
-  const n = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
-  return { patients: n(r.patients), listItems: n(r.list_items), notes: n(r.notes), orders: n(r.orders) };
+  return linkCounts(db, connectionSystem(row));
 }
 
 function tokenHintOf(row: FhirConnection): string | null {
