@@ -27,6 +27,11 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
 
 - **Full Migration** adds staff accounts and settings:
   <RepoValues path="packages/shared/src/admin/types.ts" name="FULL_MIGRATION_TABLES" inline />.
+- **Both modes** also hold the [data exchange](/admin/data-exchange/) tables: the links that let a
+  later import recognise patients and records, the staff named in imported files, past export and
+  import runs, and their log:
+  <RepoValues path="apps/web/lib/backup/tables.ts" name="SERVER_ONLY_BACKUP_TABLES" inline />.
+  Server backups only: a backup made on the iPhone app doesn't have them.
 - **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)
   adds staff passkeys and authenticator-app secrets, plus a dump of the Zitadel database if you run
   [Admin SSO](/services/auth/).
@@ -37,6 +42,8 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
 
 - **Media files.** Photos, audio notes, documents and licence images stay in object storage. The
   backup has their records, not the files.
+- **Data exchange files.** Uploaded import files and the files of an export of all charts are not
+  in a backup. Both are deleted after 7 days anyway; upload or export again if you need them.
 - **Some tables.** Neither mode includes visits, intake-form submissions, patient drafts, video-call
   and staff-call records, prescription-link access codes, push-device registrations, per-user
   notification state, or security questions.

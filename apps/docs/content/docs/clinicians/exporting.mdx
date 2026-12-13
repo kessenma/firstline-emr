@@ -1,14 +1,14 @@
 ---
 title: Exporting a chart
-description: Print or save a patient's chart as a PDF from the web app, what the export contains, and how to share a patient with a colleague instead.
+description: Print or save a patient's chart as a PDF, or download it as a FHIR file, from the web app; what the PDF contains; and how to share a patient with a colleague instead.
 ---
 
-**Export PDF** at the top of a chart opens your browser's print dialog with a printable copy of the
-record; choose **Save as PDF** to keep a file. Web app only.
+**Export** at the top of a chart offers a printable PDF of the record (choose **Save as PDF** in
+your browser's print dialog to keep a file) or a FHIR file for another system. Web app only.
 
 <Callout type="warn" title="Treat every export as patient data">
-  Both export modes contain health information that can identify the patient, including the
-  "anonymous" one. Store, send and delete a PDF the way you would the chart itself.
+  Every format contains health information that can identify the patient, including the
+  "anonymous" PDF. Store, send and delete an export the way you would the chart itself.
 </Callout>
 
 ## Export a chart
@@ -17,36 +17,38 @@ record; choose **Save as PDF** to keep a file. Web app only.
 <Step>
 ### Open the export
 
-In the chart, click **Export PDF**. The **Export Patient Chart** dialog opens.
+In the chart, click **Export**. The **Export Patient Chart** dialog opens.
 </Step>
 <Step>
-### Choose a mode
+### Choose a format
 
-**Full export** includes name, phone and email. **Anonymous export** prints initials and leaves out
-phone and email.
+**Full PDF** includes name, phone and email. **Anonymous PDF** prints initials and leaves out
+phone and email. **FHIR file (.json)** is the whole chart for another system such as OpenEMR (see
+[below](#the-fhir-file)).
 </Step>
 <Step>
-### Choose what to include (optional)
+### Choose what to include (optional, PDF only)
 
 **Advanced options** lets you untick sections or single fields (all ticked by default).
 </Step>
 <Step>
-### Print or save
+### Print, save or download
 
-Click **Continue**, then pick a printer or **Save as PDF**.
+For a PDF, click **Continue**, then pick a printer or **Save as PDF**. For the FHIR file, click
+**Download**.
 </Step>
 </Steps>
 
-<Shot id="export-01-export-dialog" where="web" alt="The Export Patient Chart dialog with Full export, Anonymous export and the advanced options open"
-  marks={[{ title: 'Anonymous export', text: 'Initials instead of the name; no phone or email. Everything else stays.' }, { title: 'Advanced options', text: 'Untick sections and fields you don’t need.' }]}>
-  Local demo as omar@demo.firstline.local. Open Mahmoud Qasem's chart, click Export PDF, select
-  Anonymous export and open Advanced options with both accordions expanded. Show the whole
+<Shot id="export-01-export-dialog" where="web" alt="The Export Patient Chart dialog with Full PDF, Anonymous PDF and FHIR file (.json), and the advanced options open"
+  marks={[{ title: 'Anonymous PDF', text: 'Initials instead of the name; no phone or email. Everything else stays.' }, { title: 'Advanced options', text: 'Untick sections and fields you don’t need.' }]}>
+  Local demo as omar@demo.firstline.local. Open Mahmoud Qasem's chart, click Export, select
+  Anonymous PDF and open Advanced options with both accordions expanded. Show the whole
   dialog including Continue.
 </Shot>
 
 ## What the PDF contains
 
-A header with the patient's name (or initials), the record number (full export only) and export
+A header with the patient's name (or initials), the record number (full PDF only) and export
 date, then:
 
 - **Patient Details**: name, date of birth, phone, city, country, language, hospital, priority,
@@ -68,7 +70,7 @@ date, then:
   notes. Read notes in the chart until this is fixed.
 </Callout>
 
-## What "Anonymous export" keeps
+## What the anonymous PDF keeps
 
 It swaps the name for initials (e.g. "M. Q.") and drops phone, email and the record number.
 Everything else stays, including date of birth, city, country, hospital, the Telegram chat ID, the
@@ -78,21 +80,29 @@ lists, and staff names.
 Unticking fields doesn't make the PDF safe to share as anonymous data either. Ask your organization
 before sharing any export outside the care team.
 
-<Shot id="export-02-pdf-preview" where="web" alt="The print preview of an anonymous export, showing initials in the header and the Patient Details section">
+<Shot id="export-02-pdf-preview" where="web" alt="The print preview of an anonymous PDF, showing initials in the header and the Patient Details section">
   Same as export-01, after Continue: capture the browser's print preview for Mahmoud Qasem with
-  Anonymous export. Show the header with initials and export date, Patient Details and the five
+  Anonymous PDF. Show the header with initials and export date, Patient Details and the five
   lists down to Medicines.
 </Shot>
 
+## The FHIR file
+
+A FHIR file is the chart in a format OpenEMR and many other systems read. It holds the name and
+contact details, and leaves out photos and other media, Telegram messages, video calls, staff chat
+and draft notes. There is no anonymous version. What it holds, and how admins export every chart:
+[Export charts as FHIR](/openemr/export/).
+
 ## Share a patient with a colleague instead
 
-No PDF needed: click **Send to Chat** at the top of the chart (web or iPhone), pick a colleague and
-optionally add a message under **Attach Message (Optional)**. They get a patient card in their
+No export needed: click **Send to Chat** at the top of the chart (web or iPhone), pick a colleague
+and optionally add a message under **Attach Message (Optional)**. They get a patient card in their
 Firstline messages (initials, status, priority, specialties, hospital, chief complaint, diagnosis)
 and can open the chart from it.
 
 ## Related
 
 - [The patient chart](/clinicians/patient-chart/)
+- [Export charts as FHIR](/openemr/export/)
 - [Messaging patients](/clinicians/messaging/)
 - [Data and privacy](/leadership/data-and-privacy/)
