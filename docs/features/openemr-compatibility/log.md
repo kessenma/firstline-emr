@@ -413,4 +413,4 @@ Decisions:  host name still checked (subject CN only when the certificate has no
             certificate (409 if it changed since the check).
 State:      branch openemr-q35-pin, pushed; nothing left running.
 Watch out:  http.request({createConnection}) with agent undefined is what lets Node and Bun both
-            wait for the check; agent:false makes Node ignore createConnection.
+            wait for the check; with agent:false both ignore createConnection (checked).
