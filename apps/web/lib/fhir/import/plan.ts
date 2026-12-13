@@ -1,0 +1,619 @@
+// lib/fhir/import/plan.ts
+//
+// The import's decisions, without any database call: mapped resources + facts read from the
+// database beforehand → the writes to make and the report (preview before the admin confirms,
+// result after). The same planner runs for the preview and, batch by batch, while applying, so
+// the two follow one set of rules (README → Flows, "Import: matching rules"):
+//
+//   - An `external_identifiers` hit wins: the record is matched, never created again.
+//   - A matched row edited in Firstline since its import is kept as it is ("changed here, kept").
+//   - Otherwise a patient with the same name and date of birth as an existing one is a possible
+//     duplicate: the admin decides (merge or new). Nothing merges by itself.
+//   - Practitioners and patients come first; a record whose patient isn't imported is skipped.
+//   - A link the same job already wrote counts as done by this job (a replayed batch after a
+//     crash writes nothing twice and reports the same numbers).
+//
+// Report strings never contain patient content.
+
+import type { FhirResource } from "fhir/r4";
+import type { ListItemInput } from "@firstline/shared/clinical";
+import { normalizeLine } from "@firstline/shared/clinical";
+import type {
+  ImportContext,
+  JobReport,
+  PossibleDuplicate,
+  ResourceTypeReport,
+} from "../jobs/types";
+import { emptyTypeReport } from "../jobs/types";
+import {
+  FILE_SOURCE_SYSTEM,
+  identifierSystem,
+  importedRowId,
+  linkKey,
+} from "./ids";
+import { mapResource, type MappedResource } from "./mapResource";
+import {
+  SKIP_REASONS,
+  type ListItemIntent,
+  type PatientIntent,
+  type PractitionerIntent,
+  type SkipReason,
+} from "./mappers/shared";
+
+// ── Facts ────────────────────────────────────────────────────────────────────────────────────
+
+export interface ExistingLink {
+  localId: string;
+  createdByJobId: string | null;
+  /** The local row still exists. */
+  localExists: boolean;
+  /** The local row changed after the import that linked it. */
+  editedHere: boolean;
+}
+
+export interface KnownPractitioner {
+  id: string;
+  name: string;
+  createdByJobId: string | null;
+}
+
+/** What the planner needs to know about the database. Missing entries mean "not there". */
+export interface PlanFacts {
+  /** This source system's `external_identifiers`, by linkKey(resourceType, externalId). */
+  links: Map<string, ExistingLink>;
+  /** Patient links by kept identifier: `${identifierSystem(...)}|${value}`. */
+  identifierLinks: Map<string, ExistingLink>;
+  /** Local patient / list-item ids that exist (resources coming back from this server). */
+  ownRowIds: Set<string>;
+  /** Existing patients by nameDobKey, oldest first. */
+  patientsByNameDob: Map<string, string[]>;
+  /** Items already on existing patients: patient id → `${kind}|${normalized text}`. */
+  existingItemKeys: Map<string, Set<string>>;
+  /** `imported_practitioners` of this source system by source id. */
+  practitioners: Map<string, KnownPractitioner>;
+  /** `imported_practitioners` by lower-cased email (any source system). */
+  practitionersByEmail: Map<string, KnownPractitioner>;
+  /** Code names by `${system}|${code}`, for records that arrive with a bare code. */
+  codeDisplays: Map<string, string>;
+}
+
+export function emptyFacts(): PlanFacts {
+  return {
+    links: new Map(),
+    identifierLinks: new Map(),
+    ownRowIds: new Set(),
+    patientsByNameDob: new Map(),
+    existingItemKeys: new Map(),
+    practitioners: new Map(),
+    practitionersByEmail: new Map(),
+    codeDisplays: new Map(),
+  };
+}
+
+/** Merges `more` into `into` (facts loaded batch by batch). */
+export function mergeFacts(into: PlanFacts, more: PlanFacts): PlanFacts {
+  for (const [k, v] of more.links) into.links.set(k, v);
+  for (const [k, v] of more.identifierLinks) into.identifierLinks.set(k, v);
+  for (const v of more.ownRowIds) into.ownRowIds.add(v);
+  for (const [k, v] of more.patientsByNameDob) into.patientsByNameDob.set(k, v);
+  for (const [k, v] of more.existingItemKeys) into.existingItemKeys.set(k, v);
+  for (const [k, v] of more.practitioners) into.practitioners.set(k, v);
+  for (const [k, v] of more.practitionersByEmail)
+    into.practitionersByEmail.set(k, v);
+  for (const [k, v] of more.codeDisplays) into.codeDisplays.set(k, v);
+  return into;
+}
+
+function fold(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase();
+}
+
+/** Key for the possible-duplicate check: first name, last name, date of birth. Null if any is missing. */
+export function nameDobKey(
+  firstName: string | null | undefined,
+  lastName: string | null | undefined,
+  dob: string | null | undefined,
+): string | null {
+  if (!firstName?.trim() || !lastName?.trim() || !dob) return null;
+  return `${fold(firstName)}|${fold(lastName)}|${dob}`;
+}
+
+/** Key for "already on the chart". */
+export function itemKey(kind: string, text: string): string {
+  return `${kind}|${normalizeLine(text)}`;
+}
+
+// ── Writes ───────────────────────────────────────────────────────────────────────────────────
+
+export interface PatientFields {
+  firstName: string | null;
+  lastName: string | null;
+  /** `YYYY-MM-DD`. */
+  dob: string | null;
+  gender: "Male" | "Female" | "Other" | "Prefer not to say" | null;
+  phone: { countryCode: string; phoneNumber: string } | null;
+  email: string | null;
+  city: string | null;
+  country: string | null;
+  language: string | null;
+}
+
+export type PlannedWrite =
+  | {
+      op: "create_practitioner";
+      rowId: string;
+      sourceId: string;
+      name: string;
+      role: string | null;
+      email: string | null;
+      phone: string | null;
+    }
+  | {
+      op: "create_patient";
+      localId: string;
+      externalId: string;
+      fields: PatientFields;
+      identifiers: Array<{ system: string | null; value: string }>;
+    }
+  | {
+      /** Link an incoming patient to an existing one (admin chose merge, or an identifier hit). */
+      op: "link_patient";
+      localId: string;
+      externalId: string;
+      identifiers: Array<{ system: string | null; value: string }>;
+    }
+  | {
+      op: "create_item";
+      localId: string;
+      externalId: string;
+      resourceType: string;
+      patientId: string;
+      item: ListItemInput & { id: string };
+      authorName: string | null;
+      authorSourceId: string | null;
+    };
+
+export interface PlanOptions {
+  jobId: string;
+  sourceSystem: string;
+  /** "preview": possible duplicates wait for the admin. "apply": their decisions are used. */
+  mode: "preview" | "apply";
+  /** Admin's choices by incoming patient key; missing ones mean "new". */
+  decisions?: Record<string, "merge" | "new">;
+}
+
+type PatientResolution =
+  | { state: "new"; localId: string }
+  | { state: "existing"; localId: string }
+  | { state: "pending" };
+
+export interface PlannerSnapshot {
+  byType: Record<string, ResourceTypeReport>;
+  notTaken: Record<string, number>;
+  notes: Array<[string, number]>;
+  duplicates: PossibleDuplicate[];
+}
+
+/** Order resources are planned and applied in: staff, then patients, then everything else. */
+export function phaseOf(mapped: MappedResource): 0 | 1 | 2 {
+  if (mapped.kind === "practitioner") return 0;
+  if (mapped.kind === "patient") return 1;
+  return 2;
+}
+
+export class ImportPlanner {
+  private byType: Record<string, ResourceTypeReport> = {};
+  private notTaken: Record<string, number> = {};
+  private notes = new Map<string, number>();
+  private duplicates: PossibleDuplicate[] = [];
+  private patients = new Map<string, PatientResolution>();
+  private practitionerNames = new Map<string, string>();
+  private seen = new Set<string>();
+
+  constructor(
+    private readonly facts: PlanFacts,
+    private readonly opts: PlanOptions,
+  ) {}
+
+  /** Facts for the next batch (apply mode loads them batch by batch). */
+  addFacts(more: PlanFacts): void {
+    mergeFacts(this.facts, more);
+  }
+
+  /** Counts so far, to carry across steps in the job's cursor (no patient content). */
+  snapshot(): PlannerSnapshot {
+    return {
+      byType: structuredClone(this.byType),
+      notTaken: { ...this.notTaken },
+      notes: [...this.notes],
+      duplicates: [...this.duplicates],
+    };
+  }
+
+  /** Continues counting from a snapshot taken in an earlier step. */
+  restore(snapshot: PlannerSnapshot | null | undefined): this {
+    if (!snapshot) return this;
+    this.byType = structuredClone(snapshot.byType ?? {});
+    this.notTaken = { ...(snapshot.notTaken ?? {}) };
+    this.notes = new Map(snapshot.notes ?? []);
+    this.duplicates = [...(snapshot.duplicates ?? [])];
+    return this;
+  }
+
+  private type(resourceType: string): ResourceTypeReport {
+    return (this.byType[resourceType] ??= emptyTypeReport());
+  }
+
+  private skipped(
+    resourceType: string,
+    code: SkipReason | string,
+    message?: string,
+  ) {
+    const t = this.type(resourceType);
+    const msg = message ?? SKIP_REASONS[code as SkipReason] ?? code;
+    const hit = t.skipped.find((r) => r.code === code);
+    if (hit) hit.count++;
+    else t.skipped.push({ code, message: msg, count: 1 });
+  }
+
+  /** Records a write that failed while applying. */
+  failed(resourceType: string, code: string, message: string, count = 1) {
+    const t = this.type(resourceType);
+    const hit = t.failed.find((r) => r.code === code);
+    if (hit) hit.count += count;
+    else t.failed.push({ code, message, count });
+  }
+
+  /** Takes back a count for a write that then failed. */
+  uncount(resourceType: string, field: "new" | "matched") {
+    const t = this.type(resourceType);
+    if (t[field] > 0) t[field]--;
+  }
+
+  private note(message: string) {
+    this.notes.set(message, (this.notes.get(message) ?? 0) + 1);
+  }
+
+  private firstSeen(resourceType: string, externalId: string): boolean {
+    const key = linkKey(resourceType, externalId);
+    if (this.seen.has(key)) {
+      this.skipped(resourceType, "duplicate_in_file");
+      return false;
+    }
+    this.seen.add(key);
+    return true;
+  }
+
+  /** Decides one mapped resource; returns the writes it needs (none for matched or skipped). */
+  add(mapped: MappedResource): PlannedWrite[] {
+    switch (mapped.kind) {
+      case "not_taken": {
+        if (
+          mapped.externalId &&
+          this.facts.links.has(linkKey(mapped.resourceType, mapped.externalId))
+        ) {
+          this.skipped(mapped.resourceType, "sent_from_firstline");
+        } else {
+          this.notTaken[mapped.resourceType] =
+            (this.notTaken[mapped.resourceType] ?? 0) + 1;
+        }
+        return [];
+      }
+      case "skip":
+        this.skipped(mapped.resourceType, mapped.reason, mapped.message);
+        return [];
+      case "practitioner":
+        return this.addPractitioner(mapped);
+      case "patient":
+        return this.addPatient(mapped);
+      case "list_item":
+        return this.addItem(mapped);
+    }
+  }
+
+  private addPractitioner(p: PractitionerIntent): PlannedWrite[] {
+    if (!this.firstSeen("Practitioner", p.externalId)) return [];
+    const t = this.type("Practitioner");
+    const known =
+      this.facts.practitioners.get(p.externalId) ??
+      (p.email
+        ? this.facts.practitionersByEmail.get(p.email.toLowerCase())
+        : undefined);
+    this.practitionerNames.set(p.externalId, p.name);
+    if (known) {
+      if (known.createdByJobId === this.opts.jobId) t.new++;
+      else t.matched++;
+      return [];
+    }
+    t.new++;
+    return [
+      {
+        op: "create_practitioner",
+        rowId: importedRowId(this.opts.jobId, "Practitioner", p.externalId),
+        sourceId: p.externalId,
+        name: p.name,
+        role: p.role ?? null,
+        email: p.email ?? null,
+        phone: p.phone ?? null,
+      },
+    ];
+  }
+
+  /**
+   * Record numbers name a patient only within one server. A file without a stated source shares
+   * one generic system with every other such file, where "1001" may be anyone: they aren't kept.
+   */
+  private keptIdentifiers(
+    p: PatientIntent,
+  ): Array<{ system: string | null; value: string }> {
+    return this.opts.sourceSystem === FILE_SOURCE_SYSTEM
+      ? []
+      : (p.identifiers ?? []);
+  }
+
+  private patientLink(
+    p: PatientIntent,
+  ): { link: ExistingLink; byIdentifier: boolean } | null {
+    const direct = this.facts.links.get(linkKey("Patient", p.externalId));
+    if (direct) return { link: direct, byIdentifier: false };
+    for (const id of this.keptIdentifiers(p)) {
+      const hit = this.facts.identifierLinks.get(
+        `${identifierSystem(this.opts.sourceSystem, id.system)}|${id.value}`,
+      );
+      if (hit && hit.localExists) return { link: hit, byIdentifier: true };
+    }
+    return null;
+  }
+
+  private addPatient(p: PatientIntent): PlannedWrite[] {
+    if (!this.firstSeen("Patient", p.externalId)) return [];
+    const t = this.type("Patient");
+    const { jobId } = this.opts;
+    const createdId = importedRowId(jobId, "Patient", p.externalId);
+    const identifiers = this.keptIdentifiers(p);
+
+    const found = this.patientLink(p);
+    if (found) {
+      const { link, byIdentifier } = found;
+      if (!byIdentifier && link.createdByJobId === jobId) {
+        if (link.localId === createdId) {
+          t.new++;
+          for (const w of p.warnings) this.note(w);
+        } else t.matched++;
+        this.patients.set(
+          p.externalId,
+          link.localId === createdId
+            ? { state: "new", localId: link.localId }
+            : { state: "existing", localId: link.localId },
+        );
+        return [];
+      }
+      if (!link.localExists) {
+        this.skipped("Patient", "removed_here");
+        return [];
+      }
+      if (link.editedHere) t.changedHereKept++;
+      else t.matched++;
+      this.patients.set(p.externalId, {
+        state: "existing",
+        localId: link.localId,
+      });
+      // Matched by a record number only: link this id too, so the next import matches directly.
+      return byIdentifier
+        ? [
+            {
+              op: "link_patient",
+              localId: link.localId,
+              externalId: p.externalId,
+              identifiers: [],
+            },
+          ]
+        : [];
+    }
+
+    if (p.ownId && this.facts.ownRowIds.has(p.ownId)) {
+      t.matched++;
+      this.patients.set(p.externalId, { state: "existing", localId: p.ownId });
+      return [];
+    }
+
+    for (const w of p.warnings) this.note(w);
+    const fields = p.fields as unknown as PatientFields;
+    const key = nameDobKey(fields.firstName, fields.lastName, fields.dob);
+    const candidates = key ? this.facts.patientsByNameDob.get(key) : undefined;
+    if (candidates?.length) {
+      const existingPatientId = candidates[0];
+      if (this.opts.mode === "preview") {
+        t.possibleDuplicate++;
+        this.duplicates.push({ incomingKey: p.externalId, existingPatientId });
+        this.patients.set(p.externalId, { state: "pending" });
+        return [];
+      }
+      const decision = this.opts.decisions?.[p.externalId] ?? "new";
+      this.duplicates.push({
+        incomingKey: p.externalId,
+        existingPatientId,
+        decision,
+      });
+      if (decision === "merge") {
+        t.matched++;
+        this.patients.set(p.externalId, {
+          state: "existing",
+          localId: existingPatientId,
+        });
+        return [
+          {
+            op: "link_patient",
+            localId: existingPatientId,
+            externalId: p.externalId,
+            identifiers,
+          },
+        ];
+      }
+    }
+
+    t.new++;
+    this.patients.set(p.externalId, { state: "new", localId: createdId });
+    return [
+      {
+        op: "create_patient",
+        localId: createdId,
+        externalId: p.externalId,
+        fields,
+        identifiers,
+      },
+    ];
+  }
+
+  /** Forgets a patient whose write failed, so its records are skipped rather than failed. */
+  dropPatient(externalId: string): void {
+    this.patients.delete(externalId);
+  }
+
+  private resolvePatient(externalId: string): PatientResolution | null {
+    const planned = this.patients.get(externalId);
+    if (planned) return planned;
+    const link = this.facts.links.get(linkKey("Patient", externalId));
+    if (!link || !link.localExists) return null;
+    const created =
+      link.createdByJobId === this.opts.jobId &&
+      link.localId === importedRowId(this.opts.jobId, "Patient", externalId);
+    const resolution: PatientResolution = created
+      ? { state: "new", localId: link.localId }
+      : { state: "existing", localId: link.localId };
+    this.patients.set(externalId, resolution);
+    return resolution;
+  }
+
+  private addItem(i: ListItemIntent): PlannedWrite[] {
+    if (!this.firstSeen(i.resourceType, i.externalId)) return [];
+    const t = this.type(i.resourceType);
+    const { jobId } = this.opts;
+    const createdId = importedRowId(jobId, i.resourceType, i.externalId);
+
+    const link = this.facts.links.get(linkKey(i.resourceType, i.externalId));
+    if (link) {
+      if (link.createdByJobId === jobId && link.localId === createdId) {
+        // Written by this job in a batch that is being replayed: same count, same notes.
+        t.new++;
+        for (const n of i.notes ?? []) this.note(n);
+        for (const w of i.warnings) this.note(w);
+      } else if (!link.localExists)
+        this.skipped(i.resourceType, "removed_here");
+      else if (link.editedHere) t.changedHereKept++;
+      else t.matched++;
+      return [];
+    }
+    if (i.ownId && this.facts.ownRowIds.has(i.ownId)) {
+      t.matched++;
+      return [];
+    }
+
+    const patient = this.resolvePatient(i.patientExternalId);
+    if (!patient) {
+      this.skipped(i.resourceType, "patient_not_imported");
+      return [];
+    }
+
+    let { text, codeDisplay } = i.item;
+    if (i.textFromCode && i.item.codeSystem && i.item.code) {
+      const display = this.facts.codeDisplays.get(
+        `${i.item.codeSystem}|${i.item.code}`,
+      );
+      if (display) {
+        text = display;
+        codeDisplay = codeDisplay ?? display;
+      }
+    }
+
+    if (patient.state === "existing") {
+      const keys = this.facts.existingItemKeys.get(patient.localId);
+      if (keys?.has(itemKey(i.item.kind, text))) {
+        this.skipped(i.resourceType, "already_on_chart");
+        return [];
+      }
+    }
+
+    const writes: PlannedWrite[] = [];
+    let authorName: string | null = null;
+    let authorSourceId: string | null = null;
+    if (i.authorExternalId) {
+      authorSourceId = i.authorExternalId;
+      const known =
+        this.practitionerNames.get(i.authorExternalId) ??
+        this.facts.practitioners.get(i.authorExternalId)?.name;
+      if (known) {
+        authorName = known;
+      } else if (i.authorDisplay) {
+        // Named only in the reference: list them under People from OpenEMR too (D9).
+        authorName = i.authorDisplay;
+        writes.push(
+          ...this.addPractitioner({
+            kind: "practitioner",
+            externalId: i.authorExternalId,
+            name: i.authorDisplay,
+          }),
+        );
+      }
+    } else if (i.authorDisplay) {
+      authorName = i.authorDisplay;
+    }
+
+    for (const n of i.notes ?? []) this.note(n);
+    for (const w of i.warnings) this.note(w);
+    t.new++;
+    writes.push({
+      op: "create_item",
+      localId: createdId,
+      externalId: i.externalId,
+      resourceType: i.resourceType,
+      patientId: patient.state === "pending" ? "" : patient.localId,
+      item: {
+        ...i.item,
+        id: createdId,
+        text,
+        codeDisplay: codeDisplay ?? null,
+      },
+      authorName,
+      authorSourceId,
+    });
+    return writes;
+  }
+
+  /** The report so far. */
+  report(extraNotes: string[] = []): JobReport {
+    const report: JobReport = { byType: structuredClone(this.byType) };
+    if (this.duplicates.length)
+      report.possibleDuplicates = [...this.duplicates];
+    if (Object.keys(this.notTaken).length)
+      report.notTaken = { ...this.notTaken };
+    const notes = [
+      ...extraNotes,
+      ...[...this.notes].map(([message, n]) => `${message} (${n})`),
+    ];
+    if (notes.length) report.notes = notes;
+    return report;
+  }
+}
+
+/**
+ * Plans a whole set of resources at once (preview of a small file, and tests): maps each
+ * resource, orders staff and patients first, and runs the planner.
+ */
+export function planImport(
+  resources: readonly FhirResource[],
+  facts: PlanFacts,
+  ctx: ImportContext,
+  opts: PlanOptions,
+): { writes: PlannedWrite[]; report: JobReport; mapped: MappedResource[] } {
+  const mapped = resources.map((r) => mapResource(r, ctx));
+  const ordered = [...mapped].sort((a, b) => phaseOf(a) - phaseOf(b));
+  const planner = new ImportPlanner(facts, opts);
+  const writes = ordered.flatMap((m) => planner.add(m));
+  return { writes, report: planner.report(), mapped };
+}
