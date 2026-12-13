@@ -107,6 +107,11 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
               <p className="text-xs text-muted-foreground">
                 {`Each click makes a fresh download link that works for one hour. The files are deleted after ${UPLOAD_RETENTION_DAYS} days.`}
               </p>
+              {notes.map((n, i) => (
+                <p key={i} className="text-xs text-muted-foreground">
+                  {n}
+                </p>
+              ))}
             </div>
           )}
         </div>
