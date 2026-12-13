@@ -213,3 +213,15 @@ Next:       Lead: README edge-case rows and the listItems.ts delete helper (P2-B
 Watch out:  OpenEMR exports surgeries without their title and 7.0.0 sends 9 of 20 problems with
             neither code nor text; allergy titles are only in the narrative. Files without
             meta.source get their source system from their single Organization.
+
+## 2026-12-13 · P2-C job runner and admin API · worker
+
+Did:        `lib/fhir/jobs/` runner (atomic claim on locked_until, fenced save on token + status),
+            registry, service, files (upload, retention sweep, signed links), 8 routes under
+            `app/api/admin/data-exchange/`. Merged A and B; real steps registered, stand-ins gone.
+            Kill-and-resume done for real: export_all (520k lines) and import_file (60k
+            resources) both finish with correct counts after SIGTERM mid-step.
+State:      branch `openemr-p2-jobs`, pushed (contains merges of A and B). Scratch DB dropped.
+Next:       Lead: raise Next's proxy body limit (P2-C report) before uploads over 10 MB work.
+Watch out:  A request killed mid-step keeps its lock for STEP_LOCK_MS (60 s): steps answer
+            "busy" with Retry-After until then. DB tests: JOBS_TEST_DATABASE_URL.

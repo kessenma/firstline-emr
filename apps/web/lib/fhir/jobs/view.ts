@@ -1,0 +1,81 @@
+// lib/fhir/jobs/view.ts
+// fhir_jobs row → the JobView the admin API returns (api.ts). Pure.
+
+import type { FhirJob } from "@/db/schema/dataExchange";
+import type { JobView } from "./api";
+import type { JobReport } from "./types";
+import { STEPPABLE_STATUSES } from "./types";
+
+export function toJobView(job: FhirJob, createdByName: string | null, now: Date): JobView {
+  const lockedByOther = !!job.lockedUntil && job.lockedUntil.getTime() > now.getTime();
+  return {
+    id: job.id,
+    kind: job.kind,
+    status: job.status,
+    counts: job.counts ?? {},
+    report: (job.report as JobReport | null) ?? null,
+    fileName: job.fileName,
+    fileSize: job.fileSize,
+    error: job.error,
+    steps: job.steps,
+    createdById: job.createdById,
+    createdByName,
+    createdAt: job.createdAt.toISOString(),
+    startedAt: job.startedAt?.toISOString() ?? null,
+    finishedAt: job.finishedAt?.toISOString() ?? null,
+    needsStep: STEPPABLE_STATUSES.includes(job.status) && !lockedByOther,
+  };
+}
+
+/** Seconds until another caller's lock runs out (for a Retry-After header), or null. */
+export function lockSecondsLeft(job: Pick<FhirJob, "lockedUntil">, now: Date): number | null {
+  if (!job.lockedUntil) return null;
+  const ms = job.lockedUntil.getTime() - now.getTime();
+  return ms > 0 ? Math.ceil(ms / 1000) : null;
+}
+
+/** Only numeric entries, so a log row can never carry text. */
+export function numericCounts(counts: Record<string, unknown> | null | undefined) {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(counts ?? {})) {
+    if (typeof v === "number" && Number.isFinite(v)) out[k.slice(0, 64)] = v;
+  }
+  return out;
+}
+
+/** Totals for the summary notification and the log, from the report (counts as fallback). */
+export function importTotals(job: Pick<FhirJob, "report" | "counts">): {
+  patients: number;
+  records: number;
+  skipped: number;
+  failed: number;
+} {
+  const report = job.report as JobReport | null;
+  const byType = report?.byType ?? {};
+  let patients = 0;
+  let records = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const [type, r] of Object.entries(byType)) {
+    if (type === "Patient") patients += r.new ?? 0;
+    else if (type !== "Practitioner") records += r.new ?? 0;
+    skipped += (r.skipped ?? []).reduce((n, s) => n + (s.count ?? 0), 0);
+    failed += (r.failed ?? []).reduce((n, s) => n + (s.count ?? 0), 0);
+  }
+  if (!report && job.counts) {
+    patients = job.counts.Patient ?? job.counts.patients ?? 0;
+    failed = job.counts.failed ?? 0;
+  }
+  return { patients, records, skipped, failed };
+}
+
+export function importSummaryMessage(job: Pick<FhirJob, "report" | "counts">): string {
+  const t = importTotals(job);
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const parts = [
+    `${plural(t.patients, "new patient", "new patients")} and ${plural(t.records, "record", "records")} added`,
+  ];
+  if (t.skipped > 0) parts.push(`${t.skipped} skipped`);
+  if (t.failed > 0) parts.push(`${t.failed} failed`);
+  return `FHIR import finished: ${parts.join(", ")}. The report is in Admin → Data exchange.`;
+}
