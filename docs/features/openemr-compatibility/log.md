@@ -188,3 +188,14 @@ Decisions:  Backups: `external_identifiers`, `imported_practitioners`, `fhir_job
             new shared id shows nothing there and needs no phone change.
 State:      `openemr` pushed. Checks at baseline (web 295/0, types 1 old).
 Next:       P2-A, P2-B, P2-C, P2-D in parallel; then P2-E, P2-F.
+
+## 2026-12-13 · P2-B import engine · worker
+
+Did:        `apps/web/lib/fhir/import/`: parse (Bundle, NDJSON, gzip, zip via node:zlib), incoming
+            mappers, pure planner, batched apply, undo, practitioners, step functions. 58 tests
+            (7 on a scratch DB, gated on IMPORT_TEST_DATABASE_URL; also run against the S3 bucket).
+State:      branch `openemr-p2-import`, pushed. Scratch DB oe_p2_import dropped.
+Next:       Lead: README edge-case rows and the listItems.ts delete helper (P2-B report).
+Watch out:  OpenEMR exports surgeries without their title and 7.0.0 sends 9 of 20 problems with
+            neither code nor text; allergy titles are only in the narrative. Files without
+            meta.source get their source system from their single Organization.
