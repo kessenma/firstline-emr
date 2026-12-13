@@ -29,9 +29,14 @@
 //   E2E_EXPECT_NO_KEY=1 only check a server started without FHIR_CONNECTION_KEY: the connection
 //                       routes answer 503 naming the setting, other admin routes still work.
 //
-// The local OpenEMR uses a self-signed certificate: start the Firstline dev server with
-// NODE_EXTRA_CA_CERTS=scripts/openemr-test/.tls/server.cert.pem (written on the first run and put
-// back after every reset, so the server keeps trusting it).
+// The local OpenEMR uses a self-signed certificate (CA:TRUE, kept in scripts/openemr-test/.tls/ and
+// put back after every reset). The script connects without it first (refused, with the reason),
+// then pastes it as the organization's own certificate authority (Q54), so the dev server needs no
+// NODE_EXTRA_CA_CERTS. A server started with it anyway skips only the refusal check.
+//
+// Also covered: the "Firstline summary" document (Q17: one copy per send while unchanged, a new
+// dated copy after a change) and the mission choice on a pull (Q55: created patients get it,
+// matched patients keep theirs).
 //
 // Safe to run again: earlier pull jobs are undone, the connection is removed and made again, and
 // (with DATABASE_URL) links to the OpenEMR that the reset threw away are deleted. Each run makes
@@ -44,7 +49,7 @@ import { SQL } from "bun";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { API, BASE, FHIR, db as oeDb, http, rows, sqlString, userToken, type Res } from "../lib";
 import { completeOpenEmrSignIn } from "../p3-sign-in";
-import { resetTestOpenEmr } from "../p3-reset";
+import { resetTestOpenEmr, TLS_CERT } from "../p3-reset";
 
 const BASE_URL = (process.env.BASE_URL ?? "http://localhost:3433").replace(/\/$/, "");
 const DATABASE_URL = process.env.DATABASE_URL ?? "";
@@ -161,6 +166,7 @@ interface JobView {
   id: string;
   kind: string;
   status: string;
+  missionId?: string | null;
   counts: Record<string, number>;
   report: any;
   error: string | null;
@@ -277,6 +283,7 @@ interface Made {
   allergies: string[];
   surgeries: string[];
   medicines: string[];
+  familyHistory: string[];
   orderLines: number;
   notes: { finished: string[]; transcript: string | null; draft: string | null };
 }
@@ -290,6 +297,8 @@ const external: Record<string, string> = {};
 const afterFirstSend: Record<string, OeCounts> = {};
 let firstPullDone = false;
 let seedNames: string[] = [];
+/** The seed's two missions (Q55): the first pull uses the first, the second pull the other. */
+let pullMissions: Array<{ id: string; name: string }> = [];
 
 // ---------- no-key mode ----------
 
@@ -407,8 +416,35 @@ await step(`reset and seed the test OpenEMR (${RESET})`, async () => {
   seedNames = oeDb("SELECT fname, lname FROM patient_data").flatMap(([f, l]) => [`${f} ${l}`, l]);
 });
 
-await step("connect: POST /connection registers both clients and makes the pull key", async () => {
+/** The local OpenEMR's certificate, pasted as the organization's own CA (Q54); null for a remote one. */
+const OWN_CA = LOCAL_OPENEMR && existsSync(TLS_CERT) ? readFileSync(TLS_CERT, "utf8") : null;
+
+await step("own certificate authority (Q54): refused without it, with a plain reason; a bad paste is refused", async () => {
+  if (!OWN_CA) {
+    console.log("      (skipped: not the local test OpenEMR, or no saved certificate)");
+    return;
+  }
+  const bad = await call("POST", CONN, { body: { baseUrl: BASE, caCertificate: ["-----BEGIN ", "PRIVATE KEY-----\nabc\n-----END ", "PRIVATE KEY-----"].join("") } });
+  eq(bad.status, 400, "a private key pasted");
+  expect(/private key/i.test(bad.json?.error ?? ""), `reason: ${bad.json?.error}`);
+  const garbage = await call("POST", CONN, { body: { baseUrl: BASE, caCertificate: "not a certificate" } });
+  eq(garbage.status, 400, "text that isn't a certificate");
   const res = await call("POST", CONN, { body: { baseUrl: BASE } });
+  if (res.status === 201) {
+    // The dev server trusts the certificate process-wide (NODE_EXTRA_CA_CERTS): start over.
+    console.log("      (the server trusts the certificate process-wide: refusal check skipped)");
+    eq((await call("DELETE", CONN)).status, 204, "disconnect");
+    return;
+  }
+  eq(res.status, 502, "connect without the CA");
+  const reason = String(res.json?.error ?? "");
+  console.log(`      without the CA → ${res.status} "${reason}"`);
+  expect(/doesn't trust OpenEMR's certificate/.test(reason) && reason.includes("This server uses our own certificate authority"), "the reason names the certificate and the switch");
+  eq((await call("GET", CONN)).json?.connection, null, "nothing stored after the refusal");
+});
+
+await step("connect: POST /connection registers both clients and makes the pull key", async () => {
+  const res = await call("POST", CONN, { body: { baseUrl: BASE, ...(OWN_CA ? { caCertificate: OWN_CA } : {}) } });
   expect(res.status === 201, `connect answered ${res.status} ${res.json?.error ?? ""} ${(res.json?.details ?? []).join(" ")}`);
   connection = res.json.connection;
   pullClientId = need(connection?.pull?.clientId, "pull client id");
@@ -421,6 +457,39 @@ await step("connect: POST /connection registers both clients and makes the pull 
   expect(/API Clients/.test(notes), "the answer says where to enable the clients");
   console.log(`      ${connection.serverSoftware} ${connection.serverVersion ?? "(version after sign-in)"}, FHIR ${connection.fhirVersion}`);
   eq((await call("POST", CONN, { body: { baseUrl: BASE } })).status, 409, "a second connect");
+  if (OWN_CA) {
+    eq(connection.caCertificates?.[0]?.subject, "localhost", "the view names the trusted CA");
+    expect(!JSON.stringify(connection).includes("BEGIN CERTIFICATE"), "the view never carries the PEM");
+    await dbCheck("the CA is stored on the connection row", async (s) => {
+      const [row] = await s`SELECT ca_certificate FROM fhir_connections`;
+      expect(String(row.ca_certificate ?? "").startsWith("-----BEGIN CERTIFICATE-----"), "ca_certificate holds the PEM");
+    });
+  }
+});
+
+await step("own certificate authority (Q54): removed, Firstline can't reach OpenEMR; put back, it can; logged", async () => {
+  if (!OWN_CA) {
+    console.log("      (skipped: not the local test OpenEMR)");
+    return;
+  }
+  need(sendClientId, "a connection");
+  const off = await call("PATCH", CONN, { body: { caCertificate: null } });
+  eq(off.status, 200, "remove");
+  eq(off.json.connection.caCertificates, null, "no CA after removing it");
+  const offNote = (off.json.notes ?? []).at(-1) ?? "";
+  console.log(`      removed → "${offNote}"`);
+  if (/reached OpenEMR with the public/.test(offNote)) console.log("      (the server trusts the certificate process-wide)");
+  else expect(/can't reach OpenEMR without it/.test(offNote), "the note says OpenEMR can't be reached without it");
+  const on = await call("PATCH", CONN, { body: { caCertificate: OWN_CA } });
+  eq(on.status, 200, "put back");
+  expect(/reached OpenEMR with this certificate authority/.test((on.json.notes ?? []).at(-1) ?? ""), `note: ${(on.json.notes ?? []).at(-1)}`);
+  eq((await call("PATCH", CONN, { body: { caCertificate: "nope" } })).status, 400, "a bad replacement");
+  await dbCheck("both changes are in the exchange log, without the certificate", async (s) => {
+    const rows = await s`SELECT detail FROM data_exchange_log WHERE action = 'connection_update' AND created_at > now() - interval '5 minutes' ORDER BY created_at`;
+    const details = rows.map((r: any) => r.detail);
+    expect(details.includes("certificate authority removed") && details.includes("certificate authority set"), `log details: ${details.join(", ")}`);
+    expect(!JSON.stringify(rows).includes("BEGIN"), "no PEM in the log");
+  });
 });
 
 await step("enable both Firstline clients in OpenEMR (Admin → System → API Clients, as SQL)", async () => {
@@ -489,10 +558,18 @@ await step("first pull: preview has the seed, nothing written; confirm, apply, r
   await dbCheck("database before the pull", async (s) => {
     dbBefore = await dbCounts(s);
   });
-  const created = await call("POST", `${CONN}/pull`, { body: {} });
+  // Q55: the seed's missions; the first pull puts the patients it creates in the first one.
+  await dbCheck("the seed's missions", async (s) => {
+    pullMissions = (await s`SELECT id, name FROM missions ORDER BY name LIMIT 2`) as Array<{ id: string; name: string }>;
+  });
+  const mission = pullMissions[0] ?? null;
+  eq((await call("POST", `${CONN}/pull`, { body: { missionId: "not-a-mission" } })).status, 400, "an unknown mission");
+  const created = await call("POST", `${CONN}/pull`, { body: mission ? { missionId: mission.id } : {} });
   expect(created.status === 201, `pull answered ${created.status} ${created.json?.error ?? ""}`);
   const id = created.json.job.id as string;
+  eq(created.json.job.missionId ?? null, mission?.id ?? null, "the pull job carries the mission (the preview's mission line)");
   const planned = await stepUntil(id, ["awaiting_confirmation"]);
+  eq(planned.missionId ?? null, mission?.id ?? null, "the preview still names the mission");
   const r = planned.report;
   const got = {
     patients: byType(r, "Patient").new,
@@ -519,6 +596,12 @@ await step("first pull: preview has the seed, nothing written; confirm, apply, r
       "added rows",
     );
   });
+  await dbCheck("the patients the first pull created are in the chosen mission (Q55)", async (s) => {
+    const rowsIn = await s`SELECT p.mission_id FROM patients p JOIN external_identifiers e ON e.local_id = p.id
+      WHERE e.created_by_job_id = ${id} AND e.resource_type = 'Patient' AND e.system = ${system}`;
+    eq(rowsIn.length, SEED.patients, "pulled patients");
+    eq([...new Set(rowsIn.map((r: any) => r.mission_id))], [need(mission, "a seed mission").id], "their mission");
+  });
   const view = (await call("GET", CONN)).json.connection;
   expect(view.pull.lastPullAt, "last pull time recorded");
   eq(view.counts.patients >= SEED.patients, true, "connection counts the pulled patients");
@@ -528,12 +611,13 @@ await step("first pull: preview has the seed, nothing written; confirm, apply, r
 // Made-up patients, made through the app's own routes (POST /api/patient, list items, notes, orders).
 async function makePatient(
   key: keyof typeof made,
-  p: { first: string; last: string; gender: string; dob: string; email?: string },
+  p: { first: string; last: string; gender: string; dob: string; email?: string; smokeCount?: string; drinkCount?: string },
   plan: {
     problems?: Array<{ text: string; startDate?: string }>;
     allergies?: Array<{ text: string; reaction?: string }>;
     surgeries?: Array<{ text: string; startDate?: string }>;
     medicines?: Array<{ text: string; doseText?: string; startDate?: string }>;
+    familyHistory?: Array<{ text: string; relation?: string }>;
     orderLines?: Array<{ diagnosis: string; medication: string; dosage: string; frequency: string; quantity: string }>;
     notes?: Array<{ noteType: string; content: unknown; draft?: boolean }>;
   } = {},
@@ -553,12 +637,18 @@ async function makePatient(
   });
   expect(res.status === 201, `create patient answered ${res.status}`);
   const id = res.json.patient.id as string;
-  const m: Made = { id, first: p.first, last: p.last, problems: [], allergies: [], surgeries: [], medicines: [], orderLines: 0, notes: { finished: [], transcript: null, draft: null } };
+  if (p.smokeCount || p.drinkCount) {
+    // Create doesn't take them; the chart's own edit route does.
+    const upd = await call("PATCH", "/api/patient", { body: { id, smokeCount: p.smokeCount, drinkCount: p.drinkCount } });
+    expect(upd.status === 200, `patient edit answered ${upd.status}`);
+  }
+  const m: Made = { id, first: p.first, last: p.last, problems: [], allergies: [], surgeries: [], medicines: [], familyHistory: [], orderLines: 0, notes: { finished: [], transcript: null, draft: null } };
   const listItems = [
     ...(plan.problems ?? []).map((x) => ({ kind: "problem", ...x })),
     ...(plan.allergies ?? []).map((x) => ({ kind: "allergy", ...x })),
     ...(plan.surgeries ?? []).map((x) => ({ kind: "surgery", ...x })),
     ...(plan.medicines ?? []).map((x) => ({ kind: "medication", ...x })),
+    ...(plan.familyHistory ?? []).map((x) => ({ kind: "family_history", ...x })),
   ];
   if (listItems.length) {
     const li = await call("POST", `/api/patient/${id}/list-items`, { body: { items: listItems } });
@@ -568,6 +658,7 @@ async function makePatient(
       if (it.kind === "allergy") m.allergies.push(it.id);
       if (it.kind === "surgery") m.surgeries.push(it.id);
       if (it.kind === "medication") m.medicines.push(it.id);
+      if (it.kind === "family_history") m.familyHistory.push(it.id);
     }
   }
   if (plan.orderLines?.length) {
@@ -606,13 +697,14 @@ async function makePatient(
 
 await step("make two Firstline patients (notes with a call transcript, surgery, medicine order, problems, allergies)", async () => {
   await appRoutes(async () => {
-    await makePatient("a", { first: "Yasmin", last: `Zzp3e Haddad ${run}`, gender: "Female", dob: "1986-04-12" }, {
+    await makePatient("a", { first: "Yasmin", last: `Zzp3e Haddad ${run}`, gender: "Female", dob: "1986-04-12", smokeCount: "Made-up: 5 a day", drinkCount: "Made-up: none" }, {
       problems: [
         { text: "Made-up essential hypertension", startDate: "2019-03-01" },
         { text: "Made-up type 2 diabetes" },
       ],
       allergies: [{ text: "Made-up penicillin allergy", reaction: "Rash" }],
       surgeries: [{ text: "Made-up laparoscopic appendectomy", startDate: "2015-09-14" }],
+      familyHistory: [{ text: "Made-up type 2 diabetes", relation: "Mother" }],
       orderLines: [
         { diagnosis: "Made-up hypertension", medication: "Made-up amlodipine 5 mg", dosage: "1 tablet", frequency: "once daily", quantity: "30" },
         { diagnosis: "Made-up diabetes", medication: "Made-up metformin 500 mg", dosage: "1 tablet", frequency: "twice daily", quantity: "60" },
@@ -686,10 +778,12 @@ await step("send the two: created in OpenEMR with their lists, orders, surgery a
   eq(bad.length, 0, "refused or failed items");
   const created = (pid: string, kind: string) => items(job, pid).filter((i) => i.kind === kind && i.outcome === "created").length;
   eq(
-    [created(a.id, "patient"), created(a.id, "problem"), created(a.id, "allergy"), created(a.id, "surgery"), created(a.id, "note")],
-    [1, 2, 1, 1, 2],
-    "patient A created (patient, problems, allergy, surgery, notes)",
+    [created(a.id, "patient"), created(a.id, "problem"), created(a.id, "allergy"), created(a.id, "surgery"), created(a.id, "note"), created(a.id, "summary")],
+    [1, 2, 1, 1, 2, 1],
+    "patient A created (patient, problems, allergy, surgery, notes, Firstline summary)",
   );
+  expect(!items(job, a.id).some((i) => i.kind === "family_history" || i.kind === "social_history"), "family and social history aren't listed as not sent any more");
+  expect(!items(job, b.id).some((i) => i.kind === "summary"), "patient B has nothing to summarise: no summary");
   eq([created(b.id, "patient"), created(b.id, "problem"), created(b.id, "allergy"), created(b.id, "medication"), created(b.id, "note")], [1, 1, 1, 1, 1], "patient B created");
   const orderLines = items(job).filter((i) => i.kind !== "medication" && /order/.test(i.kind) && i.outcome === "created").length;
   eq(orderLines, 3, "medicine order lines created");
@@ -704,7 +798,17 @@ await step("send the two: created in OpenEMR with their lists, orders, surgery a
   eq([ca.conditions, ca.allergies, ca.medicines, ca.procedures, ca.surgeries], [2, 1, 2, 1, 1], "patient A in OpenEMR (problems, allergy, order lines, Procedure, surgery list)");
   eq([cb.conditions, cb.allergies, cb.medicationList], [1, 1, 1], "patient B in OpenEMR (problem, allergy, medication list)");
   eq(cb.medicines, 2, "patient B MedicationRequests (order line + medication list entry, V3)");
-  eq(ca.documents.length, 2, "patient A documents (note + transcript; no draft)");
+  eq(ca.documents.length, 3, "patient A documents (note + transcript + Firstline summary; no draft)");
+  const summaryFiles = ca.documents.filter((n) => /^Firstline summary \d{4}-\d{2}-\d{2} v1\.txt$/.test(n));
+  eq(summaryFiles.length, 1, "one Firstline summary document, dated, copy 1");
+  {
+    const pid = String((await oe("GET", `${API}/patient/${external[a.id]}`)).json?.data?.pid ?? "");
+    const doc = rows(await oe("GET", `${API}/patient/${pid}/document?path=${CATEGORY}`)).find((d: any) => String(d.filename).startsWith("Firstline summary "));
+    const file = await http("GET", `${API}/patient/${pid}/document/${doc?.id}`, { token: await userToken(), headers: { Accept: "*/*" } });
+    for (const want of ["Firstline summary", "Family history", "Made-up type 2 diabetes", "Relative: Mother", "Smoking: Made-up: 5 a day", "Alcohol use: Made-up: none"]) {
+      expect(file.text.includes(want), `the summary file has "${want}"`);
+    }
+  }
   eq(ca.documents.filter((n) => n.startsWith("Firstline transcript ")).length, 1, "the transcript is labelled");
   {
     const pid = String((await oe("GET", `${API}/patient/${external[a.id]}`)).json?.data?.pid ?? "");
@@ -719,8 +823,12 @@ await step("send the two: created in OpenEMR with their lists, orders, surgery a
       AND local_id IN (SELECT id FROM patients WHERE id IN (${a.id}, ${b.id})
         UNION SELECT id FROM patient_list_items WHERE patient_id IN (${a.id}, ${b.id})
         UNION SELECT id FROM notes WHERE patient_id IN (${a.id}, ${b.id}))`;
-    // 2 patients + 7 list items + 3 notes (order lines are keyed by their own ids)
+    // 2 patients + 7 list items + 3 notes (order lines are keyed by their own ids; the family
+    // history item has none: it went in the summary, whose link is keyed by a derived id)
     eq(l.n, 12, "links for patients, list items and notes");
+    const [sl] = await s`SELECT external_alt_id, external_version FROM external_identifiers WHERE system = ${system}
+      AND resource_type = 'DocumentReference' AND external_alt_id LIKE 'Firstline summary %'`;
+    expect(sl && /^s1:[0-9a-f]{64}$/.test(sl.external_version), "the summary link stores its content hash");
   });
 });
 
@@ -734,18 +842,52 @@ await step("send again: nothing new in OpenEMR, no second copy of any note", asy
   eq(items(job).filter((i) => i.outcome === "created" || i.outcome === "updated").length, 0, "created or updated items");
   eq(await countThere(a.last, external[a.id]), afterFirstSend[a.id], "patient A in OpenEMR");
   eq(await countThere(b.last, external[b.id]), afterFirstSend[b.id], "patient B in OpenEMR");
+  eq(items(job, a.id).find((i) => i.kind === "summary")?.outcome, "unchanged", "the Firstline summary is unchanged (no second copy)");
+});
+
+await step("change the family history: the Firstline summary goes again as a second dated copy, once", async () => {
+  const a = need(made.a, "patients");
+  const fh = need(a.familyHistory[0], "patient A's family history item");
+  await appRoutes(async () => {
+    const patch = await call("PATCH", `/api/patient/${a.id}/list-items/${fh}`, { body: { relation: "Father" } });
+    eq(patch.status, 200, "local edit");
+  });
+  const job = await send([a.id]);
+  const it = items(job, a.id).find((i) => i.kind === "summary");
+  console.log(`      summary: ${it?.outcome} "${it?.reason ?? ""}"`);
+  eq(it?.outcome, "updated", "the summary outcome");
+  const there = await countThere(a.last, external[a.id]);
+  const copies = there.documents.filter((n) => n.startsWith("Firstline summary "));
+  eq(copies.length, 2, "summary copies in OpenEMR");
+  expect(copies.some((n) => / v2\.txt$/.test(n)), `the second copy is numbered v2 (${copies.join(", ")})`);
+  eq(there.documents.length, afterFirstSend[a.id].documents.length + 1, "only one new document");
+  {
+    const pid = String((await oe("GET", `${API}/patient/${external[a.id]}`)).json?.data?.pid ?? "");
+    const doc = rows(await oe("GET", `${API}/patient/${pid}/document?path=${CATEGORY}`)).find((d: any) => / v2\.txt$/.test(String(d.filename)) && String(d.filename).startsWith("Firstline summary "));
+    const file = await http("GET", `${API}/patient/${pid}/document/${doc?.id}`, { token: await userToken(), headers: { Accept: "*/*" } });
+    expect(file.text.includes("Relative: Father"), "the second copy has the change");
+  }
+  const again = await send([a.id]);
+  eq(items(again, a.id).find((i) => i.kind === "summary")?.outcome, "unchanged", "sent again unchanged");
+  eq((await countThere(a.last, external[a.id])).documents.filter((n) => n.startsWith("Firstline summary ")).length, 2, "still two copies");
+  afterFirstSend[a.id] = await countThere(a.last, external[a.id]);
 });
 
 await step("pull again: the sent patients and notes come back matched, not as new records", async () => {
   expect(firstPullDone, "needs the first pull (an earlier step failed)");
   const a = need(made.a, "patients");
   const b = need(made.b, "patients");
+  let sentMissionsBefore: unknown[] = [];
   await dbCheck("database before the second pull", async (s) => {
     dbBefore = await dbCounts(s);
+    sentMissionsBefore = (await s`SELECT mission_id FROM patients WHERE id IN (${a.id}, ${b.id}) ORDER BY id`).map((r: any) => r.mission_id);
   });
-  const created = await call("POST", `${CONN}/pull`, { body: {} });
+  // Q55: another mission this time; every patient is matched, so nobody's mission changes.
+  const otherMission = pullMissions[1] ?? null;
+  const created = await call("POST", `${CONN}/pull`, { body: otherMission ? { missionId: otherMission.id } : {} });
   expect(created.status === 201, `pull answered ${created.status} ${created.json?.error ?? ""}`);
   const id = created.json.job.id as string;
+  eq(created.json.job.missionId ?? null, otherMission?.id ?? null, "the second pull carries its mission");
   const planned = await stepUntil(id, ["awaiting_confirmation", "done"]);
   const r = planned.report;
   const got = Object.fromEntries(
@@ -759,7 +901,8 @@ await step("pull again: the sent patients and notes come back matched, not as ne
   expect(got.Patient.matched >= 2, `the sent patients are matched (matched ${got.Patient.matched})`);
   for (const t of ["Condition", "AllergyIntolerance", "Procedure", "MedicationRequest"]) eq(got[t].new, 0, `new ${t}`);
   const docSkips = (r.byType?.DocumentReference?.skipped ?? []).find((x: any) => x.code === "sent_from_firstline")?.count ?? 0;
-  expect(docSkips >= 3, `notes Firstline sent are skipped as sent from Firstline (${docSkips})`);
+  // 3 notes + 2 copies of patient A's Firstline summary
+  expect(docSkips >= 5, `notes and summaries Firstline sent are skipped as sent from Firstline (${docSkips})`);
   eq((await call("POST", `${JOBS}/${id}/confirm`, { body: {} })).status, 200, "confirm");
   const done = await stepUntil(id, ["done"]);
   eq(done.counts?.new ?? 0, 0, "counts.new");
@@ -767,6 +910,13 @@ await step("pull again: the sent patients and notes come back matched, not as ne
     eq(await dbCounts(s), dbBefore, "database after the second pull");
     const [n] = await s`SELECT count(*)::int AS n FROM notes WHERE patient_id IN (${a.id}, ${b.id})`;
     eq(n.n, 4, "notes of the two patients (3 finished + 1 draft)");
+    // Matched patients keep their missions (Q55): the seed patients stay in the first pull's
+    // mission, the two sent patients in theirs.
+    const seedMissions = await s`SELECT DISTINCT p.mission_id FROM patients p JOIN external_identifiers e ON e.local_id = p.id
+      WHERE e.resource_type = 'Patient' AND e.system = ${system} AND e.created_by_job_id IN (SELECT id FROM fhir_jobs WHERE kind = 'pull')`;
+    eq(seedMissions.map((r: any) => r.mission_id), pullMissions[0] ? [pullMissions[0].id] : [null], "pulled patients' mission after the second pull");
+    const sent = await s`SELECT mission_id FROM patients WHERE id IN (${a.id}, ${b.id}) ORDER BY id`;
+    eq(sent.map((r: any) => r.mission_id), sentMissionsBefore, "the sent patients' mission after the second pull");
   });
 });
 
