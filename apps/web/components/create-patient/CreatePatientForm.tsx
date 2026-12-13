@@ -379,7 +379,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
                   form.setValue("currentMeds", e.target.value);
                 }}
                 className={`min-h-[100px] rounded-md border-border focus:ring-0 focus:border-border shadow-xl ${
-                  form.watch("currentMeds") ? "bg-white dark:bg-zinc-800" : "bg-background"
+                  form.watch("currentMeds") ? "bg-card" : "bg-background"
                 }`}
               />
             </div>
@@ -421,7 +421,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
                   form.setValue("allergies", e.target.value);
                 }}
                 className={`min-h-[100px] rounded-md border-border focus:ring-0 focus:border-border shadow-xl ${
-                  form.watch("allergies") ? "bg-white dark:bg-zinc-800" : "bg-background"
+                  form.watch("allergies") ? "bg-card" : "bg-background"
                 }`}
               />
             </div>
