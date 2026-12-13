@@ -275,8 +275,9 @@ export async function updateConnection(actor: GuardActor, body: unknown): Promis
   if (req.documentCategory === undefined) return connectionResult(row);
   const checked = checkDocumentCategory(req.documentCategory);
   if (!checked.ok) throw new JobApiError(400, checked.error);
-  // Listing the category needs OpenEMR's own API client (P3-G); until it is here the name is
-  // checked for shape only and a missing category shows on the first send.
+  // OpenEMR answers a missing category and an empty one alike (404, no body), so a listing can't
+  // tell them apart (P3-G, V13). The name is normalised here; the first send that files a note
+  // finds out whether the category exists and marks that run's notes "not sent" if it doesn't.
   const saved = await saveRow(row.id, { documentCategory: checked.value, updatedAt: new Date() });
   await logConnection(actor, {
     action: "connection_update",
@@ -286,7 +287,7 @@ export async function updateConnection(actor: GuardActor, body: unknown): Promis
   });
   return connectionResult(saved, [
     ...standingNotes(saved),
-    "Saved. Firstline checks that this category exists the first time it sends a note.",
+    `Saved as "${checked.value}". OpenEMR can't confirm a category before a note is filed, so the next send checks it and says so if it doesn't exist.`,
   ]);
 }
 

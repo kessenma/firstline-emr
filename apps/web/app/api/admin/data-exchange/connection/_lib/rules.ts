@@ -192,19 +192,16 @@ export function toConnectionView(
 
 // ── Document category ──
 
-/** The category's short name (V13: "medical_record"; the spaced display name loses the file). */
+/**
+ * The category as OpenEMR's document `path` takes it: lower case, spaces as underscores (V13:
+ * "Medical Record" answers true but files nothing; "medical_record" works). The same rule P3-G's
+ * notes sender applies, so what is saved is what is used.
+ */
 export function checkDocumentCategory(value: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof value !== "string" || !value.trim()) return { ok: false, error: "Enter the document category" };
-  const v = value.trim();
+  const v = value.trim().toLowerCase().replace(/\s+/g, "_");
   if (v.length > 100) return { ok: false, error: "The category name is too long" };
-  if (/\s/.test(v)) {
-    const suggestion = v.toLowerCase().replace(/\s+/g, "_");
-    return {
-      ok: false,
-      error: `Use the category's short name without spaces, e.g. "${suggestion}". OpenEMR accepts the display name but files the note under no category.`,
-    };
-  }
-  if (!/^[A-Za-z0-9_\-.]+$/.test(v)) return { ok: false, error: "Use letters, numbers, - or _ only" };
+  if (!/^[\p{L}\p{N}_\-.]+$/u.test(v)) return { ok: false, error: "Use letters, numbers, spaces, - or _ only" };
   return { ok: true, value: v };
 }
 

@@ -433,9 +433,10 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          The short name of an OpenEMR document category, e.g. medical_record. Notes are filed there.
+          The OpenEMR document category notes are filed under, e.g. medical_record (spaces become _).
         </p>
         {cvm.categoryError && <p className="text-sm text-destructive">{cvm.categoryError}</p>}
+        {cvm.categoryNote && <p className="text-sm text-green-700 dark:text-green-300">{cvm.categoryNote}</p>}
       </form>
 
       <details className="rounded-md border border-border p-3 text-sm">

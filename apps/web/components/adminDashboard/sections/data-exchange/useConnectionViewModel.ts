@@ -189,12 +189,17 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
   // ── Document category ──
 
   const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [categoryNote, setCategoryNote] = useState<string | null>(null);
   const saveCategory = useMutation({
     mutationFn: (documentCategory: string) => connectionApi.update({ documentCategory }, token),
-    onMutate: () => setCategoryError(null),
+    onMutate: () => {
+      setCategoryError(null);
+      setCategoryNote(null);
+    },
     onSuccess: (r) => {
-      setResult(r);
-      setToast({ title: "Document category saved", variant: "success" });
+      queryClient.setQueryData(CONNECTION_KEY, r);
+      const extra = (r.notes ?? []).filter((n) => !(result?.notes ?? []).includes(n));
+      setCategoryNote(extra[extra.length - 1] ?? null);
     },
     onError: (err) => {
       if (err instanceof ConnectionError && err.status === 400) setCategoryError(err.message);
@@ -311,6 +316,7 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
     // setting
     saveCategory,
     categoryError,
+    categoryNote,
     // actions
     disconnect,
     startPull,

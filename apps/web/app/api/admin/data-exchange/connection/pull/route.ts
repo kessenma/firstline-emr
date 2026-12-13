@@ -1,22 +1,30 @@
 // app/api/admin/data-exchange/connection/pull/route.ts
-// POST → a `pull` job (201 { job }), stepped with the Phase 2 job routes (/jobs/{id}/step,
-// /confirm, /undo) like a file import. Admin only; logged (D19).
+// POST (optional JSON { full?, missionId? }) → a `pull` job (201 { job }), stepped with the Phase 2
+// job routes (/jobs/{id}/step, /confirm, /undo) like a file import. Admin only; createPullJob
+// logs the start (D19), the guard logs a refusal.
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import type { JobResponse } from "@/lib/fhir/jobs/api";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
 import { loadConnection } from "@/lib/fhir/remote/connection";
-import { startPull } from "../_lib/pull";
-import { guard, logConnection } from "../_lib/service";
+import { startPull, type PullOptions } from "../_lib/pull";
+import { guard } from "../_lib/service";
 
 export async function POST(request: Request) {
   return guard(request, "pull", async (actor) => {
-    const row = await loadConnection();
-    if (!row) throw new JobApiError(409, "Connect an OpenEMR server first");
-    if (!row.pullClientId || !row.pullPrivateKeyEnc) throw new JobApiError(409, "Pulling isn't set up for this connection; connect again");
-    const job = await startPull(actor);
-    await logConnection(actor, { action: "pull", outcome: "started", connectionId: row.id, jobId: job.id });
+    let body: PullOptions = {};
+    const text = await request.text();
+    if (text.trim()) {
+      try {
+        const parsed = JSON.parse(text) as unknown;
+        body = parsed && typeof parsed === "object" ? (parsed as PullOptions) : {};
+      } catch {
+        throw new JobApiError(400, "Send JSON { full?, missionId? } or nothing");
+      }
+    }
+    if (!(await loadConnection())) throw new JobApiError(409, "Connect an OpenEMR server first");
+    const job = await startPull(actor, { full: body.full, missionId: body.missionId });
     return NextResponse.json({ job } satisfies JobResponse, { status: 201 });
   });
 }
