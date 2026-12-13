@@ -319,3 +319,17 @@ Next:       Lead: move `await pid()` into the try blocks in execute.ts (P3-G rep
 Watch out:  A missing document category answers `true` and files nothing; only a listing
             tells. List PUT takes the numeric row id; `comments` is never stored. The agent
             browser's capture_screenshot path is shared between sessions: save via CDP.
+
+## 2026-12-13 · Phase 3 merged packages, Phase 5 started
+
+- Phase 3 staging merged into openemr (bdb7326; conflicts with the Phase 2 fixes in the data
+  exchange panel resolved by hand: pulls share the pinned import panel). Web types 1; web tests
+  588 pass / 42 skip / 0 fail; DB suites each on a seeded scratch DB: import 595/0, jobs 597/0,
+  send 595/0, pull 589/0, codes 596/0; phase-2.ts 11/11 twice, phase-1.ts 17/17.
+- Marker branches for Kyle: `openemr-phase-1` (2ca41c2), `openemr-phase-2` (743229f).
+- Running: P3-E (phase-3.ts locally and on the test install), P3-F (docs, privacy drafts).
+- Phase 5 plan committed alone (26203c2; questions Q41–Q50). P5-0 on `openemr-p5-contract`:
+  lead commit 2b77bd2 (clinical_lists bucket, phone schema table and mrn, migration 0057 tested
+  against no publication / table list / FOR ALL TABLES). Worker finishing P5-0 (shared helpers,
+  sync row helpers, local PowerSync stack scripts, simulator checks, bucket size).
+- Next: P3-E/P3-F results → Phase 3 check and Q17; P5-0 result → merge → P5-A..D.
