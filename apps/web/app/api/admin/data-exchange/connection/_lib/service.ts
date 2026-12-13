@@ -299,6 +299,7 @@ async function updatePinnedCertificate(actor: GuardActor, row: FhirConnection, v
     detail: pin ? `trusted server certificate SHA-256 ${pin.sha256}` : "trusted server certificate removed",
   });
   let note: string;
+  let reached = saved;
   try {
     const client = createFhirClient({
       baseUrl: saved.baseUrl,
@@ -308,12 +309,14 @@ async function updatePinnedCertificate(actor: GuardActor, row: FhirConnection, v
     });
     await client.capabilities();
     note = pin ? "Saved. Firstline reached OpenEMR with this certificate." : "Removed. Firstline still reaches OpenEMR without it.";
+    // A refusal from before (e.g. "the certificate changed") no longer holds.
+    reached = await saveRow(row.id, { lastOkAt: new Date(), lastError: null });
   } catch (err) {
     note = pin
       ? `Saved, but Firstline couldn't reach OpenEMR with it: ${explainFailure(err, "connect").message}`
       : `Removed, but Firstline can't reach OpenEMR without it: ${explainFailure(err, "connect").message}`;
   }
-  return connectionResult(saved, [...standingNotes(saved), note]);
+  return connectionResult(reached, [...standingNotes(reached), note]);
 }
 
 // ── Steps 2 and 3: test ──
