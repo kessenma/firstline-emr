@@ -1,0 +1,93 @@
+// lib/fhir/jobs/api.ts
+// Route shapes for the admin data exchange API (P2-C builds them, P2-D calls them). Admin only.
+//
+//   POST /api/admin/data-exchange/jobs
+//        JSON { kind: "export_all" }                                   → JobResponse (201)
+//        multipart form: kind=import_file, file=<.json|.ndjson|.zip>,
+//                        missionId=<uuid, optional>                    → JobResponse (201)
+//   GET  /api/admin/data-exchange/jobs?limit=20                        → JobListResponse
+//   GET  /api/admin/data-exchange/jobs/{id}                            → JobResponse
+//   POST /api/admin/data-exchange/jobs/{id}/step                       → JobResponse
+//        Runs one step (within the budget) when the job is steppable; otherwise returns it as is.
+//        A job another caller holds answers 200 with the current state (no double apply).
+//   POST /api/admin/data-exchange/jobs/{id}/confirm   body ConfirmImportRequest → JobResponse
+//        Only from awaiting_confirmation; moves to applying. The client then keeps stepping.
+//   POST /api/admin/data-exchange/jobs/{id}/undo                       → JobResponse
+//        Only for a done import_file / pull job; status becomes undone; report gains `undo`.
+//   POST /api/admin/data-exchange/jobs/{id}/cancel                     → JobResponse
+//   GET  /api/admin/data-exchange/jobs/{id}/files/{resourceType}       → 302 to a signed link (1 h)
+//        export_all only, once done.
+//   GET  /api/admin/data-exchange/practitioners                        → PractitionerListResponse
+//
+// Errors: { error: string, details?: string[] } with 400 (bad input), 401/403, 404, 409 (wrong
+// status for the action), 413 (file too large).
+
+import type { FhirJobKind, FhirJobStatus, JobCounts, JobReport } from "./types";
+
+export interface JobView {
+  id: string;
+  kind: FhirJobKind;
+  status: FhirJobStatus;
+  counts: JobCounts;
+  report: JobReport | null;
+  fileName: string | null;
+  fileSize: number | null;
+  /** Content-free. */
+  error: string | null;
+  steps: number;
+  createdById: string | null;
+  createdByName: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** True when the client should call /step again (status steppable and not locked by another). */
+  needsStep: boolean;
+}
+
+export interface JobResponse {
+  job: JobView;
+}
+export interface JobListResponse {
+  jobs: JobView[];
+}
+
+export interface ConfirmImportRequest {
+  /** One per possible duplicate in the report; missing ones default to "new". */
+  decisions?: Array<{ incomingKey: string; decision: "merge" | "new" }>;
+}
+
+export interface PractitionerView {
+  id: string;
+  sourceSystem: string;
+  name: string;
+  role: string | null;
+  email: string | null;
+  phone: string | null;
+  recordCount: number;
+  linkedUserId: string | null;
+  createdAt: string;
+}
+export interface PractitionerListResponse {
+  practitioners: PractitionerView[];
+}
+
+/** Limits enforced on upload. */
+export const IMPORT_LIMITS = {
+  maxFileBytes: 200 * 1024 * 1024,
+  maxUnzippedBytes: 1024 * 1024 * 1024,
+  maxFilesInZip: 200,
+} as const;
+
+/** Uploaded files are deleted when the job ends, is undone, or after this many days. */
+export const UPLOAD_RETENTION_DAYS = 7;
+
+// ── Step functions other packages provide (registered by the runner) ──
+//
+//   lib/fhir/export/exportAll.ts   export const exportAllStep: StepFunction   (P2-A)
+//   lib/fhir/import/steps.ts       export const importPlanStep: StepFunction  (P2-B)
+//                                  parse + plan; ends with nextStatus awaiting_confirmation
+//                                  export const importApplyStep: StepFunction (P2-B)
+//                                  writes in batches; ends with done
+//                                  export async function undoImport(jobId: string):
+//                                    Promise<{ removed: JobCounts; kept: ReportReason[] }> (P2-B)
+//   Confirm decisions are stored by the runner in job.options.decisions before applying.
