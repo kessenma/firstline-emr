@@ -52,7 +52,7 @@ and `scripts/fhir-validate/README.md`.
   sign-in page loads; web sign-in as the demo admin works; iOS simulator signed in (1.0.133).
 - Pixel 9a against t2 (APK from `openemr-android-build`, unlocked with `hermes-android`): server
   address accepted, organization confirmed, signed in as the demo admin ("Welcome back, Amira!",
-  Triage + Administrator); 0 patients, as t2 has no sync service (Q23). On Google's "save
+  Triage + Administrator); 0 patients, as t2 had no sync service then (Q23; since 2026-12-13 it runs one, see Phase 5). On Google's "save
   password" prompt the agent tapped "Never", which puts the app on the never-save list of the
   phone's Google Password Manager (later runs press Back instead). App uninstalled after; package list identical (361); screen timeout back to
   30 s, stay-on 0, phone relocked.
@@ -138,7 +138,7 @@ and `scripts/fhir-validate/README.md`.
 - [ ] Look at the chart's "History, Allergies & Medicines" section and say whether one section
       (or five) feels right (Q26).
 - [ ] Print a chart to PDF from a real browser print dialog (agents rendered the print view).
-- [ ] Try the old phone app against t2 once a sync service runs there (Q23).
+- [ ] Try the old phone app against t2 now that a sync service runs there (Q23, 2026-12-13).
 
 ### Found along the way (not fixed)
 

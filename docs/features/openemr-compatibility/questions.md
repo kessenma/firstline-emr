@@ -41,6 +41,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
 | Q62 | With the Q51 fix, phones get patients and orders only for approved accounts. Admins' own bucket has no approval check (the sync rules can't join two tables there), so an admin whose approval is removed keeps it until their sign-in expires (24 hours at most). Should every admin always count as approved (approval set or removed together with admin rights)? | Leave as is; a person removing an admin also removes their admin row. | Before merging the Q51 fix |
 | Q63 | The staff directory on phones (approved staff names and emails) still reaches an account that isn't approved, if it holds a sync token (normally it can't get one). Require approval there too? | Yes when convenient; low risk because tokens are only issued to approved accounts. | Later |
+| Q64 | Q23 (sync on the test install) changed the starter install: its Postgres now always runs with logical replication on (no cost without a sync slot). Every self-hoster's Postgres container is recreated once on their next deploy. Fine, or switch it on only when sync is turned on? | Always on (simpler; one restart). | Before merging openemr |
+| Q65 | Every self-hosted install now builds the sync service image (about 620 MB download) even while sync is off. Fine, or pin its version and build it only when sync is on? | Pin the upstream image version; build always (Coolify builds every service in the file). | Before merging openemr |
 
 ## Answered
 
