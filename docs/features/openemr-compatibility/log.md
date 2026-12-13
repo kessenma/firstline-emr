@@ -237,3 +237,14 @@ State:      branch `openemr-p2-screens` (A, B, C merged in), pushed. Scratch DB 
 Next:       Lead: point `lib/fhir/jobs/stepModules.ts` at the real steps (tested locally).
 Watch out:  The browser tab is hidden between agent browser calls, so the page shows runs as
             paused there; bring it to front first. The 8.6.0 fixture has no Practitioner lines.
+
+## 2026-12-13 · P2-E end-to-end and size measurement · worker
+
+Did:        `scripts/openemr-test/e2e/phase-2.ts` (export chart + all, HL7 validator, fixture
+            import, re-import, undo, one summary notification), passes twice in a row (11/11).
+            Round trip of two demo charts into the local test OpenEMR; 1,000 / 5,000-patient
+            imports measured (`scripts/openemr-test/size/`). Findings in the P2-E report.
+State:      branch `openemr-p2-e2e`, pushed. OpenEMR down (--volumes), scratch DBs dropped.
+Next:       Lead: findings table into fhir-mapping.md, numbers into testing.md.
+Watch out:  The script undoes its own leftovers by file name (`phase2-e2e-*`). An allergy with
+            any `onsetDateTime` is refused by 8.6.0 (400); a stopped medicine is created active.
