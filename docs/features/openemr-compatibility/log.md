@@ -188,3 +188,18 @@ Decisions:  Backups: `external_identifiers`, `imported_practitioners`, `fhir_job
             new shared id shows nothing there and needs no phone change.
 State:      `openemr` pushed. Checks at baseline (web 295/0, types 1 old).
 Next:       P2-A, P2-B, P2-C, P2-D in parallel; then P2-E, P2-F.
+
+## 2026-12-13 · Phase 2 packages dispatched · lead
+
+Did:        Pinned the admin route shapes (`lib/fhir/jobs/api.ts`, bf444b2). P2-A (export),
+            P2-B (import), P2-C (jobs + routes), P2-D (screens) running in
+            `~/ws/firstline-emr-openemr-p2-*`, scratch DBs oe_p2_*, ports 3421–3424. A shared
+            throwaway S3 store runs locally (container `fl-oe-rustfs`, 127.0.0.1:9310, one bucket
+            per worker; `~/.hermes/cache/scratch/oe/s3.sh`). Worker notes: `p2-env-brief.txt`.
+            Incoming clinical mappers live in `lib/fhir/import/` (P2-B), outgoing in
+            `lib/fhir/mappers/` (P2-A), so the two run in parallel.
+State:      Phase 1 ready for Kyle to merge. `openemr` at this entry.
+Next:       Merge A and B, then C, then D; P2-E (e2e, OpenEMR round trip, size measurement);
+            P2-F docs; phase check on t2.
+Watch out:  Unattended turns block `docker stop/rm`: remove `fl-oe-rustfs` and `fl-p1f-powersync`
+            when a person is around (`docker rm -f`).
