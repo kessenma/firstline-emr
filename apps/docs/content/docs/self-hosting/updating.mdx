@@ -48,6 +48,11 @@ image before the `web` container is started, and `web` only starts if it succeed
 | Pending changes that could lose data or break the running version: drops, truncates, deletes, data backfills, column type changes, renames | Applies **nothing** and lists the migrations in the log | **Fails** |
 | An error while applying | Rolls the whole batch back, so the schema is unchanged | **Fails** |
 
+After the check, the same service loads the code lists that ship with Firstline (today ICD-10-CM,
+fiscal year 2027) with <Source path="apps/web/scripts/load-codes.ts" />. It only adds codes that are
+missing (it never deletes one), and a failure there is printed in the log without stopping the
+deploy. Where the list comes from and its terms: <Source path="apps/web/data/codes/README.md" />.
+
 ### If the check stops a deploy
 
 1. Open the failed deployment's log in Coolify. It lists the migrations that need review and the
