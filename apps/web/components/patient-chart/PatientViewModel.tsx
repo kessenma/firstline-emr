@@ -1,10 +1,14 @@
 // apps/web/components/patient-chart/PatientViewModel
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
-import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users } from 'lucide-react';
+import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList } from 'lucide-react';
 import PatientInfoView from './patient-info/PatientInfoView';
+import { ClinicalListsProvider } from './clinical-lists/ClinicalListsContext';
+import ClinicalListsView from './clinical-lists/ClinicalListsView';
+import { fetchAllListItems } from './clinical-lists/listItemsApi';
+import { DEFAULT_EXPORT_FIELDS, DEFAULT_EXPORT_SECTIONS } from './export/exportOptions';
 import { CombinedNotesView } from '@/components/patient-chart/PatientNotes/CombinedNotesView';
 import { Skeleton } from '@/components/ui/skeleton';
 import MedicationsView from './Medications/MedicationsView';
@@ -53,7 +57,7 @@ const PatientDashboardContent: React.FC = () => {
         toggleExpand,
     } = usePatientDashboard();
 
-    const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard']);
+    const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard', 'clinical-lists']);
     const printRef = useRef<HTMLDivElement>(null);
     const prevStateRef = useRef<{ open: string[]; expanded: boolean } | null>(null);
     const [isExporting, setIsExporting] = useState(false);
@@ -73,46 +77,8 @@ const PatientDashboardContent: React.FC = () => {
     const [isSendingToChat, setIsSendingToChat] = useState(false);
     const [sentThreadPathId, setSentThreadPathId] = useState<string | null>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
-    const patientDetailFieldKeys = ['name','dob','phone','city','country','language','hospital','priority','status','chiefComplaint','diagnosis','icd10','allergies','email'] as const;
-    const additionalFieldKeys = ['genderPreference','previouslyRegistered','baselineAmbu','occupation','pmhx','pshx','famhx','smokeCount','drinkCount','otherDrugs','prevMeds','currentMeds','coordinatorId','triagedBy','careTeam'] as const;
-    const defaultFieldKeys = [...patientDetailFieldKeys, ...additionalFieldKeys];
-    const [selectedSections, setSelectedSections] = useState<string[]>(['patient','specialties','notes','medOrders','rxOrders','telegram','additional']);
-    const [selectedFields, setSelectedFields] = useState<string[]>(defaultFieldKeys);
-
-    const labelForField = (key: string) => {
-        const map: Record<string, string> = {
-            name: 'Name',
-            dob: 'DOB',
-            phone: 'Phone',
-            city: 'City',
-            country: 'Country',
-            language: 'Language',
-            hospital: 'Hospital',
-            priority: 'Priority',
-            status: 'Status',
-            chiefComplaint: 'Chief Complaint',
-            diagnosis: 'Diagnosis',
-            icd10: 'ICD10',
-            allergies: 'Allergies',
-            email: 'Email',
-            genderPreference: 'Gender Preference',
-            previouslyRegistered: 'Previously Registered',
-            baselineAmbu: 'Baseline Ambulatory',
-            occupation: 'Occupation',
-            pmhx: 'PMHx',
-            pshx: 'PSHx',
-            famhx: 'Family Hx',
-            smokeCount: 'Smoke Count',
-            drinkCount: 'Drink Count',
-            otherDrugs: 'Other Drugs',
-            prevMeds: 'Previous Meds',
-            currentMeds: 'Current Meds',
-            coordinatorId: 'Coordinator',
-            triagedBy: 'Triaged By',
-            doctor: 'Doctor',
-        };
-        return map[key] || key;
-    };
+    const [selectedSections, setSelectedSections] = useState<string[]>(DEFAULT_EXPORT_SECTIONS);
+    const [selectedFields, setSelectedFields] = useState<string[]>(DEFAULT_EXPORT_FIELDS);
 
     const toggleSectionSelect = (key: string) => {
         setSelectedSections(prev => prev.includes(key) ? prev.filter(s => s !== key) : [...prev, key]);
@@ -176,6 +142,8 @@ const PatientDashboardContent: React.FC = () => {
                     </div>
                 </>
             ) : null;
+        } else if (section === 'clinical-lists') {
+            return <ClinicalListsView />;
         } else if (section === 'notes') {
             return <CombinedNotesView patientId={patientViewModel?.getPrimaryDetails().patientID?.toString() || ''} />;
         } else if (section === 'medications') {
@@ -214,6 +182,13 @@ const PatientDashboardContent: React.FC = () => {
             id: 'patient-dashboard',
             icon: User,
             label: 'Patient Info',
+            color: 'bg-card border border-border',
+            textColor: 'text-primary'
+        },
+        {
+            id: 'clinical-lists',
+            icon: ClipboardList,
+            label: 'History, Allergies & Medicines',
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
@@ -321,8 +296,13 @@ const PatientDashboardContent: React.FC = () => {
                 throw new Error(text || 'Failed to export data');
             }
             const json = await res.json();
+            // History, allergies and medicines print from the list rows. If they can't be
+            // loaded, stop: a chart printed without its allergy list would mislead.
+            const listItems = await fetchAllListItems(patientId);
             const payload = {
                 ...json,
+                listItems,
+                mode: exportMode,
                 included: {
                     sections: selectedSections,
                     fields: selectedFields,
@@ -712,6 +692,14 @@ const PatientDashboardContent: React.FC = () => {
                                             section.label
                                         )}
                                     </h2>
+                                    {section.id === 'patient-dashboard' && patientViewModel && !loadingPatientInfo && patientViewModel.getPrimaryDetails().recordNumber && (
+                                        <span
+                                            className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-sm text-muted-foreground"
+                                            aria-label={`Record number ${patientViewModel.getPrimaryDetails().recordNumber}`}
+                                        >
+                                            {`Record no. ${patientViewModel.getPrimaryDetails().recordNumber}`}
+                                        </span>
+                                    )}
                                 </div>
                                 <span
                                     className={`transform transition-transform ${
@@ -736,9 +724,18 @@ const PatientDashboardContent: React.FC = () => {
     );
 };
 
+// The clinical lists load once per chart and are shared by their sections, the notes'
+// "add to problem list" action and the PDF export.
+const ChartClinicalLists: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const { id } = useParams() as { id: string };
+    return <ClinicalListsProvider patientId={id}>{children}</ClinicalListsProvider>;
+};
+
 const PatientViewModel: React.FC = () => (
     <PatientDashboardProvider>
-        <PatientDashboardContent />
+        <ChartClinicalLists>
+            <PatientDashboardContent />
+        </ChartClinicalLists>
     </PatientDashboardProvider>
 );
 

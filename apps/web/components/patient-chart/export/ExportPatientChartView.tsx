@@ -1,11 +1,23 @@
 import React from 'react';
 import { OrgLogo } from '@/components/org/OrgLogo';
 import { useOrg } from '@/components/org/OrgProvider';
+import { formatMrn, isNoKnownAllergies, type ListItemKind, type ListItemRow } from '@firstline/shared/clinical';
+import { DEFAULT_EXPORT_FIELDS, DEFAULT_EXPORT_SECTIONS, EXPORT_SECTION_LABELS, type ExportSectionKey } from './exportOptions';
+import {
+  KIND_COPY,
+  detailLine,
+  displayCode,
+  groupForKind,
+  sourceLabel,
+} from '../clinical-lists/clinicalListsHelpers';
 
 type ExportData = {
   patient: any;
   medOrders: any[];
   rxOrders: any[];
+  /** Clinical list rows (problems, surgeries, family history, allergies, medicines). */
+  listItems?: ListItemRow[];
+  mode?: 'full' | 'anon';
   telegram: {
     chatId: string | null;
     messages: Array<{ text: string; sender: string; timestamp: string; type: string; mediaUrl?: string }>
@@ -34,6 +46,64 @@ const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, valu
   </div>
 );
 
+const ListItemLine: React.FC<{ item: ListItemRow }> = ({ item }) => {
+  const code = displayCode(item);
+  const details = detailLine(item);
+  const label = sourceLabel(item.source);
+  return (
+    <li>
+      <span className="font-medium">{item.text}</span>
+      {code ? ` (${code})` : ''}
+      {details ? ` — ${details}` : ''}
+      {item.note ? ` — ${item.note}` : ''}
+      {label ? <span className="text-muted-foreground">{` [${label.toLowerCase()}]`}</span> : null}
+    </li>
+  );
+};
+
+/** One clinical list, printed from the rows. Inactive rows follow under their own heading. */
+const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefined }> = ({ kind, items }) => {
+  const copy = KIND_COPY[kind];
+  if (!items) {
+    return <div className="text-sm text-muted-foreground">Not loaded.</div>;
+  }
+  const { active, inactive } = groupForKind(items, kind);
+  const nkaOnly = kind === 'allergy' && active.length > 0 && active.every((i) => isNoKnownAllergies(i));
+  return (
+    <div className="flex flex-col gap-1">
+      {active.length === 0 ? (
+        <div className="text-sm text-muted-foreground">{kind === 'allergy' ? 'No allergies recorded.' : copy.empty}</div>
+      ) : nkaOnly ? (
+        <div className="text-sm font-medium">No known allergies</div>
+      ) : (
+        <ul className="list-disc list-inside text-sm">
+          {active.map((item) => (
+            <ListItemLine key={item.id} item={item} />
+          ))}
+        </ul>
+      )}
+      {inactive.length > 0 && (
+        <>
+          <div className="text-xs font-semibold text-muted-foreground mt-1">{copy.inactiveTitle}</div>
+          <ul className="list-disc list-inside text-sm text-muted-foreground">
+            {inactive.map((item) => (
+              <ListItemLine key={item.id} item={item} />
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+};
+
+const LIST_SECTIONS: Array<{ key: ExportSectionKey; kind: ListItemKind }> = [
+  { key: 'problems', kind: 'problem' },
+  { key: 'surgeries', kind: 'surgery' },
+  { key: 'familyHistory', kind: 'family_history' },
+  { key: 'allergies', kind: 'allergy' },
+  { key: 'medicines', kind: 'medication' },
+];
+
 export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO }) => {
   const org = useOrg();
   if (!data || !data.patient) {
@@ -47,16 +117,11 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
   const patient = data.patient;
   const patientName = `${patient.firstName || ''} ${patient.lastName || ''}`.trim() || 'Patient';
   const headerTitle = `${patientName} — Chart Export`;
+  // The record number identifies the patient, so the anonymous export leaves it out.
+  const recordNumber = data.mode === 'anon' ? '' : formatMrn(patient.mrn);
 
-  const defaultSections = ['patient', 'specialties', 'notes', 'medOrders', 'rxOrders', 'telegram', 'additional'];
-  const defaultFields = [
-    // Patient Details
-    'name','dob','phone','city','country','language','hospital','priority','status','chiefComplaint','diagnosis','icd10','allergies','email',
-    // Additional Details
-    'genderPreference','previouslyRegistered','baselineAmbu','occupation','pmhx','pshx','famhx','smokeCount','drinkCount','otherDrugs','prevMeds','currentMeds','coordinatorId','triagedBy','doctor'
-  ];
-  const includedSections = Array.isArray(data.included?.sections) && data.included!.sections.length > 0 ? data.included!.sections : defaultSections;
-  const includedFields = Array.isArray(data.included?.fields) && data.included!.fields.length > 0 ? data.included!.fields : defaultFields;
+  const includedSections = Array.isArray(data.included?.sections) && data.included!.sections.length > 0 ? data.included!.sections : DEFAULT_EXPORT_SECTIONS;
+  const includedFields = Array.isArray(data.included?.fields) && data.included!.fields.length > 0 ? data.included!.fields : DEFAULT_EXPORT_FIELDS;
   const hasSection = (key: string) => includedSections.includes(key);
   const hasField = (key: string) => includedFields.includes(key);
 
@@ -72,6 +137,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
       {/* Header */}
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{headerTitle}</h1>
+        {recordNumber && <div className="text-sm">{`Record no. ${recordNumber}`}</div>}
         <div className="text-sm text-muted-foreground">Export date: {new Date(exportDateISO).toLocaleString()}</div>
       </div>
 
@@ -82,7 +148,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
           <div>
             {hasField('name') && <Row label="Name" value={patientName} />}
             {hasField('dob') && <Row label="DOB" value={patient.dob ? new Date(patient.dob).toLocaleDateString() : undefined} />}
-            {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${patient.phone.countryCode} ${patient.phone.phoneNumber}` : undefined} />}
+            {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${String(patient.phone.countryCode ?? '').replace(/^\+/, '')} ${patient.phone.phoneNumber}` : undefined} />}
             {hasField('city') && <Row label="City" value={patient.city} />}
             {hasField('country') && <Row label="Country" value={patient.country} />}
             {hasField('language') && <Row label="Language" value={patient.language} />}
@@ -92,11 +158,18 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
             {hasField('chiefComplaint') && <Row label="Chief Complaint" value={patient.chiefComplaint} />}
             {hasField('diagnosis') && <Row label="Diagnosis" value={patient.diagnosis} />}
             {hasField('icd10') && <Row label="ICD10" value={patient.icd10} />}
-            {hasField('allergies') && <Row label="Allergies" value={patient.allergies} />}
             {hasField('email') && <Row label="Email" value={patient.email} />}
           </div>
         </>
       )}
+
+      {/* Clinical lists, printed from the rows */}
+      {LIST_SECTIONS.filter(({ key }) => hasSection(key)).map(({ key, kind }) => (
+        <React.Fragment key={key}>
+          <SectionHeader title={EXPORT_SECTION_LABELS[key]} />
+          <ListSection kind={kind} items={data.listItems} />
+        </React.Fragment>
+      ))}
 
       {/* Specialties */}
       {hasSection('specialties') && (
@@ -232,14 +305,9 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
             {hasField('previouslyRegistered') && <Row label="Previously Registered" value={patient.previouslyRegistered} />}
             {hasField('baselineAmbu') && <Row label="Baseline Ambulatory" value={patient.baselineAmbu} />}
             {hasField('occupation') && <Row label="Occupation" value={patient.occupation} />}
-            {hasField('pmhx') && <Row label="PMHx" value={patient.pmhx} />}
-            {hasField('pshx') && <Row label="PSHx" value={patient.pshx} />}
-            {hasField('famhx') && <Row label="Family Hx" value={patient.famhx} />}
             {hasField('smokeCount') && <Row label="Smoke Count" value={patient.smokeCount} />}
             {hasField('drinkCount') && <Row label="Drink Count" value={patient.drinkCount} />}
             {hasField('otherDrugs') && <Row label="Other Drugs" value={patient.otherDrugs} />}
-            {hasField('prevMeds') && <Row label="Previous Meds" value={patient.prevMeds} />}
-            {hasField('currentMeds') && <Row label="Current Meds" value={patient.currentMeds} />}
             {hasField('coordinatorId') && <Row label="Coordinator" value={patient.coordinatorId ? String(patient.coordinatorId) : undefined} />}
             {hasField('triagedBy') && <Row label="Triaged By" value={patient.triagedBy ? `${patient.triagedBy.firstName || ''} ${patient.triagedBy.lastName || ''}`.trim() : undefined} />}
             {hasField('careTeam') && <Row label="Doctor" value={(() => { const lead = patient.careTeam?.find((m: any) => m.isLead && m.role === 'surgeon'); return lead ? `${lead.firstName || ''} ${lead.lastName || ''}`.trim() : undefined; })()} />}

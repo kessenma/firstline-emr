@@ -4,6 +4,7 @@ import {TextFormField} from "../../../ui/TextFormField";
 import {ScrollArea} from "../../../ui/scroll-area";
 import { CPTSearch } from "../search/cpt-search";
 import { ICD10Search } from "../search/icd10-search";
+import { AddToProblemListButton } from "../../clinical-lists/AddToProblemListButton";
 import { DatePickerFormField } from "../../../form/DatePickerFormField";
 
 interface ProcedureNoteViewProps {
@@ -93,6 +94,7 @@ export const ProcedureNoteView: React.FC<ProcedureNoteViewProps> = ({ note, onCh
                         value={note.icd10Codes}
                         onChange={onICD10Change}
                         placeholder="Search ICD10 codes..."
+                        codeAction={(code) => <AddToProblemListButton code={code} />}
                     />
                 </div>
             )}

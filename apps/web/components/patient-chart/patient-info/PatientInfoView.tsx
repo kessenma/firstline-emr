@@ -25,7 +25,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { LEGACY_COLUMN_CAMEL } from '@firstline/shared/clinical';
 
+/** pmhx, pshx, famhx, allergies, currentMeds, prevMeds: written by the list routes only. */
+const LEGACY_FIELD_KEYS = Object.values(LEGACY_COLUMN_CAMEL);
 const patientFormSchema = z.object({
     patientName: z.string(),
     patientID: z.string(),
@@ -41,20 +44,16 @@ const patientFormSchema = z.object({
     }),
     email: z.string().optional(),
     occupation: z.string().optional(),
-    pmhx: z.string().optional(),
-    pshx: z.string().optional(),
-    famhx: z.string().optional(),
     drinkCount: z.string().optional(),
     smokeCount: z.string().optional(),
     otherDrugs: z.string().optional(),
-    currentMeds: z.string().optional(),
-    prevMeds: z.string().optional(),
-    allergies: z.string().optional(),
     gender: z.string().optional(),
     missionId: z.string().optional(),
     hospital: z.string().optional(),
 });
 
+// History, allergies and medicines are list rows now (Problems, Surgeries, Family history,
+// Allergies, Medicines sections), so this form never sends the old text fields.
 type PatientFormValues = z.infer<typeof patientFormSchema> & {
     patientName: string;
     patientID: string;
@@ -69,15 +68,9 @@ type PatientFormValues = z.infer<typeof patientFormSchema> & {
     };
     email?: string;
     occupation?: string;
-    pmhx?: string;
-    pshx?: string;
-    famhx?: string;
     drinkCount?: string;
     smokeCount?: string;
     otherDrugs?: string;
-    currentMeds?: string;
-    prevMeds?: string;
-    allergies?: string;
     gender?: string;
     missionId?: string;
 };
@@ -113,12 +106,15 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         if (isEditing) {
             const data = form.getValues();
 
-            const patientData = {
-                ...data,
+            // The form has no gender input (it held the gender preference), so gender isn't
+            // sent. The six old history fields are never sent: they are list rows now.
+            const { gender: _gender, ...rest } = data;
+            const patientData: Record<string, unknown> = {
+                ...rest,
                 city: data.city || '', // Ensure city is always a string
                 country: data.country || '', // Ensure country is always a string
-                gender: data.gender || 'Not specified', // Provide a default value for gender
             };
+            for (const key of LEGACY_FIELD_KEYS) delete patientData[key];
 
             // Send the updated data to your backend using PATCH request
             fetch(`/api/patient/${expandedDetails?.patientID}`, {
@@ -131,7 +127,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                 .then((response) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
-                        setPatientInfo(patientData as PatientInfo); // Type assertion to ensure compatibility
+                        setPatientInfo(patientData as unknown as PatientInfo); // Type assertion to ensure compatibility
                     } else {
                         console.error("Error updating patient:", response.statusText);
                         alert("Error: " + response.statusText);
@@ -298,31 +294,11 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 return null;
                             })()}
                         </div>
-                        <h1 className='text-2xl font-bold p-2 mt-2'>Past History</h1>
+                        <h1 className='text-2xl font-bold p-2 mt-2'>Social History</h1>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing
                                 ? <TextFormField form={form} fieldName='occupation' fieldLabel="Job/Occupation" defaultValue={expandedDetails?.occupation || ''} classNames='p-2'/>
                                 : <ReadOnlyField fieldName="occupation" fieldLabel="Job/Occupation" value={expandedDetails?.occupation || 'N/A'}/>
-                            }
-                            {isEditing
-                                ? <TextFormField form={form} fieldName='allergies' fieldLabel="Allergies" defaultValue={expandedDetails?.allergies || ''} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="allergies" fieldLabel="Allergies" value={expandedDetails?.allergies || 'N/A'}/>
-                            }
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {isEditing
-                                ? <TextFormField form={form} fieldName='pmhx' fieldLabel="Past Medical Hx" defaultValue={expandedDetails?.pmhx || ''} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="pmhx" fieldLabel="Past Medical Hx" value={expandedDetails?.pmhx || 'N/A'}/>
-                            }
-                            {isEditing
-                                ? <TextFormField form={form} fieldName='pshx' fieldLabel="Surgical Hx" defaultValue={expandedDetails?.pshx || ''} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="pshx" fieldLabel="Surgical Hx" value={expandedDetails?.pshx || 'N/A'}/>
-                            }
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {isEditing
-                                ? <TextFormField form={form} fieldName='famhx' fieldLabel="Family Hx" defaultValue={expandedDetails?.famhx || ''} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="famhx" fieldLabel="Family Hx" value={expandedDetails?.famhx || 'N/A'}/>
                             }
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -339,17 +315,6 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                             {isEditing
                                 ? <TextFormField form={form} fieldName='otherDrugs' fieldLabel='Drug Use' defaultValue={expandedDetails?.otherDrugs || ''} classNames='p-2'/>
                                 : <ReadOnlyField fieldName="otherDrugs" fieldLabel='Drug Use' value={expandedDetails?.otherDrugs || 'N/A'}/>
-                            }
-                        </div>
-                        <h1 className='text-2xl font-bold p-2 mt-2'>Prescription History</h1>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {isEditing
-                                ? <TextFormField form={form} fieldName='currentMeds' fieldLabel='Current Medications' defaultValue={expandedDetails?.currentMeds || ''} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="currentMeds" fieldLabel='Current Medications' value={expandedDetails?.currentMeds || 'N/A'}/>
-                            }
-                            {isEditing
-                                ? <TextFormField form={form} fieldName='prevMeds' fieldLabel='Previous Medications' defaultValue={expandedDetails?.prevMeds || ''} classNames='p-2'/>
-                                : <ReadOnlyField fieldName="prevMeds" fieldLabel='Previous Medications' value={expandedDetails?.prevMeds || 'N/A'}/>
                             }
                         </div>
                     </FormProvider>
