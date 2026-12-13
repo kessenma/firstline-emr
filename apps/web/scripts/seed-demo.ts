@@ -6,6 +6,10 @@
  *
  *   pnpm db:check-pending -- --apply   # fresh database: installs the baseline schema
  *   pnpm db:seed-demo                  # then this
+ *   bun scripts/load-codes.ts --startup  # bundled code lists (the migrate service runs this)
+ *
+ * Medical history (problems, surgeries, family history, allergies, medicines) is seeded as list
+ * rows through lib/clinical/listItems.ts, which also writes the old text columns on `patients`.
  *
  * Every person, phone number and chat ID here is invented. All staff accounts
  * share one password: DEMO_PASSWORD, or "firstline-demo" when unset.
@@ -62,6 +66,9 @@ async function main() {
   // Imported after the checks so a bad DATABASE_URL fails with a clear message.
   const { db: rootDb } = await import("../db");
   const t = await import("../db/schema");
+  const { createListItems } = await import("../lib/clinical/listItems");
+  const { CODE_SYSTEMS, NO_KNOWN_ALLERGIES } = await import("@firstline/shared/clinical");
+  type ListItemInput = import("@firstline/shared/clinical").ListItemInput;
 
   const [{ users: userCount, patients: patientCount }] = (
     await rootDb.execute(
@@ -288,11 +295,16 @@ async function main() {
       specialties: string[];
       telegram?: boolean;
       lead?: string; // staff key of the lead surgeon
-      allergies?: string;
-      meds?: string;
-      pmhx?: string;
+      // History told at intake: by the patient on the Telegram form, else by staff at
+      // registration. A patient who filled the form and lists no allergy gets the
+      // "no known allergies" row (the form's "No" answer).
+      history?: ListItemInput[];
+      // Rows a clinician (staff key) added to the chart later, e.g. a coded problem.
+      recorded?: { by: string; items: ListItemInput[] };
       submitted?: boolean;
     };
+    const ICD10CM = CODE_SYSTEMS.icd10cm;
+    const isoDaysAgo = (n: number) => daysAgo(n).toISOString().slice(0, 10);
     const patientSeed: PatientSeed[] = [
       {
         firstName: "Mahmoud",
@@ -308,8 +320,10 @@ async function main() {
         specialties: [S.TRAUMA],
         telegram: true,
         lead: "omar",
-        allergies: "Penicillin",
-        meds: "Paracetamol 1 g as needed",
+        history: [
+          { kind: "allergy", text: "Penicillin" },
+          { kind: "medication", text: "Paracetamol 1 g as needed" },
+        ],
       },
       {
         firstName: "Rania",
@@ -324,9 +338,20 @@ async function main() {
         specialties: [S.TOTAL_JOINTS_ARTHROPLASTY],
         telegram: true,
         lead: "james",
-        allergies: "No allergies",
-        meds: "Metformin 500 mg twice daily",
-        pmhx: "Type 2 diabetes",
+        history: [{ kind: "medication", text: "Metformin 500 mg twice daily" }],
+        recorded: {
+          by: "james",
+          items: [
+            {
+              kind: "problem",
+              text: "Type 2 diabetes",
+              codeSystem: ICD10CM,
+              code: "E11.9",
+              codeDisplay: "Type 2 diabetes mellitus without complications",
+            },
+            { kind: "family_history", text: "Type 2 diabetes", relation: "Mother" },
+          ],
+        },
       },
       {
         firstName: "Ahmad",
@@ -355,7 +380,7 @@ async function main() {
         specialties: [S.SPINE],
         telegram: true,
         lead: "youssef",
-        allergies: "Ibuprofen (rash)",
+        history: [{ kind: "allergy", text: "Ibuprofen (rash)" }],
       },
       {
         firstName: "Gul",
@@ -385,8 +410,24 @@ async function main() {
         specialties: [S.TOTAL_JOINTS_ARTHROPLASTY],
         telegram: true,
         lead: "james",
-        meds: "Amlodipine 5 mg daily",
-        pmhx: "Hypertension",
+        history: [
+          { kind: "problem", text: "Hypertension" },
+          { kind: "medication", text: "Amlodipine 5 mg daily" },
+        ],
+        recorded: {
+          by: "james",
+          items: [
+            { kind: "surgery", text: "Right total hip replacement", startDate: isoDaysAgo(12) },
+            {
+              kind: "medication",
+              text: "Enoxaparin 40 mg daily",
+              status: "inactive",
+              startDate: isoDaysAgo(12),
+              endDate: isoDaysAgo(2),
+              note: "Stopped at discharge.",
+            },
+          ],
+        },
       },
       {
         firstName: "Yusuf",
@@ -453,6 +494,10 @@ async function main() {
         priority: "Moderate",
         specialties: [S.SPINE],
         lead: "youssef",
+        recorded: {
+          by: "youssef",
+          items: [{ kind: "family_history", text: "Rheumatoid arthritis", relation: "Father" }],
+        },
       },
       {
         firstName: "Noor",
@@ -466,6 +511,10 @@ async function main() {
         priority: "Routine",
         specialties: [S.HAND],
         lead: "omar",
+        recorded: {
+          by: "omar",
+          items: [{ kind: "surgery", text: "Right carpal tunnel release", startDate: isoDaysAgo(30) }],
+        },
       },
       {
         firstName: "Samir",
@@ -479,7 +528,25 @@ async function main() {
         priority: "Emergency",
         specialties: [S.TOTAL_JOINTS_ARTHROPLASTY, S.TRAUMA],
         lead: "james",
-        allergies: "Sulfa drugs",
+        history: [
+          { kind: "allergy", text: "Sulfa drugs", reaction: "Hives", severity: "moderate" },
+          { kind: "surgery", text: "Left total hip replacement", startDate: "2019-05-14" },
+          { kind: "medication", text: "Warfarin", doseText: "5 mg daily", status: "inactive" },
+        ],
+        recorded: {
+          by: "james",
+          items: [
+            {
+              kind: "problem",
+              text: "Infected left hip prosthesis",
+              codeSystem: ICD10CM,
+              code: "T84.52XA",
+              codeDisplay:
+                "Infection and inflammatory reaction due to internal left hip prosthesis, initial encounter",
+            },
+            { kind: "medication", text: "Vancomycin", doseText: "1 g IV every 12 hours" },
+          ],
+        },
       },
       {
         firstName: "Huda",
@@ -550,9 +617,6 @@ async function main() {
           status: p.status,
           priority: p.priority,
           specialties: p.specialties,
-          allergies: p.allergies ?? (submitted ? "No allergies" : null),
-          currentMeds: p.meds ?? null,
-          pmhx: p.pmhx ?? null,
           isPatient: submitted ? p.age >= 16 : null,
           patientRelation: submitted && p.age < 16 ? "Parent" : null,
           genderPreference: submitted ? "No preference" : null,
@@ -585,6 +649,36 @@ async function main() {
         })
         .returning();
       patients.push(row);
+
+      // History as list rows; the service fills the old text columns from them.
+      const told = [...(p.history ?? [])];
+      if (submitted && !told.some((h) => h.kind === "allergy")) {
+        told.push({
+          kind: "allergy",
+          text: NO_KNOWN_ALLERGIES.text,
+          codeSystem: NO_KNOWN_ALLERGIES.codeSystem,
+          code: NO_KNOWN_ALLERGIES.code,
+          codeDisplay: NO_KNOWN_ALLERGIES.codeDisplay,
+        });
+      }
+      if (told.length > 0) {
+        await createListItems(
+          db,
+          row.id,
+          told,
+          p.telegram ? { source: "patient" } : { source: "clinician", user: { id: staff.huda.id } },
+        );
+      }
+      if (p.recorded) {
+        await createListItems(db, row.id, p.recorded.items, {
+          source: "clinician",
+          user: { id: staff[p.recorded.by].id },
+        });
+      }
+      if (told.length > 0 || p.recorded) {
+        // Keep the seeded edit time (the service stamps the patient when it rewrites the columns).
+        await db.update(t.patients).set({ updatedAt: created }).where(eq(t.patients.id, row.id));
+      }
 
       if (p.lead) {
         await db.insert(t.patientCareTeam).values({
