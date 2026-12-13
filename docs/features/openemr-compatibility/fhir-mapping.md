@@ -18,7 +18,7 @@ Marks used below:
 | Problem (`kind = problem`) | Condition | yes | yes | yes | 2, 3 |
 | Diagnosis + ICD-10 on the patient row | Condition | yes | no (imports become problems) | yes | 2, 3 |
 | Allergy | AllergyIntolerance | yes | yes | yes | 2, 3 |
-| Medicine the patient takes | MedicationRequest (reported) | yes | yes | **verify** (O7) | 2, 3 |
+| Medicine the patient takes | MedicationRequest (reported) | yes | yes | yes, through OpenEMR's own medication list (O7, V3; Q19) | 2, 3 |
 | Surgery | Procedure | yes | yes | yes, through OpenEMR's own API (O11) | 2, 3 |
 | Family history | FamilyMemberHistory | yes | from other systems; OpenEMR has none | no (O5) | 2 |
 | Smoking, drinking, other drugs | Observation (social-history, text value) | yes | no | no (O6) | 2 |
@@ -57,7 +57,7 @@ Marks used below:
 | Firstline | FHIR | Notes |
 |---|---|---|
 | `first_name`, `last_name` | `name[0].given[0]`, `.family`, `name[0].use` = `official` | Left out when empty. OpenEMR reads only the name with `use` official; without it a create is refused (V1) |
-| `dob` | `birthDate` | UTC date of the stored timestamp (F6); unit test both `YYYY-MM-DD` and ISO inputs |
+| `dob` | `birthDate` | Nearest UTC midnight of the stored timestamp (F6): recovers the date from both `YYYY-MM-DD` and a picker's local-midnight ISO (UTC-11 to UTC+12); unit tested in pinned time zones |
 | `gender` | `gender` | `Male` → male, `Female` → female, other values → other, empty → unknown |
 | `phone` | `telecom` (phone) | `countryCode` + `phoneNumber` joined |
 | `email` | `telecom` (email) | |

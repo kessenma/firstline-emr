@@ -12,6 +12,11 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
 | Q17 | OpenEMR has no place for family history, and refuses smoking and drinking over its API. Should each sent patient also get one "Firstline summary" document holding those, so nothing is left behind? Each re-send would add a new dated copy, since documents can't be replaced. | Not yet (Kyle, 2026-12-13: fine, as long as it comes back). It is asked again at the Phase 3 phase check, with screenshots of note documents in OpenEMR; see README → Tracking → "Come back to". | End of Phase 3 |
+| Q19 | A medicine the patient reports, sent over FHIR, shows in OpenEMR under Prescriptions with a "Filled" date, as if prescribed there (V3). OpenEMR's own medication list shows it as a medicine. Send reported medicines through the medication list (OpenEMR's own API, like notes and surgeries)? | Yes: own medication list (`support.ts` and Phase 3 say so). Medicine-order lines still go over FHIR as orders. | Phase 3 |
+| Q20 | "Prefer not to say" as gender: FHIR `other` or `unknown`? (OpenEMR needs a sex to create a patient either way.) | `other`, as `fhir-mapping.md` says; `unknown` is closer in meaning. | Phase 2 |
+| Q21 | Birth dates with only a year (or year and month) in an imported file: keep them or leave the date empty? | Leave empty, with a warning that holds no patient text. | Phase 2 |
+| Q22 | The phone app can't be built for Android from the repo today (an audio library doesn't compile against React Native 0.84, and the build can't find the Hermes compiler), so the Pixel checks can't run. Fix it on the `openemr` branch, or separately? | Separately: a worker tries the fix on its own branch (`openemr-android-build` = `openemr` + the fix), used only to build for the Pixel and never merged into `openemr` unless you say so. Until it builds, Pixel checks are listed for a person. | Phases 1, 4, 5 |
+| Q23 | The test install has no sync service, so the phone signs in but never shows patients. Add one to the test install? | No: sign-in only. Phone list checks run against a local stack. | Phases 1, 5 |
 
 ## Answered
 

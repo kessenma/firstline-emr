@@ -54,7 +54,9 @@ merges.
 ### P3-A · OpenEMR client
 
 - [ ] Discovery from the base URL (`/fhir/metadata`, `.well-known/smart-configuration`): server
-  version, which resources accept create and update.
+  version, which resources accept create and update. Registration differs by version (V8): 7.0.x
+  offers SMART v1 scopes only (`.read`/`.write`), has no `private_key_jwt` method (register the
+  `jwks` without it) and answers 200, not 201.
 - [ ] Pull auth: `client_credentials` with a signed JWT. Firstline generates the key pair; the
   admin pastes the public key into OpenEMR. Use the web crypto API or a small JOSE library; say
   which and why.
@@ -62,9 +64,15 @@ merges.
   scopes for the resources we send, and the scopes of OpenEMR's own API (`fhir-mapping.md` → Auth). Refresh on expiry; a revoked refresh token surfaces as a
   typed auth error.
 - [ ] Bulk export: start, poll with backoff honouring `Retry-After`, download each file as a
-  stream.
+  stream. 8.6.0's export has no MedicationRequest lines and ignores `_type` (V16): after the
+  export, fetch `GET /fhir/MedicationRequest?patient=<id>` for each exported patient and add the
+  results to the same import.
 - [ ] Create and update one resource; map OpenEMR's error bodies to the typed errors. Error text
-  goes back to the caller, never to `console`.
+  goes back to the caller, never to `console`. Creates answer with OpenEMR's own keys, not a FHIR
+  resource and no `Location` header (V1): the FHIR id is `uuid` (Encounter: `euuid`), OpenEMR's
+  row id is `pid`/`id`/`eid`. Refusals are `{"validationErrors": …}` JSON; "not supported" and
+  unparseable bodies are OperationOutcome (V11). Refresh tokens rotate on every use (V6): store
+  the new one before using the access token.
 - [ ] Tests: against a ~40-line stub server for the error paths (401, 400 with OperationOutcome,
   429, 500, slow export), and against the test OpenEMR for the happy paths.
 - **Done when:** a script pulls an export and creates then updates a Patient on the test server
@@ -87,15 +95,18 @@ merges.
   the list of reasons in plain words an admin can act on ("no date of birth").
 - [ ] `send/plan.ts` (pure): a patient + their rows + known external ids → an ordered list of
   create/update requests. Applies the OpenEMR rules: titles cut to 255 with the rest in the note,
-  a missing start date filled with the recorded date and a note, reported medicines per the
-  Phase 0 result (O7), medicine-order lines as orders (`fhir-mapping.md` → Medicine orders),
+  a missing start date filled with the recorded date and a note, a Patient name with `use`
+  official (V1), reported medicines through OpenEMR's own medication list (O7, V3; Q19),
+  medicine-order lines as orders (`fhir-mapping.md` → Medicine orders),
   surgeries and notes handed to P3-G's functions, skipped kinds listed with the reason from
   `support.ts`.
 - [ ] A `send` job kind: one patient per step; store each returned id and version in
   `external_identifiers` right after the response, so a crash never causes a second create.
 - [ ] Ownership (D10): only update records whose external id Firstline created. Before an
-  update, compare the stored version with the server's; on a difference mark the item "changed
-  in OpenEMR" and skip it unless the admin chose "overwrite" for this run.
+  update, compare the stored `meta.lastUpdated` with the server's (8.6.0 keeps `versionId` at "1"
+  and ignores `If-Match`, V7; store `lastUpdated` in `external_version`); on a difference mark
+  the item "changed in OpenEMR" and skip it unless the admin chose "overwrite" for this run.
+  Re-read the record after each write to store the new `lastUpdated`.
 - [ ] `entered_in_error` rows that were sent before are sent as that status; never-sent ones are
   skipped.
 - [ ] Validation errors (4xx) are recorded per item and the job moves on; transient errors retry
@@ -109,15 +120,21 @@ merges.
 ### P3-G · Notes and surgeries through OpenEMR's own API
 
 - [ ] `remote/openemrApi.ts`: read a patient's numeric id once and keep it
-  (`external_alt_id`); upload a document; list a category's documents; create and update a
-  surgery entry. Same typed errors as the FHIR client.
+  (`external_alt_id`; the Patient create answer carries it as `pid`, V1); upload a document
+  (form field `document`, numeric `pid`, V13; the success body is `true` and carries no id);
+  list a category's documents (an empty category answers 404 with no body: treat it as empty);
+  create and update a surgery entry (`begdate` as `Y-m-d H:i:s` or left out, V17); add a
+  reported medicine to the medication list (`POST /api/patient/:pid/medication`, V3). Same typed
+  errors as the FHIR client.
 - [ ] `send/notes.ts`: for each finished note of the patient, build the file name and text
   (`fhir-mapping.md` → Notes; text from Phase 2's `renderText`), skip it when a document with
   that name is already listed, otherwise upload. Record the note id, version and file name in
   `external_identifiers`. A note edited since its last send gets the next version number.
 - [ ] Drafts never go. Call transcripts go, labelled as unreviewed machine transcripts in the
   file name and first line (`fhir-mapping.md` → Notes).
-- [ ] The category comes from the connection (default "Medical Record"). When it doesn't exist
+- [ ] The category comes from the connection (default `medical_record`; the display name
+  "Medical Record" with its space answers `true` but files the document under no category, so it
+  never shows: V13). Check it when saved by listing it. When it doesn't exist
   or uploads of that type are refused, every note for that run is marked "not sent" with one
   clear reason; don't retry per note.
 - [ ] `send/surgeries.ts`: create or update the surgery list entry; keep its id.

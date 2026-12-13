@@ -89,6 +89,14 @@ A, B, C and D run in parallel.
 - [ ] Tests against the Phase 0 fixture: first run creates N patients and M items; second run
   creates nothing; a locally edited item is kept; undo leaves the database as before the run
   except for edited rows; a 1-patient Bundle with unknown code systems keeps the codes.
+- [ ] What OpenEMR files really carry (V8, V16, V18): ICD-10 arrives as
+  `http://hl7.org/fhir/sid/icd-10-cm`, `http://hl7.org/fhir/sid/icd-10` or the OID
+  `urn:oid:2.16.840.1.113883.6.90` / bare `2.16.840.1.113883.6.90`; store all three as
+  ICD-10-CM. 8.6.0 problems carry `code.text` only, so most arrive uncoded: that is expected,
+  not a warning per row. Documents Firstline sent earlier come back as DocumentReference with
+  category "Medical Record" and the file name in `content[0].attachment.title`: match them to
+  the note by `external_identifiers` (or the file name pattern) and skip, never import a copy.
+  Test with both fixture folders (`openemr-8.6.0/`, `openemr-7.0.x/`).
 - **Done when:** all of the above pass with `bun test` on a scratch DB.
 
 ### P2-C · Job runner and admin API

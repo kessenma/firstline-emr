@@ -103,8 +103,8 @@ export const SUPPORT: readonly SupportRow[] = [
     resources: ["MedicationRequest"],
     fileExport: yes(),
     import: yes(),
-    sendToOpenEmr: verify("O7: a reported medicine may show as a prescription in OpenEMR"),
-    sendPath: "fhir",
+    sendToOpenEmr: yes("through OpenEMR's own medication list (O7, V3: over FHIR it would show as a filled prescription)"),
+    sendPath: "openemr-api",
   },
   {
     key: "surgery",
