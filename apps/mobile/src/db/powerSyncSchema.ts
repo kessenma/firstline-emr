@@ -71,12 +71,6 @@ const patients = new Table(
     specialties: column.text, // JSON array as text
     status: column.text, // 'Pre-Op / Not Cleared' | 'Pre-Op / Cleared' | 'Peri-Op / In Surgery' | 'Post-Op / In-Patient' | 'Post-Op / Discharged'
     baseline_ambu: column.text,
-    pmhx: column.text, // Past medical history
-    pshx: column.text, // Past surgical history
-    famhx: column.text, // Family history
-    allergies: column.text,
-    current_meds: column.text,
-    prev_meds: column.text,
     smoke_count: column.text,
     drink_count: column.text,
     other_drugs: column.text,

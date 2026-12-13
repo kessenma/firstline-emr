@@ -1,5 +1,5 @@
 // apps/mobile/src/viewModels/PatientInfoViewModel.ts
-import type { LegacyHistoryText, Patient } from '../types/patient';
+import type { Patient } from '../types/patient';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 
 export class PatientInfoViewModel {
@@ -18,8 +18,7 @@ export class PatientInfoViewModel {
 
     /**
      * The chart's patient fields. History, allergy and medicine lists are not here: they are rows
-     * in patient_list_items. The return type still lists the old text fields (always undefined)
-     * only until the Info tab's Phase 5 rewrite (P5-B); drop `& LegacyHistoryText` then.
+     * in patient_list_items.
      */
     getExpandedDetails() {
         const details = {
@@ -43,6 +42,6 @@ export class PatientInfoViewModel {
             otherDrugs: this.patient?.otherDrugs,
             missionId: this.patient?.missionId || null,
         };
-        return details as typeof details & LegacyHistoryText;
+        return details;
     }
 }

@@ -18,28 +18,7 @@ export interface User {
   powersync_updated_at?: string;
 }
 
-/**
- * @deprecated The six old history text fields (Phase 5). Nothing maps them from the local
- * database any more, so they are always undefined. They stay optional only so the chart's
- * Info tab and PatientChartContext compile until their Phase 5 rewrite (P5-B) lands; delete
- * this interface and the `extends` below then.
- */
-export interface LegacyHistoryText {
-  /** @deprecated read problem rows from patient_list_items */
-  pmhx?: string;
-  /** @deprecated read surgery rows from patient_list_items */
-  pshx?: string;
-  /** @deprecated read family history rows from patient_list_items */
-  famhx?: string;
-  /** @deprecated read allergy rows from patient_list_items */
-  allergies?: string;
-  /** @deprecated read medicine rows from patient_list_items */
-  currentMeds?: string;
-  /** @deprecated read medicine rows from patient_list_items */
-  prevMeds?: string;
-}
-
-export interface Patient extends LegacyHistoryText {
+export interface Patient {
   id: string;  // UUID v4 (PostgreSQL primary key)
   firstName?: string;
   lastName: string;
@@ -69,7 +48,7 @@ export interface Patient extends LegacyHistoryText {
   status?: PatientStatus;
   baselineAmbu?: string;
   // History, allergy and medicine lists are rows in the local patient_list_items table, not
-  // fields here (see LegacyHistoryText above).
+  // fields here.
   smokeCount?: string;
   drinkCount?: string;
   otherDrugs?: string;
