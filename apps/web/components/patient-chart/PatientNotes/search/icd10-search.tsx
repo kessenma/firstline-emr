@@ -38,13 +38,19 @@ interface ICD10SearchProps {
   onChange: (value: ICD10Code[]) => void
   placeholder?: string
   className?: string
+  /** Pick at most one code; picking closes the dialog. */
+  single?: boolean
+  /** Rendered beside each picked code (e.g. "Add to problem list"). */
+  codeAction?: (code: ICD10Code) => React.ReactNode
 }
 
 export function ICD10Search({
   value = [],
   onChange,
   placeholder = "Search ICD10 codes...",
-  className
+  className,
+  single = false,
+  codeAction,
 }: ICD10SearchProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
@@ -92,6 +98,11 @@ export function ICD10Search({
   }, [searchQuery, searchICD10])
 
   const handleToggleCode = (code: ICD10Code, checked: boolean) => {
+    if (checked && single) {
+      onChange([code])
+      setOpen(false)
+      return
+    }
     if (checked) {
       // Add code if not already selected
       const isAlreadySelected = value.some(item => item.code === code.code)
@@ -109,7 +120,9 @@ export function ICD10Search({
   }
 
   const displayValue = value.length > 0
-    ? `${value.length} code${value.length > 1 ? 's' : ''} selected`
+    ? single
+      ? "Change code"
+      : `${value.length} code${value.length > 1 ? 's' : ''} selected`
     : placeholder
 
   return (
@@ -117,6 +130,7 @@ export function ICD10Search({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button
+            type="button"
             variant="outline"
             role="combobox"
             aria-expanded={open}
@@ -191,8 +205,8 @@ export function ICD10Search({
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-2 justify-center">
           {value.map((code) => (
+            <span key={code.code} className="inline-flex items-center gap-1">
             <Popover
-              key={code.code}
               open={openPopoverCode === code.code}
               onOpenChange={(open) => setOpenPopoverCode(open ? code.code : null)}
             >
@@ -208,6 +222,8 @@ export function ICD10Search({
                     {code.code}: {code.description}
                   </span>
                   <button
+                    type="button"
+                    aria-label={`Remove ${code.code}`}
                     onClick={(e) => {
                       e.stopPropagation()
                       handleRemove(code.code)
@@ -225,6 +241,8 @@ export function ICD10Search({
                 </div>
               </PopoverContent>
             </Popover>
+            {codeAction?.(code)}
+            </span>
           ))}
         </div>
       )}
