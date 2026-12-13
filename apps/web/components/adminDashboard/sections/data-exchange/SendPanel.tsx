@@ -27,8 +27,10 @@ import {
   outcomeLabel,
   outcomeTone,
   patientSummary,
+  sendHeader,
   sendProgress,
   sendReport,
+  sendRunSummary,
   type OutcomeTone,
 } from "./connectionDisplay";
 import { isSteppable } from "./jobDisplay";
@@ -276,6 +278,8 @@ function Review({ cvm }: { cvm: ConnectionViewModel }) {
 function SendRun({ vm, cvm, job }: { vm: DataExchangeViewModel; cvm: ConnectionViewModel; job: JobView }) {
   const status = vm.statusFor(job);
   const { done, total } = sendProgress(job);
+  const header = sendHeader(job);
+  const outcome = sendRunSummary(job);
   const patients = sendReport(job);
   const names = useMemo(() => {
     const m = new Map<string, string>();
@@ -289,7 +293,8 @@ function SendRun({ vm, cvm, job }: { vm: DataExchangeViewModel; cvm: ConnectionV
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <StatusBadge status={status} spinning />
-          <span className="font-medium">{total ? `${done} of ${total} patients` : "Send to OpenEMR"}</span>
+          <span className="font-medium">{header}</span>
+          {patients.length > 0 && outcome && <span className="text-muted-foreground">{`· ${outcome}`}</span>}
         </div>
         <p className="text-xs text-muted-foreground">
           {`Started ${formatWhen(job.createdAt)}`}

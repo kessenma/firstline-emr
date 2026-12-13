@@ -107,6 +107,9 @@ Each patient shows what happened to each record:
 
 - Only what changed in Firstline goes again; the rest shows as **Unchanged**. Nothing is created
   twice. The readiness list says "already in OpenEMR, will update".
+- A patient with nothing new shows as **Unchanged**, and a send where nothing changed reads
+  "2 unchanged" in **Past runs** (a mixed one: "1 sent, 1 unchanged, 1 not ready"). The count at
+  the top of the results counts only the patients that were ready.
 - Records someone changed in OpenEMR are kept and listed. Tick **Also overwrite records someone
   changed in OpenEMR since Firstline sent them** to replace them in that send.
 - Firstline only changes records it created there. Pulled records aren't sent back.
