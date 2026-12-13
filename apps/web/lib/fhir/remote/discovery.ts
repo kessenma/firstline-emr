@@ -163,7 +163,15 @@ export function sendSupport(caps: Pick<ServerCapabilities, "software" | "version
   const isOpenEmr = /openemr/i.test(caps.software ?? "");
   if (isOpenEmr) {
     const v = versionParts(caps.version);
-    if (!v) return { ok: false, reason: "The server didn't say which OpenEMR version it runs." };
+    if (!v) {
+      // 8.6.0's metadata carries no version (it is read after sign-in, openemrInfo.ts). Until
+      // then: 8.5 widened FHIR writes beyond Patient (O1), so writes listed for Condition and
+      // AllergyIntolerance mean a version that can take what Firstline sends.
+      const writes = (t: string) => (caps.resources[t] ?? []).includes("create");
+      return writes("Patient") && writes("Condition") && writes("AllergyIntolerance")
+        ? { ok: true }
+        : { ok: false, reason: `Sending needs OpenEMR ${MIN_SEND_VERSION.join(".")} or newer; this server doesn't accept the records Firstline sends. Pulling still works.` };
+    }
     const tooOld =
       v[0] < MIN_SEND_VERSION[0] ||
       (v[0] === MIN_SEND_VERSION[0] && (v[1] < MIN_SEND_VERSION[1] || (v[1] === MIN_SEND_VERSION[1] && v[2] < MIN_SEND_VERSION[2])));

@@ -123,6 +123,46 @@ export function readCreateAnswer(
   return { id, altId, lastUpdated: null };
 }
 
+/**
+ * A bulk manifest's transactionTime as ISO text. OpenEMR 8.6.0 sends PHP's DateTime as JSON
+ * (`{"date":"2026-12-13 10:10:56.000000","timezone_type":3,"timezone":"UTC"}`); others send text.
+ */
+export function transactionTimeOf(value: unknown): string | undefined {
+  if (typeof value === "string" && value) return value;
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as { date?: unknown; timezone?: unknown };
+  const m = typeof v.date === "string" ? /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(v.date) : null;
+  if (!m) return undefined;
+  const [y, mo, d, h, mi, s] = m.slice(1).map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, mi, s);
+  const tz = typeof v.timezone === "string" ? v.timezone : "UTC";
+  const offset = /^[+-]\d{2}:?\d{2}$/.test(tz)
+    ? (tz.startsWith("-") ? -1 : 1) * (Number(tz.slice(1, 3)) * 60 + Number(tz.slice(-2))) * 60_000
+    : zoneOffsetMs(wall, tz);
+  if (offset === null) return undefined;
+  return new Date(wall - offset).toISOString();
+}
+
+/** Offset of a named time zone at (about) a wall-clock time, or null for an unknown zone. */
+function zoneOffsetMs(wallAsUtc: number, zone: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(wallAsUtc));
+    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    return Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second")) - wallAsUtc;
+  } catch {
+    return null;
+  }
+}
+
 export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
   const now = cfg.now ?? (() => new Date());
   const http = createRemoteHttp({ ...(cfg.http ?? {}), baseUrl: cfg.baseUrl, allowPrivate: cfg.allowPrivate });
@@ -278,7 +318,7 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
       return { state: "running", retryAfter, ...(progress ? { progress } : {}) };
     }
     if (res.status === 200) {
-      let manifest: { output?: Array<{ type?: string; url?: string; count?: number }>; transactionTime?: string } | null = null;
+      let manifest: { output?: Array<{ type?: string; url?: string; count?: number }>; transactionTime?: unknown } | null = null;
       try {
         manifest = JSON.parse(text);
       } catch {
@@ -292,11 +332,8 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
           url: http.url(o.url!, "export file").toString(),
           ...(typeof o.count === "number" ? { count: o.count } : {}),
         }));
-      return {
-        state: "done",
-        files,
-        ...(typeof manifest.transactionTime === "string" ? { transactionTime: manifest.transactionTime } : {}),
-      };
+      const transactionTime = transactionTimeOf(manifest.transactionTime);
+      return { state: "done", files, ...(transactionTime ? { transactionTime } : {}) };
     }
     const err = errorFromResponse("export status", res.status, res.headers, text, now());
     if (err.kind === "auth" || err.kind === "transient" || err.kind === "connection") throw err;

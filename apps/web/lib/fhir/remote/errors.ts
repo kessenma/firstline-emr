@@ -106,7 +106,8 @@ export function errorFromResponse(
   const err = (kind: RemoteErrorKind, message: string, extra: Partial<RemoteError["details"]> = {}) =>
     new RemoteError(kind, message, { ...base, ...extra });
 
-  if (status === 401) return err("auth", `${what}: not signed in or the sign-in expired (401)`);
+  // OpenEMR also answers 401 (not 403) when the token lacks the scope for this resource.
+  if (status === 401) return err("auth", `${what}: the sign-in was refused (401): expired, revoked, or without access to this`);
   if (status === 403) return err("auth", `${what}: not allowed with the granted access (403)`);
   if (status === 404) return err("not_found", `${what}: not found (404)`);
   if (status === 405 || status === 501 || body.issueCodes.includes("not-supported")) {

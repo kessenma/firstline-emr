@@ -3,7 +3,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createPublicKey, createVerify } from "node:crypto";
 import { keyForTesting, decryptSecret, encryptSecret } from "../secrets";
-import { createFhirClient, readCreateAnswer, type FhirClientConfig } from "./client";
+import { createFhirClient, readCreateAnswer, transactionTimeOf, type FhirClientConfig } from "./client";
+import { sendSupport, toV1 } from "./discovery";
+import { versionFromApi } from "./openemrInfo";
 import { clientFromConnection, openEmrApiBase } from "./connection";
 import { parseRetryAfter } from "./errors";
 import { ndjsonLines, waitForExport } from "./export";
@@ -454,5 +456,26 @@ describe("registration (V8)", () => {
     expect(bodies.length - before).toBe(1);
     expect(send).toMatchObject({ clientId: "c-70", clientSecret: "sec" });
     expect(send.scopes).toContain("user/Patient.write");
+  });
+});
+
+describe("OpenEMR facts the metadata doesn't carry", () => {
+  test("transactionTime as PHP DateTime JSON (8.6.0) or text", () => {
+    expect(transactionTimeOf({ date: "2026-12-13 10:10:56.000000", timezone_type: 3, timezone: "UTC" })).toBe("2026-12-13T10:10:56.000Z");
+    expect(transactionTimeOf({ date: "2026-12-13 12:10:56.000000", timezone_type: 1, timezone: "+02:00" })).toBe("2026-12-13T10:10:56.000Z");
+    expect(transactionTimeOf({ date: "2026-07-01 12:00:00.000000", timezone_type: 3, timezone: "Europe/Berlin" })).toBe("2026-07-01T10:00:00.000Z");
+    expect(transactionTimeOf("2026-12-13T10:10:56Z")).toBe("2026-12-13T10:10:56Z");
+    expect(transactionTimeOf({ date: "soon" })).toBeUndefined();
+  });
+  test("version from /api/version; send support with and without a version", () => {
+    expect(versionFromApi({ v_major: 8, v_minor: 6, v_patch: 0, v_realpatch: 0, v_tag: "" })).toBe("8.6.0");
+    expect(versionFromApi({ data: { v_major: "7", v_minor: "0", v_patch: "2", v_realpatch: "1" } })).toBe("7.0.2.1");
+    expect(versionFromApi({ error: "x" })).toBeNull();
+    const writes = { Patient: ["create"], Condition: ["create"], AllergyIntolerance: ["create"] };
+    expect(sendSupport({ software: "OpenEMR", version: null, resources: writes }).ok).toBe(true);
+    expect(sendSupport({ software: "OpenEMR", version: null, resources: { Patient: ["create"] } }).ok).toBe(false);
+    expect(sendSupport({ software: "OpenEMR", version: "7.0.0", resources: writes })).toMatchObject({ ok: false });
+    expect(sendSupport({ software: "OpenEMR", version: "8.6.0", resources: writes }).ok).toBe(true);
+    expect(toV1(["system/Patient.rs", "user/Patient.cud", "openid"])).toEqual(["system/Patient.read", "user/Patient.write", "openid"]);
   });
 });

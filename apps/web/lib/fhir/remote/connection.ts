@@ -16,6 +16,7 @@ import { createFhirClient, type OpenEmrFhirClient } from "./client";
 import { sendSupport, toV1, usesSmartV1 } from "./discovery";
 import type { RemoteHttpConfig, RemoteResponse, RequestInit } from "./http";
 import { generatePullKeyPair } from "./keys";
+import { fetchOpenEmrVersion, openEmrApiBase } from "./openemrInfo";
 import { registerPullClient, registerSendClient } from "./register";
 import { RemoteError, SEND_SCOPES_V2, type ServerCapabilities } from "./types";
 
@@ -85,16 +86,7 @@ export async function getConnectedClient(
   return { connection, client: clientFromConnection(connection, { saveRow: saveRowFor(connection.id), http: opts.http }) };
 }
 
-/** OpenEMR's own API base from its FHIR base: …/apis/<site>/fhir → …/apis/<site>/api. */
-export function openEmrApiBase(fhirBaseUrl: string): string {
-  const u = new URL(fhirBaseUrl);
-  const path = u.pathname.replace(/\/+$/, "");
-  if (!/\/fhir$/.test(path)) {
-    throw new RemoteError("version", "OpenEMR's own API can't be found from this address (it should end in /fhir)");
-  }
-  u.pathname = path.replace(/\/fhir$/, "/api");
-  return u.toString().replace(/\/+$/, "");
-}
+export { openEmrApiBase } from "./openemrInfo";
 
 export interface OpenEmrHttp {
   connection: FhirConnection;
@@ -236,8 +228,11 @@ export async function completeSignIn(
     redirectUri: input.redirectUri,
     verifier: input.verifier,
   });
+  // 8.6.0's metadata has no version; the new sign-in can read it (openemrInfo.ts).
+  const version = await fetchOpenEmrVersion(client.http, result.accessToken).catch(() => null);
   const now = new Date();
   return {
+    ...(version ? { serverVersion: version } : {}),
     refreshTokenEnc: enc(result.refreshToken),
     refreshTokenExpiresAt: null,
     grantedScopes: result.grantedScopes,
