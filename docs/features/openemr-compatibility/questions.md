@@ -11,6 +11,25 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
+| Q70 | Visits get new tables (one for visits, one for measurements like vitals and labs). The old `visits` table holds one column per lab, so it can't hold codes, units or a blood pressure as one reading. New tables, or reuse the old one? | New tables. | P4-0 |
+| Q71 | Each prescription line gets its own row on the server so it can be sent to OpenEMR. Should phones sync those rows too? Both apps already write prescriptions through the server and read the existing list. | Server only. | P4-0 |
+| Q72 | A video call makes a visit. When should it appear? | When the call starts (planned); it finishes or is cancelled when the call ends. Only finished visits are sent. | P4-A |
+| Q73 | A clinician enters vitals without choosing a visit. Where do they go? | Into the patient's open visit that day, else a new in-person visit. | P4-A |
+| Q74 | Which units should the vitals form use? | Metric first (°C, kg, cm), with a switch per field; stored as entered. | P4-D |
+| Q75 | Patients have a typed BMI field today. With height and weight as vitals, BMI can be worked out. What happens to the typed field? | Keep it; show the worked-out BMI beside it. | P4-D |
+| Q76 | OpenEMR refuses lab results as records over its API. How should they go? | One text document per visit listing its labs, tied to the visit. | P4-C |
+| Q77 | Notes go to OpenEMR as documents tied to the visit. Should SOAP notes also go as OpenEMR SOAP forms? That needs a new permission, so every connection would sign in again, and the note would show twice. | No, documents only. | P4-C |
+| Q78 | OpenEMR prescriptions on import or pull: a Firstline prescription needs a prescribing doctor and pharmacy details. What should they become? | Medicine list rows, as today. | P4-B |
+| Q79 | On import or pull, which OpenEMR documents become Firstline notes? | Clinical notes and plain-text documents become finished notes; PDFs and images are counted, not imported. | P4-B |
+| Q80 | What should the phone do with visits? | Show visits, vitals and labs; add vitals offline; no lab entry. | P4-E |
+| Q81 | Notes sent in Phase 3 are in OpenEMR but not tied to a visit, and OpenEMR can't move a document. Upload a second, tied copy? | No, leave them. | P4-C |
+| Q82 | A clinician removes a vital that was already sent to OpenEMR. If OpenEMR has no way to mark it removed, what then? | Report it as "can't be removed in OpenEMR" on the send results. | P4-C |
+| Q83 | Video calls aren't in backups, so a restored visit loses its link to the call (the visit itself stays). Accept, or add calls to backups? | Accept; adding calls to backups is separate work. | P4-0 |
+| Q84 | The old visits table has a column for uploaded lab report files. It has no rows anywhere we can see. Carry it over? | No; photos stay in the patient's media. | P4-0 |
+| Q85 | The privacy page row "What leaves your server" needs visits, vitals, lab results and prescriptions added. I draft the wording in questions.md and the page waits for your approval. | Draft it; page unchanged until approved. | P4-H |
+| Q86 | OpenEMR makes the person who signed in for sending the visit's provider. Firstline's clinician name can travel as text in the visit reason. OK? | Yes; the Firstline name travels as text. | P4-C |
+| Q87 | Drop the old `visits` table in the Phase 4 migration, after copying any rows? | Yes. | P4-0 |
+| Q88 | Visits and measurements sync to phones. Put them in the existing lists bucket (phones download it again once) or a new one? | The existing lists bucket; there is no real data yet. | P4-0 |
 
 ## Answered
 

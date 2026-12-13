@@ -530,7 +530,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 1 Clinical lists (server, web) | Done (2026-12-13); ready for Kyle to merge | `openemr` |
 | 2 File export and import | Done (2026-12-13); ready for Kyle to merge | `openemr` |
 | 3 Connect, pull, send | Done (2026-12-13), Q17 pending; ready for Kyle to merge | `openemr` |
-| 4 Visits, vitals, labs, prescriptions | Not started | |
+| 4 Visits, vitals, labs, prescriptions | Planned (2026-12-13): `phases/phase-4-visits.md`; Q70–Q88 open | |
 | 5 Phone app (+ 5b drop old columns) | In progress: 0, A, B, C, D merged; E, F running; 5b waits for Kyle | `openemr` |
 | 6 Automatic sending | Not started | |
 | 7 Read-only FHIR API | Not started | |
