@@ -113,3 +113,14 @@ Did:        Merged `openemr-p1-contract` (P1-0). Migration 0054 on a DB built fr
 State:      `openemr` pushed. Scratch Postgres :5499 holds oe_p1_up / oe_p1_fresh.
 Next:       P1-A, P1-B, P1-C, P1-G in parallel; then P1-D, P1-E; P1-F last.
 Watch out:  The migration test script is `~/.hermes/cache/scratch/oe/p1-migrate-test.sh <worktree>`.
+
+## 2026-12-13 · Phase 1 packages dispatched · lead
+
+Did:        P1-A (api), P1-B (chart), P1-C (forms), P1-G (codes) running in
+            `~/ws/firstline-emr-openemr-p1-*`, each on its own scratch DB (oe_p1_*) and port
+            3411–3414. Shared environment notes for workers: `~/.hermes/cache/scratch/oe/p1-env-brief.txt`.
+State:      `openemr` at this entry. Nothing merged since P1-0.
+Next:       Merge A first, then B, C, G; brief P1-D (backup/restore/seed) after A; P1-E docs
+            after B and C; P1-F (old phone build) last; phase check on t2.
+Watch out:  B and C merge `origin/openemr-p1-api` into their branches to test; merge A into
+            `openemr` before them.
