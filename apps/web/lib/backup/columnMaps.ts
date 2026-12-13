@@ -718,11 +718,12 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
  */
 export const TABLE_RESTORE_ORDER: string[] = [
   // Level 0: No FK deps within backup set
-  "missions",
   "users",
   "admins",
   "user_settings",
-  // Level 1: Depends on missions and/or users
+  // Level 1: Depends on users (missions also on internal_message_threads)
+  "internal_message_threads",
+  "missions",
   "organization_profile",
   "legal_documents",
   "patients",
@@ -736,7 +737,6 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "telegram_link_codes",
   "notifications",
   "admin_notifications",
-  "internal_message_threads",
   "telegram_threads",
   // Level 2: Depends on patients and/or threads
   "notes",

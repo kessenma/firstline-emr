@@ -58,9 +58,11 @@ INSERT INTO "code_concepts" ("system", "code", "display", "created_at", "updated
 SELECT DISTINCT ON ("code") 'http://hl7.org/fhir/sid/icd-10-cm', "code", "description", "created_at", "updated_at"
 FROM "icd10_codes" ORDER BY "code", "created_at"
 ON CONFLICT ("system", "code") DO NOTHING;--> statement-breakpoint
--- Old free-text history becomes list rows (split on newline and ";", trimmed, exact duplicates
--- dropped; "No allergies"-style text becomes the "no known allergies" row). Same rule as
--- splitLegacyText / legacyTextToItems in @firstline/shared/clinical.
+-- Old free-text history becomes list rows: split on newline and ";", trimmed; a line that
+-- repeats an earlier one of the same kind (ignoring case and spacing, across both medicine
+-- columns, current first) is dropped; "No allergies"-style text becomes the "no known
+-- allergies" row. Same rule as planLegacyItems (apps/web/lib/clinical/bridge.ts), which restore
+-- and the old-app bridge use.
 INSERT INTO "patient_list_items"
   ("patient_id", "kind", "text", "code_system", "code", "code_display", "status", "source", "created_at", "updated_at")
 SELECT x.patient_id, x.kind::"list_item_kind",
@@ -71,14 +73,15 @@ SELECT x.patient_id, x.kind::"list_item_kind",
   CASE WHEN x.nka THEN 'active' ELSE x.status END::"list_item_status",
   'legacy_text', x.created_at, x.created_at
 FROM (
-  SELECT DISTINCT ON (y.patient_id, y.col, y.dedupe_key) y.*
+  SELECT DISTINCT ON (y.patient_id, y.kind, y.dedupe_key) y.*
   FROM (
-    SELECT p."id" AS patient_id, c.col, c.kind, c.status, l.line, l.n,
+    SELECT p."id" AS patient_id, c.col, c.kind, c.status, c.ord, l.line, l.n,
       (c.col = 'allergies' AND lower(regexp_replace(l.line, '\s+', ' ', 'g'))
         IN ('no allergies', 'none', 'no known allergies', 'nka', 'nkda')) AS nka,
       COALESCE(p."created_at", now()) + ((c.ord * 100000 + l.n) * interval '1 millisecond') AS created_at,
       CASE WHEN c.col = 'allergies' AND lower(regexp_replace(l.line, '\s+', ' ', 'g'))
-        IN ('no allergies', 'none', 'no known allergies', 'nka', 'nkda') THEN E'\\nka' ELSE l.line END AS dedupe_key
+        IN ('no allergies', 'none', 'no known allergies', 'nka', 'nkda') THEN E'\\nka'
+        ELSE lower(regexp_replace(l.line, '\s+', ' ', 'g')) END AS dedupe_key
     FROM "patients" p
     CROSS JOIN LATERAL (VALUES
       ('pmhx', p."pmhx", 'problem', 'active', 1),
@@ -94,7 +97,7 @@ FROM (
     ) AS l
     WHERE c.txt IS NOT NULL AND l.line <> ''
   ) y
-  ORDER BY y.patient_id, y.col, y.dedupe_key, y.n
+  ORDER BY y.patient_id, y.kind, y.dedupe_key, y.ord, y.n
 ) x;--> statement-breakpoint
 -- The old columns now hold the summary of the rows (summarize() in @firstline/shared/clinical).
 UPDATE "patients" p SET
