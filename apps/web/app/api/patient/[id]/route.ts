@@ -10,6 +10,9 @@ import { eq, and } from "drizzle-orm";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { storageService } from "@/lib/storage";
+import { hasLegacyText, pickLegacyFields } from "@/lib/clinical/bridge";
+import { applyLegacyText } from "@/lib/clinical/listItems";
+import { listItemUser } from "@/lib/clinical/access";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -372,12 +375,7 @@ export async function PATCH(
         specialties: "specialties",
         status: "status",
         baselineAmbu: "baselineAmbu",
-        pmhx: "pmhx",
-        pshx: "pshx",
-        famhx: "famhx",
-        allergies: "allergies",
-        currentMeds: "currentMeds",
-        prevMeds: "prevMeds",
+        // pmhx, pshx, famhx, allergies, currentMeds, prevMeds: list rows, see below
         smokeCount: "smokeCount",
         drinkCount: "drinkCount",
         otherDrugs: "otherDrugs",
@@ -422,12 +420,24 @@ export async function PATCH(
         JSON.stringify(updateData, null, 2),
       );
 
+      // The six history fields from older clients become list rows (new lines only); the
+      // columns are rewritten from the rows, never from the request text.
+      const legacyFields = pickLegacyFields(patientUpdateData);
+
       // Perform update
-      const updatedPatient = await db
-        .update(patients)
-        .set(updateData)
-        .where(eq(patients.id, patientId))
-        .returning();
+      const updatedPatient = await db.transaction(async (tx) => {
+        if (hasLegacyText(legacyFields)) {
+          await applyLegacyText(tx, patientId, legacyFields, {
+            source: "legacy_app",
+            user: listItemUser(session),
+          });
+        }
+        return tx
+          .update(patients)
+          .set(updateData)
+          .where(eq(patients.id, patientId))
+          .returning();
+      });
 
       console.log(
         "[Debug] Patient updated successfully:",
