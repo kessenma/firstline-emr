@@ -611,7 +611,7 @@ await step("first pull: preview has the seed, nothing written; confirm, apply, r
 // Made-up patients, made through the app's own routes (POST /api/patient, list items, notes, orders).
 async function makePatient(
   key: keyof typeof made,
-  p: { first: string; last: string; gender: string; dob: string; email?: string; smokeCount?: string; drinkCount?: string },
+  p: { first: string; last: string; gender: string; dob: string; email?: string; smokeCount?: string; drinkCount?: string; chiefComplaint?: string },
   plan: {
     problems?: Array<{ text: string; startDate?: string }>;
     allergies?: Array<{ text: string; reaction?: string }>;
@@ -637,9 +637,9 @@ async function makePatient(
   });
   expect(res.status === 201, `create patient answered ${res.status}`);
   const id = res.json.patient.id as string;
-  if (p.smokeCount || p.drinkCount) {
+  if (p.smokeCount || p.drinkCount || p.chiefComplaint) {
     // Create doesn't take them; the chart's own edit route does.
-    const upd = await call("PATCH", "/api/patient", { body: { id, smokeCount: p.smokeCount, drinkCount: p.drinkCount } });
+    const upd = await call("PATCH", "/api/patient", { body: { id, smokeCount: p.smokeCount, drinkCount: p.drinkCount, chiefComplaint: p.chiefComplaint } });
     expect(upd.status === 200, `patient edit answered ${upd.status}`);
   }
   const m: Made = { id, first: p.first, last: p.last, problems: [], allergies: [], surgeries: [], medicines: [], familyHistory: [], orderLines: 0, notes: { finished: [], transcript: null, draft: null } };
@@ -697,7 +697,7 @@ async function makePatient(
 
 await step("make two Firstline patients (notes with a call transcript, surgery, medicine order, problems, allergies)", async () => {
   await appRoutes(async () => {
-    await makePatient("a", { first: "Yasmin", last: `Zzp3e Haddad ${run}`, gender: "Female", dob: "1986-04-12", smokeCount: "Made-up: 5 a day", drinkCount: "Made-up: none" }, {
+    await makePatient("a", { first: "Yasmin", last: `Zzp3e Haddad ${run}`, gender: "Female", dob: "1986-04-12", smokeCount: "Made-up: 5 a day", drinkCount: "Made-up: none", chiefComplaint: "Made-up: headache for two days" }, {
       problems: [
         { text: "Made-up essential hypertension", startDate: "2019-03-01" },
         { text: "Made-up type 2 diabetes" },
@@ -783,6 +783,7 @@ await step("send the two: created in OpenEMR with their lists, orders, surgery a
     "patient A created (patient, problems, allergy, surgery, notes, Firstline summary)",
   );
   expect(!items(job, a.id).some((i) => i.kind === "family_history" || i.kind === "social_history"), "family and social history aren't listed as not sent any more");
+  expect(!items(job, a.id).some((i) => i.kind === "chief_complaint"), "the chief complaint isn't listed as not sent any more (it is in the summary)");
   expect(!items(job, b.id).some((i) => i.kind === "summary"), "patient B has nothing to summarise: no summary");
   eq([created(b.id, "patient"), created(b.id, "problem"), created(b.id, "allergy"), created(b.id, "medication"), created(b.id, "note")], [1, 1, 1, 1, 1], "patient B created");
   const orderLines = items(job).filter((i) => i.kind !== "medication" && /order/.test(i.kind) && i.outcome === "created").length;
@@ -805,7 +806,7 @@ await step("send the two: created in OpenEMR with their lists, orders, surgery a
     const pid = String((await oe("GET", `${API}/patient/${external[a.id]}`)).json?.data?.pid ?? "");
     const doc = rows(await oe("GET", `${API}/patient/${pid}/document?path=${CATEGORY}`)).find((d: any) => String(d.filename).startsWith("Firstline summary "));
     const file = await http("GET", `${API}/patient/${pid}/document/${doc?.id}`, { token: await userToken(), headers: { Accept: "*/*" } });
-    for (const want of ["Firstline summary", "Family history", "Made-up type 2 diabetes", "Relative: Mother", "Smoking: Made-up: 5 a day", "Alcohol use: Made-up: none"]) {
+    for (const want of ["Firstline summary", "Chief complaint\nMade-up: headache for two days", "Family history", "Made-up type 2 diabetes", "Relative: Mother", "Smoking: Made-up: 5 a day", "Alcohol use: Made-up: none"]) {
       expect(file.text.includes(want), `the summary file has "${want}"`);
     }
   }
@@ -845,12 +846,14 @@ await step("send again: nothing new in OpenEMR, no second copy of any note", asy
   eq(items(job, a.id).find((i) => i.kind === "summary")?.outcome, "unchanged", "the Firstline summary is unchanged (no second copy)");
 });
 
-await step("change the family history: the Firstline summary goes again as a second dated copy, once", async () => {
+await step("change the family history and chief complaint: the Firstline summary goes again as a second dated copy, once", async () => {
   const a = need(made.a, "patients");
   const fh = need(a.familyHistory[0], "patient A's family history item");
   await appRoutes(async () => {
     const patch = await call("PATCH", `/api/patient/${a.id}/list-items/${fh}`, { body: { relation: "Father" } });
     eq(patch.status, 200, "local edit");
+    const cc = await call("PATCH", "/api/patient", { body: { id: a.id, chiefComplaint: "Made-up: headache, now with fever" } });
+    eq(cc.status, 200, "chief complaint edit");
   });
   const job = await send([a.id]);
   const it = items(job, a.id).find((i) => i.kind === "summary");
@@ -866,6 +869,7 @@ await step("change the family history: the Firstline summary goes again as a sec
     const doc = rows(await oe("GET", `${API}/patient/${pid}/document?path=${CATEGORY}`)).find((d: any) => / v2\.txt$/.test(String(d.filename)) && String(d.filename).startsWith("Firstline summary "));
     const file = await http("GET", `${API}/patient/${pid}/document/${doc?.id}`, { token: await userToken(), headers: { Accept: "*/*" } });
     expect(file.text.includes("Relative: Father"), "the second copy has the change");
+    expect(file.text.includes("Chief complaint\nMade-up: headache, now with fever"), "the second copy has the new chief complaint");
   }
   const again = await send([a.id]);
   eq(items(again, a.id).find((i) => i.kind === "summary")?.outcome, "unchanged", "sent again unchanged");

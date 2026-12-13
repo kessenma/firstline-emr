@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { RemoteError } from "../remote/types";
 import { FakeOpenEmr } from "./fakeOpenEmr";
 import { memoryLinkStore, type MemoryLinkStore } from "./memoryStore";
@@ -104,15 +105,36 @@ describe("summary content", () => {
     expect(buildFirstlineSummary({ ...data.patient, firstName: "Other" } as typeof data.patient, other).hash).toBe(s.hash);
   });
 
-  test("nothing to summarise: empty; chief complaint stays out", () => {
-    const data = patientData({}, { chiefComplaint: "Made-up knee pain" });
+  test("nothing to summarise: empty", () => {
+    const data = patientData({}, { chiefComplaint: "  " });
     const s = buildFirstlineSummary(data.patient, [item(data.patient.id, "family_history", "x", { status: "entered_in_error" })]);
     expect(s.empty).toBe(true);
-    expect(JSON.stringify(s)).not.toContain("knee");
+    expect(s.chiefComplaint).toBeNull();
   });
 
-  test("the file's text: header, what it is, family history, smoking and drinking", () => {
+  test("the chief complaint (Q17 follow-up): in the content and the hash; absent, the hash is as before", () => {
     const data = chart();
+    const without = buildFirstlineSummary(data.patient, data.listItems);
+    expect(without.chiefComplaint).toBeNull();
+    // A summary sent before the chief complaint was added keeps its hash: no re-send for nothing.
+    const old = createHash("sha256")
+      .update(JSON.stringify({ familyHistory: without.familyHistory, socialHistory: without.socialHistory }), "utf8")
+      .digest("hex");
+    expect(without.hash).toBe(SUMMARY_HASH_PREFIX + old);
+    const withCc = buildFirstlineSummary({ ...data.patient, chiefComplaint: " Made-up knee pain " }, data.listItems);
+    expect(withCc.chiefComplaint).toBe("Made-up knee pain");
+    expect(withCc.hash).not.toBe(without.hash);
+    expect(buildFirstlineSummary({ ...data.patient, chiefComplaint: "Made-up hip pain" }, data.listItems).hash).not.toBe(withCc.hash);
+    // A chief complaint alone is enough for a summary.
+    const only = patientData({}, { chiefComplaint: "Made-up cough" });
+    const s = buildFirstlineSummary(only.patient, []);
+    expect(s.empty).toBe(false);
+    expect(summaryDocumentText(s, only.patient, new Date("2026-12-13T10:00:00Z"))).toContain("Chief complaint\nMade-up cough\n");
+  });
+
+  test("the file's text: header, what it is, chief complaint, family history, smoking and drinking", () => {
+    const data = chart();
+    data.patient = { ...data.patient, chiefComplaint: "Made-up knee pain" };
     const text = summaryDocumentText(buildFirstlineSummary(data.patient, data.listItems), data.patient, new Date("2026-12-13T10:00:00Z"));
     expect(text).toBe(
       [
@@ -120,7 +142,10 @@ describe("summary content", () => {
         "Firstline summary",
         "Sent from Firstline on 2026-12-13",
         "",
-        "Patient history recorded in Firstline that OpenEMR has no place for: family history, and smoking, alcohol and other drug use. A new dated copy is sent whenever this changes; earlier copies stay in OpenEMR.",
+        "Patient details recorded in Firstline that OpenEMR can't take as records: the chief complaint, family history, and smoking, alcohol and other drug use. A new dated copy is sent whenever this changes; earlier copies stay in OpenEMR.",
+        "",
+        "Chief complaint",
+        "Made-up knee pain",
         "",
         "Family history",
         "- Made-up type 2 diabetes (ICD-10-CM E11.9). Relative: Mother. Since: 2001",
@@ -213,6 +238,29 @@ describe("sending the summary", () => {
     const r5 = await sendPatient(data, deps(emr, links), ctx);
     expect(summaryItem(r5)).toMatchObject({ outcome: "unchanged" });
     expect(summaries(emr)).toHaveLength(3);
+  });
+
+  test("a changed chief complaint sends a new dated copy; the same one sends nothing", async () => {
+    const emr = new FakeOpenEmr();
+    const links = memoryLinkStore([], now);
+    const data = chart();
+    data.patient = { ...data.patient, chiefComplaint: "Made-up knee pain" };
+    await sendPatient(data, deps(emr, links), ctx);
+    expect(emr.documentText.get(summaries(emr)[0].id)).toContain("Chief complaint\nMade-up knee pain");
+    clock += 86_400_000;
+    const same = await sendPatient(data, deps(emr, links), ctx);
+    expect(summaryItem(same)).toMatchObject({ outcome: "unchanged" });
+    data.patient = { ...data.patient, chiefComplaint: "Made-up hip pain" };
+    const changed = await sendPatient(data, deps(emr, links), ctx);
+    expect(summaryItem(changed)).toMatchObject({ outcome: "updated", reason: SUMMARY_REASONS.newCopy });
+    expect(summaries(emr).map((d) => d.filename)).toEqual([
+      "Firstline summary 2026-12-13 v1.txt",
+      "Firstline summary 2026-12-14 v2.txt",
+    ]);
+    expect(emr.documentText.get(summaries(emr)[1].id)).toContain("Made-up hip pain");
+    // No item of its own: the chief complaint travels in the summary only.
+    expect(changed.report.items.some((i) => i.kind === "chief_complaint")).toBe(false);
+    expect(JSON.stringify(changed.report)).not.toContain("hip pain");
   });
 
   test("an upload whose answer was lost: the retry adopts it, no second copy", async () => {

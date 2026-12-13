@@ -192,7 +192,7 @@ describe("not sent to OpenEMR (support.ts)", () => {
     const keys = rows.map((r) => r.key);
     expect(keys).not.toContain("family_history"); // in the Firstline summary document (Q17)
     expect(keys).not.toContain("social_history");
-    expect(keys).toContain("chief_complaint");
+    expect(keys).not.toContain("chief_complaint"); // in the Firstline summary too (Q17 follow-up)
     expect(keys).toContain("staff");
     expect(keys).toContain("messaging");
     expect(keys).toContain("visit");

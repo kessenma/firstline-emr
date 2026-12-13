@@ -52,7 +52,7 @@ closing it pauses the send until you come back.
 | Mission medicine orders | Prescriptions, one per line, marked as given at the clinic |
 | Surgeries | The surgery list |
 | Finished notes and call transcripts | Text documents in the patient's **Documents** |
-| Family history, and smoking, drinking and other drugs | One text document, **Firstline summary**, in the same Documents category as the notes |
+| The chief complaint, family history, and smoking, drinking and other drugs | One text document, **Firstline summary**, in the same Documents category as the notes |
 
 Notes arrive as documents, not as typed OpenEMR notes. Each file is named
 `Firstline <type> <date> <short id> v1.txt` (no patient name; OpenEMR adds the upload date in
@@ -67,10 +67,11 @@ reviewed by a clinician." Drafts never go.
 
 ## The Firstline summary
 
-OpenEMR has no place for family history, and it refuses smoking, drinking and other drugs as
-records. So each sent patient who has any of them also gets one text document, named
-`Firstline summary <date> v1.txt`, with a line per family history item (the relative, the code and
-since when, when known) and the smoking, drinking and other-drug answers as typed.
+OpenEMR has no place for family history, it refuses smoking, drinking and other drugs as
+records, and it would file the chief complaint as a problem. So each sent patient who has any of
+them also gets one text document, named `Firstline summary <date> v1.txt`, with the chief
+complaint, a line per family history item (the relative, the code and since when, when known)
+and the smoking, drinking and other-drug answers as typed.
 
 - It goes again, as a new dated copy (`… v2.txt`), only when one of those changed in Firstline.
   Otherwise the results show it as **Unchanged** and nothing is uploaded. Earlier copies stay:
@@ -81,8 +82,8 @@ since when, when known) and the smoking, drinking and other-drug answers as type
 
 ## What doesn't go
 
-The chief complaint (OpenEMR would file it as a problem), the care team (staff never cross
-automatically), prescriptions (not yet), photos and messages. The status panel lists them under
+The care team (staff never cross automatically), prescriptions (not yet), photos and
+messages. The status panel lists them under
 **What isn't sent to OpenEMR**.
 
 ## Results

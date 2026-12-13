@@ -1,13 +1,15 @@
 // lib/fhir/send/summary.ts
 // The "Firstline summary" document (Kyle, Q17): one dated text document per sent patient, in the
-// same category and through the same upload as notes (D6, O11), holding the patient history
-// OpenEMR has no place for: family history (no FamilyMemberHistory there, O5) and smoking,
-// alcohol and other drug use (social-history Observations are refused on write, O6). The chief
-// complaint stays out: it belongs to a visit, not to the history (Phase 4 sends visits).
+// same category and through the same upload as notes (D6, O11), holding what OpenEMR can't take
+// as records: the chief complaint (a health-concern Condition is stored as a medical problem,
+// V10; Kyle, Q17 follow-up), family history (no FamilyMemberHistory there, O5) and smoking,
+// alcohol and other drug use (social-history Observations are refused on write, O6).
 //
 // - A new dated copy goes only when the content changed since the copy last sent. The content
 //   hash (`SUMMARY_HASH_PREFIX` + SHA-256 of the structured content, not of the rendered text, so
-//   a wording change here never re-sends every summary) is stored as the link's version.
+//   a wording change here never re-sends every summary) is stored as the link's version. The
+//   chief complaint joins the hashed content only when there is one, so summaries sent before it
+//   was added keep their hash and aren't sent again for nothing.
 // - external_identifiers (resource type DocumentReference): local id = the patient-derived id
 //   (`summaryLocalId`), external id = OpenEMR's document id, alt id = the file name (carries the
 //   copy number), version = the content hash, last_synced_at = when it was sent.
@@ -18,7 +20,7 @@
 //   and the content hash. A later send that finds a pending link lists the category: the planned
 //   file there means the upload landed (adopt it; send a newer copy only if the content changed
 //   since); not there means it never landed (upload again).
-// - Empty (no family or social history): nothing goes. A summary sent earlier whose content was
+// - Empty (no chief complaint, family or social history): nothing goes. A summary sent earlier whose content was
 //   cleared since gets one more copy saying nothing is recorded any more, so OpenEMR doesn't keep
 //   showing history that Firstline no longer holds as current.
 // - Never logs the text. Report reasons are content-free.
@@ -51,17 +53,17 @@ export const SUMMARY_HASH_PREFIX = "s1:";
 export const SUMMARY_TITLE = "Firstline summary";
 
 export const SUMMARY_INTRO =
-  "Patient history recorded in Firstline that OpenEMR has no place for: family history, and " +
-  "smoking, alcohol and other drug use. A new dated copy is sent whenever this changes; earlier " +
-  "copies stay in OpenEMR.";
+  "Patient details recorded in Firstline that OpenEMR can't take as records: the chief complaint, " +
+  "family history, and smoking, alcohol and other drug use. A new dated copy is sent whenever " +
+  "this changes; earlier copies stay in OpenEMR.";
 
 export const SUMMARY_CLEARED_TEXT =
-  "No family history and no smoking, alcohol or other drug use is recorded in Firstline any more. " +
-  "Earlier copies of this summary are out of date.";
+  "No chief complaint, no family history and no smoking, alcohol or other drug use is recorded " +
+  "in Firstline any more. Earlier copies of this summary are out of date.";
 
 export const SUMMARY_REASONS = {
   newCopy: "Changed since the last summary: sent as a new dated copy; the earlier copy stays in OpenEMR",
-  cleared: "Family and social history were cleared in Firstline: sent a new dated copy that says so",
+  cleared: "Chief complaint, family and social history were cleared in Firstline: sent a new dated copy that says so",
   recovered: "Found in OpenEMR after an interrupted send; linked, not sent again",
 } as const;
 
@@ -76,6 +78,8 @@ export interface SummaryFamilyLine {
 }
 
 export interface FirstlineSummary {
+  /** The chief complaint as typed, or null. */
+  chiefComplaint: string | null;
   familyHistory: SummaryFamilyLine[];
   socialHistory: Array<{ label: string; value: string }>;
   empty: boolean;
@@ -85,6 +89,7 @@ export interface FirstlineSummary {
 
 export interface SummaryPatientInput {
   id: string;
+  chiefComplaint?: string | null;
   smokeCount?: string | null;
   drinkCount?: string | null;
   otherDrugs?: string | null;
@@ -119,9 +124,17 @@ export function buildFirstlineSummary(
     const value = clean(patient[key] ?? null);
     return value ? [{ label, value }] : [];
   });
-  const content = { familyHistory, socialHistory };
+  const chiefComplaint = clean(patient.chiefComplaint ?? null) ?? null;
+  // Only when set: the content of a summary without one hashes as it did before (no re-send).
+  const content = chiefComplaint ? { familyHistory, socialHistory, chiefComplaint } : { familyHistory, socialHistory };
   const hash = SUMMARY_HASH_PREFIX + createHash("sha256").update(JSON.stringify(content), "utf8").digest("hex");
-  return { ...content, empty: !familyHistory.length && !socialHistory.length, hash };
+  return {
+    chiefComplaint,
+    familyHistory,
+    socialHistory,
+    empty: !chiefComplaint && !familyHistory.length && !socialHistory.length,
+    hash,
+  };
 }
 
 function codeLabel(system: string | null): string {
@@ -159,6 +172,7 @@ export function summaryDocumentText(summary: FirstlineSummary, patient: SummaryH
   if (date) head.push(`Sent from Firstline on ${date}`);
   const parts = [head.join("\n"), SUMMARY_INTRO];
   if (summary.empty) parts.push(SUMMARY_CLEARED_TEXT);
+  if (summary.chiefComplaint) parts.push(`Chief complaint\n${summary.chiefComplaint}`);
   if (summary.familyHistory.length) parts.push(`Family history\n${summary.familyHistory.map(familyLine).join("\n")}`);
   if (summary.socialHistory.length) {
     parts.push(`Smoking, alcohol and other drugs\n${summary.socialHistory.map((s) => `${s.label}: ${s.value}`).join("\n")}`);
@@ -187,7 +201,7 @@ export type SummaryDecision =
   | { step: false; report: SendItemReport | null };
 
 /**
- * Upload, report unchanged, or nothing at all (no history and none sent before). `links` are
+ * Upload, report unchanged, or nothing at all (nothing to summarise and none sent before). `links` are
  * this patient's summary links on the connected server (owned ones only matter).
  */
 export function decideSummary(summary: FirstlineSummary, links: readonly ExternalLink[], localId: string): SummaryDecision {
