@@ -210,7 +210,8 @@ with `code_concepts` (`system`, `code`, `display`) and ships ICD-10-CM, the edit
 loads (O12), so code search works on a new install. The existing search route keeps its shape.
 RxNorm and LOINC loaders are added to the same table in Phase 4, where they are first needed.
 Imported codes are kept whatever their system. "No known allergies" uses HL7's own free code
-(`no-known-allergies` in the IPS absent-unknown list), not SNOMED. Nothing here costs a licence
+(`no-known-allergies` in the IPS absent-unknown list) first, and SNOMED 716186003 from the free
+Global Patient Set second (P2-A). Nothing here costs a licence
 fee; confirm each list's terms in the package that ships it, and bundle nothing that needs one.
 
 **D17. Automatic sending is an outbox** (Phase 6): a server-only table that gets a row when a
@@ -377,6 +378,10 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Restored record number already used on this server | That patient gets the next number; the sequence moves past the highest | 1 |
 | Phone backup (no list table until Phase 5) | Rows rebuilt from the summary text: codes, notes and entered-in-error rows are lost | 1 |
 | The same line twice in an old field, differing only in case or spacing, or a medicine in both current and previous | One row (the first; current wins), at migration, restore and from old apps alike | 1 |
+| Medicine-order line without a uuid id | Derived id from the order and line position; it changes if the order is edited, so Phase 3 treats such lines as new on change | 2 |
+| Surgery from OpenEMR without a title (V17) | Kept as "Surgery (name not in the file)" with its date | 2 |
+| Two incoming patients chosen to merge into the same Firstline patient | The second fails as a link conflict and is reported; nothing merges twice | 2 |
+| Imported record already on the chart (merged patient) | Skipped as matching | 2 |
 | Family history, labs, social history | Exported to files; not sent to OpenEMR (O5, O6) | 2, 3 |
 | Note edited after it was sent | Uploaded again as a new version (`… v2.txt`); the old document stays in OpenEMR (O11) | 3 |
 | Draft note | Never sent or exported | 2, 3 |

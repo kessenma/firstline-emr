@@ -41,7 +41,9 @@ Marks used below:
 - Resource `id` = the Firstline row uuid. Resources built from a patient-row field use a
   stable derived id: uuid v5 of `<patient id>:<field>` (for example `:primary-diagnosis`,
   `:smoking`).
-- Medicine-order lines use the `_id` each line already has. Prescriptions exported from the
+- Medicine-order lines use the line's `id` or `_id` when it is a uuid; otherwise uuid v5 of
+  `<med_orders.id>:line:<index>` (the web writes `id`, the demo seed writes `_id` "1", "2", which
+  repeat across orders). Care team: uuid v5 of `<patient id>:care-team`. Prescriptions exported from the
   JSON array before Phase 4 have none and use uuid v5 of `<rx order id>:<index>`. These ids change if the array is edited; say so in the export notes
   and don't send them anywhere.
 - `Patient.identifier`: the record number, type `MR`, system `<server URL>/ns/mrn`. On import,
@@ -71,13 +73,14 @@ Marks used below:
 | Kind | Resource | Field rules |
 |---|---|---|
 | problem | Condition | `category` problem-list-item. `code.text` = text; `code.coding` when coded. `clinicalStatus`: active / inactive→resolved. `onsetDateTime` = `start_date`, `abatementDateTime` = `end_date`. `entered_in_error` → `verificationStatus` entered-in-error. `note` = note. |
-| allergy | AllergyIntolerance | `code` as above. `reaction[0].manifestation[0].text` = reaction; `reaction[0].severity` = severity. "No known allergies" row → coding `http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips` `no-known-allergies` plus the text. HL7 owns that code and it is free. Many US systems expect SNOMED `716186003` instead: add it as a second coding only if P2-A confirms it is in SNOMED's free Global Patient Set. Import recognises both. |
+| allergy | AllergyIntolerance | `code` as above. `reaction[0].manifestation[0].text` = reaction; `reaction[0].severity` = severity. "No known allergies" row → coding `http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips` `no-known-allergies` plus the text. HL7 owns that code and it is free. Many US systems expect SNOMED `716186003`: it is sent as the second coding, because the Global Patient Set holds every active International Edition concept free under CC BY-ND 4.0 since March 2026 (snomed.org/gps, checked 2026-12-13 by P2-A). Import recognises both. |
 | medication | MedicationRequest | `intent` plan, `reportedBoolean` true, `medicationCodeableConcept` text + RxNorm when coded, `status` active / stopped, `dosageInstruction[0].text` = dose text, `authoredOn` = created date. |
 | surgery | Procedure | `status` completed, `code` as above, `performedDateTime` = `start_date` when known. Sent to OpenEMR as a `surgery` list entry (title, optional date) instead, because it has no FHIR write for Procedure. |
 | family_history | FamilyMemberHistory | `status` completed, `relationship.text` = relation (or "unknown"), `condition[0].code.text` = text. |
 
 `recorded_by_name` goes in `recorder.display` (Condition, AllergyIntolerance),
-`requester.display` (MedicationRequest) or `performer` display (Procedure). No Practitioner
+`requester.display` (MedicationRequest) or `recorder.display` (Procedure: who recorded it, not
+who operated, so not `performer`). No Practitioner
 reference is required anywhere.
 
 ### From the patient row
@@ -173,15 +176,17 @@ scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhi
 |---|---|---|
 | Patient | `patients` row + `external_identifiers` | Matching rules in the README flows. Mission chosen by the admin for the run (or none); default status and priority |
 | Condition (problem-list-item, or no category) | list item `problem` | Other categories (encounter-diagnosis, health-concern): kept as problems with the category in the note; revisit in Phase 4 |
-| AllergyIntolerance | list item `allergy` | |
-| MedicationRequest / MedicationStatement | list item `medication` | `active` → active; anything else → inactive |
-| Procedure | list item `surgery` | |
+| AllergyIntolerance | list item `allergy` | Title from `code.text`, else the coding display, else the narrative (OpenEMR puts allergy titles only in `text.div`). The HL7 IPS code and SNOMED 716186003 both mean "no known allergies" |
+| MedicationRequest / MedicationStatement | list item `medication` | `active` → active; anything else → inactive. Both resource types are read |
+| Procedure | list item `surgery` | OpenEMR sends surgeries without a title unless coded (V17): stored as "Surgery (name not in the file)" with the date. Phase 3 pull reads titles from OpenEMR's own surgery list |
 | FamilyMemberHistory | list item `family_history` | |
 | Practitioner | `imported_practitioners` | Never a user (D9) |
 | Encounter, Observation, DocumentReference, Immunization, everything else | skipped, counted in the report | Phase 4 widens this. A document whose name matches the Firstline note pattern is never imported back (V16) |
 
 Every imported row: `source = import`, the original code system, code and display kept as sent,
-author name copied to `recorded_by_name`.
+author name copied to `recorded_by_name`. Entered-in-error, refuted and not-done records are
+skipped. A problem with neither code nor text is skipped ("no name or code"). A file with no
+`meta.source` takes its source system from its single Organization.
 
 Pulling from OpenEMR (V8, V16, V18): the 8.6.0 bulk export has no MedicationRequest lines and
 ignores `_type`, so medicines are read per patient with `GET MedicationRequest?patient=`. 8.6.0
