@@ -356,3 +356,14 @@ Watch out:  A missing document category answers `true` and files nothing; only a
   merge it together with Phase 5, or merge `openemr-phase-2` first.
 - Running: P5-E, P5-F. Next: Phase 5 check, then Phase 4.
 
+
+## 2026-12-13 · Kyle's answers acted on
+
+- Applied: privacy wording (0d3d8ab, English; template 2026-12b; 7 translations pending), Q40
+  anonymous PDF trimmed (2f97115; browser check due at the next test-install pass).
+- Branch off main for Kyle: `fix-web-image-and-logs` (web image includes proxy.ts; debug logging
+  out of the patient routes; plain error on a failed create). Web tests 119/0.
+- Running: P3-H (Q17 summary document, Q54 own-CA toggle, Q55 pull mission), Q51 fix on
+  `fix-care-team-orders-sync` off main, P5-E, P5-F.
+- Queued: Q22 merge `openemr-p5-android` once P5-E confirms the build; Q53 problems, surgeries
+  and family history on the web create-patient form; Q23 PowerSync on the test install.
