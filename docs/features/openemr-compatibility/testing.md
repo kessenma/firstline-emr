@@ -158,3 +158,47 @@ and `scripts/fhir-validate/README.md`.
 - Dark theme: the red "Remove" links and the date-picker icon are low contrast.
 - The chart has a "Medicines" list and the older "Medications" (orders) section side by side.
 - The dashboard asks for `/api/missions` 17 times on load.
+
+## Phase 2
+
+### Checked automatically · 2026-12-13
+
+- `scripts/openemr-test/e2e/phase-2.ts` on a fresh scratch stack (baseline → code lists → seed,
+  object storage): 11 passed, 0 failed, twice in a row (P2-E); HL7 validator 95 files, 0 errors.
+  Import of the 8.6.0 fixture: one summary notification, none per patient. `phase-1.ts` on the
+  same stack: 17/17.
+- Docs (P2-F): code-refs 113 references in 27 pages resolve; shots 80/108; build exit 0; internal
+  links in `out/` 0 problems; browser pass of 7 changed pages, light and dark.
+
+### Import size · 2026-12-13
+
+Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~1.3 allergies,
+2 medicines, 0.5 surgeries, 0.5 family history each), imported through the job routes with
+`size/measure-import.ts` on a fresh seeded scratch DB each. Mac mini (Apple silicon, 24 GB,
+12 cores); Postgres 17 local; `next dev` (development mode), Bun 1.4.5.
+
+| | 1,000 patients | 5,000 patients |
+|---|---|---|
+| File (zip / NDJSON) | 117 KB / 2.9 MB | 574 KB / 14.4 MB |
+| List items / links written | 6,296 / 8,296 | 31,564 / 41,564 |
+| Plan (preview) | 0.5 s, 1 step | 1.0 s, 1 step |
+| Apply | 7.8 s, 1 step | 78.6 s, 10 steps |
+| `patients` growth | 1.24 MB | 4.96 MB |
+| `patient_list_items` growth | 1.61 MB | 7.63 MB |
+| `external_identifiers` growth | 13.4 MB | 52.4 MB |
+| `pg_database_size` growth | 16.6 MB | 65.4 MB |
+| Phone: new `patients` rows, JSON (estimate) | 1.20 MB (69 KB gzip) | 6.03 MB (341 KB gzip) |
+
+- The phone figure is an estimate (all columns of the new rows as JSON; no sync service run).
+  `patients` syncs to every phone, and a second time to admins' phones. List items and links
+  aren't synced.
+- Warning threshold: kept at 1,000 new patients (Q31).
+
+### Found along the way (not fixed)
+
+- Import apply slows with size (128 patients/s at 1,000, 64/s at 5,000) and rewrites link rows
+  about 3 times each, so `external_identifiers` takes 80% of the growth (13.4 KB per patient).
+- The import report names possible duplicates by position ("Patient 3 in the file"), not by name,
+  so the admin opens the chart to compare.
+- The data exchange list labels every MedicationRequest "Medicine orders", including medicines the
+  patient takes.

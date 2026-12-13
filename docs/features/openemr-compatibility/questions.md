@@ -24,6 +24,10 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q28 | Should the web create-patient form also ask for past medical and surgical history? (Drafts can't hold them today.) | No. | Phase 1 |
 | Q29 | Newer ICD-10-CM editions bundled in a later release add missing codes on deploy but don't change existing titles (that needs `db:load-codes icd10cm` by hand). Track the loaded edition so titles update too? | No, add-only on deploy. | Later |
 | Q30 | ICD-10 search lists the shortest matching titles first ("diab" → "Diabetes insipidus" before E11.9). Keep? | Keep. | Later |
+| Q31 | Imports of more than 1,000 new patients show a warning (each phone downloads about 1.2 MB more per 1,000 patients). Keep 1,000, and add a stronger line at 5,000 ("takes over a minute; keep this page open")? | 1,000, no second line yet. | Later |
+| Q32 | An undone import keeps its job row, its log rows and its one summary notification, as history. OK? | Yes, kept. | Phase 2 |
+| Q33 | The docs' "What moves" page has a column for what will be sent to OpenEMR, headed "planned", before sending is built. Keep it? | Keep, marked planned; it becomes real in Phase 3. | Phase 2 |
+| Q34 | Docs home page: add one line under the Leadership card pointing to the OpenEMR pages? | Not added; the home page is short on purpose. | Phase 2 |
 
 ## Answered
 

@@ -130,7 +130,7 @@ reason, requester name and `authoredOn` are dropped (V15).
 |---|---|---|
 | Patient | yes | Needs given name, family name of 2+ characters, gender, full birth date (O3), in a name with `use` official (V1) |
 | Condition | yes | Title 2–255 chars from the first coding display, else `code.text`. Full `onsetDateTime` required on create; partial dates refused (O4) |
-| AllergyIntolerance | yes | Title 2–255 chars; dates optional |
+| AllergyIntolerance | yes | Title 2–255 chars; `onsetDateTime` refused in any form (400); reaction and severity not stored |
 | MedicationRequest | yes | Becomes a `prescriptions` row, shown under Prescriptions. `medicationCodeableConcept` only; text is enough. `intent` defaults to order (O7). `reportedBoolean`, `reasonCode`, `requester.display` and `authoredOn` are not kept (V3, V15) |
 | Procedure | refused | "not yet supported"; use the surgery list route below |
 | Encounter | yes | `class` required; participants must already exist as practitioners |
@@ -166,7 +166,8 @@ scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhi
 
 1. First name present; last name at least 2 characters; gender set; date of birth set.
 2. Each problem has text of 2+ characters. A missing start date is filled with the recorded
-   date and a note (Kyle).
+   date and a note (Kyle). Seeded and phone-made problems usually have none, so this applies to
+   most problems (P2-E).
 3. Items with status `entered_in_error` that were never sent are skipped.
 4. Anything in the "no" column of the table above is skipped and listed, not failed.
 
@@ -220,3 +221,27 @@ in that folder. Screenshots: `scripts/openemr-test/screenshots/`. Fixtures:
 | V16 | Does an uploaded document come back through `GET /fhir/DocumentReference`, and in a bulk export? (It must not be re-imported as a new note.) | 8.6.0 | Yes, both, when it has a category: file name in `content[0].attachment.title`, category text "Medical Record", type `UNK`, content by `url` (`/fhir/Binary/…`). Bulk export from 8.6.0 has **no MedicationRequest lines** although `GET MedicationRequest?patient=` returns them (`GET MedicationRequest` without `patient` returns 0); `_type` is ignored; no Groups exist | 2026-12-13 |
 | V17 | Surgery through `POST /api/patient/:pid/surgery`: does it show under the patient's surgeries, and come back as a FHIR Procedure? | 8.6.0 | Yes: 201, shows under Issues → Surgeries, and comes back from `GET /fhir/Procedure?patient=` and in the bulk export. `begdate` must be `Y-m-d H:i:s` (`Y-m-d` is 400) or left out. Screenshot `v17-surgery.png` | 2026-12-13 |
 | V18 | A Condition written with system `icd-10-cm`: which system does it read back with? | 8.6.0 | Stored as `ICD10:J45.909`, title taken from the coding display. FHIR reads (GET and bulk) of problems carry `code.text` only, with no coding at all, so no system comes back; OpenEMR's own `GET /api/patient/:puuid/medical_problem/:muuid` returns it with system `http://hl7.org/fhir/sid/icd-10-cm`. 7.0.0 exports the OID `2.16.840.1.113883.6.90` (V8) | 2026-12-13 |
+
+## Round trip out (Phase 3 preview)
+
+Two demo charts exported by Firstline (`GET /api/patient/{id}/export/fhir`), posted one resource at a
+time into the local test OpenEMR 8.6.0 with the Phase 0 user client, and read back with
+`GET /fhir/<type>/<uuid>`. Made-up data. 2026-12-13 (P2-E).
+
+| Resource | Answer | Kept | Changed | Lost |
+|---|---|---|---|---|
+| Patient | 201 `{pid, uuid}` | official name, gender, birthDate, `address.city` | `communication.language` reads back as data-absent-reason "unknown" (not stored) | `telecom` phone without `use` (only `use` mobile/home/work is stored); `address.country`; the record number unless its identifier type is `PT` (then it becomes OpenEMR's pubpid). Adds US Core extensions (birth sex from gender; race, sex, interpreter "unknown") |
+| Condition, problem | 400 without `onsetDateTime` (V2); 201 with `YYYY-MM-DD` | clinicalStatus, category, subject | `code.text` replaced by the coding display; onset and `recordedDate` read back at midnight | `code.coding` on read (stored as `ICD10:<code>`, V18); `recorder.display`. Adds verificationStatus "unconfirmed" |
+| Condition, chief complaint | as above | `code.text` | category becomes problem-list-item (V10) | — |
+| AllergyIntolerance | 201 | title (FHIR read gives it only in `text.div`), clinicalStatus | — | `reaction` text and severity, `recordedDate`, `recorder.display`. Any `onsetDateTime` is refused: 400 |
+| AllergyIntolerance, no known allergies | 201 | stored as `no-known-allergies;SNOMED-CT:716186003` | reads back as two SNOMED 716186003 codings; the IPS system is lost | `code.text` (narrative only) |
+| MedicationRequest, reported medicine | 201 (`prescriptions` row, V3) | text, intent plan, dose text | status `stopped` is created as **active**; a later PUT with `stopped` reads back stopped. `reportedBoolean` → false | `authoredOn`, `requester.display` |
+| MedicationRequest, clinic order line | 201 | category outpatient, quantity, dose text, status, intent | — | `groupIdentifier`, `reasonCode`, `authoredOn`, `requester.display` (V15) |
+| Procedure | 405 not-supported (V4) | — | — | — |
+| FamilyMemberHistory | 404, no route (O5) | — | — | — |
+| CareTeam | 401 (no CareTeam write scope; 8.6.0 has GET routes only) | — | — | — |
+
+Send rules this adds for Phase 3 (in `send/plan.ts`, not in the export mappers): phone with
+`use` mobile unless known; the record number as identifier type `PT`; no `onsetDateTime` on
+AllergyIntolerance (start date, reaction and severity go in the note); a stopped order created,
+then updated to stopped; reported medicines through OpenEMR's medication list (Q19).
