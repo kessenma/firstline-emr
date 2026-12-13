@@ -265,3 +265,15 @@ State:      branch `openemr-p2-e2e`, pushed. OpenEMR down (--volumes), scratch D
 Next:       Lead: findings table into fhir-mapping.md, numbers into testing.md.
 Watch out:  The script undoes its own leftovers by file name (`phase2-e2e-*`). An allergy with
             any `onsetDateTime` is refused by 8.6.0 (400); a stopped medicine is created active.
+
+## 2026-12-13 · Phase 2 check running
+
+- P2-E (`phase-2.ts`, size) and P2-F (docs) merged (5473c7f, 2032ad1). Lead: gzipped NDJSON
+  accepted (ec0fbcd); round trip, size and questions Q31–Q34 written (ca40dd6). P3-C told about
+  the round-trip send rules (allergy without onset, stopped orders created then updated, phone
+  `use`, record number as `PT`).
+- Checks so far on ca40dd6: web types 1 (old); web tests 424 pass / 30 skip / 0 fail; shared
+  68/0; docs code-refs 113 resolve, shots 80/108, build exit 0.
+- Running: `phase-2.ts` twice on the lead stack (oe_lead, :3410); deploy of `openemr` to t2.
+- Next: seed t2, run `phase-2.ts` against t2, browser pass on t2 (Data Exchange section, chart
+  export FHIR option, light and dark), tick Phase 2, merge the P3 contract.
