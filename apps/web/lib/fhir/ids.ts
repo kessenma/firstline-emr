@@ -36,6 +36,7 @@ export const PATIENT_FIELD = {
   smoking: "smoking",
   drinking: "drinking",
   otherDrugs: "other-drugs",
+  careTeam: "care-team",
 } as const;
 
 export type PatientField = (typeof PATIENT_FIELD)[keyof typeof PATIENT_FIELD];

@@ -30,6 +30,9 @@ const nextConfig = {
   experimental: {
     webpackMemoryOptimizations: true, // Reduces max memory usage with slight time increase
     serverSourceMaps: false, // Disable server source maps
+    // FHIR import uploads (up to 200 MB, lib/fhir/jobs/api.ts) pass through proxy.ts, which
+    // otherwise cuts request bodies at 10 MB.
+    proxyClientMaxBodySize: "201mb",
   },
 
   images: {

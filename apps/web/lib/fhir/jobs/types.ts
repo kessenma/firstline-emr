@@ -28,7 +28,7 @@ export const FINAL_STATUSES: readonly FhirJobStatus[] = ["done", "failed", "canc
 /** Default time budget for one step call, well under a proxy's request timeout. */
 export const DEFAULT_STEP_BUDGET_MS = 8_000;
 /** How long a claimed job stays locked if the stepping request dies. */
-export const STEP_LOCK_MS = 60_000;
+export const STEP_LOCK_MS = 20_000;
 
 /** Running totals. Keys are free-form (resource types, "failed", …); values are counts. */
 export type JobCounts = Record<string, number>;
@@ -105,6 +105,8 @@ export interface JobReport {
   notes?: string[];
   /** Export-all: object keys or signed links per resource type, once done. */
   files?: Array<{ resourceType: string; key: string; lines: number }>;
+  /** Set when an import was undone. */
+  undo?: { removed: JobCounts; kept: ReportReason[]; at: string };
 }
 
 export function emptyTypeReport(): ResourceTypeReport {

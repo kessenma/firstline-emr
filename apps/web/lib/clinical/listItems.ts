@@ -540,6 +540,35 @@ export async function applyLegacyText(
 }
 
 /**
+ * Deletes rows an import created (undo of that import) and rewrites the old columns from the
+ * rows that remain. The only hard delete: imported rows nobody edited. Unlike every other write
+ * it doesn't adopt stray column text first, which would bring the removed items back as
+ * "from old record" rows. Returns how many rows were deleted.
+ */
+export async function deleteImportedListItems(
+  handle: DbOrTx,
+  patientId: string,
+  itemIds: readonly string[],
+): Promise<number> {
+  if (itemIds.length === 0) return 0;
+  return inTx(handle, async (tx) => {
+    const texts = await lockPatient(tx, patientId);
+    const deleted = await tx
+      .delete(patientListItems)
+      .where(
+        and(
+          eq(patientListItems.patientId, patientId),
+          eq(patientListItems.source, "import"),
+          inArray(patientListItems.id, [...itemIds]),
+        ),
+      )
+      .returning({ id: patientListItems.id });
+    await writeSummaries(tx, patientId, texts);
+    return deleted.length;
+  });
+}
+
+/**
  * Rewrites the six old columns from the rows (after adopting stray column text, see
  * `applyLegacyText`). For callers that changed rows some other way, e.g. a restore.
  */

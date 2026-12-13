@@ -3,6 +3,7 @@
 // Both carry the same patient-data warning.
 "use client";
 
+import { EXPORT_LEAVES_OUT_SENTENCE } from '@/lib/fhir/export/leavesOut';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import {
@@ -117,7 +118,7 @@ export const ExportChartDialog: React.FC<Props> = ({
               <div className="text-sm font-medium">FHIR file (.json)</div>
               <div className="text-xs opacity-80">
                 The whole chart for another system such as OpenEMR. Includes name and contact details.
-                Media, Telegram messages, video calls and staff chat are left out.
+                {" "}{EXPORT_LEAVES_OUT_SENTENCE}
               </div>
             </div>
           </RadioCard.Item>

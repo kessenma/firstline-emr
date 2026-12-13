@@ -42,10 +42,8 @@ export const EXPORT_LEAVES_OUT = [
   "draft notes",
 ] as const;
 
-/** The sentence for the chart export dialog's FHIR option (P2-D). */
-export const EXPORT_LEAVES_OUT_SENTENCE =
-  "The file leaves out photos and other media, Telegram messages, video calls, staff chat and " +
-  "draft notes.";
+/** The sentence for the chart export dialog's FHIR option; kept in a client-safe module. */
+export { EXPORT_LEAVES_OUT_SENTENCE } from "./leavesOut";
 
 /** Order of list-item kinds in the output, by resource type. */
 const KIND_ORDER: Record<ListItemRowInput["kind"], number> = {

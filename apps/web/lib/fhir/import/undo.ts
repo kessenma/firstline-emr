@@ -15,7 +15,7 @@ import {
   patientListItems,
   patients,
 } from "@/db/schema";
-import { computeSummaries, type ClinicalTx } from "@/lib/clinical/listItems";
+import { deleteImportedListItems, type ClinicalTx } from "@/lib/clinical/listItems";
 import type { JobCounts, ReportReason } from "../jobs/types";
 import { importedRowId } from "./ids";
 import { recountPractitioners, syncLinks, uuidArray } from "./apply";
@@ -47,64 +47,6 @@ const LABELS: Record<string, string> = {
   FamilyMemberHistory: "Family history",
   Practitioner: "People from OpenEMR",
 };
-
-/** Snake-case summary column → Drizzle key on `patients`. */
-const SUMMARY_COLUMNS = {
-  pmhx: "pmhx",
-  pshx: "pshx",
-  famhx: "famhx",
-  allergies: "allergies",
-  current_meds: "currentMeds",
-  prev_meds: "prevMeds",
-} as const;
-
-/**
- * Deletes list items an import created and rewrites the patient's summary columns from the rows
- * that remain. Not `refreshSummaries`: that adopts column text no row explains, which would
- * bring the removed items back as "from old record" rows.
- * TODO(lead): move into lib/clinical/listItems.ts as `deleteImportedListItems` (Needs from lead).
- */
-async function deleteItemsAndResummarize(
-  tx: ClinicalTx,
-  patientId: string,
-  itemIds: string[],
-) {
-  await tx
-    .select({ id: patients.id })
-    .from(patients)
-    .where(eq(patients.id, patientId))
-    .for("update");
-  await tx
-    .delete(patientListItems)
-    .where(
-      and(
-        eq(patientListItems.patientId, patientId),
-        inArray(patientListItems.id, itemIds),
-      ),
-    );
-  const [current] = await tx
-    .select({
-      pmhx: patients.pmhx,
-      pshx: patients.pshx,
-      famhx: patients.famhx,
-      allergies: patients.allergies,
-      currentMeds: patients.currentMeds,
-      prevMeds: patients.prevMeds,
-    })
-    .from(patients)
-    .where(eq(patients.id, patientId));
-  if (!current) return;
-  const next = await computeSummaries(tx, patientId);
-  const set: Record<string, string | null | Date> = {};
-  for (const [column, key] of Object.entries(SUMMARY_COLUMNS)) {
-    const text = next[column as keyof typeof next];
-    if ((current[key] ?? null) !== text) set[key] = text;
-  }
-  if (Object.keys(set).length) {
-    set.updatedAt = new Date();
-    await tx.update(patients).set(set).where(eq(patients.id, patientId));
-  }
-}
 
 /** Tables (and columns) that reference patients.id, read from the catalog. */
 async function patientReferences(
@@ -330,7 +272,7 @@ export async function undoImportJob(
         ).map((r) => r.id)
       : [];
     for (const [patientId, itemIds] of itemsByPatient) {
-      await deleteItemsAndResummarize(tx, patientId, itemIds);
+      await deleteImportedListItems(tx, patientId, itemIds);
     }
     await syncLinks(
       tx,
