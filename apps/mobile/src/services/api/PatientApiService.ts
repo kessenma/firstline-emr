@@ -136,7 +136,7 @@ export class PatientApiService extends BaseApiService {
       if (filters.search) params.search = filters.search;
     }
 
-    return this.request<PatientListResponse>('/api/patients', {
+    return this.request<PatientListResponse>('/patient', {
       method: 'GET',
       params,
       cacheOffline: true,
@@ -147,7 +147,7 @@ export class PatientApiService extends BaseApiService {
    * Get a single patient by ID (HTTP)
    */
   async getPatient(id: string): Promise<ApiResponse<Patient>> {
-    return this.request<Patient>(`/api/patients/${id}`, {
+    return this.request<Patient>(`/patient/${id}`, {
       method: 'GET',
       cacheOffline: true,
     });
@@ -159,8 +159,8 @@ export class PatientApiService extends BaseApiService {
   async createPatient(
     patient: Omit<Patient, 'id'>,
   ): Promise<ApiResponse<Patient>> {
-    // getApiUrl already ends in /api: '/api/patient' here posted to /api/api/patient (404),
-    // so every phone CSV row failed.
+    // Paths are relative to getApiUrl(), which already ends in /api; the server's routes are
+    // /api/patient and /api/patient/[id].
     return this.request<Patient>('/patient', {
       method: 'POST',
       body: patient,
@@ -174,7 +174,7 @@ export class PatientApiService extends BaseApiService {
     id: string,
     updates: Partial<Patient>,
   ): Promise<ApiResponse<Patient>> {
-    return this.request<Patient>(`/api/patients/${id}`, {
+    return this.request<Patient>(`/patient/${id}`, {
       method: 'PATCH',
       body: updates,
     });
@@ -184,7 +184,7 @@ export class PatientApiService extends BaseApiService {
    * Delete a patient (HTTP)
    */
   async deletePatient(id: string): Promise<ApiResponse<void>> {
-    return this.request<void>(`/api/patients/${id}`, {
+    return this.request<void>(`/patient/${id}`, {
       method: 'DELETE',
     });
   }
