@@ -49,6 +49,11 @@ react {
     //
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
     // hermesFlags = ["-O", "-output-source-map"]
+    //   React Native 0.84 ships hermesc in the `hermes-compiler` package, which pnpm doesn't
+    //   hoist into this app's node_modules. Resolve it from react-native's own location.
+    hermesCommand = new File(["node", "--print",
+        "require.resolve('hermes-compiler/package.json', { paths: [require.resolve('react-native/package.json')] })"]
+        .execute(null, rootDir).text.trim()).getParentFile().getAbsolutePath() + "/hermesc/%OS-BIN%/hermesc"
 
     /* Autolinking */
     autolinkLibrariesWithApp()
