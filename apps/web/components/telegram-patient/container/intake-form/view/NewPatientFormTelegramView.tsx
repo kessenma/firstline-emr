@@ -125,7 +125,7 @@ export function NewPatientFormTelegramView({
         conditionalFields={conditionalFields}
       />
 
-      <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6 mt-4">
         {/* Patient Information Fields */}
         <PatientInfoFields form={form} language={language} />
 

@@ -308,7 +308,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
         {/* Auto-save indicator */}
         {autoSaveStatus !== "idle" && (
           <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
