@@ -31,19 +31,19 @@ A, B, C and D run in parallel.
 
 ### P2-0 · Contract (lead)
 
-- [ ] Schema: `fhir_jobs`, `imported_practitioners` (README → Data model). Migration, baseline.
+- [x] Schema: `fhir_jobs`, `imported_practitioners` (README → Data model). Migration, baseline.
   Decide and log: are these two and the Phase 0 tables in backups? Default: `external_identifiers`
   and `imported_practitioners` yes (losing them breaks re-import matching), `fhir_jobs` and
   `data_exchange_log` yes, without uploaded file contents.
-- [ ] `lib/fhir/jobs/types.ts`: job kinds, statuses, the step function signature
+- [x] `lib/fhir/jobs/types.ts`: job kinds, statuses, the step function signature
   (`(job, budgetMs) → { cursor, done, counts }`), the report shape (per resource type: new,
   matched, possible duplicate, skipped with reason, failed with reason).
-- [ ] Mapper interface: every mapper exports `toFhir(row, ctx)` and, where import applies,
+- [x] Mapper interface: every mapper exports `toFhir(row, ctx)` and, where import applies,
   `fromFhir(resource, ctx)` returning a write intent, not a database call.
-- [ ] Admin section id in `packages/shared/src/admin/constants.ts` and the registry entry
+- [x] Admin section id in `packages/shared/src/admin/constants.ts` and the registry entry
   (F15). Check how the phone's admin screen treats an id it has no view for; write the answer in
   the log before D starts.
-- [ ] Update `support.ts` and the "What moves" table for anything Phase 0's checks changed.
+- [x] Update `support.ts` and the "What moves" table for anything Phase 0's checks changed.
 - **Done when:** merged; types compile; the fixtures folder is in place.
 
 ### P2-A · Mappers out and export

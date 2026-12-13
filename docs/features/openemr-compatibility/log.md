@@ -168,3 +168,23 @@ State:      `openemr` at this entry, ready for Kyle to merge. t2 runs 2ca41c2. L
 Next:       Phase 2: merge `openemr-p2-contract`, then P2-A, B, C, D.
 Watch out:  Seeded patients on a fresh DB have rows; patients from a `main`-era DB got theirs
             from migration 0054. The "no known allergies" row is exclusive (409 on reactivation).
+
+## 2026-12-13 · Phase 2 start: P2-0 merged · lead
+
+Did:        Merged `openemr-p2-contract`: `fhir_jobs` (kinds export_all, import_file, pull, send;
+            statuses queued → running → awaiting_confirmation → applying → done / failed /
+            cancelled / undone; cursor, counts, report, options, file key, lock), and
+            `imported_practitioners` (unique on source system + id), migration 0055, baseline.
+            `lib/fhir/jobs/types.ts`: step function `(job, ctx{budgetMs, now, serverUrl}) →
+            {cursor, done, counts, nextStatus?, report?}`, `JobReport` (per type: new, matched,
+            possible duplicate, changed here kept, skipped/failed with reasons), `WriteIntent`
+            and the `Mapper` interface. Admin section id `data-exchange` (System Tools) with a
+            placeholder view.
+Decisions:  Backups: `external_identifiers`, `imported_practitioners`, `fhir_jobs` and
+            `data_exchange_log` are in every server backup and accepted by every restore through
+            `lib/backup/tables.ts` (not the shared lists, so phones never list them); uploaded
+            files are not in backups. Round trip tested: 1 row each in and out.
+            The phone's admin screen keeps its own section list (`AdminDashboardView.tsx`), so a
+            new shared id shows nothing there and needs no phone change.
+State:      `openemr` pushed. Checks at baseline (web 295/0, types 1 old).
+Next:       P2-A, P2-B, P2-C, P2-D in parallel; then P2-E, P2-F.
