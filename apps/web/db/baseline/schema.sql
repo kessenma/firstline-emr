@@ -2,14 +2,14 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0053_condemned_mister_fear
+-- covers-journal-through: 0054_peaceful_puma
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
 CREATE TYPE "public"."gender" AS ENUM('Male', 'Female');
 CREATE TYPE "public"."admin_notification_type" AS ENUM('announcement', 'alert', 'reminder');
 CREATE TYPE "public"."baseline_ambu" AS ENUM('Not Selected', 'Independent', 'Boot', 'Crutches', 'Walker', 'Non-Ambulatory');
-CREATE TYPE "public"."patient_gender" AS ENUM('Male', 'Female');
+CREATE TYPE "public"."patient_gender" AS ENUM('Male', 'Female', 'Other', 'Prefer not to say');
 CREATE TYPE "public"."priority" AS ENUM('Not Selected', 'Routine', 'Moderate', 'Urgent', 'Emergency');
 CREATE TYPE "public"."rx_order_status" AS ENUM('not reviewed', 'partially filled', 'declined', 'completed');
 CREATE TYPE "public"."status" AS ENUM('Pre-Op / Not Cleared', 'Pre-Op / Cleared', 'Peri-Op / In Surgery', 'Post-Op / In-Patient', 'Post-Op / Discharged');
@@ -47,6 +47,10 @@ CREATE TYPE "public"."call_participant_role" AS ENUM('caller', 'callee');
 CREATE TYPE "public"."call_participant_status" AS ENUM('ringing', 'accepted', 'declined', 'missed', 'left', 'failed');
 CREATE TYPE "public"."call_status" AS ENUM('ringing', 'active', 'completed', 'missed', 'declined', 'canceled', 'failed');
 CREATE TYPE "public"."legal_document_kind" AS ENUM('staff_terms', 'staff_privacy', 'patient_agreement', 'patient_privacy');
+CREATE TYPE "public"."list_item_kind" AS ENUM('problem', 'surgery', 'family_history', 'allergy', 'medication');
+CREATE TYPE "public"."list_item_source" AS ENUM('clinician', 'patient', 'legacy_text', 'legacy_app', 'import');
+CREATE TYPE "public"."list_item_status" AS ENUM('active', 'inactive', 'entered_in_error');
+CREATE SEQUENCE "public"."patients_mrn_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1;
 CREATE TABLE "security_questions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -145,6 +149,7 @@ CREATE TABLE "patients" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"first_name" varchar(255),
 	"last_name" varchar(255),
+	"mrn" integer DEFAULT nextval('patients_mrn_seq'),
 	"phone" json,
 	"email" varchar(255),
 	"telegram_chat_id" varchar(255),
@@ -189,7 +194,8 @@ CREATE TABLE "patients" (
 	"has_specialty_without_doctors" boolean DEFAULT false,
 	"created_by_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "patients_mrn_unique" UNIQUE("mrn")
 );
 
 CREATE TABLE "rx_order_access" (
@@ -540,6 +546,15 @@ CREATE TABLE "user_messages" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "user_messages_user_id_unique" UNIQUE("user_id")
+);
+
+CREATE TABLE "code_concepts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"system" text NOT NULL,
+	"code" varchar(64) NOT NULL,
+	"display" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "cpt_codes" (
@@ -1134,6 +1149,29 @@ CREATE TABLE "external_identifiers" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "patient_list_items" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"kind" "list_item_kind" NOT NULL,
+	"text" text NOT NULL,
+	"code_system" text,
+	"code" varchar(64),
+	"code_display" text,
+	"status" "list_item_status" DEFAULT 'active' NOT NULL,
+	"start_date" date,
+	"end_date" date,
+	"reaction" varchar(255),
+	"severity" varchar(16),
+	"dose_text" varchar(255),
+	"relation" varchar(255),
+	"note" text,
+	"source" "list_item_source" DEFAULT 'clinician' NOT NULL,
+	"recorded_by_id" uuid,
+	"recorded_by_name" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -1228,6 +1266,8 @@ ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_u
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -1325,6 +1365,8 @@ CREATE INDEX "user_profile_logs_is_admin_action_idx" ON "user_profile_logs" USIN
 CREATE INDEX "user_profile_logs_user_changed_at_idx" ON "user_profile_logs" USING btree ("user_id","changed_at");
 CREATE INDEX "user_messages_user_id_idx" ON "user_messages" USING btree ("user_id");
 CREATE INDEX "user_messages_unread_count_idx" ON "user_messages" USING btree ("unread_count");
+CREATE UNIQUE INDEX "code_concepts_system_code_unique" ON "code_concepts" USING btree ("system","code");
+CREATE INDEX "code_concepts_display_search_idx" ON "code_concepts" USING gin (to_tsvector('simple', "display"));
 CREATE INDEX "cpt_codes_code_idx" ON "cpt_codes" USING btree ("code");
 CREATE INDEX "cpt_codes_description_idx" ON "cpt_codes" USING btree ("description");
 CREATE INDEX "icd10_codes_code_idx" ON "icd10_codes" USING btree ("code");
@@ -1418,3 +1460,5 @@ CREATE INDEX "data_exchange_log_action_idx" ON "data_exchange_log" USING btree (
 CREATE UNIQUE INDEX "external_identifiers_local_unique" ON "external_identifiers" USING btree ("resource_type","local_id","system");
 CREATE UNIQUE INDEX "external_identifiers_external_unique" ON "external_identifiers" USING btree ("system","resource_type","external_id");
 CREATE INDEX "external_identifiers_job_idx" ON "external_identifiers" USING btree ("created_by_job_id");
+CREATE INDEX "patient_list_items_patient_kind_idx" ON "patient_list_items" USING btree ("patient_id","kind");
+CREATE INDEX "patient_list_items_updated_at_idx" ON "patient_list_items" USING btree ("updated_at");
