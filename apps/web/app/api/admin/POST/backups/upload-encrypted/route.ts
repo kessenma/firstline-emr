@@ -9,11 +9,10 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { decryptBackup } from "@/lib/backup/encryptionService";
 import {
-  CLINICAL_BACKUP_TABLES,
-  FULL_MIGRATION_TABLES,
   type BackupTableManifest,
   type BackupMode,
 } from "@firstline/shared/admin";
+import { backupTablesFor } from "@/lib/backup/tables";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 
 export async function POST(request: Request) {
@@ -78,10 +77,7 @@ export async function POST(request: Request) {
 
     // Extract manifest from the backup JSON
     const backupMode: BackupMode = parsedBackup.backupMode || "clinical";
-    const allowedTables =
-      backupMode === "full_migration"
-        ? (FULL_MIGRATION_TABLES as readonly string[])
-        : (CLINICAL_BACKUP_TABLES as readonly string[]);
+    const allowedTables = backupTablesFor(backupMode);
 
     const tables: BackupTableManifest[] = Object.entries(
       parsedBackup.tables as Record<string, { columns: string[]; records: any[] }>,

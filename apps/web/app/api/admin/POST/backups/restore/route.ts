@@ -12,10 +12,9 @@ import { decryptBackup } from "@/lib/backup/encryptionService";
 import { applyAuthBundle, computeAuthPreflight } from "@/lib/backup/authBundle";
 import { isZitadelConnected } from "@/lib/backup/zitadelDump";
 import {
-  CLINICAL_BACKUP_TABLES,
-  FULL_MIGRATION_TABLES,
   type ConflictStrategy,
 } from "@firstline/shared/admin";
+import { backupTablesFor } from "@/lib/backup/tables";
 
 export async function POST(request: Request) {
   try {
@@ -135,10 +134,7 @@ export async function POST(request: Request) {
     }
 
     // Validate selected tables against backup mode
-    const allowedTables =
-      backup.backupMode === "full_migration"
-        ? (FULL_MIGRATION_TABLES as readonly string[])
-        : (CLINICAL_BACKUP_TABLES as readonly string[]);
+    const allowedTables = backupTablesFor(backup.backupMode);
 
     const invalidTables = selectedTables.filter(
       (t) => !allowedTables.includes(t),

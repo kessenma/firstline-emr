@@ -12,10 +12,7 @@ import { checkSetupCode } from "@/lib/setup/setupCode";
 import { decryptBackup } from "@/lib/backup/encryptionService";
 import { storageService } from "@/lib/storage";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
-import {
-  CLINICAL_BACKUP_TABLES,
-  FULL_MIGRATION_TABLES,
-} from "@firstline/shared/admin";
+import { backupTablesFor } from "@/lib/backup/tables";
 
 export async function POST(request: Request) {
   try {
@@ -97,10 +94,7 @@ export async function POST(request: Request) {
 
     // Build preview
     const backupMode = parsedBackup.backupMode || "clinical";
-    const allowedTables =
-      backupMode === "full_migration"
-        ? (FULL_MIGRATION_TABLES as readonly string[])
-        : (CLINICAL_BACKUP_TABLES as readonly string[]);
+    const allowedTables = backupTablesFor(backupMode);
 
     const tables = Object.entries(
       parsedBackup.tables as Record<string, { columns: string[]; records: any[] }>,

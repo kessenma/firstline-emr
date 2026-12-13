@@ -10,10 +10,7 @@ import { count } from "drizzle-orm";
 import { checkSetupCode } from "@/lib/setup/setupCode";
 import { storageService } from "@/lib/storage";
 import { executeRestore } from "@/lib/backup/restoreService";
-import {
-  CLINICAL_BACKUP_TABLES,
-  FULL_MIGRATION_TABLES,
-} from "@firstline/shared/admin";
+import { backupTablesFor } from "@/lib/backup/tables";
 
 export async function POST(request: Request) {
   try {
@@ -71,10 +68,7 @@ export async function POST(request: Request) {
 
     // Determine which tables to restore
     const backupMode = backupData.backupMode || "clinical";
-    const allowedTables =
-      backupMode === "full_migration"
-        ? (FULL_MIGRATION_TABLES as readonly string[])
-        : (CLINICAL_BACKUP_TABLES as readonly string[]);
+    const allowedTables = backupTablesFor(backupMode);
 
     const selectedTables = Object.keys(backupData.tables).filter((t) =>
       allowedTables.includes(t),
