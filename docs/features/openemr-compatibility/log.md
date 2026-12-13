@@ -37,3 +37,17 @@ Did:        Kyle answered Q15, Q16, Q18 and parked Q17. Transcripts are now sent
 State:      Unchanged: untracked in the main checkout, no branch, nothing running.
 Next:       Phase 0, P0-A, when Kyle says go.
 Watch out:  Q17 must be asked at the end of Phase 3; Kyle made that a condition.
+
+## 2026-12-13 · Phase 0, P0-A · lead (Hermes, overnight run)
+
+Did:        Worktree `~/ws/firstline-emr-openemr` on `openemr` (from `origin/main` 72f3303); plan
+            committed alone (c87d995). `external_identifiers` + `data_exchange_log` in
+            `db/schema/dataExchange.ts`, migration 0053, baseline. `@types/fhir` added. History
+            separators written into P1-0. Neither new table is in sync rules or backups (Phase 2).
+Baseline:   web types 1 error (old `migrate-license-keys`); web tests 119 pass / 0 fail (needs the
+            local sharp darwin binaries, see `firstline-web-verify`; without them 110/1); shared 42/0;
+            mobile types 0; mobile jest 207 pass / 4 fail (App, SharedComponents, AdminContext,
+            adminApi: old mock issues); docs code-refs 109 refs ok; db:check and baseline:check ok.
+State:      `openemr` pushed at c60c6c9. Nothing running.
+Next:       P0-B, P0-C, P0-E, P0-F in parallel (workers), then P0-D.
+Watch out:  The harness config is copied to `scripts/install/test/.env.local` (gitignored).
