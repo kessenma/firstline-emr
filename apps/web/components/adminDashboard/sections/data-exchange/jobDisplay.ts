@@ -363,16 +363,19 @@ export function mergedKeptNote(report: JobReport | null | undefined): string | n
     : "The charts you chose to add to were kept.";
 }
 
-/** The preview's mission line, from the run's mission id and the missions this page knows. */
+/**
+ * The preview's mission line, from the run's mission id and the missions this page knows. A pull
+ * says "new patients" (only the patients it creates get the mission; Q55).
+ */
 export function missionLine(
   missionId: string | null | undefined,
   missions: ReadonlyArray<{ id: string; name: string }>,
+  kind: JobView["kind"] = "import_file",
 ): string {
-  if (!missionId) return "Mission for imported patients: none";
+  const head = kind === "pull" ? "Mission for new patients from OpenEMR" : "Mission for imported patients";
+  if (!missionId) return `${head}: none`;
   const m = missions.find((x) => x.id === missionId);
-  return m
-    ? `Mission for imported patients: ${m.name}`
-    : "Mission for imported patients: one that is no longer listed";
+  return m ? `${head}: ${m.name}` : `${head}: one that is no longer listed`;
 }
 
 // ── People ──

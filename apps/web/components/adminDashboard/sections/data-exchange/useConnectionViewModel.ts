@@ -223,8 +223,10 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
 
   // ── Pull ──
 
+  // Where the patients a pull creates land: the same choice and rule as a file import (Q55).
+  const [pullMissionId, setPullMissionId] = useState<string | null>(null);
   const startPull = useMutation({
-    mutationFn: () => connectionApi.pull(token),
+    mutationFn: () => connectionApi.pull(pullMissionId, token),
     onSuccess: (job) => {
       putJob(job);
       vm.openRun(job);
@@ -320,6 +322,8 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
     // actions
     disconnect,
     startPull,
+    pullMissionId,
+    setPullMissionId,
     // send
     mode,
     setMode: (m: SendMode) => {

@@ -22,6 +22,7 @@ import {
 import type { TestResponse } from "@/lib/fhir/remote/api";
 import { cn } from "@/utils/classNames";
 import { hostOf, jwkText, notSentRows, sendFailures, setupSteps, stepStateLabel, type StepState } from "./connectionDisplay";
+import { MissionSelect } from "./MissionSelect";
 import { formatWhen, Panel } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import type { ConnectionViewModel } from "./useConnectionViewModel";
@@ -352,24 +353,10 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
     <Panel
       title="OpenEMR status"
       actions={
-        <>
-          <Button
-            type="button"
-            onClick={() => cvm.startPull.mutate()}
-            disabled={cvm.startPull.isPending || pullRunning}
-          >
-            {cvm.startPull.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Download className="mr-2 h-4 w-4" aria-hidden />
-            )}
-            Pull from OpenEMR
-          </Button>
-          <Button type="button" variant="outline" onClick={() => setConfirmDisconnect(true)}>
-            <Unplug className="mr-2 h-4 w-4" aria-hidden />
-            Disconnect
-          </Button>
-        </>
+        <Button type="button" variant="outline" onClick={() => setConfirmDisconnect(true)}>
+          <Unplug className="mr-2 h-4 w-4" aria-hidden />
+          Disconnect
+        </Button>
       }
     >
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -396,6 +383,31 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
       {lastSend?.status === "failed" && lastSend.error && (
         <p className="text-sm text-destructive">{`Last send stopped: ${lastSend.error}`}</p>
       )}
+      <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+        <MissionSelect
+          id="dx-pull-mission"
+          label="Mission for new patients from OpenEMR (optional)"
+          value={cvm.pullMissionId}
+          onChange={cvm.setPullMissionId}
+          missions={vm.missions}
+          disabled={cvm.startPull.isPending || pullRunning}
+        />
+        <div>
+          <Button
+            type="button"
+            onClick={() => cvm.startPull.mutate()}
+            disabled={cvm.startPull.isPending || pullRunning}
+          >
+            {cvm.startPull.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+            )}
+            Pull from OpenEMR
+          </Button>
+        </div>
+      </div>
+
       {failures.length > 0 && (
         <div className="flex flex-col gap-1">
           <h4 className="text-sm font-medium">What didn&apos;t go in the last send</h4>

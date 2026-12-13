@@ -8,13 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -39,11 +32,10 @@ import {
   undoSummary,
   importAddedNothing,
 } from "./jobDisplay";
+import { MissionSelect } from "./MissionSelect";
 import { formatWhen, Panel, ReportTable, StatusBadge } from "./parts";
 import type { DataExchangeViewModel, DuplicateDecision } from "./DataExchangeViewModel";
 import type { JobView } from "./dataExchangeApi";
-
-const NO_MISSION = "none";
 
 export function ImportPanel({ vm }: { vm: DataExchangeViewModel }) {
   const job = vm.currentImport;
@@ -107,28 +99,13 @@ function ChooseFile({ vm }: { vm: DataExchangeViewModel }) {
         {problem && <p className="text-sm text-destructive">{problem}</p>}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="dx-import-mission">Mission for imported patients (optional)</Label>
-        <Select
-          value={vm.missionId ?? NO_MISSION}
-          onValueChange={(v) => vm.setMissionId(v === NO_MISSION ? null : v)}
-        >
-          <SelectTrigger id="dx-import-mission" className="w-full sm:w-[280px]">
-            <SelectValue placeholder="No mission" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_MISSION}>No mission</SelectItem>
-            {vm.missions.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          Status and priority are set as for any new patient.
-        </p>
-      </div>
+      <MissionSelect
+        id="dx-import-mission"
+        label="Mission for imported patients (optional)"
+        value={vm.missionId}
+        onChange={vm.setMissionId}
+        missions={vm.missions}
+      />
 
       <div>
         <Button
@@ -325,7 +302,7 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
           </p>
         )}
         {!vm.missionsLoading && (
-          <p className="text-sm text-muted-foreground">{missionLine(job.missionId, vm.missions)}</p>
+          <p className="text-sm text-muted-foreground">{missionLine(job.missionId, vm.missions, job.kind)}</p>
         )}
       </div>
       <ReportTable report={job.report} mode="preview" />

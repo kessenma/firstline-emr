@@ -24,7 +24,7 @@ export function toJobView(job: FhirJob, createdByName: string | null, now: Date)
     startedAt: job.startedAt?.toISOString() ?? null,
     finishedAt: job.finishedAt?.toISOString() ?? null,
     needsStep: STEPPABLE_STATUSES.includes(job.status) && !lockedByOther,
-    ...(job.kind === "import_file" ? { missionId: jobMissionId(job) } : {}),
+    ...(job.kind === "import_file" || job.kind === "pull" ? { missionId: jobMissionId(job) } : {}),
   };
 }
 
@@ -90,7 +90,7 @@ export function shouldNotifyImportFinished(job: Pick<FhirJob, "report" | "counts
   return t.patients > 0 || t.records > 0;
 }
 
-/** The mission an import's patients go to (`options.missionId`), or null. */
+/** The mission an import's or a pull's new patients go to (`options.missionId`), or null. */
 export function jobMissionId(job: Pick<FhirJob, "options">): string | null {
   const raw = (job.options as Record<string, unknown> | null)?.missionId;
   return typeof raw === "string" && raw ? raw : null;

@@ -413,6 +413,7 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Notifications | None per patient; one summary to admins (D8) | 2 |
 | Thousands of patients reaching every phone | Preview shows the count and a measured size estimate; it warns, never blocks (Kyle). The real fix is the planned "which patients each phone keeps" work | 2 |
 | Where imported patients land (mission, status) | The admin picks a mission for the run, or none; status and priority keep today's defaults (Kyle) | 2 |
+| Where pulled patients land | The same choice and rule as a file import: patients the pull creates get the chosen mission (or none); matched patients keep theirs. The preview repeats it (Kyle, Q55) | 3 |
 | Wrong file imported | Undo removes what the run created and nobody edited since | 2 |
 | Job interrupted by a deploy | Resumes from its cursor (D7) | 2 |
 
