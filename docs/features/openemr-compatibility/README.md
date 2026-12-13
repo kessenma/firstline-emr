@@ -424,6 +424,12 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | A token without a resource's scope | OpenEMR answers 401, the same as an expired sign-in; shown as "sign in again or check the client's scopes" | 3 |
 | OpenEMR with a self-signed certificate on a private network | Refused; only a localhost test server outside production skips the check (Q35) | 3 |
 | A row unchanged since its last send | Not sent again; reported "unchanged" | 3 |
+| A later pull with nothing new in OpenEMR | The pull ends as done ("Nothing changed in OpenEMR since the last pull") | 3 |
+| A pull undone | The last pull time goes back, so the next pull asks for that data again | 3 |
+| Medicines on a later pull | OpenEMR's export carries none (V16): Firstline asks per patient, for new patients and for patients already linked, keeping only medicines changed since the last pull | 3 |
+| The same OpenEMR's patients imported by file and then pulled | They don't match each other (a file has no server address), so they show as possible duplicates to merge (Q37) | 3 |
+| A sent medicine or surgery later marked entered in error | Medicine: given an end date (OpenEMR's list doesn't store comments). Surgery: its title starts "Removed in Firstline (entered in error):". Neither is deleted (Q38) | 3 |
+| A wrong document category | OpenEMR accepts the file but files it nowhere; the next send reports the category as missing | 3 |
 | OpenEMR down for a day (automatic sending) | Backoff up to 1 h; order kept per patient | 6 |
 | Edited twice before a send | Outbox keeps the latest | 6 |
 

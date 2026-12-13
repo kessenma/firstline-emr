@@ -29,6 +29,10 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q33 | The docs' "What moves" page has a column for what will be sent to OpenEMR, headed "planned", before sending is built. Keep it? | Keep, marked planned; it becomes real in Phase 3. | Phase 2 |
 | Q34 | Docs home page: add one line under the Leadership card pointing to the OpenEMR pages? | Not added; the home page is short on purpose. | Phase 2 |
 | Q35 | An OpenEMR on a private network (VPN) often has a self-signed certificate. Connecting refuses it today (only a local test server may skip the check). Add a "trust this certificate" option (pinning its fingerprint)? | No: a real certificate is needed (e.g. from the organization's own certificate authority, or a public name). | Phase 3 |
+| Q36 | Opening the OpenEMR connection screen writes a log row each time (every route logs, D19), about 30 rows in one browser session. Keep, or log only changes? | Keep. | Phase 3 |
+| Q37 | Patients imported from an OpenEMR file and later pulled from the same server don't match automatically (the file doesn't say which server it came from), so they show as possible duplicates. Add a "this file came from our connected OpenEMR" option to file imports? | Not yet; merging the duplicates works. | Later |
+| Q38 | A surgery sent to OpenEMR and later marked "entered in error" in Firstline: OpenEMR's surgery list stores no comments. Rename it there to "Removed in Firstline (entered in error): …" and never delete it? | Yes, rename; never delete. | Phase 3 |
+| Q39 | Should each pull wait for an admin to confirm (like a file import), and should a second pull be refused while one waits? | Yes to both. No notification when a pull finishes (the admin is on the page). | Phase 3 |
 
 ## Answered
 

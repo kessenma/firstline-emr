@@ -262,3 +262,14 @@ patient-row diagnosis is left as it is in OpenEMR.
 | smart-configuration lists no registration endpoint | Derived from the token URL (`…/oauth2/default/registration`) |
 | The id token carries no name, email or user name | "Signed in as" stays empty |
 | JWT client authentication takes RSA keys only | Firstline makes an RSA 2048 key and signs RS384 |
+
+## OpenEMR's own API (P3-G, test server 8.6.0)
+
+| Call | What it does |
+|---|---|
+| `POST /api/patient/:pid/surgery`, `/medication` | Answers `{id}` only (the numeric row id); the row's uuid (its FHIR id) is read with a GET afterwards |
+| `PUT` on those | Takes the numeric row id only; a uuid gets 404 |
+| `comments` on surgery and medication entries | Never stored: notes such as the full title or "entered in error" are lost; only `enddate` survives |
+| Document upload to a category that doesn't exist | Answers `true` and stores the file with no category (it never shows); listing that category answers 404 with no body, the same as an empty one, so a category can't be checked before the first send |
+| Surgery change check | No FHIR read scope for Procedure in the send sign-in, so the version is OpenEMR's own `modifydate` (local time, no zone) |
+| Transcript notice | The first line of the file, before the header |
