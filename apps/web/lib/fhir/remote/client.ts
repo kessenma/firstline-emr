@@ -35,12 +35,14 @@ export interface FhirClientConfig {
   baseUrl: string;
   /** The admin said the server is on the organization's private network (D12). */
   allowPrivate?: boolean;
+  /** The organization's own certificate authority, trusted for this server only (Q54). */
+  caCertificate?: string | null;
   pull?: PullCredentials | null;
   send?: SendCredentials | null;
   /** Required with `send`: persists each rotated refresh token before it is used (V6). */
   saveRefreshToken?: SaveRefreshToken;
   /** Time-outs, name resolution and the local test server's certificate (http.ts). */
-  http?: Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate">;
+  http?: Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate">;
   now?: () => Date;
 }
 
@@ -167,7 +169,12 @@ function zoneOffsetMs(wallAsUtc: number, zone: string): number | null {
 
 export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
   const now = cfg.now ?? (() => new Date());
-  const http = createRemoteHttp({ ...(cfg.http ?? {}), baseUrl: cfg.baseUrl, allowPrivate: cfg.allowPrivate });
+  const http = createRemoteHttp({
+    ...(cfg.http ?? {}),
+    baseUrl: cfg.baseUrl,
+    allowPrivate: cfg.allowPrivate,
+    caCertificate: cfg.caCertificate,
+  });
 
   let capsPromise: Promise<ServerCapabilities & { authMethods: string[] }> | null = null;
   let smartPromise: Promise<SmartEndpoints> | null = null;

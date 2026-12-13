@@ -42,7 +42,7 @@ export interface JobView {
   finishedAt: string | null;
   /** True when the client should call /step again (status steppable and not locked by another). */
   needsStep: boolean;
-  /** Import: the mission chosen for its patients, if any. */
+  /** Import and pull: the mission chosen for the patients it creates, if any (Q55). */
   missionId?: string | null;
 }
 

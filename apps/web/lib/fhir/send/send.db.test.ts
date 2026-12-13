@@ -21,6 +21,7 @@ import { PLAN_REASONS } from "./plan";
 import { READINESS_REASONS } from "./readiness";
 import { PAUSE_NOTE } from "./step";
 import { notesNotYetSent, surgeryNotYetSent } from "./stubs";
+import { summaryLocalId } from "./summary";
 import type { SendCursor } from "./types";
 
 const url = process.env.SEND_TEST_DATABASE_URL;
@@ -152,10 +153,18 @@ describe.skipIf(!url)("send job on a scratch database", () => {
       "problem:created",
       "allergy:created",
       "medication:created",
-      "family_history:not_sent",
+      "summary:created",
     ]);
     expect(report.notes?.[0]).toContain("4 problems had no start date") // problem + diagnosis each;
-    expect(done.counts).toMatchObject({ patients: 2, patientsDone: 2, created: 10, not_sent: 2 });
+    expect(done.counts).toMatchObject({ patients: 2, patientsDone: 2, created: 12 });
+    // The family history went in the Firstline summary document (Q17): one copy, its content
+    // hash stored on the link.
+    const summaryId = summaryLocalId(a.patient.id);
+    const [sl] = await links([summaryId]);
+    expect(sl).toMatchObject({ resourceType: "DocumentReference", createdByJobId: done.id, externalAltId: expect.stringMatching(/^Firstline summary \d{4}-\d{2}-\d{2} v1\.txt$/) });
+    expect(sl.externalVersion).toMatch(/^s1:[0-9a-f]{64}$/);
+    const uploadsAfterFirst = emr.count("uploadDocument");
+    expect(uploadsAfterFirst).toBe(2);
     const pl = await links([a.patient.id]);
     expect(pl).toHaveLength(1);
     expect(pl[0]).toMatchObject({ resourceType: "Patient", externalAltId: expect.any(String), createdByJobId: done.id });
@@ -173,8 +182,20 @@ describe.skipIf(!url)("send job on a scratch database", () => {
     const again = await send([a.patient.id, b.patient.id]);
     expect(again.status).toBe("done");
     expect(emr.count("create") + emr.count("createMedication")).toBe(before);
-    expect(reportOf(again).send![0].items.filter((i) => i.kind !== "family_history").every((i) => i.outcome === "unchanged")).toBe(true);
+    expect(reportOf(again).send![0].items.every((i) => i.outcome === "unchanged")).toBe(true);
     expect(emr.all("Patient")).toHaveLength(2);
+    expect(emr.count("uploadDocument")).toBe(uploadsAfterFirst);
+
+    // The family history changes: a second dated copy, the link's hash moves.
+    const fh = a.items.find((i) => i.kind === "family_history")!;
+    clock += 60_000;
+    await db.update(schema.patientListItems).set({ relation: "Made-up aunt", updatedAt: now() }).where(eq(schema.patientListItems.id, fh.id));
+    const third = await send([a.patient.id]);
+    expect(reportOf(third).send![0].items.find((i) => i.kind === "summary")).toMatchObject({ outcome: "updated" });
+    const [sl2] = await links([summaryId]);
+    expect(sl2.externalAltId).toMatch(/ v2\.txt$/);
+    expect(sl2.externalVersion).not.toBe(sl.externalVersion);
+    expect(emr.count("uploadDocument")).toBe(uploadsAfterFirst + 1);
 
     // Readiness: already sent.
     const ready = await job.readinessFor({ patientIds: [a.patient.id] }, db);

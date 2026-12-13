@@ -31,6 +31,8 @@ export const SEND_RESOURCE_TYPE = {
   surgery: "Procedure",
   /** Uploaded note documents (V16). Suggested for P3-G. */
   note: "DocumentReference",
+  /** The "Firstline summary" document (Q17, summary.ts); local id derived from the patient id. */
+  summary: "DocumentReference",
 } as const;
 
 /** `external_id` prefix of a link written before a create whose answer hasn't been stored yet. */

@@ -20,7 +20,7 @@ import { fetchOpenEmrVersion, openEmrApiBase } from "./openemrInfo";
 import { registerPullClient, registerSendClient } from "./register";
 import { RemoteError, SEND_SCOPES_V2, type ServerCapabilities } from "./types";
 
-type HttpDeps = Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate">;
+type HttpDeps = Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate">;
 export type ConnectionPatch = Partial<NewFhirConnection>;
 
 /** OpenEMR menu path for enabling the registered clients (shown on the connect screen). */
@@ -48,6 +48,7 @@ export function clientFromConnection(
   return createFhirClient({
     baseUrl: row.baseUrl,
     allowPrivate: row.privateNetwork,
+    caCertificate: row.caCertificate,
     pull,
     send,
     http: opts.http,
@@ -133,6 +134,8 @@ export interface PreparedConnection {
 export async function prepareConnection(input: {
   baseUrl: string;
   privateNetwork?: boolean;
+  /** The organization's own certificate authority (PEM, already checked with caCert.ts), or none. */
+  caCertificate?: string | null;
   redirectUri: string;
   clientName?: string;
   http?: HttpDeps;
@@ -140,7 +143,12 @@ export async function prepareConnection(input: {
 }): Promise<PreparedConnection> {
   if (!input.key && !isConfigured()) throw new SecretsNotConfiguredError();
   const enc = (v: string) => (input.key ? encryptSecret(v, input.key) : encryptSecret(v));
-  const client = createFhirClient({ baseUrl: input.baseUrl, allowPrivate: !!input.privateNetwork, http: input.http });
+  const client = createFhirClient({
+    baseUrl: input.baseUrl,
+    allowPrivate: !!input.privateNetwork,
+    caCertificate: input.caCertificate ?? null,
+    http: input.http,
+  });
   const caps = await client.capabilities();
   const notes: string[] = [];
   if (!caps.tokenUrl || !caps.registrationUrl) {
@@ -166,6 +174,7 @@ export async function prepareConnection(input: {
     values: {
       baseUrl: client.http.baseUrl,
       privateNetwork: !!input.privateNetwork,
+      caCertificate: input.caCertificate ?? null,
       serverSoftware: caps.software,
       serverVersion: caps.version,
       fhirVersion: caps.fhirVersion,
@@ -190,7 +199,12 @@ export async function startSignIn(
   opts: { http?: HttpDeps } = {},
 ): Promise<{ url: string; state: string; verifier: string }> {
   if (!row.sendClientId) throw new RemoteError("auth", "The send client isn't registered; connect again");
-  const client = createFhirClient({ baseUrl: row.baseUrl, allowPrivate: row.privateNetwork, http: opts.http });
+  const client = createFhirClient({
+    baseUrl: row.baseUrl,
+    allowPrivate: row.privateNetwork,
+    caCertificate: row.caCertificate,
+    http: opts.http,
+  });
   const smart = await client.smart();
   if (!smart.authorizeUrl) throw new RemoteError("version", "The server lists no authorize endpoint");
   const pkce = createPkce();
@@ -216,7 +230,12 @@ export async function completeSignIn(
   if (!row.sendClientId) throw new RemoteError("auth", "The send client isn't registered; connect again");
   const dec = (v: string) => (input.key ? decryptSecret(v, input.key) : decryptSecret(v));
   const enc = (v: string) => (input.key ? encryptSecret(v, input.key) : encryptSecret(v));
-  const client = createFhirClient({ baseUrl: row.baseUrl, allowPrivate: row.privateNetwork, http: input.http });
+  const client = createFhirClient({
+    baseUrl: row.baseUrl,
+    allowPrivate: row.privateNetwork,
+    caCertificate: row.caCertificate,
+    http: input.http,
+  });
   const smart = await client.smart();
   if (!smart.tokenUrl) throw new RemoteError("version", "The server lists no token endpoint");
   const result = await exchangeCode({

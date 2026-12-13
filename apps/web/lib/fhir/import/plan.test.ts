@@ -12,6 +12,7 @@ import {
   linkKey,
 } from "./ids";
 import { isFirstlineNoteDocument, mapResource } from "./mapResource";
+import { summaryFileName } from "../send/summary";
 import type { ListItemIntent, PatientIntent } from "./mappers/shared";
 import { UNNAMED_SURGERY_TEXT } from "./mappers/procedure";
 import {
@@ -283,6 +284,17 @@ describe("incoming mappers", () => {
     ];
     expect(skipped.map((s) => (s.kind === "skip" ? s.reason : s.kind))).toEqual(
       ["entered_in_error", "refuted", "not_done", "entered_in_error"],
+    );
+  });
+
+  test("a Firstline summary copy coming back is recognised by file name (Q17)", () => {
+    const doc = (title: string) =>
+      ({ resourceType: "DocumentReference", id: "d1", status: "current", content: [{ attachment: { title } }] }) as never;
+    expect(isFirstlineNoteDocument(doc(summaryFileName(new Date("2026-12-13T10:00:00Z"), 3)))).toBe(true);
+    expect(isFirstlineNoteDocument(doc("Firstline summary 2026-12-13 v1.txt"))).toBe(true);
+    expect(isFirstlineNoteDocument(doc("Summary from the clinic.txt"))).toBe(false);
+    expect(mapResource(doc("Firstline summary 2026-12-13 v2.txt"), ctx)).toEqual(
+      expect.objectContaining({ kind: "skip", reason: "sent_from_firstline" }),
     );
   });
 

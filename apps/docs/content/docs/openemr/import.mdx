@@ -27,9 +27,10 @@ Go to **Admin dashboard → System Tools → Data Exchange → Import a file**.
 <Step>
 ### Upload and preview
 
-Choose the file and, optionally, a **Mission for imported patients** (status and priority are set
-as for any new patient). Click **Upload and preview**. Nothing is saved yet. The preview repeats
-the mission you chose.
+Choose the file and, optionally, a **Mission for imported patients**. Only the patients the import
+creates get it; patients already in Firstline keep theirs. Status and priority are set as for any
+new patient. Click **Upload and preview**. Nothing is saved yet. The preview repeats the mission
+you chose.
 </Step>
 <Step>
 ### Read the preview
@@ -102,10 +103,12 @@ Firstline sent earlier.
 
 ## Pull from OpenEMR
 
-With an OpenEMR server [connected](/openemr/connect/), click **Pull from OpenEMR** on the **OpenEMR
-status** panel. Firstline asks OpenEMR for its bulk export and shows the same preview as for a
-file. Nothing is saved until you click **Import**; the report and **Undo this import** work the
-same way.
+With an OpenEMR server [connected](/openemr/connect/), choose a **Mission for new patients from
+OpenEMR** if you want one (optional; the same rule as for a file: only patients the pull creates
+get it, patients already in Firstline keep theirs), then click **Pull from OpenEMR** on the
+**OpenEMR status** panel. Firstline asks OpenEMR for its bulk export and shows the same preview as
+for a file, with the mission you chose. Nothing is saved until you click **Import**; the report and
+**Undo this import** work the same way.
 
 <Shot id="fhirimport-04-pull-preview" where="web" alt="The preview of a pull from the test OpenEMR: new patients and records, patients already here, records already on the chart and notes Firstline sent earlier skipped">
   Local demo as amira@demo.firstline.local, connected to the test OpenEMR 8.6.0 after an earlier
@@ -117,7 +120,7 @@ same way.
   last one. Undoing a pull moves that point back, so the next pull asks again.
 - **Medicines are read per patient**, because OpenEMR 8.6.0 leaves them out of its export. Later
   pulls keep only medicines changed since the last pull.
-- One pull at a time. Pulled patients get no mission, and a pull sends no notification.
+- One pull at a time, and a pull sends no notification.
 - Notes Firstline sent to OpenEMR come back in the export and are skipped ("A note Firstline sent
   earlier").
 - Patients imported from an OpenEMR file and later pulled from the same server don't match each

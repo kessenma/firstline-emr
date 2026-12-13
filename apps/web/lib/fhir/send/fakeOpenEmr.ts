@@ -70,6 +70,8 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
   readonly records = new Map<string, FakeRecord>();
   readonly calls: Array<{ op: FakeOp; resourceType?: string }> = [];
   readonly documents = new Map<string, Array<{ id: string; filename: string; docdate: string | null }>>();
+  /** Uploaded file text by document id. */
+  readonly documentText = new Map<string, string>();
   /** Titles refused with a validation error (mixed success and refusal). */
   readonly refuseTitles = new Set<string>();
   /** Called after a create is stored, before it answers; throw to simulate a crash. */
@@ -367,13 +369,16 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     return this.updateListEntry("updateSurgery", "Procedure", pid, id, entry);
   }
 
-  async uploadDocument(pid: string, category: string, fileName: string): Promise<void> {
-    this.enter("uploadDocument");
+  async uploadDocument(pid: string, category: string, fileName: string, body?: Uint8Array): Promise<void> {
+    const fault = this.enter("uploadDocument");
     this.patientByPid(pid);
     const key = `${pid}|${category}`;
     const list = this.documents.get(key) ?? [];
-    list.push({ id: String(this.nextRow++), filename: fileName, docdate: null });
+    const id = String(this.nextRow++);
+    list.push({ id, filename: fileName, docdate: null });
     this.documents.set(key, list);
+    if (body) this.documentText.set(id, new TextDecoder().decode(body));
+    if (fault) throw fault.error();
   }
 
   async listDocuments(pid: string, category: string) {

@@ -259,4 +259,51 @@ describe.skipIf(!url)("pull job on a scratch database", () => {
     expect(conn3.lastPullAt).toBeNull();
     expect((await rowsBy(view.id)).patients).toBe(0);
   }, 120_000);
+
+  test("mission for the pull: the patients it creates get it, patients already here keep theirs (Q55)", async () => {
+    const actor = { userId: adminId, name: "Amira Test" };
+    const ms = await db.select({ id: schema.missions.id }).from(schema.missions).orderBy(schema.missions.name).limit(2);
+    expect(ms).toHaveLength(2);
+    await expect(pull.createPullJob(actor, { db, missionId: "not-a-mission" })).rejects.toThrow("Unknown mission");
+    await expect(pull.createPullJob(actor, { db, missionId: "00000000-0000-4000-8000-000000000000" })).rejects.toThrow("Unknown mission");
+
+    const missionsOf = async (jobId: string) =>
+      db
+        .select({ missionId: schema.patients.missionId })
+        .from(schema.patients)
+        .innerJoin(
+          schema.externalIdentifiers,
+          and(
+            eq(sql`${schema.externalIdentifiers.localId}::text`, sql`${schema.patients.id}::text`),
+            eq(schema.externalIdentifiers.createdByJobId, jobId),
+            eq(schema.externalIdentifiers.resourceType, "Patient"),
+            eq(schema.externalIdentifiers.system, FAKE_BASE),
+          ),
+        );
+
+    const view = await pull.createPullJob(actor, { db, missionId: ms[0].id, full: true });
+    jobIds.push(view.id);
+    expect(view.missionId).toBe(ms[0].id);
+    await stepUntil(view.id, ["awaiting_confirmation"]);
+    await confirm(view.id);
+    await stepUntil(view.id, ["done"]);
+    const created = await missionsOf(view.id);
+    expect(created).toHaveLength(EXPECT.patients);
+    expect(new Set(created.map((r) => r.missionId))).toEqual(new Set([ms[0].id]));
+
+    // A later pull with another mission matches them all and moves nobody.
+    const again = await pull.createPullJob(actor, { db, missionId: ms[1].id, full: true });
+    jobIds.push(again.id);
+    const parked = await stepUntil(again.id, ["awaiting_confirmation", "done"]);
+    expect((parked.report as unknown as JobReport).byType.Patient.new).toBe(0);
+    if (parked.status === "awaiting_confirmation") {
+      await confirm(again.id);
+      await stepUntil(again.id, ["done"]);
+    }
+    const kept = await missionsOf(view.id);
+    expect(new Set(kept.map((r) => r.missionId))).toEqual(new Set([ms[0].id]));
+
+    await undo.undoImportJob(db, view.id);
+    await db.update(schema.fhirJobs).set({ status: "undone" }).where(eq(schema.fhirJobs.id, view.id));
+  }, 120_000);
 });

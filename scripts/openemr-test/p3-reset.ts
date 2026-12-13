@@ -68,7 +68,7 @@ async function trusted(cert: string): Promise<boolean> {
 async function restoreLocalCertificate(log: Log): Promise<void> {
   if (!existsSync(TLS_CERT) || !existsSync(TLS_KEY)) {
     keepLocalCertificate(log);
-    log(`      new certificate: restart the Firstline dev server with NODE_EXTRA_CA_CERTS=${TLS_CERT}`);
+    log(`      new certificate saved to ${TLS_CERT}: phase-3.ts pastes it as the connection's own certificate authority`);
     return;
   }
   const c = openemrContainer();

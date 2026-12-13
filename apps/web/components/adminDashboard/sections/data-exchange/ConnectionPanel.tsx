@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,8 @@ import {
 import type { TestResponse } from "@/lib/fhir/remote/api";
 import { cn } from "@/utils/classNames";
 import { hostOf, jwkText, notSentRows, sendFailures, setupSteps, stepStateLabel, type StepState } from "./connectionDisplay";
+import { MissionSelect } from "./MissionSelect";
+import { CaPemInput, OWN_CA_LABEL, OwnCaSetting } from "./OwnCaField";
 import { formatWhen, Panel } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import type { ConnectionViewModel } from "./useConnectionViewModel";
@@ -125,6 +128,8 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
   const steps = setupSteps(conn, cvm.tests);
   const [address, setAddress] = useState("");
   const [privateNetwork, setPrivateNetwork] = useState(false);
+  const [ownCa, setOwnCa] = useState(false);
+  const [caPem, setCaPem] = useState("");
   const allDone = steps.address === "done" && steps.pull === "done" && steps.send === "done";
   const [open, setOpen] = useState(!allDone);
   useEffect(() => {
@@ -159,6 +164,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                     conn.serverVersion ? `version ${conn.serverVersion}` : "version shows after step 3",
                     conn.fhirVersion ? `FHIR ${conn.fhirVersion}` : null,
                     conn.privateNetwork ? "private network" : null,
+                    conn.caCertificates ? "own certificate authority" : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -176,7 +182,9 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                 className="flex flex-col gap-3"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (address.trim()) cvm.connect.mutate({ baseUrl: address.trim(), privateNetwork });
+                  if (address.trim() && (!ownCa || caPem.trim())) {
+                    cvm.connect.mutate({ baseUrl: address.trim(), privateNetwork, caCertificate: ownCa ? caPem : null });
+                  }
                 }}
               >
                 <div className="flex flex-col gap-1">
@@ -203,6 +211,15 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                     This server is on our private network
                   </Label>
                 </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <Switch id="dx-oe-own-ca" checked={ownCa} onCheckedChange={setOwnCa} />
+                    <Label htmlFor="dx-oe-own-ca" className="text-sm font-normal">
+                      {OWN_CA_LABEL}
+                    </Label>
+                  </div>
+                  {ownCa && <CaPemInput id="dx-oe-ca" value={caPem} onChange={setCaPem} />}
+                </div>
                 {cvm.callbackUrl && (
                   <p className="text-xs text-muted-foreground">
                     {`OpenEMR will send you back to ${cvm.callbackUrl}. It is registered now and can't change later without connecting again.`}
@@ -219,7 +236,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                   </div>
                 )}
                 <div>
-                  <Button type="submit" disabled={!address.trim() || cvm.connect.isPending}>
+                  <Button type="submit" disabled={!address.trim() || (ownCa && !caPem.trim()) || cvm.connect.isPending}>
                     {cvm.connect.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
                     ) : (
@@ -352,24 +369,10 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
     <Panel
       title="OpenEMR status"
       actions={
-        <>
-          <Button
-            type="button"
-            onClick={() => cvm.startPull.mutate()}
-            disabled={cvm.startPull.isPending || pullRunning}
-          >
-            {cvm.startPull.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Download className="mr-2 h-4 w-4" aria-hidden />
-            )}
-            Pull from OpenEMR
-          </Button>
-          <Button type="button" variant="outline" onClick={() => setConfirmDisconnect(true)}>
-            <Unplug className="mr-2 h-4 w-4" aria-hidden />
-            Disconnect
-          </Button>
-        </>
+        <Button type="button" variant="outline" onClick={() => setConfirmDisconnect(true)}>
+          <Unplug className="mr-2 h-4 w-4" aria-hidden />
+          Disconnect
+        </Button>
       }
     >
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -396,6 +399,31 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
       {lastSend?.status === "failed" && lastSend.error && (
         <p className="text-sm text-destructive">{`Last send stopped: ${lastSend.error}`}</p>
       )}
+      <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+        <MissionSelect
+          id="dx-pull-mission"
+          label="Mission for new patients from OpenEMR (optional)"
+          value={cvm.pullMissionId}
+          onChange={cvm.setPullMissionId}
+          missions={vm.missions}
+          disabled={cvm.startPull.isPending || pullRunning}
+        />
+        <div>
+          <Button
+            type="button"
+            onClick={() => cvm.startPull.mutate()}
+            disabled={cvm.startPull.isPending || pullRunning}
+          >
+            {cvm.startPull.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+            )}
+            Pull from OpenEMR
+          </Button>
+        </div>
+      </div>
+
       {failures.length > 0 && (
         <div className="flex flex-col gap-1">
           <h4 className="text-sm font-medium">What didn&apos;t go in the last send</h4>
@@ -438,6 +466,14 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
         {cvm.categoryError && <p className="text-sm text-destructive">{cvm.categoryError}</p>}
         {cvm.categoryNote && <p className="text-sm text-green-700 dark:text-green-300">{cvm.categoryNote}</p>}
       </form>
+
+      <OwnCaSetting
+        stored={conn.caCertificates}
+        saving={cvm.savingCa}
+        error={cvm.caError}
+        note={cvm.caNote}
+        onSave={cvm.saveCaCertificate}
+      />
 
       <details className="rounded-md border border-border p-3 text-sm">
         <summary className="cursor-pointer font-medium">What isn&apos;t sent to OpenEMR</summary>

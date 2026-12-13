@@ -190,7 +190,9 @@ describe("not sent to OpenEMR (support.ts)", () => {
   test("lists what never or doesn't go, and what comes later, with a reason each", () => {
     const rows = notSentRows();
     const keys = rows.map((r) => r.key);
-    expect(keys).toContain("family_history");
+    expect(keys).not.toContain("family_history"); // in the Firstline summary document (Q17)
+    expect(keys).not.toContain("social_history");
+    expect(keys).toContain("chief_complaint");
     expect(keys).toContain("staff");
     expect(keys).toContain("messaging");
     expect(keys).toContain("visit");

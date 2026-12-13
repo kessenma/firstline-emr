@@ -139,7 +139,11 @@ describe("support.ts rules", () => {
     const messaging = getSupport("messaging");
     for (const d of DIRECTIONS) expect(messaging[d].status).toBe("never");
     expect(getSupport("staff").sendToOpenEmr.status).toBe("never");
-    expect(notSentToOpenEmr().map((r) => r.key)).toContain("family_history");
+    // Family and social history go in the Firstline summary document (Q17), not as records.
+    expect(notSentToOpenEmr().map((r) => r.key)).not.toContain("family_history");
+    expect(notSentToOpenEmr().map((r) => r.key)).toContain("chief_complaint");
+    expect(getSupport("family_history").sendPath).toBe("openemr-api");
+    expect(getSupport("social_history").sendPath).toBe("openemr-api");
     expect(() => getSupport("nope")).toThrow();
   });
 

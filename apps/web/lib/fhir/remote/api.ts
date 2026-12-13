@@ -14,7 +14,8 @@
 //   GET    /api/admin/data-exchange/connection/callback?code&state → 302 back to the section
 //          Stores the refresh token encrypted, then redirects with ?signedIn=1 or ?signInError=<code>.
 //   PATCH  /api/admin/data-exchange/connection        body UpdateConnectionRequest → ConnectionResponse
-//          The document category is checked by listing it (400 with the reason if refused).
+//          The document category is normalised (400 with the reason if refused). The certificate
+//          authority is checked (caCert.ts) and the server is tried with it; a note says how that went.
 //   DELETE /api/admin/data-exchange/connection                    → 204
 //          Forgets keys and tokens; keeps external_identifiers.
 //   POST   /api/admin/data-exchange/connection/pull               → JobResponse (201)
@@ -39,11 +40,28 @@ export interface ConnectRequest {
   baseUrl: string;
   /** "This server is on our private network" (D12). */
   privateNetwork?: boolean;
+  /**
+   * "This server uses our own certificate authority" (Q54): the CA certificate in PEM, trusted in
+   * addition to the public roots for this connection only. Checked (caCert.ts); 400 with the reason.
+   */
+  caCertificate?: string | null;
+}
+
+/** A trusted certificate authority as the screen shows it (never the PEM itself). */
+export interface CaCertificateView {
+  subject: string;
+  issuer: string;
+  validTo: string;
+  /** SHA-256, colon-separated hex. */
+  fingerprint256: string;
+  selfSigned: boolean;
 }
 
 export interface ConnectionView {
   baseUrl: string;
   privateNetwork: boolean;
+  /** The organization's own certificate authority this connection trusts, or null (Q54). */
+  caCertificates: CaCertificateView[] | null;
   serverSoftware: string | null;
   serverVersion: string | null;
   fhirVersion: string | null;
@@ -85,6 +103,8 @@ export interface ConnectionResponse {
 
 export interface UpdateConnectionRequest {
   documentCategory?: string;
+  /** Replace the trusted certificate authority (PEM), or null to remove it (Q54). */
+  caCertificate?: string | null;
 }
 
 export interface TestResponse {

@@ -105,9 +105,11 @@ patients, sends again, pulls again, checks "changed in OpenEMR" and a revoked si
 undoes its own pulls (`E2E_KEEP_PULLED=1` keeps them). It resets the OpenEMR first
 (`E2E_RESET=skip` doesn't) and writes the time to the reset log, so tell anyone sharing it.
 
-- Start the dev server with `FHIR_CONNECTION_KEY` set and
-  `NODE_EXTRA_CA_CERTS=scripts/openemr-test/.tls/server.cert.pem`, so it trusts the local
-  OpenEMR's certificate (kept across resets; `.tls/` is gitignored).
+- Start the dev server with `FHIR_CONNECTION_KEY` set. No `NODE_EXTRA_CA_CERTS`: the script first
+  connects without the local OpenEMR's certificate (refused, with the reason), then pastes it as
+  the organization's own certificate authority (`scripts/openemr-test/.tls/server.cert.pem`, a
+  self-signed CA:TRUE certificate kept across resets; `.tls/` is gitignored). A server started with
+  `NODE_EXTRA_CA_CERTS` still passes; only the refusal check is skipped.
 - Run: `BASE_URL=http://localhost:<port> DATABASE_URL=<scratch db> E2E_SERVER_LOG=<dev log>
   bun scripts/openemr-test/e2e/phase-3.ts`. Staff sign-in comes from `E2E_EMAIL` /
   `E2E_PASSWORD` (or `DEMO_PASSWORD`). Without `DATABASE_URL` only the API-level checks run.

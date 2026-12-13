@@ -64,7 +64,7 @@ describe("readiness", () => {
 });
 
 describe("send plan", () => {
-  test("order: patient, conditions, allergies, medicines, orders, surgeries, notes, not sent", () => {
+  test("order: patient, conditions, allergies, medicines, orders, surgeries, notes, summary, not sent", () => {
     const p = patientRow({ diagnosis: "Made-up diagnosis", icd10: "S82.201A", smokeCount: "5 a day", chiefComplaint: "Knee pain" });
     const data = {
       ...patientData(),
@@ -91,8 +91,7 @@ describe("send plan", () => {
       "fhir:med_order",
       "surgery:surgery",
       "notes",
-      "report:family_history:not_sent",
-      "report:social_history:not_sent",
+      "summary:summary",
       "report:chief_complaint:not_sent",
       "report:care_team:not_sent",
       "report:prescription:not_sent",
@@ -100,10 +99,13 @@ describe("send plan", () => {
     const notesStep = plan.steps.find((s) => s.via === "notes");
     expect(notesStep && notesStep.via === "notes" && notesStep.notes.length).toBe(1);
     const reasons = plan.steps.filter((s) => s.via === "report").map((s) => (s.via === "report" ? s.item.reason : ""));
-    expect(reasons[0]).toBe(getSupport("family_history").reason!);
-    expect(reasons[1]).toStartWith("OpenEMR refuses social-history Observations on write");
-    expect(reasons[2]).toBe(PLAN_REASONS.chiefComplaint);
-    expect(reasons[4]).toBe(PLAN_REASONS.laterPhase);
+    expect(reasons[0]).toBe(PLAN_REASONS.chiefComplaint);
+    expect(reasons[1]).toBe(getSupport("care_team").reason!.split(/(?<=\.)\s+/)[0]);
+    expect(reasons[2]).toBe(PLAN_REASONS.laterPhase);
+    // Family history and smoking go in the summary document (Q17), with the hash of its content.
+    const summaryStep = plan.steps.find((s) => s.via === "summary");
+    expect(summaryStep && summaryStep.via === "summary" && summaryStep.summary.familyHistory.map((l) => l.text)).toEqual(["Made-up family item"]);
+    expect(summaryStep && summaryStep.via === "summary" && summaryStep.summary.socialHistory).toEqual([{ label: "Smoking", value: "5 a day" }]);
     for (const r of reasons) expect(r).not.toContain("Made-up");
   });
 

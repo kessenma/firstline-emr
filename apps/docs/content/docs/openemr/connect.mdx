@@ -19,8 +19,10 @@ December 2026.
   own address in `NEXTAUTH_URL` (OpenEMR sends you back there after signing in), and object storage
   for pulled files.
 - **Network:** Firstline's server must reach OpenEMR over HTTPS:
-  - The certificate must be one Firstline's server trusts, such as one from Let's Encrypt or
-    another public authority. Self-signed certificates are refused, also on a private network.
+  - The certificate must come from a public authority (Let's Encrypt, for example) or from your
+    organization's own certificate authority. For your own authority, turn on **This server uses
+    our own certificate authority** and paste its certificate ([below](#your-own-certificate-authority)).
+    Other self-signed certificates are refused, also on a private network.
   - A private address (behind a VPN, for example) works only when you tick **This server is on our
     private network**.
   - Loopback, link-local and cloud metadata addresses are refused, and so are addresses with a user
@@ -49,7 +51,8 @@ Go to **Data Exchange → Connect to OpenEMR**.
 ### Server address
 
 Type the address you open OpenEMR with (Firstline adds `/apis/default/fhir`), tick the private
-network box if it applies, and click **Check and connect**. Firstline checks the server and
+network box if it applies, turn on **This server uses our own certificate authority** and paste
+its certificate if that applies, and click **Check and connect**. Firstline checks the server and
 registers two clients in OpenEMR: **Firstline (pull)** and **Firstline (send)**. Both start
 disabled.
 </Step>
@@ -110,6 +113,34 @@ OpenEMR. Below that:
 - Only admins can connect, send, pull or disconnect. Each action is recorded with who and when,
   never with patient details.
 
+## Your own certificate authority
+
+Many organizations issue certificates for their internal servers from their own certificate
+authority (CA) instead of a public one. Firstline doesn't trust such a CA on its own, so connecting
+says it doesn't trust OpenEMR's certificate.
+
+1. Ask whoever runs your OpenEMR server or your network for the CA's certificate: a text file that
+   starts with `-----BEGIN CERTIFICATE-----`. It is public; never paste a private key (Firstline
+   refuses one).
+2. Turn on **This server uses our own certificate authority** and paste it. Several certificates
+   (a root and an intermediate) can go one after another.
+3. Click **Check and connect**, or, once connected, **Save** under the same switch on the status
+   panel. The status panel shows the CA's name, when it expires and the start of its fingerprint.
+   Compare the fingerprint with the one your IT gives you.
+
+What this does and doesn't do:
+
+- Firstline still checks OpenEMR's certificate on every request. The CA is trusted in addition to
+  the public authorities, only for requests to this OpenEMR server; nothing else Firstline's server
+  connects to trusts it.
+- Only a CA certificate is accepted (it says `CA:TRUE`), and not an expired one.
+- A certificate OpenEMR made for itself is refused, unless that same certificate is the one pasted
+  here and it marks itself as a CA. Then Firstline trusts exactly that server certificate. That is
+  how you connect to a server with a self-signed certificate on purpose; when it is renewed, paste
+  the new one.
+- When the CA's certificate is renewed, use **Replace**. Turning the switch off removes it.
+  **Disconnect** removes it too. Admin only, and recorded like other connection changes.
+
 ## Document category
 
 Notes go into one OpenEMR document category, **medical_record** by default (spaces become `_`). To
@@ -119,7 +150,8 @@ exist.
 
 ## Disconnect
 
-**Disconnect** on the status panel forgets the keys and the sign-in. Nothing is deleted in either
+**Disconnect** on the status panel forgets the keys, the sign-in and any certificate authority you
+pasted. Nothing is deleted in either
 system, and Firstline remembers which records are linked, so connecting again to the same address
 makes no copies. The two clients stay listed in OpenEMR; disable them there.
 

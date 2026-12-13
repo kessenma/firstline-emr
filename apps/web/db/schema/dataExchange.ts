@@ -189,6 +189,9 @@ export const fhirConnections = pgTable(
     baseUrl: text("base_url").notNull(),
     // The admin said this address is on the organization's private network (D12).
     privateNetwork: boolean("private_network").default(false).notNull(),
+    // The organization's own certificate authority (PEM; lib/fhir/remote/caCert.ts), trusted in
+    // addition to the default roots for requests to this server only (Q54). Null: public roots.
+    caCertificate: text("ca_certificate"),
     // From /fhir/metadata at connect.
     serverSoftware: text("server_software"),
     serverVersion: text("server_version"),

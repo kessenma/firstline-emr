@@ -59,7 +59,8 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
 
   const [connectError, setConnectError] = useState<{ message: string; details: string[] } | null>(null);
   const connect = useMutation({
-    mutationFn: (body: { baseUrl: string; privateNetwork: boolean }) => connectionApi.connect(body, token),
+    mutationFn: (body: { baseUrl: string; privateNetwork: boolean; caCertificate: string | null }) =>
+      connectionApi.connect(body, token),
     onMutate: () => setConnectError(null),
     onSuccess: (r) => {
       setResult(r);
@@ -207,6 +208,35 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
     },
   });
 
+  // ── Our own certificate authority (Q54) ──
+
+  const [caError, setCaError] = useState<string | null>(null);
+  const [caNote, setCaNote] = useState<string | null>(null);
+  const saveCa = useMutation({
+    mutationFn: (caCertificate: string | null) => connectionApi.update({ caCertificate }, token),
+    onMutate: () => {
+      setCaError(null);
+      setCaNote(null);
+    },
+    onSuccess: (r) => {
+      queryClient.setQueryData(CONNECTION_KEY, r);
+      const extra = (r.notes ?? []).filter((n) => !(result?.notes ?? []).includes(n));
+      setCaNote(extra[extra.length - 1] ?? null);
+    },
+    onError: (err) => {
+      if (err instanceof ConnectionError && err.status === 400) setCaError(err.message);
+      else handleError(err, "Couldn't save the certificate authority");
+    },
+  });
+  const saveCaCertificate = useCallback(
+    (pem: string | null) =>
+      saveCa
+        .mutateAsync(pem)
+        .then(() => true)
+        .catch(() => false),
+    [saveCa],
+  );
+
   // ── Disconnect ──
 
   const disconnect = useMutation({
@@ -223,8 +253,10 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
 
   // ── Pull ──
 
+  // Where the patients a pull creates land: the same choice and rule as a file import (Q55).
+  const [pullMissionId, setPullMissionId] = useState<string | null>(null);
   const startPull = useMutation({
-    mutationFn: () => connectionApi.pull(token),
+    mutationFn: () => connectionApi.pull(pullMissionId, token),
     onSuccess: (job) => {
       putJob(job);
       vm.openRun(job);
@@ -317,9 +349,15 @@ export function useConnectionViewModel(vm: DataExchangeViewModel) {
     saveCategory,
     categoryError,
     categoryNote,
+    saveCaCertificate,
+    savingCa: saveCa.isPending,
+    caError,
+    caNote,
     // actions
     disconnect,
     startPull,
+    pullMissionId,
+    setPullMissionId,
     // send
     mode,
     setMode: (m: SendMode) => {

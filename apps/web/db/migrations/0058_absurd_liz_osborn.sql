@@ -1,0 +1,1 @@
+ALTER TABLE "fhir_connections" ADD COLUMN "ca_certificate" text;

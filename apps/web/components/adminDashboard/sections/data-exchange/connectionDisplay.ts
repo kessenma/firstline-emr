@@ -86,6 +86,7 @@ const ITEM_LABELS: Record<string, string> = {
   med_order: "Medicine order",
   surgery: "Surgery",
   note: "Note",
+  summary: "Firstline summary",
   family_history: "Family history",
 };
 

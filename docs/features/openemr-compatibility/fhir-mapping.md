@@ -21,8 +21,8 @@ Marks used below:
 | Allergy | AllergyIntolerance | yes | yes | yes | 2, 3 |
 | Medicine the patient takes | MedicationRequest (reported) | yes | yes | yes, through OpenEMR's own medication list (O7, V3; Q19) | 2, 3 |
 | Surgery | Procedure | yes | yes | yes, through OpenEMR's own API (O11) | 2, 3 |
-| Family history | FamilyMemberHistory | yes | from other systems; OpenEMR has none | no (O5) | 2 |
-| Smoking, drinking, other drugs | Observation (social-history, text value) | yes | no | no (O6) | 2 |
+| Family history | FamilyMemberHistory | yes | from other systems; OpenEMR has none | yes, in the "Firstline summary" document (O5: no family history record there; Q17) | 2, 3 |
+| Smoking, drinking, other drugs | Observation (social-history, text value) | yes | no | yes, in the "Firstline summary" document (O6: refused as records; Q17) | 2, 3 |
 | Note (finished) | DocumentReference (text) | yes | Phase 4 | yes, as a document through OpenEMR's own API (O11, D6) | 2, 3 |
 | Call transcript | DocumentReference (text), marked as a transcript | yes | no | yes, as a document labelled "machine transcript, not reviewed" (D6) | 2, 3 |
 | Care team | CareTeam (names and roles as text) | yes | no | no | 2 |
@@ -114,6 +114,26 @@ Sending a note to OpenEMR (Phase 3) uses the same plain-text rendering as a file
 - `patient_call` transcripts are sent too. Their note type in the file name is `transcript`, and
   the line after the header reads "Machine transcript of a video call. Not reviewed by a
   clinician."
+
+### Firstline summary (Q17)
+
+What OpenEMR has no place for goes in one text document per sent patient, uploaded like a note
+(same category, same upload, V13/V14): family history (O5) and `smoke_count`, `drink_count`,
+`other_drugs` (O6). The chief complaint stays out (it belongs to a visit; Phase 4). Code:
+`apps/web/lib/fhir/send/summary.ts`.
+
+- File name: `Firstline summary <date sent> v<n>.txt`. A pull skips these by name, like notes.
+- First lines: patient name and record number, "Firstline summary", "Sent from Firstline on
+  <date>", one sentence saying what it holds. Then "Family history" (one line per item, not
+  removed ones: text, code, relative, since, inactive, note) and "Smoking, alcohol and other
+  drugs" (the three fields as typed).
+- external_identifiers: resource type DocumentReference, local id = uuid v5 of
+  `<patient id>:firstline-summary`, external id = OpenEMR's document id, alt id = the file name,
+  version = `s1:` + SHA-256 of the structured content (not the rendered text).
+- A new copy only when that hash differs from the link's; unchanged is reported without a request.
+  Nothing for a patient with no such history; one last copy saying so when it was all removed.
+- A pending link with the planned file name and hash is written before the upload; a later try
+  that finds the file listed links it instead of uploading again.
 
 ### Medicine orders
 

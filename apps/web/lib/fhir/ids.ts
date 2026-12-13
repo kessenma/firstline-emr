@@ -37,6 +37,8 @@ export const PATIENT_FIELD = {
   drinking: "drinking",
   otherDrugs: "other-drugs",
   careTeam: "care-team",
+  /** The "Firstline summary" document sent to OpenEMR (Q17; send/summary.ts). */
+  firstlineSummary: "firstline-summary",
 } as const;
 
 export type PatientField = (typeof PATIENT_FIELD)[keyof typeof PATIENT_FIELD];

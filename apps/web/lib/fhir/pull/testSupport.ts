@@ -152,6 +152,7 @@ export function fakeConnection(over: Partial<FhirConnection> = {}): FhirConnecti
     singleton: true,
     baseUrl: `${FAKE_BASE}/`,
     privateNetwork: false,
+    caCertificate: null,
     serverSoftware: "OpenEMR",
     serverVersion: "8.6.0",
     fhirVersion: "4.0.1",

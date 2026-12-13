@@ -66,11 +66,13 @@ export const connectionApi = {
     }
   },
   connect: (body: ConnectRequest, token?: string) => request<ConnectionResult>("", json("POST", body), token),
-  update: (body: { documentCategory: string }, token?: string) =>
+  update: (body: { documentCategory: string } | { caCertificate: string | null }, token?: string) =>
     request<ConnectionResult>("", json("PATCH", body), token),
   disconnect: (token?: string) => request<void>("", { method: "DELETE" }, token),
   test: (what: "pull" | "send", token?: string) => request<TestResponse>("/test", json("POST", { what }), token),
-  pull: (token?: string) => request<{ job: JobView }>("/pull", { method: "POST" }, token).then((r) => r.job),
+  /** Mission for the patients the pull creates (null: none), as with a file import (Q55). */
+  pull: (missionId: string | null, token?: string) =>
+    request<{ job: JobView }>("/pull", json("POST", missionId ? { missionId } : {}), token).then((r) => r.job),
   readiness: (selection: SendSelection, token?: string) =>
     request<ReadinessResponse>("/readiness", json("POST", selection), token),
   send: (body: SendRequest, token?: string) => request<{ job: JobView }>("/send", json("POST", body), token).then((r) => r.job),

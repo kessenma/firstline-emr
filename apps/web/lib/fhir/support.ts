@@ -131,9 +131,8 @@ export const SUPPORT: readonly SupportRow[] = [
     resources: ["FamilyMemberHistory"],
     fileExport: yes(),
     import: yes("from other systems; OpenEMR has none"),
-    sendToOpenEmr: no(),
-    sendPath: null,
-    reason: "OpenEMR has no FamilyMemberHistory resource (O5).",
+    sendToOpenEmr: yes('in the "Firstline summary" document (O5: OpenEMR has no family history record; Q17)'),
+    sendPath: "openemr-api",
   },
   {
     key: "social_history",
@@ -141,11 +140,9 @@ export const SUPPORT: readonly SupportRow[] = [
     resources: ["Observation"],
     fileExport: yes(),
     import: no(),
-    sendToOpenEmr: no(),
-    sendPath: null,
-    reason:
-      "OpenEMR refuses social-history Observations on write (O6). Import doesn't fill them: " +
-      "they are text fields on the patient row (D3).",
+    sendToOpenEmr: yes('in the "Firstline summary" document (O6: OpenEMR refuses them as records; Q17)'),
+    sendPath: "openemr-api",
+    reason: "Import doesn't fill them: they are text fields on the patient row (D3).",
   },
   {
     key: "note",

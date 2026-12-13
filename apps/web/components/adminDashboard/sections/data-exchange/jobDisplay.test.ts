@@ -217,6 +217,9 @@ describe("summaries", () => {
     expect(missionLine("m1", missions)).toBe("Mission for imported patients: Amman Orthopedic Mission");
     expect(missionLine(null, missions)).toBe("Mission for imported patients: none");
     expect(missionLine("gone", missions)).toBe("Mission for imported patients: one that is no longer listed");
+    // A pull, with the same rule (Q55).
+    expect(missionLine("m1", missions, "pull")).toBe("Mission for new patients from OpenEMR: Amman Orthopedic Mission");
+    expect(missionLine(null, missions, "pull")).toBe("Mission for new patients from OpenEMR: none");
   });
 });
 
