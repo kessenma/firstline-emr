@@ -4,8 +4,13 @@ FROM journeyapps/powersync-service:latest
 # Switch to root for setup
 USER root
 
-# Install curl for health checks
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# curl for health checks. The upstream image moved from Debian to Alpine: support both.
+RUN if command -v apk >/dev/null 2>&1; then \
+      apk add --no-cache curl; \
+    else \
+      apt-get update && apt-get install -y --no-install-recommends curl \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
 
 # Create config directory
 RUN mkdir -p /config
