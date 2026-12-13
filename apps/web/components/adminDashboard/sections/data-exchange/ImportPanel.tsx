@@ -83,7 +83,7 @@ function ChooseFile({ vm }: { vm: DataExchangeViewModel }) {
             id="dx-import-file"
             ref={inputRef}
             type="file"
-            accept=".json,.ndjson,.zip,application/json,application/zip"
+            accept=".json,.ndjson,.gz,.zip,application/json,application/gzip,application/zip"
             className="block max-w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm file:text-foreground hover:file:bg-accent"
             onChange={(e) => onPick(e.target.files?.[0] ?? null)}
           />

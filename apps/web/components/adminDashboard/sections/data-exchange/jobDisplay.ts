@@ -289,13 +289,13 @@ export function sourceLabel(sourceSystem: string): string {
 
 // ── Upload checks ──
 
-export const IMPORT_EXTENSIONS = [".json", ".ndjson", ".zip"] as const;
+export const IMPORT_EXTENSIONS = [".json", ".ndjson", ".gz", ".zip"] as const;
 
 /** Content-free reason the file can't be sent, or null when it can. */
 export function checkImportFile(file: { name: string; size: number }): string | null {
   const lower = file.name.toLowerCase();
   if (!IMPORT_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-    return "Choose a .json, .ndjson or .zip file.";
+    return "Choose a .json, .ndjson, .ndjson.gz or .zip file.";
   }
   if (file.size === 0) return "The file is empty.";
   if (file.size > IMPORT_LIMITS.maxFileBytes) {

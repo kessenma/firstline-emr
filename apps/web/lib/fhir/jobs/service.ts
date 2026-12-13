@@ -169,7 +169,7 @@ export async function createImportJob(
   }
   const upload = file as File;
   const ext = uploadExtension(upload.name ?? "");
-  if (!ext) throw new JobApiError(400, "The file must be .json, .ndjson or .zip");
+  if (!ext) throw new JobApiError(400, "The file must be .json, .ndjson, .ndjson.gz or .zip");
   if (upload.size === 0) throw new JobApiError(400, "The file is empty");
   if (upload.size > IMPORT_LIMITS.maxFileBytes) {
     throw new JobApiError(413, `The file is larger than ${IMPORT_LIMITS.maxFileBytes / 1024 / 1024} MB`);

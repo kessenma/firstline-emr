@@ -166,6 +166,7 @@ describe("checkImportFile", () => {
   test("accepts the three formats, case-insensitive", () => {
     expect(checkImportFile({ name: "Patient.ndjson", size: 10 })).toBeNull();
     expect(checkImportFile({ name: "bundle.JSON", size: 10 })).toBeNull();
+    expect(checkImportFile({ name: "Patient.ndjson.gz", size: 10 })).toBeNull();
     expect(checkImportFile({ name: "export.zip", size: 10 })).toBeNull();
   });
 

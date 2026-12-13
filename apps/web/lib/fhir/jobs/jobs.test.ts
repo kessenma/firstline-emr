@@ -138,6 +138,7 @@ describe("summary and log helpers", () => {
     expect(uploadExtension("Export.NDJSON")).toBe(".ndjson");
     expect(uploadExtension("bundle.json")).toBe(".json");
     expect(uploadExtension("bulk.zip")).toBe(".zip");
+    expect(uploadExtension("Patient.ndjson.gz")).toBe(".gz");
     expect(uploadExtension("notes.txt")).toBeNull();
     expect(uploadExtension("x.json.exe")).toBeNull();
   });

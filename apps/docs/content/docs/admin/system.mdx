@@ -41,6 +41,8 @@ Encrypted** (below) to keep a copy elsewhere.
 
 **Full Migration** adds staff accounts and settings: <RepoValues path="packages/shared/src/admin/types.ts" name="FULL_MIGRATION_TABLES" inline quiet />.
 
+Both also hold the data exchange tables; see [Backups and restore](/self-hosting/backups/).
+
 Neither copies files in object storage (photos, voice messages, documents, licenses), other tables
 such as visits and call history, or passkeys and 2FA unless you ticked **Include authentication**.
 Back up the storage bucket and PostgreSQL separately: see [Backups and restore](/self-hosting/backups/).

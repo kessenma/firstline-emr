@@ -11,8 +11,8 @@ happen before anything is saved, and you can undo it afterwards. What comes in:
 
 - **OpenEMR has no button that makes this file.** Someone has to run its bulk export through its
   API. Connecting an OpenEMR server so Firstline fetches it for you is [planned](/openemr/#status).
-- **Files:** a Bundle (`.json`), NDJSON (`.ndjson`), or a `.zip` of NDJSON files (zip OpenEMR's
-  export files together; files inside may be gzipped, `.ndjson.gz`).
+- **Files:** a Bundle (`.json`), NDJSON (`.ndjson` or gzipped `.ndjson.gz`), or a `.zip` of
+  NDJSON files (zip OpenEMR's export files together).
 - **Up to 200 MB**, and a zip of up to 200 files and 1 GB unzipped.
 - The uploaded file is deleted when the run ends, or after 7 days. It is not in
   [backups](/self-hosting/backups/).

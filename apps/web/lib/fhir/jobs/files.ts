@@ -32,7 +32,8 @@ const UPLOAD_TYPES: Record<string, string> = {
 
 /** ".json" | ".ndjson" | ".zip", or null for anything else. */
 export function uploadExtension(fileName: string): string | null {
-  const m = /\.(json|ndjson|zip)$/i.exec(fileName.trim());
+  // The parser tells formats apart by their first bytes; gzip (.gz) holds gzipped NDJSON.
+  const m = /\.(json|ndjson|zip|gz)$/i.exec(fileName.trim());
   return m ? `.${m[1].toLowerCase()}` : null;
 }
 
