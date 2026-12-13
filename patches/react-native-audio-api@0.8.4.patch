@@ -1,5 +1,39 @@
+diff --git a/android/src/main/cpp/audioapi/android/AudioAPIModule.h b/android/src/main/cpp/audioapi/android/AudioAPIModule.h
+index 04c4c13..f7abcec 100644
+--- a/android/src/main/cpp/audioapi/android/AudioAPIModule.h
++++ b/android/src/main/cpp/audioapi/android/AudioAPIModule.h
+@@ -5,8 +5,6 @@
+ 
+ #include <ReactCommon/CallInvokerHolder.h>
+ #include <fbjni/fbjni.h>
+-#include <react/jni/CxxModuleWrapper.h>
+-#include <react/jni/JMessageQueueThread.h>
+ #include <memory>
+ #include <utility>
+ #include <unordered_map>
+diff --git a/android/src/main/cpp/audioapi/android/core/NativeAudioPlayer.hpp b/android/src/main/cpp/audioapi/android/core/NativeAudioPlayer.hpp
+index 54d3b49..eb73b8e 100644
+--- a/android/src/main/cpp/audioapi/android/core/NativeAudioPlayer.hpp
++++ b/android/src/main/cpp/audioapi/android/core/NativeAudioPlayer.hpp
+@@ -2,8 +2,6 @@
+ 
+ 
+ #include <fbjni/fbjni.h>
+-#include <react/jni/CxxModuleWrapper.h>
+-#include <react/jni/JMessageQueueThread.h>
+ #include <memory>
+ #include <utility>
+ #include <unordered_map>
+@@ -11,7 +9,6 @@
+ namespace audioapi {
+ 
+ using namespace facebook;
+-using namespace react;
+ 
+ class NativeAudioPlayer : public jni::JavaClass<NativeAudioPlayer> {
+  public:
 diff --git a/common/cpp/audioapi/core/Constants.h b/common/cpp/audioapi/core/Constants.h
-index 4d82dcab22fc7d5fee186c36f876c892f1499da9..e2b17feb05847e7ec56a1187163cff797291abce 100644
+index 4d82dca..e2b17fe 100644
 --- a/common/cpp/audioapi/core/Constants.h
 +++ b/common/cpp/audioapi/core/Constants.h
 @@ -1,6 +1,7 @@
