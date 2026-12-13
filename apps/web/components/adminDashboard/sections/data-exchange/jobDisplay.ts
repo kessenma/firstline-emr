@@ -424,3 +424,20 @@ export function formatBytes(bytes: number | null | undefined): string {
 
 /** Above this many new patients the preview says every phone will download them. */
 export const LARGE_IMPORT_PATIENTS = 1000;
+/** From this many new patients the preview adds a stronger line (Q31). */
+export const VERY_LARGE_IMPORT_PATIENTS = 5000;
+export const VERY_LARGE_IMPORT_LINE = "This takes over a minute. Keep this page open.";
+
+/**
+ * The preview's warning for a big import or pull (shared by both): null below 1,000 new
+ * patients; from 1,000 the phone download line; from 5,000 also the stronger line.
+ */
+export function largeImportWarning(
+  newPatients: number,
+): { line: string; strongLine: string | null } | null {
+  if (!(newPatients >= LARGE_IMPORT_PATIENTS)) return null;
+  return {
+    line: `${newPatients.toLocaleString("en-US")} new patients. Every phone that signs in downloads them, which can take a while on a slow connection.`,
+    strongLine: newPatients >= VERY_LARGE_IMPORT_PATIENTS ? VERY_LARGE_IMPORT_LINE : null,
+  };
+}

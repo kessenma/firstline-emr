@@ -23,7 +23,7 @@ import {
   formatBytes,
   importOutcome,
   isSteppable,
-  LARGE_IMPORT_PATIENTS,
+  largeImportWarning,
   mergedKeptNote,
   mergedSummary,
   missionLine,
@@ -288,6 +288,7 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
   const newPatients = rows.find((r) => r.resourceType === "Patient")?.new ?? 0;
   const duplicates = job.report?.possibleDuplicates ?? [];
   const nothingToDo = rows.length > 0 && totals.new === 0 && duplicates.length === 0;
+  const warning = largeImportWarning(newPatients);
 
   return (
     <div className="flex flex-col gap-4">
@@ -307,12 +308,18 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
       </div>
       <ReportTable report={job.report} mode="preview" />
 
-      {newPatients >= LARGE_IMPORT_PATIENTS && (
-        <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+      {warning && (
+        <div
+          role={warning.strongLine ? "alert" : undefined}
+          className={`flex items-start gap-2 rounded-md border bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 ${
+            warning.strongLine ? "border-amber-600 dark:border-amber-500" : "border-amber-500/50"
+          }`}
+        >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <span>
-            {`${newPatients.toLocaleString()} new patients. Every phone that signs in downloads them, which can take a while on a slow connection.`}
-          </span>
+          <div className="flex flex-col gap-1">
+            {warning.strongLine && <strong className="font-semibold">{warning.strongLine}</strong>}
+            <span>{warning.line}</span>
+          </div>
         </div>
       )}
 
