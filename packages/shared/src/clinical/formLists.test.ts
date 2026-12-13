@@ -1,4 +1,7 @@
-import { NO_KNOWN_ALLERGIES, validateCreateListItems } from '@firstline/shared/clinical';
+// Moved with the helpers from apps/mobile/src/utils/__tests__/patientFormListItems.test.ts.
+import { describe, expect, it } from "bun:test";
+import { NO_KNOWN_ALLERGIES } from "./constants";
+import { validateCreateListItems } from "./api";
 import {
   allergyItemsFromText,
   csvRowListItems,
@@ -12,7 +15,7 @@ import {
   listItemsError,
   uniqueEntries,
   type FormLists,
-} from '../patientFormListItems';
+} from "./formLists";
 
 const lists = (over: Partial<FormLists>): FormLists => ({ ...emptyFormLists(), ...over });
 const nka = expect.objectContaining({
