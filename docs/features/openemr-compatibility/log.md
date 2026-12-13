@@ -124,3 +124,16 @@ Next:       Merge A first, then B, C, G; brief P1-D (backup/restore/seed) after 
             after B and C; P1-F (old phone build) last; phase check on t2.
 Watch out:  B and C merge `origin/openemr-p1-api` into their branches to test; merge A into
             `openemr` before them.
+
+## 2026-12-13 · P1-D backup, restore, seed · worker
+
+Did:        Backups carry `patient_list_items` (added to CLINICAL_BACKUP_TABLES after `patients`).
+            Restore converts old-backup history text to `legacy_text` rows via refreshSummaries
+            after all tables; new backups restore rows as-is (no doubles). Record numbers kept,
+            missing ones drawn in creation order, sequence moved past the max. Seed writes rows.
+            Test (main seed + 3 tricky patients): migration vs new-backup restore 19/19 identical
+            (all 20 columns); vs old-backup restore 18/19, the tricky one differs (bridge dedupes).
+State:      branch openemr-p1-backup; scratch DBs oe_p1_bk_* on :5499 dropped at the end.
+Next:       Lead: TABLE_RESTORE_ORDER fix (missions before users breaks restores into an empty DB).
+Watch out:  Server backups from `main` hold only columns whose snake and camel names match.
+
