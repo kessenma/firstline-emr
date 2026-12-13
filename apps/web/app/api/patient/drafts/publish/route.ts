@@ -5,6 +5,9 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients, patientDrafts } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { hasLegacyText, pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
+import { applyLegacyText } from "@/lib/clinical/listItems";
+import { listItemUser } from "@/lib/clinical/access";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,8 +65,6 @@ export async function POST(request: NextRequest) {
       city: overrideFields.city ?? draft.city,
       language: overrideFields.language ?? draft.language,
       chiefComplaint: overrideFields.chiefComplaint ?? draft.chiefComplaint,
-      allergies: overrideFields.allergies ?? draft.allergies,
-      currentMeds: overrideFields.currentMeds ?? draft.currentMeds,
       hospital: overrideFields.hospital ?? draft.hospital,
       missionId: overrideFields.missionId ?? draft.missionId,
       createdById: session.userId,
@@ -87,20 +88,39 @@ export async function POST(request: NextRequest) {
       patientData.specialties = draft.specialties;
     }
 
-    // 3. Insert into patients table (use same UUID)
-    const newPatient = await db
-      .insert(patients)
-      .values(patientData)
-      .onConflictDoUpdate({
-        target: patients.id,
-        set: patientData,
-      })
-      .returning();
+    // 3. Insert into patients table (use same UUID). The draft's history text becomes list rows
+    //    and the old columns are rewritten from them, in the same transaction; deleting the
+    //    draft is part of it too, so a failed publish leaves the draft in place.
+    const override = pickLegacyFields(overrideFields);
+    const legacyFields: LegacyFields = {
+      ...override,
+      allergies: override.allergies ?? draft.allergies,
+      current_meds: override.current_meds ?? draft.currentMeds,
+    };
 
-    // 4. Delete the draft
-    await db
-      .delete(patientDrafts)
-      .where(eq(patientDrafts.id, draftId));
+    const newPatient = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(patients)
+        .values(patientData)
+        .onConflictDoUpdate({
+          target: patients.id,
+          set: patientData,
+        })
+        .returning();
+
+      let result = row;
+      if (hasLegacyText(legacyFields)) {
+        await applyLegacyText(tx, row.id, legacyFields, {
+          source: "clinician",
+          user: listItemUser(session),
+        });
+        [result] = await tx.select().from(patients).where(eq(patients.id, row.id)).limit(1);
+      }
+
+      // 4. Delete the draft
+      await tx.delete(patientDrafts).where(eq(patientDrafts.id, draftId));
+      return [result];
+    });
 
     return NextResponse.json({ data: newPatient[0] }, { status: 201 });
   } catch (error: any) {
