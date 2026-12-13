@@ -103,7 +103,8 @@ export function useTelegramMediaViewModel(
         if (isConnected) {
           try {
             const mediaResponse = await fetch(
-              getApiUrl(`/telegram-thread/get-media?filePath=${encodeURIComponent(fileKey)}`),
+              // /media/get-signed-url replaced the per-domain get-media routes on the server.
+              getApiUrl(`/media/get-signed-url?filePath=${encodeURIComponent(fileKey)}`),
               {
                 method: 'GET',
                 headers: { Authorization: `Bearer ${token}` },

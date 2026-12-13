@@ -1,5 +1,5 @@
-// Every URL the phone builds on getApiUrl() must not repeat /api: its base already ends in /api,
-// so '/api/x' requests /api/api/x (404).
+// Every URL the phone builds on getApiUrl() must not repeat /api (its base already ends in /api,
+// so '/api/x' requests /api/api/x, 404) and must name a route the web server has.
 import * as fs from 'fs';
 import * as path from 'path';
 import { webRouteExists } from '../../testing/webRoutes';
@@ -46,6 +46,16 @@ function findApiUrlUses(file: string, text: string): ApiUrlUse[] {
 
 const uses = sourceFiles(SRC).flatMap((f) => findApiUrlUses(f, fs.readFileSync(f, 'utf8')));
 
+// Files whose calls name routes the server doesn't have, left as they are on purpose:
+// - Patient Intake / Clear Test Data admin sections: the web has other routes
+//   (/admin/GET|POST/patient-intake, /admin/patients/search|delete); a decision is pending.
+// - screens/patient-detail: an old patient screen nothing navigates to (PatientDetailScreen).
+const KNOWN_GAPS = [
+  'viewModels/admin/usePatientIntakeViewModel.ts',
+  'viewModels/admin/useClearTestDataViewModel.ts',
+  'screens/patient-detail/usePatientDetailViewModel.ts',
+];
+
 describe('URLs built on getApiUrl()', () => {
   it('finds the phone API calls (sanity check of the scanner)', () => {
     expect(uses.length).toBeGreaterThan(20);
@@ -61,6 +71,23 @@ describe('URLs built on getApiUrl()', () => {
     expect(backup.length).toBe(4);
     const missing = backup.filter((u) => !webRouteExists(`/api${u.path}`));
     expect(missing.map((u) => `${u.file}:${u.line} ${u.path}`)).toEqual([]);
+  });
+
+  it('every other URL names a route the web server has, apart from the known gaps', () => {
+    const missing = uses.filter(
+      (u) =>
+        !u.path.startsWith('[param]') && // path built entirely at run time
+        !KNOWN_GAPS.some((gap) => u.file.endsWith(gap)) &&
+        !webRouteExists(`/api${u.path}`),
+    );
+    expect(missing.map((u) => `${u.file}:${u.line} ${u.path}`)).toEqual([]);
+  });
+
+  it('known gaps are still gaps (remove an entry once its calls are fixed)', () => {
+    for (const gap of KNOWN_GAPS) {
+      const inFile = uses.filter((u) => u.file.endsWith(gap));
+      expect(inFile.some((u) => !webRouteExists(`/api${u.path}`))).toBe(true);
+    }
   });
 
   it('scanner reads all three forms', () => {

@@ -123,7 +123,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
       try {
         const token = await getStoredToken();
         const res = await fetch(
-          getApiUrl(`/missions/get-media?filePath=${encodeURIComponent(filePath)}`),
+          getApiUrl(`/media/get-signed-url?filePath=${encodeURIComponent(filePath)}`),
           { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
         );
         if (res.ok) {
@@ -183,7 +183,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     try {
       const token = await getStoredToken();
       const res = await fetch(
-        getApiUrl(`/missions/get-media?filePath=${encodeURIComponent(filePath)}`),
+        getApiUrl(`/media/get-signed-url?filePath=${encodeURIComponent(filePath)}`),
         { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
       );
       if (res.ok) {
