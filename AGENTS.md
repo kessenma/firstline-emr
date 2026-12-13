@@ -26,8 +26,7 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
   generated, not hand-written, and every migration must appear in
   `_journal.json` or it will not run.
 - **PowerSync sync rules**: no JOINs, no ORDER BY or LIMIT in data queries, single-table
-  SELECTs only, from tables (a view never replicates, so a rule on one syncs nothing). Scope
-  rows with a parameter query over the linking table (see `user_care_team` in sync-rules.yaml).
+  SELECTs only. Complex shapes go through views in the `powersync_views` schema.
 - **Mobile runtime is Hermes**: `AbortSignal.timeout()` and `TypedArray.prototype.buffer`
   are unavailable. Use `AbortController` with `setTimeout`, and avoid `Buffer.from`
   on typed arrays.

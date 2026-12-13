@@ -35,20 +35,18 @@ AuthContext.login()
 
 | Bucket | Priority | Who gets it | What's in it |
 |--------|----------|-------------|-------------|
-| `user_data` | 1 | Every authenticated user | Own profile, settings, care team memberships, Telegram link codes |
-| `user_care_team` | 1 | Per patient, for each patient the user is on the care team of (`patient_care_team`) | Unresolved care team conflicts |
+| `user_data` | 1 | Every authenticated user | Own profile, settings, care team memberships, assigned patients, unresolved conflicts |
 | `staff_directory` | 2 | Every authenticated user | Authorized users, for the Contacts tab of staff calling |
 | `user_internal_messaging` | 2 | Per-thread membership | Threads + participants + messages where user is active participant |
 | `user_telegram_messaging` | 2 | Per-thread membership | Telegram threads + participants + messages |
-| `reference_data` | 3 (default) | Every authenticated user | Missions, mission attachments, all patients, all notes, note edits, video call log |
-| `medication_orders` | 3 (default) | Every authenticated user | All med orders and rx orders (chart access is decided in the app, as for patients) |
+| `reference_data` | 3 (default) | Every authenticated user | Missions, mission attachments, all patients, all notes, note edits |
 | `global` | 3 (default) | Admins only (`FROM admins WHERE user_id = request.user_id()`) | All users, patients, notes, meds, rx, media, messages, missions, care team, feedback |
 
-**Priorities are 0–3, lower syncs first; unset means 3.** The load-bearing split is `user_data` (1) ahead of `reference_data` (3): the user's profile, settings and care team memberships land before the full corpus. Keep priority 1 small — `AuthContext` gates login on the first sync.
+**Priorities are 0–3, lower syncs first; unset means 3.** The load-bearing split is `user_data` (1) ahead of `reference_data` (3): `user_data` already carries the user's own patients and orders, so a clinician gets a working chart for their own caseload before the full corpus lands. Keep priority 1 small — `AuthContext` gates login on the first sync.
 
 Changing any bucket definition makes PowerSync recreate buckets from scratch, and `docker-compose.powersync.yml` additionally STOPs the sync rules and drops the replication slots on every deploy — so **every powersync deploy already forces a full re-download on every device**. Schedule accordingly. `sync-rules.yaml` is baked into the image at build time, so changes need a rebuild, not a restart.
 
-**Constraints**: No JOINs, no ORDER BY/LIMIT, single-table SELECTs only, and **only from tables, never views**: a view writes nothing to the WAL, so PowerSync never replicates it and the rule syncs no rows, with no error. The `powersync_views.care_team_*` views did exactly that (care team orders and conflicts never reached phones) and were dropped. To scope rows by a relationship, select the keys in a parameter query over the linking table and filter the data query on them, as `user_care_team` does: `SELECT patient_id FROM patient_care_team WHERE user_id = request.user_id() AND removed_at IS NULL`, then `... WHERE patient_id = bucket.patient_id`.
+**Constraints**: No JOINs, no ORDER BY/LIMIT, single-table SELECTs only. Use `powersync_views` schema for complex queries (e.g., `care_team_patients`, `user_care_team_conflicts`).
 
 ## Schema (`apps/mobile/src/db/powerSyncSchema.ts`)
 
@@ -151,7 +149,7 @@ All use `db.watch()` (callback-based, not async iterables — Hermes compatible)
 - **Hermes**: No `AbortSignal.timeout()`, no `TypedArray.prototype.buffer`, no async iterables without polyfill
 - **PowerSync token**: Must have `kid` header — auth token won't work for sync
 - **Multiple init callers**: Singleton must check both `isInitialized` AND `isConnecting`
-- **Sync rules**: No JOINs, no ORDER BY/LIMIT, no views (they never replicate) — use a parameter query over the linking table
+- **Sync rules**: No JOINs, no ORDER BY/LIMIT — use views for complex queries
 - **care_team_conflicts**: Server-written only, mobile reads for awareness, admins resolve via API
 - **JSON fields**: Stored as text in SQLite, must parse in mapper (phone, care_team, triaged_by, specialties, prescriptions)
 - **Booleans**: Stored as 0/1 integers in SQLite, convert in mapper
