@@ -44,6 +44,14 @@ import { TranscriptionJobStatus } from './video-call/components/TranscriptionJob
 import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 
+/**
+ * Largest text scale for the chart's fixed chrome (header, banners, care-team strip, tab bar),
+ * which stays on screen above the scrolling content. Uncapped, the accessibility sizes made it
+ * fill about 70% of an iPhone SE screen; at 2x it still grows to about Accessibility Medium
+ * and wraps. Content below scrolls and keeps the full system size.
+ */
+const CHROME_MAX_FONT_SCALE = 2;
+
 /** Skeleton mirroring the SectionSummaryCard layout (icon circle + title line + preview line). */
 const DashboardCardSkeleton: React.FC<{ colors: ReturnType<typeof useThemeColors> }> = ({ colors }) => (
   <View style={[skeletonStyles.dashboardCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
@@ -240,7 +248,10 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           <ChevronLeft size={24} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
+          <Text
+            style={[styles.headerTitle, { color: colors.text }]}
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          >
             {patientInfo?.patientName || 'Patient Chart'}
           </Text>
           {/* Record number, as on the web chart. A patient created offline has none until
@@ -248,6 +259,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           {recordNumber ? (
             <Text
               style={[styles.headerSubtitle, { color: colors.textSecondary }]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               accessibilityLabel={`Record number ${recordNumber}`}
               testID="chart-record-number"
             >
@@ -272,10 +284,16 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         <View style={[styles.conflictBanner, { backgroundColor: colors.warning + '20', borderBottomColor: colors.warning }]}>
           <AlertTriangle size={18} color={colors.warningDark} />
           <View style={styles.conflictBannerText}>
-            <Text style={[styles.conflictBannerTitle, { color: colors.warningDark }]}>
+            <Text
+              style={[styles.conflictBannerTitle, { color: colors.warningDark }]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+            >
               Multiple doctors claimed lead for this patient
             </Text>
-            <Text style={[styles.conflictBannerSub, { color: colors.warningDark }]}>
+            <Text
+              style={[styles.conflictBannerSub, { color: colors.warningDark }]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+            >
               An admin will resolve this conflict.
               {isCurrentUserLead ? ' You can yield lead below.' : ''}
             </Text>
@@ -286,13 +304,22 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       {/* Care Team Summary */}
       {careTeam.length > 0 && (
         <View style={[styles.careTeamBar, { backgroundColor: colors.primary + '15', borderBottomColor: colors.primary + '30' }]}>
-          <Users size={16} color={colors.primary} />
-          <Text style={[styles.careTeamBarText, { color: colors.primary }]}>
-            {careTeam.length} team member{careTeam.length !== 1 ? 's' : ''}
-          </Text>
+          {/* Icon and count wrap as one unit, so the icon never sits alone on a line. */}
+          <View style={styles.careTeamCount}>
+            <Users size={16} color={colors.primary} />
+            <Text
+              style={[styles.careTeamBarText, { color: colors.primary }]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+            >
+              {careTeam.length} team member{careTeam.length !== 1 ? 's' : ''}
+            </Text>
+          </View>
           {careTeam.filter(m => m.isLead).map(m => (
             <View key={m.id} style={[styles.careTeamLeadBadge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.careTeamLeadText, { color: colors.surface }]}>
+              <Text
+                style={[styles.careTeamLeadText, { color: colors.surface }]}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+              >
                 Lead: {m.userName || m.userEmail || 'Unknown'}
               </Text>
             </View>
@@ -329,6 +356,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
                   >
                     <Icon size={20} color={isActive ? activeColor : colors.textTertiary} />
                     <Text
+                      maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
                       style={[
                         styles.tabLabel,
                         { color: colors.textTertiary },
@@ -457,14 +485,19 @@ const styles = StyleSheet.create({
   headerCenter: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 4,
   },
+  // Name and record number wrap onto more lines at large text sizes instead of
+  // overflowing the header; centred so a wrapped line sits under the first.
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
+    textAlign: 'center',
   },
   headerSubtitle: {
     fontSize: 12,
     marginTop: 2,
+    textAlign: 'center',
   },
   tabBar: {
     borderBottomWidth: 1,
@@ -533,23 +566,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  // Wraps: at large text sizes the count and the lead badge(s) move onto their
+  // own lines instead of running off the right edge.
   careTeamBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    gap: 6,
+    columnGap: 8,
+    rowGap: 4,
     borderBottomWidth: 1,
   },
+  careTeamCount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 6,
+  },
   careTeamBarText: {
+    flexShrink: 1,
     fontSize: 13,
     fontWeight: '500',
   },
   careTeamLeadBadge: {
+    maxWidth: '100%',
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    marginLeft: 4,
   },
   careTeamLeadText: {
     fontSize: 11,
