@@ -199,3 +199,16 @@ Next:       Lead: README edge-case rows and the listItems.ts delete helper (P2-B
 Watch out:  OpenEMR exports surgeries without their title and 7.0.0 sends 9 of 20 problems with
             neither code nor text; allergy titles are only in the narrative. Files without
             meta.source get their source system from their single Organization.
+
+## 2026-12-13 · P2-D admin screens and chart export option · worker
+
+Did:        `adminDashboard/sections/data-exchange/`: export all (progress, download links,
+            notes), import (file + optional mission → preview per type → possible-duplicate
+            choices → confirm → report → undo with confirmation), past runs, people from imported
+            files. Steps while the page is open and visible; otherwise "Paused". Chart: export
+            dialog moved to `patient-chart/export/ExportChartDialog.tsx` with a FHIR choice and one
+            patient-data warning for every format. 20 tests.
+State:      branch `openemr-p2-screens` (A, B, C merged in), pushed. Scratch DB oe_p2_screens dropped.
+Next:       Lead: point `lib/fhir/jobs/stepModules.ts` at the real steps (tested locally).
+Watch out:  The browser tab is hidden between agent browser calls, so the page shows runs as
+            paused there; bring it to front first. The 8.6.0 fixture has no Practitioner lines.
