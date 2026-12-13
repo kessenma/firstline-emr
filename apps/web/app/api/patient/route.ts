@@ -29,12 +29,6 @@ export async function GET(request: NextRequest) {
     // Retrieve account type and user ID from the session object
     const { userId, accountType } = session;
 
-    console.log(
-      "[Debug] Fetching patients for user:",
-      userId,
-      "accountType:",
-      accountType,
-    );
 
     // Support field selection and pagination via query params
     const { searchParams } = new URL(request.url);
@@ -45,14 +39,6 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get("cursor"); // ISO timestamp of last patient's createdAt
     const limit = parseInt(searchParams.get("limit") || "20", 10);
 
-    console.log(
-      "[Debug] Field selection mode:",
-      fields,
-      "Cursor:",
-      cursor,
-      "Limit:",
-      limit,
-    );
 
     // `scope=all` powers the "All Patients" view: active AND discharged from a
     // single cursor, so it paginates coherently. Default excludes discharged.
@@ -176,12 +162,6 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(patients.createdAt))
       .limit(limit + 1);
 
-    console.log(
-      "[Debug] Patients fetched from DB:",
-      patientsList.length,
-      "with field mode:",
-      fields,
-    );
 
     // Check if there are more results
     const hasMore = patientsList.length > limit;
@@ -230,10 +210,6 @@ export async function PATCH(request: NextRequest) {
     }
 
     const payload = await request.json();
-    console.log(
-      "[Debug] Incoming PATCH payload:",
-      JSON.stringify(payload, null, 2),
-    );
 
     const {
       id, // PostgreSQL field
@@ -302,7 +278,6 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    console.log("[Debug] Looking for patient with ID:", patientId);
 
     // Check if patient exists
     const existingPatient = await db
@@ -316,11 +291,6 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    console.log(
-      "[Debug] Existing patient found:",
-      existingPatient[0].firstName,
-      existingPatient[0].lastName,
-    );
 
     // Build update object with only provided fields
     const updateData: any = {
@@ -397,7 +367,6 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    console.log("[Debug] Update data:", JSON.stringify(updateData, null, 2));
 
     // Perform update
     const updatedPatient = await db
@@ -406,7 +375,6 @@ export async function PATCH(request: NextRequest) {
       .where(eq(patients.id, patientId))
       .returning();
 
-    console.log("[Debug] Patient successfully updated:", updatedPatient[0].id);
 
     // Fetch updated patient with coordinator info
     const patientWithCoordinator = await db
@@ -497,10 +465,6 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = await request.json();
-    console.log(
-      "[Debug] Incoming POST payload:",
-      JSON.stringify(payload, null, 2),
-    );
 
     const {
       id, // client-provided UUID (e.g. from PowerSync offline create)
@@ -612,10 +576,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    console.log(
-      "[Debug] Creating patient with data:",
-      JSON.stringify(patientData, null, 2),
-    );
 
     // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent)
     const { id: _excludeId, ...upsertFields } = patientData;
@@ -628,7 +588,6 @@ export async function POST(request: NextRequest) {
       })
       .returning();
 
-    console.log("[Debug] New patient created:", newPatient[0].id);
 
     // Notify triage users about new patient (fire-and-forget)
     const patientName =
@@ -656,9 +615,9 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error: any) {
-    console.error("[Error] Failed to create patient:", error.message, error.detail || "", error.code || "");
+    console.error("[Error] Failed to create patient:", error.code || "", error.constraint || "");
     return NextResponse.json(
-      { message: "Failed to create patient.", error: error.message },
+      { message: "Failed to create patient." },
       { status: 500 },
     );
   }

@@ -29,7 +29,6 @@ export async function GET(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log("[Debug] Fetching med orders for patient:", patientId);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -56,11 +55,6 @@ export async function GET(
       .from(medOrders)
       .where(eq(medOrders.patientId, patientId));
 
-    console.log(
-      "[Debug] Found",
-      patientMedOrders.length,
-      "med orders for patient",
-    );
 
     // Serialize the response
     const serializedMedOrders = patientMedOrders.map((order) => ({
@@ -99,7 +93,6 @@ export async function POST(
     const params = await props.params;
     const patientIdString = params.id;
 
-    console.log("[Debug] POST med order for patient:", patientIdString);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientIdString)) {
@@ -113,7 +106,6 @@ export async function POST(
     let requestData;
     try {
       requestData = await request.json();
-      console.log("[Debug] Request body received:", requestData);
     } catch (error) {
       console.error("[Error] Failed to parse request body:", error);
       return NextResponse.json(
@@ -134,11 +126,6 @@ export async function POST(
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    console.log(
-      "[Debug] Patient found:",
-      patient[0].firstName,
-      patient[0].lastName,
-    );
 
     const {
       doctorSpecialty,
@@ -154,7 +141,6 @@ export async function POST(
       medications,
     } = requestData;
 
-    console.log("[Debug] Validating request data...");
 
     // Validate required fields
     const isValid =
@@ -176,7 +162,7 @@ export async function POST(
       );
 
     if (!isValid) {
-      console.error("[Error] Invalid med order data:", requestData);
+      console.error("[Error] Invalid med order data for patient:", patientIdString);
       return NextResponse.json(
         { error: "Invalid med order data" },
         { status: 400 },
@@ -192,7 +178,6 @@ export async function POST(
       );
     }
 
-    console.log("[Debug] Request data is valid.");
 
     const medicationsWithIds = medications.map((med: any) => ({
       ...med,
@@ -221,7 +206,6 @@ export async function POST(
       })
       .returning();
 
-    console.log("[Debug] Med order saved successfully:", newMedOrder[0].id);
 
     // Serialize the saved med order for backwards compatibility
     const serializedMedOrder = {
@@ -230,7 +214,6 @@ export async function POST(
       medications: medicationsWithIds,
     };
 
-    console.log("[Debug] Returning response");
     return NextResponse.json(serializedMedOrder, { status: 201 });
   } catch (error) {
     console.error("[Error] Failed to add med order:", error);
