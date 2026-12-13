@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0052_admin_setup_checklist
+-- covers-journal-through: 0053_condemned_mister_fear
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1107,6 +1107,33 @@ CREATE TABLE "admin_setup_checklist" (
 	"done_by" uuid
 );
 
+CREATE TABLE "data_exchange_log" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"action" varchar(32) NOT NULL,
+	"outcome" varchar(16) DEFAULT 'succeeded' NOT NULL,
+	"user_id" uuid,
+	"user_name" text,
+	"connection_id" uuid,
+	"job_id" uuid,
+	"counts" jsonb,
+	"detail" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "external_identifiers" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"resource_type" varchar(64) NOT NULL,
+	"local_id" uuid NOT NULL,
+	"system" text NOT NULL,
+	"external_id" text NOT NULL,
+	"external_alt_id" text,
+	"external_version" text,
+	"created_by_job_id" uuid,
+	"last_synced_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -1200,6 +1227,7 @@ ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_f
 ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -1385,3 +1413,8 @@ CREATE INDEX "staff_bot_link_tokens_user_idx" ON "staff_bot_link_tokens" USING b
 CREATE INDEX "staff_bot_link_tokens_code_idx" ON "staff_bot_link_tokens" USING btree ("code_hash");
 CREATE INDEX "staff_bot_links_status_idx" ON "staff_bot_links" USING btree ("status");
 CREATE INDEX "staff_confirmations_user_idx" ON "staff_confirmations" USING btree ("user_id","created_at");
+CREATE INDEX "data_exchange_log_created_idx" ON "data_exchange_log" USING btree ("created_at");
+CREATE INDEX "data_exchange_log_action_idx" ON "data_exchange_log" USING btree ("action");
+CREATE UNIQUE INDEX "external_identifiers_local_unique" ON "external_identifiers" USING btree ("resource_type","local_id","system");
+CREATE UNIQUE INDEX "external_identifiers_external_unique" ON "external_identifiers" USING btree ("system","resource_type","external_id");
+CREATE INDEX "external_identifiers_job_idx" ON "external_identifiers" USING btree ("created_by_job_id");
