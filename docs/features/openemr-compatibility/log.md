@@ -237,3 +237,21 @@ State:      branch `openemr-p2-screens` (A, B, C merged in), pushed. Scratch DB 
 Next:       Lead: point `lib/fhir/jobs/stepModules.ts` at the real steps (tested locally).
 Watch out:  The browser tab is hidden between agent browser calls, so the page shows runs as
             paused there; bring it to front first. The 8.6.0 fixture has no Practitioner lines.
+
+## 2026-12-13 · Phase 2 merged packages, Phase 3 contract
+
+- Phase 2: P2-A to P2-D merged into openemr (54af6b3 lead fixes, d4c7fb7 docs). Web types 1 (old);
+  web tests 424 pass / 30 skip / 0 fail, 448 pass / 0 fail with the scratch-DB tests on. Running:
+  P2-E (end-to-end, round trip, size), P2-F (docs). Phase 2 check not yet run.
+- Phase 3 contract on `openemr-p3-contract` (ba3872e), kept off openemr until the Phase 2 check
+  passes: `fhir_connections` (one row, migration 0056), `lib/fhir/secrets.ts`
+  (FHIR_CONNECTION_KEY, AES-256-GCM), `remote/urlRules.ts`, `remote/types.ts`, `remote/api.ts`,
+  send report types, pull and send slots in the job registry. Web tests 436 pass / 30 skip / 0 fail.
+- Decision: `fhir_connections` is not in backups. A restore must not reconnect to a server chosen
+  long ago, and its secrets are encrypted with this install's key.
+- Pull and send jobs are created by the connection routes (P3-D) and stepped, confirmed and undone
+  with the Phase 2 job routes, so no shared file needs two writers.
+- Running: P3-A (client), P3-C (send). P3-B, P3-G and P3-D wait for P3-A or a free test OpenEMR
+  (only one copy fits on this Mac; P2-E has it).
+- Next: P2-E/P2-F results → merge → Phase 2 check (tests, phase-2.ts twice, deploy to t2, browser
+  pass) → merge the P3 contract → P3-B, P3-G, P3-D.
