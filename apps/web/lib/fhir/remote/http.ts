@@ -7,13 +7,18 @@
 //     the addresses that were checked, so a name can't switch to another address in between;
 //   - redirects are never followed (a 3xx comes back as a response; callers treat it as an error);
 //   - time-outs: until the response headers arrive (timeoutMs), and between body chunks
-//     (idleTimeoutMs), so a slow export file keeps going while it sends.
+//     (idleTimeoutMs), so a slow export file keeps going while it sends;
+//   - certificates are always verified. A connection may add its organization's own certificate
+//     authority (`caCertificate`, Q54; caCert.ts): it joins the default roots for this client's
+//     requests only (they all go to the connection's origin, above). Never process-wide.
 // Built on node:http / node:https (works in Node and Bun) so the lookup can be ours.
 
 import dns from "node:dns";
 import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
+import tls from "node:tls";
+import { caCertificateList } from "./caCert";
 import { checkServerUrl, classifyHost } from "./urlRules";
 import { RemoteError } from "./types";
 import { errorFromNetwork } from "./errors";
@@ -43,6 +48,11 @@ export interface RemoteHttpConfig {
    * local test OpenEMR); ignored everywhere else.
    */
   insecureLocalTls?: boolean;
+  /**
+   * The organization's own certificate authority (PEM, checked with caCert.ts when saved), trusted
+   * in addition to the default roots for this connection's requests only (Q54).
+   */
+  caCertificate?: string | null;
 }
 
 export interface RemoteResponse {
@@ -89,6 +99,9 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
   const idleTimeoutMs = cfg.idleTimeoutMs ?? 60_000;
   const maxBodyBytes = cfg.maxBodyBytes ?? 50 * 1024 * 1024;
   const resolve = cfg.resolve ?? defaultResolve;
+  const extraCas = caCertificateList(cfg.caCertificate);
+  // Node replaces its trust store when `ca` is given, so the default roots go first.
+  const trusted = extraCas.length ? [...defaultRoots(), ...extraCas] : null;
 
   /** May the socket connect to this address for this host name? */
   function addressAllowed(ip: string, hostname: string): boolean {
@@ -158,7 +171,7 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
           headers,
           lookup,
           agent: false,
-          ...(isHttps ? { rejectUnauthorized: !insecure } : {}),
+          ...(isHttps ? { rejectUnauthorized: !insecure, ...(trusted ? { ca: trusted } : {}) } : {}),
         },
         (res) => {
           if (settled) {
@@ -180,6 +193,19 @@ export function createRemoteHttp(cfg: RemoteHttpConfig): RemoteHttp {
   }
 
   return { baseUrl, origin, url, request };
+}
+
+/** The roots Node trusts by default (bundled, plus NODE_EXTRA_CA_CERTS where Node reports them). */
+function defaultRoots(): readonly string[] {
+  const get = (tls as unknown as { getCACertificates?: (type?: string) => string[] }).getCACertificates;
+  if (typeof get === "function") {
+    try {
+      return get("default");
+    } catch {
+      // fall through
+    }
+  }
+  return tls.rootCertificates;
 }
 
 function headersOf(res: IncomingMessage): Headers {

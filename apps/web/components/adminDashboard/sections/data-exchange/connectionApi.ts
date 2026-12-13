@@ -66,7 +66,7 @@ export const connectionApi = {
     }
   },
   connect: (body: ConnectRequest, token?: string) => request<ConnectionResult>("", json("POST", body), token),
-  update: (body: { documentCategory: string }, token?: string) =>
+  update: (body: { documentCategory: string } | { caCertificate: string | null }, token?: string) =>
     request<ConnectionResult>("", json("PATCH", body), token),
   disconnect: (token?: string) => request<void>("", { method: "DELETE" }, token),
   test: (what: "pull" | "send", token?: string) => request<TestResponse>("/test", json("POST", { what }), token),

@@ -1,6 +1,8 @@
 // Pure parts of the OpenEMR connection routes: addresses, the sign-in cookie, the view the
 // screen gets (never a secret), the document category and the words for failed checks.
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { FhirConnection } from "@/db/schema/dataExchange";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { OPENEMR_CLIENTS_PATH } from "@/lib/fhir/remote/connection";
@@ -8,6 +10,8 @@ import { encryptSecret, keyForTesting } from "@/lib/fhir/secrets";
 import {
   CALLBACK_PATH,
   CLIENTS_PATH,
+  OWN_CA_LABEL,
+  certificateMessage,
   OPENEMR_SETTINGS,
   SIGN_IN_COOKIE_MAX_AGE_S,
   callbackUrl,
@@ -109,6 +113,7 @@ function row(over: Partial<FhirConnection> = {}): FhirConnection {
     singleton: true,
     baseUrl: "https://emr.example.org/apis/default/fhir",
     privateNetwork: false,
+    caCertificate: null,
     serverSoftware: "OpenEMR",
     serverVersion: "8.6.0",
     fhirVersion: "4.0.1",
@@ -135,8 +140,30 @@ function row(over: Partial<FhirConnection> = {}): FhirConnection {
   };
 }
 
+describe("certificate refusals in plain words (Q54)", () => {
+  test("untrusted: names the switch; wrong name, expired: what to fix instead", () => {
+    const untrusted = explainFailure(new RemoteError("connection", "GET metadata: the server's certificate wasn't accepted (DEPTH_ZERO_SELF_SIGNED_CERT)"), "connect");
+    expect(untrusted.message).toContain(`turn on "${OWN_CA_LABEL}"`);
+    expect(untrusted.message).toContain("(DEPTH_ZERO_SELF_SIGNED_CERT)");
+    expect(untrusted.fix).toBeUndefined();
+    expect(certificateMessage("x: the server's certificate wasn't accepted (ERR_TLS_CERT_ALTNAME_INVALID)")).toContain("different name");
+    expect(certificateMessage("x: the server's certificate wasn't accepted (CERT_HAS_EXPIRED)")).toContain("expired");
+    expect(certificateMessage("x: the server's certificate wasn't accepted (UNABLE_TO_VERIFY_LEAF_SIGNATURE)")).toContain(OWN_CA_LABEL);
+  });
+});
+
 describe("toConnectionView", () => {
   const counts = { patients: 2, listItems: 4, notes: 1, orders: 0 };
+
+  test("the organization's own certificate authority shows as facts, never as the PEM (Q54)", () => {
+    expect(toConnectionView(row(), { counts, tokenHint: null }).caCertificates).toBeNull();
+    const pem = readFileSync(join(import.meta.dir, "../../../../../../lib/fhir/remote/__fixtures__/ca/ca.crt"), "utf8");
+    const view = toConnectionView(row({ caCertificate: pem }), { counts, tokenHint: null });
+    expect(view.caCertificates).toEqual([
+      expect.objectContaining({ subject: "Example Org Test Root CA", validTo: "2036-12-01T00:00:00.000Z", selfSigned: true }),
+    ]);
+    expect(JSON.stringify(view)).not.toContain("BEGIN CERTIFICATE");
+  });
 
   test("shows ids, the public key and a hint, never a secret or anything encrypted", () => {
     const view = toConnectionView(row(), { counts, tokenHint: "RE••••UE" });

@@ -426,7 +426,8 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Refresh token revoked | Connection shows "sign in again"; sending pauses | 3 |
 | Send interrupted after OpenEMR answered, before the id was stored | A pending link is written first; the next send looks the record up before creating, and leaves it "failed, check OpenEMR" when it can't tell | 3 |
 | A token without a resource's scope | OpenEMR answers 401, the same as an expired sign-in; shown as "sign in again or check the client's scopes" | 3 |
-| OpenEMR with a self-signed certificate on a private network | Refused; only a localhost test server outside production skips the check (Q35) | 3 |
+| OpenEMR with a self-signed certificate on a private network | Refused, with a reason naming the switch below; only a localhost test server outside production skips the check (Q35) | 3 |
+| OpenEMR with a certificate from the organization's own CA | The admin turns on "This server uses our own certificate authority" and pastes the CA certificate (PEM: CA:TRUE, not expired, at most 5, no keys). Stored on `fhir_connections.ca_certificate`; added to the default roots for that connection's requests only, never process-wide and never with verification off. A self-signed server certificate marked CA:TRUE works when that exact certificate is pasted. Admin only, logged (D19); disconnect clears it; not in backups (Kyle, Q54) | 3 |
 | A row unchanged since its last send | Not sent again; reported "unchanged" | 3 |
 | A later pull with nothing new in OpenEMR | The pull ends as done ("Nothing changed in OpenEMR since the last pull") | 3 |
 | A pull undone | The last pull time goes back, so the next pull asks for that data again | 3 |

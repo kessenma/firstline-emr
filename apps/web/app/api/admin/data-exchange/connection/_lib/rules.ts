@@ -7,6 +7,8 @@
 import crypto from "crypto";
 import type { FhirConnection } from "@/db/schema/dataExchange";
 import type { ConnectionView, TestResponse } from "@/lib/fhir/remote/api";
+import { caCertificateInfo } from "@/lib/fhir/remote/caCert";
+import { OWN_CA_LABEL } from "@/lib/fhir/remote/ownCaLabel";
 import { OPENEMR_CLIENTS_PATH } from "@/lib/fhir/remote/connection";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { decryptSecret, encryptSecret } from "@/lib/fhir/secrets";
@@ -164,6 +166,7 @@ export function toConnectionView(
   return {
     baseUrl: row.baseUrl,
     privateNetwork: row.privateNetwork,
+    caCertificates: caCertificateInfo(row.caCertificate),
     serverSoftware: row.serverSoftware,
     serverVersion: row.serverVersion,
     fhirVersion: row.fhirVersion,
@@ -210,6 +213,23 @@ export function checkDocumentCategory(value: unknown): { ok: true; value: string
 export type CheckStep = "connect" | "pull" | "send";
 
 /** Message and the OpenEMR setting to turn on, for an error from a connection step. */
+export { OWN_CA_LABEL };
+
+/** A refused TLS certificate in plain words, with what the admin can do about it (Q54). */
+export function certificateMessage(msg: string): string {
+  const code = /\(([A-Z0-9_]+)\)\s*$/.exec(msg)?.[1] ?? "";
+  if (/ALTNAME|HOSTNAME/.test(code)) {
+    return `OpenEMR's certificate is for a different name than the address entered (${code}). Use the address the certificate was made for.`;
+  }
+  if (/EXPIRED/.test(code)) return `OpenEMR's certificate has expired (${code}). Renew it on the OpenEMR server.`;
+  if (/NOT_YET_VALID/.test(code)) return `OpenEMR's certificate isn't valid yet (${code}). Check the server's clock and certificate.`;
+  return (
+    `Firstline doesn't trust OpenEMR's certificate${code ? ` (${code})` : ""}. If it comes from your organization's own ` +
+    `certificate authority, turn on "${OWN_CA_LABEL}" and paste that authority's certificate. A certificate the server ` +
+    "made for itself is refused unless it is pasted there."
+  );
+}
+
 export function explainFailure(err: unknown, step: CheckStep): { message: string; fix?: string } {
   if (!(err instanceof RemoteError)) {
     return { message: "Something went wrong while talking to OpenEMR. Try again." };
@@ -218,6 +238,7 @@ export function explainFailure(err: unknown, step: CheckStep): { message: string
   const status = err.details.status;
   switch (err.kind) {
     case "connection":
+      if (/certificate wasn't accepted/i.test(msg)) return { message: certificateMessage(msg) };
       if (/isn't JSON|CapabilityStatement|FHIR address/i.test(msg) || status === 404) {
         return { message: "This address didn't answer like an OpenEMR FHIR server.", fix: OPENEMR_SETTINGS.fhirApi };
       }

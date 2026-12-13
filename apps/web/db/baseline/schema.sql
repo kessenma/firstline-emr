@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0057_publish_patient_list_items
+-- covers-journal-through: 0058_absurd_liz_osborn
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1156,6 +1156,7 @@ CREATE TABLE "fhir_connections" (
 	"singleton" boolean DEFAULT true NOT NULL,
 	"base_url" text NOT NULL,
 	"private_network" boolean DEFAULT false NOT NULL,
+	"ca_certificate" text,
 	"server_software" text,
 	"server_version" text,
 	"fhir_version" text,

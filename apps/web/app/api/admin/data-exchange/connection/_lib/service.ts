@@ -23,6 +23,8 @@ import {
   prepareConnection,
   startSignIn,
 } from "@/lib/fhir/remote/connection";
+import { checkCaCertificate } from "@/lib/fhir/remote/caCert";
+import { createFhirClient } from "@/lib/fhir/remote/client";
 import { sendSupport } from "@/lib/fhir/remote/discovery";
 import { fetchOpenEmrVersion } from "@/lib/fhir/remote/openemrInfo";
 import { RemoteError } from "@/lib/fhir/remote/types";
@@ -35,6 +37,7 @@ import { makeGuard, type GuardActor, type LogEntry } from "./guard";
 import {
   callbackUrl,
   checkDocumentCategory,
+  explainFailure,
   failedTest,
   normalizeOpenEmrAddress,
   OPENEMR_SETTINGS,
@@ -160,6 +163,13 @@ export async function connect(actor: GuardActor, body: unknown): Promise<Connect
   if (req.privateNetwork !== undefined && typeof req.privateNetwork !== "boolean") {
     throw new JobApiError(400, "privateNetwork must be true or false");
   }
+  // "This server uses our own certificate authority" (Q54): checked before anything is fetched.
+  let caCertificate: string | null = null;
+  if (req.caCertificate !== undefined && req.caCertificate !== null) {
+    const ca = checkCaCertificate(req.caCertificate);
+    if (!ca.ok) throw new JobApiError(400, ca.error);
+    caCertificate = ca.pem;
+  }
   const baseUrl = normalizeOpenEmrAddress(req.baseUrl);
   const checked = checkServerUrl(baseUrl, { allowPrivate: !!req.privateNetwork, nodeEnv: process.env.NODE_ENV });
   if (!checked.ok) throw new JobApiError(400, checked.message);
@@ -168,6 +178,7 @@ export async function connect(actor: GuardActor, body: unknown): Promise<Connect
   const prepared = await prepareConnection({
     baseUrl,
     privateNetwork: !!req.privateNetwork,
+    caCertificate,
     redirectUri: callbackUrl(requireBaseUrl()),
   });
   let row: FhirConnection;
@@ -187,7 +198,10 @@ export async function connect(actor: GuardActor, body: unknown): Promise<Connect
     action: "connect",
     outcome: "succeeded",
     connectionId: row.id,
-    detail: row.serverVersion ? `version ${row.serverVersion}`.slice(0, 64) : null,
+    detail: [row.serverVersion ? `version ${row.serverVersion}` : null, caCertificate ? "own certificate authority" : null]
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 64) || null,
   });
   return connectionResult(row, prepared.notes.map(withClientsPath));
 }
@@ -274,6 +288,7 @@ export async function finishSignIn(
 export async function updateConnection(actor: GuardActor, body: unknown): Promise<ConnectionResult> {
   const req = (body && typeof body === "object" ? body : {}) as UpdateConnectionRequest;
   const row = await mustLoad();
+  if (req.caCertificate !== undefined) return updateCaCertificate(actor, row, req.caCertificate);
   if (req.documentCategory === undefined) return connectionResult(row);
   const checked = checkDocumentCategory(req.documentCategory);
   if (!checked.ok) throw new JobApiError(400, checked.error);
@@ -291,6 +306,39 @@ export async function updateConnection(actor: GuardActor, body: unknown): Promis
     ...standingNotes(saved),
     `Saved as "${checked.value}". OpenEMR can't confirm a category before a note is filed, so the next send checks it and says so if it doesn't exist.`,
   ]);
+}
+
+/**
+ * Set or remove the organization's own certificate authority (Q54). Saved, logged, then the
+ * server is tried with it (metadata), and a note says whether Firstline now reaches it.
+ */
+async function updateCaCertificate(actor: GuardActor, row: FhirConnection, value: unknown): Promise<ConnectionResult> {
+  let pem: string | null = null;
+  if (value !== null) {
+    const ca = checkCaCertificate(value);
+    if (!ca.ok) throw new JobApiError(400, ca.error);
+    pem = ca.pem;
+  }
+  const saved = await saveRow(row.id, { caCertificate: pem, updatedAt: new Date() });
+  await logConnection(actor, {
+    action: "connection_update",
+    outcome: "succeeded",
+    connectionId: row.id,
+    detail: pem ? "certificate authority set" : "certificate authority removed",
+  });
+  let note: string;
+  try {
+    const client = createFhirClient({ baseUrl: saved.baseUrl, allowPrivate: saved.privateNetwork, caCertificate: saved.caCertificate });
+    await client.capabilities();
+    note = pem
+      ? "Saved. Firstline reached OpenEMR with this certificate authority."
+      : "Removed. Firstline reached OpenEMR with the public certificate authorities alone.";
+  } catch (err) {
+    note = pem
+      ? `Saved, but Firstline couldn't reach OpenEMR with it: ${explainFailure(err, "connect").message}`
+      : `Removed, but Firstline can't reach OpenEMR without it: ${explainFailure(err, "connect").message}`;
+  }
+  return connectionResult(saved, [...standingNotes(saved), note]);
 }
 
 // ── Disconnect ──
