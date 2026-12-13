@@ -1,0 +1,667 @@
+// Runs against a real Postgres only when IMPORT_TEST_DATABASE_URL points at a scratch database
+// built with `bun scripts/check-migrations.ts --apply` (+ load-codes, seed-demo). It creates and
+// removes imported patients there, so never point it at a shared or deployed database.
+//
+//   IMPORT_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/fhir/import
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "@/db/schema";
+import type { FhirJob } from "@/db/schema/dataExchange";
+import type { StepContext } from "../jobs/types";
+import { ICD10_CM } from "../systems";
+import { importedRowId } from "./ids";
+import {
+  folderImportStore,
+  s3ImportStore,
+  setImportStore,
+  type ImportObjectStore,
+} from "./store";
+import {
+  FIXTURE_EXPECT,
+  FIXTURE_FOLDERS,
+  fixtureFiles,
+  makeZip,
+  unknownCodesBundle,
+} from "./testSupport";
+
+const url = process.env.IMPORT_TEST_DATABASE_URL;
+// The exported step functions use the app's `db`, which reads DATABASE_URL on first use.
+if (url) process.env.DATABASE_URL = url;
+
+const SERVER = "https://emr.example.org";
+const ctx = (budgetMs = 60_000): StepContext => ({
+  budgetMs,
+  now: () => new Date(),
+  serverUrl: SERVER,
+});
+
+describe.skipIf(!url)("FHIR import on a scratch database", () => {
+  let pool: Pool;
+  let db: ReturnType<typeof drizzle<typeof schema>>;
+  let storeDir: string;
+  let store: ImportObjectStore;
+  const uploaded: string[] = [];
+  let missionId: string;
+  let steps: typeof import("./steps");
+  let undo: typeof import("./undo");
+  let listItems: typeof import("@/lib/clinical/listItems");
+  const jobs: string[] = [];
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: url, max: 4 });
+    db = drizzle(pool, { schema });
+    storeDir = mkdtempSync(join(tmpdir(), "import-store-"));
+    // IMPORT_TEST_S3=1 (with OBJECT_STORAGE_* set) runs the same tests against the bucket.
+    store =
+      process.env.IMPORT_TEST_S3 === "1"
+        ? s3ImportStore()
+        : folderImportStore(join(storeDir, "bucket"));
+    setImportStore(store);
+    steps = await import("./steps");
+    undo = await import("./undo");
+    listItems = await import("@/lib/clinical/listItems");
+    const [mission] = await db
+      .select({ id: schema.missions.id })
+      .from(schema.missions)
+      .limit(1);
+    missionId = mission.id;
+  });
+
+  afterAll(async () => {
+    setImportStore(null);
+    for (const key of uploaded) await store.remove(key).catch(() => undefined);
+    // A failed test may leave its import behind: undo every job, newest first.
+    for (const id of [...jobs].reverse())
+      await undo.undoImportJob(db as never, id).catch(() => undefined);
+    if (jobs.length)
+      await db.delete(schema.fhirJobs).where(inArray(schema.fhirJobs.id, jobs));
+    rmSync(storeDir, { recursive: true, force: true });
+    await pool.end();
+    const { getPool } = await import("@/db/connection");
+    await getPool().end();
+  });
+
+  async function upload(name: string, data: Buffer | string): Promise<string> {
+    const key = `fhir-import-test/${randomUUID()}/${name}`;
+    const local = join(storeDir, randomUUID());
+    writeFileSync(local, data);
+    await store.upload(key, local, "application/octet-stream");
+    uploaded.push(key);
+    return key;
+  }
+
+  async function exists(key: string): Promise<boolean> {
+    try {
+      const s = await store.readFrom(key, 0);
+      for await (const _ of s) break;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function newJob(
+    fileKey: string,
+    options: Record<string, unknown> = {},
+  ): Promise<FhirJob> {
+    const [job] = await db
+      .insert(schema.fhirJobs)
+      .values({
+        kind: "import_file",
+        status: "running",
+        fileKey,
+        options: { missionId, ...options },
+      })
+      .returning();
+    jobs.push(job.id);
+    return job;
+  }
+
+  /** What the runner does: store cursor, report and status after each step. */
+  async function save(
+    job: FhirJob,
+    result: Awaited<ReturnType<typeof steps.runImportPlan>>,
+  ): Promise<FhirJob> {
+    const [row] = await db
+      .update(schema.fhirJobs)
+      .set({
+        cursor: result.cursor as Record<string, unknown> | null,
+        counts: result.counts,
+        report: (result.report ?? job.report) as Record<string, unknown> | null,
+        status: result.nextStatus ?? job.status,
+      })
+      .where(eq(schema.fhirJobs.id, job.id))
+      .returning();
+    return row;
+  }
+
+  async function plan(job: FhirJob) {
+    const result = await steps.importPlanStep(job, ctx());
+    expect(result.nextStatus).toBe("awaiting_confirmation");
+    expect(result.done).toBe(false);
+    return { job: await save(job, result as never), result };
+  }
+
+  async function applyAll(job: FhirJob, options: Record<string, unknown> = {}) {
+    let [row] = await db
+      .update(schema.fhirJobs)
+      .set({
+        status: "applying",
+        options: { ...(job.options ?? {}), ...options },
+      })
+      .where(eq(schema.fhirJobs.id, job.id))
+      .returning();
+    for (let i = 0; i < 100; i++) {
+      const result = await steps.importApplyStep(row, ctx());
+      row = await save(row, result as never);
+      if (result.done) return { job: row, result };
+    }
+    throw new Error("apply never finished");
+  }
+
+  async function snapshot() {
+    const patients = await db
+      .select({
+        id: schema.patients.id,
+        firstName: schema.patients.firstName,
+        lastName: schema.patients.lastName,
+        dob: schema.patients.dob,
+        mrn: schema.patients.mrn,
+        missionId: schema.patients.missionId,
+        pmhx: schema.patients.pmhx,
+        pshx: schema.patients.pshx,
+        famhx: schema.patients.famhx,
+        allergies: schema.patients.allergies,
+        currentMeds: schema.patients.currentMeds,
+        prevMeds: schema.patients.prevMeds,
+      })
+      .from(schema.patients)
+      .orderBy(schema.patients.id);
+    const items = await db
+      .select({
+        id: schema.patientListItems.id,
+        patientId: schema.patientListItems.patientId,
+        kind: schema.patientListItems.kind,
+        text: schema.patientListItems.text,
+        status: schema.patientListItems.status,
+        code: schema.patientListItems.code,
+        note: schema.patientListItems.note,
+      })
+      .from(schema.patientListItems)
+      .orderBy(schema.patientListItems.id);
+    const count = async (table: string) =>
+      Number(
+        (
+          (await db.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table}`)))
+            .rows[0] as { n: number }
+        ).n,
+      );
+    return {
+      patients,
+      items,
+      links: await count("external_identifiers"),
+      practitioners: await count("imported_practitioners"),
+      notifications: await count("notifications"),
+      deliveries: await count("notification_deliveries").catch(() => 0),
+    };
+  }
+
+  async function removeKept(patientIds: string[]) {
+    if (!patientIds.length) return;
+    await db
+      .delete(schema.externalIdentifiers)
+      .where(inArray(schema.externalIdentifiers.localId, patientIds));
+    const itemIds = (
+      await db
+        .select({ id: schema.patientListItems.id })
+        .from(schema.patientListItems)
+        .where(inArray(schema.patientListItems.patientId, patientIds))
+    ).map((r) => r.id);
+    if (itemIds.length) {
+      await db
+        .delete(schema.externalIdentifiers)
+        .where(inArray(schema.externalIdentifiers.localId, itemIds));
+    }
+    await db
+      .delete(schema.patients)
+      .where(inArray(schema.patients.id, patientIds));
+  }
+
+  for (const folder of FIXTURE_FOLDERS) {
+    const expected = FIXTURE_EXPECT[folder];
+
+    test(`${folder}: import, re-import, local edit, undo`, async () => {
+      const before = await snapshot();
+
+      // ── First run ──
+      const key = await upload("export.zip", makeZip(fixtureFiles(folder)));
+      const first = await newJob(key);
+      const planned = await plan(first);
+      expect(planned.result.report!.byType.Patient.new).toBe(expected.patients);
+      const { job: done1, result: applied1 } = await applyAll(planned.job);
+      const report1 = applied1.report!;
+      expect(report1.byType.Patient.new).toBe(expected.patients);
+      const newItems = Object.keys(expected.byType).reduce(
+        (n, t) => n + report1.byType[t].new,
+        0,
+      );
+      expect(newItems).toBe(expected.items);
+      expect(report1.notTaken).toEqual(expected.notTaken);
+      expect(report1.byType.DocumentReference.skipped[0]).toMatchObject({
+        code: "sent_from_firstline",
+        count: 2,
+      });
+      expect(
+        Object.values(report1.byType).every((t) => t.failed.length === 0),
+      ).toBe(true);
+
+      const after1 = await snapshot();
+      const created = after1.patients.filter(
+        (p) => !before.patients.some((b) => b.id === p.id),
+      );
+      expect(created.length).toBe(expected.patients);
+      expect(
+        created.every((p) => p.missionId === missionId && p.mrn !== null),
+      ).toBe(true);
+      expect(after1.items.length - before.items.length).toBe(expected.items);
+      expect(after1.notifications).toBe(before.notifications);
+      expect(after1.deliveries).toBe(before.deliveries);
+      // Summary columns are written from the rows (D5).
+      const amira = created.find((p) => p.lastName === "Haddad")!;
+      expect(amira.pmhx).toContain(
+        folder === "openemr-8.6.0"
+          ? "Essential hypertension"
+          : "Essential (primary) hypertension",
+      );
+      // Imported rows: source import; ICD-10 from 7.0.x stored as ICD-10-CM.
+      const importedItems = await db
+        .select()
+        .from(schema.patientListItems)
+        .where(
+          inArray(
+            schema.patientListItems.patientId,
+            created.map((p) => p.id),
+          ),
+        );
+      expect(importedItems.every((i) => i.source === "import")).toBe(true);
+      if (folder === "openemr-7.0.x") {
+        expect(
+          importedItems
+            .filter((i) => i.code)
+            .every((i) => i.codeSystem === ICD10_CM),
+        ).toBe(true);
+      }
+      // The uploaded file stays (the runner deletes it); the staged plan is gone.
+      expect(await exists(key)).toBe(true);
+      expect(await exists(`${key}.plan.ndjson`)).toBe(false);
+
+      // ── Second run: nothing new ──
+      const second = await newJob(
+        await upload("export.zip", makeZip(fixtureFiles(folder))),
+      );
+      const planned2 = await plan(second);
+      expect(planned2.result.report!.byType.Patient).toMatchObject({
+        new: 0,
+        matched: expected.patients,
+      });
+      const { result: applied2 } = await applyAll(planned2.job);
+      expect(applied2.counts.new).toBe(0);
+      const after2 = await snapshot();
+      expect(after2.patients.length).toBe(after1.patients.length);
+      expect(after2.items.length).toBe(after1.items.length);
+      expect(after2.links).toBe(after1.links);
+
+      // ── A local edit, then a third run keeps it ──
+      const edited = importedItems.find(
+        (i) => i.patientId === amira.id && i.kind === "problem",
+      )!;
+      await listItems.updateListItem(db as never, amira.id, edited.id, {
+        note: "Edited in Firstline (made-up)",
+      });
+      const third = await newJob(
+        await upload("export.zip", makeZip(fixtureFiles(folder))),
+      );
+      const planned3 = await plan(third);
+      const kept = Object.values(planned3.result.report!.byType).reduce(
+        (n, t) => n + t.changedHereKept,
+        0,
+      );
+      expect(kept).toBeGreaterThanOrEqual(1);
+      const { result: applied3 } = await applyAll(planned3.job);
+      expect(applied3.counts.new).toBe(0);
+      const [stillEdited] = await db
+        .select({ note: schema.patientListItems.note })
+        .from(schema.patientListItems)
+        .where(eq(schema.patientListItems.id, edited.id));
+      expect(stillEdited.note).toBe("Edited in Firstline (made-up)");
+
+      // ── Undo the first run ──
+      const undone = await steps.undoImport(done1.id);
+      expect(undone.removed.Patient).toBe(expected.patients - 1);
+      expect(
+        Object.entries(undone.removed)
+          .filter(([t]) => t !== "Patient")
+          .reduce((n, [, v]) => n + v, 0),
+      ).toBe(expected.items - 1);
+      expect(undone.kept).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ code: "Condition:edited_here", count: 1 }),
+          expect.objectContaining({
+            code: "Patient:has_other_records",
+            count: 1,
+          }),
+        ]),
+      );
+      expect(JSON.stringify(undone)).not.toContain("Haddad");
+
+      const after = await snapshot();
+      // As before, except the edited item and the patient that holds it.
+      expect(after.patients.filter((p) => p.id !== amira.id)).toEqual(
+        before.patients,
+      );
+      expect(after.items.filter((i) => i.id !== edited.id)).toEqual(
+        before.items,
+      );
+      expect(after.items.find((i) => i.id === edited.id)?.note).toBe(
+        "Edited in Firstline (made-up)",
+      );
+      expect(after.notifications).toBe(before.notifications);
+      // The kept patient's summary now lists only the kept item.
+      const keptPatient = after.patients.find((p) => p.id === amira.id)!;
+      expect(keptPatient.pmhx?.split("\n").length).toBe(1);
+
+      await removeKept([amira.id]);
+      const clean = await snapshot();
+      expect(clean.patients).toEqual(before.patients);
+      expect(clean.items).toEqual(before.items);
+      expect(clean.links).toBe(before.links);
+    }, 60_000);
+
+    test(`${folder}: a crash after a committed batch, then a rerun, gives the same result`, async () => {
+      const before = await snapshot();
+      const job = await newJob(
+        await upload(
+          "export.ndjson",
+          fixtureFiles(folder)
+            .filter((f) => f.name.endsWith(".ndjson"))
+            .map((f) => f.data)
+            .join(""),
+        ),
+      );
+      const planned = await plan(job);
+      let row = await db
+        .update(schema.fhirJobs)
+        .set({ status: "applying" })
+        .where(eq(schema.fhirJobs.id, planned.job.id))
+        .returning()
+        .then((r) => r[0]);
+
+      // Small batches and no time budget: one batch per step.
+      const step1 = await steps.runImportApply(
+        db as never,
+        row,
+        ctx(0),
+        store,
+        7,
+      );
+      row = await save(row, step1 as never);
+      const step2 = await steps.runImportApply(
+        db as never,
+        row,
+        ctx(0),
+        store,
+        7,
+      );
+      expect(step2.done).toBe(false);
+      // "Crash": step 2 committed its batch but its cursor was never saved. Continue from step 1.
+      let result = step2;
+      for (let i = 0; i < 200; i++) {
+        result = await steps.runImportApply(db as never, row, ctx(0), store, 7);
+        row = await save(row, result as never);
+        if (result.done) break;
+      }
+      expect(result.done).toBe(true);
+      const report = result.report!;
+      expect(report.byType.Patient.new).toBe(expected.patients);
+      expect(
+        Object.keys(expected.byType).reduce(
+          (n, t) => n + report.byType[t].new,
+          0,
+        ),
+      ).toBe(expected.items);
+
+      const after = await snapshot();
+      expect(after.patients.length - before.patients.length).toBe(
+        expected.patients,
+      );
+      expect(after.items.length - before.items.length).toBe(expected.items);
+      const links = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(schema.externalIdentifiers)
+        .where(eq(schema.externalIdentifiers.createdByJobId, row.id));
+      // One link per patient, per record number and per item (the source is the file's
+      // Organization, so OpenEMR's record numbers are kept).
+      expect(links[0].n).toBe(expected.patients * 2 + expected.items);
+
+      const undone = await undo.undoImportJob(db as never, row.id);
+      expect(undone.kept).toEqual([]);
+      const clean = await snapshot();
+      expect(clean.patients).toEqual(before.patients);
+      expect(clean.items).toEqual(before.items);
+      expect(clean.links).toBe(before.links);
+    }, 60_000);
+  }
+
+  test("8.6.0 then 7.0.x: the same people are possible duplicates; merge attaches records, undo keeps patients", async () => {
+    const before = await snapshot();
+    const a = await newJob(
+      await upload("a.zip", makeZip(fixtureFiles("openemr-8.6.0"))),
+    );
+    const { job: doneA } = await applyAll((await plan(a)).job);
+
+    const b = await newJob(
+      await upload("b.zip", makeZip(fixtureFiles("openemr-7.0.x"))),
+    );
+    const plannedB = await plan(b);
+    const dups = plannedB.result.report!.possibleDuplicates!;
+    expect(plannedB.result.report!.byType.Patient).toMatchObject({
+      new: 0,
+      possibleDuplicate: 10,
+    });
+    expect(dups.length).toBe(10);
+    const decisions = dups.map((d) => ({
+      incomingKey: d.incomingKey,
+      decision: "merge" as const,
+    }));
+    const { job: doneB, result: appliedB } = await applyAll(plannedB.job, {
+      decisions,
+    });
+    expect(appliedB.report!.byType.Patient).toMatchObject({
+      new: 0,
+      matched: 10,
+    });
+    // Medicines are new (8.6.0 has none); problems typed the same way are already on the chart.
+    expect(appliedB.report!.byType.MedicationRequest.new).toBe(20);
+    const afterB = await snapshot();
+    expect(afterB.patients.length - before.patients.length).toBe(10);
+
+    const undoneB = await steps.undoImport(doneB.id);
+    expect(undoneB.removed.Patient).toBeUndefined();
+    const afterUndoB = await snapshot();
+    expect(afterUndoB.patients.length - before.patients.length).toBe(10);
+    // Back to exactly what import A left.
+    const linksB = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.externalIdentifiers)
+      .where(eq(schema.externalIdentifiers.createdByJobId, doneB.id));
+    expect(linksB[0].n).toBe(0);
+
+    const undoneA = await steps.undoImport(doneA.id);
+    expect(undoneA.removed.Patient).toBe(10);
+    const clean = await snapshot();
+    expect(clean.patients).toEqual(before.patients);
+    expect(clean.items).toEqual(before.items);
+    expect(clean.links).toBe(before.links);
+    expect(clean.notifications).toBe(before.notifications);
+  }, 60_000);
+
+  test("two incoming patients merged into the same existing one: the second fails with a reason", async () => {
+    const before = await snapshot();
+    const [gul] = await db
+      .select({ id: schema.patients.id, items: schema.patients.pmhx })
+      .from(schema.patients)
+      .where(
+        and(
+          eq(schema.patients.firstName, "Gul"),
+          eq(schema.patients.lastName, "Rahimi"),
+        ),
+      );
+    const person = (id: string) => ({
+      resourceType: "Patient",
+      id,
+      name: [{ use: "official", family: "Rahimi", given: ["Gul"] }],
+      birthDate: "1999-05-14",
+    });
+    const bundle = {
+      resourceType: "Bundle",
+      type: "collection",
+      entry: [
+        { resource: person("twin-a") },
+        { resource: person("twin-b") },
+        {
+          resource: {
+            resourceType: "Condition",
+            id: "twin-b-c",
+            subject: { reference: "Patient/twin-b" },
+            code: { text: "Made-up problem" },
+          },
+        },
+      ],
+    };
+    const job = await newJob(
+      await upload("twins.json", JSON.stringify(bundle)),
+    );
+    const planned = await plan(job);
+    expect(
+      planned.result.report!.possibleDuplicates!.map(
+        (d) => d.existingPatientId,
+      ),
+    ).toEqual([gul.id, gul.id]);
+    const decisions = ["twin-a", "twin-b"].map((incomingKey) => ({
+      incomingKey,
+      decision: "merge",
+    }));
+    const { job: done, result } = await applyAll(planned.job, { decisions });
+    expect(result.report!.byType.Patient).toMatchObject({
+      matched: 1,
+      failed: [
+        { code: "link_conflict", message: "Couldn't be saved", count: 1 },
+      ],
+    });
+    expect(result.report!.byType.Condition.skipped).toEqual([
+      {
+        code: "patient_not_imported",
+        message: "Its patient isn't part of this import",
+        count: 1,
+      },
+    ]);
+    await steps.undoImport(done.id);
+    const clean = await snapshot();
+    expect(clean.patients).toEqual(before.patients);
+    expect(clean.items).toEqual(before.items);
+    expect(clean.links).toBe(before.links);
+  }, 60_000);
+
+  test("1-patient Bundle with unknown code systems keeps the codes; author named; staff listed, not users", async () => {
+    const before = await snapshot();
+    const users = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.users);
+    const patientExternalId = randomUUID();
+    const job = await newJob(
+      await upload(
+        "bundle.json",
+        JSON.stringify(unknownCodesBundle(patientExternalId), null, 2),
+      ),
+    );
+    const planned = await plan(job);
+    expect(planned.result.report!.notTaken).toEqual({ Immunization: 1 });
+    const { job: done } = await applyAll(planned.job);
+
+    // The patient is found through the link the job wrote.
+    const [link] = await db
+      .select({ localId: schema.externalIdentifiers.localId })
+      .from(schema.externalIdentifiers)
+      .where(
+        and(
+          eq(schema.externalIdentifiers.createdByJobId, done.id),
+          eq(schema.externalIdentifiers.resourceType, "Patient"),
+        ),
+      );
+    const pid = link.localId;
+    expect(pid).toBe(importedRowId(done.id, "Patient", patientExternalId));
+    const [row] = await db
+      .select()
+      .from(schema.patients)
+      .where(eq(schema.patients.id, pid));
+    expect(row).toMatchObject({
+      firstName: "Una",
+      lastName: "Testperson",
+      dob: null,
+      gender: null,
+      missionId,
+    });
+    const items = await db
+      .select()
+      .from(schema.patientListItems)
+      .where(eq(schema.patientListItems.patientId, pid));
+    const codes = items.map((i) => [i.kind, i.codeSystem, i.code]).sort();
+    expect(codes).toEqual(
+      [
+        ["allergy", "urn:oid:1.2.3.4.5", "X1"],
+        ["family_history", "http://example.org/fh", "F1"],
+        ["medication", "http://example.org/drugs", "D-9"],
+        [
+          "problem",
+          "http://example.org/fhir/CodeSystem/local-problems",
+          "LP-77",
+        ],
+        ["problem", "http://snomed.info/sct", "38341003"],
+      ].sort(),
+    );
+    expect(items.find((i) => i.code === "LP-77")?.recordedByName).toBe(
+      "Dr. Made Up",
+    );
+    expect(items.find((i) => i.code === "X1")).toMatchObject({
+      reaction: "Rash",
+      severity: "mild",
+    });
+    const [practitioner] = await db
+      .select()
+      .from(schema.importedPractitioners)
+      .where(eq(schema.importedPractitioners.createdByJobId, done.id));
+    expect(practitioner).toMatchObject({
+      name: "Dr. Made Up",
+      recordCount: 1,
+      linkedUserId: null,
+    });
+    const usersAfter = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.users);
+    expect(usersAfter[0].n).toBe(users[0].n);
+
+    const undone = await steps.undoImport(done.id);
+    expect(undone.removed).toMatchObject({ Patient: 1, Practitioner: 1 });
+    const clean = await snapshot();
+    expect(clean.patients).toEqual(before.patients);
+    expect(clean.items).toEqual(before.items);
+    expect(clean.practitioners).toBe(before.practitioners);
+    expect(clean.notifications).toBe(before.notifications);
+  }, 60_000);
+});
