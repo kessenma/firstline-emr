@@ -82,7 +82,8 @@ Moved to README → "Decisions from Kyle" on 2026-12-13: Q1–Q16 and Q18. What 
 ## Wording waiting for approval
 
 Kyle, 2026-12-13: all three drafts below are approved as written (English first, template
-version bumped). Applied on `openemr`.
+version bumped to 2026-12b). Applied on `openemr`. The other 7 languages still have the old
+wording: they need translating (by a person who can check them).
 
 Drafts of legal or privacy wording go here (Phase 3 adds the "What leaves your server" row and a
 privacy policy sentence). Nothing here is applied until Kyle says so.

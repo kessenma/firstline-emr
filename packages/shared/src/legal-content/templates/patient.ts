@@ -54,7 +54,7 @@ This notice explains what {{org.name}} does with your information.
 ## What we collect
 
 - Your name, date of birth, phone number, city and country.
-- Your health information: your symptoms, medicines, allergies, notes from your care team, and photos or voice messages you send.
+- Your health information: your symptoms, health problems and past operations, family health history, medicines, allergies, notes from your care team, and photos or voice messages you send.
 - Your messages with the care team.
 
 ## Why we use it
@@ -65,7 +65,7 @@ This notice explains what {{org.name}} does with your information.
 
 ## Who can see it
 
-Only the {{org.name}} staff who care for you can see your information. We may share it with other organizations that help with your care or provide medicine, as described in the registration terms. We do not sell your information.
+Only the {{org.name}} staff who care for you can see your information. We may share it with other organizations that help with your care or provide medicine, as described in the registration terms. {{org.name}} may also copy your information into another medical records system that {{org.name}} runs, such as OpenEMR. We do not sell your information.
 
 ## How it is kept
 
