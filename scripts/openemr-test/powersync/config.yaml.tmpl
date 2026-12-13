@@ -1,0 +1,46 @@
+# PowerSync service config for the local test stack (scripts/openemr-test/powersync/up.sh).
+# up.sh fills the {{…}} placeholders into <state dir>/psconf/config.yaml at run time; the
+# filled file holds a throwaway password and the web's JWT key, so it never goes in the repo.
+# Same shape as the one apps/powersync-server/entrypoint.sh writes in production.
+
+replication:
+  connections:
+    - type: postgresql
+      uri: postgresql://{{PG_USER}}:{{PG_PASSWORD}}@{{PG_HOST}}:{{PG_PORT}}/{{DB}}
+      sslmode: disable
+      slot_name: powersync_slot
+      publication_name: powersync_publication
+
+# Bucket storage in its own database on the same Postgres.
+storage:
+  type: postgresql
+  uri: postgresql://{{PG_USER}}:{{PG_PASSWORD}}@{{PG_HOST}}:{{PG_PORT}}/{{STORAGE_DB}}
+  sslmode: disable
+
+port: 6061
+
+sync_rules:
+  path: /config/sync-rules.yaml
+
+# The web app signs PowerSync tokens with JWT_SECRET (HS256, kid firstline-emr-key):
+# `k` is the base64url of that secret, as in entrypoint.sh.
+client_auth:
+  supabase: false
+  jwks:
+    keys:
+      - kid: "firstline-emr-key"
+        kty: oct
+        k: {{JWT_K}}
+        alg: HS256
+  audience: ["powersync", "powersync-dev"]
+  issuer: https://firstline.care
+
+telemetry:
+  disable_telemetry_sharing: true
+
+diagnostics:
+  disable: false
+
+logging:
+  level: info
+  format: text
