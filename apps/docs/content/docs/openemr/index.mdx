@@ -1,0 +1,65 @@
+---
+title: OpenEMR compatibility
+description: What working with OpenEMR will mean, what is being built, and what works today.
+---
+
+Some organizations already keep their records in [OpenEMR](https://open-emr.org), or are choosing
+between it and Firstline. This section is about moving patients between the two. **None of it works
+yet.** The table below shows what is being built.
+
+## What compatible means
+
+- **Both sides use FHIR R4**, a common standard for health records that OpenEMR already offers.
+  Records move in that shape.
+- **Patients move both ways**: download charts as FHIR files, import patients from OpenEMR, and send
+  chosen patients to an OpenEMR server.
+- **Other systems can read Firstline data** through a read-only FHIR API.
+
+## Status
+
+| What you can do | Status |
+| --- | --- |
+| Keep problems, allergies and medicines as lists on the chart | Being built |
+| Search ICD-10 codes on a new install | Being built |
+| Download a chart, or all charts, as FHIR | Being built |
+| Import patients from an OpenEMR export | Being built |
+| Connect an OpenEMR server and pull its patients | Planned |
+| Send chosen patients to OpenEMR, with their notes as documents | Planned |
+| Visits, vitals, labs and prescriptions in all of the above | Planned |
+| The same lists on the iPhone app | Planned |
+| Send changes to OpenEMR automatically | Planned |
+| Read Firstline data from another system (FHIR API) | Planned |
+
+- **Available**: works today.
+- **Being built**: work has started.
+- **Planned**: the direction is decided; work hasn't started.
+
+There are no dates. A row becomes **Available** only after it has been tried against a real OpenEMR
+server, and this page will name the version tried.
+
+## What works today
+
+- Nothing connects to OpenEMR yet.
+- Patients come in through Telegram, by hand, or from a CSV file. See [Triage](/clinicians/triage/).
+- A chart goes out as a PDF. See [Exporting a chart](/clinicians/exporting/).
+- Past history, allergies and medicines are free text on the chart. See
+  [The patient chart](/clinicians/patient-chart/#patient-info). Turning them into lists, the first
+  row above, is what makes them possible to exchange.
+
+## What this is not
+
+- **Not the same database.** Firstline doesn't copy OpenEMR's tables or run on its database.
+  Records move as FHIR.
+- **Not billing.** Insurance, claims and scheduling are out of scope.
+- **Not a live sync.** Bringing patients in from OpenEMR is something an admin runs, not a constant
+  stream.
+- **Not staff accounts.** Doctor and nurse accounts are never created on either side automatically.
+- **Not certified.** Firstline makes no conformance or certification claim for FHIR or OpenEMR.
+
+## Related
+
+- [Status and limits](/leadership/status-and-limits/)
+- [Data and privacy](/leadership/data-and-privacy/)
+- [Roadmap](/about/roadmap/)
+- [OpenEMR's FHIR API guide](https://github.com/openemr/openemr/blob/master/Documentation/api/FHIR_API.md)
+  (upstream)
