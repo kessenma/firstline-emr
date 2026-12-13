@@ -22,6 +22,7 @@ import {
   Users,
 } from 'lucide-react-native';
 import { roleColors } from '@firstline/shared/theme';
+import { formatMrn } from '@firstline/shared/clinical';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePatientChart } from './PatientChartContext';
@@ -147,6 +148,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   } = usePatientChart();
 
   const insets = useSafeAreaInsets();
+  const recordNumber = formatMrn(patientInfo?.mrn);
   // Reserve space for the absolute-positioned bottom bar so content isn't obscured
   const bottomBarHeight = showHeaderActions
     ? 4 + 2 + 36 + Math.max(insets.bottom, 12)
@@ -241,9 +243,17 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           <Text style={[styles.headerTitle, { color: colors.text }]}>
             {patientInfo?.patientName || 'Patient Chart'}
           </Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-            ID: {patientInfo?.patientID || 'Loading...'}
-          </Text>
+          {/* Record number, as on the web chart. A patient created offline has none until
+              the server assigns it, so nothing shows then. */}
+          {recordNumber ? (
+            <Text
+              style={[styles.headerSubtitle, { color: colors.textSecondary }]}
+              accessibilityLabel={`Record number ${recordNumber}`}
+              testID="chart-record-number"
+            >
+              {`Record no. ${recordNumber}`}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.headerButton} />
       </View>

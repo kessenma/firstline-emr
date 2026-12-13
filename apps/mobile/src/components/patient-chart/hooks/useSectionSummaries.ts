@@ -5,6 +5,10 @@
 import { useMemo } from 'react';
 import { summarizeCallHistory } from '@firstline/shared/video-call';
 import { usePatientChart } from '../PatientChartContext';
+import {
+  summarizeClinicalLists,
+  type ClinicalListsSummary,
+} from '../clinical-lists/clinicalListsLogic';
 
 export interface SectionSummaries {
   info: {
@@ -14,6 +18,8 @@ export interface SectionSummaries {
     chiefComplaint: string;
     missionName: string;
   };
+  /** History, allergies and medicines: active allergies first, then counts per list. */
+  lists: ClinicalListsSummary & { loading: boolean; error: string | null };
   notes: {
     publishedCount: number;
     draftCount: number;
@@ -48,12 +54,17 @@ export function useSectionSummaries(): SectionSummaries {
     medOrders,
     photos,
     videoCalls,
+    listItems,
+    loadingListItems,
+    listItemsError,
   } = usePatientChart();
 
   const callSummary = useMemo(
     () => summarizeCallHistory(videoCalls),
     [videoCalls],
   );
+
+  const listsSummary = useMemo(() => summarizeClinicalLists(listItems), [listItems]);
 
   return useMemo((): SectionSummaries => {
     // Notes summary
@@ -73,6 +84,7 @@ export function useSectionSummaries(): SectionSummaries {
         chiefComplaint: patientInfo?.chiefComplaint || '',
         missionName: patientInfo?.missionName || '',
       },
+      lists: { ...listsSummary, loading: loadingListItems, error: listItemsError },
       notes: {
         publishedCount: notes.length,
         draftCount: draftNotes.length,
@@ -97,5 +109,5 @@ export function useSectionSummaries(): SectionSummaries {
         lastCallAt: callSummary.lastCallAt,
       },
     };
-  }, [patientInfo, notes, draftNotes, rxOrders, medOrders, photos, callSummary]);
+  }, [patientInfo, notes, draftNotes, rxOrders, medOrders, photos, callSummary, listsSummary, loadingListItems, listItemsError]);
 }
