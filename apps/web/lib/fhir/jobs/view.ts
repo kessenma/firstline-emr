@@ -24,6 +24,7 @@ export function toJobView(job: FhirJob, createdByName: string | null, now: Date)
     startedAt: job.startedAt?.toISOString() ?? null,
     finishedAt: job.finishedAt?.toISOString() ?? null,
     needsStep: STEPPABLE_STATUSES.includes(job.status) && !lockedByOther,
+    ...(job.kind === "import_file" ? { missionId: jobMissionId(job) } : {}),
   };
 }
 
@@ -77,5 +78,41 @@ export function importSummaryMessage(job: Pick<FhirJob, "report" | "counts">): s
   ];
   if (t.skipped > 0) parts.push(`${t.skipped} skipped`);
   if (t.failed > 0) parts.push(`${t.failed} failed`);
-  return `FHIR import finished: ${parts.join(", ")}. The report is in Admin → Data exchange.`;
+  return `FHIR import finished: ${parts.join(", ")}. The report is in Admin dashboard → System Tools → Data Exchange.`;
+}
+
+/**
+ * Admins are told about an import that changed something. A re-import that added nothing sends
+ * no notification; the admin who ran it sees the report on the page.
+ */
+export function shouldNotifyImportFinished(job: Pick<FhirJob, "report" | "counts">): boolean {
+  const t = importTotals(job);
+  return t.patients > 0 || t.records > 0;
+}
+
+/** The mission an import's patients go to (`options.missionId`), or null. */
+export function jobMissionId(job: Pick<FhirJob, "options">): string | null {
+  const raw = (job.options as Record<string, unknown> | null)?.missionId;
+  return typeof raw === "string" && raw ? raw : null;
+}
+
+/**
+ * Organization names imports recorded (`report.source`), by job id and by source system, so
+ * People from OpenEMR can say where a person came from.
+ */
+export function sourceNamesFromJobs(jobs: Array<{ id: string; report: unknown }>): {
+  byJob: Map<string, string>;
+  bySystem: Map<string, string>;
+} {
+  const byJob = new Map<string, string>();
+  const bySystem = new Map<string, string>();
+  for (const j of jobs) {
+    const source = (j.report as JobReport | null)?.source;
+    const name = typeof source?.name === "string" ? source.name.trim() : "";
+    if (!name) continue;
+    byJob.set(j.id, name);
+    if (typeof source?.system === "string" && !bySystem.has(source.system))
+      bySystem.set(source.system, name);
+  }
+  return { byJob, bySystem };
 }

@@ -475,6 +475,15 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       possibleDuplicate: 10,
     });
     expect(dups.length).toBe(10);
+    // Content-light labels: position, initials, birth year; the chart's record number.
+    for (const d of dups) {
+      expect(d.incomingLabel).toMatch(/^Patient \d+ in the file: \p{Lu}\. \p{Lu}\., born \d{4}$/u);
+      expect(d.existingLabel).toMatch(/^record no\. \d{6}$/);
+    }
+    expect(plannedB.result.report!.source).toEqual({
+      system: expect.stringContaining("organization:"),
+      name: "Your Clinic Name Here",
+    });
     const decisions = dups.map((d) => ({
       incomingKey: d.incomingKey,
       decision: "merge" as const,
@@ -488,6 +497,11 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
     });
     // Medicines are new (8.6.0 has none); problems typed the same way are already on the chart.
     expect(appliedB.report!.byType.MedicationRequest.new).toBe(20);
+    const addedToCharts = Object.entries(appliedB.report!.byType)
+      .filter(([type]) => type !== "Patient" && type !== "Practitioner")
+      .reduce((n, [, r]) => n + r.new, 0);
+    expect(appliedB.report!.merged).toEqual({ patients: 10, records: addedToCharts });
+    expect(appliedB.report!.source?.name).toBe("Your Clinic Name Here");
     const afterB = await snapshot();
     expect(afterB.patients.length - before.patients.length).toBe(10);
 

@@ -93,12 +93,23 @@ export interface PossibleDuplicate {
   existingPatientId: string;
   /** "merge" uses the existing patient; "new" creates one. Unset until the admin chooses. */
   decision?: "merge" | "new";
+  /**
+   * The incoming patient for the admin, without a full name: position among the file's patients,
+   * initials and birth year ("Patient 3 in the file: O. K., born 1990").
+   */
+  incomingLabel?: string;
+  /** The existing chart by its record number ("record no. 000007"). */
+  existingLabel?: string;
 }
 
 export interface JobReport {
   /** Per FHIR resource type, e.g. "Patient", "Condition". */
   byType: Record<string, ResourceTypeReport>;
   possibleDuplicates?: PossibleDuplicate[];
+  /** Where the file came from: its source system and its single Organization's name, if any. */
+  source?: { system: string; name: string | null };
+  /** After applying: possible duplicates added to an existing chart, and the records added to them. */
+  merged?: { patients: number; records: number };
   /** Record types in the file Firstline doesn't take, with counts (e.g. "Immunization": 4). */
   notTaken?: Record<string, number>;
   /** Content-free notes for the admin ("3 problems had no start date; recorded date used"). */

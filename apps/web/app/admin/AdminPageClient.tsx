@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import AdminDashboardView from '@/components/adminDashboard/AdminDashboardView';
 import StackedLoader from '@/components/ui/StackedLoader';
 
@@ -10,12 +12,28 @@ interface AdminPageClientProps {
 
 const AdminPageClient = ({ analyticsPassphrase }: AdminPageClientProps) => {
     const [isLoading, setIsLoading] = useState(true);
+    const router = useRouter();
+    const { data: session, status } = useSession();
+    const isAdmin = status === 'authenticated' && !!session?.user?.isAdmin;
 
     useEffect(() => {
         // Simulate a loading delay
         const timer = setTimeout(() => setIsLoading(false), 500);
         return () => clearTimeout(timer);
     }, []);
+
+    // Only admins get the dashboard; anyone else goes home.
+    useEffect(() => {
+        if (status !== 'loading' && !isAdmin) router.replace('/');
+    }, [status, isAdmin, router]);
+
+    if (!isAdmin) {
+        return (
+            <div className="bg-background min-h-screen flex flex-col items-center justify-center">
+                <StackedLoader />
+            </div>
+        );
+    }
 
     return (
         <div className="bg-background min-h-screen">

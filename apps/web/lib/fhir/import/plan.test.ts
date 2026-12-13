@@ -16,7 +16,11 @@ import type { ListItemIntent, PatientIntent } from "./mappers/shared";
 import { UNNAMED_SURGERY_TEXT } from "./mappers/procedure";
 import {
   emptyFacts,
+  existingChartLabel,
+  ImportPlanner,
+  incomingPatientLabel,
   nameDobKey,
+  phaseOf,
   planImport,
   type PlanFacts,
   type PlannedWrite,
@@ -478,6 +482,7 @@ describe("planImport", () => {
         nameDobKey("Amira", "Haddad", "1984-03-12")!,
         ["00000000-0000-4000-8000-0000000000aa"],
       );
+      facts.recordNumbers.set("00000000-0000-4000-8000-0000000000aa", 7);
       const preview = planImport(resources, facts, ctx, {
         jobId: JOB,
         sourceSystem: SOURCE,
@@ -491,6 +496,9 @@ describe("planImport", () => {
         {
           incomingKey: expect.any(String),
           existingPatientId: "00000000-0000-4000-8000-0000000000aa",
+          // Initials and birth year only: the report is stored.
+          incomingLabel: expect.stringMatching(/^Patient \d+ in the file: A\. H\., born 1984$/),
+          existingLabel: "record no. 000007",
         },
       ]);
       const key = preview.report.possibleDuplicates![0].incomingKey;
@@ -510,11 +518,14 @@ describe("planImport", () => {
       expect(
         merged.writes.filter((w) => w.op === "create_patient").length,
       ).toBe(expected.patients - 1);
-      expect(
-        items(merged.writes).filter(
-          (w) => w.patientId === "00000000-0000-4000-8000-0000000000aa",
-        ).length,
-      ).toBeGreaterThan(0);
+      const addedToChart = items(merged.writes).filter(
+        (w) => w.patientId === "00000000-0000-4000-8000-0000000000aa",
+      ).length;
+      expect(addedToChart).toBeGreaterThan(0);
+      expect(merged.report.merged).toEqual({ patients: 1, records: addedToChart });
+      expect(merged.report.possibleDuplicates![0].incomingLabel).toBe(
+        preview.report.possibleDuplicates![0].incomingLabel,
+      );
 
       const asNew = planImport(resources, facts, ctx, {
         jobId: JOB,
@@ -524,6 +535,31 @@ describe("planImport", () => {
       expect(asNew.writes.filter((w) => w.op === "create_patient").length).toBe(
         expected.patients,
       );
+      expect(asNew.report.merged).toBeUndefined();
+
+      // Applied over two steps (patients, then their records): the counts carry over.
+      const ordered = [...merged.mapped].sort((a, b) => phaseOf(a) - phaseOf(b));
+      const opts = { jobId: JOB, sourceSystem: SOURCE, mode: "apply" as const, decisions: { [key]: "merge" as const } };
+      const first = new ImportPlanner(structuredClone(facts), opts);
+      for (const m of ordered.filter((m) => phaseOf(m) < 2)) first.add(m);
+      const second = new ImportPlanner(structuredClone(facts), opts).restore(first.snapshot());
+      // The first step wrote the link; the next step reads it back from the database.
+      second.addFacts({
+        ...emptyFacts(),
+        links: new Map([
+          [
+            linkKey("Patient", key),
+            {
+              localId: "00000000-0000-4000-8000-0000000000aa",
+              createdByJobId: JOB,
+              localExists: true,
+              editedHere: false,
+            },
+          ],
+        ]),
+      });
+      for (const m of ordered.filter((m) => phaseOf(m) === 2)) second.add(m);
+      expect(second.report().merged).toEqual({ patients: 1, records: addedToChart });
     });
 
     test(`${folder}: report strings carry no patient content`, () => {
@@ -677,5 +713,19 @@ describe("planImport", () => {
     expect(chooseSourceSystem(null, none, 9, new Set(["org-1", "org-2"]))).toBe(
       FILE_SOURCE_SYSTEM,
     );
+  });
+
+  test("possible-duplicate labels: position, initials and birth year; record number", () => {
+    expect(
+      incomingPatientLabel(3, { firstName: "olena", lastName: "Kovalenko", dob: "1990-11-23" }),
+    ).toBe("Patient 3 in the file: O. K., born 1990");
+    expect(
+      incomingPatientLabel(1, { firstName: "Émile", lastName: null, dob: null }),
+    ).toBe("Patient 1 in the file: É.");
+    expect(incomingPatientLabel(2, { firstName: " ", lastName: "", dob: "" })).toBe(
+      "Patient 2 in the file",
+    );
+    expect(existingChartLabel(7)).toBe("record no. 000007");
+    expect(existingChartLabel(null)).toBe("the existing chart");
   });
 });

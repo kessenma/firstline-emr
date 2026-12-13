@@ -5,7 +5,7 @@
 "use client";
 
 import React from "react";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredModal";
 import { useDataExchangeViewModel } from "./DataExchangeViewModel";
 import { ExportAllPanel } from "./ExportAllPanel";
@@ -13,7 +13,14 @@ import { ImportPanel } from "./ImportPanel";
 import { PastRunsPanel } from "./PastRunsPanel";
 import { PeoplePanel } from "./PeoplePanel";
 
-export default function DataExchangeView({ isDialog: _isDialog }: { isDialog?: boolean }) {
+export default function DataExchangeView({ isDialog }: { isDialog?: boolean }) {
+  const { data: session, status } = useSession();
+  // The routes answer only admins; don't show their panels (and their errors) to anyone else.
+  if (status !== "authenticated" || !session?.user?.isAdmin) return null;
+  return <DataExchangeContent isDialog={isDialog} />;
+}
+
+function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
   const vm = useDataExchangeViewModel();
   const working = vm.jobs.some((j) => vm.statusFor(j).tone === "working" && j.needsStep);
 

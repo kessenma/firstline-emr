@@ -53,7 +53,7 @@ export function PeoplePanel({ vm }: { vm: DataExchangeViewModel }) {
                   <td className="px-3 py-2 text-right tabular-nums">{p.recordCount.toLocaleString()}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-col">
-                      <span>{sourceLabel(p.sourceSystem)}</span>
+                      <span>{sourceLabel(p.sourceSystem, p.sourceName)}</span>
                       <span className="text-xs text-muted-foreground">{`First seen ${formatWhen(p.createdAt)}`}</span>
                     </div>
                   </td>

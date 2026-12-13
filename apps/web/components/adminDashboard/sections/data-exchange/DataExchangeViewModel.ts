@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
 import { dataExchangeApi, DataExchangeError, type JobView } from "./dataExchangeApi";
-import { describeJob, isSteppable, type StepState } from "./jobDisplay";
+import { describeJob, isSteppable, pickCurrentImport, type StepState } from "./jobDisplay";
 
 const JOBS_KEY = ["admin", "data-exchange", "jobs"] as const;
 const PEOPLE_KEY = ["admin", "data-exchange", "practitioners"] as const;
@@ -176,17 +176,18 @@ export function useDataExchangeViewModel() {
 
   const [openImportId, setOpenImportId] = useState<string | null>(null);
   const [showNewImport, setShowNewImport] = useState(false);
-  // The run the Import panel shows: the one picked from past runs, else the newest import
-  // that still needs something (unless the admin asked for a new one).
-  const currentImport = useMemo(() => {
-    if (openImportId) return jobs.find((j) => j.id === openImportId) ?? null;
-    if (showNewImport) return null;
-    return (
-      jobs.find(
-        (j) => j.kind === "import_file" && (isSteppable(j) || j.status === "awaiting_confirmation"),
-      ) ?? null
-    );
-  }, [jobs, openImportId, showNewImport]);
+  // The run the Import panel shows: the one picked from past runs (or started, confirmed or
+  // cancelled here), else the newest import that still needs something (unless the admin asked
+  // for a new one).
+  const currentImport = useMemo(
+    () => pickCurrentImport(jobs, openImportId, showNewImport),
+    [jobs, openImportId, showNewImport],
+  );
+  // Keep showing a run the panel picked by itself (e.g. after a reload during the preview), so
+  // its report stays on screen once it finishes instead of falling back to the upload form.
+  useEffect(() => {
+    if (!openImportId && !showNewImport && currentImport) setOpenImportId(currentImport.id);
+  }, [openImportId, showNewImport, currentImport]);
 
   const [missionId, setMissionId] = useState<string | null>(null);
   const [decisions, setDecisions] = useState<Record<string, DuplicateDecision>>({});
@@ -202,6 +203,13 @@ export function useDataExchangeViewModel() {
     onError: (err) => handleError(err, "Couldn't upload the file"),
   });
 
+  /** Pin a run to the Import panel so its next state (report, cancelled, undone) stays shown. */
+  const pinImport = useCallback((job: JobView) => {
+    if (job.kind !== "import_file") return;
+    setShowNewImport(false);
+    setOpenImportId(job.id);
+  }, []);
+
   const confirmImport = useMutation({
     mutationFn: (job: JobView) => {
       const list = job.report?.possibleDuplicates ?? [];
@@ -216,13 +224,19 @@ export function useDataExchangeViewModel() {
         token,
       );
     },
-    onSuccess: (job) => putJob(job),
+    onSuccess: (job) => {
+      putJob(job);
+      pinImport(job);
+    },
     onError: (err) => handleError(err, "Couldn't start the import"),
   });
 
   const cancelJob = useMutation({
     mutationFn: (id: string) => dataExchangeApi.cancel(id, token),
-    onSuccess: (job) => putJob(job),
+    onSuccess: (job) => {
+      putJob(job);
+      pinImport(job);
+    },
     onError: (err) => handleError(err, "Couldn't cancel"),
   });
 
@@ -230,17 +244,13 @@ export function useDataExchangeViewModel() {
     mutationFn: (id: string) => dataExchangeApi.undo(id, token),
     onSuccess: (job) => {
       putJob(job);
+      pinImport(job);
       setToast({ title: "Import undone", variant: "success" });
     },
     onError: (err) => handleError(err, "Couldn't undo the import"),
   });
 
-  const openRun = useCallback((job: JobView) => {
-    if (job.kind === "import_file") {
-      setShowNewImport(false);
-      setOpenImportId(job.id);
-    }
-  }, []);
+  const openRun = useCallback((job: JobView) => pinImport(job), [pinImport]);
 
   const newImport = useCallback(() => {
     setOpenImportId(null);

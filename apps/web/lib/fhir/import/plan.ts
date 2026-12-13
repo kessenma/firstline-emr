@@ -17,7 +17,7 @@
 
 import type { FhirResource } from "fhir/r4";
 import type { ListItemInput } from "@firstline/shared/clinical";
-import { normalizeLine } from "@firstline/shared/clinical";
+import { formatMrn, normalizeLine } from "@firstline/shared/clinical";
 import type {
   ImportContext,
   JobReport,
@@ -67,6 +67,8 @@ export interface PlanFacts {
   ownRowIds: Set<string>;
   /** Existing patients by nameDobKey, oldest first. */
   patientsByNameDob: Map<string, string[]>;
+  /** Record numbers of the patients in `patientsByNameDob` (for the possible-duplicate label). */
+  recordNumbers: Map<string, number | null>;
   /** Items already on existing patients: patient id → `${kind}|${normalized text}`. */
   existingItemKeys: Map<string, Set<string>>;
   /** `imported_practitioners` of this source system by source id. */
@@ -83,6 +85,7 @@ export function emptyFacts(): PlanFacts {
     identifierLinks: new Map(),
     ownRowIds: new Set(),
     patientsByNameDob: new Map(),
+    recordNumbers: new Map(),
     existingItemKeys: new Map(),
     practitioners: new Map(),
     practitionersByEmail: new Map(),
@@ -96,6 +99,7 @@ export function mergeFacts(into: PlanFacts, more: PlanFacts): PlanFacts {
   for (const [k, v] of more.identifierLinks) into.identifierLinks.set(k, v);
   for (const v of more.ownRowIds) into.ownRowIds.add(v);
   for (const [k, v] of more.patientsByNameDob) into.patientsByNameDob.set(k, v);
+  for (const [k, v] of more.recordNumbers) into.recordNumbers.set(k, v);
   for (const [k, v] of more.existingItemKeys) into.existingItemKeys.set(k, v);
   for (const [k, v] of more.practitioners) into.practitioners.set(k, v);
   for (const [k, v] of more.practitionersByEmail)
@@ -121,6 +125,34 @@ export function nameDobKey(
 ): string | null {
   if (!firstName?.trim() || !lastName?.trim() || !dob) return null;
   return `${fold(firstName)}|${fold(lastName)}|${dob}`;
+}
+
+function initialOf(name: string | null | undefined): string | null {
+  const first = [...(name ?? "").trim()][0];
+  return first ? `${first.toLocaleUpperCase()}.` : null;
+}
+
+/**
+ * The incoming side of a possible duplicate, without a full name (the report is stored):
+ * position among the file's patients, initials and birth year.
+ */
+export function incomingPatientLabel(
+  position: number,
+  fields: { firstName: string | null; lastName: string | null; dob: string | null },
+): string {
+  const initials = [initialOf(fields.firstName), initialOf(fields.lastName)]
+    .filter(Boolean)
+    .join(" ");
+  const year = /^\d{4}/.exec(fields.dob ?? "")?.[0];
+  const parts = [initials, year ? `born ${year}` : ""].filter(Boolean);
+  const base = `Patient ${position} in the file`;
+  return parts.length ? `${base}: ${parts.join(", ")}` : base;
+}
+
+/** The existing side of a possible duplicate: its record number. */
+export function existingChartLabel(mrn: number | null | undefined): string {
+  const shown = formatMrn(mrn);
+  return shown ? `record no. ${shown}` : "the existing chart";
 }
 
 /** Key for "already on the chart". */
@@ -197,6 +229,10 @@ export interface PlannerSnapshot {
   notTaken: Record<string, number>;
   notes: Array<[string, number]>;
   duplicates: PossibleDuplicate[];
+  /** Patient resources read so far (their position in the file). */
+  patientsSeen?: number;
+  /** Existing charts the admin chose to add to, and the records added to them so far. */
+  merged?: { patientIds: string[]; records: number };
 }
 
 /** Order resources are planned and applied in: staff, then patients, then everything else. */
@@ -214,6 +250,9 @@ export class ImportPlanner {
   private patients = new Map<string, PatientResolution>();
   private practitionerNames = new Map<string, string>();
   private seen = new Set<string>();
+  private patientsSeen = 0;
+  private mergedPatientIds = new Set<string>();
+  private mergedRecords = 0;
 
   constructor(
     private readonly facts: PlanFacts,
@@ -232,6 +271,8 @@ export class ImportPlanner {
       notTaken: { ...this.notTaken },
       notes: [...this.notes],
       duplicates: [...this.duplicates],
+      patientsSeen: this.patientsSeen,
+      merged: { patientIds: [...this.mergedPatientIds], records: this.mergedRecords },
     };
   }
 
@@ -242,6 +283,9 @@ export class ImportPlanner {
     this.notTaken = { ...(snapshot.notTaken ?? {}) };
     this.notes = new Map(snapshot.notes ?? []);
     this.duplicates = [...(snapshot.duplicates ?? [])];
+    this.patientsSeen = snapshot.patientsSeen ?? 0;
+    this.mergedPatientIds = new Set(snapshot.merged?.patientIds ?? []);
+    this.mergedRecords = snapshot.merged?.records ?? 0;
     return this;
   }
 
@@ -273,6 +317,22 @@ export class ImportPlanner {
   uncount(resourceType: string, field: "new" | "matched") {
     const t = this.type(resourceType);
     if (t[field] > 0) t[field]--;
+  }
+
+  /** Takes a failed write out of the "added to an existing chart" counts. */
+  uncountMerged(write: PlannedWrite) {
+    if (write.op === "link_patient") this.mergedPatientIds.delete(write.localId);
+    else if (
+      write.op === "create_item" &&
+      this.mergedPatientIds.has(write.patientId) &&
+      this.mergedRecords > 0
+    )
+      this.mergedRecords--;
+  }
+
+  private isMergedPatient(externalId: string): boolean {
+    const p = this.resolvePatient(externalId);
+    return !!p && p.state === "existing" && this.mergedPatientIds.has(p.localId);
   }
 
   private note(message: string) {
@@ -371,6 +431,7 @@ export class ImportPlanner {
   }
 
   private addPatient(p: PatientIntent): PlannedWrite[] {
+    const position = ++this.patientsSeen;
     if (!this.firstSeen("Patient", p.externalId)) return [];
     const t = this.type("Patient");
     const { jobId } = this.opts;
@@ -384,7 +445,12 @@ export class ImportPlanner {
         if (link.localId === createdId) {
           t.new++;
           for (const w of p.warnings) this.note(w);
-        } else t.matched++;
+        } else {
+          t.matched++;
+          // Replayed after a crash: the admin's merge was already linked.
+          if (this.opts.decisions?.[p.externalId] === "merge")
+            this.mergedPatientIds.add(link.localId);
+        }
         this.patients.set(
           p.externalId,
           link.localId === createdId
@@ -428,9 +494,19 @@ export class ImportPlanner {
     const candidates = key ? this.facts.patientsByNameDob.get(key) : undefined;
     if (candidates?.length) {
       const existingPatientId = candidates[0];
+      const labels = {
+        incomingLabel: incomingPatientLabel(position, fields),
+        existingLabel: existingChartLabel(
+          this.facts.recordNumbers.get(existingPatientId),
+        ),
+      };
       if (this.opts.mode === "preview") {
         t.possibleDuplicate++;
-        this.duplicates.push({ incomingKey: p.externalId, existingPatientId });
+        this.duplicates.push({
+          incomingKey: p.externalId,
+          existingPatientId,
+          ...labels,
+        });
         this.patients.set(p.externalId, { state: "pending" });
         return [];
       }
@@ -439,9 +515,11 @@ export class ImportPlanner {
         incomingKey: p.externalId,
         existingPatientId,
         decision,
+        ...labels,
       });
       if (decision === "merge") {
         t.matched++;
+        this.mergedPatientIds.add(existingPatientId);
         this.patients.set(p.externalId, {
           state: "existing",
           localId: existingPatientId,
@@ -501,6 +579,7 @@ export class ImportPlanner {
       if (link.createdByJobId === jobId && link.localId === createdId) {
         // Written by this job in a batch that is being replayed: same count, same notes.
         t.new++;
+        if (this.isMergedPatient(i.patientExternalId)) this.mergedRecords++;
         for (const n of i.notes ?? []) this.note(n);
         for (const w of i.warnings) this.note(w);
       } else if (!link.localExists)
@@ -567,6 +646,8 @@ export class ImportPlanner {
     for (const n of i.notes ?? []) this.note(n);
     for (const w of i.warnings) this.note(w);
     t.new++;
+    if (patient.state === "existing" && this.mergedPatientIds.has(patient.localId))
+      this.mergedRecords++;
     writes.push({
       op: "create_item",
       localId: createdId,
@@ -590,6 +671,11 @@ export class ImportPlanner {
     const report: JobReport = { byType: structuredClone(this.byType) };
     if (this.duplicates.length)
       report.possibleDuplicates = [...this.duplicates];
+    if (this.mergedPatientIds.size)
+      report.merged = {
+        patients: this.mergedPatientIds.size,
+        records: this.mergedRecords,
+      };
     if (Object.keys(this.notTaken).length)
       report.notTaken = { ...this.notTaken };
     const notes = [

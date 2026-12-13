@@ -37,6 +37,24 @@ export function isSteppable(job: Pick<JobView, "status">): boolean {
   return STEPPABLE_STATUSES.includes(job.status);
 }
 
+/**
+ * The run the Import panel shows: the pinned one; none when the admin asked for a new import;
+ * else the newest import that still needs something (steppable or waiting for confirmation).
+ */
+export function pickCurrentImport<J extends Pick<JobView, "id" | "kind" | "status">>(
+  jobs: readonly J[],
+  pinnedId: string | null,
+  showNew: boolean,
+): J | null {
+  if (pinnedId) return jobs.find((j) => j.id === pinnedId) ?? null;
+  if (showNew) return null;
+  return (
+    jobs.find(
+      (j) => j.kind === "import_file" && (isSteppable(j) || j.status === "awaiting_confirmation"),
+    ) ?? null
+  );
+}
+
 function workingLabel(job: Pick<JobView, "kind" | "status">): string {
   if (job.status === "queued") return "Starting";
   if (job.status === "applying") return "Importing";
@@ -250,7 +268,7 @@ export function countsLine(counts: JobCounts | null | undefined): string {
     .join(" · ");
 }
 
-/** One short line for the past runs list. */
+/** One short line for the past runs list: preview words while open, outcome words once ended. */
 export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "report">): string {
   if (job.kind === "export_all") {
     const files = job.report?.files ?? [];
@@ -261,11 +279,23 @@ export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "re
     if (files.length) return `${lines.toLocaleString()} records in ${files.length} ${files.length === 1 ? "file" : "files"}`;
     return isSteppable(job) ? `${lines.toLocaleString()} records so far` : `${lines.toLocaleString()} records`;
   }
-  const undo = undoSummary(job.report);
-  if (job.status === "undone" && undo) {
-    const removed = Object.values(undo.removed).reduce((n, v) => n + v, 0);
-    const kept = undo.kept.reduce((n, r) => n + r.count, 0);
-    return kept ? `${removed} removed, ${kept} kept` : `${removed} removed`;
+  switch (job.status) {
+    case "undone": {
+      const undo = undoSummary(job.report);
+      if (!undo) return "Undone";
+      const removed = Object.values(undo.removed).reduce((n, v) => n + v, 0);
+      const kept = undo.kept.reduce((n, r) => n + r.count, 0);
+      return kept ? `Undone: ${removed} removed, ${kept} kept` : `Undone: ${removed} removed`;
+    }
+    case "cancelled":
+      return "Cancelled before importing";
+    case "failed":
+      // The error is on the run itself; a preview's counts would read as if they were saved.
+      return "";
+    case "done":
+      return importOutcome(job.report);
+    default:
+      break;
   }
   if (!job.report) return "";
   const t = reportTotals(job.report);
@@ -275,11 +305,75 @@ export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "re
   return parts.join(", ");
 }
 
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+/** What a finished import added: "42 patients and 310 records added, 3 skipped". */
+export function importOutcome(report: JobReport | null | undefined): string {
+  const rows = reportRows(report);
+  let patients = 0;
+  let records = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const r of rows) {
+    if (r.resourceType === "Patient") patients += r.new;
+    else if (r.resourceType !== "Practitioner") records += r.new;
+    skipped += r.skipped;
+    failed += r.failed;
+  }
+  let head: string;
+  if (patients && records) head = `${plural(patients, "patient", "patients")} and ${plural(records, "record", "records")} added`;
+  else if (patients) head = `${plural(patients, "patient", "patients")} added`;
+  else if (records) head = `${plural(records, "record", "records")} added`;
+  else head = "Nothing new added";
+  const parts = [head];
+  if (skipped) parts.push(`${skipped.toLocaleString()} skipped`);
+  if (failed) parts.push(`${failed.toLocaleString()} failed`);
+  return parts.join(", ");
+}
+
+/**
+ * After an import with merged possible duplicates: "5 records added to an existing chart"
+ * (or "to 2 existing charts"). Null when nothing was merged.
+ */
+export function mergedSummary(report: JobReport | null | undefined): string | null {
+  const m = report?.merged;
+  if (!m || !(m.patients > 0)) return null;
+  const where = m.patients === 1 ? "an existing chart" : `${m.patients.toLocaleString()} existing charts`;
+  return `${plural(m.records ?? 0, "record", "records")} added to ${where}`;
+}
+
+/** After undo of an import that added to existing charts: they stay. Null otherwise. */
+export function mergedKeptNote(report: JobReport | null | undefined): string | null {
+  const n = report?.merged?.patients ?? 0;
+  if (!(n > 0)) return null;
+  return n === 1
+    ? "The chart you chose to add to was kept."
+    : "The charts you chose to add to were kept.";
+}
+
+/** The preview's mission line, from the run's mission id and the missions this page knows. */
+export function missionLine(
+  missionId: string | null | undefined,
+  missions: ReadonlyArray<{ id: string; name: string }>,
+): string {
+  if (!missionId) return "Mission for imported patients: none";
+  const m = missions.find((x) => x.id === missionId);
+  return m
+    ? `Mission for imported patients: ${m.name}`
+    : "Mission for imported patients: one that is no longer listed";
+}
+
 // ── People ──
 
-/** Where an imported person came from: the other server's host, or "A file" for uploads. */
-export function sourceLabel(sourceSystem: string): string {
-  if (sourceSystem === FILE_SOURCE_SYSTEM) return "A file";
+/**
+ * Where an imported person came from: the organization named in the file; else "A FHIR file" for
+ * uploads; else the other server's host.
+ */
+export function sourceLabel(sourceSystem: string, sourceName?: string | null): string {
+  if (sourceName?.trim()) return sourceName.trim();
+  if (sourceSystem === FILE_SOURCE_SYSTEM || sourceSystem.startsWith(`${FILE_SOURCE_SYSTEM}:`)) {
+    return "A FHIR file";
+  }
   try {
     return new URL(sourceSystem).host || sourceSystem;
   } catch {
