@@ -254,6 +254,26 @@ await step("a real allergy from an old client retires 'no known allergies'", asy
   eq((await columns(patientId)).allergies, "Penicillin", "allergies summary");
 });
 
+await step("'no known allergies' can't be made active beside a real allergy (409)", async () => {
+  const nka = (await rows(patientId, "allergy")).find((r) => r.code === NKA_CODE)!;
+  const res = await api("PATCH", `/api/patient/${patientId}/list-items/${nka.id}`, { status: "active" });
+  eq(res.status, 409, "status");
+  eq((await rows(patientId, "allergy")).find((r) => r.id === nka.id)!.status, "inactive", "still inactive");
+  eq((await columns(patientId)).allergies, "Penicillin", "allergies summary");
+});
+
+await step("making an item active again clears its end date", async () => {
+  const stop = await api("PATCH", `/api/patient/${patientId}/list-items/${diabetesId}`, {
+    status: "inactive",
+    endDate: "2026-01-10",
+  });
+  eq(stop.status, 200, "resolve");
+  eq(stop.json.item.endDate, "2026-01-10", "end date set");
+  const again = await api("PATCH", `/api/patient/${patientId}/list-items/${diabetesId}`, { status: "active" });
+  eq(again.status, 200, "reactivate");
+  eq(again.json.item.endDate, null, "end date cleared");
+});
+
 await step("publish a draft: its text becomes rows", async () => {
   const draft = await api("POST", "/api/patient/drafts", {
     firstName: "E2E",

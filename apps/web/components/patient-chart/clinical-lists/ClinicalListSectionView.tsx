@@ -2,8 +2,21 @@
 "use client";
 // One chart list (Problems, Surgeries, Family history, Allergies or Medicines).
 import React, { useState } from "react";
-import { isNoKnownAllergies, type ListItemKind, type ListItemRow } from "@firstline/shared/clinical";
-import { Ban, ChevronDown, ChevronRight, Pencil, Plus, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  isNoKnownAllergies,
+  type ListItemKind,
+  type ListItemRow,
+} from "@firstline/shared/clinical";
+import {
+  Ban,
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,11 +27,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useClinicalListSection, type ClinicalListSectionModel } from "./ClinicalListSectionViewModel";
+import {
+  useClinicalListSection,
+  type ClinicalListSectionModel,
+} from "./ClinicalListSectionViewModel";
 import { ListItemFormView } from "./ListItemFormView";
 import { detailLine, displayCode, sourceLabel } from "./clinicalListsHelpers";
 
-function ItemRow({ item, vm }: { item: ListItemRow; vm: ClinicalListSectionModel }) {
+function ItemRow({
+  item,
+  vm,
+}: {
+  item: ListItemRow;
+  vm: ClinicalListSectionModel;
+}) {
   const nka = isNoKnownAllergies(item);
   const code = displayCode(item);
   const details = detailLine(item);
@@ -47,11 +69,17 @@ function ItemRow({ item, vm }: { item: ListItemRow; vm: ClinicalListSectionModel
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           {nka && <ShieldCheck className="h-4 w-4 text-primary" aria-hidden />}
-          <span className={`font-medium break-words ${item.status === "inactive" ? "text-muted-foreground" : "text-foreground"}`}>
+          <span
+            className={`font-medium break-words ${item.status === "inactive" ? "text-muted-foreground" : "text-foreground"}`}
+          >
             {item.text}
           </span>
           {code && (
-            <Badge variant="outline" className="font-mono text-xs" title={item.codeDisplay ?? undefined}>
+            <Badge
+              variant="outline"
+              className="font-mono text-xs"
+              title={item.codeDisplay ?? undefined}
+            >
               {code}
             </Badge>
           )}
@@ -61,29 +89,54 @@ function ItemRow({ item, vm }: { item: ListItemRow; vm: ClinicalListSectionModel
             </Badge>
           )}
         </div>
-        {details && <span className="text-sm text-muted-foreground">{details}</span>}
-        {item.note && <span className="text-sm text-muted-foreground break-words">{item.note}</span>}
+        {details && (
+          <span className="text-sm text-muted-foreground">{details}</span>
+        )}
+        {item.note && (
+          <span className="text-sm text-muted-foreground break-words">
+            {item.note}
+          </span>
+        )}
       </div>
       <div className="flex shrink-0 flex-wrap gap-1">
         {!nka && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => vm.startEdit(item)} disabled={busy}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => vm.startEdit(item)}
+            disabled={busy}
+          >
             <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden />
             Edit
           </Button>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={() => vm.toggleActive(item)} disabled={busy}>
-          {item.status === "inactive" ? (
-            <>
-              <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden />
-              {vm.copy.markActive}
-            </>
-          ) : (
-            <>
-              <Ban className="mr-1 h-3.5 w-3.5" aria-hidden />
-              {vm.copy.markInactive}
-            </>
-          )}
-        </Button>
+        {/* "No known allergies" can't come back while a real allergy is active. */}
+        {!(
+          nka &&
+          item.status === "inactive" &&
+          (vm.allergies?.realActive.length ?? 0) > 0
+        ) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => vm.toggleActive(item)}
+            disabled={busy}
+          >
+            {item.status === "inactive" ? (
+              <>
+                <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden />
+                {vm.copy.markActive}
+              </>
+            ) : (
+              <>
+                <Ban className="mr-1 h-3.5 w-3.5" aria-hidden />
+                {vm.copy.markInactive}
+              </>
+            )}
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"
@@ -105,25 +158,42 @@ export function ClinicalListSectionView({ kind }: { kind: ListItemKind }) {
   const { copy, active, inactive, allergies } = vm;
   // Previous medicines are always shown; other kinds fold their inactive rows away.
   const [showInactive, setShowInactive] = useState(kind === "medication");
-  const addDisabled = kind === "allergy" && allergies !== null && !allergies.canAddAllergy;
+  const addDisabled =
+    kind === "allergy" && allergies !== null && !allergies.canAddAllergy;
   const headingId = `clinical-list-${kind}`;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={headingId} className="text-lg font-semibold">
           {copy.title}
-          {active.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{`(${active.length})`}</span>}
+          {active.length > 0 && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">{`(${active.length})`}</span>
+          )}
         </h3>
         <div className="flex flex-wrap gap-2">
           {kind === "allergy" && allergies?.canRecordNka && (
-            <Button type="button" variant="outline" size="sm" onClick={vm.recordNoKnownAllergies} disabled={vm.saving}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={vm.recordNoKnownAllergies}
+              disabled={vm.saving}
+            >
               <ShieldCheck className="mr-1 h-4 w-4" aria-hidden />
               No known allergies
             </Button>
           )}
           {!vm.adding && (
-            <Button type="button" size="sm" onClick={vm.startAdd} disabled={addDisabled}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={vm.startAdd}
+              disabled={addDisabled}
+            >
               <Plus className="mr-1 h-4 w-4" aria-hidden />
               {`Add ${copy.noun}`}
             </Button>
@@ -133,7 +203,8 @@ export function ClinicalListSectionView({ kind }: { kind: ListItemKind }) {
 
       {addDisabled && (
         <p className="text-sm text-muted-foreground">
-          Recorded as no known allergies. Remove that entry or mark it inactive to add an allergy.
+          Recorded as no known allergies. Remove that entry or mark it inactive
+          to add an allergy.
         </p>
       )}
 
@@ -170,7 +241,11 @@ export function ClinicalListSectionView({ kind }: { kind: ListItemKind }) {
             aria-expanded={showInactive}
             onClick={() => setShowInactive((v) => !v)}
           >
-            {showInactive ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}
+            {showInactive ? (
+              <ChevronDown className="h-4 w-4" aria-hidden />
+            ) : (
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            )}
             {`${copy.inactiveTitle} (${inactive.length})`}
           </button>
           {showInactive && (
@@ -183,7 +258,10 @@ export function ClinicalListSectionView({ kind }: { kind: ListItemKind }) {
         </div>
       )}
 
-      <Dialog open={vm.pendingRemove !== null} onOpenChange={(open) => !open && vm.cancelRemove()}>
+      <Dialog
+        open={vm.pendingRemove !== null}
+        onOpenChange={(open) => !open && vm.cancelRemove()}
+      >
         <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>{`Remove this ${copy.noun}?`}</DialogTitle>
@@ -199,7 +277,9 @@ export function ClinicalListSectionView({ kind }: { kind: ListItemKind }) {
               type="button"
               variant="destructive"
               onClick={() => void vm.confirmRemove()}
-              disabled={vm.pendingRemove !== null && vm.busyId === vm.pendingRemove.id}
+              disabled={
+                vm.pendingRemove !== null && vm.busyId === vm.pendingRemove.id
+              }
             >
               Remove
             </Button>

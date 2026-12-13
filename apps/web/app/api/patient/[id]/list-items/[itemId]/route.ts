@@ -24,6 +24,9 @@ function failure(error: unknown, label: string) {
   if (error instanceof ClinicalListError && error.code === "patient_not_found") {
     return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
   }
+  if (error instanceof ClinicalListError && error.code === "allergy_conflict") {
+    return NextResponse.json({ error: error.message }, { status: 409 });
+  }
   console.error(`[list-items][${label}] failed:`, error instanceof Error ? error.message : error);
   return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
 }

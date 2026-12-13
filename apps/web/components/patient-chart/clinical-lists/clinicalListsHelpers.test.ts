@@ -197,7 +197,10 @@ describe("statusChange", () => {
     expect(statusChange(row({ kind: "allergy", text: "Latex" }), "2026-03-04")).toEqual({ status: "inactive" });
   });
   test("reactivating", () => {
-    expect(statusChange(row({ status: "inactive" }), "2026-03-04")).toEqual({ status: "active" });
+    expect(statusChange(row({ status: "inactive", endDate: "2026-01-10" }), "2026-03-04")).toEqual({
+      status: "active",
+      endDate: null,
+    });
   });
   test("todayISO is a local date", () => {
     expect(todayISO(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");

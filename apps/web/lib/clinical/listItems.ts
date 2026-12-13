@@ -46,7 +46,7 @@ export interface ListItemWriteOptions {
   user?: ListItemUser | null;
 }
 
-export type ClinicalListErrorCode = "patient_not_found" | "id_conflict";
+export type ClinicalListErrorCode = "patient_not_found" | "id_conflict" | "allergy_conflict";
 
 export class ClinicalListError extends Error {
   constructor(
@@ -442,6 +442,27 @@ export async function updateListItem(
       .where(and(eq(patientListItems.id, itemId), eq(patientListItems.patientId, patientId)))
       .limit(1);
     if (!row) return null;
+    // "No known allergies" can't be made active while a real allergy is active.
+    if (changes.status === "active" && row.status !== "active" && isNoKnownAllergies(row)) {
+      const [real] = await tx
+        .select({ id: patientListItems.id })
+        .from(patientListItems)
+        .where(
+          and(
+            eq(patientListItems.patientId, patientId),
+            eq(patientListItems.kind, "allergy"),
+            eq(patientListItems.status, "active"),
+            ne(patientListItems.id, row.id),
+          ),
+        )
+        .limit(1);
+      if (real) {
+        throw new ClinicalListError(
+          "allergy_conflict",
+          "An allergy is recorded: mark it inactive or remove it first.",
+        );
+      }
+    }
     const set: Partial<typeof patientListItems.$inferInsert> = { updatedAt: new Date() };
     const assign = <K extends keyof ListItemChanges & keyof typeof patientListItems.$inferInsert>(
       key: K,
@@ -462,6 +483,10 @@ export async function updateListItem(
       assign("severity");
     }
     if (row.kind === "medication") assign("doseText");
+    // Made active again without a new end date: the old resolved / stopped date no longer holds.
+    if (changes.status === "active" && row.status !== "active" && changes.endDate === undefined) {
+      set.endDate = null;
+    }
     // Clearing the code clears its system and display too.
     if (changes.code === null) {
       set.codeSystem = null;

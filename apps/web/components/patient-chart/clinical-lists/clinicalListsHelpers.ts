@@ -344,7 +344,8 @@ export function buildUpdate(
 
 /** Status change for "mark inactive / active". Stopping a medicine fills today's date if empty. */
 export function statusChange(item: ListItemRow, today: string): UpdateListItemRequest {
-  if (item.status === "inactive") return { status: "active" };
+  // Made active again: clear the resolved / stopped date.
+  if (item.status === "inactive") return { status: "active", endDate: null };
   const patch: UpdateListItemRequest = { status: "inactive" };
   if (KIND_COPY[item.kind].endDateLabel && !item.endDate) patch.endDate = today;
   return patch;
