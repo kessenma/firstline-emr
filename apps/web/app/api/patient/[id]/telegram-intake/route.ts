@@ -3,8 +3,41 @@ import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { patients, telegramIntakeTokens } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
+import { hasLegacyText, pickLegacyFields } from "@/lib/clinical/bridge";
+import { applyLegacyText } from "@/lib/clinical/listItems";
 
 export const dynamic = "force-dynamic";
+
+/** Patient-editable intake fields; empty strings are skipped so they don't wipe a value. */
+function pickPatientFields(formData: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!formData || typeof formData !== "object") return out;
+  const data = formData as Record<string, unknown>;
+  const textKeys = [
+    "firstName",
+    "lastName",
+    "city",
+    "country",
+    "genderPreference",
+    "chiefComplaint",
+    "patientRelation",
+    "language",
+  ];
+  for (const key of textKeys) {
+    const v = data[key];
+    if (typeof v === "string" && v.trim() !== "") out[key] = v.trim();
+  }
+  if (typeof data.dob === "string" && data.dob.trim() !== "") {
+    const dob = new Date(data.dob);
+    if (!Number.isNaN(dob.getTime())) out.dob = dob;
+  }
+  const phone = data.phone as { countryCode?: unknown; phoneNumber?: unknown } | undefined;
+  if (phone && typeof phone.countryCode === "string" && typeof phone.phoneNumber === "string") {
+    out.phone = { countryCode: phone.countryCode.trim(), phoneNumber: phone.phoneNumber.trim() };
+  }
+  if (typeof data.isPatient === "boolean") out.isPatient = data.isPatient;
+  return out;
+}
 
 // Helper function to validate token (replaces TelegramIntakeToken.validateToken)
 async function validateToken(token: string) {
@@ -136,21 +169,22 @@ export async function POST(
       );
     }
 
-    // Update with form data
-    const formData = await request.json();
-
-    // Build update object
-    const updateData: any = {
-      ...formData,
+    // Update with form data: the fields a patient may set on the intake form. The history
+    // fields become list rows (source patient); the columns are rewritten from the rows.
+    const formData = await request.json().catch(() => ({}));
+    const updateData: Record<string, unknown> = {
+      ...pickPatientFields(formData),
       hasSubmittedInfo: true,
       updatedAt: new Date(),
     };
+    const legacyFields = pickLegacyFields(formData);
 
-    // Update patient
-    await db
-      .update(patients)
-      .set(updateData)
-      .where(eq(patients.id, patientId));
+    await db.transaction(async (tx) => {
+      if (hasLegacyText(legacyFields)) {
+        await applyLegacyText(tx, patientId, legacyFields, { source: "patient", user: null });
+      }
+      await tx.update(patients).set(updateData).where(eq(patients.id, patientId));
+    });
 
     // Mark token as submitted
     await db

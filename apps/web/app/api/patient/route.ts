@@ -11,6 +11,10 @@ import type { PatientFieldSelection } from "@/types/patient";
 import { PatientStatusList } from "@/data/patientStatus.enum";
 import { getActiveIntakeMission } from "@/lib/missions/getActiveIntakeMission";
 import { notificationService } from "@/lib/NotificationService";
+import { validateCreateListItems, type ListItemInput } from "@firstline/shared/clinical";
+import { hasLegacyText, pickLegacyFields } from "@/lib/clinical/bridge";
+import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
+import { listItemUser } from "@/lib/clinical/access";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -266,12 +270,6 @@ export async function PATCH(request: NextRequest) {
       diagnosisCat,
       icd10,
       baselineAmbu,
-      pmhx,
-      pshx,
-      famhx,
-      allergies,
-      currentMeds,
-      prevMeds,
       smokeCount,
       drinkCount,
       otherDrugs,
@@ -357,12 +355,7 @@ export async function PATCH(request: NextRequest) {
     if (diagnosisCat !== undefined) updateData.diagnosisCat = diagnosisCat;
     if (icd10 !== undefined) updateData.icd10 = icd10;
     if (baselineAmbu !== undefined) updateData.baselineAmbu = baselineAmbu;
-    if (pmhx !== undefined) updateData.pmhx = pmhx;
-    if (pshx !== undefined) updateData.pshx = pshx;
-    if (famhx !== undefined) updateData.famhx = famhx;
-    if (allergies !== undefined) updateData.allergies = allergies;
-    if (currentMeds !== undefined) updateData.currentMeds = currentMeds;
-    if (prevMeds !== undefined) updateData.prevMeds = prevMeds;
+    // pmhx, pshx, famhx, allergies, currentMeds, prevMeds become list rows below.
     if (smokeCount !== undefined) updateData.smokeCount = smokeCount;
     if (drinkCount !== undefined) updateData.drinkCount = drinkCount;
     if (otherDrugs !== undefined) updateData.otherDrugs = otherDrugs;
@@ -399,12 +392,22 @@ export async function PATCH(request: NextRequest) {
 
     console.log("[Debug] Update data:", JSON.stringify(updateData, null, 2));
 
-    // Perform update
-    const updatedPatient = await db
-      .update(patients)
-      .set(updateData)
-      .where(eq(patients.id, patientId))
-      .returning();
+    // Perform update. The six history fields from older clients become list rows (new lines
+    // only); the columns are rewritten from the rows, never from the request text.
+    const legacyFields = pickLegacyFields(payload);
+    const updatedPatient = await db.transaction(async (tx) => {
+      if (hasLegacyText(legacyFields)) {
+        await applyLegacyText(tx, patientId, legacyFields, {
+          source: "legacy_app",
+          user: listItemUser(session),
+        });
+      }
+      return tx
+        .update(patients)
+        .set(updateData)
+        .where(eq(patients.id, patientId))
+        .returning();
+    });
 
     console.log("[Debug] Patient successfully updated:", updatedPatient[0].id);
 
@@ -535,8 +538,6 @@ export async function POST(request: NextRequest) {
       patientRelation,
       previouslyRegistered,
       dashboardNotes,
-      allergies,
-      currentMeds,
     } = payload;
 
     // Build patient data
@@ -584,8 +585,7 @@ export async function POST(request: NextRequest) {
       patientData.previouslyRegistered = previouslyRegistered;
     if (dashboardNotes !== undefined)
       patientData.dashboardNotes = dashboardNotes;
-    if (allergies !== undefined) patientData.allergies = allergies;
-    if (currentMeds !== undefined) patientData.currentMeds = currentMeds;
+    // History fields (pmhx … prevMeds) are list rows, written after the patient below.
 
     // Handle specialty/specialties array
     if (specialty) {
@@ -617,16 +617,44 @@ export async function POST(request: NextRequest) {
       JSON.stringify(patientData, null, 2),
     );
 
-    // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent)
+    // Optional list items (the web forms) and old history text (older phone builds, the CSV
+    // upload): checked before anything is written.
+    let listItems: ListItemInput[] = [];
+    if (payload.listItems !== undefined) {
+      const parsed = validateCreateListItems({ items: payload.listItems });
+      if (!parsed.ok) {
+        return NextResponse.json(
+          { message: "Invalid list items.", error: parsed.errors.join("; ") },
+          { status: 400 },
+        );
+      }
+      listItems = parsed.value.items;
+    }
+    const legacyFields = pickLegacyFields(payload);
+    const recorder = listItemUser(session);
+
+    // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent). The history
+    // columns are never set from the request: rows are created for new lines and the columns
+    // rewritten from the rows, in the same transaction.
     const { id: _excludeId, ...upsertFields } = patientData;
-    const newPatient = await db
-      .insert(patients)
-      .values(patientData)
-      .onConflictDoUpdate({
-        target: patients.id,
-        set: upsertFields,
-      })
-      .returning();
+    const newPatient = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(patients)
+        .values(patientData)
+        .onConflictDoUpdate({
+          target: patients.id,
+          set: upsertFields,
+        })
+        .returning();
+      if (listItems.length > 0) {
+        await createListItems(tx, row.id, listItems, { source: "clinician", user: recorder });
+      }
+      if (hasLegacyText(legacyFields)) {
+        await applyLegacyText(tx, row.id, legacyFields, { source: "legacy_app", user: recorder });
+      }
+      if (listItems.length === 0 && !hasLegacyText(legacyFields)) return [row];
+      return tx.select().from(patients).where(eq(patients.id, row.id)).limit(1);
+    });
 
     console.log("[Debug] New patient created:", newPatient[0].id);
 
