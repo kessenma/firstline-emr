@@ -5,6 +5,7 @@ import React from "react";
 import { Download, Loader2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/classNames";
+import { UPLOAD_RETENTION_DAYS } from "@/lib/fhir/jobs/api";
 import { exportFileHref } from "./dataExchangeApi";
 import { compareTypes, countsLine, isSteppable, typeLabel } from "./jobDisplay";
 import { formatWhen, Panel, StatusBadge } from "./parts";
@@ -16,6 +17,7 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
   const status = job ? vm.statusFor(job) : null;
   const files = [...(job?.report?.files ?? [])].sort((a, b) => compareTypes(a.resourceType, b.resourceType));
   const progress = job ? countsLine(job.counts) : "";
+  const notes = job?.report?.notes ?? [];
 
   return (
     <Panel
@@ -76,7 +78,9 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
           )}
 
           {job.status === "done" && files.length === 0 && (
-            <p className="text-sm text-muted-foreground">The export finished with no records.</p>
+            <p className="text-sm text-muted-foreground">
+              {notes.length > 0 ? notes.join(" ") : "The export finished with no records."}
+            </p>
           )}
 
           {job.status === "done" && files.length > 0 && (
@@ -101,7 +105,7 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
                 ))}
               </ul>
               <p className="text-xs text-muted-foreground">
-                Each click makes a fresh download link that works for one hour.
+                {`Each click makes a fresh download link that works for one hour. The files are deleted after ${UPLOAD_RETENTION_DAYS} days.`}
               </p>
             </div>
           )}

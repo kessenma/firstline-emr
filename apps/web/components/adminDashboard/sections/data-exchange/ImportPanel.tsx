@@ -285,18 +285,20 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
   const rows = reportRows(job.report);
   const newPatients = rows.find((r) => r.resourceType === "Patient")?.new ?? 0;
   const duplicates = (job.report?.possibleDuplicates ?? []) as DuplicateView[];
-  const nothingToDo = totals.new === 0 && duplicates.length === 0;
+  const nothingToDo = rows.length > 0 && totals.new === 0 && duplicates.length === 0;
 
   return (
     <div className="flex flex-col gap-4">
       <RunHeader vm={vm} job={job} />
       <div className="flex flex-col gap-1">
         <h4 className="text-sm font-medium">What will happen</h4>
-        <p className="text-sm text-muted-foreground">
-          {nothingToDo
-            ? "Everything in this file is already here. Importing adds nothing."
-            : `${totals.new.toLocaleString()} new, ${totals.matched.toLocaleString()} already here. Nothing is saved until you press Import.`}
-        </p>
+        {rows.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {nothingToDo
+              ? "Everything in this file is already here. Importing adds nothing."
+              : `${totals.new.toLocaleString()} new, ${totals.matched.toLocaleString()} already here. Nothing is saved until you press Import.`}
+          </p>
+        )}
       </div>
       <ReportTable report={job.report} mode="preview" />
 
