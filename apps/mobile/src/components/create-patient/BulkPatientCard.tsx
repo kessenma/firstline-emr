@@ -19,6 +19,7 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { TextInputField } from '../form/TextInputField';
 import { RadioCardField } from '../form/RadioCardField';
 import { ParsedPatientRow, ValidationIssue } from '../../utils/csvParser';
+import { csvRowPreview } from '../../utils/patientFormListItems';
 import { CountriesList } from '../../data/countries';
 import { CountryCodesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
@@ -67,6 +68,8 @@ export function BulkPatientCard({
   );
 
   const selectedMission = missions.find((m) => m.id === patient.missionId);
+  // What the medicines and allergies cells become: list rows, shown in view mode.
+  const preview = csvRowPreview(patient);
   const hospitalOptions: RadioOption[] = (
     selectedMission?.hospitals || []
   ).map((h) => {
@@ -561,9 +564,17 @@ export function BulkPatientCard({
             )}
           </View>
 
+          {renderTextField('Medicines', 'currentMeds', patient.currentMeds, {
+            fullWidth: true,
+            placeholder: 'None',
+          })}
           {renderTextField('Allergies', 'allergies', patient.allergies, {
             fullWidth: true,
+            placeholder: 'Not asked',
           })}
+          <Text style={[styles.listHint, { color: colors.textSecondary }]}>
+            Separate several items with ; (each becomes one row). Write "No allergies" for none.
+          </Text>
 
           {/* Expandable select fields */}
           <View style={styles.expandableFields}>
@@ -588,7 +599,8 @@ export function BulkPatientCard({
             'phone.phoneNumber',
             `${patient.phone.countryCode} ${patient.phone.phoneNumber}`,
           )}
-          {renderTextField('Allergies', 'allergies', patient.allergies)}
+          {renderTextField('Medicines', 'currentMeds', preview.medicines)}
+          {renderTextField('Allergies', 'allergies', preview.allergies)}
           {renderTextField(
             'Specialty',
             'specialty',
@@ -601,6 +613,10 @@ export function BulkPatientCard({
 }
 
 const styles = StyleSheet.create({
+  listHint: {
+    fontSize: typography.fontSize.xs,
+    marginTop: -spacing.xs,
+  },
   card: {
     borderRadius: borderRadius.lg,
     borderWidth: 2,

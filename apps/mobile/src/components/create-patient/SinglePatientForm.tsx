@@ -18,7 +18,14 @@ import { useMissions } from '../../hooks/useMissions';
 import { CountriesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
-import { usePatientDraftViewModel } from '../../hooks/usePatientDraftViewModel';
+import {
+  usePatientDraftViewModel,
+  type AllergyAnswer,
+  type MedicationAnswer,
+} from '../../hooks/usePatientDraftViewModel';
+import { ENTRY_MAX_LENGTH, MAX_ENTRIES } from '../../utils/patientFormListItems';
+import { KIND_COPY } from '@firstline/shared/clinical';
+import { ListEntriesField } from './ListEntriesField';
 import { SendHorizonal, Save } from 'lucide-react-native';
 
 // --- Isolated auto-save indicator (owns its own state to avoid re-rendering the form tree) ---
@@ -156,8 +163,8 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
     }));
 
   const yesNoOptions = [
-    { label: 'Yes', value: 'Yes' },
-    { label: 'No', value: 'No' },
+    { label: 'Yes', value: 'yes' },
+    { label: 'No', value: 'no' },
   ];
 
   return (
@@ -221,51 +228,91 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
         minHeight={80}
       />
 
-      <RadioCardField
-        label="Currently taking any medications?"
-        options={yesNoOptions}
-        value={vm.form.hasMedications}
-        onChange={(v) => {
-          vm.updateField('hasMedications', v);
-          if (v === 'No') vm.updateField('currentMeds', '');
-        }}
-        direction="horizontal"
-        size="small"
+      {/* History, allergies and medicines: each filled entry becomes one list row */}
+      <Text
+        style={[styles.sectionTitle, { color: colors.text }]}
+        accessibilityRole="header"
+      >
+        History, Allergies & Medicines
+      </Text>
+
+      <ListEntriesField
+        label={KIND_COPY.problem.title}
+        noun={KIND_COPY.problem.noun}
+        placeholder={KIND_COPY.problem.textPlaceholder}
+        values={vm.form.problems}
+        onChange={(next) => vm.updateField('problems', next)}
+        maxLength={ENTRY_MAX_LENGTH}
+        maxEntries={MAX_ENTRIES}
+        testID="problem"
       />
 
-      {vm.form.hasMedications === 'Yes' && (
-        <TextAreaField
-          label="Current Medications"
-          value={vm.form.currentMeds}
-          onChangeText={(v) => vm.updateField('currentMeds', v)}
-          placeholder="List current medications..."
-          minHeight={80}
-        />
-      )}
+      <ListEntriesField
+        label={KIND_COPY.surgery.title}
+        noun={KIND_COPY.surgery.noun}
+        placeholder={KIND_COPY.surgery.textPlaceholder}
+        values={vm.form.surgeries}
+        onChange={(next) => vm.updateField('surgeries', next)}
+        maxLength={ENTRY_MAX_LENGTH}
+        maxEntries={MAX_ENTRIES}
+        testID="surgery"
+      />
+
+      <ListEntriesField
+        label={KIND_COPY.family_history.title}
+        noun={KIND_COPY.family_history.noun}
+        placeholder={KIND_COPY.family_history.textPlaceholder}
+        values={vm.form.familyHistory}
+        onChange={(next) => vm.updateField('familyHistory', next)}
+        maxLength={ENTRY_MAX_LENGTH}
+        maxEntries={MAX_ENTRIES}
+        testID="family-history"
+      />
 
       <RadioCardField
         label="Do you have any allergies?"
         options={[
-          { label: 'Yes', value: 'Yes' },
-          { label: 'No allergies', value: 'No allergies' },
+          { label: 'Yes', value: 'yes' },
+          { label: 'No allergies', value: 'none' },
         ]}
-        value={vm.form.hasAllergies}
-        onChange={(v) => {
-          vm.updateField('hasAllergies', v);
-          if (v === 'No allergies') vm.updateField('allergies', 'No allergies');
-          else vm.updateField('allergies', '');
-        }}
+        value={vm.form.allergyAnswer || null}
+        onChange={(v) => vm.updateField('allergyAnswer', v as AllergyAnswer)}
         direction="horizontal"
         size="small"
       />
 
-      {vm.form.hasAllergies === 'Yes' && (
-        <TextAreaField
-          label="Allergies"
-          value={vm.form.allergies}
-          onChangeText={(v) => vm.updateField('allergies', v)}
-          placeholder="List allergies..."
-          minHeight={80}
+      {vm.form.allergyAnswer === 'yes' && (
+        <ListEntriesField
+          label={KIND_COPY.allergy.title}
+          noun={KIND_COPY.allergy.noun}
+          placeholder={KIND_COPY.allergy.textPlaceholder}
+          values={vm.form.allergies}
+          onChange={(next) => vm.updateField('allergies', next)}
+          maxLength={ENTRY_MAX_LENGTH}
+          maxEntries={MAX_ENTRIES}
+          testID="allergy"
+        />
+      )}
+
+      <RadioCardField
+        label="Currently taking any medications?"
+        options={yesNoOptions}
+        value={vm.form.medicationAnswer || null}
+        onChange={(v) => vm.updateField('medicationAnswer', v as MedicationAnswer)}
+        direction="horizontal"
+        size="small"
+      />
+
+      {vm.form.medicationAnswer === 'yes' && (
+        <ListEntriesField
+          label="Current medicines"
+          noun={KIND_COPY.medication.noun}
+          placeholder="Medicine (name and dose)"
+          values={vm.form.medications}
+          onChange={(next) => vm.updateField('medications', next)}
+          maxLength={ENTRY_MAX_LENGTH}
+          maxEntries={MAX_ENTRIES}
+          testID="medication"
         />
       )}
 
@@ -361,6 +408,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     gap: spacing.md,
+  },
+  sectionTitle: {
+    fontSize: typography.fontSize.base,
+    fontWeight: '600',
+    marginTop: spacing.sm,
   },
   errorBanner: {
     padding: spacing.sm,

@@ -4,6 +4,7 @@
 import { CountriesList, CountryCodesList } from '../data/countries';
 import { LanguagesList } from '../data/languages';
 import { DoctorSpecialties } from '../data/doctorSpecialty';
+import { csvRowListItems } from './patientFormListItems';
 
 // Valid enum values
 const VALID_LANGUAGES = LanguagesList as string[];
@@ -27,8 +28,10 @@ export const CSV_HEADERS = [
   'specialty',
 ];
 
+// Template with example data. currentMeds and allergies: several items in one cell separated
+// by ";" (each becomes one list row); "No allergies" for none; "None" (or empty) for no medicines.
 export const TEMPLATE_DATA = `firstName,lastName,dob,gender,language,chiefComplaint,currentMeds,allergies,city,country,phoneCountryCode,phoneNumber,specialty
-Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Ibuprofen,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
+Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Ibuprofen; Paracetamol,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
 Fatima,Ali,1985-06-20,Female,English,Chronic back pain,None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine`;
 
 export interface ParsedPatientRow {
@@ -39,7 +42,9 @@ export interface ParsedPatientRow {
   gender: string;
   language: string;
   chiefComplaint: string;
+  /** Cell text as typed; becomes list rows on upload (csvRowListItems). */
   currentMeds: string;
+  /** Cell text as typed; an empty cell makes no row. */
   allergies: string;
   city: string;
   country: string;
@@ -264,6 +269,33 @@ function parseCSVLine(line: string): string[] {
   return result;
 }
 
+/**
+ * The POST /api/patient body for one parsed row. Medicines and allergies go as `listItems`
+ * (one row per item in the cell, csvRowListItems), never as the old text fields.
+ */
+export function csvRowPayload(p: ParsedPatientRow): Record<string, unknown> {
+  const listItems = csvRowListItems(p);
+  return {
+    firstName: p.firstName,
+    lastName: p.lastName,
+    dob: p.dob || undefined,
+    gender: p.gender || undefined,
+    language: p.language,
+    chiefComplaint: p.chiefComplaint || undefined,
+    city: p.city || undefined,
+    country: p.country || undefined,
+    phone: {
+      countryCode: p.phone.countryCode,
+      phoneNumber: p.phone.phoneNumber,
+    },
+    specialty: p.specialty,
+    status: p.status,
+    missionId: p.missionId || undefined,
+    hospital: p.hospital || undefined,
+    ...(listItems.length > 0 ? { listItems } : {}),
+  };
+}
+
 // Main CSV parser
 export function parseCSV(
   text: string,
@@ -372,7 +404,7 @@ export function parseCSV(
       language: language || 'English',
       chiefComplaint: row.chiefComplaint || '',
       currentMeds: row.currentMeds || '',
-      allergies: row.allergies || 'Unknown',
+      allergies: row.allergies || '',
       city: row.city || '',
       country: country || '',
       phone: {

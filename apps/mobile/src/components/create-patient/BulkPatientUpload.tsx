@@ -24,8 +24,10 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Button } from '../ui/Button';
 import { SingleSelectField, SelectOption } from '../form/SelectField';
 import { useMissions } from '../../hooks/useMissions';
-import { PatientApiService } from '../../services/api/PatientApiService';
+import { getApiUrl } from '../../config';
+import { TokenStorage } from '../../services/TokenStorage';
 import {
+  csvRowPayload,
   parseCSV,
   TEMPLATE_DATA,
   ParsedPatientRow,
@@ -37,6 +39,25 @@ import { UploadResultsSummary } from './UploadResultsSummary';
 
 interface BulkPatientUploadProps {
   onSuccess: () => void;
+}
+
+/**
+ * POST /api/patient on the active server (online; the CSV upload isn't queued). Throws with the
+ * server's message on failure, so the results list can show it per row.
+ */
+async function postPatient(body: Record<string, unknown>): Promise<void> {
+  const token = TokenStorage.getAuthToken();
+  if (!token) throw new Error('Not signed in');
+  const res = await fetch(getApiUrl('/patient'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}) as Record<string, unknown>);
+    const detail = [data?.message, data?.error].filter((v) => typeof v === 'string' && v).join(' ');
+    throw new Error(detail || `Upload failed (HTTP ${res.status})`);
+  }
 }
 
 export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
@@ -193,35 +214,14 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
     setUploadProgress({ current: 0, total: patients.length });
 
     const uploadResults: UploadResult[] = [];
-    const api = PatientApiService.getInstance();
 
     for (let i = 0; i < patients.length; i++) {
       const p = patients[i];
       setUploadProgress({ current: i + 1, total: patients.length });
 
       try {
-        const payload: Record<string, any> = {
-          firstName: p.firstName,
-          lastName: p.lastName,
-          dob: p.dob || undefined,
-          gender: p.gender || undefined,
-          language: p.language,
-          chiefComplaint: p.chiefComplaint || undefined,
-          currentMeds: p.currentMeds || undefined,
-          allergies: p.allergies || undefined,
-          city: p.city || undefined,
-          country: p.country || undefined,
-          phone: {
-            countryCode: p.phone.countryCode,
-            phoneNumber: p.phone.phoneNumber,
-          },
-          specialty: p.specialty,
-          status: p.status,
-          missionId: p.missionId || undefined,
-          hospital: p.hospital || undefined,
-        };
-
-        await api.createPatient(payload as any);
+        // Medicines and allergies go as list rows (one per item in the cell), not as text.
+        await postPatient(csvRowPayload(p));
         uploadResults.push({
           row: p.id,
           name: `${p.firstName} ${p.lastName}`,
