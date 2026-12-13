@@ -277,3 +277,19 @@ Watch out:  The script undoes its own leftovers by file name (`phase2-e2e-*`). A
 - Running: `phase-2.ts` twice on the lead stack (oe_lead, :3410); deploy of `openemr` to t2.
 - Next: seed t2, run `phase-2.ts` against t2, browser pass on t2 (Data Exchange section, chart
   export FHIR option, light and dark), tick Phase 2, merge the P3 contract.
+
+## 2026-12-13 · Phase 3 staging, three packages running
+
+- `phase-2.ts` on the lead stack failed the validator step twice (16 errors: US Core
+  condition-category not resolvable offline); fixed by loading US Core 6.1.0 in the validator
+  (0dd38f2). Then 11/11 twice, 0 validator errors on 95 files; `phase-1.ts` 17/17.
+- t2 redeployed from `openemr` (12cc979, PASS) and seeded. Phase 2 browser pass on t2 running.
+- P3-A (client, a5b597a…3f70f72: smoke 15/15 three times against 8.6.0) and P3-C (send,
+  855d300…120680a: 35 unit + 7 DB tests) merged onto `openemr-p3-contract` (staging); lead wired
+  the send step, log actions, step errors and a general client search (eea3464). Web tests
+  492 pass / 39 skip / 0 fail.
+- One shared test OpenEMR started from the staging worktree for P3-B, P3-G, P3-D (one copy fits).
+- Running: P3-B (pull), P3-G (OpenEMR's own API, notes, surgeries; real send factory), P3-D
+  (routes and screens), Phase 2 browser pass.
+- Next: Phase 2 browser pass result → tick Phase 2 → merge staging into openemr; then P3 merges,
+  P3-E (end-to-end) and P3-F (docs and privacy wording).
