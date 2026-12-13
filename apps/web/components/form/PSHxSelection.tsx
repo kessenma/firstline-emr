@@ -1,50 +1,51 @@
+"use client";
 
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+// Past surgical history as an "add another" list. Each entry becomes a list row of kind
+// `surgery`: send pshxListItems(values) as `listItems` on POST /api/patient, or with
+// postListItems() for an existing patient. Nothing writes the old `pshx` text column
+// (OpenEMR plan, P1-C).
 
-// import { MedicationPopover } from './MedicationPopover';
-import { Label } from "@/components/ui/label"
+import { FormField } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
+import { ListEntriesInput } from "@/components/create-patient/ListEntriesInput";
+import { formListItems } from "@/components/create-patient/listItemPayload";
+import type { ListItemInput } from "@firstline/shared/clinical";
 
-export function PSHxSelect({ form, fieldName, fieldLabel, fieldCompact, PopOverComponent }:
-    { form: any, fieldName: string, fieldLabel: string, fieldCompact: string, PopOverComponent: any }) {
+export function PSHxSelect({
+  form,
+  fieldName,
+  fieldLabel,
+  fieldCompact = "Surgery",
+}: {
+  form: any;
+  fieldName: string;
+  fieldLabel: string;
+  fieldCompact?: string;
+  /** Kept so existing callers compile; not used. */
+  PopOverComponent?: any;
+}) {
+  return (
+    <FormField
+      control={form.control}
+      name={fieldName}
+      render={({ field }) => (
+        <div className="flex flex-col gap-2">
+          <Label>{fieldLabel}</Label>
+          <ListEntriesInput
+            name={fieldName}
+            values={Array.isArray(field.value) ? field.value : []}
+            onChange={(next) => form.setValue(fieldName, next, { shouldDirty: true })}
+            placeholder={fieldCompact}
+            addLabel="Add another surgery"
+            removeLabel="Remove"
+          />
+        </div>
+      )}
+    />
+  );
+}
 
-    return (
-        <>
-            <FormField
-                control={form.control}
-                name={fieldName}
-                render={({ field }) => (<>
-
-                    <div className="flex flex-col gap-4">
-                        <Label>{fieldLabel}</Label>
-                        {field.value.map((fieldObj: any, index: number) => (
-                            <div className="l:flex-row xl:flex items-center space-x-3" key={index}>
-                            <FormLabel>{fieldCompact + " " + (index+1)}</FormLabel>
-                            <FormItem className="flex-auto">
-                                <FormControl>
-                                    <Input className="flex-1" key={"pshx"+index} placeholder='PSHx' onChange={(event) => {
-                                        form.setValue(fieldName, field.value.map((pshx: any, i: number) => {
-                                            if (i === index) {
-                                                return event.target.value;
-                                            }
-                                            return pshx;
-                                        }));
-                                    }} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                                <Button type="button" onClick={
-                                    () => form.setValue(fieldName, field.value.filter((pshx: any, i: number) => i !== index))
-                                }>Remove</Button>
-                            </div>
-                        ))}
-                        <Button type="button" onClick={
-                            () => form.setValue(fieldName, [...field.value, ""])
-                        }>Add PSHx</Button>
-                    </div>
-                </>)}
-            />
-        </>
-    );
+/** The list rows a PSHx field's value becomes. */
+export function pshxListItems(values: readonly string[] | undefined): ListItemInput[] {
+  return formListItems({ surgeries: values ? [...values] : [] });
 }

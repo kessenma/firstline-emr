@@ -13,10 +13,18 @@ import { SelectFormField } from "@/components/form/SelectFormField";
 import { DatePickerFormField } from "@/components/form/DatePickerFormField";
 import { PhoneFormField } from "@/components/form/PhoneFormField";
 import { RadioCard } from "@/components/ui/radio-card";
-import { Textarea } from "@/components/ui/textarea";
 import { useMissions } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { CountriesList } from "@/data/countries.enum";
+import { ListEntriesInput } from "./ListEntriesInput";
+import {
+  allergiesToDraftText,
+  draftTextToAllergies,
+  draftTextToEntries,
+  entriesToDraftText,
+  formListItems,
+  type AllergyAnswer,
+} from "./listItemPayload";
 
 
 const LANGUAGE_OPTIONS = ["English", "Arabic", "Farsi", "Pashto"];
@@ -27,8 +35,12 @@ interface CreatePatientFormValues {
   dob: string;
   language: string;
   chiefComplaint: string;
-  currentMeds: string;
-  allergies: string;
+  // Medicines and allergies are lists, one entry per item. They are sent as list rows
+  // after the patient is created; drafts keep them as text (one per line).
+  medicationAnswer: "" | "yes" | "no";
+  medicationItems: string[];
+  allergyAnswer: AllergyAnswer;
+  allergyItems: string[];
   city: string;
   phone: {
     countryCode: string;
@@ -50,8 +62,6 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
   const { data: session } = useSession();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [hasMedications, setHasMedications] = useState<string | null>(null);
-  const [hasAllergies, setHasAllergies] = useState<string | null>(null);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(draftId || null);
   const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,8 +77,10 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
       dob: "",
       language: "English",
       chiefComplaint: "",
-      currentMeds: "",
-      allergies: "",
+      medicationAnswer: "",
+      medicationItems: [],
+      allergyAnswer: "",
+      allergyItems: [],
       city: "",
       phone: {
         countryCode: "+972",
@@ -96,14 +108,18 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         const { data: draft } = await res.json();
         if (!draft) return;
 
+        const meds = draftTextToEntries(draft.currentMeds);
+        const allergies = draftTextToAllergies(draft.allergies);
         form.reset({
           firstName: draft.firstName || "",
           lastName: draft.lastName || "",
           dob: draft.dob || "",
           language: draft.language || "English",
           chiefComplaint: draft.chiefComplaint || "",
-          currentMeds: draft.currentMeds || "",
-          allergies: draft.allergies || "",
+          medicationAnswer: meds.length > 0 ? "yes" : "",
+          medicationItems: meds,
+          allergyAnswer: allergies.answer,
+          allergyItems: allergies.entries,
           city: draft.city || "",
           phone: draft.phone || { countryCode: "+972", phoneNumber: "" },
           country: draft.country || "",
@@ -113,10 +129,6 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           hospital: draft.hospital || "",
         });
 
-        if (draft.currentMeds) setHasMedications("Yes");
-        if (draft.allergies) {
-          setHasAllergies(draft.allergies === "No allergies" ? "No allergies" : "Yes");
-        }
         setEditingDraftId(draftId);
       } catch (err) {
         console.error("Failed to load draft:", err);
@@ -145,19 +157,25 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
   // --- Auto-save logic ---
   const saveDraft = useCallback(async () => {
     const data = form.getValues();
+    const { medicationAnswer, medicationItems, allergyAnswer, allergyItems, ...rest } = data;
+    // Drafts keep medicines and allergies as text, one per line (converted on publish).
+    const currentMeds = medicationAnswer === "yes" ? entriesToDraftText(medicationItems) : "";
+    const allergies = allergiesToDraftText(allergyAnswer, allergyItems);
     const hasContent = !!(
       data.firstName?.trim() ||
       data.lastName?.trim() ||
       data.chiefComplaint?.trim() ||
       data.city?.trim() ||
-      data.currentMeds?.trim() ||
-      data.allergies?.trim()
+      currentMeds ||
+      allergies
     );
     if (!hasContent) return false;
 
     try {
       const payload: Record<string, any> = {
-        ...data,
+        ...rest,
+        currentMeds,
+        allergies,
         missionId: data.missionId || undefined,
         hospital: data.hospital || undefined,
         phone: {
@@ -229,9 +247,12 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
     setSubmitting(true);
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
+    const { medicationAnswer, medicationItems, allergyAnswer, allergyItems, ...rest } = data;
+    const medications = medicationAnswer === "yes" ? medicationItems : [];
+
     try {
       const formattedData: Record<string, any> = {
-        ...data,
+        ...rest,
         missionId: data.missionId || undefined,
         hospital: data.hospital || undefined,
         phone: {
@@ -241,26 +262,38 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
       };
 
       if (editingDraftId) {
-        // Publish existing draft
+        // Publish existing draft. Drafts keep the lists as text (one entry per line,
+        // "No allergies" for none); publish turns each line into a list row.
         const response = await fetch("/api/patient/drafts/publish", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ draftId: editingDraftId, ...formattedData }),
+          body: JSON.stringify({
+            draftId: editingDraftId,
+            ...formattedData,
+            currentMeds: entriesToDraftText(medications),
+            allergies: allergiesToDraftText(allergyAnswer, allergyItems),
+          }),
         });
         if (!response.ok) {
-          const result = await response.json();
+          const result = await response.json().catch(() => ({}));
           throw new Error(result.error || "Failed to publish patient.");
         }
       } else {
-        // Create new published patient
+        // Create new published patient with its list rows in the same request.
+        const listItems = formListItems({ medications, allergyAnswer, allergies: allergyItems });
         const response = await fetch("/api/patient", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formattedData),
+          body: JSON.stringify({
+            ...formattedData,
+            ...(listItems.length > 0 ? { listItems } : {}),
+          }),
         });
         if (!response.ok) {
-          const result = await response.json();
-          throw new Error(result.message || "Failed to create patient.");
+          const result = await response.json().catch(() => ({}));
+          throw new Error(
+            [result.message, result.error].filter(Boolean).join(" ") || "Failed to create patient.",
+          );
         }
       }
 
@@ -361,84 +394,74 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Current Medications */}
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <Label className="text-sm text-primary">
               Currently taking any medications?
             </Label>
             <RadioCard.Root
-              value={hasMedications || ""}
-              onValueChange={(value) => {
-                setHasMedications(value);
-                if (value === "No") {
-                  form.setValue("currentMeds", "");
-                }
-              }}
+              value={form.watch("medicationAnswer")}
+              onValueChange={(value) =>
+                form.setValue("medicationAnswer", value as CreatePatientFormValues["medicationAnswer"])
+              }
               className="flex gap-3"
             >
-              {["Yes", "No"].map((option) => (
-                <RadioCard.Item key={option} value={option} className="flex-1">
-                  <div className="text-center font-medium text-sm">{option}</div>
+              {[
+                { value: "yes", label: "Yes" },
+                { value: "no", label: "No" },
+              ].map((option) => (
+                <RadioCard.Item key={option.value} value={option.value} className="flex-1">
+                  <div className="text-center font-medium text-sm">{option.label}</div>
                 </RadioCard.Item>
               ))}
             </RadioCard.Root>
           </div>
 
-          {hasMedications === "Yes" && (
-            <div className="space-y-2">
-              <Textarea
-                placeholder="List your current medications..."
-                value={form.watch("currentMeds") || ""}
-                onChange={(e) => {
-                  form.setValue("currentMeds", e.target.value);
-                }}
-                className={`min-h-[100px] rounded-md border-border focus:ring-0 focus:border-border shadow-xl ${
-                  form.watch("currentMeds") ? "bg-white dark:bg-zinc-800" : "bg-background"
-                }`}
-              />
-            </div>
+          {form.watch("medicationAnswer") === "yes" && (
+            <ListEntriesInput
+              name="medication"
+              values={form.watch("medicationItems")}
+              onChange={(next) => form.setValue("medicationItems", next)}
+              placeholder="Medicine (name and dose)"
+              addLabel="Add another medicine"
+              removeLabel="Remove"
+              inputClassName="rounded-md border-border focus:ring-0 shadow-xl"
+            />
           )}
         </div>
 
         {/* Allergies */}
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <Label className="text-sm text-primary">
               Do you have any allergies?
             </Label>
             <RadioCard.Root
-              value={hasAllergies || ""}
-              onValueChange={(value) => {
-                setHasAllergies(value);
-                if (value === "No allergies") {
-                  form.setValue("allergies", "No allergies");
-                } else {
-                  form.setValue("allergies", "");
-                }
-              }}
+              value={form.watch("allergyAnswer")}
+              onValueChange={(value) => form.setValue("allergyAnswer", value as AllergyAnswer)}
               className="flex gap-3"
             >
-              {["Yes", "No allergies"].map((option) => (
-                <RadioCard.Item key={option} value={option} className="flex-1">
-                  <div className="text-center font-medium text-sm">{option}</div>
+              {[
+                { value: "yes", label: "Yes" },
+                { value: "none", label: "No allergies" },
+              ].map((option) => (
+                <RadioCard.Item key={option.value} value={option.value} className="flex-1">
+                  <div className="text-center font-medium text-sm">{option.label}</div>
                 </RadioCard.Item>
               ))}
             </RadioCard.Root>
           </div>
 
-          {hasAllergies === "Yes" && (
-            <div className="space-y-2">
-              <Textarea
-                placeholder="List your allergies..."
-                value={form.watch("allergies") || ""}
-                onChange={(e) => {
-                  form.setValue("allergies", e.target.value);
-                }}
-                className={`min-h-[100px] rounded-md border-border focus:ring-0 focus:border-border shadow-xl ${
-                  form.watch("allergies") ? "bg-white dark:bg-zinc-800" : "bg-background"
-                }`}
-              />
-            </div>
+          {form.watch("allergyAnswer") === "yes" && (
+            <ListEntriesInput
+              name="allergy"
+              values={form.watch("allergyItems")}
+              onChange={(next) => form.setValue("allergyItems", next)}
+              placeholder="Allergy"
+              addLabel="Add another allergy"
+              removeLabel="Remove"
+              inputClassName="rounded-md border-border focus:ring-0 shadow-xl"
+            />
           )}
         </div>
 
