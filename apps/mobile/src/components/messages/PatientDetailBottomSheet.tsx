@@ -16,7 +16,11 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { BottomSheet } from '../BottomSheet';
 import { usePowerSyncQuery } from '../../hooks/powersync';
-import { getAnonymizedName } from '@firstline/shared/patient-utils';
+import {
+  decodeJsonText,
+  formatPatientPhone,
+  getAnonymizedName,
+} from '@firstline/shared/patient-utils';
 import { TABLES } from '../../db';
 
 interface PatientDetailBottomSheetProps {
@@ -69,15 +73,9 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
     if (!row) return null;
 
     let specialties: string[] | undefined;
-    if (row.specialties) {
-      try {
-        specialties =
-          typeof row.specialties === 'string'
-            ? JSON.parse(row.specialties)
-            : row.specialties;
-      } catch {
-        specialties = undefined;
-      }
+    const decodedSpecialties = decodeJsonText(row.specialties);
+    if (Array.isArray(decodedSpecialties)) {
+      specialties = decodedSpecialties;
     }
 
     return {
@@ -94,24 +92,8 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
       city: row.city,
       language: row.language,
       dob: row.dob,
-      phone: (() => {
-        if (!row.phone) return '';
-        if (typeof row.phone === 'string') {
-          try {
-            const parsed = JSON.parse(row.phone);
-            if (parsed?.countryCode || parsed?.phoneNumber) {
-              return `${parsed.countryCode || ''} ${parsed.phoneNumber || ''}`.trim();
-            }
-            return row.phone;
-          } catch {
-            return row.phone;
-          }
-        }
-        if (row.phone.countryCode || row.phone.phoneNumber) {
-          return `${row.phone.countryCode || ''} ${row.phone.phoneNumber || ''}`.trim();
-        }
-        return '';
-      })(),
+      // Also reads rows whose phone was stored as a JSON string by older phone uploads.
+      phone: formatPatientPhone(row.phone),
       email: row.email,
       telegramChatId: row.telegram_chat_id,
       createdAt: row.created_at,

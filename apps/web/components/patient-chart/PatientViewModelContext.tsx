@@ -13,6 +13,7 @@ import { useParams } from "next/navigation";
 import { PatientInfoViewModel } from "./patient-info/PatientInfoViewModel";
 import type { Patient } from "@/db/schema/patients";
 import type { ListNotesResponse, NoteBase as Note } from "@firstline/shared/patient";
+import { parsePatientPhone } from "@firstline/shared/patient-utils";
 import type {
   ListRxOrdersResponse,
   MedOrder,
@@ -131,8 +132,8 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
       gender: patientData.genderPreference || "",
       dob: patientData.dob ? new Date(patientData.dob) : new Date(),
       phone: {
-        countryCode: patientData.phone?.countryCode || "",
-        phoneNumber: patientData.phone?.phoneNumber || "",
+        countryCode: parsePatientPhone(patientData.phone)?.countryCode || "",
+        phoneNumber: parsePatientPhone(patientData.phone)?.phoneNumber || "",
       },
       patientID: id,
       telegramChatId: patientData.telegramChatId || "",
