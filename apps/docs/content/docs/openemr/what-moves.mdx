@@ -1,0 +1,71 @@
+---
+title: What moves and what doesn't
+description: Which parts of a chart go into a FHIR file, which come in on import, and which are planned to be sent to OpenEMR.
+---
+
+A chart holds more than a FHIR file carries. This page is the one place that says what moves in
+each direction. Other pages link here instead of repeating it.
+
+- **In a FHIR file**: a [chart or all charts exported](/openemr/export/) from Firstline.
+- **Imported**: what an [import](/openemr/import/) turns into Firstline records.
+- **Sent to OpenEMR**: sending isn't built yet ([status](/openemr/#status)). The column shows
+  what is planned, based on tests against OpenEMR 8.6.0.
+
+## The table
+
+| Record | In a FHIR file | Imported | Sent to OpenEMR (planned) |
+| --- | --- | --- | --- |
+| Patient details: name, date of birth, sex, phone, email, city, country, language | Yes, with the record number | Yes. The patient gets a new Firstline record number; the other system's ids are kept so a later import recognises the patient | Yes, once the patient has what OpenEMR requires |
+| Problems | Yes | Yes | Yes |
+| Diagnosis and ICD-10 code on the patient | Yes | No: incoming problems go to the problem list | Yes |
+| Allergies, including "No known allergies" | Yes | Yes | Yes |
+| Medicines the patient takes | Yes | Yes | Yes, to OpenEMR's medication list |
+| Surgeries | Yes | Yes | Yes |
+| Family history | Yes | Yes, from systems that have it. OpenEMR has none | No: OpenEMR has no place for it |
+| Smoking, drinking, other drugs | Yes, as text | No | No: OpenEMR refuses them |
+| Finished notes | Yes, as plain-text documents | Not yet | Yes, as documents |
+| Call transcripts | Yes, marked as an unreviewed machine transcript | No | Yes, as a document labelled as an unreviewed machine transcript |
+| Care team | Yes, names and roles as text | No | No: staff never move automatically |
+| Prescriptions | Yes | Not yet | Not yet |
+| Mission medicine orders | Yes | No: incoming orders become medicines | Yes |
+| Organization and missions | Yes, in an export of all charts | No | No: each server keeps its own |
+| Staff | Names only, in an export of all charts | Listed under [People from OpenEMR](/openemr/import/#people-from-openemr), never as accounts | Never |
+| Visits and vitals | Not yet | Not yet | Not yet |
+| Labs | Not yet | Not yet | No: OpenEMR refuses them |
+| Photos and other media | No | No | No |
+| Telegram, video calls, staff chat | Never | Never | Never |
+| Draft notes | Never | — | Never |
+| Status, priority, specialties, hospital, ambulation | No: these exist only in Firstline | No: the admin can pick a mission; the rest take the usual defaults for a new patient | No |
+
+"Not yet" rows are on the [status table](/openemr/#status). Records an import doesn't take are
+counted in its report, so nothing is dropped without being listed.
+
+## Codes
+
+- Codes travel as they were stored: ICD-10-CM on problems, and any other code system a file brings
+  in is kept as sent (shown as text).
+- On import, ICD-10 arrives under several names (including the identifier OpenEMR 7.0 uses). All
+  are stored as ICD-10-CM.
+- "No known allergies" goes out with two codes: HL7's own code for it and SNOMED CT `716186003`.
+  Import recognises either.
+
+<Callout title="SNOMED CT">
+  SNOMED CT `716186003` (No known allergy) comes from SNOMED International's Global Patient Set,
+  used under the [Creative Commons Attribution-NoDerivatives 4.0](https://creativecommons.org/licenses/by-nd/4.0/)
+  licence. SNOMED CT is © and ® SNOMED International. SNOMED CT was originally created by the
+  College of American Pathologists. See [snomed.org/gps](https://www.snomed.org/gps).
+</Callout>
+
+## Never in any file
+
+Telegram ids and access hashes, invite links, messages and staff chat never leave Firstline in an
+export. Where data goes in general: [Data and privacy](/leadership/data-and-privacy/).
+
+## Related
+
+- [Export charts as FHIR](/openemr/export/)
+- [Import patients](/openemr/import/)
+- [OpenEMR compatibility](/openemr/)
+
+For builders: the table is read from <Source path="apps/web/lib/fhir/support.ts" />, and the
+mapping rules are in `docs/features/openemr-compatibility/fhir-mapping.md`.

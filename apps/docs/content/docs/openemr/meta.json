@@ -1,6 +1,9 @@
 {
   "title": "Working with OpenEMR",
   "pages": [
-    "index"
+    "index",
+    "what-moves",
+    "export",
+    "import"
   ]
 }

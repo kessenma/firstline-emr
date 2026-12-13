@@ -1,0 +1,129 @@
+---
+title: Import patients
+description: Bring patients in from a FHIR file, such as OpenEMR's bulk export, with a preview, a report and an undo.
+---
+
+An admin can import patients from a FHIR file: what OpenEMR's bulk export writes, or a FHIR file
+from another system. You see what will happen before anything is saved,
+and you can undo the import afterwards. What comes in: [What moves](/openemr/what-moves/).
+
+## Before you start
+
+- **OpenEMR has no button that makes this file.** Someone has to run its bulk export through its
+  API. Connecting an OpenEMR server so Firstline fetches the export for you is
+  [planned](/openemr/#status).
+- **Files Firstline reads:** a Bundle (`.json`), NDJSON (`.ndjson`), or a `.zip` of NDJSON files.
+  Zip OpenEMR's export files together into one `.zip`; files inside the zip may be gzipped
+  (`.ndjson.gz`).
+- **Up to 200 MB** per upload, and a zip of up to 200 files and 1 GB unzipped.
+- The uploaded file is kept only while the run needs it: it is deleted when the run ends, or after
+  7 days (a preview left that long needs the file uploaded again). It is not in
+  [backups](/self-hosting/backups/).
+
+## Run an import
+
+Go to **Admin dashboard → System Tools → Data Exchange → Import a file**.
+
+<Steps>
+<Step>
+### Upload and preview
+
+Choose the file. Optionally pick a **Mission for imported patients**; status and priority are
+set as for any new patient. Click **Upload and preview**. Firstline reads the file and compares it
+with the charts here. Nothing is saved yet.
+</Step>
+<Step>
+### Read the preview
+
+Per record type: **New**, **Already here**, **Possible duplicate**, **Changed here, kept**,
+**Skipped** and **Failed**, then the reasons for anything skipped, and record types that are **in
+the file but not taken**. From 1,000 new patients on, the preview warns that every phone that signs
+in downloads them.
+</Step>
+<Step>
+### Decide possible duplicates
+
+A patient with the same name and date of birth as a chart here is a possible duplicate. Nothing
+merges unless you choose it. For each one, open the existing chart from the link, then choose
+**Different person: make a new chart** (the default) or **Same person: add to the existing
+chart**. Adding keeps the chart's own name and details and adds the file's records to it.
+</Step>
+<Step>
+### Import
+
+Click **Import**. When it's done, **What the import did** shows the same table with what was
+added. Admins get one **Import finished** notification with the totals; there is none per patient.
+An earlier import can be opened again from **Past runs**.
+</Step>
+</Steps>
+
+<Shot id="fhirimport-01-preview" where="web" alt="The import preview for an OpenEMR export: the per-record-type table, skip reasons and record types not taken"
+  marks={[
+    { title: 'Per record type', text: 'New, already here, possible duplicate, changed here, skipped, failed.' },
+    { title: 'Reasons', text: 'Why records were skipped, with counts.' },
+    { title: 'Not taken', text: 'Visits, observations and documents have no place in Firstline yet.' },
+  ]}>
+  Local demo as amira@demo.firstline.local. Zip the files in
+  apps/web/lib/fhir/__fixtures__/openemr-8.6.0/ (the .ndjson files only). Data Exchange → Import a
+  file, choose the zip, no mission, Upload and preview. Capture the Import a file panel at Ready to
+  review, down to the Import and Cancel buttons.
+</Shot>
+
+<Shot id="fhirimport-02-report" where="web" alt="The report after an import, with Undo this import">
+  Same as fhirimport-01, after Import and Done: the What the import did table and the Undo this
+  import button.
+</Shot>
+
+Keep the page open while a run works. Closing it pauses the run (**Paused · Open this page to
+continue**); it goes on when you open the page again.
+
+## Undo
+
+**Undo this import** removes the patients and records the import added, as long as nobody changed
+them since. It keeps anything edited here, and any patient who now has records added in Firstline
+(a note, a photo, a new allergy). The result says what was removed and what was kept, and why.
+Patients you chose to add to an existing chart keep that chart; only the imported records go.
+
+## Importing the same file again
+
+- Records already imported are recognised and **not added twice**.
+- A record someone changed here since is **kept as it is** ("Changed here, kept").
+- A record removed here after an earlier import is **not brought back**.
+
+## What is skipped
+
+Each skipped record is counted with its reason, for example: marked as entered in error, refuted
+or not done in the file; has no name or code; its patient isn't part of this import; already on
+the patient's chart; appears twice in the file; a note Firstline sent earlier.
+
+## People from OpenEMR
+
+Doctors and nurses named in imported files are listed under **People from OpenEMR**: name, role,
+email, phone, how many records name them, and where they came from. Their names stay on the
+records they wrote. They are **not users** and can't sign in; nobody gets an account from an
+import.
+
+<Shot id="fhirimport-03-people" where="web" alt="The People from OpenEMR list with one imported doctor">
+  Local demo as amira@demo.firstline.local after importing a small made-up Bundle with one
+  Practitioner who recorded two problems. Data Exchange → People from OpenEMR. The person is
+  made up; no real names.
+</Shot>
+
+## What OpenEMR's files carry
+
+Tested with OpenEMR 8.6.0 and 7.0.0 on a test server with made-up patients, December 2026.
+
+- **OpenEMR 8.6.0:** problems arrive by name without codes. Allergy names are only in each
+  record's readable summary; Firstline takes them from there. Surgeries arrive without a title
+  and are kept as "Surgery (name not in the file)" with their date. **The export has no
+  medicines**: OpenEMR gives them out only per patient, which the planned connection will do.
+- **OpenEMR 7.0.0:** problems carry ICD-10 codes, and Firstline names them from its ICD-10 list.
+  Some problems come with neither a name nor a code; those are skipped.
+- **Visits, vitals and other observations, and documents** are in the file but not taken yet.
+  The report counts them, and a later import can pick them up.
+
+## Related
+
+- [What moves and what doesn't](/openemr/what-moves/)
+- [Export charts as FHIR](/openemr/export/)
+- [Data exchange (admin)](/admin/data-exchange/)

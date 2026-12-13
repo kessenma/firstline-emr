@@ -1,0 +1,85 @@
+---
+title: Export charts as FHIR
+description: Download one chart as a FHIR file from the chart, or every chart from the admin dashboard, and what the files hold.
+---
+
+FHIR is a common format for health records that OpenEMR and many other systems read. Firstline
+can write one chart, or every chart, as FHIR files. What goes into them:
+[What moves](/openemr/what-moves/).
+
+<Callout type="warn" title="Treat every export as patient data">
+  The files hold names, contact details and health information. Keep them as safe as a paper
+  chart, share them only with people caring for the patient, and delete them when you are done.
+</Callout>
+
+## One chart
+
+Anyone who can export a chart as a PDF can export it as FHIR. Web app only.
+
+<Steps>
+<Step>
+### Open the export
+
+In the chart, click **Export**. The **Export Patient Chart** dialog opens.
+</Step>
+<Step>
+### Choose FHIR file (.json)
+
+It sits under **Full PDF** and **Anonymous PDF**. The dialog says what the file leaves out: photos
+and other media, Telegram messages, video calls, staff chat and draft notes.
+</Step>
+<Step>
+### Download
+
+Click **Download**. The browser saves `firstline-patient-<record number>-fhir.json`.
+</Step>
+</Steps>
+
+<Shot id="fhirexport-01-chart-dialog" where="web" alt="The Export Patient Chart dialog with FHIR file (.json) selected and the patient-data warning"
+  marks={[
+    { title: 'FHIR file (.json)', text: 'The whole chart for another system. Includes name and contact details.' },
+    { title: 'Warning', text: 'Shown for every format.' },
+  ]}>
+  Local demo as omar@demo.firstline.local. Open Mahmoud Qasem's chart, click Export, select
+  FHIR file (.json). Show the whole dialog with the three choices, the warning and Download.
+</Shot>
+
+The file is one FHIR R4 Bundle with the patient, their problems, surgeries, family history,
+allergies, medicines, the diagnosis and chief complaint, smoking, drinking and other drugs, finished notes,
+the care team, mission medicine orders and prescriptions. There's no anonymous version: use the
+[anonymous PDF](/clinicians/exporting/#what-the-anonymous-pdf-keeps) for that, with its limits.
+
+## All charts
+
+For admins: **Admin dashboard → System Tools → Data Exchange → Export all charts**.
+
+1. Click **Export all**. The run writes one file per record type, in NDJSON (one record per
+   line), the shape OpenEMR's own bulk export uses.
+2. Keep the page open while it works. Closing the page pauses the run; the run shows **Paused ·
+   Open this page to continue** and goes on when you come back.
+3. When it shows **Done**, each record type has a **Download** button with its record count.
+
+<Shot id="fhirexport-02-export-all" where="web" alt="The Export all charts panel after a finished export, with one download per record type">
+  Local demo as amira@demo.firstline.local (admin). Admin dashboard → System Tools → Data Exchange.
+  Click Export all and wait for Done. Show the panel with the file list (Patients, Problems, …),
+  the Download buttons and the line about links and deletion under it.
+</Shot>
+
+- Each **Download** click makes a fresh link that works for **one hour**.
+- The files are **deleted after 7 days**. After that, start a new export (**Export again**).
+- A running export can be cancelled.
+- Besides the charts, the export holds your organization, your missions and the names of approved
+  staff. Staff email addresses and phone numbers are not in it.
+
+## Records of exports
+
+Every export, of one chart or all charts, is recorded on the server with who started it and how
+many records it held, never the contents. Exports of all charts and imports are also listed
+under **Past runs** on the Data Exchange page.
+
+## Related
+
+- [What moves and what doesn't](/openemr/what-moves/)
+- [Import patients](/openemr/import/)
+- [Exporting a chart](/clinicians/exporting/) (PDF)
+- [Data exchange (admin)](/admin/data-exchange/)
