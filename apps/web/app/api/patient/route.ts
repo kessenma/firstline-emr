@@ -472,6 +472,7 @@ export async function PATCH(request: NextRequest) {
       })
       .from(patients)
       .leftJoin(users, eq(patients.coordinatorId, users.id))
+      .leftJoin(telegramThreads, eq(telegramThreads.patientId, patients.id))
       .where(eq(patients.id, patientId))
       .limit(1);
 
