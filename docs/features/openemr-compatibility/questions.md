@@ -30,6 +30,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q86 | OpenEMR makes the person who signed in for sending the visit's provider. Firstline's clinician name can travel as text in the visit reason. OK? | Yes; the Firstline name travels as text. | P4-C |
 | Q87 | Drop the old `visits` table in the Phase 4 migration, after copying any rows? | Yes. | P4-0 |
 | Q88 | Visits and measurements sync to phones. Put them in the existing lists bucket (phones download it again once) or a new one? | The existing lists bucket; there is no real data yet. | P4-0 |
+| Q89 | On the phone, Admin → Patient Intake and Admin → Clear Test Data call server routes that never existed, so they fail on every server (found on the older-bugs branch off main). The web has working versions under other routes. Point the phone at the web's routes, or hide the two sections on the phone? | Point them at the web's routes. | Older bugs branch |
 
 ## Answered
 
