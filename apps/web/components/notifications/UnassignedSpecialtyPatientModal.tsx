@@ -29,6 +29,7 @@ import type { MedOrder } from "@/db/schema/medOrders";
 import type { Note } from "@/db/schema/notes";
 import { SpecialtyCell } from "@/components/patient-dashboard/cells/SpecialtyCell";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { summaryOneLine } from "@/components/patient-chart/clinical-lists/clinicalListsHelpers";
 
 interface UnassignedSpecialtyPatientModalProps {
   isOpen: boolean;
@@ -639,11 +640,12 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                       fieldLabel="Baseline Ambulatory Status"
                       value={patientData.baselineAmbu || "Not specified"}
                     />
-                    {patientData.allergies && (
+                    {/* Allergies: the server-kept summary of the allergy rows, on one line. */}
+                    {summaryOneLine(patientData.allergies) && (
                       <ReadOnlyField
                         fieldName="allergies"
                         fieldLabel="Allergies"
-                        value={patientData.allergies}
+                        value={summaryOneLine(patientData.allergies) ?? ""}
                       />
                     )}
                   </div>

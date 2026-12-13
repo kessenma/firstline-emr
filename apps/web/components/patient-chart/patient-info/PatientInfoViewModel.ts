@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/patient-dashboard/PatientInfoViewModel.tsx
 import { Patient } from '@/db/schema/patients';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
+import { formatMrn } from '@firstline/shared/clinical';
 
 export class PatientInfoViewModel {
     patient: Patient | null = null;
@@ -13,9 +14,13 @@ export class PatientInfoViewModel {
         return {
             patientName: getAnonymizedName(this.patient?.firstName, this.patient?.lastName),
             patientID: this.patient?.id,
+            /** Padded record number ("000123"), or "" when the patient has none yet. */
+            recordNumber: formatMrn(this.patient?.mrn),
         };
     }
 
+    // History, allergies and medicines are not here: they are list rows, shown and edited by
+    // the clinical-lists sections (the old text columns are server-kept summaries).
     getExpandedDetails() {
         return {
             gender: this.patient?.genderPreference,
@@ -24,9 +29,6 @@ export class PatientInfoViewModel {
             lastName: this.patient?.lastName,
             telegramChatId: this.patient?.telegramChatId || "",
             bmi: this.patient?.bmi,
-            pmhx: this.patient?.pmhx,
-            pshx: this.patient?.pshx,
-            famhx: this.patient?.famhx,
             dob: this.patient?.dob || null,
             patientID: this.patient?.id,
             phone: this.patient?.phone,
@@ -38,9 +40,6 @@ export class PatientInfoViewModel {
             drinkCount: this.patient?.drinkCount,
             smokeCount: this.patient?.smokeCount,
             otherDrugs: this.patient?.otherDrugs,
-            prevMeds: this.patient?.prevMeds,
-            currentMeds: this.patient?.currentMeds,
-            allergies: this.patient?.allergies,
             missionId: this.patient?.missionId || null,
             hospital: this.patient?.hospital || null,
         };

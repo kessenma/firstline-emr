@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
+import { summaryOneLine } from "@/components/patient-chart/clinical-lists/clinicalListsHelpers";
 import {
   ExternalLink,
   Loader2,
@@ -51,6 +52,7 @@ interface PatientDetail {
   status: string | null;
   specialties: string[] | null;
   baselineAmbu: string | null;
+  // Read-only summaries of the list rows, kept by the server (one item per line).
   pmhx: string | null;
   pshx: string | null;
   famhx: string | null;
@@ -198,15 +200,16 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
 
               <Separator />
 
-              {/* Medical History */}
+              {/* Medical History: the server-kept summaries of the list rows (one line each is
+                  all this sheet shows; the chart has the full lists). */}
               <Section title="Medical History">
                 <div className="space-y-1.5">
-                  <InfoRow icon={Activity} label="PMHx" value={patient.pmhx} />
-                  <InfoRow icon={Activity} label="PSHx" value={patient.pshx} />
-                  <InfoRow icon={Activity} label="FamHx" value={patient.famhx} />
-                  <InfoRow icon={AlertTriangle} label="Allergies" value={patient.allergies} />
-                  <InfoRow icon={Pill} label="Current Meds" value={patient.currentMeds} />
-                  <InfoRow icon={Pill} label="Previous Meds" value={patient.prevMeds} />
+                  <InfoRow icon={Activity} label="Problems" value={summaryOneLine(patient.pmhx)} />
+                  <InfoRow icon={Activity} label="Surgeries" value={summaryOneLine(patient.pshx)} />
+                  <InfoRow icon={Activity} label="Family history" value={summaryOneLine(patient.famhx)} />
+                  <InfoRow icon={AlertTriangle} label="Allergies" value={summaryOneLine(patient.allergies)} />
+                  <InfoRow icon={Pill} label="Current medicines" value={summaryOneLine(patient.currentMeds)} />
+                  <InfoRow icon={Pill} label="Previous medicines" value={summaryOneLine(patient.prevMeds)} />
                 </div>
               </Section>
 
