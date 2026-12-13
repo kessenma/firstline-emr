@@ -26,7 +26,11 @@ export function formListItems(lists: Partial<FormLists>): ListItemInput[] {
 export interface CreatePatientListFields {
   problemItems: string[];
   surgeryItems: string[];
+  /** Optional date per surgery row (same index), YYYY-MM-DD. */
+  surgeryDates: string[];
   familyHistoryItems: string[];
+  /** Optional relation per family history row (same index). */
+  familyRelations: string[];
   medicationAnswer: MedicationAnswer;
   medicationItems: string[];
   allergyAnswer: AllergyAnswer;
@@ -37,7 +41,9 @@ export function fieldsToFormLists(f: CreatePatientListFields): FormLists {
   return {
     problems: f.problemItems,
     surgeries: f.surgeryItems,
+    surgeryDates: f.surgeryDates,
     familyHistory: f.familyHistoryItems,
+    familyRelations: f.familyRelations,
     medicationAnswer: f.medicationAnswer,
     medications: f.medicationItems,
     allergyAnswer: f.allergyAnswer,
@@ -49,7 +55,9 @@ export function formListsToFields(lists: FormLists): CreatePatientListFields {
   return {
     problemItems: lists.problems,
     surgeryItems: lists.surgeries,
+    surgeryDates: lists.surgeryDates ?? [],
     familyHistoryItems: lists.familyHistory,
+    familyRelations: lists.familyRelations ?? [],
     medicationAnswer: lists.medicationAnswer,
     medicationItems: lists.medications,
     allergyAnswer: lists.allergyAnswer,

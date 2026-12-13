@@ -22,7 +22,9 @@ const NKA = {
 const fields = (over: Partial<CreatePatientListFields>): CreatePatientListFields => ({
   problemItems: [],
   surgeryItems: [],
+  surgeryDates: [],
   familyHistoryItems: [],
+  familyRelations: [],
   medicationAnswer: "",
   medicationItems: [],
   allergyAnswer: "",
@@ -87,7 +89,9 @@ describe("web drafts", () => {
   const full = fields({
     problemItems: ["Hypertension", "Asthma"],
     surgeryItems: ["Appendectomy"],
+    surgeryDates: [""],
     familyHistoryItems: ["Heart disease"],
+    familyRelations: [""],
     medicationAnswer: "yes",
     medicationItems: ["Metformin 500 mg", "Aspirin"],
     allergyAnswer: "yes",
@@ -161,5 +165,33 @@ describe("csvRowListItems", () => {
   test("empty cells make no rows", () => {
     expect(csvRowListItems({ currentMeds: "", allergies: "" })).toEqual([]);
     expect(csvRowListItems({})).toEqual([]);
+  });
+});
+
+describe("surgery date and family relation (Q68)", () => {
+  const withDetails = fields({
+    surgeryItems: ["Appendectomy"],
+    surgeryDates: ["2019-04-01"],
+    familyHistoryItems: ["Diabetes", "Asthma"],
+    familyRelations: ["Mother", ""],
+  });
+
+  test("the direct create sends them on the rows", () => {
+    expect(formListItems(fieldsToFormLists(withDetails))).toEqual([
+      { kind: "surgery", text: "Appendectomy", status: "active", startDate: "2019-04-01" },
+      { kind: "family_history", text: "Diabetes", status: "active", relation: "Mother" },
+      { kind: "family_history", text: "Asthma", status: "active" },
+    ]);
+  });
+
+  test("the draft keeps them in its text and a reopened draft gets them back", () => {
+    const p = draftListPayload(fieldsToFormLists(withDetails));
+    expect([p.pshx, p.famhx]).toEqual(["Appendectomy [date: 2019-04-01]", "Diabetes [relation: Mother]\nAsthma"]);
+    expect(formListsToFields(draftRowToFormLists(p))).toEqual(withDetails);
+  });
+
+  test("a draft saved before has empty dates and relations", () => {
+    const f = formListsToFields(draftRowToFormLists({ pshx: "Appendectomy", famhx: "Diabetes" }));
+    expect([f.surgeryDates, f.familyRelations]).toEqual([[""], [""]]);
   });
 });

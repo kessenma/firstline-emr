@@ -16,7 +16,7 @@ import { RadioCard } from "@/components/ui/radio-card";
 import { useMissions } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { CountriesList } from "@/data/countries.enum";
-import { ENTRY_MAX_LENGTH, KIND_COPY, MAX_ENTRIES, hasListContent } from "@firstline/shared/clinical";
+import { ENTRY_MAX_LENGTH, KIND_COPY, MAX_ENTRIES, formListsDateError, hasListContent } from "@firstline/shared/clinical";
 import { ListEntriesInput } from "./ListEntriesInput";
 import {
   draftListPayload,
@@ -41,7 +41,11 @@ interface CreatePatientFormValues {
   // rows when the patient is created; drafts keep them as text (one per line).
   problemItems: string[];
   surgeryItems: string[];
+  /** Optional date per surgery (same index as surgeryItems), YYYY-MM-DD. */
+  surgeryDates: string[];
   familyHistoryItems: string[];
+  /** Optional relation per family history entry (same index). */
+  familyRelations: string[];
   medicationAnswer: "" | "yes" | "no";
   medicationItems: string[];
   allergyAnswer: AllergyAnswer;
@@ -58,11 +62,24 @@ interface CreatePatientFormValues {
   hospital: string;
 }
 
-/** The three history lists, in the chart's order (same copy as the phone form). */
+/**
+ * The three history lists, in the chart's order (same copy as the phone form). Surgeries take
+ * an optional date and family history an optional relation, as the chart's editor does (Q68).
+ */
 const HISTORY_LISTS = [
-  { field: "problemItems", kind: "problem", testName: "problem" },
-  { field: "surgeryItems", kind: "surgery", testName: "surgery" },
-  { field: "familyHistoryItems", kind: "family_history", testName: "family-history" },
+  { field: "problemItems", kind: "problem", testName: "problem", detail: null },
+  {
+    field: "surgeryItems",
+    kind: "surgery",
+    testName: "surgery",
+    detail: { field: "surgeryDates", type: "date", label: "Date (optional)", placeholder: undefined },
+  },
+  {
+    field: "familyHistoryItems",
+    kind: "family_history",
+    testName: "family-history",
+    detail: { field: "familyRelations", type: "text", label: "Relation (optional)", placeholder: "Relation, e.g. Mother" },
+  },
 ] as const;
 
 /** Splits the form's values into the list fields (as shared FormLists) and everything else. */
@@ -70,7 +87,9 @@ function splitListFields(data: CreatePatientFormValues) {
   const {
     problemItems,
     surgeryItems,
+    surgeryDates,
     familyHistoryItems,
+    familyRelations,
     medicationAnswer,
     medicationItems,
     allergyAnswer,
@@ -80,7 +99,9 @@ function splitListFields(data: CreatePatientFormValues) {
   const listFields: CreatePatientListFields = {
     problemItems,
     surgeryItems,
+    surgeryDates,
     familyHistoryItems,
+    familyRelations,
     medicationAnswer,
     medicationItems,
     allergyAnswer,
@@ -115,7 +136,9 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
       chiefComplaint: "",
       problemItems: [],
       surgeryItems: [],
+      surgeryDates: [],
       familyHistoryItems: [],
+      familyRelations: [],
       medicationAnswer: "",
       medicationItems: [],
       allergyAnswer: "",
@@ -279,6 +302,12 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
     const { rest, lists } = splitListFields(data);
+    const dateError = formListsDateError(lists);
+    if (dateError) {
+      setError(dateError);
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const formattedData: Record<string, any> = {
@@ -423,7 +452,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Problems, surgeries, family history: each filled entry becomes one list row */}
-        {HISTORY_LISTS.map(({ field, kind, testName }) => (
+        {HISTORY_LISTS.map(({ field, kind, testName, detail }) => (
           <div key={field} className="flex flex-col gap-2">
             <Label htmlFor={`${testName}-0`} className="text-sm text-primary">
               {KIND_COPY[kind].title}
@@ -438,6 +467,18 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
               maxLength={ENTRY_MAX_LENGTH}
               maxEntries={MAX_ENTRIES}
               inputClassName="rounded-md border-border focus:ring-0 shadow-xl"
+              detail={
+                detail
+                  ? {
+                      values: form.watch(detail.field),
+                      onChange: (next) => form.setValue(detail.field, next),
+                      label: detail.label,
+                      type: detail.type,
+                      placeholder: detail.placeholder,
+                      maxLength: ENTRY_MAX_LENGTH,
+                    }
+                  : undefined
+              }
             />
           </div>
         ))}

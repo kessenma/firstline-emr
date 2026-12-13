@@ -300,6 +300,31 @@ await step("publish a draft: its text becomes rows", async () => {
   eq(left.n, 0, "draft deleted");
 });
 
+await step("publish a draft with a surgery date and a family relation (Q68)", async () => {
+  // The web form keeps them in the draft's text as a tag at the end of the line.
+  const draft = await api("POST", "/api/patient/drafts", {
+    firstName: "E2E",
+    lastName: `DraftDetails-${run}`,
+    pshx: "Appendectomy [date: 2019-04-01]\nHernia repair",
+    famhx: "Diabetes [relation: Mother]",
+  });
+  eq(draft.status, 201, "draft status");
+  const draftId = draft.json.data.id;
+  createdPatients.push(draftId);
+  const pub = await api("POST", "/api/patient/drafts/publish", { draftId });
+  eq(pub.status, 201, "publish status");
+  const r = await sql`
+    SELECT kind, text, start_date::text AS start_date, relation, source
+    FROM patient_list_items WHERE patient_id = ${draftId} ORDER BY created_at, id`;
+  eq(r.map((x: any) => [x.kind, x.text, x.start_date, x.relation, x.source]), [
+    ["surgery", "Appendectomy", "2019-04-01", null, "clinician"],
+    ["surgery", "Hernia repair", null, null, "clinician"],
+    ["family_history", "Diabetes", null, "Mother", "clinician"],
+  ], "rows");
+  const cols = await columns(draftId);
+  eq([cols.pshx, cols.famhx], ["Appendectomy\nHernia repair", "Diabetes"], "summaries");
+});
+
 await step("POST /api/patient with listItems creates clinician rows", async () => {
   const res = await api("POST", "/api/patient", {
     firstName: "E2E",

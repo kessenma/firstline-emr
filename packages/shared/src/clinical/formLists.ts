@@ -7,6 +7,10 @@
 // in the server's patient_drafts table. Publishing converts that text with splitLegacyText /
 // legacyTextToItems, so a draft and a form filled in one go give the same rows. The CSV
 // uploads use the same rules per cell.
+//
+// A surgery's date and a family member's relation (Q68) ride on their draft line as a tag at
+// its end: "Appendectomy [date: 2019-04-01]", "Diabetes [relation: Mother]". Lines without a
+// tag (every draft saved before) read as before.
 
 import { LIST_ITEM_LIMITS, NO_KNOWN_ALLERGIES, type LegacyColumn } from "./constants";
 import { isLegacyNoAllergy, legacyTextToItems, normalizeLine, splitLegacyText } from "./legacy";
@@ -22,7 +26,11 @@ export type MedicationAnswer = "" | "yes" | "no";
 export interface FormLists {
   problems: string[];
   surgeries: string[];
+  /** Optional date per surgery, same index as `surgeries` (YYYY-MM-DD, as the chart takes). */
+  surgeryDates?: string[];
   familyHistory: string[];
+  /** Optional relation per family history entry, same index ("Mother"; free text, as the chart). */
+  familyRelations?: string[];
   medicationAnswer: MedicationAnswer;
   medications: string[];
   allergyAnswer: AllergyAnswer;
@@ -33,7 +41,9 @@ export function emptyFormLists(): FormLists {
   return {
     problems: [],
     surgeries: [],
+    surgeryDates: [],
     familyHistory: [],
+    familyRelations: [],
     medicationAnswer: "",
     medications: [],
     allergyAnswer: "",
@@ -75,6 +85,73 @@ function joinEntries(entries: readonly string[]): string | null {
   return unique.length ? unique.join("\n") : null;
 }
 
+/** The tag a draft line carries for each column that has one. */
+const DETAIL_TAG = { pshx: "date", famhx: "relation" } as const;
+type DetailColumn = keyof typeof DETAIL_TAG;
+
+/** A detail value as it can sit in a tag: one line, no "]" or ";" (they split or end it). */
+function cleanDetail(value: string | undefined): string {
+  return (value ?? "").replace(/[\]\r\n;]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** One draft line: the entry, plus its tag when it has a detail. */
+export function draftLine(column: DetailColumn, text: string, detail?: string): string {
+  const d = cleanDetail(detail);
+  return d ? `${text} [${DETAIL_TAG[column]}: ${d}]` : text;
+}
+
+/** A draft line → its entry and detail ("" when it has no tag). */
+export function parseDraftLine(column: DetailColumn, line: string): { text: string; detail: string } {
+  const m = new RegExp(`^(.*?)\\s*\\[${DETAIL_TAG[column]}:\\s*([^\\]]*)\\]\\s*$`).exec(line);
+  if (!m || !m[1].trim()) return { text: line.trim(), detail: "" };
+  return { text: m[1].trim(), detail: m[2].trim() };
+}
+
+/** Entries with their details, trimmed, empty entries dropped, repeats (case-folded) kept once. */
+function uniquePairs(texts: readonly string[], details: readonly string[] = []): Array<{ text: string; detail: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ text: string; detail: string }> = [];
+  texts.forEach((raw, i) => {
+    const text = raw.trim();
+    if (!text) return;
+    const key = normalizeLine(text);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ text, detail: cleanDetail(details[i]) });
+  });
+  return out;
+}
+
+function joinWithDetails(column: DetailColumn, texts: readonly string[], details?: readonly string[]): string | null {
+  const pairs = uniquePairs(texts, details);
+  return pairs.length ? pairs.map((p) => draftLine(column, p.text, p.detail)).join("\n") : null;
+}
+
+function splitWithDetails(column: DetailColumn, text: string | null): { texts: string[]; details: string[] } {
+  const parsed = splitLegacyText(text).map((l) => parseDraftLine(column, l));
+  return { texts: parsed.map((p) => p.text), details: parsed.map((p) => p.detail) };
+}
+
+const FULL_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function isRealDate(s: string): boolean {
+  if (!FULL_DATE_RE.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/**
+ * A sentence for a surgery date the chart wouldn't take (it takes YYYY-MM-DD only), or null.
+ * Both create forms check this before creating, so a half-typed date gets a clear message.
+ */
+export function formListsDateError(lists: FormLists): string | null {
+  for (const p of uniquePairs(lists.surgeries, lists.surgeryDates)) {
+    if (p.detail && !isRealDate(p.detail)) {
+      return `Surgery date for "${p.text}": enter the date as YYYY-MM-DD, or leave it empty.`;
+    }
+  }
+  return null;
+}
+
 /** True when the form has anything in its lists (auto-save skips empty forms). */
 export function hasListContent(lists: FormLists): boolean {
   return Object.values(formListsToDraftText(lists)).some((v) => v !== null);
@@ -87,8 +164,8 @@ export function formListsToDraftText(lists: FormLists): DraftListText {
   else if (lists.allergyAnswer === "yes") allergies = joinEntries(lists.allergies);
   return {
     pmhx: joinEntries(lists.problems),
-    pshx: joinEntries(lists.surgeries),
-    famhx: joinEntries(lists.familyHistory),
+    pshx: joinWithDetails("pshx", lists.surgeries, lists.surgeryDates),
+    famhx: joinWithDetails("famhx", lists.familyHistory, lists.familyRelations),
     current_meds: lists.medicationAnswer === "yes" ? joinEntries(lists.medications) : null,
     allergies,
   };
@@ -107,10 +184,14 @@ export function draftTextToFormLists(row: Partial<Record<keyof DraftListText, un
     allergyAnswer = "yes";
     allergies = allergyLines.filter((l) => !isLegacyNoAllergy(l));
   }
+  const surgeries = splitWithDetails("pshx", text(row.pshx));
+  const family = splitWithDetails("famhx", text(row.famhx));
   return {
     problems: splitLegacyText(text(row.pmhx)),
-    surgeries: splitLegacyText(text(row.pshx)),
-    familyHistory: splitLegacyText(text(row.famhx)),
+    surgeries: surgeries.texts,
+    surgeryDates: surgeries.details,
+    familyHistory: family.texts,
+    familyRelations: family.details,
     medicationAnswer: medications.length > 0 ? "yes" : "",
     medications,
     allergyAnswer,
@@ -138,12 +219,26 @@ export function allergyItemsFromText(text: string | null | undefined): ListItemI
   return nka ? [noKnownAllergiesInput()] : [];
 }
 
-/** The draft's text columns → list items, in the chart's order. Empty columns make no rows. */
+/** Draft lines of a tagged column → items, with the surgery date or the relation set. */
+function detailItems(column: DetailColumn, text: string | null | undefined): ListItemInput[] {
+  return splitLegacyText(text).map((line) => {
+    const { text: entry, detail } = parseDraftLine(column, line);
+    const item: ListItemInput = { kind: column === "pshx" ? "surgery" : "family_history", text: entry, status: "active" };
+    if (detail && column === "pshx") item.startDate = detail;
+    if (detail && column === "famhx") item.relation = detail;
+    return item;
+  });
+}
+
+/**
+ * The draft's text columns → list items, in the chart's order. Empty columns make no rows. A
+ * surgery line's date tag becomes the item's date, a family line's relation tag its relation.
+ */
 export function draftTextToListItems(text: Partial<DraftListText>): ListItemInput[] {
   return [
     ...columnItems("pmhx", text.pmhx),
-    ...columnItems("pshx", text.pshx),
-    ...columnItems("famhx", text.famhx),
+    ...detailItems("pshx", text.pshx),
+    ...detailItems("famhx", text.famhx),
     ...allergyItemsFromText(text.allergies),
     ...columnItems("current_meds", text.current_meds),
   ];

@@ -20,6 +20,7 @@ export {
   draftTextToListItems,
   emptyFormLists,
   formListItems,
+  formListsDateError,
   formListsToDraftText,
   hasListContent,
   listItemsError,

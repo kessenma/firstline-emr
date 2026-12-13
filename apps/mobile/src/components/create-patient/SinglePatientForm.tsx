@@ -256,6 +256,13 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
         maxLength={ENTRY_MAX_LENGTH}
         maxEntries={MAX_ENTRIES}
         testID="surgery"
+        detail={{
+          values: vm.form.surgeryDates ?? [],
+          onChange: (next) => vm.updateField('surgeryDates', next),
+          type: 'date',
+          label: 'Date',
+          placeholder: 'Date (YYYY-MM-DD), optional',
+        }}
       />
 
       <ListEntriesField
@@ -267,6 +274,14 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
         maxLength={ENTRY_MAX_LENGTH}
         maxEntries={MAX_ENTRIES}
         testID="family-history"
+        detail={{
+          values: vm.form.familyRelations ?? [],
+          onChange: (next) => vm.updateField('familyRelations', next),
+          type: 'text',
+          label: 'Relation',
+          placeholder: 'Relation, e.g. Mother (optional)',
+          maxLength: ENTRY_MAX_LENGTH,
+        }}
       />
 
       <RadioCardField

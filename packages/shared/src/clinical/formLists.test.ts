@@ -13,11 +13,13 @@ import {
   draftTextToListItems,
   emptyFormLists,
   formListItems,
+  formListsDateError,
   formListsToDraftText,
   hasListContent,
   isNoMedicationAnswer,
   isUnansweredAllergies,
   listItemsError,
+  parseDraftLine,
   uniqueEntries,
   type FormLists,
 } from "./formLists";
@@ -120,7 +122,8 @@ describe('drafts keep text', () => {
   });
 
   it('reads back into the same lists', () => {
-    expect(draftTextToFormLists(formListsToDraftText(full))).toEqual(full);
+    // Entries without a date or relation read back with empty details.
+    expect(draftTextToFormLists(formListsToDraftText(full))).toEqual({ ...full, surgeryDates: [''], familyRelations: [''] });
     expect(draftTextToFormLists({ allergies: 'No allergies' })).toEqual(lists({ allergyAnswer: 'none' }));
   });
 
@@ -273,5 +276,72 @@ describe('listItemsError', () => {
 
   it('reports what the API would refuse', () => {
     expect(listItemsError([{ kind: 'problem', text: 'x'.repeat(2001) }])).toMatch(/text/);
+  });
+});
+
+describe('surgery date and family relation on the create forms (Q68)', () => {
+  const withDetails = lists({
+    surgeries: ['Appendectomy', 'Knee arthroscopy', ''],
+    surgeryDates: ['2019-04-01', '', '2020-01-01'],
+    familyHistory: ['Diabetes', 'Heart disease'],
+    familyRelations: ['Mother', ''],
+  });
+
+  it('a draft line carries its detail as a tag; entries without one stay plain', () => {
+    expect(formListsToDraftText(withDetails)).toMatchObject({
+      pshx: 'Appendectomy [date: 2019-04-01]\nKnee arthroscopy',
+      famhx: 'Diabetes [relation: Mother]\nHeart disease',
+    });
+  });
+
+  it('reads back into the same entries and details (draft reopen)', () => {
+    expect(draftTextToFormLists(formListsToDraftText(withDetails))).toMatchObject({
+      surgeries: ['Appendectomy', 'Knee arthroscopy'],
+      surgeryDates: ['2019-04-01', ''],
+      familyHistory: ['Diabetes', 'Heart disease'],
+      familyRelations: ['Mother', ''],
+    });
+  });
+
+  it('older drafts (no tags) still load, with empty details', () => {
+    expect(draftTextToFormLists({ pshx: 'Appendectomy\nHernia repair', famhx: 'Diabetes (father)' })).toMatchObject({
+      surgeries: ['Appendectomy', 'Hernia repair'],
+      surgeryDates: ['', ''],
+      familyHistory: ['Diabetes (father)'],
+      familyRelations: [''],
+    });
+  });
+
+  it('publish and the direct create write the date and relation onto the rows', () => {
+    const items = formListItems(withDetails);
+    expect(items).toEqual([
+      { kind: 'surgery', text: 'Appendectomy', status: 'active', startDate: '2019-04-01' },
+      { kind: 'surgery', text: 'Knee arthroscopy', status: 'active' },
+      { kind: 'family_history', text: 'Diabetes', status: 'active', relation: 'Mother' },
+      { kind: 'family_history', text: 'Heart disease', status: 'active' },
+    ]);
+    expect(draftTextToListItems(formListsToDraftText(withDetails))).toEqual(items);
+    expect(validateCreateListItems({ items }).ok).toBe(true);
+  });
+
+  it("a relation cannot break the line: ], ; and line breaks become spaces", () => {
+    const t = formListsToDraftText(lists({ familyHistory: ['Asthma'], familyRelations: ['Aunt; mother\'s side]'] }));
+    expect(t.famhx).toBe("Asthma [relation: Aunt mother's side]");
+    expect(formListItems(lists({ familyHistory: ['Asthma'], familyRelations: ['Aunt; x'] }))[0].relation).toBe('Aunt x');
+  });
+
+  it('parseDraftLine leaves text that only looks like a tag alone', () => {
+    expect(parseDraftLine('pshx', '[date: 2019-01-01]')).toEqual({ text: '[date: 2019-01-01]', detail: '' });
+    expect(parseDraftLine('famhx', 'Diabetes (father)')).toEqual({ text: 'Diabetes (father)', detail: '' });
+    expect(parseDraftLine('pshx', 'Appendectomy [relation: x]')).toEqual({ text: 'Appendectomy [relation: x]', detail: '' });
+  });
+
+  it('a half-typed or impossible surgery date gets a sentence; full dates and blanks pass', () => {
+    expect(formListsDateError(withDetails)).toBeNull();
+    expect(formListsDateError(lists({ surgeries: ['Hernia repair'], surgeryDates: ['2019-04'] }))).toBe(
+      'Surgery date for "Hernia repair": enter the date as YYYY-MM-DD, or leave it empty.',
+    );
+    expect(formListsDateError(lists({ surgeries: ['A'], surgeryDates: ['2019-02-30'] }))).not.toBeNull();
+    expect(formListsDateError(lists({ surgeries: [''], surgeryDates: ['bad'] }))).toBeNull();
   });
 });

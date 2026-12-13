@@ -21,6 +21,21 @@ export interface ListEntriesInputProps {
   maxLength?: number;
   maxEntries?: number;
   inputClassName?: string;
+  /**
+   * An optional second field per entry (a surgery's date, a family member's relation), kept
+   * in a parallel array with the same index; removing an entry removes its detail too.
+   */
+  detail?: ListEntryDetail;
+}
+
+export interface ListEntryDetail {
+  values: string[];
+  onChange: (next: string[]) => void;
+  /** Spoken and visible label, e.g. "Date (optional)". */
+  label: string;
+  type: "date" | "text";
+  placeholder?: string;
+  maxLength?: number;
 }
 
 export function ListEntriesInput({
@@ -33,6 +48,7 @@ export function ListEntriesInput({
   maxLength = 255,
   maxEntries = 30,
   inputClassName,
+  detail,
 }: ListEntriesInputProps) {
   // Always show at least one input.
   const rows = values.length > 0 ? values : [""];
@@ -49,9 +65,19 @@ export function ListEntriesInput({
   const setAt = (index: number, value: string) =>
     onChange(rows.map((v, i) => (i === index ? value : v)));
 
+  const detailAt = (index: number) => detail?.values[index] ?? "";
+  const setDetailAt = (index: number, value: string) => {
+    if (!detail) return;
+    detail.onChange(rows.map((_, i) => (i === index ? value : detailAt(i))));
+  };
+
   const removeAt = (index: number) => {
     const next = rows.filter((_, i) => i !== index);
     onChange(next.length > 0 ? next : [""]);
+    if (detail) {
+      const nextDetails = rows.map((_, i) => detailAt(i)).filter((_, i) => i !== index);
+      detail.onChange(nextDetails.length > 0 ? nextDetails : [""]);
+    }
     focusIndex.current = Math.max(0, Math.min(index, next.length - 1));
   };
 
@@ -67,7 +93,7 @@ export function ListEntriesInput({
   return (
     <div className="flex flex-col gap-2" data-testid={`${name}-list`}>
       {rows.map((value, index) => (
-        <div key={index} className="flex items-center gap-2">
+        <div key={index} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
           <Input
             ref={(el) => {
               inputs.current[index] = el;
@@ -87,9 +113,23 @@ export function ListEntriesInput({
                 else inputs.current[index + 1]?.focus();
               }
             }}
-            className={cn("flex-1 bg-background", inputClassName)}
+            className={cn("min-w-0 flex-1 basis-48 bg-background", inputClassName)}
           />
-          {(rows.length > 1 || value !== "") && (
+          {detail && (
+            <Input
+              id={`${name}-${detail.type}-${index}`}
+              name={`${name}-${detail.type}-${index}`}
+              type={detail.type}
+              value={detailAt(index)}
+              maxLength={detail.type === "text" ? (detail.maxLength ?? 255) : undefined}
+              placeholder={detail.placeholder ?? detail.label}
+              aria-label={`${detail.label} ${index + 1}`}
+              title={detail.label}
+              onChange={(e) => setDetailAt(index, e.target.value)}
+              className={cn("w-40 shrink-0 bg-background", inputClassName)}
+            />
+          )}
+          {(rows.length > 1 || value !== "" || detailAt(index) !== "") && (
             <Button
               type="button"
               variant="ghost"
