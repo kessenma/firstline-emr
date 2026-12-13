@@ -1,14 +1,13 @@
 // apps/web/components/patient-chart/clinical-lists/listItemsApi.ts
 // Browser-side calls to /api/patient/{id}/list-items. Shapes come from the shared contract
 // (`@firstline/shared/clinical` → api.ts), so web and phone can't drift.
-import {
-  LIST_ITEM_KINDS,
-  type ListItemInput,
-  type ListItemKind,
-  type ListItemResponse,
-  type ListItemRow,
-  type ListItemsResponse,
-  type UpdateListItemRequest,
+import type {
+  ListItemInput,
+  ListItemKind,
+  ListItemResponse,
+  ListItemRow,
+  ListItemsResponse,
+  UpdateListItemRequest,
 } from "@firstline/shared/clinical";
 
 export class ListItemsApiError extends Error {
@@ -25,8 +24,9 @@ async function readError(res: Response, fallback: string): Promise<ListItemsApiE
   let message = fallback;
   try {
     const body = await res.json();
-    if (typeof body?.error === "string") message = body.error;
-    else if (Array.isArray(body?.errors) && body.errors.length) message = body.errors.join("; ");
+    const details = Array.isArray(body?.details) ? body.details : Array.isArray(body?.errors) ? body.errors : [];
+    if (details.length) message = details.join("; ");
+    else if (typeof body?.error === "string") message = body.error;
   } catch {
     // Body wasn't JSON; keep the fallback.
   }
@@ -35,29 +35,28 @@ async function readError(res: Response, fallback: string): Promise<ListItemsApiE
 
 const base = (patientId: string) => `/api/patient/${encodeURIComponent(patientId)}/list-items`;
 
-/** One kind's rows. `all` includes entered_in_error rows. */
+/** Rows for one kind, or every kind when `kind` is left out. `all` includes entered_in_error rows. */
 export async function fetchListItems(
   patientId: string,
-  kind: ListItemKind,
+  kind?: ListItemKind,
   opts: { all?: boolean } = {},
 ): Promise<ListItemRow[]> {
-  const params = new URLSearchParams({ kind });
+  const params = new URLSearchParams();
+  if (kind) params.set("kind", kind);
   if (opts.all) params.set("all", "1");
-  const res = await fetch(`${base(patientId)}?${params}`, { credentials: "include" });
+  const qs = params.toString();
+  const res = await fetch(`${base(patientId)}${qs ? `?${qs}` : ""}`, { credentials: "include" });
   if (!res.ok) throw await readError(res, "Couldn't load the patient's lists");
   const data: ListItemsResponse = await res.json();
   return Array.isArray(data?.items) ? data.items : [];
 }
 
-/** Every kind's rows, one request per kind (the route filters by kind). */
+/** Every kind's rows in one request. */
 export async function fetchAllListItems(
   patientId: string,
   opts: { all?: boolean } = {},
 ): Promise<ListItemRow[]> {
-  const perKind = await Promise.all(
-    LIST_ITEM_KINDS.map((kind) => fetchListItems(patientId, kind, opts)),
-  );
-  return perKind.flat();
+  return fetchListItems(patientId, undefined, opts);
 }
 
 export async function createListItems(
