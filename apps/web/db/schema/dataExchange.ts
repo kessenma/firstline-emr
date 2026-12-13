@@ -8,8 +8,10 @@ import {
   text,
   timestamp,
   jsonb,
+  integer,
   index,
   uniqueIndex,
+  pgEnum,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -79,6 +81,102 @@ export const dataExchangeLog = pgTable(
   ],
 );
 
+export const fhirJobKindEnum = pgEnum("fhir_job_kind", [
+  "export_all",
+  "import_file",
+  "pull",
+  "send",
+]);
+
+export const fhirJobStatusEnum = pgEnum("fhir_job_status", [
+  // Created, not stepped yet.
+  "queued",
+  // Being stepped (parse, plan, export, pull, send).
+  "running",
+  // Import planned: waiting for the admin to confirm the preview.
+  "awaiting_confirmation",
+  // Confirmed import being written.
+  "applying",
+  "done",
+  "failed",
+  "cancelled",
+  // An import whose rows were removed again.
+  "undone",
+]);
+
+/**
+ * Long exchange work as a row advanced in steps (D7): the admin page calls "do the next step"
+ * until the job is done. A deploy or a closed tab loses nothing.
+ */
+export const fhirJobs = pgTable(
+  "fhir_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: fhirJobKindEnum("kind").notNull(),
+    status: fhirJobStatusEnum("status").default("queued").notNull(),
+    // Where the next step starts (shape per kind, see lib/fhir/jobs/types.ts).
+    cursor: jsonb("cursor").$type<Record<string, unknown>>(),
+    // Running totals, e.g. { patients: 12, conditions: 40, failed: 1 }.
+    counts: jsonb("counts").$type<Record<string, number>>(),
+    // The preview / result report (lib/fhir/jobs/types.ts → JobReport). No file contents.
+    report: jsonb("report").$type<Record<string, unknown>>(),
+    // Choices made when the job was created (mission for imported patients, patient ids, …).
+    options: jsonb("options").$type<Record<string, unknown>>(),
+    // Object-storage key of the uploaded or produced file; cleared when the file is deleted.
+    fileKey: text("file_key"),
+    fileName: text("file_name"),
+    fileSize: integer("file_size"),
+    connectionId: uuid("connection_id"),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    // Short, content-free error class or message for the admin.
+    error: text("error"),
+    steps: integer("steps").default(0).notNull(),
+    // A step holds the job until this time; another caller skips it until then.
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("fhir_jobs_status_idx").on(t.status),
+    index("fhir_jobs_created_idx").on(t.createdAt),
+  ],
+);
+
+/**
+ * Doctors and nurses named in imported records (D9). Never a user account; admins may invite
+ * them later.
+ */
+export const importedPractitioners = pgTable(
+  "imported_practitioners",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // The other server's base URL (or the file's system).
+    sourceSystem: text("source_system").notNull(),
+    // The Practitioner id there.
+    sourceId: text("source_id").notNull(),
+    name: text("name").notNull(),
+    role: text("role"),
+    email: text("email"),
+    phone: text("phone"),
+    // How many imported records name this person as author.
+    recordCount: integer("record_count").default(0).notNull(),
+    linkedUserId: uuid("linked_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdByJobId: uuid("created_by_job_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("imported_practitioners_source_unique").on(t.sourceSystem, t.sourceId),
+    index("imported_practitioners_job_idx").on(t.createdByJobId),
+  ],
+);
+
+export type FhirJob = typeof fhirJobs.$inferSelect;
+export type NewFhirJob = typeof fhirJobs.$inferInsert;
+export type ImportedPractitionerRow = typeof importedPractitioners.$inferSelect;
+export type NewImportedPractitionerRow = typeof importedPractitioners.$inferInsert;
 export type ExternalIdentifier = typeof externalIdentifiers.$inferSelect;
 export type NewExternalIdentifier = typeof externalIdentifiers.$inferInsert;
 export type DataExchangeLogEntry = typeof dataExchangeLog.$inferSelect;

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowLeftRight,
   Users,
   UserCheck,
   UserX,
@@ -51,6 +52,7 @@ import ClearTestDataView from "@/components/adminDashboard/sections/delete-patie
 import ImageStorageView from "@/components/adminDashboard/sections/image-storage/ImageStorageView";
 import AnalyticsView from "@/components/adminDashboard/sections/analytics/AnalyticsView";
 import DatabaseBackupsView from "./sections/database-backups/DatabaseBackupsView";
+import DataExchangeView from "./sections/data-exchange/DataExchangeView";
 import VerifyAuthMigrationView from "./sections/verify-auth-migration/VerifyAuthMigrationView";
 import OrganizationProfileView from "./sections/organization/OrganizationProfileView";
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
@@ -253,6 +255,13 @@ export const sections: SectionDefinition[] = [
     icon: HardDriveDownload,
     category: "systemTools",
     component: DatabaseBackupsView,
+  },
+  {
+    id: "data-exchange",
+    title: "Data Exchange",
+    icon: ArrowLeftRight,
+    category: "systemTools",
+    component: DataExchangeView,
   },
   {
     id: "verify-auth-migration",
