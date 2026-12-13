@@ -13,20 +13,31 @@ interface GenerateBackupResult {
 }
 
 /**
- * Convert a Drizzle row (camelCase) to snake_case format matching mobile backups.
+ * Convert a row to the snake_case format of mobile backups. Rows from a raw `SELECT *` carry the
+ * database's snake_case names; rows from a Drizzle select carry camelCase. Both are accepted.
  * JSON columns are stringified so the format matches PowerSync text storage.
  */
-function convertRowToSnakeCase(
+export function convertRowToSnakeCase(
   row: Record<string, any>,
   tableName: string,
 ): Record<string, any> | null {
   const reverseMap = getReversedColumnMap(tableName);
   if (!reverseMap) return null;
 
+  const snakeToCamel = TABLE_COLUMN_MAPS[tableName]!.columns;
+
   const converted: Record<string, any> = {};
-  for (const [camelCol, value] of Object.entries(row)) {
-    const snakeCol = reverseMap.columns[camelCol];
-    if (!snakeCol) continue;
+  for (const [key, value] of Object.entries(row)) {
+    let snakeCol: string | undefined;
+    let camelCol: string | undefined;
+    if (snakeToCamel[key] !== undefined) {
+      snakeCol = key;
+      camelCol = snakeToCamel[key];
+    } else if (reverseMap.columns[key] !== undefined) {
+      camelCol = key;
+      snakeCol = reverseMap.columns[key];
+    }
+    if (!snakeCol || !camelCol) continue;
 
     let finalValue = value;
 
