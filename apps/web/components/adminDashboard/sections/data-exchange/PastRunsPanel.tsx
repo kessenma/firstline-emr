@@ -1,0 +1,85 @@
+// apps/web/components/adminDashboard/sections/data-exchange/PastRunsPanel.tsx
+"use client";
+
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { kindLabel, runSummary } from "./jobDisplay";
+import { formatWhen, Panel, StatusBadge } from "./parts";
+import type { DataExchangeViewModel } from "./DataExchangeViewModel";
+
+export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
+  return (
+    <Panel
+      title="Past runs"
+      description="Exports and imports on this server, newest first."
+      actions={
+        <Button type="button" variant="ghost" size="sm" onClick={() => void vm.reloadJobs()}>
+          Refresh
+        </Button>
+      }
+    >
+      {vm.jobsLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {vm.jobsError && !vm.jobsLoading && (
+        <p className="text-sm text-destructive">{vm.jobsError.message}</p>
+      )}
+      {!vm.jobsLoading && !vm.jobsError && vm.jobs.length === 0 && (
+        <p className="text-sm text-muted-foreground">Nothing yet.</p>
+      )}
+      {vm.jobs.length > 0 && (
+        <div className="overflow-x-auto rounded-md border border-border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 text-left font-medium">What</th>
+                <th className="px-3 py-2 text-left font-medium">Status</th>
+                <th className="px-3 py-2 text-left font-medium">Who</th>
+                <th className="px-3 py-2 text-left font-medium">When</th>
+                <th className="px-3 py-2 text-left font-medium">Result</th>
+                <th className="px-3 py-2" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {vm.jobs.map((job) => {
+                const status = vm.statusFor(job);
+                const open = job.kind === "import_file";
+                const isOpen = vm.currentImport?.id === job.id;
+                return (
+                  <tr key={job.id} className="border-t border-border align-top">
+                    <td className="px-3 py-2">
+                      <div className="flex flex-col">
+                        <span className="font-medium">{kindLabel(job.kind)}</span>
+                        {job.fileName && (
+                          <span className="max-w-[16rem] truncate text-xs text-muted-foreground" title={job.fileName}>
+                            {job.fileName}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex flex-col gap-1">
+                        <StatusBadge status={status} />
+                        {status.paused && status.detail && (
+                          <span className="text-xs text-muted-foreground">{status.detail}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">{job.createdByName ?? "—"}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{formatWhen(job.createdAt)}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{runSummary(job) || "—"}</td>
+                    <td className="px-3 py-2 text-right">
+                      {open && !isOpen && (
+                        <Button type="button" variant="ghost" size="sm" onClick={() => vm.openRun(job)}>
+                          Open
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}

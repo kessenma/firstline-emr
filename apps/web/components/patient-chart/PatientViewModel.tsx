@@ -26,10 +26,9 @@ import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import VideoCallView from './videocall/VideoCallView';
 import ExportPatientChartView from './export/ExportPatientChartView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { RadioCard } from '@/components/ui/radio-card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/hooks/useToast';
-import AdvancedExportOptions from './export/AdvancedExportOptions';
+import ExportChartDialog from './export/ExportChartDialog';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { buildPatientCardPayload, serializePatientCard, getPrimarySpecialty, type RecipientUser } from '@firstline/shared/patient-share';
 import { SendPatientRecipientPicker } from './SendPatientRecipientPicker';
@@ -485,10 +484,10 @@ const PatientDashboardContent: React.FC = () => {
                     onClick={() => setIsExportDialogOpen(true)}
                     disabled={!patientId || loadingPatientInfo}
                     className="inline-flex items-center px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                    aria-label="Export patient chart as PDF"
+                    aria-label="Export patient chart"
                 >
                     <FileDown className="w-5 h-5 mr-2" />
-                    Export PDF
+                    Export
                 </button>
             </div>
 
@@ -602,63 +601,21 @@ const PatientDashboardContent: React.FC = () => {
                 </DialogContent>
             </Dialog>
 
-            {/* Export Mode Dialog */}
-            <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
-                <DialogContent size="md">
-                    <DialogHeader>
-                        <DialogTitle>Export Patient Chart</DialogTitle>
-                        <DialogDescription>Select export mode and continue.</DialogDescription>
-                    </DialogHeader>
-                    <RadioCard.Root value={exportMode} onValueChange={(v) => setExportMode(v as 'full' | 'anon')} className="gap-3">
-                        <RadioCard.Item value="full">
-                            <div className="space-y-1">
-                                <div className="text-sm font-medium">Full export</div>
-                                <div className="text-xs text-muted-foreground">Includes patient name, phone, and email.</div>
-                            </div>
-                        </RadioCard.Item>
-                        <RadioCard.Item value="anon">
-                            <div className="space-y-1">
-                                <div className="text-sm font-medium">Anonymous export</div>
-                                <div className="text-xs text-muted-foreground">Masks identity: only initials, no phone or email.</div>
-                            </div>
-                        </RadioCard.Item>
-                    </RadioCard.Root>
-                    <div className="mt-3">
-                        <button
-                            type="button"
-                            className="text-sm text-primary hover:underline"
-                            aria-expanded={advancedOpen}
-                            onClick={() => setAdvancedOpen((v) => !v)}
-                        >
-                            {advancedOpen ? 'Hide advanced options' : 'Advanced options'}
-                        </button>
-                        {advancedOpen && (
-                            <AdvancedExportOptions
-                                selectedSections={selectedSections}
-                                selectedFields={selectedFields}
-                                toggleSectionSelect={toggleSectionSelect}
-                                toggleFieldSelect={toggleFieldSelect}
-                            />
-                        )}
-                    </div>
-                    <DialogFooter>
-                        <button
-                            type="button"
-                            className="px-4 py-2 rounded-md border border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                            onClick={() => setIsExportDialogOpen(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-                            onClick={() => { setIsExportDialogOpen(false); handleExportClick(); }}
-                        >
-                            Continue
-                        </button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            {/* Export dialog: PDF modes or a FHIR file */}
+            <ExportChartDialog
+                open={isExportDialogOpen}
+                onOpenChange={setIsExportDialogOpen}
+                patientId={patientId}
+                exportMode={exportMode}
+                onExportModeChange={setExportMode}
+                advancedOpen={advancedOpen}
+                onAdvancedOpenChange={setAdvancedOpen}
+                selectedSections={selectedSections}
+                selectedFields={selectedFields}
+                toggleSectionSelect={toggleSectionSelect}
+                toggleFieldSelect={toggleFieldSelect}
+                onExportPdf={handleExportClick}
+            />
             {isExporting ? (
                 <div className="bg-background rounded-lg shadow-md overflow-hidden">
                     {exportError ? (
