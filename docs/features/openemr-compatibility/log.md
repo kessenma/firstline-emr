@@ -367,3 +367,13 @@ Watch out:  A missing document category answers `true` and files nothing; only a
   `fix-care-team-orders-sync` off main, P5-E, P5-F.
 - Queued: Q22 merge `openemr-p5-android` once P5-E confirms the build; Q53 problems, surgeries
   and family history on the web create-patient form; Q23 PowerSync on the test install.
+## 2026-12-13 · P5-F docs · worker
+Did:        `clinicians/mobile-app.mdx`: lists on the phone, record number, adding patients
+            (form, drafts, CSV rules), older app versions callout, offline tabs. One-line fixes in
+            `clinicians/patient-chart.mdx` (From old record) and `leadership/offline.mdx`. Shots
+            mobile-07..10 from the P5-B/P5-C simulator runs; mobile-11 (CSV preview) is a slot.
+State:      branch openemr-p5-docs, pushed; nothing running.
+Next:       lead: status row, meta.json/CLAUDE.md items in the report; capture mobile-11.
+Watch out:  mobile-app.mdx is ~980 words of prose (target ~450; it was ~700 before): split it.
+            The phone CSV parser splits the file on newlines before cells, so a quoted cell with a
+            line break fails the row; only ";" separates items in practice.
