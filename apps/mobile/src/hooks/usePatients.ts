@@ -63,12 +63,7 @@ function mapRowToPatient(row: any): Patient {
     })(),
     status: row.status,
     baselineAmbu: row.baseline_ambu,
-    pmhx: row.pmhx,
-    pshx: row.pshx,
-    famhx: row.famhx,
-    allergies: row.allergies,
-    currentMeds: row.current_meds,
-    prevMeds: row.prev_meds,
+    // The six old history columns are not read: the lists come from patient_list_items.
     smokeCount: row.smoke_count,
     drinkCount: row.drink_count,
     otherDrugs: row.other_drugs,
@@ -278,14 +273,13 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
  *
  * @example
  * ```tsx
- * function PatientDetailScreen({ route }) {
- *   const { patientId } = route.params;
+ * function PatientHeader({ patientId }) {
  *   const { patient, loading } = usePatient(patientId);
  *
  *   if (loading) return <LoadingSpinner />;
  *   if (!patient) return <NotFound />;
  *
- *   return <PatientDetail patient={patient} />;
+ *   return <PatientName patient={patient} />;
  * }
  * ```
  */
