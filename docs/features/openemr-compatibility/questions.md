@@ -46,6 +46,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q50 | Old builds will download list rows they can't show (stored, unused). OK? | Yes. | P5-0 |
 | Q51 | The care-team queries in the sync rules (`powersync_views.*`) sync nothing, because views write nothing to the replication stream. Patients still reach every phone through `reference_data`, but a doctor who isn't an admin gets no medicine or prescription orders on the phone. Fix it (sync the order tables directly, filtered in the app like patients) in its own change? | Not part of this work; recorded. Phase 5 doesn't rely on the views. | Later |
 | Q52 | Setting a removed list item (entered in error) back to active through the API is allowed today, and the row comes back on phones. Keep that? | Keep: it's the only way to undo a mistaken remove. | Later |
+| Q53 | The phone's create-patient form now takes all five lists (problems, surgeries, family history, allergies, medicines) as rows; the web form and the phase file asked only for allergies and medicines. Keep the extra three on the phone? | Keep (built and checked; drafts store them as text and convert on publish). Removing them is three fields. | Phase 5 |
 
 ## Answered
 

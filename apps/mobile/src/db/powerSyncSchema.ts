@@ -915,6 +915,9 @@ const patient_drafts = new Table(
     chief_complaint: column.text,
     allergies: column.text,
     current_meds: column.text,
+    pmhx: column.text, // problems, one per line (converted to list rows on publish)
+    pshx: column.text, // surgeries, one per line
+    famhx: column.text, // family history, one per line
     specialties: column.text, // JSON array as text
     hospital: column.text,
     mission_id: column.text,
