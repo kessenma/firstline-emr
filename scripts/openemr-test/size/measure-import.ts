@@ -11,8 +11,8 @@
 // patients` in the `reference_data` bucket (every signed-in user) and again in `global`
 // (admins). The estimate is the JSON text of every column of each new patients row
 // (row_to_json), raw and gzip-compressed. PowerSync adds its own per-row envelope (op id, bucket,
-// object type and id, checksum) on top. patient_list_items and external_identifiers aren't in
-// any bucket today.
+// object type and id, checksum) on top. external_identifiers isn't in any bucket;
+// patient_list_items syncs in clinical_lists (Phase 5; measured by ../powersync/measure-buckets.ts).
 
 import { SQL } from "bun";
 import { readFileSync, writeFileSync } from "node:fs";

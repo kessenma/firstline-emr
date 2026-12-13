@@ -19,9 +19,10 @@ Phase 1 bridge (D5) until Phase 5b, which waits for Kyle.
 
 What the code looks like today (recon, December 2026):
 
-- Sync: `patient_list_items` is in no bucket. `patients` syncs with `SELECT *` in
-  `reference_data`, `global` and (through a view) `user_data`, so `mrn` already reaches phones
-  but the phone schema doesn't declare it.
+- Sync: `patient_list_items` was in no bucket (P5-0 adds `clinical_lists`). `patients` syncs
+  with `SELECT *` in `reference_data` and `global`, so `mrn` already reaches phones. The
+  `powersync_views.*` queries in `user_data` sync nothing: views write nothing to the WAL, so
+  PowerSync never replicates them (seen on the simulator in P5-0; Q51).
 - Upload: `PowerSyncService.processChange` handles `notes`, `patient_care_team`,
   `telegram_link_codes` specially, skips `care_team_conflicts` and
   `user_profile_update_requests` as server-written, and maps only `patients` and `users`
@@ -53,6 +54,11 @@ build; their simulator checks of the round trip wait until A merges. D and P5-0 
 P5-0 has merged.
 
 ### P5-0 · Contract (lead)
+
+Done 2026-12-13 (2b77bd2, fdad021, 388c86e; merged 20f3833). On the simulator a doctor account
+had all 29 seeded list rows locally and a record number on every patient; a removed row left the
+phone within 2 s. `clinical_lists` size: about 3.0 KB per patient on the phone (487 B per row),
+4.9 MB sent for 1,016 patients (0.58 MB gzipped).
 
 - [ ] `sync-rules.yaml`: a new `clinical_lists` bucket (D13), same audience as `reference_data`
   (`SELECT 'lists' AS list_id FROM users WHERE id = request.user_id()`), default priority.
