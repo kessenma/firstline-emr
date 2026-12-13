@@ -486,3 +486,21 @@ bucket_definitions:
                authorized, created_at, updated_at
         FROM users
         WHERE bucket.dir_id = 'staff' AND authorized = true
+
+  # Clinical lists — problems, surgeries, family history, allergies, medicines as rows
+  # (patient_list_items, OpenEMR compatibility Phase 1/5, D13).
+  #
+  # A SEPARATE bucket, same audience as reference_data (every signed-in user), so adding it
+  # doesn't recompute reference_data (which would re-download all patients and notes, F8).
+  #
+  # Columns are listed by name. Removed rows (status entered_in_error) are left out, so they
+  # disappear from phones; the server keeps them.
+  clinical_lists:
+    parameters:
+      - SELECT 'lists' as list_id FROM users WHERE id = request.user_id()
+    data:
+      - SELECT id, patient_id, kind, text, code_system, code, code_display, status,
+               start_date, end_date, reaction, severity, dose_text, relation, note,
+               source, recorded_by_id, recorded_by_name, created_at, updated_at
+        FROM patient_list_items
+        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'

@@ -65,6 +65,8 @@ export interface Patient {
   hasSubmittedInfo?: boolean;
   createdById?: string;
   missionId?: string;
+  /** Record number, server-assigned (show with formatMrn from @firstline/shared). */
+  mrn?: number | null;
   // UUID foreign keys (PostgreSQL references)
   triaged_by_id?: string;
   doctor_id?: string;
