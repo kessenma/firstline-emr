@@ -2,7 +2,7 @@ import React from 'react';
 import { OrgLogo } from '@/components/org/OrgLogo';
 import { useOrg } from '@/components/org/OrgProvider';
 import { formatMrn, isNoKnownAllergies, type ListItemKind, type ListItemRow } from '@firstline/shared/clinical';
-import { DEFAULT_EXPORT_FIELDS, DEFAULT_EXPORT_SECTIONS } from './exportOptions';
+import { DEFAULT_EXPORT_FIELDS, DEFAULT_EXPORT_SECTIONS, EXPORT_SECTION_LABELS, type ExportSectionKey } from './exportOptions';
 import {
   KIND_COPY,
   detailLine,
@@ -96,7 +96,7 @@ const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefin
   );
 };
 
-const LIST_SECTIONS: Array<{ key: string; kind: ListItemKind }> = [
+const LIST_SECTIONS: Array<{ key: ExportSectionKey; kind: ListItemKind }> = [
   { key: 'problems', kind: 'problem' },
   { key: 'surgeries', kind: 'surgery' },
   { key: 'familyHistory', kind: 'family_history' },
@@ -148,7 +148,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
           <div>
             {hasField('name') && <Row label="Name" value={patientName} />}
             {hasField('dob') && <Row label="DOB" value={patient.dob ? new Date(patient.dob).toLocaleDateString() : undefined} />}
-            {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${patient.phone.countryCode} ${patient.phone.phoneNumber}` : undefined} />}
+            {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${String(patient.phone.countryCode ?? '').replace(/^\+/, '')} ${patient.phone.phoneNumber}` : undefined} />}
             {hasField('city') && <Row label="City" value={patient.city} />}
             {hasField('country') && <Row label="Country" value={patient.country} />}
             {hasField('language') && <Row label="Language" value={patient.language} />}
@@ -166,7 +166,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
       {/* Clinical lists, printed from the rows */}
       {LIST_SECTIONS.filter(({ key }) => hasSection(key)).map(({ key, kind }) => (
         <React.Fragment key={key}>
-          <SectionHeader title={KIND_COPY[kind].title} />
+          <SectionHeader title={EXPORT_SECTION_LABELS[key]} />
           <ListSection kind={kind} items={data.listItems} />
         </React.Fragment>
       ))}
