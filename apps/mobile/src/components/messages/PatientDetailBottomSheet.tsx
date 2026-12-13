@@ -22,6 +22,7 @@ import {
   getAnonymizedName,
 } from '@firstline/shared/patient-utils';
 import { TABLES } from '../../db';
+import { dobDisplay } from '../../utils/dobDisplay';
 
 interface PatientDetailBottomSheetProps {
   visible: boolean;
@@ -226,7 +227,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
               label="Date of Birth"
               value={
                 patient.dob
-                  ? new Date(patient.dob).toLocaleDateString()
+                  ? dobDisplay(patient.dob)
                   : undefined
               }
             />
