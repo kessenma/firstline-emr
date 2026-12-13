@@ -22,8 +22,11 @@ export type NewPatientFormTelegramValues = {
     country: string
     genderPreference: string
     chiefComplaint: string
-    currentMeds?: string  // Optional to match zod schema
-    allergies?: string
+    // Allergies and medicines are lists: one entry per item (sent as list rows).
+    medicationAnswer?: "" | "yes" | "no"
+    medicationItems?: string[]
+    allergyAnswer?: "" | "yes" | "none"
+    allergyItems?: string[]
     preferredLanguage: string
     isPatientFields: {
         isPatient: boolean
@@ -45,8 +48,10 @@ const formSchema = z.object({
     country: z.string().min(1, { message: "Country is required" }),
     genderPreference: z.string().min(1, { message: "Gender preference is required" }),
     chiefComplaint: z.string().min(1, { message: "Chief complaint is required" }),
-    currentMeds: z.string().optional(),
-    allergies: z.string().optional(),
+    medicationAnswer: z.enum(["", "yes", "no"]).optional(),
+    medicationItems: z.array(z.string().max(255)).max(30).optional(),
+    allergyAnswer: z.enum(["", "yes", "none"]).optional(),
+    allergyItems: z.array(z.string().max(255)).max(30).optional(),
     preferredLanguage: z.string(),
     isPatientFields: z
         .object({
@@ -102,8 +107,10 @@ export function useNewPatientFormTelegramViewModel({
             country: initialData?.country || "",
             genderPreference: initialData?.genderPreference || "",
             chiefComplaint: initialData?.chiefComplaint || "",
-            currentMeds: initialData?.currentMeds || "",
-            allergies: initialData?.allergies || "",
+            medicationAnswer: initialData?.medicationAnswer || "",
+            medicationItems: initialData?.medicationItems || [],
+            allergyAnswer: initialData?.allergyAnswer || "",
+            allergyItems: initialData?.allergyItems || [],
             preferredLanguage: initialData?.preferredLanguage || "English",
             isPatientFields: {
                 isPatient: initialData?.isPatientFields?.isPatient ?? true,

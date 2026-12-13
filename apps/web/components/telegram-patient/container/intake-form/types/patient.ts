@@ -9,6 +9,10 @@ export interface PartialPatientFormData {
   country?: string;
   genderPreference?: string;
   chiefComplaint?: string;
+  medicationAnswer?: "" | "yes" | "no";
+  medicationItems?: string[];
+  allergyAnswer?: "" | "yes" | "none";
+  allergyItems?: string[];
   createdAt?: Date;
   isPatientFields?: {
     isPatient: boolean;

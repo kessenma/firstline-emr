@@ -5,6 +5,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useLanguageStore } from "@/stores/useLanguageStore"
 import { usePatientFormStore } from "@/stores/usePatientFormStore"
+import { intakeListPayload } from "../intake-form/view-model/api/patient-api"
 
 export interface PartialPatientFormData {
     firstName?: string
@@ -133,8 +134,7 @@ export function useTelegramPatientViewModel(token: string | undefined) {
                 country: formData.country || "",
                 genderPreference: formData.genderPreference || "",
                 chiefComplaint: formData.chiefComplaint || "",
-                currentMeds: formData.currentMeds || "",
-                allergies: formData.allergies || "",
+                ...intakeListPayload(formData),
                 createdAt: formData.createdAt || new Date(),
                 isPatient: formData.isPatientFields?.isPatient || false,
                 patientRelation: formData.isPatientFields?.patientRelation || "",
