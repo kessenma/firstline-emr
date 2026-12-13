@@ -34,8 +34,13 @@ contract below and switch from a stub when A merges.
   reserved "no known allergies" code, which old column each kind maps to), `legacy.ts`, `index.ts`.
   Add the `./clinical` entry to `packages/shared/package.json` → `exports`.
 - [ ] `legacy.ts`, pure and unit-tested:
-  - `splitLegacyText(text)` → items. Separators: **(filled in by P0-A from today's writers)**.
-    Trim, drop empties, drop exact duplicates.
+  - `splitLegacyText(text)` → items. Separators: newline and `;` only. Trim, drop empties, drop
+    exact duplicates. (P0-A, 2026-12-13: no writer joins items. The Telegram intake form trims and
+    stores what was typed; web create-patient, both CSV uploads, the phone form and drafts pass
+    the string through. Commas are not split: they occur inside one item, such as a dose.)
+    The exact string `No allergies` (case-insensitive; also `None` in the allergies column) is
+    written as a sentinel by the web form, the intake form, the phone form, the CSV template and
+    the seed: it becomes the "no known allergies" row, not an allergy called "No allergies".
   - `summarize(items, column)` → text, one active item per line, in creation order. `prev_meds`
     takes inactive medicines; `current_meds` takes active ones.
   - `newLinesIn(text, items)` → lines of `text` that match no item (compare trimmed, case-folded).
