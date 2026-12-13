@@ -1,0 +1,75 @@
+---
+title: Lists and adding patients on the iPhone
+description: History, allergies and medicines in the iPhone app, offline, and adding patients one at a time or from a CSV.
+---
+
+How the chart's lists and adding patients work in the iPhone app. Getting the app and what works
+offline: [The iPhone app and working offline](/clinicians/mobile-app/).
+
+## History, allergies and medicines
+
+Problems, surgeries, family history, allergies and medicines are the same lists as in the
+[web chart](/clinicians/patient-chart/#history-allergies-and-medicines) and work the same way: add,
+edit, mark resolved, inactive or stopped, remove (for mistakes), and **No known allergies** in one
+tap. They're on the chart's **Info** tab. In the **Dashboard** chart layout (**Settings** →
+**Patient Chart Layout**), a card shows the allergies and a count per list.
+
+<Shots>
+  <Shot id="mobile-07-history-lists" where="ios-sim" alt="The Info tab with Family history, Allergies and Medicines lists, each row with Edit, Mark inactive or Mark stopped, and Remove, and the record number under the patient's initials">
+    iOS app in the simulator, local demo with its own sync service, signed in as a doctor. A
+    patient's chart, Info tab, scrolled to Family history, Allergies (one inactive) and Medicines.
+  </Shot>
+  <Shot id="mobile-08-edit-medicine" where="ios-sim" alt="The Edit medicine sheet with the medicine, dose, started and stopped dates, a note, and the line Saved on this phone first">
+    Same chart. Medicines → Edit on a current medicine.
+  </Shot>
+  <Shot id="mobile-09-dashboard-card" where="ios-sim" alt="The History, Allergies & Medicines card in the Dashboard chart layout, with the allergies and a count per list">
+    Same patient with Settings → Patient Chart Layout → Dashboard.
+  </Shot>
+</Shots>
+
+- **Offline:** changes are saved on the phone and upload when it's back online. The phone checks
+  each change by the server's rules first; if the server still refuses one, the change is undone
+  at the next sync.
+- **Codes:** an ICD-10 code added on the web shows next to the problem and stays when you edit the
+  problem here. The app has no code search.
+- **Record number:** the chart header shows it (**Record no. 000123**). A patient added offline has
+  none until the phone has synced.
+
+<Callout title="Older versions of the app">
+  If history, allergies and medicines show as text, update the app. Older versions still work: a
+  line added there becomes a new item marked **From old record**. They can't stop or remove items
+  (a deleted line comes back after sync), and their CSV upload adds an allergy called "Unknown" for
+  an empty allergies cell.
+</Callout>
+
+## Adding patients
+
+Tap **+** on **Home**.
+
+<Shots>
+  <Shot id="mobile-10-create-patient-lists" where="ios-sim" alt="The Create Patient form's History, Allergies & Medicines part, with one problem, one surgery, Add another buttons and the allergy and medication questions">
+    iOS app in the simulator, local demo. Home → + → Single Patient, scrolled to History, Allergies
+    & Medicines, with a problem and a surgery typed in.
+  </Shot>
+  <Shot id="mobile-11-csv-preview" where="ios-sim" alt="Bulk Upload with two patients from the template ready to upload, showing their medicines and allergies">
+    iOS app in the simulator, local demo, online. Home → + → Bulk Upload → Download Template, then
+    pick that file unchanged. Show both template rows (Ahmad Hassan with two medicines, Fatima Ali
+    with none) and Upload 2 Patients. Don't upload.
+  </Shot>
+</Shots>
+
+- **Single Patient:** under **History, Allergies & Medicines**, one item per box (**Add another …**
+  for more); each becomes a row on the chart. **No allergies** records **No known allergies**.
+  Works offline.
+- **Drafts:** the form saves itself as you type; reopen it from **Drafts**. Drafts stay on this
+  phone.
+- **Bulk Upload** (CSV, needs a connection): start from **Download Template**. In **currentMeds**
+  and **allergies**, separate items with a semicolon ("Ibuprofen; Paracetamol"); each becomes its
+  own row. An empty cell adds nothing, nor does "None" under currentMeds. "No allergies" records
+  **No known allergies**.
+
+## Related
+
+- [The iPhone app and working offline](/clinicians/mobile-app/)
+- [The patient chart](/clinicians/patient-chart/) (the same lists on the web)
+- [Notifications, calls and dictation](/clinicians/mobile-app/notifications-calls-dictation/)
