@@ -188,7 +188,7 @@ export const PLAN_REASONS = {
   shortTitle: "Name is shorter than 2 characters; OpenEMR needs at least 2. Edit it in the chart",
   diagnosisCleared: "Diagnosis was cleared in Firstline; left as it is in OpenEMR",
   chiefComplaint:
-    "Not sent: OpenEMR stores a health-concern Condition as a medical problem (V10)",
+    "Not sent: OpenEMR stores a health-concern Condition as a medical problem",
   laterPhase: "Not sent yet; planned for a later version",
 } as const;
 

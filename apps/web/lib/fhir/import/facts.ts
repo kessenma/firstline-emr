@@ -9,6 +9,7 @@ import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import {
   codeConcepts,
   externalIdentifiers,
+  fhirJobs,
   importedPractitioners,
   patientListItems,
   patients,
@@ -50,8 +51,10 @@ async function loadLinks(
         createdByJobId: externalIdentifiers.createdByJobId,
         localExists: sql<boolean>`(${patients.id} IS NOT NULL OR ${patientListItems.id} IS NOT NULL)`,
         edited: sql<boolean>`COALESCE(COALESCE(${patients.updatedAt}, ${patientListItems.updatedAt}) > ${externalIdentifiers.lastSyncedAt}, false)`,
+        sentHere: sql<boolean>`(${fhirJobs.kind} = 'send')`,
       })
       .from(externalIdentifiers)
+      .leftJoin(fhirJobs, eq(fhirJobs.id, externalIdentifiers.createdByJobId))
       .leftJoin(
         patients,
         and(
@@ -78,6 +81,7 @@ async function loadLinks(
         createdByJobId: r.createdByJobId,
         localExists: !!r.localExists,
         editedHere: !!r.edited,
+        sentHere: !!r.sentHere,
       });
     }
   }

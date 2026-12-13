@@ -53,7 +53,7 @@ export const SKIP_REASONS = {
   patient_not_imported: "Its patient isn't part of this import",
   removed_here: "Removed in Firstline after an earlier import",
   already_on_chart: "Already on the patient's chart",
-  sent_from_firstline: "A note Firstline sent earlier; not imported again",
+  sent_from_firstline: "Sent from Firstline earlier; not imported again",
   duplicate_in_file: "Appears twice in the file",
 } as const;
 export type SkipReason = keyof typeof SKIP_REASONS;

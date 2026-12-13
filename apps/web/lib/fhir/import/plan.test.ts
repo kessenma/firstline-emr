@@ -596,6 +596,33 @@ describe("planImport", () => {
     ).toBe(true);
   });
 
+  test("a record Firstline sent earlier comes back as sent from Firstline, not removed here", () => {
+    const resources = resourcesOf("openemr-7.0.x");
+    const first = planImport(resources, emptyFacts(), ctx, {
+      jobId: JOB,
+      sourceSystem: SOURCE,
+      mode: "apply",
+    });
+    const facts = factsAfter(first.writes, JOB);
+    const item = items(first.writes)[0]!;
+    // A send job linked it (e.g. a medicine order line): no list row of its own here.
+    facts.links.set(linkKey(item.resourceType, item.externalId), {
+      localId: "00000000-0000-4000-8000-0000000000bb",
+      createdByJobId: "00000000-0000-4000-8000-0000000000cc",
+      localExists: false,
+      editedHere: false,
+      sentHere: true,
+    });
+    const { report } = planImport(resources, facts, ctx, {
+      jobId: "00000000-0000-4000-8000-0000000000dd",
+      sourceSystem: SOURCE,
+      mode: "preview",
+    });
+    const skipped = report.byType[item.resourceType]?.skipped ?? [];
+    expect(skipped.find((x) => x.code === "sent_from_firstline")?.count).toBe(1);
+    expect(skipped.find((x) => x.code === "removed_here")).toBeUndefined();
+  });
+
   test("a record whose patient isn't imported is skipped with that reason", () => {
     const orphan: FhirResource = {
       resourceType: "Condition",

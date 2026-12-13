@@ -49,6 +49,8 @@ export interface ExistingLink {
   localExists: boolean;
   /** The local row changed after the import that linked it. */
   editedHere: boolean;
+  /** Firstline sent this record to the server (the link was made by a send job). */
+  sentHere?: boolean;
 }
 
 export interface KnownPractitioner {
@@ -583,7 +585,8 @@ export class ImportPlanner {
         for (const n of i.notes ?? []) this.note(n);
         for (const w of i.warnings) this.note(w);
       } else if (!link.localExists)
-        this.skipped(i.resourceType, "removed_here");
+        // A record Firstline sent (e.g. a medicine order line) has no list row of its own here.
+        this.skipped(i.resourceType, link.sentHere ? "sent_from_firstline" : "removed_here");
       else if (link.editedHere) t.changedHereKept++;
       else t.matched++;
       return [];
