@@ -49,11 +49,9 @@ const uses = sourceFiles(SRC).flatMap((f) => findApiUrlUses(f, fs.readFileSync(f
 // Files whose calls name routes the server doesn't have, left as they are on purpose:
 // - Patient Intake / Clear Test Data admin sections: the web has other routes
 //   (/admin/GET|POST/patient-intake, /admin/patients/search|delete); a decision is pending.
-// - screens/patient-detail: an old patient screen nothing navigates to (PatientDetailScreen).
 const KNOWN_GAPS = [
   'viewModels/admin/usePatientIntakeViewModel.ts',
   'viewModels/admin/useClearTestDataViewModel.ts',
-  'screens/patient-detail/usePatientDetailViewModel.ts',
 ];
 
 describe('URLs built on getApiUrl()', () => {
