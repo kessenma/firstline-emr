@@ -113,7 +113,12 @@ export interface ExportJobHandle {
 
 export type ExportPoll =
   | { state: "running"; retryAfter: number; progress?: string }
-  | { state: "done"; files: Array<{ type: string; url: string; count?: number }> }
+  | {
+      state: "done";
+      files: Array<{ type: string; url: string; count?: number }>;
+      /** The server's `transactionTime`: the `_since` for the next pull (server clock, not ours). */
+      transactionTime?: string;
+    }
   | { state: "failed"; message: string };
 
 // ── The client ──
