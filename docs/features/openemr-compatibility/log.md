@@ -387,3 +387,15 @@ Watch out:  mobile-app.mdx is ~980 words of prose (target ~450; it was ~700 befo
 - Found: large text clips the phone chart header (fix running, openemr-p5-header-fix).
 - Running: P3-H, Q51 (off main), Q53 web form, header fix. Then: t2 deploy and browser pass
   (web lists, create form, anonymous PDF, Phase 3 fixes), Phase 5 write-up. Q23 queued.
+
+## 2026-12-13 · Kyle's third round
+
+- P3-H merged (Q17 summary, Q54 own CA, Q55 pull mission). Q51 fix on its own branch off main;
+  follow-up running there: approved accounts only for patients and orders (Q61), no order
+  duplicate in the admin bucket.
+- Queued (next free slots): a branch off main for older bugs (sign-in page in dark mode, phone
+  number stored as JSON text by the phone, phone CSV countries, quoted CSV cells with line
+  breaks); on openemr: chief complaint in the summary, send wording ("2 unchanged", header counts
+  ready patients), names on a reopened send via a quiet lookup, the iPhone docs page split (Q59).
+- After Kyle merges the Q51 fix into main: renumber openemr's migrations on top, rerun checks
+  (Q60). After Phase 5's write-up: Phase 4, then 6 and 7.
