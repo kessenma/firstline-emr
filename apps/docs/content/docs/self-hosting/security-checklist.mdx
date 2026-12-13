@@ -24,9 +24,11 @@ it only in Coolify's environment variables and your organization's password mana
 | `TRANSLATION_API_KEY` | Web app and translation service (same value in both) | `openssl rand -hex 32` |
 | `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | Object storage and every service that uses it | `openssl rand -hex 16`, `openssl rand -base64 32` |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit and web app (same values in both) | `openssl rand -hex 8`, `openssl rand -base64 32` |
+| `FHIR_CONNECTION_KEY` | Web app (encrypts the [OpenEMR connection](/openemr/connect/)'s key and sign-in) | `openssl rand -hex 32` |
 
 **Rotating:** changing `NEXTAUTH_SECRET` or `JWT_SECRET` signs everyone out, which is what you want
 after a possible leak. Changing `TOTP_ENCRYPTION_KEY` makes staff set up their authenticator app again.
+Changing `FHIR_CONNECTION_KEY` means disconnecting and connecting OpenEMR again.
 
 ## Sign-in settings
 
@@ -52,6 +54,16 @@ Encourage staff to add a passkey or authenticator app in their profile even befo
   can read every secret and run commands on the server.
 - With [Admin SSO](/services/auth/), Zitadel's own admin account can also sign in to the consoles:
   give it a long unique password, kept in the password manager.
+
+## OpenEMR connection
+
+- **Only admins** can connect an OpenEMR server, pull from it, send to it or disconnect it. Each of
+  these is logged with who and when, without patient details.
+- Sending uses the OpenEMR account that signed in at step 3. Use an account that may add patients
+  and nothing more.
+- If you stop using the connection, click **Disconnect**: Firstline forgets the key and the
+  sign-in. Then disable the two Firstline clients in OpenEMR (**Admin → System → API Clients**).
+  See [Connect an OpenEMR server](/openemr/connect/#disconnect).
 
 ## Network
 

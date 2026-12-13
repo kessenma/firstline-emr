@@ -19,8 +19,8 @@ December 2026.
   own address in `NEXTAUTH_URL` (OpenEMR sends you back there after signing in), and object storage
   for pulled files.
 - **Network:** Firstline's server must reach OpenEMR over HTTPS:
-  - The certificate must be one a browser trusts. Self-signed certificates are refused, also on a
-    private network: use a certificate from your organization's own authority or a public name.
+  - The certificate must be one Firstline's server trusts, such as one from Let's Encrypt or
+    another public authority. Self-signed certificates are refused, also on a private network.
   - A private address (behind a VPN, for example) works only when you tick **This server is on our
     private network**.
   - Loopback, link-local and cloud metadata addresses are refused, and so are addresses with a user
@@ -71,7 +71,8 @@ sending**. It also checks OpenEMR's own API and reads the version.
 
 <Shot id="oemrconnect-02-steps" where="web" alt="Connect to OpenEMR with all three steps done: server address and version, pulling and sending tested">
   Local demo as amira@demo.firstline.local, connected to the test OpenEMR 8.6.0. Data Exchange →
-  Connect to OpenEMR after Test pulling and Test sending.
+  Connect to OpenEMR after Test pulling and Test sending. The public key and client id shown are
+  from a throwaway test connection.
 </Shot>
 
 <Shot id="oemrconnect-03-api-clients" where="web" alt="OpenEMR's API Clients list with Firstline (send) and Firstline (pull) enabled">
@@ -81,6 +82,22 @@ sending**. It also checks OpenEMR's own API and reads the version.
 
 When a check fails, the step says what to turn on in OpenEMR, for example
 "In OpenEMR: Admin → System → API Clients → Edit "Firstline (pull)" → Enable Client".
+
+## Status
+
+The **OpenEMR status** panel shows the server, its version, when it last worked, the last pull and
+the last send, and how many patients, list items, notes and medicine orders are linked with
+OpenEMR. Below that:
+
+- **Last problem**, in plain words, such as "OpenEMR refused the stored sign-in. Sign in to OpenEMR
+  again."
+- **What didn't go in the last send**, counted by reason.
+- **What isn't sent to OpenEMR**, the record types that never go, with the reason.
+
+<Shot id="oemrconnect-04-status" where="web" alt="OpenEMR status: server, version, last send, linked records, a last problem asking to sign in again, and what didn't go in the last send">
+  Local demo as amira@demo.firstline.local after a send, then the test OpenEMR was reset, so the
+  stored sign-in is refused. Data Exchange → OpenEMR status.
+</Shot>
 
 ## Keys and the sign-in
 
@@ -103,8 +120,8 @@ exist.
 ## Disconnect
 
 **Disconnect** on the status panel forgets the keys and the sign-in. Nothing is deleted in either
-system, and Firstline remembers which records are linked, so connecting again makes no copies. The
-two clients stay listed in OpenEMR; disable them there.
+system, and Firstline remembers which records are linked, so connecting again to the same address
+makes no copies. The two clients stay listed in OpenEMR; disable them there.
 
 The connection isn't in [backups](/self-hosting/backups/): after a restore or a move, connect
 again.
