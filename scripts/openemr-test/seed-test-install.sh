@@ -25,7 +25,7 @@ rm -rf "$tmp"
 ssh -o BatchMode=yes "$TEST_SSH_HOST" "PROJECT=$PROJECT STATE=$STATE bash -s" <<'REMOTE'
 set -euo pipefail
 q() { docker ps -aq --filter "label=coolify.projectName=$PROJECT" --filter "label=com.docker.compose.service=$1" | head -1; }
-W="$(q web)"; PG="$(q postgres)"
+W="$(q web)"; PG="$(q postgres)"; PS="$(q powersync)"
 [ -n "$W" ] && [ -n "$PG" ] || { echo "no running install for $PROJECT" >&2; exit 1; }
 UUID="$(docker inspect "$W" --format '{{index .Config.Labels "coolify.applicationUuid"}}')"
 IMG="${UUID}_migrate:$(docker exec "$W" printenv SOURCE_COMMIT)"
@@ -36,6 +36,15 @@ umask 077
   echo "NODE_ENV=development"; } > "$STATE/seed.env"
 trap 'rm -f "$STATE/seed.env" "$STATE/seed.tgz" "$STATE/demo-password" "$STATE/seed.log"' EXIT
 
+# With offline sync on, PowerSync holds a replication slot on the database, so it can't be
+# dropped. Stop PowerSync and drop its slot first; it sets both up again when it starts.
+PS_WAS_RUNNING=""
+if [ -n "$PS" ] && [ "$(docker inspect "$PS" --format '{{.State.Running}}')" = true ]; then
+  echo "== stop sync service"
+  docker stop "$PS" >/dev/null
+  PS_WAS_RUNNING=1
+fi
+docker exec "$PG" sh -c 'psql -qtA -U "$POSTGRES_USER" -d postgres -c "select pg_drop_replication_slot(slot_name) from pg_replication_slots where database = '"'"'firstline'"'"' and not active"' >/dev/null
 echo "== wipe database ($PROJECT)"
 docker exec "$PG" sh -c 'psql -q -U "$POSTGRES_USER" -d postgres -c "drop database if exists firstline with (force)" -c "create database firstline"'
 echo "== install schema"
@@ -53,4 +62,13 @@ for i in $(seq 1 30); do
   s="$(docker inspect "$W" --format '{{.State.Health.Status}}')"; [ "$s" = healthy ] && break; sleep 4
 done
 echo "web: $s"
+if [ -n "$PS_WAS_RUNNING" ]; then
+  echo "== start sync service"
+  docker start "$PS" >/dev/null
+  for i in $(seq 1 30); do
+    p="$(docker inspect "$PS" --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}')"
+    case "$p" in healthy|running) break;; esac; sleep 4
+  done
+  echo "sync: $p"
+fi
 REMOTE
