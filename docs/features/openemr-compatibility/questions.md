@@ -31,6 +31,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q87 | Drop the old `visits` table in the Phase 4 migration, after copying any rows? | Yes. | P4-0 |
 | Q88 | Visits and measurements sync to phones. Put them in the existing lists bucket (phones download it again once) or a new one? | The existing lists bucket; there is no real data yet. | P4-0 |
 | Q89 | On the phone, Admin → Patient Intake and Admin → Clear Test Data call server routes that never existed, so they fail on every server (found on the older-bugs branch off main). The web has working versions under other routes. Point the phone at the web's routes, or hide the two sections on the phone? | Point them at the web's routes. | Older bugs branch |
+| Q90 | The web create-patient form has no gender field, so a patient made there can't be sent to OpenEMR until someone sets gender on the chart ("Not ready: No gender"). Add a gender field to the form? | Add it as optional, with "Prefer not to say". | Phase 3 follow-up |
 
 ## Answered
 
