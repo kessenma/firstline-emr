@@ -12,7 +12,7 @@ import {
   sourceLabel,
   type ListItemRow,
 } from '@firstline/shared/clinical';
-import { useThemeColors } from '../../../contexts/ThemeContext';
+import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { canEdit } from './clinicalListsLogic';
 
@@ -34,6 +34,9 @@ export const ListItemRowView: React.FC<Props> = ({
   onRemove,
 }) => {
   const colors = useThemeColors();
+  const isDark = useIsDarkMode();
+  // The light theme's error red is 4.1:1 on the cream background; its darker shade passes 4.5:1.
+  const removeColor = isDark ? colors.error : colors.errorDark;
   const copy = KIND_COPY[item.kind];
   const nka = isNoKnownAllergies(item);
   const code = displayCode(item);
@@ -111,9 +114,9 @@ export const ListItemRowView: React.FC<Props> = ({
           />
         )}
         <ActionButton
-          icon={<Trash2 size={14} color={colors.error} />}
+          icon={<Trash2 size={14} color={removeColor} />}
           label="Remove"
-          color={colors.error}
+          color={removeColor}
           disabled={busy}
           onPress={() => onRemove(item)}
           accessibilityLabel={`Remove ${item.text}`}

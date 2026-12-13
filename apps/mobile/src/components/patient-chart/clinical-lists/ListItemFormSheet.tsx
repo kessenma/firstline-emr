@@ -17,7 +17,7 @@ import {
   type ListItemDraft,
 } from '@firstline/shared/clinical';
 import { BottomSheet, BottomSheetTextInput } from '../../BottomSheet';
-import { useThemeColors } from '../../../contexts/ThemeContext';
+import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useClinicalLists } from './ClinicalListsContext';
 import { formatDateTyping } from './clinicalListsLogic';
@@ -103,6 +103,7 @@ const DateField: React.FC<{
 
 export const ListItemFormSheet: React.FC = () => {
   const colors = useThemeColors();
+  const isDark = useIsDarkMode();
   const vm = useClinicalLists();
   const { form } = vm;
   const copy = KIND_COPY[form.kind];
@@ -119,8 +120,9 @@ export const ListItemFormSheet: React.FC = () => {
       visible={form.visible}
       onClose={vm.closeForm}
       title={title}
+      // Not startExpanded: a full-screen sheet shows the app's tab bar again when it closes,
+      // on top of the chart's own bottom bar (BottomSheet's index-2 tab bar handling).
       snapPoint={90}
-      startExpanded
       showHandle
       showCloseButton
     >
@@ -255,7 +257,7 @@ export const ListItemFormSheet: React.FC = () => {
         />
 
         {form.error && (
-          <Text style={[styles.error, { color: colors.error }]} accessibilityRole="alert">
+          <Text style={[styles.error, { color: isDark ? colors.error : colors.errorDark }]} accessibilityRole="alert">
             {form.error}
           </Text>
         )}
