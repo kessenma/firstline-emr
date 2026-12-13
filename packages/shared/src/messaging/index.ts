@@ -4,6 +4,8 @@ export {
   getChannelDescriptor,
 } from './channels';
 
+export { structuredMessagePreview } from './preview';
+
 export type {
   MessagingChannel,
   ChannelDescriptor,
