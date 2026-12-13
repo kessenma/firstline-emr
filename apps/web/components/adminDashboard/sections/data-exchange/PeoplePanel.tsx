@@ -3,17 +3,9 @@
 "use client";
 
 import React from "react";
+import { sourceLabel } from "./jobDisplay";
 import { formatWhen, Panel } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
-
-/** The other system's host, or the value itself when it isn't a URL. */
-export function sourceLabel(sourceSystem: string): string {
-  try {
-    return new URL(sourceSystem).host || sourceSystem;
-  } catch {
-    return sourceSystem;
-  }
-}
 
 export function PeoplePanel({ vm }: { vm: DataExchangeViewModel }) {
   return (

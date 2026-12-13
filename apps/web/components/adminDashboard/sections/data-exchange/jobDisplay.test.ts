@@ -10,6 +10,7 @@ import {
   reportRows,
   reportTotals,
   runSummary,
+  sourceLabel,
   undoSummary,
 } from "./jobDisplay";
 
@@ -152,6 +153,7 @@ describe("summaries", () => {
     expect(runSummary(job({ kind: "export_all", status: "running", counts: { Patient: 5 } }))).toBe(
       "5 records so far",
     );
+    expect(runSummary(job({ kind: "export_all", status: "done", counts: { Patient: 5 } }))).toBe("5 records");
     const undone = job({
       status: "undone",
       report: { ...report, undo: { removed: { Patient: 3, Condition: 7 }, kept: [{ code: "edited", message: "Edited since", count: 1 }] } } as JobReport,
@@ -178,5 +180,13 @@ describe("checkImportFile", () => {
     expect(formatBytes(2048)).toBe("2 KB");
     expect(formatBytes(1536)).toBe("1.5 KB");
     expect(formatBytes(null)).toBe("");
+  });
+});
+
+describe("sourceLabel", () => {
+  test("a file upload, a server, anything else", () => {
+    expect(sourceLabel("urn:firstline:fhir-file")).toBe("A file");
+    expect(sourceLabel("https://emr.example.test/apis/default/fhir")).toBe("emr.example.test");
+    expect(sourceLabel("something")).toBe("something");
   });
 });

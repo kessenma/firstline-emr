@@ -3,6 +3,7 @@
 // No React, no fetch, so they can be unit tested.
 
 import { IMPORT_LIMITS, type JobView } from "@/lib/fhir/jobs/api";
+import { FILE_SOURCE_SYSTEM } from "@/lib/fhir/import/ids";
 import {
   STEPPABLE_STATUSES,
   type JobCounts,
@@ -257,9 +258,8 @@ export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "re
       ? files.reduce((n, f) => n + f.lines, 0)
       : Object.values(job.counts ?? {}).reduce((n, v) => n + (typeof v === "number" ? v : 0), 0);
     if (!lines) return "";
-    return files.length
-      ? `${lines.toLocaleString()} records in ${files.length} ${files.length === 1 ? "file" : "files"}`
-      : `${lines.toLocaleString()} records so far`;
+    if (files.length) return `${lines.toLocaleString()} records in ${files.length} ${files.length === 1 ? "file" : "files"}`;
+    return isSteppable(job) ? `${lines.toLocaleString()} records so far` : `${lines.toLocaleString()} records`;
   }
   const undo = undoSummary(job.report);
   if (job.status === "undone" && undo) {
@@ -273,6 +273,18 @@ export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "re
   if (t.skipped) parts.push(`${t.skipped} skipped`);
   if (t.failed) parts.push(`${t.failed} failed`);
   return parts.join(", ");
+}
+
+// ── People ──
+
+/** Where an imported person came from: the other server's host, or "A file" for uploads. */
+export function sourceLabel(sourceSystem: string): string {
+  if (sourceSystem === FILE_SOURCE_SYSTEM) return "A file";
+  try {
+    return new URL(sourceSystem).host || sourceSystem;
+  } catch {
+    return sourceSystem;
+  }
 }
 
 // ── Upload checks ──
