@@ -42,6 +42,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
 | Q58 | The phone dashboard's default Active view hides discharged patients, and its search does too, so a discharged patient can't be found until you switch to All Patients. Should search include them (or say "2 discharged match")? | Leave as is. | Later |
 | Q59 | The iPhone app docs page is about twice its word target after Phase 5. Split it into a folder (lists and adding patients; notifications, calls and dictation)? | Not split. | Later |
+| Q60 | Merge order for the two branches off this work that touch migrations: `fix-care-team-orders-sync` (off main) adds migration 0053, and `openemr` already has its own 0053–0058. Whichever merges second needs its migration renumbered (drizzle journal). | Merge `fix-care-team-orders-sync` first; the lead then regenerates openemr's migrations on top and reruns the checks. | Before merging |
+| Q61 | The new `medication_orders` sync bucket (Q51 fix) follows `reference_data`: every row in `users` gets it, including accounts not yet approved. Should both buckets require an approved account? | Same gate as patients today; tightening both is a separate change. | Before merging the Q51 fix |
 
 ## Answered
 
@@ -119,6 +121,12 @@ privacy policy sentence). Nothing here is applied until Kyle says so.
 
 Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exact text.
 
+- **`AGENTS.md`, `apps/mobile/src/components/patient-chart/CLAUDE.md`,
+  `apps/mobile/src/services/powersync/CLAUDE.md`** (Q51 fix, branch `fix-care-team-orders-sync`
+  off main). The guides recommend Postgres views for sync rules; views never replicate, so the
+  proposal says to sync from tables. The exact text is commit 8a9d23a on that branch (reverted
+  in 5df18e8 so the branch leaves the guides unchanged): `git show 8a9d23a -- AGENTS.md
+  apps/mobile/src/components/patient-chart/CLAUDE.md apps/mobile/src/services/powersync/CLAUDE.md`.
 - **`apps/mobile/src/services/powersync/CLAUDE.md`** (Phase 5, P5-A and P5-F). "**Synced tables**
   (27)" → "(30)", adding `telegram_link_codes`, `video_call_sessions`, `patient_list_items`, with:
   "`patient_list_items` is in its own `clinical_lists` bucket (same audience as `reference_data`);
