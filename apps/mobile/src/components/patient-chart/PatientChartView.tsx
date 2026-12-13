@@ -43,14 +43,9 @@ import {
 import { TranscriptionJobStatus } from './video-call/components/TranscriptionJobStatus';
 import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
+// Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
+import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 
-/**
- * Largest text scale for the chart's fixed chrome (header, banners, care-team strip, tab bar),
- * which stays on screen above the scrolling content. Uncapped, the accessibility sizes made it
- * fill about 70% of an iPhone SE screen; at 2x it still grows to about Accessibility Medium
- * and wraps. Content below scrolls and keeps the full system size.
- */
-const CHROME_MAX_FONT_SCALE = 2;
 
 /** Skeleton mirroring the SectionSummaryCard layout (icon circle + title line + preview line). */
 const DashboardCardSkeleton: React.FC<{ colors: ReturnType<typeof useThemeColors> }> = ({ colors }) => (
