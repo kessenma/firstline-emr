@@ -94,6 +94,7 @@ const patients = new Table(
     has_specialty_without_doctors: column.integer, // boolean as 0/1
     created_by_id: column.text, // UUID foreign key to users.id — audit: who created this record
     mission_id: column.text, // UUID foreign key to missions.id
+    mrn: column.integer, // Record number (server-assigned; shown formatted, e.g. 000042)
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
   },
@@ -512,6 +513,39 @@ const note_edits = new Table(
 
 // Video call log - One row per video consult, shown in the patient chart.
 // Written server-side by LiveKit webhooks; the client only reads it.
+// Clinical lists (problems, surgeries, family history, allergies, medicines) as rows. Synced by
+// the `clinical_lists` bucket without removed rows. No `id` column: PowerSync adds it (see
+// components/patient-chart/CLAUDE.md). Writes upload to /api/patient/{id}/list-items.
+const patient_list_items = new Table(
+  {
+    patient_id: column.text, // UUID foreign key to patients.id
+    kind: column.text, // 'problem' | 'surgery' | 'family_history' | 'allergy' | 'medication'
+    text: column.text,
+    code_system: column.text,
+    code: column.text,
+    code_display: column.text,
+    status: column.text, // 'active' | 'inactive' | 'entered_in_error'
+    start_date: column.text, // YYYY-MM-DD
+    end_date: column.text, // YYYY-MM-DD
+    reaction: column.text,
+    severity: column.text,
+    dose_text: column.text,
+    relation: column.text,
+    note: column.text,
+    source: column.text, // server-set: 'clinician' | 'patient' | 'legacy_app' | 'import' | …
+    recorded_by_id: column.text,
+    recorded_by_name: column.text,
+    created_at: column.text, // ISO timestamp
+    updated_at: column.text, // ISO timestamp
+  },
+  {
+    indexes: {
+      patient_idx: ['patient_id'],
+      patient_kind_idx: ['patient_id', 'kind'],
+    },
+  },
+);
+
 // invite_token is intentionally NOT synced — it is the patient's join
 // credential and must not sit in local SQLite. See sync-rules.yaml.
 const video_call_sessions = new Table(
@@ -954,6 +988,7 @@ export const powerSyncSchema = new Schema({
 
   // Video consult log
   video_call_sessions,
+  patient_list_items,
 
   // Mission tables
   missions,
@@ -1003,6 +1038,7 @@ export const TABLES = {
   TELEGRAM_LINK_CODES: 'telegram_link_codes',
   NOTE_EDITS: 'note_edits',
   VIDEO_CALL_SESSIONS: 'video_call_sessions',
+  PATIENT_LIST_ITEMS: 'patient_list_items',
   MISSIONS: 'missions',
   MISSION_ATTACHMENTS: 'mission_attachments',
   ADMINS: 'admins',

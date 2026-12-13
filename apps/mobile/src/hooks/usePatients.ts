@@ -82,6 +82,7 @@ function mapRowToPatient(row: any): Patient {
     hasSubmittedInfo: row.has_submitted_info === 1,
     createdById: row.created_by_id,
     missionId: row.mission_id,
+    mrn: row.mrn ?? null,
     coordinator_id: row.coordinator_id,
     triagedBy,
     careTeam,
