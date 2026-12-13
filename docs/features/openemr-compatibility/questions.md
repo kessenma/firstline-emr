@@ -17,6 +17,13 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q21 | Birth dates with only a year (or year and month) in an imported file: keep them or leave the date empty? | Leave empty, with a warning that holds no patient text. | Phase 2 |
 | Q22 | The phone app can't be built for Android from the repo today (an audio library doesn't compile against React Native 0.84, and the build can't find the Hermes compiler), so the Pixel checks can't run. Fix it on the `openemr` branch, or separately? | Separately: the fix is on its own branch (`openemr-android-build` = `openemr` + four small fixes: an extended pnpm patch for the audio library, the Hermes compiler path, icon XML comments, R8 off). An APK built there signed in on the Pixel against the test install (then uninstalled). Not merged into `openemr` unless you say so; Pixel checks keep using it. | Phases 1, 4, 5 |
 | Q23 | The test install has no sync service, so the phone signs in but never shows patients. Add one to the test install? | No: sign-in only. Phone list checks run against a local stack. | Phases 1, 5 |
+| Q24 | When a real allergy is added to a patient who has "no known allergies", should that row be marked inactive automatically? (The web chart instead disables "Add allergy" until it's removed; the server retires it when a form or old app adds an allergy.) | Server retires it automatically; the chart asks the clinician to remove it first. | Phase 1 |
+| Q25 | Stopping a medicine on an old phone build (moving it from current to previous) is ignored until the app update (add-only rule, D5). OK? | Yes; stopping a medicine needs the web until Phase 5. | Phase 1 |
+| Q26 | The five lists sit in one chart section, "History, Allergies & Medicines", open by default. Or five separate sections? | One section. | Phase 1 |
+| Q27 | Should the record number be left out of anonymous exports? | Yes, left out. | Phase 1 |
+| Q28 | Should the web create-patient form also ask for past medical and surgical history? (Drafts can't hold them today.) | No. | Phase 1 |
+| Q29 | Newer ICD-10-CM editions bundled in a later release add missing codes on deploy but don't change existing titles (that needs `db:load-codes icd10cm` by hand). Track the loaded edition so titles update too? | No, add-only on deploy. | Later |
+| Q30 | ICD-10 search lists the shortest matching titles first ("diab" → "Diabetes insipidus" before E11.9). Keep? | Keep. | Later |
 
 ## Answered
 
@@ -53,4 +60,8 @@ _None yet._
 
 Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exact text.
 
-_None yet._
+- **`apps/web/components/patient-chart/CLAUDE.md`** (Phase 1, P1-B). Add a row to the Sections
+  table: `| Clinical lists | clinical-lists/ | Problems, surgeries, family history, allergies,
+  medicines; rows via /api/patient/{id}/list-items; ClinicalListsContext shared with notes and
+  export |`, and add `/api/patient/{id}/list-items` (GET, POST) and
+  `/api/patient/{id}/list-items/{itemId}` (PATCH, DELETE) to Key API Routes.

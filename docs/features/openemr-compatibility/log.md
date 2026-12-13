@@ -124,3 +124,21 @@ Next:       Merge A first, then B, C, G; brief P1-D (backup/restore/seed) after 
             after B and C; P1-F (old phone build) last; phase check on t2.
 Watch out:  B and C merge `origin/openemr-p1-api` into their branches to test; merge A into
             `openemr` before them.
+
+## 2026-12-13 · Phase 1: A, B, C, G merged · lead
+
+Did:        Merged P1-A (routes, `lib/clinical/listItems.ts`, bridge), P1-B (chart lists, record
+            number, PDF from rows), P1-C (intake, create-patient, CSV), P1-G (ICD-10-CM FY2027
+            from CDC, 74,879 codes, bundled 554 KB, loaded by the migrate service after the gate;
+            licence: public domain from CDC with attribution, no endorsement, unchanged titles,
+            free). Lead fixes (47a5a95): `mrn` in the patient read, left out of anonymous exports;
+            Dockerfile migrator loads codes; `db:load-codes` script; session on CPT search;
+            `UpdateListItemRequest` type. Checks: web types 1 (old), web 276 pass / 10 skip /
+            0 fail, shared 68/0, mobile types 0, code-refs ok; fresh stack (baseline → codes →
+            seed) ok; `phase-1.ts` 15/15 twice; main→openemr migration 114 fields, 0 mismatches.
+State:      `openemr` pushed. Running: P1-D (backup/restore/seed), P1-E (docs), P1-F (old phone
+            app on sim + Pixel against a local stack with its own PowerSync).
+Next:       Merge D and E; P1-F results; deploy to t2 (seed with rows); browser pass there;
+            phase write-up.
+Watch out:  Lead stack: `~/.hermes/cache/scratch/oe/stack.sh db|dev|e2e N` (oe_lead, :3410).
+            Translations from P1-C go to testing.md for a person.
