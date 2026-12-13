@@ -78,7 +78,8 @@ export function ReportTable({ report, mode }: { report: JobReport | null; mode: 
   const notes = report?.notes ?? [];
 
   if (rows.length === 0 && notTaken.length === 0) {
-    return <p className="text-sm text-muted-foreground">The file had no records Firstline reads.</p>;
+    // A pull that found nothing new says so in its first note.
+    return <p className="text-sm text-muted-foreground">{notes[0] ?? "The file had no records Firstline reads."}</p>;
   }
 
   return (

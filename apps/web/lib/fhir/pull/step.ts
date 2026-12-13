@@ -50,7 +50,7 @@ export const PULL_MESSAGES = {
   connectionChanged: "The OpenEMR connection changed since this pull was started; start a new pull",
   noPullSignIn: "Pulling isn't set up for this connection",
   filesGone: "The pulled files were removed; start a new pull",
-  auth: "OpenEMR refused Firstline's pull sign-in. Check that the Firstline pull client is enabled in OpenEMR (Administration → System → API Clients).",
+  auth: "OpenEMR refused Firstline's pull sign-in. Check that the Firstline pull client is enabled in OpenEMR (Admin → System → API Clients).",
   unreachable: "OpenEMR couldn't be reached; start the pull again later",
   gaveUp: "OpenEMR didn't answer after several tries; start the pull again later",
   retrying: "OpenEMR didn't answer; trying again shortly",

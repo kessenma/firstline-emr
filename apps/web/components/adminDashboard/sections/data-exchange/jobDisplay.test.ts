@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { JobView } from "@/lib/fhir/jobs/api";
 import type { JobReport } from "@/lib/fhir/jobs/types";
 import {
+  importAddedNothing,
   checkImportFile,
   countsLine,
   describeJob,
@@ -251,5 +252,17 @@ describe("sourceLabel", () => {
     expect(sourceLabel("urn:firstline:fhir-file:organization:4f0e3c2a", "  ")).toBe("A FHIR file");
     expect(sourceLabel("https://emr.example.test/apis/default/fhir")).toBe("emr.example.test");
     expect(sourceLabel("something")).toBe("something");
+  });
+});
+
+describe("importAddedNothing", () => {
+  test("true for a pull that found nothing new", () => {
+    expect(importAddedNothing({ byType: {}, notes: ["Nothing changed in OpenEMR since the last pull."] } as never)).toBe(true);
+  });
+  test("false when something was added or merged", () => {
+    expect(
+      importAddedNothing({ byType: { Patient: { new: 1, matched: 0, changedHereKept: 0, skipped: [], failed: [] } } } as never),
+    ).toBe(false);
+    expect(importAddedNothing({ byType: {}, merged: { patients: 1, records: 0 } } as never)).toBe(false);
   });
 });

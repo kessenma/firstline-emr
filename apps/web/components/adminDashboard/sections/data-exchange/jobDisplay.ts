@@ -337,6 +337,12 @@ export function importOutcome(report: JobReport | null | undefined): string {
   return parts.join(", ");
 }
 
+/** True when an import or pull added and merged nothing (then there's nothing to undo). */
+export function importAddedNothing(report: JobReport | null | undefined): boolean {
+  const added = reportRows(report).reduce((n, r) => n + r.new, 0);
+  return added === 0 && !((report?.merged?.patients ?? 0) > 0);
+}
+
 /**
  * After an import with merged possible duplicates: "5 records added to an existing chart"
  * (or "to 2 existing charts"). Null when nothing was merged.

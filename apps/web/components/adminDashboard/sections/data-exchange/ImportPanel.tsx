@@ -37,6 +37,7 @@ import {
   reportRows,
   reportTotals,
   undoSummary,
+  importAddedNothing,
 } from "./jobDisplay";
 import { formatWhen, Panel, ReportTable, StatusBadge } from "./parts";
 import type { DataExchangeViewModel, DuplicateDecision } from "./DataExchangeViewModel";
@@ -225,12 +226,14 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         <p className="text-sm">{`${importOutcome(job.report)}.`}</p>
         {merged && <p className="text-sm">{`${merged}.`}</p>}
         <ReportTable report={job.report} mode="result" />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" onClick={() => setUndoOpen(true)} disabled={vm.undoImport.isPending}>
-            {vm.undoImport.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-            Undo this import
-          </Button>
-        </div>
+        {!importAddedNothing(job.report) && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" onClick={() => setUndoOpen(true)} disabled={vm.undoImport.isPending}>
+              {vm.undoImport.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+              Undo this import
+            </Button>
+          </div>
+        )}
         <Dialog open={undoOpen} onOpenChange={setUndoOpen}>
           <DialogContent size="md">
             <DialogHeader className="flex flex-col gap-2">

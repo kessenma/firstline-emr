@@ -646,7 +646,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("[Error] Failed to create patient:", error.code || "", error.constraint || "");
     return NextResponse.json(
-      { message: "Failed to create patient.", error: error.message },
+      { message: "Failed to create patient." },
       { status: 500 },
     );
   }

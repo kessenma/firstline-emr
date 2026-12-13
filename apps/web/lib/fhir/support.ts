@@ -89,6 +89,16 @@ export const SUPPORT: readonly SupportRow[] = [
     reason: "Imported conditions become problem-list items, not the patient-row diagnosis (D3).",
   },
   {
+    key: "chief_complaint",
+    record: "Chief complaint on the patient row",
+    resources: ["Condition"],
+    fileExport: yes(),
+    import: no("health concerns become problems"),
+    sendToOpenEmr: no(),
+    sendPath: null,
+    reason: "OpenEMR stores a health-concern Condition as a medical problem, so it isn't sent (V10).",
+  },
+  {
     key: "allergy",
     record: "Allergy",
     resources: ["AllergyIntolerance"],

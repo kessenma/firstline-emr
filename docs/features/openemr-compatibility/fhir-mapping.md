@@ -17,6 +17,7 @@ Marks used below:
 | Patient (demographics, record number) | Patient | yes | yes | yes, if ready (see rules) | 2, 3 |
 | Problem (`kind = problem`) | Condition | yes | yes | yes | 2, 3 |
 | Diagnosis + ICD-10 on the patient row | Condition | yes | no (imports become problems) | yes | 2, 3 |
+| Chief complaint on the patient row | Condition (health-concern) | yes | no (health concerns become problems) | no (V10) | 2, 3 |
 | Allergy | AllergyIntolerance | yes | yes | yes | 2, 3 |
 | Medicine the patient takes | MedicationRequest (reported) | yes | yes | yes, through OpenEMR's own medication list (O7, V3; Q19) | 2, 3 |
 | Surgery | Procedure | yes | yes | yes, through OpenEMR's own API (O11) | 2, 3 |
