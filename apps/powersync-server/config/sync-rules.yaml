@@ -3,20 +3,25 @@
 # This file defines which data from PostgreSQL gets synced to mobile devices
 
 # IMPORTANT: PowerSync sync rules restrictions:
-# - No JOINs in parameters (use views instead)
+# - No JOINs, in parameter or data queries
 # - No ORDER BY or LIMIT in data queries
 # - For global buckets (all admins see same data): use a constant parameter
-# - Only SELECT from single tables or views
+# - Only SELECT from single TABLES. Never from a view: views write nothing to
+#   the WAL, so PowerSync never replicates them and a rule reading one syncs
+#   no rows at all, without an error. To scope rows by a relationship (e.g.
+#   care team membership), select the keys in a parameter query over the
+#   linking table and filter the data query on them (see user_care_team).
 
 # Bucket priorities (0-3, lower syncs first; unset means 3).
 #
-# The split that matters is user_data vs reference_data. user_data already
-# carries the requesting user's own patients, care team, rx and med orders, so
-# at priority 1 a clinician has a working chart for their own caseload long
-# before reference_data finishes pushing every patient and every note.
+# The split that matters is user_data vs reference_data. user_data carries the
+# requesting user's own profile, settings and care team memberships, and
+# user_care_team the open conflicts on those patients, so at priority 1 the app
+# knows who the user is and which patients are theirs before reference_data
+# finishes pushing every patient and every note.
 #
-# AuthContext gates login on waitForFirstSync({ priority: 1 }), so priority 1
-# must stay small — do not add bulk data to user_data without revisiting that.
+# Priority 1 must stay small (the login path may wait on it) — do not add bulk
+# data to user_data or user_care_team without revisiting that.
 #
 # Requires PowerSync Service >= 1.7.1 and React Native SDK >= 1.18.1. Priorities
 # must be static; they cannot depend on row values in a parameter query.
@@ -64,61 +69,38 @@ bucket_definitions:
         FROM patient_care_team
         WHERE user_id = bucket.user_id AND removed_at IS NULL
 
-      # Patients where user is on the care team (supplements existing doctor_id rule).
-      # The `AS patients` alias is required, not cosmetic: the client-side table
-      # name is the alias, or the unqualified source name when there is no alias
-      # (BaseSqlDataQuery.getOutputName). Without it these rows landed in a
-      # phantom `care_team_patients` table the client never declared.
-      # Largely redundant with the reference_data bucket, which already syncs
-      # every patient — kept so care team access does not depend on that rule.
-      - SELECT *
-        FROM powersync_views.care_team_patients AS patients
-        WHERE care_team_user_id = bucket.user_id
+      # The user's care team patients reach the phone through reference_data
+      # (every patient, to every signed-in user), and their open conflicts
+      # through user_care_team below.
 
       # Telegram link codes created by this user
       - SELECT *
         FROM telegram_link_codes
         WHERE created_by_id = bucket.user_id
 
-      # Unresolved conflicts for patients the user is on the care team of.
-      # `AS care_team_conflicts` is what makes these rows reachable: the client
-      # declares care_team_conflicts (powerSyncSchema.ts) and useCareTeamConflicts
-      # queries it. Unaliased, they landed in `user_care_team_conflicts` and the
-      # in-chart conflict banner never appeared — even though the server-side
-      # push notification for the same event fired correctly.
+  # Open care team conflicts on the patients the user is on the care team of.
+  #
+  # One bucket per patient (keyed by patient_id, shared by everyone on that
+  # patient's care team), chosen by the parameter query over patient_care_team.
+  # Joining or leaving a care team adds or drops that patient's bucket on the
+  # next sync. A resolved conflict leaves the bucket (status filter), so the
+  # in-chart banner clears; admins still get every conflict through 'global'.
+  #
+  # care_team_conflicts is server-written only; the client reads it through
+  # useCareTeamConflicts, which also lists every open conflict on the phone
+  # without a patient filter — so these rows must stay care-team scoped rather
+  # than going to every user.
+  user_care_team:
+    # Small, and part of what the user needs on first open, like user_data.
+    priority: 1
+    parameters:
+      - SELECT patient_id FROM patient_care_team
+        WHERE user_id = request.user_id() AND removed_at IS NULL
+    data:
       - SELECT id, patient_id, conflicting_user_ids, status, resolved_by,
                resolved_at, resolution_notes, created_at
-        FROM powersync_views.user_care_team_conflicts AS care_team_conflicts
-        WHERE team_member_user_id = bucket.user_id AND status = 'unresolved'
-
-      # Prescription orders for patients the user is on the care team of.
-      # Medications used to sync only via the 'global' (admins-only) bucket, so
-      # a doctor on the care team opened the chart to an empty Medications tab.
-      # The view denormalizes care team membership because sync rules cannot
-      # JOIN in data queries; `AS rx_orders` names the client table.
-      # Delivery + lock columns drive the "already sent" / "opened" /
-      # "suspicious activity" affordances in the mobile chart. The access code
-      # hash and attempt log are deliberately NOT here — they are server-only.
-      - SELECT id, patient_id, rx_order_id, doctor_specialty, prescribing_dr,
-               dr_email, dr_id, prescribed_date, valid_till, city,
-               prescriptions, submitted,
-               patient_rx_url, pharmacy_qr_url, pharmacy_qr_code,
-               patient_link_sent_at, patient_link_sent_by,
-               patient_link_opened_at, patient_link_open_count,
-               patient_link_failed_count, patient_link_last_failed_at,
-               patient_link_lock_state, pharmacy_link_opened_at,
-               rx_status,
-               cancelled_at, cancelled_by_role, cancelled_by_user_id,
-               cancellation_reason, cancellation_reason_code,
-               care_team_user_id
-        FROM powersync_views.care_team_rx_orders AS rx_orders
-        WHERE care_team_user_id = bucket.user_id
-
-      # Requests for unavailable medications, scoped the same way
-      - SELECT id, patient_id, prescribing_dr, order_date, medications,
-               care_team_user_id
-        FROM powersync_views.care_team_med_orders AS med_orders
-        WHERE care_team_user_id = bucket.user_id
+        FROM care_team_conflicts
+        WHERE patient_id = bucket.patient_id AND status = 'unresolved'
 
   # Admin data bucket - GLOBAL BUCKET PATTERN
   # All admins see the same data
@@ -407,6 +389,47 @@ bucket_definitions:
                ended_reason, call_notes, created_at, updated_at
         FROM video_call_sessions
         WHERE bucket.ref_id = 'ref'
+
+  # Medication and prescription orders — every order, to every signed-in user,
+  # the same way reference_data sends every patient and note. Who may open
+  # which chart is decided in the app (evaluateChartAccess in
+  # @firstline/shared/care-team): triage, coordinators and admins open any
+  # chart, doctors open their care team's charts and charts in their specialty.
+  # Orders scoped to the care team would leave the Medications tab empty on
+  # every chart a user may open without being on its care team.
+  #
+  # A bucket of its own rather than rows on reference_data, so a later change
+  # here re-downloads only orders, not every patient and note.
+  #
+  # Column lists match the 'global' queries and powerSyncSchema.ts. The
+  # prescription access code (rx_order_access) and its attempt log
+  # (rx_order_access_attempts) are server-only tables and are never synced.
+  medication_orders:
+    parameters:
+      - SELECT 'orders' as orders_id FROM users WHERE id = request.user_id()
+    data:
+      # Requests for unavailable medications
+      - SELECT id, patient_id, prescribing_dr, order_date, medications
+        FROM med_orders
+        WHERE bucket.orders_id = 'orders'
+
+      # Prescriptions. patient_rx_url / pharmacy_qr_url / pharmacy_qr_code are
+      # the link and QR the share sheet sends; the delivery, lock and
+      # cancellation columns drive the chart's "already sent" / "opened" /
+      # "suspicious activity" / cancelled states.
+      - SELECT id, patient_id, rx_order_id, doctor_specialty, prescribing_dr,
+               dr_email, dr_id, prescribed_date, valid_till, city,
+               prescriptions, submitted,
+               patient_rx_url, pharmacy_qr_url, pharmacy_qr_code,
+               patient_link_sent_at, patient_link_sent_by,
+               patient_link_opened_at, patient_link_open_count,
+               patient_link_failed_count, patient_link_last_failed_at,
+               patient_link_lock_state, pharmacy_link_opened_at,
+               rx_status,
+               cancelled_at, cancelled_by_role, cancelled_by_user_id,
+               cancellation_reason, cancellation_reason_code
+        FROM rx_orders
+        WHERE bucket.orders_id = 'orders'
 
   # User's internal messaging threads (non-admin access)
   # Creates a bucket per thread based on participant membership

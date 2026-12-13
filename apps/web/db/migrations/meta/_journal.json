@@ -372,6 +372,13 @@
       "when": 1797064197548,
       "tag": "0052_admin_setup_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797189624615,
+      "tag": "0053_sync_rules_from_tables",
+      "breakpoints": true
     }
   ]
 }

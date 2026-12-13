@@ -22,8 +22,8 @@ a connection. It uses [PowerSync](https://www.powersync.com).
 ## What a self-hosted install is missing
 
 - **Database setup.** A fresh install's schema doesn't include what sync reads from: logical
-  replication turned on (`wal_level=logical`), a database role allowed to replicate, the
-  publication (`powersync_publication`), and the `powersync_views` schema used by the sync rules.
+  replication turned on (`wal_level=logical`), a database role allowed to replicate, and the
+  publication (`powersync_publication`).
   Scripts for parts of this exist (<Source path="scripts/configure-postgresql-for-powersync.sh" />,
   <Source path="apps/powersync-server/custom-functions/user-functions.sql" />), but no install step
   runs them, and they'd need adapting to your server.
@@ -47,8 +47,8 @@ aren't used.
 
 ## Worth knowing before you plan for it
 
-- **Every staff phone receives every patient and every clinical note** for now. What each person
-  sees is decided in the app. See [Working offline](/leadership/offline/).
+- **Every staff phone receives every patient, clinical note and prescription** for now. What each
+  person sees is decided in the app. See [Working offline](/leadership/offline/).
 - PowerSync keeps its own working data **inside the same PostgreSQL database**.
 - Each redeploy of this stack resets replication, so **every phone downloads everything again**.
   Deploy it outside clinic hours.
