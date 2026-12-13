@@ -1,0 +1,55 @@
+// app/api/admin/data-exchange/jobs/route.ts
+// POST: start an export of all charts (JSON) or an import (multipart upload). GET: recent jobs.
+// Admin only. Shapes: lib/fhir/jobs/api.ts.
+export const dynamic = "force-dynamic";
+
+import { NextResponse } from "next/server";
+import { IMPORT_LIMITS, type JobListResponse, type JobResponse } from "@/lib/fhir/jobs/api";
+import { errorResponse, withAdmin } from "@/lib/fhir/jobs/http";
+import {
+  JobApiError,
+  createExportAllJob,
+  createImportJob,
+  listJobViews,
+} from "@/lib/fhir/jobs/service";
+
+export async function POST(request: Request) {
+  return withAdmin(request, async (actor) => {
+    const type = request.headers.get("content-type") ?? "";
+    if (type.includes("multipart/form-data")) {
+      const length = Number(request.headers.get("content-length") ?? "0");
+      if (length > IMPORT_LIMITS.maxFileBytes + 64 * 1024) {
+        throw new JobApiError(413, "The file is too large");
+      }
+      let form: FormData;
+      try {
+        form = await request.formData();
+      } catch {
+        throw new JobApiError(400, "Could not read the upload");
+      }
+      const job = await createImportJob(actor, {
+        kind: form.get("kind"),
+        file: form.get("file"),
+        missionId: form.get("missionId"),
+      });
+      return NextResponse.json({ job } satisfies JobResponse, { status: 201 });
+    }
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse(400, "Send JSON { kind } or a multipart form");
+    }
+    const kind = body && typeof body === "object" ? (body as { kind?: unknown }).kind : undefined;
+    const job = await createExportAllJob(actor, kind);
+    return NextResponse.json({ job } satisfies JobResponse, { status: 201 });
+  });
+}
+
+export async function GET(request: Request) {
+  return withAdmin(request, async () => {
+    const limit = Number(new URL(request.url).searchParams.get("limit") ?? "20");
+    const jobs = await listJobViews(limit);
+    return NextResponse.json({ jobs } satisfies JobListResponse);
+  });
+}
