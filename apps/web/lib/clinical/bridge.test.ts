@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   NO_KNOWN_ALLERGIES,
+  csvRowListItems,
   summarize,
   type LegacyComparableItem,
 } from "@firstline/shared/clinical";
 import {
   hasLegacyText,
+  oldAppLegacyFields,
   pickLegacyFields,
   planLegacyItems,
   stripLegacyFields,
@@ -121,5 +123,104 @@ describe("planLegacyItems (the old-field bridge)", () => {
     const existing = [item("problem", "Diabetes")];
     const plan = planLegacyItems({ famhx: "Diabetes" }, existing);
     expect(plan.map((p) => p.kind)).toEqual(["family_history"]);
+  });
+});
+
+// What older phone builds send (before P5-C): the CSV upload posts each row with
+// `currentMeds: p.currentMeds || undefined` and `allergies: p.allergies || undefined`, where the
+// parser had already turned an empty allergies cell into "Unknown"; the old template's example
+// row has "None" under medicines. The form uploads through PowerSync with camelCase keys.
+const oldCsvRow = (currentMeds: string, allergies: string) =>
+  JSON.parse(
+    JSON.stringify({
+      firstName: "Fatima",
+      lastName: "Ali",
+      dob: "1985-06-20",
+      gender: "Female",
+      language: "English",
+      chiefComplaint: "Chronic back pain",
+      currentMeds: currentMeds || undefined,
+      allergies: (allergies || "Unknown") || undefined,
+      city: "Ramallah",
+      country: "Palestine - West Bank",
+      phone: { countryCode: "+970", phoneNumber: "598765432" },
+      specialty: "Spine",
+      status: "Pre-Op / Not Cleared",
+      missionId: undefined,
+      hospital: undefined,
+    }),
+  );
+
+/** The rows the server plans for an old-build request body (route order: pick, clean, plan). */
+const planFor = (body: unknown) =>
+  planLegacyItems(oldAppLegacyFields(pickLegacyFields(body)), []).map((p) => ({
+    kind: p.kind,
+    text: p.text,
+    code: p.code,
+  }));
+/** The rows the web and new phone CSV make for the same cells. */
+const csvFor = (currentMeds: string, allergies: string) =>
+  csvRowListItems({ currentMeds, allergies }).map((i) => ({ kind: i.kind, text: i.text, code: i.code ?? null }));
+
+describe("oldAppLegacyFields (Q46: old builds get the CSV rules)", () => {
+  test("old template row: 'None' medicines, 'No allergies' → only the no-known-allergies row", () => {
+    const body = oldCsvRow("None", "No allergies");
+    expect(body.currentMeds).toBe("None");
+    expect(planFor(body)).toEqual([
+      { kind: "allergy", text: NO_KNOWN_ALLERGIES.text, code: NO_KNOWN_ALLERGIES.code },
+    ]);
+    expect(planFor(body)).toEqual(csvFor("None", "No allergies"));
+  });
+
+  test("empty cells: old build sends allergies 'Unknown' and no medicines → no rows", () => {
+    const body = oldCsvRow("", "");
+    expect(body.allergies).toBe("Unknown");
+    expect("currentMeds" in body).toBe(false);
+    expect(planFor(body)).toEqual([]);
+    expect(hasLegacyText(oldAppLegacyFields(pickLegacyFields(body)))).toBe(false);
+    expect(planFor(body)).toEqual(csvFor("", ""));
+  });
+
+  test("real cells still become rows, the same as the CSV", () => {
+    const body = oldCsvRow("Ibuprofen", "Penicillin");
+    expect(planFor(body)).toEqual([
+      { kind: "allergy", text: "Penicillin", code: null },
+      { kind: "medication", text: "Ibuprofen", code: null },
+    ]);
+    expect(planFor(body)).toEqual(csvFor("Ibuprofen", "Penicillin"));
+  });
+
+  test.each(["None", "none", " N/A ", "-", "nil"])("medicines '%s' makes no row", (cell) => {
+    expect(planFor({ currentMeds: cell })).toEqual(csvFor(cell, ""));
+    expect(planFor({ currentMeds: cell })).toEqual([]);
+    expect(planFor({ prevMeds: cell })).toEqual([]);
+  });
+
+  test("'None' and 'No allergies' under allergies stay the no-known-allergies row", () => {
+    for (const cell of ["None", "No allergies", "NKDA"]) {
+      expect(planFor({ allergies: cell }).map((p) => p.code)).toEqual([NO_KNOWN_ALLERGIES.code]);
+      expect(planFor({ allergies: cell })).toEqual(csvFor("", cell));
+    }
+  });
+
+  test("'Unknown' only counts as the whole field; a medicine named 'None' inside a list stays", () => {
+    expect(planFor({ allergies: "unknown" })).toEqual([]);
+    expect(planFor({ allergies: "Unknown; Penicillin" }).map((p) => p.text)).toEqual(["Unknown", "Penicillin"]);
+    expect(planFor({ currentMeds: "Aspirin\nNone" }).map((p) => p.text)).toEqual(["Aspirin", "None"]);
+  });
+
+  test("old form upload (PowerSync, camelCase) keeps its rows", () => {
+    expect(
+      planFor({ id: "x", firstName: "A", allergies: "No allergies", currentMeds: "Metformin 500 mg" }),
+    ).toEqual([
+      { kind: "allergy", text: NO_KNOWN_ALLERGIES.text, code: NO_KNOWN_ALLERGIES.code },
+      { kind: "medication", text: "Metformin 500 mg", code: null },
+    ]);
+  });
+
+  test("leaves the other fields and the input alone", () => {
+    const fields = { pmhx: "Asthma", allergies: "Unknown", current_meds: "None" };
+    expect(oldAppLegacyFields(fields)).toEqual({ pmhx: "Asthma" });
+    expect(fields.allergies).toBe("Unknown");
   });
 });

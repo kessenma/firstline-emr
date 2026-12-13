@@ -1,5 +1,5 @@
 import { NO_KNOWN_ALLERGIES } from '@firstline/shared/clinical';
-import { csvRowPayload, parseCSV, TEMPLATE_DATA } from '../csvParser';
+import { CSV_HEADERS, CSV_TEMPLATE_COLUMNS, csvRowPayload, parseCSV, TEMPLATE_DATA } from '../csvParser';
 
 const HEADER =
   'firstName,lastName,dob,gender,language,chiefComplaint,currentMeds,allergies,city,country,phoneCountryCode,phoneNumber,specialty';
@@ -73,7 +73,51 @@ describe('csvRowPayload', () => {
 
   it('the template rows give the documented rows', () => {
     const [a, b] = parseCSV(TEMPLATE_DATA).rows.map(csvRowPayload);
-    expect((a.listItems as { text: string }[]).map((i) => i.text)).toEqual(['Penicillin', 'Ibuprofen', 'Paracetamol']);
+    expect((a.listItems as { kind: string; text: string }[]).map((i) => [i.kind, i.text])).toEqual([
+      ['problem', 'Asthma'],
+      ['surgery', 'Appendectomy'],
+      ['family_history', 'Diabetes (father)'],
+      ['family_history', 'Hypertension (mother)'],
+      ['allergy', 'Penicillin'],
+      ['medication', 'Ibuprofen'],
+      ['medication', 'Paracetamol'],
+    ]);
     expect((b.listItems as { code?: string }[]).map((i) => i.code)).toEqual([NO_KNOWN_ALLERGIES.code]);
+  });
+});
+
+describe('problems, surgeries and family history columns (Q67)', () => {
+  const NEW_HEADER = CSV_TEMPLATE_COLUMNS.join(',');
+  const newRow = (problems: string, surgeries: string, famhx: string) =>
+    `Test,Patient,1990-01-15,Male,English,Cough,${problems},${surgeries},${famhx},,,Testville,Palestine - Gaza,+970,591234567,Spine`;
+
+  it('the template has the three columns, and they are optional', () => {
+    expect(TEMPLATE_DATA.split('\n')[0]).toBe(NEW_HEADER);
+    expect(CSV_HEADERS).not.toContain('problems');
+    expect(CSV_HEADERS).not.toContain('familyHistory');
+  });
+
+  it('keeps the cells as typed and sends one row per item, split on ";"', () => {
+    const { rows } = parseCSV([NEW_HEADER, newRow('Asthma; Gout', 'Appendectomy', 'Diabetes (father)')].join('\n'));
+    expect(rows[0].problems).toBe('Asthma; Gout');
+    const body = csvRowPayload(rows[0]);
+    expect(body).not.toHaveProperty('pmhx');
+    expect(body).not.toHaveProperty('problems');
+    expect(body.listItems).toEqual([
+      { kind: 'problem', text: 'Asthma', status: 'active' },
+      { kind: 'problem', text: 'Gout', status: 'active' },
+      { kind: 'surgery', text: 'Appendectomy', status: 'active' },
+      { kind: 'family_history', text: 'Diabetes (father)', status: 'active' },
+    ]);
+  });
+
+  it('empty or "None" history cells send nothing', () => {
+    const { rows } = parseCSV([NEW_HEADER, newRow('', 'None', '-')].join('\n'));
+    expect(csvRowPayload(rows[0])).not.toHaveProperty('listItems');
+  });
+
+  it('a file from the older template still loads, with empty history cells', () => {
+    const { rows } = parseCSV(csv(row('Aspirin', '')));
+    expect([rows[0].problems, rows[0].surgeries, rows[0].familyHistory]).toEqual(['', '', '']);
   });
 });

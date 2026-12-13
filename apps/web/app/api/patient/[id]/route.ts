@@ -10,7 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { storageService } from "@/lib/storage";
-import { hasLegacyText, pickLegacyFields } from "@/lib/clinical/bridge";
+import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 
@@ -423,7 +423,7 @@ export async function PATCH(
 
       // The six history fields from older clients become list rows (new lines only); the
       // columns are rewritten from the rows, never from the request text.
-      const legacyFields = pickLegacyFields(patientUpdateData);
+      const legacyFields = oldAppLegacyFields(pickLegacyFields(patientUpdateData));
 
       // Perform update
       const updatedPatient = await db.transaction(async (tx) => {

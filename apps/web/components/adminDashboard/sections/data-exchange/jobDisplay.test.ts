@@ -3,6 +3,8 @@ import type { JobView } from "@/lib/fhir/jobs/api";
 import type { JobReport } from "@/lib/fhir/jobs/types";
 import {
   importAddedNothing,
+  largeImportWarning,
+  VERY_LARGE_IMPORT_LINE,
   checkImportFile,
   countsLine,
   describeJob,
@@ -267,5 +269,28 @@ describe("importAddedNothing", () => {
       importAddedNothing({ byType: { Patient: { new: 1, matched: 0, changedHereKept: 0, skipped: [], failed: [] } } } as never),
     ).toBe(false);
     expect(importAddedNothing({ byType: {}, merged: { patients: 1, records: 0 } } as never)).toBe(false);
+  });
+});
+
+describe("largeImportWarning (Q31)", () => {
+  test("nothing below 1,000 new patients", () => {
+    expect(largeImportWarning(0)).toBeNull();
+    expect(largeImportWarning(999)).toBeNull();
+    expect(largeImportWarning(Number.NaN)).toBeNull();
+  });
+
+  test("from 1,000: the phone download line only", () => {
+    expect(largeImportWarning(1000)).toEqual({
+      line: "1,000 new patients. Every phone that signs in downloads them, which can take a while on a slow connection.",
+      strongLine: null,
+    });
+    expect(largeImportWarning(4999)?.strongLine).toBeNull();
+  });
+
+  test("from 5,000: the stronger line as well", () => {
+    const w = largeImportWarning(5000);
+    expect(w?.strongLine).toBe(VERY_LARGE_IMPORT_LINE);
+    expect(VERY_LARGE_IMPORT_LINE).toBe("This takes over a minute. Keep this page open.");
+    expect(largeImportWarning(12345)?.line.startsWith("12,345 new patients.")).toBe(true);
   });
 });

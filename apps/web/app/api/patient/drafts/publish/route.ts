@@ -5,8 +5,9 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients, patientDrafts } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { hasLegacyText, pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
-import { applyLegacyText } from "@/lib/clinical/listItems";
+import { draftTextToListItems, validateCreateListItems } from "@firstline/shared/clinical";
+import { pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
+import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 
 const UUID_REGEX =
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
       patientData.specialties = draft.specialties;
     }
 
-    // 3. Insert into patients table (use same UUID). The draft's history text becomes list rows
+    // 3. Insert into patients table (use same UUID). The draft's list text becomes list rows
     //    and the old columns are rewritten from them, in the same transaction; deleting the
     //    draft is part of it too, so a failed publish leaves the draft in place.
     const override = pickLegacyFields(overrideFields);
@@ -101,6 +102,20 @@ export async function POST(request: NextRequest) {
       famhx: override.famhx ?? draft.famhx,
     };
 
+    // The same conversion the phone's local publish and the web's direct create use
+    // (@firstline/shared/clinical formLists.ts): one row per line, a surgery line's date tag
+    // and a family line's relation tag onto the row (Q68), "No allergies" as its own row.
+    const items = draftTextToListItems(legacyFields);
+    if (items.length > 0) {
+      const checked = validateCreateListItems({ items });
+      if (!checked.ok) {
+        return NextResponse.json(
+          { error: `The lists can't be saved: ${checked.errors.join("; ")}` },
+          { status: 400 },
+        );
+      }
+    }
+
     const newPatient = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(patients)
@@ -112,8 +127,8 @@ export async function POST(request: NextRequest) {
         .returning();
 
       let result = row;
-      if (hasLegacyText(legacyFields)) {
-        await applyLegacyText(tx, row.id, legacyFields, {
+      if (items.length > 0) {
+        await createListItems(tx, row.id, items, {
           source: "clinician",
           user: listItemUser(session),
         });

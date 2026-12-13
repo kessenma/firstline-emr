@@ -15,6 +15,7 @@ import { TABLES, generateId, dateToIsoString } from '@/db';
 import {
   draftTextToFormLists,
   draftTextToListItems,
+  formListsDateError,
   formListsToDraftText,
   hasListContent,
   listItemsError,
@@ -48,7 +49,9 @@ const emptyForm = (): PatientFormData => ({
   chiefComplaint: '',
   problems: [],
   surgeries: [],
+  surgeryDates: [],
   familyHistory: [],
+  familyRelations: [],
   medicationAnswer: '',
   medications: [],
   allergyAnswer: '',
@@ -213,6 +216,13 @@ export function usePatientDraftViewModel() {
   const publishPatient = useCallback(async () => {
     if (!isValid) {
       Alert.alert('Error', 'Please fill in all required fields.');
+      return false;
+    }
+
+    // A surgery date the chart wouldn't take gets its own message (Q68).
+    const dateError = formListsDateError(form);
+    if (dateError) {
+      Alert.alert('Check the lists', dateError);
       return false;
     }
 

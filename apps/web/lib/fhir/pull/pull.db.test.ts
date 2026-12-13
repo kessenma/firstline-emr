@@ -209,6 +209,14 @@ describe.skipIf(!url)("pull job on a scratch database", () => {
     expect(rows.items.allergy).toBe(EXPECT.byType.AllergyIntolerance);
     expect(rows.items.surgery).toBe(EXPECT.byType.Procedure);
     expect(rows.items.medication).toBe(PATIENT_IDS.length * 2);
+    // The status panel counts pulled medicines as medicine orders, like the preview (Q56).
+    const { linkCounts } = await import("@/app/api/admin/data-exchange/connection/_lib/counts");
+    expect(await linkCounts(db as never, FAKE_BASE)).toEqual({
+      patients: EXPECT.patients,
+      listItems: EXPECT.byType.Condition + EXPECT.byType.AllergyIntolerance + EXPECT.byType.Procedure,
+      notes: 0,
+      orders: PATIENT_IDS.length * 2,
+    });
     // Links carry the connection's base URL as the system (matches what send writes).
     const systems = await db
       .selectDistinct({ system: schema.externalIdentifiers.system })

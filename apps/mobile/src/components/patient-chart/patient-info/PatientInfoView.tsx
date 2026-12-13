@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { Edit3, Save, X } from 'lucide-react-native';
 import { usePatientChart } from '../PatientChartContext';
@@ -22,6 +23,7 @@ import ReadOnlyField from '../../form/ReadOnlyField';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../../utils/textScale';
 import { getApiUrl } from '../../../config';
 import { format } from 'date-fns';
 
@@ -59,6 +61,12 @@ interface PatientInfoViewProps {
 
 export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
+  // Section headings wrap between words, never mid-word (Q69): the text size stops where the
+  // longest word still fits the line. The header row wraps, so Edit moves below the heading
+  // instead of off screen.
+  const { width: windowWidth } = useWindowDimensions();
+  const titleScale = (title: string) =>
+    wordFitFontScale(title, typography.fontSize.lg, windowWidth - 2 * (spacing.md + spacing.xs));
   const {
     patientInfo,
     patientViewModel,
@@ -232,7 +240,11 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     >
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text
+          style={[styles.sectionTitle, { color: colors.text }]}
+          maxFontSizeMultiplier={titleScale('Demographics')}
+          accessibilityRole="header"
+        >
           Demographics
         </Text>
         {isEditing ? (
@@ -245,6 +257,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
               <X size={18} color={colors.textSecondary} />
               <Text
                 style={[styles.actionButtonText, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
                 Cancel
               </Text>
@@ -259,7 +272,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
               ) : (
                 <>
                   <Save size={18} color={colors.textInverse} />
-                  <Text style={[styles.saveButtonText, { color: colors.textInverse }]}>Save</Text>
+                  <Text style={[styles.saveButtonText, { color: colors.textInverse }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>Save</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -270,7 +283,10 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             style={[styles.actionButton, { borderColor: colors.border }]}
           >
             <Edit3 size={18} color={colors.primary} />
-            <Text style={[styles.actionButtonText, { color: colors.primary }]}>
+            <Text
+              style={[styles.actionButtonText, { color: colors.primary }]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+            >
               Edit
             </Text>
           </TouchableOpacity>
@@ -403,7 +419,11 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
       {/* Social history: what stays text on the patient row, edited with the form above */}
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text
+          style={[styles.sectionTitle, { color: colors.text }]}
+          maxFontSizeMultiplier={titleScale('Social history')}
+          accessibilityRole="header"
+        >
           Social history
         </Text>
       </View>
@@ -511,18 +531,22 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
   sectionTitle: {
+    flexShrink: 1,
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.bold,
   },
   editActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   actionButton: {

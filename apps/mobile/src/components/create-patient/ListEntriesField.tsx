@@ -1,6 +1,8 @@
 // apps/mobile/src/components/create-patient/ListEntriesField.tsx
 // "Add another" list of plain-text entries, one input per item: the phone version of the web's
 // ListEntriesInput (create-patient form). Each filled entry becomes one list row on publish.
+// An optional detail per entry (a surgery's date, a family member's relation; Q68) sits under
+// its entry and is kept in a parallel array with the same index.
 
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -8,6 +10,18 @@ import { Plus, X } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { TextInputField } from '../form/TextInputField';
+import { formatDateTyping } from '../patient-chart/clinical-lists/clinicalListsLogic';
+
+export interface ListEntryDetail {
+  values: string[];
+  onChange: (next: string[]) => void;
+  /** "date" is typed as YYYY-MM-DD (as the chart's date fields); "text" is free text. */
+  type: 'date' | 'text';
+  /** Spoken label, e.g. "Date". */
+  label: string;
+  placeholder: string;
+  maxLength?: number;
+}
 
 export interface ListEntriesFieldProps {
   label: string;
@@ -20,6 +34,7 @@ export interface ListEntriesFieldProps {
   maxEntries?: number;
   /** Prefix for test ids, e.g. "medication". */
   testID?: string;
+  detail?: ListEntryDetail;
 }
 
 export function ListEntriesField({
@@ -31,6 +46,7 @@ export function ListEntriesField({
   maxLength = 255,
   maxEntries = 30,
   testID,
+  detail,
 }: ListEntriesFieldProps) {
   const colors = useThemeColors();
   // Index of a row just added, so its input opens the keyboard when it mounts.
@@ -44,9 +60,21 @@ export function ListEntriesField({
   const setAt = (index: number, value: string) =>
     onChange(rows.map((v, i) => (i === index ? value : v)));
 
+  const detailAt = (index: number) => detail?.values[index] ?? '';
+  const setDetailAt = (index: number, value: string) => {
+    if (!detail) return;
+    detail.onChange(rows.map((_, i) => (i === index ? value : detailAt(i))));
+  };
+
   const removeAt = (index: number) => {
     const next = rows.filter((_, i) => i !== index);
     onChange(next.length > 0 ? next : ['']);
+    if (detail) {
+      const nextDetails = rows
+        .map((_, i) => detailAt(i))
+        .filter((_, i) => i !== index);
+      detail.onChange(nextDetails.length > 0 ? nextDetails : ['']);
+    }
     setFocusIndex(null);
   };
 
@@ -57,34 +85,58 @@ export function ListEntriesField({
   };
 
   return (
-    <View style={styles.container} testID={testID ? `${testID}-list` : undefined}>
+    <View
+      style={styles.container}
+      testID={testID ? `${testID}-list` : undefined}
+    >
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       {rows.map((value, index) => (
-        <View key={index} style={styles.row}>
-          <TextInputField
-            value={value}
-            onChangeText={(v) => setAt(index, v)}
-            placeholder={placeholder}
-            maxLength={maxLength}
-            accessibilityLabel={`${label}, ${noun} ${index + 1}`}
-            autoFocus={index === focusIndex}
-            returnKeyType={index === rows.length - 1 ? 'done' : 'next'}
-            onSubmitEditing={() => {
-              if (index === rows.length - 1 && value.trim() !== '') add();
-            }}
-            containerStyle={styles.input}
-            testID={testID ? `${testID}-${index}` : undefined}
-          />
-          {(rows.length > 1 || value !== '') && (
-            <TouchableOpacity
-              onPress={() => removeAt(index)}
-              style={styles.removeButton}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${noun} ${index + 1}`}
-              hitSlop={4}
-            >
-              <X size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+        <View key={index} style={styles.entry}>
+          <View style={styles.row}>
+            <TextInputField
+              value={value}
+              onChangeText={v => setAt(index, v)}
+              placeholder={placeholder}
+              maxLength={maxLength}
+              accessibilityLabel={`${label}, ${noun} ${index + 1}`}
+              autoFocus={index === focusIndex}
+              returnKeyType={index === rows.length - 1 ? 'done' : 'next'}
+              onSubmitEditing={() => {
+                if (index === rows.length - 1 && value.trim() !== '') add();
+              }}
+              containerStyle={styles.input}
+              testID={testID ? `${testID}-${index}` : undefined}
+            />
+            {(rows.length > 1 || value !== '' || detailAt(index) !== '') && (
+              <TouchableOpacity
+                onPress={() => removeAt(index)}
+                style={styles.removeButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${noun} ${index + 1}`}
+                hitSlop={4}
+              >
+                <X size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            )}
+          </View>
+          {detail && (
+            <TextInputField
+              value={detailAt(index)}
+              onChangeText={v =>
+                setDetailAt(
+                  index,
+                  detail.type === 'date' ? formatDateTyping(v) : v,
+                )
+              }
+              placeholder={detail.placeholder}
+              maxLength={detail.type === 'date' ? 10 : detail.maxLength ?? 255}
+              keyboardType={detail.type === 'date' ? 'number-pad' : 'default'}
+              accessibilityLabel={`${detail.label} for ${noun} ${
+                index + 1
+              }, optional`}
+              containerStyle={styles.detailInput}
+              testID={testID ? `${testID}-${detail.type}-${index}` : undefined}
+            />
           )}
         </View>
       ))}
@@ -101,7 +153,9 @@ export function ListEntriesField({
         testID={testID ? `${testID}-add` : undefined}
       >
         <Plus size={16} color={colors.primary} />
-        <Text style={[styles.addText, { color: colors.primary }]}>Add another {noun}</Text>
+        <Text style={[styles.addText, { color: colors.primary }]}>
+          Add another {noun}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -114,6 +168,13 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
+  },
+  entry: {
+    gap: spacing.xs,
+  },
+  detailInput: {
+    marginBottom: 0,
+    marginRight: 44 + spacing.xs,
   },
   row: {
     flexDirection: 'row',

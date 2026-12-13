@@ -9,6 +9,7 @@ import {
   formListItems as sharedFormListItems,
   formListsToDraftText,
   type AllergyAnswer,
+  type CsvListCells,
   type FormLists,
   type ListItemInput,
   type MedicationAnswer,
@@ -25,7 +26,11 @@ export function formListItems(lists: Partial<FormLists>): ListItemInput[] {
 export interface CreatePatientListFields {
   problemItems: string[];
   surgeryItems: string[];
+  /** Optional date per surgery row (same index), YYYY-MM-DD. */
+  surgeryDates: string[];
   familyHistoryItems: string[];
+  /** Optional relation per family history row (same index). */
+  familyRelations: string[];
   medicationAnswer: MedicationAnswer;
   medicationItems: string[];
   allergyAnswer: AllergyAnswer;
@@ -36,7 +41,9 @@ export function fieldsToFormLists(f: CreatePatientListFields): FormLists {
   return {
     problems: f.problemItems,
     surgeries: f.surgeryItems,
+    surgeryDates: f.surgeryDates,
     familyHistory: f.familyHistoryItems,
+    familyRelations: f.familyRelations,
     medicationAnswer: f.medicationAnswer,
     medications: f.medicationItems,
     allergyAnswer: f.allergyAnswer,
@@ -48,7 +55,9 @@ export function formListsToFields(lists: FormLists): CreatePatientListFields {
   return {
     problemItems: lists.problems,
     surgeryItems: lists.surgeries,
+    surgeryDates: lists.surgeryDates ?? [],
     familyHistoryItems: lists.familyHistory,
+    familyRelations: lists.familyRelations ?? [],
     medicationAnswer: lists.medicationAnswer,
     medicationItems: lists.medications,
     allergyAnswer: lists.allergyAnswer,
@@ -101,9 +110,9 @@ export function draftRowToFormLists(draft: {
 /**
  * CSV cells stay text for the person filling the sheet; each cell is split on newline and
  * ";". "No allergies" / "None" in the allergies column is the no-known-allergies row; "None"
- * in the medicines column means no rows. Same rules as the phone's CSV upload.
+ * in the medicines and history columns means no rows. Same rules as the phone's CSV upload.
  */
-export function csvRowListItems(row: { currentMeds?: string; allergies?: string }): ListItemInput[] {
+export function csvRowListItems(row: CsvListCells): ListItemInput[] {
   return sharedCsvRowListItems(row);
 }
 

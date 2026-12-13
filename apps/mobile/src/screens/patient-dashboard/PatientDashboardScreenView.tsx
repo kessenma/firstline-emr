@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { Search, X, AlertCircle, RotateCcw, SlidersHorizontal, CloudDownload, CloudUpload, Globe, Info } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -27,6 +28,12 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { palette } from '../../utils/colors';
+import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
+
+/** The filter, help and refresh buttons beside the title (3 x 40 pt, gaps, title margin). */
+const HEADER_BUTTONS_WIDTH = 3 * 40 + 3 * spacing.sm;
+/** The stat cards' big numbers: digits only, so a smaller cap keeps the header short. */
+const STAT_NUMBER_MAX_FONT_SCALE = 1.5;
 import type { PatientWithMessages } from '../../types/patient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSyncStatus } from '../../hooks/powersync';
@@ -130,6 +137,20 @@ export const PatientDashboardScreenView: React.FC = () => {
     updateFilters({ search: text });
   };
 
+  // The header stays above the list, so its text is capped (Q69): at the largest sizes on an
+  // iPhone SE it used to fill the screen and break "Dashboard" mid-word. The list keeps the
+  // full system size.
+  const { width: windowWidth } = useWindowDimensions();
+  const titleWidth = windowWidth - 2 * spacing.base - HEADER_BUTTONS_WIDTH;
+  const statLabelWidth =
+    (windowWidth - 2 * spacing.base - 2 * spacing.md) / 3 - 2 * spacing.md;
+  const statLabelScale = wordFitFontScale(
+    'In Surgery Patients Urgent',
+    typography.fontSize.sm,
+    statLabelWidth,
+    CHROME_MAX_FONT_SCALE,
+  );
+
   const getPageTitle = () => {
     if (filters.showFollowUps) return 'Patient Follow-Ups';
     if (filters.showUnassignedSpecialty) return 'Unassigned Specialty';
@@ -144,9 +165,23 @@ export const PatientDashboardScreenView: React.FC = () => {
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <View style={styles.headerTop}>
-            <View>
-              <Text style={[styles.title, { color: colors.text }]}>{getPageTitle()}</Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            <View style={styles.titleBlock}>
+              <Text
+                style={[styles.title, { color: colors.text }]}
+                maxFontSizeMultiplier={wordFitFontScale(
+                  getPageTitle(),
+                  typography.fontSize.xxxl,
+                  titleWidth,
+                  CHROME_MAX_FONT_SCALE,
+                )}
+                accessibilityRole="header"
+              >
+                {getPageTitle()}
+              </Text>
+              <Text
+                style={[styles.subtitle, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+              >
                 {user?.accountType || 'Medical'} Portal
               </Text>
             </View>
@@ -194,32 +229,45 @@ export const PatientDashboardScreenView: React.FC = () => {
           {/* Quick Stats */}
           <View style={styles.statsContainer}>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={styles.statNumber}>{filteredPatients.length}</Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+              <Text style={styles.statNumber} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>{filteredPatients.length}</Text>
+              <Text
+                style={[styles.statLabel, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={statLabelScale}
+              >
                 {filteredPatients.length !== patients.length
                   ? `of ${patients.length}`
                   : 'Patients'}
               </Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={styles.statNumber}>
+              <Text style={styles.statNumber} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
                 {
                   filteredPatients.filter(
                     p => p.status === 'Peri-Op / In Surgery',
                   ).length
                 }
               </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>In Surgery</Text>
+              <Text
+                style={[styles.statLabel, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={statLabelScale}
+              >
+                In Surgery
+              </Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={styles.statNumber}>
+              <Text style={styles.statNumber} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
                 {
                   filteredPatients.filter(
                     p => p.priority === 'Urgent' || p.priority === 'Emergency',
                   ).length
                 }
               </Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Urgent</Text>
+              <Text
+                style={[styles.statLabel, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={statLabelScale}
+              >
+                Urgent
+              </Text>
             </View>
           </View>
 
@@ -229,6 +277,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             <TextInput
               style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search patients..."
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               placeholderTextColor={colors.textTertiary}
               value={filters.search}
               onChangeText={handleSearchChange}
@@ -436,6 +485,10 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     marginBottom: spacing.base,
   },
+  titleBlock: {
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   title: {
     fontSize: typography.fontSize.xxxl,
     fontWeight: typography.fontWeight.bold,
@@ -516,7 +569,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
     fontSize: typography.fontSize.base,
   },
   searchClear: {

@@ -300,6 +300,31 @@ await step("publish a draft: its text becomes rows", async () => {
   eq(left.n, 0, "draft deleted");
 });
 
+await step("publish a draft with a surgery date and a family relation (Q68)", async () => {
+  // The web form keeps them in the draft's text as a tag at the end of the line.
+  const draft = await api("POST", "/api/patient/drafts", {
+    firstName: "E2E",
+    lastName: `DraftDetails-${run}`,
+    pshx: "Appendectomy [date: 2019-04-01]\nHernia repair",
+    famhx: "Diabetes [relation: Mother]",
+  });
+  eq(draft.status, 201, "draft status");
+  const draftId = draft.json.data.id;
+  createdPatients.push(draftId);
+  const pub = await api("POST", "/api/patient/drafts/publish", { draftId });
+  eq(pub.status, 201, "publish status");
+  const r = await sql`
+    SELECT kind, text, start_date::text AS start_date, relation, source
+    FROM patient_list_items WHERE patient_id = ${draftId} ORDER BY created_at, id`;
+  eq(r.map((x: any) => [x.kind, x.text, x.start_date, x.relation, x.source]), [
+    ["surgery", "Appendectomy", "2019-04-01", null, "clinician"],
+    ["surgery", "Hernia repair", null, null, "clinician"],
+    ["family_history", "Diabetes", null, "Mother", "clinician"],
+  ], "rows");
+  const cols = await columns(draftId);
+  eq([cols.pshx, cols.famhx], ["Appendectomy\nHernia repair", "Diabetes"], "summaries");
+});
+
 await step("POST /api/patient with listItems creates clinician rows", async () => {
   const res = await api("POST", "/api/patient", {
     firstName: "E2E",
@@ -335,6 +360,48 @@ await step("text written straight to a column (seed, old restore) is kept as row
   ], "rows");
   const cols = await columns(id);
   eq([cols.pmhx, cols.allergies], ["Epilepsy\nMigraine\nAnaemia", "Peanuts"], "summaries");
+});
+
+await step("old phone CSV payloads (Q46): 'Unknown' and 'None' make no rows, 'No allergies' stays", async () => {
+  // Exactly what builds before P5-C post per CSV row: currentMeds `|| undefined` and the
+  // allergies cell, which their parser had already turned into "Unknown" when empty.
+  const base = {
+    gender: "Female",
+    language: "English",
+    chiefComplaint: "Chronic back pain",
+    city: "Ramallah",
+    country: "Palestine - West Bank",
+    phone: { countryCode: "+970", phoneNumber: "598765432" },
+    specialty: "Spine",
+    status: "Pre-Op / Not Cleared",
+  };
+  const cases: Array<[string, Record<string, string>, string[][]]> = [
+    ["template", { currentMeds: "None", allergies: "No allergies" }, [["allergy", "No known allergies", NKA_CODE]]],
+    ["empty", { allergies: "Unknown" }, []],
+    ["filled", { currentMeds: "Ibuprofen", allergies: "Penicillin" }, [["allergy", "Penicillin", ""], ["medication", "Ibuprofen", ""]]],
+  ];
+  for (const [name, cells, expected] of cases) {
+    const res = await api("POST", "/api/patient", {
+      ...base,
+      firstName: "E2E",
+      lastName: `OldCsv-${name}-${run}`,
+      dob: "1985-06-20",
+      ...cells,
+    });
+    eq(res.status, 201, `${name}: status`);
+    const id = res.json.patient.id;
+    createdPatients.push(id);
+    notified.push(id);
+    const got = (await rows(id)).map((r) => [r.kind, r.text, r.code ?? ""]);
+    eq(got.sort(), [...expected].sort(), `${name}: rows`);
+    const cols = await columns(id);
+    if (name === "empty") eq([cols.allergies, cols.current_meds], [null, null], "empty: summaries");
+  }
+  // An old chart edit typing "None" under medicines adds nothing either.
+  const id = createdPatients[createdPatients.length - 2];
+  const res = await api("PATCH", `/api/patient/${id}`, { currentMeds: "None", allergies: "Unknown" });
+  eq(res.status, 200, "patch status");
+  eq((await rows(id)).length, 0, "rows after old-chart PATCH");
 });
 
 // ---------- cleanup + total ----------
