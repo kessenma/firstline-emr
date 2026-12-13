@@ -13,6 +13,9 @@ import {
   listJobViews,
 } from "@/lib/fhir/jobs/service";
 
+/** Next's default `proxyClientMaxBodySize`. */
+const PROXY_BODY_LIMIT_BYTES = 10 * 1024 * 1024;
+
 export async function POST(request: Request) {
   return withAdmin(request, async (actor) => {
     const type = request.headers.get("content-type") ?? "";
@@ -25,6 +28,11 @@ export async function POST(request: Request) {
       try {
         form = await request.formData();
       } catch {
+        // Next cuts request bodies at its proxy body limit (10 MB unless configured), which
+        // shows up here as an unreadable form.
+        if (length > PROXY_BODY_LIMIT_BYTES) {
+          throw new JobApiError(413, "The file is larger than this server accepts");
+        }
         throw new JobApiError(400, "Could not read the upload");
       }
       const job = await createImportJob(actor, {
