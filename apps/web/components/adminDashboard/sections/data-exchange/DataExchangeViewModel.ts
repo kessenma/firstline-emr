@@ -13,6 +13,8 @@ import { describeJob, isSteppable, type StepState } from "./jobDisplay";
 
 const JOBS_KEY = ["admin", "data-exchange", "jobs"] as const;
 const PEOPLE_KEY = ["admin", "data-exchange", "practitioners"] as const;
+/** The OpenEMR connection (useConnectionViewModel); refreshed when a pull or send ends. */
+export const CONNECTION_KEY = ["admin", "data-exchange", "connection"] as const;
 const STEP_GAP_MS = 250;
 
 export interface MissionOption {
@@ -90,8 +92,12 @@ export function useDataExchangeViewModel() {
         next[i] = job;
         return next;
       });
-      if (job.kind === "import_file" && (job.status === "done" || job.status === "undone")) {
+      const ended = job.status === "done" || job.status === "undone" || job.status === "failed";
+      if ((job.kind === "import_file" || job.kind === "pull") && (job.status === "done" || job.status === "undone")) {
         void queryClient.invalidateQueries({ queryKey: PEOPLE_KEY });
+      }
+      if ((job.kind === "pull" || job.kind === "send") && ended) {
+        void queryClient.invalidateQueries({ queryKey: CONNECTION_KEY });
       }
     },
     [queryClient],
@@ -176,14 +182,19 @@ export function useDataExchangeViewModel() {
 
   const [openImportId, setOpenImportId] = useState<string | null>(null);
   const [showNewImport, setShowNewImport] = useState(false);
-  // The run the Import panel shows: the one picked from past runs, else the newest import
-  // that still needs something (unless the admin asked for a new one).
+  // The send run the Send panel shows when picked from past runs.
+  const [openSendId, setOpenSendId] = useState<string | null>(null);
+  // The run the Import panel shows: the one picked from past runs, else the newest import or
+  // pull that still needs something (unless the admin asked for a new one). A pull from OpenEMR
+  // goes through the same preview, confirm, report and undo as a file.
   const currentImport = useMemo(() => {
     if (openImportId) return jobs.find((j) => j.id === openImportId) ?? null;
     if (showNewImport) return null;
     return (
       jobs.find(
-        (j) => j.kind === "import_file" && (isSteppable(j) || j.status === "awaiting_confirmation"),
+        (j) =>
+          (j.kind === "import_file" || j.kind === "pull") &&
+          (isSteppable(j) || j.status === "awaiting_confirmation"),
       ) ?? null
     );
   }, [jobs, openImportId, showNewImport]);
@@ -236,9 +247,11 @@ export function useDataExchangeViewModel() {
   });
 
   const openRun = useCallback((job: JobView) => {
-    if (job.kind === "import_file") {
+    if (job.kind === "import_file" || job.kind === "pull") {
       setShowNewImport(false);
       setOpenImportId(job.id);
+    } else if (job.kind === "send") {
+      setOpenSendId(job.id);
     }
   }, []);
 
@@ -271,6 +284,12 @@ export function useDataExchangeViewModel() {
   });
 
   return {
+    // shared with the OpenEMR panels (useConnectionViewModel)
+    token,
+    putJob,
+    handleError,
+    openSendId,
+    setOpenSendId,
     // runs
     jobs,
     jobsLoading: jobsQuery.isLoading,
