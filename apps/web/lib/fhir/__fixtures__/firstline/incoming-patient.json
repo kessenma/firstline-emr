@@ -1,0 +1,65 @@
+{
+  "resourceType": "Patient",
+  "id": "a1b2c3d4-0000-4000-8000-000000000001",
+  "meta": {
+    "lastUpdated": "2026-12-12T10:00:00+00:00"
+  },
+  "identifier": [
+    {
+      "use": "official",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PT"
+          }
+        ]
+      },
+      "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+      "value": "1001"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "Kovalenko",
+      "given": [
+        "Olena",
+        "M."
+      ]
+    }
+  ],
+  "telecom": [
+    {
+      "system": "phone",
+      "value": "+380 440000002",
+      "use": "home"
+    },
+    {
+      "system": "email",
+      "value": "olena.k@example.com"
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1978-11-02",
+  "address": [
+    {
+      "use": "home",
+      "city": "Lviv",
+      "country": "UA"
+    }
+  ],
+  "communication": [
+    {
+      "language": {
+        "coding": [
+          {
+            "system": "urn:ietf:bcp:47",
+            "code": "uk"
+          }
+        ]
+      },
+      "preferred": true
+    }
+  ]
+}

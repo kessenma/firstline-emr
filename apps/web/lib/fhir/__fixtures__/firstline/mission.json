@@ -1,0 +1,21 @@
+{
+  "id": "9c2b7e1a-4f3d-4e6b-a8c9-0d1e2f3a4b55",
+  "name": "Spring orthopaedic mission",
+  "country": "Jordan",
+  "city": "Amman",
+  "hospitals": [
+    {
+      "name": "Example General Hospital",
+      "visibility": "public"
+    },
+    {
+      "name": "Partner Ward B",
+      "visibility": "private"
+    }
+  ],
+  "description": "Two-week orthopaedic surgery mission.",
+  "status": "active",
+  "startDate": "2027-03-01T00:00:00.000Z",
+  "endDate": "2027-03-14T00:00:00.000Z",
+  "updatedAt": "2026-12-05T09:30:00.000Z"
+}

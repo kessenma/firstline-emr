@@ -1,0 +1,11 @@
+{
+  "id": 1,
+  "name": "Example Field Clinic",
+  "shortName": "EFC",
+  "legalName": "Example Field Clinic e.V.",
+  "address": "12 Example Street\n10115 Berlin\nGermany",
+  "contactEmail": "contact@clinic.example.org",
+  "contactPhone": "+49 30 0000000",
+  "website": "https://clinic.example.org",
+  "updatedAt": "2026-11-30T16:00:00.000Z"
+}
