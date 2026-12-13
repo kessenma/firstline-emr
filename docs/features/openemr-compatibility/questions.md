@@ -40,6 +40,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q52 | Setting a removed list item (entered in error) back to active through the API is allowed today, and the row comes back on phones. Keep that? | Keep: it's the only way to undo a mistaken remove. | Later |
 | Q56 | The connection status counts pulled medicines under "list items" while the pull preview calls them "Medicine orders". | Leave; the wording of the data exchange list is already Q34. | Later |
 | Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
+| Q62 | With the Q51 fix, phones get patients and orders only for approved accounts. Admins' own bucket has no approval check (the sync rules can't join two tables there), so an admin whose approval is removed keeps it until their sign-in expires (24 hours at most). Should every admin always count as approved (approval set or removed together with admin rights)? | Leave as is; a person removing an admin also removes their admin row. | Before merging the Q51 fix |
+| Q63 | The staff directory on phones (approved staff names and emails) still reaches an account that isn't approved, if it holds a sync token (normally it can't get one). Require approval there too? | Yes when convenient; low risk because tokens are only issued to approved accounts. | Later |
 
 ## Answered
 
@@ -140,7 +142,10 @@ Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exac
   off main). The guides recommend Postgres views for sync rules; views never replicate, so the
   proposal says to sync from tables. The exact text is commit 8a9d23a on that branch (reverted
   in 5df18e8 so the branch leaves the guides unchanged): `git show 8a9d23a -- AGENTS.md
-  apps/mobile/src/components/patient-chart/CLAUDE.md apps/mobile/src/services/powersync/CLAUDE.md`.
+  apps/mobile/src/components/patient-chart/CLAUDE.md apps/mobile/src/services/powersync/CLAUDE.md`. Also (Q61 follow-up, commit 347f39e): in `apps/mobile/src/services/powersync/CLAUDE.md` the bucket
+  table should say `reference_data` and `medication_orders` go to approved users
+  (`users.authorized = true`), the `global` row should no longer list med and rx orders, and
+  `user_care_team` and `medication_orders` get rows.
 - **`apps/mobile/src/services/powersync/CLAUDE.md`** (Phase 5, P5-A and P5-F). "**Synced tables**
   (27)" → "(30)", adding `telegram_link_codes`, `video_call_sessions`, `patient_list_items`, with:
   "`patient_list_items` is in its own `clinical_lists` bucket (same audience as `reference_data`);
