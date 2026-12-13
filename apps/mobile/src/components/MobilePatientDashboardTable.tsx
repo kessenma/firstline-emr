@@ -337,6 +337,10 @@ export const MobilePatientDashboardTable: React.FC<
       ListEmptyComponent={renderEmptyState}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
+      // FlashList v2 keeps visible content in place across data changes by default
+      // (chat-style). In this filtered list that left a large empty gap above the
+      // remaining rows after a search narrowed it, until the list was scrolled.
+      maintainVisibleContentPosition={{ disabled: true }}
     />
   );
 };
