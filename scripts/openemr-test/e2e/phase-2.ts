@@ -456,7 +456,8 @@ await step("re-import the same file: everything matched, nothing new", async () 
     [afterFirst.patients, afterFirst.byKind, afterFirst.links, afterFirst.patients_md5, afterFirst.items_md5],
     "database after re-import",
   );
-  eq(now.notifications - afterFirst.notifications, 1, "one summary for the re-import");
+  // An import that adds nothing sends no notification; the admin who ran it sees the report.
+  eq(now.notifications - afterFirst.notifications, 0, "no notification for a re-import that added nothing");
 });
 
 await step("undo both imports: database back to before", async () => {
