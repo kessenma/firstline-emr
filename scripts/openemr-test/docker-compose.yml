@@ -1,0 +1,59 @@
+# Local test OpenEMR for the OpenEMR compatibility work. Made-up patients only.
+# Started by up.sh as compose project "fl-openemr-test". Ports bind to 127.0.0.1 only.
+#
+# TEST-ONLY credentials: the passwords below exist only inside this throwaway local stack.
+# Never reuse them anywhere else, and never expose these ports beyond localhost.
+services:
+  mysql:
+    image: mariadb:11.8
+    command: ['mariadbd', '--character-set-server=utf8mb4']
+    mem_limit: 1g
+    volumes:
+      - databasevolume:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: fl-test-only-root
+      MARIADB_AUTO_UPGRADE: '1'
+    healthcheck:
+      test: ['CMD', '/usr/local/bin/healthcheck.sh', '--su-mysql', '--connect', '--innodb_initialized']
+      start_period: 1m
+      start_interval: 5s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  openemr:
+    image: openemr/openemr:8.6.0
+    mem_limit: 2g
+    ports:
+      - '127.0.0.1:${OPENEMR_TEST_HTTP_PORT:-8380}:80'
+      - '127.0.0.1:${OPENEMR_TEST_HTTPS_PORT:-9380}:443'
+    volumes:
+      - logvolume:/var/log
+      - sitevolume:/var/www/localhost/htdocs/openemr/sites
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_ROOT_PASS: fl-test-only-root
+      MYSQL_USER: openemr
+      MYSQL_PASS: fl-test-only-db
+      OE_USER: admin
+      OE_PASS: fl-test-only-admin
+      # Applied by the image's entrypoint (setGlobalSettings) on every start.
+      OPENEMR_SETTING_site_addr_oath: 'https://localhost:${OPENEMR_TEST_HTTPS_PORT:-9380}'
+      OPENEMR_SETTING_rest_api: 1
+      OPENEMR_SETTING_rest_fhir_api: 1
+      OPENEMR_SETTING_rest_system_scopes_api: 1
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', '/usr/bin/curl', '--fail', '--insecure', '--silent', 'https://localhost/meta/health/readyz']
+      start_period: 10m
+      start_interval: 10s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  databasevolume: {}
+  sitevolume: {}
+  logvolume: {}
