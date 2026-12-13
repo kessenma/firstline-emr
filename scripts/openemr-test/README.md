@@ -249,7 +249,8 @@ xcrun simctl launch "$UDID" care.firstline
 
 ### 5. Sign in on the Pixel
 
-Not possible yet: the Android build fails, so no Firstline app is on the Pixel. Building it needs:
+The Android build works on branch `openemr-android-build` only (not merged into `openemr`). Build
+from `apps/mobile/android` with `./gradlew :app:assembleRelease` and:
 
 - JDK 17. `android/gradle.properties` points `org.gradle.java.home` at a JDK that isn't installed
   here; pass `-Dorg.gradle.java.home=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`.
@@ -258,17 +259,19 @@ Not possible yet: the Android build fails, so no Firstline app is on the Pixel. 
   -PROCK_UPLOAD_KEY_ALIAS=androiddebugkey -PROCK_UPLOAD_KEY_PASSWORD=android`, and
   `-PreactNativeArchitectures=arm64-v8a` for a Pixel-only build. Gradle installs NDK 27.0.12077973
   on the first run.
-- Two fixes in the repo, which block the build today:
-  - `react-native-audio-api` 0.8.4 doesn't compile against React Native 0.84 on Android
-    (`react/jni/CxxModuleWrapper.h` not found). It needs a version that supports 0.84, or a patch.
-  - The JS bundle task can't find `hermesc`. React Native 0.84 ships it in the `hermes-compiler`
-    package (`node_modules/hermes-compiler/hermesc/osx-bin/hermesc`), so set
-    `react { hermesCommand = ... }` in `apps/mobile/android/app/build.gradle`.
+- Node on PATH (the build runs `node` to find `hermesc`) and `JAVA_HOME` set to the same JDK.
+- The branch's fixes: a pnpm patch for `react-native-audio-api` 0.8.4 (React Native 0.84 removed
+  `CxxModuleWrapper.h`), `hermesCommand` pointing at the `hermes-compiler` package, icon XML
+  comments without `--`, and R8 off for release (no keep rules yet; it stripped ExecuTorch classes).
+- Output: `app/build/outputs/apk/release/app-release.apk` (~100 MB). Delete `app/build` and
+  `.gradle` after, and stop the daemon with `./gradlew --stop`.
 
-Once it builds: `adb install` the release APK, open it, type the server address and the demo sign-in
+Then `adb install` the release APK, open it, type the server address and the demo sign-in
 as on iOS, and take the screenshot with `adb exec-out screencap -p > shot.png`. The Pixel is Kyle's
 own phone. Restore every setting you change (`adb reverse --remove-all` if you used it), leave
-other apps alone, and uninstall only what you installed.
+other apps alone, and uninstall only what you installed. While the Pixel is locked the app still
+starts (check `adb logcat | grep ReactNativeJS`), but `screencap` returns a black frame: screenshots
+and sign-in need Kyle to unlock it.
 
 ### Known gaps
 
