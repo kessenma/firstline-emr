@@ -1,132 +1,110 @@
-// What the web create-patient form and CSV upload send as list items (OpenEMR plan, P1-C).
-// Pure, so it is unit-tested; the forms POST the result to /api/patient/{id}/list-items.
+// What the web create-patient form and CSV upload send as list items (OpenEMR plan, P1-C, Q53).
+// The rules live in @firstline/shared/clinical (formLists.ts), shared with the phone's form, so
+// a patient added on either gets the same rows. This file maps the web form's fields onto them.
 
 import {
-  NO_KNOWN_ALLERGIES,
-  isLegacyNoAllergy,
-  legacyTextToItems,
-  normalizeLine,
-  splitLegacyText,
+  csvRowListItems as sharedCsvRowListItems,
+  draftTextToFormLists,
+  emptyFormLists,
+  formListItems as sharedFormListItems,
+  formListsToDraftText,
+  type AllergyAnswer,
+  type FormLists,
   type ListItemInput,
-  type ListItemKind,
+  type MedicationAnswer,
 } from "@firstline/shared/clinical";
 
-/** Allergy question: not answered, "Yes" (with a list), or "No allergies". */
-export type AllergyAnswer = "" | "yes" | "none";
+export type { AllergyAnswer, FormLists, MedicationAnswer };
 
-export function noKnownAllergiesItem(): ListItemInput {
+/** List items for the lists given; lists left out count as empty. */
+export function formListItems(lists: Partial<FormLists>): ListItemInput[] {
+  return sharedFormListItems({ ...emptyFormLists(), ...lists });
+}
+
+/** The web form's list fields (react-hook-form values). */
+export interface CreatePatientListFields {
+  problemItems: string[];
+  surgeryItems: string[];
+  familyHistoryItems: string[];
+  medicationAnswer: MedicationAnswer;
+  medicationItems: string[];
+  allergyAnswer: AllergyAnswer;
+  allergyItems: string[];
+}
+
+export function fieldsToFormLists(f: CreatePatientListFields): FormLists {
   return {
-    kind: "allergy",
-    text: NO_KNOWN_ALLERGIES.text,
-    codeSystem: NO_KNOWN_ALLERGIES.codeSystem,
-    code: NO_KNOWN_ALLERGIES.code,
-    codeDisplay: NO_KNOWN_ALLERGIES.codeDisplay,
+    problems: f.problemItems,
+    surgeries: f.surgeryItems,
+    familyHistory: f.familyHistoryItems,
+    medicationAnswer: f.medicationAnswer,
+    medications: f.medicationItems,
+    allergyAnswer: f.allergyAnswer,
+    allergies: f.allergyItems,
   };
 }
 
-/** Trimmed, non-empty entries with repeats removed (compared case-folded), in order. */
-export function uniqueEntries(entries: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of entries) {
-    const text = raw.trim();
-    if (!text) continue;
-    const key = normalizeLine(text);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(text);
-  }
-  return out;
+export function formListsToFields(lists: FormLists): CreatePatientListFields {
+  return {
+    problemItems: lists.problems,
+    surgeryItems: lists.surgeries,
+    familyHistoryItems: lists.familyHistory,
+    medicationAnswer: lists.medicationAnswer,
+    medicationItems: lists.medications,
+    allergyAnswer: lists.allergyAnswer,
+    allergyItems: lists.allergies,
+  };
 }
 
-function entriesOf(kind: ListItemKind, entries: readonly string[] | undefined): ListItemInput[] {
-  return uniqueEntries(entries ?? []).map((text) =>
-    kind === "medication" ? { kind, text, status: "active" as const } : { kind, text },
-  );
-}
-
-export interface ListFormValues {
-  medications?: string[];
-  allergyAnswer?: AllergyAnswer;
-  allergies?: string[];
-  problems?: string[];
-  surgeries?: string[];
-}
-
-/** List items for a patient created on the web form. */
-export function formListItems(values: ListFormValues): ListItemInput[] {
-  const items: ListItemInput[] = [
-    ...entriesOf("problem", values.problems),
-    ...entriesOf("surgery", values.surgeries),
-    ...entriesOf("medication", values.medications),
-  ];
-  if (values.allergyAnswer === "none") {
-    items.push(noKnownAllergiesItem());
-  } else if (values.allergyAnswer === "yes") {
-    const typed = uniqueEntries(values.allergies ?? []);
-    // "No allergies" typed into the list means the same as the button.
-    if (typed.length > 0 && typed.every(isLegacyNoAllergy)) {
-      items.push(noKnownAllergiesItem());
-    } else {
-      items.push(...entriesOf("allergy", typed.filter((t) => !isLegacyNoAllergy(t))));
-    }
-  }
-  return items;
+/** The list text a web draft request carries (keys as the draft routes read them). */
+export interface DraftListPayload {
+  pmhx: string;
+  pshx: string;
+  famhx: string;
+  currentMeds: string;
+  allergies: string;
 }
 
 /**
  * Draft rows keep text (plan F11): one entry per line, and "No allergies" for the
- * no-known-allergies answer, the same strings the old form wrote.
+ * no-known-allergies answer. An empty list is "", not null: on publish a present "" replaces
+ * the draft's saved text, while a missing key or null would fall back to it.
  */
-export function entriesToDraftText(entries: readonly string[]): string {
-  return uniqueEntries(entries).join("\n");
+export function draftListPayload(lists: FormLists): DraftListPayload {
+  const t = formListsToDraftText(lists);
+  return {
+    pmhx: t.pmhx ?? "",
+    pshx: t.pshx ?? "",
+    famhx: t.famhx ?? "",
+    currentMeds: t.current_meds ?? "",
+    allergies: t.allergies ?? "",
+  };
 }
 
-export function allergiesToDraftText(answer: AllergyAnswer, entries: readonly string[]): string {
-  if (answer === "none") return NO_KNOWN_ALLERGIES.legacyText;
-  if (answer === "yes") return entriesToDraftText(entries);
-  return "";
+/** A saved web draft (GET /api/patient/drafts/{id}) back into the form's lists. */
+export function draftRowToFormLists(draft: {
+  pmhx?: string | null;
+  pshx?: string | null;
+  famhx?: string | null;
+  currentMeds?: string | null;
+  allergies?: string | null;
+}): FormLists {
+  return draftTextToFormLists({
+    pmhx: draft.pmhx,
+    pshx: draft.pshx,
+    famhx: draft.famhx,
+    current_meds: draft.currentMeds,
+    allergies: draft.allergies,
+  });
 }
-
-/** Reads a draft's text back into the form's lists. */
-export function draftTextToEntries(text: string | null | undefined): string[] {
-  return splitLegacyText(text);
-}
-
-export function draftTextToAllergies(text: string | null | undefined): {
-  answer: AllergyAnswer;
-  entries: string[];
-} {
-  const lines = splitLegacyText(text);
-  if (lines.length === 0) return { answer: "", entries: [] };
-  if (lines.every(isLegacyNoAllergy)) return { answer: "none", entries: [] };
-  return { answer: "yes", entries: lines.filter((l) => !isLegacyNoAllergy(l)) };
-}
-
-/** A CSV cell meaning "takes no medicines" (the template's own example uses "None"). */
-const NO_MEDICATION_CELLS = ["none", "no", "nil", "n/a", "na", "-"];
 
 /**
- * CSV cells stay text for the person filling the sheet; each cell is split with
- * splitLegacyText (newline and ";"). "No allergies" / "None" in the allergies column is the
- * no-known-allergies row; "None" in the medicines column means no rows.
+ * CSV cells stay text for the person filling the sheet; each cell is split on newline and
+ * ";". "No allergies" / "None" in the allergies column is the no-known-allergies row; "None"
+ * in the medicines column means no rows. Same rules as the phone's CSV upload.
  */
 export function csvRowListItems(row: { currentMeds?: string; allergies?: string }): ListItemInput[] {
-  const items: ListItemInput[] = [];
-  const meds = (row.currentMeds ?? "").trim();
-  if (!NO_MEDICATION_CELLS.includes(normalizeLine(meds))) {
-    for (const d of legacyTextToItems("current_meds", meds)) {
-      items.push({ kind: "medication", text: d.text, status: "active" });
-    }
-  }
-  let nka = false;
-  for (const d of legacyTextToItems("allergies", row.allergies ?? "")) {
-    if (d.code === NO_KNOWN_ALLERGIES.code) nka = true;
-    else items.push({ kind: "allergy", text: d.text });
-  }
-  // "No allergies; Penicillin" contradicts itself: keep the allergy, drop the "no".
-  if (nka && !items.some((i) => i.kind === "allergy")) items.push(noKnownAllergiesItem());
-  return items;
+  return sharedCsvRowListItems(row);
 }
 
 /** Sends list items for a patient. Throws with the server's message on failure. */

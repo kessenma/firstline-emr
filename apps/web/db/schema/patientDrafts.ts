@@ -37,6 +37,11 @@ export const patientDrafts = pgTable(
     chiefComplaint: text("chief_complaint"),
     allergies: text("allergies"),
     currentMeds: text("current_meds"),
+    // History lists as text, one entry per line, like allergies and current_meds: publish
+    // turns each line into a list row (the phone's local drafts use the same column names).
+    pmhx: text("pmhx"),
+    pshx: text("pshx"),
+    famhx: text("famhx"),
 
     // Assignment
     specialties: text("specialties").array(),
