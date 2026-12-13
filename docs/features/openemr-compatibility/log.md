@@ -377,3 +377,13 @@ Next:       lead: status row, meta.json/CLAUDE.md items in the report; capture m
 Watch out:  mobile-app.mdx is ~980 words of prose (target ~450; it was ~700 before): split it.
             The phone CSV parser splits the file on newlines before cells, so a quoted cell with a
             line break fails the row; only ";" separates items in practice.
+
+## 2026-12-13 · Phase 5 checks in
+
+- P5-E merged: phase-5.ts 16/16 six times in a row; phase-1 17/17, phase-2 11/11, phase-3 19/19
+  after it; simulator (new build, iPhone SE, old build) and Pixel (new build from
+  openemr-p5-android, old build) checks pass, screenshots in the P5-E report; Pixel left as found.
+  P5-F docs merged. Q22: `openemr-p5-android` merged into openemr (5c06ade).
+- Found: large text clips the phone chart header (fix running, openemr-p5-header-fix).
+- Running: P3-H, Q51 (off main), Q53 web form, header fix. Then: t2 deploy and browser pass
+  (web lists, create form, anonymous PDF, Phase 3 fixes), Phase 5 write-up. Q23 queued.
