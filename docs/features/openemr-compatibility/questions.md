@@ -46,7 +46,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 Kyle's answers on 2026-12-13 (third round):
 
-- **Q28**: settled by Kyle's Q53 answer (problems, surgeries and family history on the web create-patient form too).
+- **Q28** (History fields on the web create-patient form?): Kyle, 2026-12-13: settled by the Q53 answer, problems, surgeries and family history go on the web form too.
 - **Q58** (The phone dashboard's default Active view hides discharged patients, and its search does too, so a discharged…): Kyle, 2026-12-13: Leave as is: the Active view hides discharged patients, search too.
 - **Q59** (The iPhone app docs page is about twice its word target after Phase 5. Split it into a folder (lists and addin…): Kyle, 2026-12-13: Split the iPhone app page into a folder: lists and adding patients; notifications, calls and dictation.
 - **Q60** (Merge order for the two branches off this work that touch migrations: `fix-care-team-orders-sync` (off main) a…): Kyle, 2026-12-13: Merge the Q51 fix into main first; then the lead renumbers openemr's migrations on top and reruns the checks.
