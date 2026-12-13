@@ -51,3 +51,18 @@ Baseline:   web types 1 error (old `migrate-license-keys`); web tests 119 pass /
 State:      `openemr` pushed at c60c6c9. Nothing running.
 Next:       P0-B, P0-C, P0-E, P0-F in parallel (workers), then P0-D.
 Watch out:  The harness config is copied to `scripts/install/test/.env.local` (gitignored).
+
+## 2026-12-13 · Phase 0 packages running; P1-0 drafted ahead · lead
+
+Did:        Dispatched P0-B, P0-C, P0-E, P0-F (first half: deploy, seed, sign-in, runbook) to
+            workers in `~/ws/firstline-emr-openemr-p0-*`. While they run, drafted the Phase 1
+            contract on `openemr-p1-contract` (7d26ec6, pushed, NOT merged; merge after the
+            Phase 0 check). Migration 0054 tested from a `main`-built scratch DB: 19 patients,
+            114 old fields compared with summaries, 0 mismatches; record numbers in creation order.
+State:      `openemr` at the previous entry + this one. Scratch Postgres on :5499 (pgup.sh).
+Next:       Merge Phase 0 packages as they report; P0-D after P0-C; P0-F step 4 (OpenEMR on the
+            test server) after P0-B.
+Watch out:  `cp -R` of the sharp binaries copies symlinks; use `cp -RL`. drizzle-kit asks
+            "create or rename?" on a table swap: answer through `script -q /dev/null` with piped
+            Enter keys. The deploy gate refuses UPDATE/DROP: 0054 carries an allow marker with
+            its reason, and `icd10_codes` is kept until Phase 5b.
