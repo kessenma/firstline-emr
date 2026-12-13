@@ -33,6 +33,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q37 | Patients imported from an OpenEMR file and later pulled from the same server don't match automatically (the file doesn't say which server it came from), so they show as possible duplicates. Add a "this file came from our connected OpenEMR" option to file imports? | Not yet; merging the duplicates works. | Later |
 | Q38 | A surgery sent to OpenEMR and later marked "entered in error" in Firstline: OpenEMR's surgery list stores no comments. Rename it there to "Removed in Firstline (entered in error): …" and never delete it? | Yes, rename; never delete. | Phase 3 |
 | Q39 | Should each pull wait for an admin to confirm (like a file import), and should a second pull be refused while one waits? | Yes to both. No notification when a pull finishes (the admin is on the page). | Phase 3 |
+| Q40 | The Anonymous PDF shows initials but still the full date of birth, city, hospital and language (as before this work). The dialog promises "only initials, no phone or email". Trim it to birth year and no city? | Unchanged; not part of this work. | Later |
 
 ## Answered
 

@@ -293,3 +293,17 @@ Watch out:  The script undoes its own leftovers by file name (`phase2-e2e-*`). A
   (routes and screens), Phase 2 browser pass.
 - Next: Phase 2 browser pass result → tick Phase 2 → merge staging into openemr; then P3 merges,
   P3-E (end-to-end) and P3-F (docs and privacy wording).
+
+## 2026-12-13 · Phase 2 done
+
+- Phase 2 check passed (see testing.md → Phase 2 → Phase check). Fix round from the test-install
+  browser pass merged (openemr-p2-fixes: report pinned after reload, PDF prints only the asked
+  mode, duplicate labels, organization names, mission line, outcome wording, no notification for
+  a no-op import, non-admin guard). Lead: proxy.ts copied into the web image (7b9e65c), DOB on
+  chart PDFs (0b26088), phase-2.ts expects no notification for a no-op re-import (5840ae7).
+- Ready for Kyle to merge: `openemr` at the commit after this entry.
+- Phase 3 staging (`openemr-p3-contract` a2363fd) holds P3-0, A, B, C, D, G with lead wiring;
+  web tests 576 pass / 42 skip / 0 fail; DB suites each on their own seeded scratch DB:
+  import 583/0, jobs 585/0, send 583/0, pull 577/0, codes 584/0.
+- Next: merge staging into openemr, rerun checks, dispatch P3-E and P3-F.
+

@@ -523,8 +523,8 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | 0 Groundwork | Done (2026-12-13) | `openemr` |
 | 1 Clinical lists (server, web) | Done (2026-12-13); ready for Kyle to merge | `openemr` |
-| 2 File export and import | Not started | |
-| 3 Connect, pull, send | Not started | |
+| 2 File export and import | Done (2026-12-13); ready for Kyle to merge | `openemr` |
+| 3 Connect, pull, send | In progress: A, B, C, D, G merged on staging | `openemr` |
 | 4 Visits, vitals, labs, prescriptions | Not started | |
 | 5 Phone app (+ 5b drop old columns) | Not started | |
 | 6 Automatic sending | Not started | |
@@ -537,5 +537,6 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
 
-**Next task:** Phase 2: merge `openemr-p2-contract` (P2-0, drafted during Phase 1), then P2-A,
-P2-B, P2-C and P2-D in parallel (`phases/phase-2-file-exchange.md`).
+**Next task:** Phase 3: merge staging (`openemr-p3-contract`: P3-0, A, B, C, D, G) into
+`openemr`, then P3-E (end-to-end) and P3-F (docs and privacy wording), then the Phase 3 check
+and Q17 (`phases/phase-3-connect-pull-send.md`).

@@ -170,6 +170,35 @@ and `scripts/fhir-validate/README.md`.
 - Docs (P2-F): code-refs 113 references in 27 pages resolve; shots 80/108; build exit 0; internal
   links in `out/` 0 problems; browser pass of 7 changed pages, light and dark.
 
+### Phase check · 2026-12-13 (`openemr` e7b074a, test install)
+
+- `phase-2.ts` 11/11 twice in a row on the lead's scratch stack after every merge (last on
+  5840ae7: validator 95 files, 0 errors; a re-import that adds nothing sends no notification).
+  `phase-1.ts` 17/17. Web types 1 (old error); web tests 436 pass / 30 skip / 0 fail; shared 68/0;
+  docs code-refs 113 resolve, build exit 0.
+- The validator now loads US Core 6.1.0 as well as IPS: offline runs failed to resolve the chief
+  complaint category without it (16 errors), the first, online run didn't.
+- Only `app/api/admin/data-exchange/**` and `app/api/patient/[id]/export/fhir` reach the export,
+  import and job code (grep).
+- Test install: deployed three times (12cc979, 7b9e65c, e7b074a), each PASS, harness session ended
+  each time. Browser pass, light and dark, as an admin, a non-admin and signed out:
+  export all (11 types, Patient 16 lines = shown), import of the 8.6.0 fixture zip (9 new,
+  1 merged, 2 skipped as sent from Firstline), re-import (nothing new), undo (back to 16
+  patients), gzipped NDJSON accepted, a text file refused, chart FHIR export (Bundle, no Telegram
+  content), Data Exchange APIs 403 for a non-admin and 401 signed out, 0 console errors on the
+  exchange pages. Recheck after fixes: report stays after a reload, duplicates labelled
+  "Patient 3 in the file: O. K., born 1990", mission shown, outcome wording per status, no
+  notification for a no-op re-import, PDF Full/Anonymous alternated 13 times with every capture in
+  the asked mode.
+- Signed-out page requests redirect to sign-in on the test install (307), signed-in pages load,
+  a non-admin is sent away from `/admin`.
+- The phone app is unchanged in Phase 2 (no simulator or Pixel pass due).
+
+### For a person
+
+- Read the import and export docs pages (`/openemr/import/`, `/openemr/export/`) once for tone.
+- Questions Q31–Q34 (`questions.md`).
+
 ### Import size · 2026-12-13
 
 Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~1.3 allergies,
@@ -202,3 +231,7 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   so the admin opens the chart to compare.
 - The data exchange list labels every MedicationRequest "Medicine orders", including medicines the
   patient takes.
+- The Anonymous PDF still shows the full date of birth, city, hospital and language (unchanged
+  from before; Q40).
+- Fixed along the way: chart PDFs printed the date of birth a day early west of UTC (0b26088); a
+  PDF could print the previously chosen mode (70a6863).

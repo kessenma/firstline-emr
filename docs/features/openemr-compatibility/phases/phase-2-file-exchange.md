@@ -48,48 +48,48 @@ A, B, C and D run in parallel.
 
 ### P2-A · Mappers out and export
 
-- [ ] Mappers per `fhir-mapping.md`: list items (five kinds), the patient-row Conditions and
+- [x] Mappers per `fhir-mapping.md`: list items (five kinds), the patient-row Conditions and
   social-history Observations, notes → DocumentReference (call transcripts marked as such),
   care team → CareTeam, medicine-order lines and prescriptions from their JSON arrays.
-- [ ] `notes/renderText.ts` (pure): one note → plain text with headings, for every note type.
+- [x] `notes/renderText.ts` (pure): one note → plain text with headings, for every note type.
   Phase 3 uploads exactly this text, so test it with long, empty and non-Latin content.
-- [ ] "No known allergies" carries the HL7 code. Check whether SNOMED `716186003` is in SNOMED's
+- [x] "No known allergies" carries the HL7 code. Check whether SNOMED `716186003` is in SNOMED's
   free Global Patient Set; add it as a second coding only if it is, and log what you found.
-- [ ] `export/patientBundle.ts`: one patient → `collection` Bundle. Decide how the download says
+- [x] `export/patientBundle.ts`: one patient → `collection` Bundle. Decide how the download says
   what it leaves out (media, Telegram, video, staff chat): a `meta.tag`, or a line in the export
   dialog. Keep it simple; record the choice.
-- [ ] `GET /api/patient/{id}/export/fhir`: same session and access check as the existing
+- [x] `GET /api/patient/{id}/export/fhir`: same session and access check as the existing
   `GET /api/patient/{id}/export` route; writes a `data_exchange_log` row.
-- [ ] Export-all step function: NDJSON per resource type to object storage through
+- [x] Export-all step function: NDJSON per resource type to object storage through
   `storageService`, then a signed link that lasts 1 hour.
-- [ ] Tests: fixture patient with every kind → snapshot; nothing Telegram-related in any output;
+- [x] Tests: fixture patient with every kind → snapshot; nothing Telegram-related in any output;
   drafts excluded; `entered_in_error` rows carry that status, not left out.
-- [ ] Run `scripts/fhir-validate/validate.sh` on a Bundle from the seeded scratch DB. Zero errors.
+- [x] Run `scripts/fhir-validate/validate.sh` on a Bundle from the seeded scratch DB. Zero errors.
 - **Done when:** the demo patient's Bundle validates; export-all of the seeded DB produces one
   file per resource type whose line counts match the database.
 
 ### P2-B · Import engine
 
-- [ ] `import/parse.ts`: Bundle, NDJSON, or a zip of NDJSON files, streamed (a big export must
+- [x] `import/parse.ts`: Bundle, NDJSON, or a zip of NDJSON files, streamed (a big export must
   not sit in memory). Limits on file size, file count and unzipped size; reject anything that
   isn't JSON lines. Add a zip library only if none is already in the lockfile; say which.
-- [ ] `import/plan.ts` (pure): resources + current database facts → a list of write intents and
+- [x] `import/plan.ts` (pure): resources + current database facts → a list of write intents and
   the preview report. Matching rules from README → Flows. Patients first; a resource whose
   patient wasn't imported is skipped with that reason.
-- [ ] `import/apply.ts`: executes intents in batches inside transactions through
+- [x] `import/apply.ts`: executes intents in batches inside transactions through
   `lib/clinical/listItems.ts` and a small patient-insert helper that **does not** call the
   notification service (F10). Writes `external_identifiers` with the job id. Idempotent per
   resource: a crash mid-batch and a re-run give the same result.
-- [ ] `import/undo.ts`: removes rows the job created that haven't been edited since
+- [x] `import/undo.ts`: removes rows the job created that haven't been edited since
   (`updated_at` unchanged); reports what it kept and why.
-- [ ] Practitioners → `imported_practitioners` with a record count; names copied to
+- [x] Practitioners → `imported_practitioners` with a record count; names copied to
   `recorded_by_name` on rows they authored (D9).
-- [ ] Where imported patients land: the admin picks a mission for the run, or none; status and
+- [x] Where imported patients land: the admin picks a mission for the run, or none; status and
   priority keep today's defaults (Kyle). Keep it behind one function.
-- [ ] Tests against the Phase 0 fixture: first run creates N patients and M items; second run
+- [x] Tests against the Phase 0 fixture: first run creates N patients and M items; second run
   creates nothing; a locally edited item is kept; undo leaves the database as before the run
   except for edited rows; a 1-patient Bundle with unknown code systems keeps the codes.
-- [ ] What OpenEMR files really carry (V8, V16, V18): ICD-10 arrives as
+- [x] What OpenEMR files really carry (V8, V16, V18): ICD-10 arrives as
   `http://hl7.org/fhir/sid/icd-10-cm`, `http://hl7.org/fhir/sid/icd-10` or the OID
   `urn:oid:2.16.840.1.113883.6.90` / bare `2.16.840.1.113883.6.90`; store all three as
   ICD-10-CM. 8.6.0 problems carry `code.text` only, so most arrive uncoded: that is expected,
@@ -101,41 +101,41 @@ A, B, C and D run in parallel.
 
 ### P2-C · Job runner and admin API
 
-- [ ] `jobs/runner.ts`: claim a job (`FOR UPDATE SKIP LOCKED`), run one step within a time
+- [x] `jobs/runner.ts`: claim a job (`FOR UPDATE SKIP LOCKED`), run one step within a time
   budget, save cursor and counts. Two browsers stepping the same job must not double-apply.
-- [ ] Routes under `app/api/admin/data-exchange/` (admin only, the same check other admin routes
+- [x] Routes under `app/api/admin/data-exchange/` (admin only, the same check other admin routes
   use): create job (upload or export-all), get job, step job, confirm import, undo import, list
   jobs, list imported practitioners. Every action writes `data_exchange_log`.
-- [ ] Upload goes to object storage; the object is deleted when the job finishes, is undone, or
+- [x] Upload goes to object storage; the object is deleted when the job finishes, is undone, or
   after 7 days (delete on next list call; no scheduler needed).
-- [ ] One summary notification to admins when an import finishes (through
+- [x] One summary notification to admins when an import finishes (through
   `notificationService`, per the root `CLAUDE.md`).
 - **Done when:** a job driven only by repeated step calls completes; killing the dev server
   mid-job and stepping again finishes it with correct counts.
 
 ### P2-D · Admin screens and chart export option
 
-- [ ] **Data exchange** section (View + ViewModel): Export all (start, progress, download);
+- [x] **Data exchange** section (View + ViewModel): Export all (start, progress, download);
   Import (choose file → preview table → confirm → report → Undo); past runs; People from
   OpenEMR (read-only list, no invite button).
-- [ ] The page keeps stepping the job while open and shows "paused, reopen to continue" state
+- [x] (Built; the paused state was read from code, not seen in a run.) The page keeps stepping the job while open and shows "paused, reopen to continue" state
   honestly when it isn't.
-- [ ] Chart export dialog: a FHIR option next to the PDF modes with the same patient-data
+- [x] Chart export dialog: a FHIR option next to the PDF modes with the same patient-data
   warning.
-- [ ] Wording short and plain. No "sync", no "integration platform". Secrets never shown.
-- [ ] Browser pass, both themes.
+- [x] Wording short and plain. No "sync", no "integration platform". Secrets never shown.
+- [x] Browser pass, both themes.
 - **Done when:** an admin can export all, import the Phase 0 fixture, read the report and undo
   it, using only the screen.
 
 ### P2-E · End-to-end and size measurement
 
-- [ ] `phase-2.ts`: seeded scratch DB → export one chart and all charts → validate → import the
+- [x] `phase-2.ts`: seeded scratch DB → export one chart and all charts → validate → import the
   OpenEMR fixture → assert counts → re-import → assert nothing new → undo → assert clean.
-- [ ] Round trip out: post the exported resources of two demo patients into the test OpenEMR
+- [x] Round trip out: post the exported resources of two demo patients into the test OpenEMR
   with a throwaway script (resource by resource, using the Phase 0 client), read them back, and
   list what OpenEMR kept, changed or refused. This previews Phase 3; put the findings in
   `fhir-mapping.md`.
-- [ ] Measure for the import warning: generate 1,000 and 5,000 made-up patients with lists, import them, and
+- [x] Measure for the import warning: generate 1,000 and 5,000 made-up patients with lists, import them, and
   record import time, database growth and the size of the PowerSync `reference_data` download
   for the patient rows. Put the numbers, with the date and machine, in `testing.md` and propose
   the warning threshold.
@@ -143,19 +143,19 @@ A, B, C and D run in parallel.
 
 ### P2-F · Docs
 
-- [ ] Pages listed in `docs-section.md` → Phase 2, with `<Shot>` placeholders.
+- [x] Pages listed in `docs-section.md` → Phase 2, with `<Shot>` placeholders.
 - **Done when:** docs build passes; internal links checked in `out/`.
 
 ## Phase check (lead)
 
-- [ ] `phase-1.ts` and `phase-2.ts` both pass.
-- [ ] Import of the fixture sends no per-patient notification (count rows in `notifications`
+- [x] `phase-1.ts` and `phase-2.ts` both pass.
+- [x] Import of the fixture sends no per-patient notification (count rows in `notifications`
   before and after).
-- [ ] No route outside `app/api/admin/data-exchange/` and the chart export route can start an
+- [x] No route outside `app/api/admin/data-exchange/` and the chart export route can start an
   export or import.
-- [ ] The branch runs on the test install; export, import, report and undo repeated there in the
+- [x] The branch runs on the test install; export, import, report and undo repeated there in the
   browser.
-- [ ] Status rows flipped in the docs overview page (`docs-section.md`).
+- [x] Status rows flipped in the docs overview page (`docs-section.md`).
 
 ## Done when
 
