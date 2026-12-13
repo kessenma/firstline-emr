@@ -125,8 +125,7 @@ describe.skipIf(!url)("pull job on a scratch database", () => {
     }
     if (connectionId) await db.delete(schema.fhirConnections).where(eq(schema.fhirConnections.id, connectionId));
     await pool.end();
-    const { getPool } = await import("@/db/connection");
-    await getPool().end();
+    // The app's own pool (`@/db`) stays open: later test files in the same run use it.
     rmSync(storeDir, { recursive: true, force: true });
     for (const [k, v] of Object.entries(savedEnv)) {
       if (v === undefined) delete process.env[k];
