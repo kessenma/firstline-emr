@@ -502,7 +502,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 
 | Phase | Status | Branch |
 |---|---|---|
-| 0 Groundwork | Not started | |
+| 0 Groundwork | Done (2026-12-13; Pixel sign-in for a person) | `openemr` |
 | 1 Clinical lists (server, web) | Not started | |
 | 2 File export and import | Not started | |
 | 3 Connect, pull, send | Not started | |
@@ -518,4 +518,5 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
 
-**Next task:** Phase 0, work package P0-A (`phases/phase-0-groundwork.md`).
+**Next task:** Phase 1: merge `openemr-p1-contract` (P1-0, drafted during Phase 0), then P1-A,
+P1-B, P1-C and P1-G in parallel (`phases/phase-1-clinical-lists.md`).

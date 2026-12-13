@@ -85,3 +85,16 @@ Watch out:  The harness `.env.local` with `TEST_DEMO_PASSWORD` lives only in the
             `openemr-p0-test-install` worktree; run harness commands from there.
             P1-0 route shapes are plain TS validators, not zod: shared has no zod and web/mobile
             use zod 4/3.
+
+## 2026-12-13 · Phase 0 done · lead
+
+Did:        Merged P0-D (validator; P0-D chose (a) the HL7 validator jar: it checks files with no
+            server or state, gives exact FHIRPath errors, and runs offline once its cache is
+            filled) and P0-F step 4 (OpenEMR on the test server over HTTPS, then removed). Phase
+            check: web 191/0, types at baseline, fixtures 0 validator errors, t2 at 5c05340 with
+            sign-in working. Android: builds on `openemr-android-build` (not merged; Q22).
+State:      `openemr` pushed. t2 runs 5c05340. Nothing running locally; test OpenEMR down on
+            both the Mac and the test server (its images stay cached on the server).
+Next:       Phase 1: merge `openemr-p1-contract`, then P1-A, B, C, G.
+Watch out:  The Pixel is locked: phone UI checks there are for a person; logcat can still prove
+            an app starts. `code_concepts` is reference data: not in backups (P1-0).
