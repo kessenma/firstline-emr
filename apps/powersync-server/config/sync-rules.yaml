@@ -245,28 +245,8 @@ bucket_definitions:
         FROM note_edits
         WHERE bucket.global_id = 'global'
 
-      # Medication orders (legacy) — pruned to used columns only
-      - SELECT id, patient_id, prescribing_dr, order_date, medications
-        FROM med_orders
-        WHERE bucket.global_id = 'global'
-
-      # Prescription orders — pruned to used columns only.
-      # patient_rx_url / pharmacy_qr_url / pharmacy_qr_code are required: they
-      # are the patient-facing link and QR the share sheet sends. Dropping them
-      # leaves mobile unable to share a prescription at all.
-      - SELECT id, patient_id, rx_order_id, doctor_specialty, prescribing_dr,
-               dr_email, dr_id, prescribed_date, valid_till, city,
-               prescriptions, submitted,
-               patient_rx_url, pharmacy_qr_url, pharmacy_qr_code,
-               patient_link_sent_at, patient_link_sent_by,
-               patient_link_opened_at, patient_link_open_count,
-               patient_link_failed_count, patient_link_last_failed_at,
-               patient_link_lock_state, pharmacy_link_opened_at,
-               rx_status,
-               cancelled_at, cancelled_by_role, cancelled_by_user_id,
-               cancellation_reason, cancellation_reason_code
-        FROM rx_orders
-        WHERE bucket.global_id = 'global'
+      # med_orders and rx_orders are not here: admins get them from
+      # medication_orders, like every approved user.
 
       # Patient media (photos, PDFs, etc.)
       - SELECT *
@@ -340,16 +320,28 @@ bucket_definitions:
         FROM telegram_link_codes
         WHERE bucket.global_id = 'global'
 
-  # Shared reference data - accessible by ALL authenticated users (not just admins)
+  # Shared reference data - for every APPROVED user (not just admins)
   # Uses a constant bucket so all users share the same cached data
+  #
+  # `authorized = true` is the same rule the web app applies to every session
+  # (lib/dal.ts applyCurrentAccountState, lib/auth.ts sign-in) and to issuing a
+  # PowerSync token (api/auth/mobile-login, refresh-powersync, powersync-token).
+  # Never `IS NOT FALSE`: the column is nullable and NULL means not reviewed yet.
+  # The token check alone leaves a gap: a token lives 24 hours, so an account
+  # denied after approval would keep syncing patients until it expired. With the
+  # check here, PowerSync drops the bucket as soon as the users row changes.
+  # Buckets chosen by membership (user_care_team, user_internal_messaging,
+  # user_telegram_messaging) can't carry the check: a parameter query reads one
+  # table, and several parameter queries add buckets rather than narrow them.
   #
   # Deliberately left at the default priority (3) — this is the bulk: every
   # patient and every note. It must not sit in front of user_data, or a clinician
   # waits on the whole corpus before their own caseload is readable.
   reference_data:
     parameters:
-      # Creates one shared bucket for any authenticated user
-      - SELECT 'ref' as ref_id FROM users WHERE id = request.user_id()
+      # One shared bucket, for approved users only
+      - SELECT 'ref' as ref_id FROM users
+        WHERE id = request.user_id() AND authorized = true
     data:
       # Missions - small reference table, sync all to everyone
       - SELECT *
@@ -390,9 +382,12 @@ bucket_definitions:
         FROM video_call_sessions
         WHERE bucket.ref_id = 'ref'
 
-  # Medication and prescription orders — every order, to every signed-in user,
-  # the same way reference_data sends every patient and note. Who may open
-  # which chart is decided in the app (evaluateChartAccess in
+  # Medication and prescription orders — every order, to every approved user
+  # (same `authorized = true` rule as reference_data), the way reference_data
+  # sends every patient and note. Admins get them here too; 'global' doesn't
+  # repeat them.
+  #
+  # Who may open which chart is decided in the app (evaluateChartAccess in
   # @firstline/shared/care-team): triage, coordinators and admins open any
   # chart, doctors open their care team's charts and charts in their specialty.
   # Orders scoped to the care team would leave the Medications tab empty on
@@ -401,12 +396,13 @@ bucket_definitions:
   # A bucket of its own rather than rows on reference_data, so a later change
   # here re-downloads only orders, not every patient and note.
   #
-  # Column lists match the 'global' queries and powerSyncSchema.ts. The
+  # Column lists match powerSyncSchema.ts. The
   # prescription access code (rx_order_access) and its attempt log
   # (rx_order_access_attempts) are server-only tables and are never synced.
   medication_orders:
     parameters:
-      - SELECT 'orders' as orders_id FROM users WHERE id = request.user_id()
+      - SELECT 'orders' as orders_id FROM users
+        WHERE id = request.user_id() AND authorized = true
     data:
       # Requests for unavailable medications
       - SELECT id, patient_id, prescribing_dr, order_date, medications
