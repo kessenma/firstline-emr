@@ -11,40 +11,49 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q19 | A medicine the patient reports, sent over FHIR, shows in OpenEMR under Prescriptions with a "Filled" date, as if prescribed there (V3). OpenEMR's own medication list shows it as a medicine. Send reported medicines through the medication list (OpenEMR's own API, like notes and surgeries)? | Yes: own medication list (`support.ts` and Phase 3 say so). Medicine-order lines still go over FHIR as orders. | Phase 3 |
-| Q20 | "Prefer not to say" as gender: FHIR `other` or `unknown`? (OpenEMR needs a sex to create a patient either way.) | `other`, as `fhir-mapping.md` says; `unknown` is closer in meaning. | Phase 2 |
-| Q21 | Birth dates with only a year (or year and month) in an imported file: keep them or leave the date empty? | Leave empty, with a warning that holds no patient text. | Phase 2 |
-| Q24 | When a real allergy is added to a patient who has "no known allergies", should that row be marked inactive automatically? (The web chart instead disables "Add allergy" until it's removed; the server retires it when a form or old app adds an allergy.) | Server retires it automatically; the chart asks the clinician to remove it first. | Phase 1 |
-| Q25 | Stopping a medicine on an old phone build (moving it from current to previous) is ignored until the app update (add-only rule, D5). OK? | Yes; stopping a medicine needs the web until Phase 5. | Phase 1 |
-| Q26 | The five lists sit in one chart section, "History, Allergies & Medicines", open by default. Or five separate sections? | One section. | Phase 1 |
-| Q27 | Should the record number be left out of anonymous exports? | Yes, left out. | Phase 1 |
-| Q29 | Newer ICD-10-CM editions bundled in a later release add missing codes on deploy but don't change existing titles (that needs `db:load-codes icd10cm` by hand). Track the loaded edition so titles update too? | No, add-only on deploy. | Later |
-| Q30 | ICD-10 search lists the shortest matching titles first ("diab" → "Diabetes insipidus" before E11.9). Keep? | Keep. | Later |
-| Q31 | Imports of more than 1,000 new patients show a warning (each phone downloads about 1.2 MB more per 1,000 patients). Keep 1,000, and add a stronger line at 5,000 ("takes over a minute; keep this page open")? | 1,000, no second line yet. | Later |
-| Q32 | An undone import keeps its job row, its log rows and its one summary notification, as history. OK? | Yes, kept. | Phase 2 |
-| Q33 | The docs' "What moves" page has a column for what will be sent to OpenEMR, headed "planned", before sending is built. Keep it? | Keep, marked planned; it becomes real in Phase 3. | Phase 2 |
-| Q34 | Docs home page: add one line under the Leadership card pointing to the OpenEMR pages? | Not added; the home page is short on purpose. | Phase 2 |
-| Q35 | An OpenEMR on a private network (VPN) often has a self-signed certificate. Connecting refuses it today (only a local test server may skip the check). Add a "trust this certificate" option (pinning its fingerprint)? | No: a real certificate is needed (e.g. from the organization's own certificate authority, or a public name). Since P3-H (Q54) the connection can trust the organization's own CA, pasted in the admin dashboard; a self-signed server certificate that marks itself CA:TRUE works when that exact certificate is pasted. No separate fingerprint pinning. | Phase 3 |
-| Q36 | Opening the OpenEMR connection screen writes a log row each time (every route logs, D19), about 30 rows in one browser session. Keep, or log only changes? | Keep. | Phase 3 |
-| Q37 | Patients imported from an OpenEMR file and later pulled from the same server don't match automatically (the file doesn't say which server it came from), so they show as possible duplicates. Add a "this file came from our connected OpenEMR" option to file imports? | Not yet; merging the duplicates works. | Later |
-| Q38 | A surgery sent to OpenEMR and later marked "entered in error" in Firstline: OpenEMR's surgery list stores no comments. Rename it there to "Removed in Firstline (entered in error): …" and never delete it? | Yes, rename; never delete. | Phase 3 |
-| Q39 | Should each pull wait for an admin to confirm (like a file import), and should a second pull be refused while one waits? | Yes to both. No notification when a pull finishes (the admin is on the page). | Phase 3 |
-| Q41 | Where do the lists go on the phone? | One "History, Allergies & Medicines" block on the Info tab, replacing "Past History" and "Prescription History"; one summary card in dashboard mode. Same as the web (Q26). The "Meds" tab (orders) keeps its name. | P5-B |
-| Q42 | Code search on the phone? The code list is server-only (74,879 ICD-10-CM codes) and the phone has no search route caller. | None in Phase 5: text only; codes added on web are shown and kept. Online-only search could come later. | P5-B |
-| Q43 | Should removed (`entered_in_error`) items sync to phones? | No: the sync rule leaves them out, so they disappear from phones and save space. | P5-0 |
-| Q44 | Phone drafts: hold list rows, or keep text until publish? | Keep text in the phone's local-only draft table; the phone converts on publish with the shared helpers. The server's `patient_drafts` (web only) is not part of Phase 5 or 5b. | P5-C |
-| Q46 | The phone CSV turns an empty allergies cell into an allergy called "Unknown", and its template puts "None" under medicines, which becomes a medicine called "None". | New build: empty cell or "None" makes no row; "No allergies" stays the "no known allergies" row. Old builds and the server bridge unchanged. | P5-C |
-| Q48 | Delete the unused old patient screen (`screens/patient-detail/**`, `screens/PatientDetailScreen.tsx`) instead of updating it? | Delete. | P5-D |
-| Q50 | Old builds will download list rows they can't show (stored, unused). OK? | Yes. | P5-0 |
-| Q52 | Setting a removed list item (entered in error) back to active through the API is allowed today, and the row comes back on phones. Keep that? | Keep: it's the only way to undo a mistaken remove. | Later |
-| Q56 | The connection status counts pulled medicines under "list items" while the pull preview calls them "Medicine orders". | Leave; the wording of the data exchange list is already Q34. | Later |
-| Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
-| Q62 | With the Q51 fix, phones get patients and orders only for approved accounts. Admins' own bucket has no approval check (the sync rules can't join two tables there), so an admin whose approval is removed keeps it until their sign-in expires (24 hours at most). Should every admin always count as approved (approval set or removed together with admin rights)? | Leave as is; a person removing an admin also removes their admin row. | Before merging the Q51 fix |
-| Q63 | The staff directory on phones (approved staff names and emails) still reaches an account that isn't approved, if it holds a sync token (normally it can't get one). Require approval there too? | Yes when convenient; low risk because tokens are only issued to approved accounts. | Later |
-| Q64 | Q23 (sync on the test install) changed the starter install: its Postgres now always runs with logical replication on (no cost without a sync slot). Every self-hoster's Postgres container is recreated once on their next deploy. Fine, or switch it on only when sync is turned on? | Always on (simpler; one restart). | Before merging openemr |
-| Q65 | Every self-hosted install now builds the sync service image (about 620 MB download) even while sync is off. Fine, or pin its version and build it only when sync is on? | Pin the upstream image version; build always (Coolify builds every service in the file). | Before merging openemr |
 
 ## Answered
+
+Kyle's answers on 2026-12-13 (fourth round):
+
+From the survey page.
+
+- **Q19** (Where reported medicines go in OpenEMR): Kyle, 2026-12-13: Send them through OpenEMR's own medication list.
+- **Q20** ("Prefer not to say" as gender): Kyle, 2026-12-13: Send it as "other".
+- **Q21** (Birth dates with only a year or month): Kyle, 2026-12-13: Leave the date empty, with a warning.
+- **Q24** ("No known allergies" when a real allergy is added): Kyle, 2026-12-13: Server retires it; the chart asks the clinician to remove it first.
+- **Q25** (Stopping a medicine on an old phone build): Kyle, 2026-12-13: OK: stopping a medicine needs the web until Phase 5.
+- **Q26** (One chart section for the five lists, or five?): Kyle, 2026-12-13: One section.
+- **Q27** (Record number in anonymous exports): Kyle, 2026-12-13: Leave it out.
+- **Q29** (Newer ICD-10-CM editions on deploy): Kyle, 2026-12-13: Add-only on deploy; titles change only by hand.
+- **Q30** (Order of ICD-10 search results): Kyle, 2026-12-13: Keep: shortest matching titles first.
+- **Q31** (Warning for large imports): Kyle, 2026-12-13: 1,000, plus a stronger line at 5,000.
+- **Q32** (What an undone import leaves behind): Kyle, 2026-12-13: Keep the job, log rows and notice as history.
+- **Q33** (The "planned" column on the docs' "What moves" page): Kyle, 2026-12-13: Keep it, marked planned.
+- **Q34** (A docs home page line for OpenEMR): Kyle, 2026-12-13: Don't add it.
+- **Q35** (Self-signed certificates on a private network): Kyle, 2026-12-13: Add a "trust this certificate" option (pin its fingerprint).
+- **Q36** (Log rows when the connection screen opens): Kyle, 2026-12-13: Keep logging every visit.
+- **Q37** (Imported file patients vs. pulled patients): Kyle, 2026-12-13: Not yet; merging the duplicates works.
+- **Q38** (A sent surgery later marked "entered in error"): Kyle, 2026-12-13: Rename it in OpenEMR; never delete.
+- **Q39** (Confirming pulls): Kyle, 2026-12-13: Admin confirms each pull; a second waits refused; no notification.
+- **Q41** (Where the lists go on the phone): Kyle, 2026-12-13: One block on the Info tab plus one dashboard card, like the web.
+- **Q42** (Code search on the phone): Kyle, 2026-12-13: A small offline code list on the phone.
+- **Q43** (Removed items on phones): Kyle, 2026-12-13: Don't sync them.
+- **Q44** (Phone drafts and the lists): Kyle, 2026-12-13: Keep text in the phone's local draft until publish.
+- **Q46** (Empty allergies cell and "None" in the phone CSV): Kyle, 2026-12-13: Also fix old builds and the server bridge.
+- **Q48** (The unused old patient screen): Kyle, 2026-12-13: Delete it.
+- **Q50** (Old builds downloading list rows they can't show): Kyle, 2026-12-13: OK.
+- **Q52** (Setting a removed item back to active): Kyle, 2026-12-13: Keep: it's the only undo.
+- **Q56** ("List items" vs. "Medicine orders" wording): Kyle, 2026-12-13: Call them "Medicine orders" in both places.
+- **Q57** (Token hint on OpenEMR sign-in): Kyle, 2026-12-13: Fine as is.
+- **Q62** (Approval for admins' own sync bucket): Kyle, 2026-12-13: Leave as is: removing an admin also removes their admin row.
+- **Q63** (Approval for the staff directory on phones): Kyle, 2026-12-13: Yes, when convenient.
+- **Q64** (Logical replication always on in the starter install): Kyle, 2026-12-13: Always on (simpler; one restart).
+- **Q65** (The sync image on every self-hosted install): Kyle, 2026-12-13: Pin the upstream image version; build always (Coolify builds every service in the file).
+- **Q66** (A self-signed certificate without CA:TRUE): Kyle, 2026-12-13: No: the generic reason.
+- **Q67** (Lists in the CSV templates): Kyle, 2026-12-13: Yes, both templates.
+- **Q68** (Surgery date and family relation on the create forms): Kyle, 2026-12-13: Yes, on both create forms.
+- **Q69** (Largest text size on the phone): Kyle, 2026-12-13: Fix in the Phase 5 follow-up.
 
 Kyle's answers on 2026-12-13 (third round):
 
