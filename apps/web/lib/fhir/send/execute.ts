@@ -27,8 +27,11 @@ import {
   type SendPatientData,
   type PlanFills,
   type SendPlan,
+  type SummaryStep,
   type SurgeryStep,
 } from "./plan";
+import { documentCategoryPath, NOTE_REASONS } from "./notes";
+import { sendSummary } from "./summary";
 import type { ExternalLink, LinkStore, SendClients, SendNotes, SendSurgery } from "./types";
 import { SEND_RESOURCE_TYPE } from "./types";
 
@@ -573,6 +576,44 @@ export async function runPlan(
     }
   }
 
+  /**
+   * Set when the notes found the document category missing or uploads refused: the summary goes
+   * the same way (one reason, no upload into nowhere).
+   */
+  let documentsStopped: string | null = null;
+  const categoryMissing = NOTE_REASONS.categoryMissing(documentCategoryPath(deps.documentCategory));
+  const isDocumentStop = (i: SendItemReport) =>
+    i.outcome === "not_sent" &&
+    !!i.reason &&
+    (i.reason === categoryMissing || (i.reason.startsWith("Not sent: ") && i.reason.endsWith("Check OpenEMR's document upload settings")));
+
+  async function summaryStep(step: SummaryStep): Promise<SendItemReport> {
+    if (documentsStopped) return { kind: step.kind, localId: step.localId, outcome: "not_sent", reason: documentsStopped };
+    try {
+      const patientNumber = await pid();
+      return await call(() =>
+        sendSummary({
+          api,
+          links,
+          localId: step.localId,
+          pid: patientNumber,
+          patient: {
+            firstName: data.patient.firstName ?? null,
+            lastName: data.patient.lastName ?? null,
+            mrn: data.patient.mrn ?? null,
+          },
+          summary: step.summary,
+          link: step.link,
+          category: deps.documentCategory,
+          now: deps.now,
+        }),
+      );
+    } catch (err) {
+      if (err instanceof RemoteError) return refusedItem(step.kind, step.localId, err);
+      throw err;
+    }
+  }
+
   let stopReason: string | null = null;
   try {
     for (const step of plan.steps) {
@@ -605,8 +646,14 @@ export async function runPlan(
         case "surgery":
           report.items.push(await surgeryStep(step));
           break;
-        case "notes":
-          report.items.push(...(await notesStep(step)));
+        case "notes": {
+          const noteItems = await notesStep(step);
+          report.items.push(...noteItems);
+          documentsStopped = noteItems.find(isDocumentStop)?.reason ?? null;
+          break;
+        }
+        case "summary":
+          report.items.push(await summaryStep(step));
           break;
       }
     }

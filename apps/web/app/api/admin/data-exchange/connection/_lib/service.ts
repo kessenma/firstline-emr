@@ -89,11 +89,13 @@ async function countsFor(row: FhirConnection): Promise<ConnectionCounts> {
   const result = await db.execute(sql`
     SELECT
       count(*) FILTER (WHERE e.resource_type = 'Patient')::int AS patients,
-      count(*) FILTER (WHERE e.resource_type = 'DocumentReference')::int AS notes,
+      count(*) FILTER (WHERE e.resource_type = 'DocumentReference' AND n.id IS NOT NULL)::int AS notes,
       count(*) FILTER (WHERE e.resource_type NOT IN ('Patient', 'DocumentReference') AND li.id IS NOT NULL)::int AS list_items,
       count(*) FILTER (WHERE e.resource_type = 'MedicationRequest' AND li.id IS NULL)::int AS orders
     FROM external_identifiers e
     LEFT JOIN patient_list_items li ON li.id = e.local_id
+    -- Firstline summary documents (Q17) are DocumentReference links too, keyed by a derived id.
+    LEFT JOIN notes n ON n.id = e.local_id
     WHERE e.system = ${system} AND e.external_id NOT LIKE 'pending:%'
   `);
   const r = (result.rows?.[0] ?? {}) as Record<string, unknown>;

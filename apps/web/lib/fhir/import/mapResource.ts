@@ -37,6 +37,7 @@ import {
   type PatientIntent,
   type PractitionerIntent,
 } from "./mappers/shared";
+import { SUMMARY_FILE } from "../send/summary";
 
 /** Identifier types kept for matching: record numbers, never national ids. */
 const KEPT_IDENTIFIER_TYPES = new Set(["MR", "PT", "PI"]);
@@ -48,11 +49,14 @@ const KEPT_IDENTIFIER_TYPES = new Set(["MR", "PT", "PI"]);
 export const FIRSTLINE_NOTE_FILE =
   /^Firstline .+ \d{4}-\d{2}-\d{2} [0-9a-f]{8} v\d+\.txt$/i;
 
-/** True for a DocumentReference that is a note Firstline sent earlier (V16). */
+/**
+ * True for a DocumentReference Firstline sent earlier (V16): a note, or a copy of the
+ * "Firstline summary" document (`Firstline summary <date> v<n>.txt`, Q17; send/summary.ts).
+ */
 export function isFirstlineNoteDocument(resource: DocumentReference): boolean {
   return (resource.content ?? []).some((c) => {
     const title = clean(c.attachment?.title);
-    return !!title && FIRSTLINE_NOTE_FILE.test(title);
+    return !!title && (FIRSTLINE_NOTE_FILE.test(title) || SUMMARY_FILE.test(title));
   });
 }
 

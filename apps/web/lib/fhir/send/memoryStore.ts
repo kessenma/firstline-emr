@@ -49,7 +49,7 @@ export function memoryLinkStore(
         if (value.altId !== undefined) row.altId = value.altId;
         row.version = value.version;
         row.lastSyncedAt = value.syncedAt;
-        row.pending = false;
+        row.pending = value.externalId.startsWith(PENDING_PREFIX);
         return;
       }
       rows.push({
@@ -60,7 +60,7 @@ export function memoryLinkStore(
         version: value.version,
         lastSyncedAt: value.syncedAt,
         owned: true,
-        pending: false,
+        pending: value.externalId.startsWith(PENDING_PREFIX),
         createdAt: clock(),
       });
     },

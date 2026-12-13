@@ -89,7 +89,7 @@ describe("sending one patient", () => {
       "med_order:created",
       "surgery:created",
       "note:created",
-      "family_history:not_sent",
+      "summary:created",
     ]);
     expect(emr.all("Patient")).toHaveLength(1);
     expect(emr.all("Condition")).toHaveLength(3);
@@ -157,7 +157,7 @@ describe("sending one patient", () => {
     const refused = r.report.items.filter((i) => i.outcome === "refused");
     expect(refused).toEqual([{ kind: "problem", localId: data.listItems[1].id, outcome: "refused", reason: "OpenEMR refused it: Condition: refused" }]);
     expect(JSON.stringify(r.report)).not.toContain("made-up server text");
-    expect(r.report.items.filter((i) => i.outcome === "created")).toHaveLength(8);
+    expect(r.report.items.filter((i) => i.outcome === "created")).toHaveLength(9);
     // No link (not even a pending one) is left for the refused item.
     expect(linkFor(links, data.listItems[1].id)).toBeUndefined();
   });

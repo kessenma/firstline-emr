@@ -6,7 +6,8 @@
 // Order: Patient → Conditions (patient-row diagnosis, then problems) → AllergyIntolerances →
 // reported medicines (OpenEMR's own medication list, O7/V3/Q19) → medicine-order lines
 // (MedicationRequest orders) → surgeries (P3-G's SendSurgery; Procedure has no FHIR write, V4) →
-// notes (P3-G's SendNotes) → kinds that are never sent, with the reason from support.ts.
+// notes (P3-G's SendNotes) → the Firstline summary document (family and social history, Q17;
+// summary.ts) → kinds that are never sent, with the reason from support.ts.
 //
 // OpenEMR rules applied here:
 // - titles over 255 characters are cut, with the full text in the note (O4);
@@ -36,7 +37,6 @@ import * as problem from "../mappers/problem";
 import * as allergy from "../mappers/allergy";
 import * as medOrder from "../mappers/medOrder";
 import * as patientConditions from "../mappers/patientConditions";
-import { SOCIAL_HISTORY_FIELDS } from "../mappers/socialHistory";
 import { patientToFhir, type PatientRowInput } from "../patient";
 import { PATIENT_FIELD, patientFieldId } from "../ids";
 import { IDENTIFIER_TYPE } from "../systems";
@@ -45,6 +45,7 @@ import { clean, codePointLength, cutText } from "../text";
 import { getSupport } from "../support";
 import type { Timestamp } from "../types";
 import { MAX_TITLE, patientReadiness, titleLongEnough, type ReadinessInput } from "./readiness";
+import { buildFirstlineSummary, decideSummary, summaryLocalId, type FirstlineSummary } from "./summary";
 import { SEND_RESOURCE_TYPE, type ExternalLink } from "./types";
 
 // ── Input ──
@@ -80,7 +81,8 @@ export type SendKind =
   | "medication"
   | "med_order"
   | "surgery"
-  | "note";
+  | "note"
+  | "summary";
 
 /** What to do with a record that goes over a write. */
 export type WriteAction =
@@ -139,13 +141,23 @@ export interface NotesStep {
   notes: NoteRowInput[];
 }
 
+/** The Firstline summary document (summary.ts): a new dated copy when its content changed. */
+export interface SummaryStep {
+  via: "summary";
+  kind: "summary";
+  localId: string;
+  summary: FirstlineSummary;
+  /** Owned link (possibly pending) or null for a first send. */
+  link: ExternalLink | null;
+}
+
 /** Decided without a request: unchanged, came from OpenEMR, not sent by design, … */
 export interface ReportStep {
   via: "report";
   item: SendItemReport;
 }
 
-export type PlanStep = FhirWrite | MedicationWrite | SurgeryStep | NotesStep | ReportStep;
+export type PlanStep = FhirWrite | MedicationWrite | SurgeryStep | NotesStep | SummaryStep | ReportStep;
 
 export interface SendPlan {
   ready: boolean;
@@ -564,19 +576,14 @@ export function buildSendPlan(
   const finished = data.notes.filter((n) => n.patientId === patient.id && !n.draft);
   if (finished.length) steps.push({ via: "notes", notes: finished });
 
+  // Family history and smoking, alcohol and other drug use: OpenEMR has no place for them, so
+  // they go together in the Firstline summary document (Q17).
+  const summaryId = summaryLocalId(patient.id);
+  const summary = decideSummary(buildFirstlineSummary(patient, items), linksOf(summaryId), summaryId);
+  if (summary.step) steps.push({ via: "summary", kind: "summary", localId: summaryId, summary: summary.summary, link: summary.link });
+  else if (summary.report) steps.push({ via: "report", item: summary.report });
+
   // Never sent, with the reason from support.ts (D11).
-  for (const row of ofKind("family_history")) {
-    if (row.status === "entered_in_error") continue;
-    steps.push(report("family_history", row.id, { outcome: "not_sent", reason: supportReason("family_history") }));
-  }
-  for (const f of SOCIAL_HISTORY_FIELDS) {
-    if (clean(patient[f.key] ?? null)) {
-      steps.push(report("social_history", patientFieldId(patient.id, f.field), {
-        outcome: "not_sent",
-        reason: supportReason("social_history"),
-      }));
-    }
-  }
   if (clean(patient.chiefComplaint ?? null)) {
     steps.push(report("chief_complaint", patientFieldId(patient.id, PATIENT_FIELD.chiefComplaint), {
       outcome: "not_sent",
@@ -601,6 +608,7 @@ export function buildSendPlan(
 export function planLocalIds(data: SendPatientData, ctx: MapperContext): string[] {
   const ids = new Set<string>([data.patient.id]);
   ids.add(patientFieldId(data.patient.id, PATIENT_FIELD.primaryDiagnosis));
+  ids.add(summaryLocalId(data.patient.id));
   for (const i of data.listItems) ids.add(i.id);
   for (const o of data.medOrders) for (const line of medOrder.toFhir(o, ctx)) ids.add(line.id as string);
   return [...ids];
