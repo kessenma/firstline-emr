@@ -447,6 +447,8 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Phone offline, edits a list item, reconnects after a web edit | Last write wins per row, as for notes | 5 |
 | Restore from a backup taken before Phase 1 | Restore runs the same text → rows conversion | 1 |
 | New synced table without an upload route | A test fails: every synced table must have one | 5 |
+| A draft holds a surgery date or a family relation | Kept in the draft text as a tag at the end of the line ("Appendectomy [date: 2019-04-01]", "Diabetes [relation: Mother]"); drafts without tags load as before. Publish uses the same shared conversion as a direct create on web and phone | 5 (Q68) |
+| An old phone build uploads "Unknown" allergies or "None" medicines | The server bridge applies the CSV rule: no row; "No allergies" stays the no-known-allergies row | 5 (Q46) |
 
 ## Phases
 

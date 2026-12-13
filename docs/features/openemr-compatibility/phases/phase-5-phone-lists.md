@@ -200,6 +200,8 @@ allergies" rule from `allergyState`, so the server has no reason to refuse it.
   "Unknown" (today `row.allergies || 'Unknown'`, which becomes an allergy row called
   "Unknown"), and don't turn "None" in medicines into a medicine (Q46). Keep the template
   readable; update its example row if needed.
+  Kyle (Q46, fourth round): old builds and the server bridge follow the same rule. One shared
+  helper serves both CSV uploads and the bridge (openemr-followups-3, a80a961).
 - [ ] Tests for the parser (a cell with two medicines split on `;`, an empty cell, "None",
   "No allergies") and for the form mapping.
 - **Done when:** a patient created on the simulator offline, with two medicines and one

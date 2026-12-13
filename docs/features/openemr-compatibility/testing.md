@@ -221,7 +221,8 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
 - The phone figure is an estimate (all columns of the new rows as JSON; no sync service run).
   `patients` syncs to every phone, and a second time to admins' phones. List items and links
   aren't synced.
-- Warning threshold: kept at 1,000 new patients (Q31).
+- Warning threshold: 1,000 new patients, plus a stronger line from 5,000 ("This takes over a
+  minute. Keep this page open."), Kyle Q31, fourth round.
 
 ### Found along the way (not fixed)
 
