@@ -1,0 +1,39 @@
+{
+  "resourceType": "Practitioner",
+  "id": "a1b2c3d4-0000-4000-8000-0000000000aa",
+  "identifier": [
+    {
+      "system": "http://hl7.org/fhir/sid/us-npi",
+      "value": "1234567893"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "prefix": [
+        "Dr."
+      ],
+      "given": [
+        "Amal"
+      ],
+      "family": "Rahman"
+    }
+  ],
+  "telecom": [
+    {
+      "system": "email",
+      "value": "amal.rahman@example.org"
+    },
+    {
+      "system": "phone",
+      "value": "+1 555 0100"
+    }
+  ],
+  "qualification": [
+    {
+      "code": {
+        "text": "Physician"
+      }
+    }
+  ]
+}
