@@ -8,9 +8,11 @@ import {
   hostOf,
   notSentRows,
   patientSummary,
+  patientUnchanged,
   plainSupportText,
   readSignInResult,
   sendFailures,
+  sendHeader,
   sendProgress,
   sendRunSummary,
   setupSteps,
@@ -102,6 +104,20 @@ const report: SendPatientReport[] = [
   },
 ];
 
+function unchangedPatient(id: string): SendPatientReport {
+  return {
+    patientId: id,
+    ready: true,
+    reasons: [],
+    externalId: `x-${id}`,
+    items: [
+      { kind: "patient", localId: id, outcome: "unchanged" },
+      { kind: "summary", localId: `s-${id}`, outcome: "unchanged" },
+      { kind: "care_team", localId: `c-${id}`, outcome: "not_sent", reason: "Care team members are Firstline users" },
+    ],
+  };
+}
+
 function job(over: Partial<JobView>): JobView {
   return {
     id: "j",
@@ -138,6 +154,15 @@ describe("send results", () => {
     expect(patientSummary(report[1])).toEqual({ label: "Not sent", tone: "attention" });
     expect(patientSummary(report[2])).toEqual({ label: "Sent, 1 changed in OpenEMR", tone: "attention" });
     expect(patientSummary({ ...report[0], items: [report[0].items[0]] })).toEqual({ label: "Sent", tone: "good" });
+    expect(patientSummary(unchangedPatient("u1"))).toEqual({ label: "Unchanged", tone: "muted" });
+  });
+
+  test("unchanged: ready, and every item unchanged or not sent by design", () => {
+    expect(patientUnchanged(unchangedPatient("u1"))).toBe(true);
+    expect(patientUnchanged(report[0])).toBe(false); // created and refused items
+    expect(patientUnchanged(report[1])).toBe(false); // not ready
+    expect(patientUnchanged(report[2])).toBe(false); // kept in OpenEMR
+    expect(patientUnchanged({ ...unchangedPatient("u2"), items: [] })).toBe(false);
   });
 
   test("failures across the send, most first, content-free reasons", () => {
@@ -152,10 +177,42 @@ describe("send results", () => {
   });
 
   test("progress and past-runs summary", () => {
-    expect(sendProgress(job({ counts: { patients: 5, patientsDone: 2 } }))).toEqual({ done: 2, total: 5 });
+    expect(sendProgress(job({ counts: { patients: 5, patientsDone: 2 } }))).toEqual({ done: 2, total: 5, notReady: 0 });
     expect(sendRunSummary(job({ counts: { patients: 5, patientsDone: 2 } }))).toBe("2 of 5 patients");
     expect(sendRunSummary(job({ report: { byType: {}, send: report } }))).toBe("2 sent, 1 with failures, 1 not ready");
     expect(runSummary(job({ report: { byType: {}, send: report } }))).toBe("2 sent, 1 with failures, 1 not ready");
+  });
+
+  test("a send where nothing changed says so (Kyle, 2026-12-13): \"2 unchanged\"; mixed lists each", () => {
+    const two = [unchangedPatient("u1"), unchangedPatient("u2")];
+    expect(sendRunSummary(job({ report: { byType: {}, send: two } }))).toBe("2 unchanged");
+    expect(runSummary(job({ report: { byType: {}, send: two } }))).toBe("2 unchanged");
+    const sentOne = { ...report[0], items: [report[0].items[0]] };
+    const mixed = [sentOne, unchangedPatient("u1"), report[1]];
+    expect(sendRunSummary(job({ report: { byType: {}, send: mixed } }))).toBe("1 sent, 1 unchanged, 1 not ready");
+    expect(sendRunSummary(job({ report: { byType: {}, send: [report[1]] } }))).toBe("1 not ready");
+    expect(sendRunSummary(job({ report: { byType: {}, send: [unchangedPatient("u1")] } }))).toBe("1 unchanged");
+  });
+
+  test("the header counts ready patients only; not ready apart", () => {
+    // Finished: 3 picked, 1 not ready.
+    const done = job({
+      counts: { patients: 3, patientsDone: 3, notReady: 1 },
+      report: { byType: {}, send: [unchangedPatient("u1"), unchangedPatient("u2"), report[1]] },
+    });
+    expect(sendProgress(done)).toEqual({ done: 2, total: 2, notReady: 1 });
+    expect(sendHeader(done)).toBe("2 of 2 patients");
+    expect(sendRunSummary(done)).toBe("2 unchanged, 1 not ready");
+    // Running: 1 of 3 done and it wasn't ready; the rest are still counted.
+    const running = job({ status: "running", counts: { patients: 3, patientsDone: 1, notReady: 1 }, report: { byType: {}, send: [report[1]] } });
+    expect(sendHeader(running)).toBe("0 of 2 patients");
+    // Counts without notReady (older rows): the report says it.
+    expect(sendProgress(job({ counts: { patients: 3, patientsDone: 3 }, report: { byType: {}, send: [report[1], unchangedPatient("u1"), unchangedPatient("u2")] } }))).toEqual({ done: 2, total: 2, notReady: 1 });
+    // Nobody ready, or nothing known yet.
+    expect(sendHeader(job({ counts: { patients: 1, patientsDone: 1, notReady: 1 }, report: { byType: {}, send: [report[1]] } }))).toBe("No patient was ready");
+    expect(sendHeader(job({ counts: {} }))).toBe("Send to OpenEMR");
+    expect(sendHeader(job({ counts: { patients: 1, patientsDone: 0 } }))).toBe("0 of 1 patient");
+    expect(sendRunSummary(job({ counts: { patients: 3, patientsDone: 1, notReady: 1 } }))).toBe("0 of 2 patients, 1 not ready");
   });
 
   test("reasons read plainly: no plan references, no repeated 'Not sent:'", () => {
@@ -192,7 +249,7 @@ describe("not sent to OpenEMR (support.ts)", () => {
     const keys = rows.map((r) => r.key);
     expect(keys).not.toContain("family_history"); // in the Firstline summary document (Q17)
     expect(keys).not.toContain("social_history");
-    expect(keys).toContain("chief_complaint");
+    expect(keys).not.toContain("chief_complaint"); // in the Firstline summary too (Q17 follow-up)
     expect(keys).toContain("staff");
     expect(keys).toContain("messaging");
     expect(keys).toContain("visit");

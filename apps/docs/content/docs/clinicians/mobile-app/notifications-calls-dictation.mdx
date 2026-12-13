@@ -1,0 +1,61 @@
+---
+title: Notifications, calls and dictation on the iPhone
+description: Choose which pushes the iPhone app sends you, call a colleague, and dictate notes.
+---
+
+Pushes, staff calls and dictation in the iPhone app. Getting the app and what works offline:
+[The iPhone app and working offline](/clinicians/mobile-app/).
+
+## Notifications
+
+Choose which pushes you get, and **Quiet Hours**, in **Settings** → **NOTIFICATIONS**. When a
+patient writes in on Telegram, their care team is told once per conversation until someone opens it
+(Triage, if the patient has no care team yet).
+
+If your organization's server can't send push to the app, the app doesn't ask for notification
+permission. You may be able to get your notices in [Telegram](/clinicians/telegram-notices/) instead
+(**Settings** → **Telegram notices**).
+
+Pushes can show a patient's name on your lock screen and pass through Apple's push service. To hide
+them, set the iPhone's **Show Previews** to **When Unlocked**.
+
+<Shot id="mobile-04-push-lock-screen" where="device" alt="A Firstline notification on the iPhone lock screen">
+  Real iPhone signed in to a demo server that can send push (local demo with Gorush and APNs
+  configured), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
+  submitting the demo intake form. Capture the lock-screen banner with previews on, demo name only.
+</Shot>
+
+## Calling a colleague
+
+In **Messages**, tap the call button and pick a colleague. Staff calls ring even when the phone is
+locked or in quiet hours; turn off **Staff Calls** to be unreachable.
+
+If the app can't ring someone (common on self-hosted servers), the call screen says so. If they use
+[Telegram notices](/clinicians/telegram-notices/) and your admin has turned calls on, it says they
+were told on Telegram instead, and they can call you back.
+
+<Shot id="mobile-05-incoming-call" where="device" alt="An incoming Firstline staff call ringing on the iPhone lock screen">
+  Real iPhone signed in to the local demo as omar@demo.firstline.local, with VoIP push configured.
+  Call omar from a second device or the simulator signed in as amira@demo.firstline.local. Capture
+  the ringing screen.
+</Shot>
+
+## Dictating notes
+
+On a draft note, tap **Dictate** and pick **Guided**, **Hands-Free** or **Smart** (fills in a
+procedure note's fields; needs the **Smart Note Extraction** model, about 900 MB). On iPhones that
+can't recognize speech on the device, iOS sends the audio to Apple. Read the text before you
+publish.
+
+<Shot id="mobile-06-dictation" where="device" alt="The Voice Dictation sheet in Guided mode, with text appearing as the doctor speaks">
+  Real iPhone (needs the microphone), signed in to the local demo as omar@demo.firstline.local.
+  Mahmoud Qasem's chart, Notes, a Procedure draft, tap Dictate. Speak a short made-up procedure
+  description in Guided mode and capture the sheet with the text and the mode tabs.
+</Shot>
+
+## Related
+
+- [The iPhone app and working offline](/clinicians/mobile-app/)
+- [Telegram notices](/clinicians/telegram-notices/)
+- [Video calls](/clinicians/video-calls/), including notes from calls on the iPhone
+- [Notes](/clinicians/notes/)

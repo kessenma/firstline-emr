@@ -149,9 +149,18 @@ export function groupItems(items: readonly SendItemReport[]): ItemGroup[] {
   return [...groups.values()].sort((a, b) => rank(a.kind) - rank(b.kind) || a.outcome.localeCompare(b.outcome));
 }
 
+/**
+ * A ready patient for whom nothing was written: every item came back Unchanged or Not sent (by
+ * design). Kept-in-OpenEMR, refused and failed items don't count as unchanged.
+ */
+export function patientUnchanged(p: SendPatientReport): boolean {
+  return p.ready && p.items.length > 0 && p.items.every((i) => i.outcome === "unchanged" || i.outcome === "not_sent");
+}
+
 /** One line for a sent patient: what happened overall. */
 export function patientSummary(p: SendPatientReport): { label: string; tone: OutcomeTone } {
   if (!p.ready) return { label: "Not sent", tone: "attention" };
+  if (patientUnchanged(p)) return { label: "Unchanged", tone: "muted" };
   const bad = p.items.filter((i) => i.outcome === "refused" || i.outcome === "failed").length;
   const kept = p.items.filter((i) => i.outcome === "changed_there").length;
   if (bad && bad === p.items.length) return { label: "Failed", tone: "bad" };
@@ -164,11 +173,29 @@ export function sendReport(job: Pick<JobView, "report"> | null | undefined): Sen
   return job?.report?.send ?? [];
 }
 
-/** "2 of 5 patients" while a send runs (from the job's counts). */
-export function sendProgress(job: Pick<JobView, "counts">): { done: number; total: number } {
-  const total = Number(job.counts?.patients ?? 0) || 0;
-  const done = Number(job.counts?.patientsDone ?? 0) || 0;
-  return { done: Math.min(done, total || done), total };
+/**
+ * "2 of 5 patients" while a send runs, counting ready patients only (Kyle, 2026-12-13): patients
+ * found not ready so far come off both numbers and are counted apart in `notReady`.
+ */
+export function sendProgress(job: Pick<JobView, "counts"> & Partial<Pick<JobView, "report">>): {
+  done: number;
+  total: number;
+  notReady: number;
+} {
+  const all = Number(job.counts?.patients ?? 0) || 0;
+  const allDone = Number(job.counts?.patientsDone ?? 0) || 0;
+  const fromReport = sendReport(job as Pick<JobView, "report">).filter((p) => !p.ready).length;
+  const notReady = Math.max(Number(job.counts?.notReady ?? 0) || 0, fromReport);
+  const total = Math.max(0, all - notReady);
+  const done = Math.max(0, Math.min(allDone, all || allDone) - notReady);
+  return { done: Math.min(done, total || done), total, notReady };
+}
+
+/** The send's header line: ready patients done, else a word when none was ready. */
+export function sendHeader(job: Pick<JobView, "counts" | "report">): string {
+  const { done, total, notReady } = sendProgress(job);
+  if (total) return `${done} of ${total} ${total === 1 ? "patient" : "patients"}`;
+  return notReady ? "No patient was ready" : "Send to OpenEMR";
 }
 
 export interface FailureReason {
@@ -193,18 +220,29 @@ export function sendFailures(job: Pick<JobView, "report"> | null | undefined): F
     .sort((a, b) => b.count - a.count || a.message.localeCompare(b.message));
 }
 
-/** Patients sent and patients with problems, for the past runs list. */
+/**
+ * Patients sent, unchanged and not ready, from the report's outcomes (past runs list and the run
+ * header): "2 unchanged" when nothing changed; "1 sent, 1 unchanged, 1 not ready" when mixed.
+ * "with failures" counts the sent patients that had a refused or failed item.
+ */
 export function sendRunSummary(job: Pick<JobView, "report" | "counts">): string {
   const patients = sendReport(job);
   if (!patients.length) {
-    const { done, total } = sendProgress(job);
-    return total ? `${done} of ${total} patients` : "";
+    const { done, total, notReady } = sendProgress(job);
+    const parts: string[] = [];
+    if (total) parts.push(`${done} of ${total} ${total === 1 ? "patient" : "patients"}`);
+    if (notReady) parts.push(`${notReady} not ready`);
+    return parts.join(", ");
   }
-  const sent = patients.filter((p) => p.ready).length;
-  const notReady = patients.length - sent;
-  const failed = patients.filter((p) => p.items.some((i) => i.outcome === "refused" || i.outcome === "failed")).length;
-  const parts = [`${sent} sent`];
+  const ready = patients.filter((p) => p.ready);
+  const notReady = patients.length - ready.length;
+  const unchanged = ready.filter(patientUnchanged).length;
+  const sent = ready.length - unchanged;
+  const failed = ready.filter((p) => p.items.some((i) => i.outcome === "refused" || i.outcome === "failed")).length;
+  const parts: string[] = [];
+  if (sent) parts.push(`${sent} sent`);
   if (failed) parts.push(`${failed} with failures`);
+  if (unchanged) parts.push(`${unchanged} unchanged`);
   if (notReady) parts.push(`${notReady} not ready`);
   return parts.join(", ");
 }

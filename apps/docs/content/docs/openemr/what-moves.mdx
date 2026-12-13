@@ -18,6 +18,7 @@ each direction. Other pages link here instead of repeating it.
 | Patient details: name, date of birth, sex, phone, email, city, country, language | Yes, with the record number | Yes. The patient gets a new Firstline record number; the other system's ids are kept so a later import recognises the patient | Yes, once the patient has what OpenEMR requires. OpenEMR doesn't keep country or language |
 | Problems | Yes | Yes | Yes. Without a start date, the date recorded goes, with a note |
 | Diagnosis and ICD-10 code on the patient | Yes | No: incoming problems go to the problem list | Yes, as a problem |
+| Chief complaint | Yes | No: incoming health concerns go to the problem list | Yes, in the [Firstline summary](/openemr/send/#the-firstline-summary) document: as a record, OpenEMR would file it as a problem |
 | Allergies, including "No known allergies" | Yes | Yes | Yes. Reaction and severity go in OpenEMR's comments |
 | Medicines the patient takes | Yes | Yes | Yes, to OpenEMR's medication list |
 | Surgeries | Yes | Yes | Yes, to OpenEMR's surgery list |
@@ -39,8 +40,7 @@ each direction. Other pages link here instead of repeating it.
 
 "Not yet" rows are on the [status table](/openemr/#status). Records an import doesn't take are
 counted in its report, and records a send leaves out are listed in its results with the reason,
-so nothing is dropped without being listed. The chief complaint is in files but isn't sent:
-OpenEMR would file it as a problem.
+so nothing is dropped without being listed.
 
 ## Codes
 

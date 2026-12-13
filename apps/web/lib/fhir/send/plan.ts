@@ -199,8 +199,6 @@ export const PLAN_REASONS = {
   removedBeforeSent: "Removed in Firstline before it was ever sent",
   shortTitle: "Name is shorter than 2 characters; OpenEMR needs at least 2. Edit it in the chart",
   diagnosisCleared: "Diagnosis was cleared in Firstline; left as it is in OpenEMR",
-  chiefComplaint:
-    "Not sent: OpenEMR stores a health-concern Condition as a medical problem",
   laterPhase: "Not sent yet; planned for a later version",
 } as const;
 
@@ -576,20 +574,14 @@ export function buildSendPlan(
   const finished = data.notes.filter((n) => n.patientId === patient.id && !n.draft);
   if (finished.length) steps.push({ via: "notes", notes: finished });
 
-  // Family history and smoking, alcohol and other drug use: OpenEMR has no place for them, so
-  // they go together in the Firstline summary document (Q17).
+  // The chief complaint, family history and smoking, alcohol and other drug use: OpenEMR can't
+  // take them as records, so they go together in the Firstline summary document (Q17).
   const summaryId = summaryLocalId(patient.id);
   const summary = decideSummary(buildFirstlineSummary(patient, items), linksOf(summaryId), summaryId);
   if (summary.step) steps.push({ via: "summary", kind: "summary", localId: summaryId, summary: summary.summary, link: summary.link });
   else if (summary.report) steps.push({ via: "report", item: summary.report });
 
   // Never sent, with the reason from support.ts (D11).
-  if (clean(patient.chiefComplaint ?? null)) {
-    steps.push(report("chief_complaint", patientFieldId(patient.id, PATIENT_FIELD.chiefComplaint), {
-      outcome: "not_sent",
-      reason: PLAN_REASONS.chiefComplaint,
-    }));
-  }
   if (data.careTeamCount > 0) {
     steps.push(report("care_team", patientFieldId(patient.id, PATIENT_FIELD.careTeam), {
       outcome: "not_sent",

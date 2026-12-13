@@ -63,6 +63,11 @@ describe("readiness", () => {
   });
 });
 
+function summaryStep0(plan: ReturnType<typeof buildSendPlan>) {
+  const st = plan.steps.find((s) => s.via === "summary");
+  return st && st.via === "summary" ? st.summary : null;
+}
+
 describe("send plan", () => {
   test("order: patient, conditions, allergies, medicines, orders, surgeries, notes, summary, not sent", () => {
     const p = patientRow({ diagnosis: "Made-up diagnosis", icd10: "S82.201A", smokeCount: "5 a day", chiefComplaint: "Knee pain" });
@@ -92,17 +97,18 @@ describe("send plan", () => {
       "surgery:surgery",
       "notes",
       "summary:summary",
-      "report:chief_complaint:not_sent",
       "report:care_team:not_sent",
       "report:prescription:not_sent",
     ]);
     const notesStep = plan.steps.find((s) => s.via === "notes");
     expect(notesStep && notesStep.via === "notes" && notesStep.notes.length).toBe(1);
     const reasons = plan.steps.filter((s) => s.via === "report").map((s) => (s.via === "report" ? s.item.reason : ""));
-    expect(reasons[0]).toBe(PLAN_REASONS.chiefComplaint);
-    expect(reasons[1]).toBe(getSupport("care_team").reason!.split(/(?<=\.)\s+/)[0]);
-    expect(reasons[2]).toBe(PLAN_REASONS.laterPhase);
-    // Family history and smoking go in the summary document (Q17), with the hash of its content.
+    expect(reasons[0]).toBe(getSupport("care_team").reason!.split(/(?<=\.)\s+/)[0]);
+    expect(reasons[1]).toBe(PLAN_REASONS.laterPhase);
+    // The chief complaint, family history and smoking go in the summary document (Q17), with the
+    // hash of its content; the chief complaint has no item of its own any more.
+    expect(plan.steps.some((s) => s.via === "report" && s.item.kind === "chief_complaint")).toBe(false);
+    expect(summaryStep0(plan)?.chiefComplaint).toBe("Knee pain");
     const summaryStep = plan.steps.find((s) => s.via === "summary");
     expect(summaryStep && summaryStep.via === "summary" && summaryStep.summary.familyHistory.map((l) => l.text)).toEqual(["Made-up family item"]);
     expect(summaryStep && summaryStep.via === "summary" && summaryStep.summary.socialHistory).toEqual([{ label: "Smoking", value: "5 a day" }]);

@@ -94,9 +94,9 @@ export const SUPPORT: readonly SupportRow[] = [
     resources: ["Condition"],
     fileExport: yes(),
     import: no("health concerns become problems"),
-    sendToOpenEmr: no(),
-    sendPath: null,
-    reason: "OpenEMR stores a health-concern Condition as a medical problem, so it isn't sent (V10).",
+    sendToOpenEmr: yes('in the "Firstline summary" document (V10: OpenEMR would file a health concern as a problem; Q17)'),
+    sendPath: "openemr-api",
+    reason: "Incoming health concerns become problem-list items, not the patient-row chief complaint (D3).",
   },
   {
     key: "allergy",

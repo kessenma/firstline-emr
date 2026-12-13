@@ -17,7 +17,7 @@ Marks used below:
 | Patient (demographics, record number) | Patient | yes | yes | yes, if ready (see rules) | 2, 3 |
 | Problem (`kind = problem`) | Condition | yes | yes | yes | 2, 3 |
 | Diagnosis + ICD-10 on the patient row | Condition | yes | no (imports become problems) | yes | 2, 3 |
-| Chief complaint on the patient row | Condition (health-concern) | yes | no (health concerns become problems) | no (V10) | 2, 3 |
+| Chief complaint on the patient row | Condition (health-concern) | yes | no (health concerns become problems) | yes, in the "Firstline summary" document (V10: OpenEMR would file a health concern as a problem; Q17) | 2, 3 |
 | Allergy | AllergyIntolerance | yes | yes | yes | 2, 3 |
 | Medicine the patient takes | MedicationRequest (reported) | yes | yes | yes, through OpenEMR's own medication list (O7, V3; Q19) | 2, 3 |
 | Surgery | Procedure | yes | yes | yes, through OpenEMR's own API (O11) | 2, 3 |
@@ -89,7 +89,7 @@ reference is required anywhere.
 | Field | Resource | Notes |
 |---|---|---|
 | `diagnosis`, `icd10` | Condition, problem-list-item | `code.text` = diagnosis; coding with system `http://hl7.org/fhir/sid/icd-10-cm` when `icd10` is set (O12) |
-| `chief_complaint` | Condition, category health-concern | Export only. Not sent: OpenEMR stores a health-concern Condition as a medical problem (V10) |
+| `chief_complaint` | Condition, category health-concern | In files as a Condition. Sent as text in the Firstline summary, not as a Condition: OpenEMR stores a health-concern Condition as a medical problem (V10) |
 | `smoke_count`, `drink_count`, `other_drugs` | Observation, category social-history | `code.text` names the field; `valueString` = the text. No LOINC code: the values aren't coded |
 | `bmi` | — | Left out until Phase 4 (it is text today) |
 
@@ -117,19 +117,21 @@ Sending a note to OpenEMR (Phase 3) uses the same plain-text rendering as a file
 
 ### Firstline summary (Q17)
 
-What OpenEMR has no place for goes in one text document per sent patient, uploaded like a note
-(same category, same upload, V13/V14): family history (O5) and `smoke_count`, `drink_count`,
-`other_drugs` (O6). The chief complaint stays out (it belongs to a visit; Phase 4). Code:
+What OpenEMR can't take as records goes in one text document per sent patient, uploaded like a
+note (same category, same upload, V13/V14): the chief complaint (V10; Kyle, Q17 follow-up),
+family history (O5) and `smoke_count`, `drink_count`, `other_drugs` (O6). Code:
 `apps/web/lib/fhir/send/summary.ts`.
 
 - File name: `Firstline summary <date sent> v<n>.txt`. A pull skips these by name, like notes.
 - First lines: patient name and record number, "Firstline summary", "Sent from Firstline on
-  <date>", one sentence saying what it holds. Then "Family history" (one line per item, not
-  removed ones: text, code, relative, since, inactive, note) and "Smoking, alcohol and other
-  drugs" (the three fields as typed).
+  <date>", one sentence saying what it holds. Then "Chief complaint" (as typed), "Family
+  history" (one line per item, not removed ones: text, code, relative, since, inactive, note)
+  and "Smoking, alcohol and other drugs" (the three fields as typed).
 - external_identifiers: resource type DocumentReference, local id = uuid v5 of
   `<patient id>:firstline-summary`, external id = OpenEMR's document id, alt id = the file name,
-  version = `s1:` + SHA-256 of the structured content (not the rendered text).
+  version = `s1:` + SHA-256 of the structured content (not the rendered text). The chief complaint
+  is part of that content only when there is one, so summaries sent before it was added keep
+  their hash.
 - A new copy only when that hash differs from the link's; unchanged is reported without a request.
   Nothing for a patient with no such history; one last copy saying so when it was all removed.
 - A pending link with the planned file name and hash is written before the upload; a later try

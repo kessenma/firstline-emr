@@ -2,7 +2,8 @@
 //
 // Conditions built from the patient row (D3; fhir-mapping.md → From the patient row):
 // - `diagnosis` + `icd10` → Condition, problem-list-item, coded ICD-10-CM when `icd10` is set;
-// - `chief_complaint` → Condition, health-concern (file export only; never sent, V10).
+// - `chief_complaint` → Condition, health-concern (file export only; sent as text in the
+//   Firstline summary instead, V10, send/summary.ts).
 // Ids are uuid v5 of `<patient id>:<field>`, so exporting twice gives the same ids.
 
 import type { MapperContext } from "../jobs/types";
