@@ -68,7 +68,7 @@ export function BulkPatientCard({
   );
 
   const selectedMission = missions.find((m) => m.id === patient.missionId);
-  // What the medicines and allergies cells become: list rows, shown in view mode.
+  // What the list cells become: list rows, shown in view mode.
   const preview = csvRowPreview(patient);
   const hospitalOptions: RadioOption[] = (
     selectedMission?.hospitals || []
@@ -564,6 +564,15 @@ export function BulkPatientCard({
             )}
           </View>
 
+          {renderTextField('Problems', 'problems', patient.problems, {
+            fullWidth: true,
+          })}
+          {renderTextField('Surgeries', 'surgeries', patient.surgeries, {
+            fullWidth: true,
+          })}
+          {renderTextField('Family history', 'familyHistory', patient.familyHistory, {
+            fullWidth: true,
+          })}
           {renderTextField('Medicines', 'currentMeds', patient.currentMeds, {
             fullWidth: true,
             placeholder: 'None',
@@ -599,6 +608,15 @@ export function BulkPatientCard({
             'phone.phoneNumber',
             `${patient.phone.countryCode} ${patient.phone.phoneNumber}`,
           )}
+          {preview.problems
+            ? renderTextField('Problems', 'problems', preview.problems)
+            : null}
+          {preview.surgeries
+            ? renderTextField('Surgeries', 'surgeries', preview.surgeries)
+            : null}
+          {preview.familyHistory
+            ? renderTextField('Family history', 'familyHistory', preview.familyHistory)
+            : null}
           {renderTextField('Medicines', 'currentMeds', preview.medicines)}
           {renderTextField('Allergies', 'allergies', preview.allergies)}
           {renderTextField(

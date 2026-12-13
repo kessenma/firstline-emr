@@ -8,9 +8,12 @@
 // shared helpers, so a draft and a form filled in one go give the same rows.
 
 export {
+  CSV_LIST_COLUMNS,
+  CSV_OPTIONAL_LIST_COLUMNS,
   ENTRY_MAX_LENGTH,
   MAX_ENTRIES,
   allergyItemsFromText,
+  csvListCells,
   csvRowListItems,
   csvRowPreview,
   draftTextToFormLists,
@@ -22,6 +25,7 @@ export {
   listItemsError,
   uniqueEntries,
   type AllergyAnswer,
+  type CsvListCells,
   type DraftListText,
   type FormLists,
   type MedicationAnswer,

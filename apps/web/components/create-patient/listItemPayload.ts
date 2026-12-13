@@ -9,6 +9,7 @@ import {
   formListItems as sharedFormListItems,
   formListsToDraftText,
   type AllergyAnswer,
+  type CsvListCells,
   type FormLists,
   type ListItemInput,
   type MedicationAnswer,
@@ -101,9 +102,9 @@ export function draftRowToFormLists(draft: {
 /**
  * CSV cells stay text for the person filling the sheet; each cell is split on newline and
  * ";". "No allergies" / "None" in the allergies column is the no-known-allergies row; "None"
- * in the medicines column means no rows. Same rules as the phone's CSV upload.
+ * in the medicines and history columns means no rows. Same rules as the phone's CSV upload.
  */
-export function csvRowListItems(row: { currentMeds?: string; allergies?: string }): ListItemInput[] {
+export function csvRowListItems(row: CsvListCells): ListItemInput[] {
   return sharedCsvRowListItems(row);
 }
 

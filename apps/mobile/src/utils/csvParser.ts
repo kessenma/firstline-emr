@@ -4,7 +4,12 @@
 import { CountriesList, CountryCodesList } from '../data/countries';
 import { LanguagesList } from '../data/languages';
 import { DoctorSpecialties } from '../data/doctorSpecialty';
-import { csvRowListItems } from './patientFormListItems';
+import {
+  CSV_LIST_COLUMNS,
+  CSV_OPTIONAL_LIST_COLUMNS,
+  csvListCells,
+  csvRowListItems,
+} from './patientFormListItems';
 
 // Valid enum values
 const VALID_LANGUAGES = LanguagesList as string[];
@@ -12,27 +17,36 @@ const VALID_COUNTRIES = CountriesList as string[];
 const VALID_COUNTRY_CODES = CountryCodesList as string[];
 const VALID_GENDERS = ['Male', 'Female'];
 
-export const CSV_HEADERS = [
+/** Every column the template has, in its order (the same columns as the web template). */
+export const CSV_TEMPLATE_COLUMNS = [
   'firstName',
   'lastName',
   'dob',
   'gender',
   'language',
   'chiefComplaint',
-  'currentMeds',
-  'allergies',
+  ...CSV_LIST_COLUMNS,
   'city',
   'country',
   'phoneCountryCode',
   'phoneNumber',
   'specialty',
-];
+] as const;
 
-// Template with example data. currentMeds and allergies: several items in one cell separated
-// by ";" (each becomes one list row); "No allergies" for none; "None" (or empty) for no medicines.
-export const TEMPLATE_DATA = `firstName,lastName,dob,gender,language,chiefComplaint,currentMeds,allergies,city,country,phoneCountryCode,phoneNumber,specialty
-Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Ibuprofen; Paracetamol,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
-Fatima,Ali,1985-06-20,Female,English,Chronic back pain,None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine`;
+/**
+ * Columns a file must have. The problems, surgeries and family history columns are optional,
+ * so files made from the older template still load.
+ */
+export const CSV_HEADERS: readonly string[] = CSV_TEMPLATE_COLUMNS.filter(
+  (c) => !(CSV_OPTIONAL_LIST_COLUMNS as readonly string[]).includes(c),
+);
+
+// Template with example data. problems, surgeries, familyHistory, currentMeds and allergies:
+// several items in one cell separated by ";" (each becomes one list row); empty for none;
+// "No allergies" for no known allergies; "None" (or empty) for no medicines.
+export const TEMPLATE_DATA = `${CSV_TEMPLATE_COLUMNS.join(',')}
+Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Asthma,Appendectomy,Diabetes (father); Hypertension (mother),Ibuprofen; Paracetamol,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
+Fatima,Ali,1985-06-20,Female,English,Chronic back pain,,,,None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine`;
 
 export interface ParsedPatientRow {
   id: number;
@@ -42,6 +56,10 @@ export interface ParsedPatientRow {
   gender: string;
   language: string;
   chiefComplaint: string;
+  /** List cells as typed; each becomes list rows on upload (csvRowListItems). */
+  problems: string;
+  surgeries: string;
+  familyHistory: string;
   /** Cell text as typed; becomes list rows on upload (csvRowListItems). */
   currentMeds: string;
   /** Cell text as typed; an empty cell makes no row. */
@@ -270,8 +288,9 @@ function parseCSVLine(line: string): string[] {
 }
 
 /**
- * The POST /api/patient body for one parsed row. Medicines and allergies go as `listItems`
- * (one row per item in the cell, csvRowListItems), never as the old text fields.
+ * The POST /api/patient body for one parsed row. The list cells (problems, surgeries, family
+ * history, medicines, allergies) go as `listItems` (one row per item in the cell,
+ * csvRowListItems), never as the old text fields.
  */
 export function csvRowPayload(p: ParsedPatientRow): Record<string, unknown> {
   const listItems = csvRowListItems(p);
@@ -403,8 +422,7 @@ export function parseCSV(
       gender: gender || '',
       language: language || 'English',
       chiefComplaint: row.chiefComplaint || '',
-      currentMeds: row.currentMeds || '',
-      allergies: row.allergies || '',
+      ...csvListCells(row),
       city: row.city || '',
       country: country || '',
       phone: {

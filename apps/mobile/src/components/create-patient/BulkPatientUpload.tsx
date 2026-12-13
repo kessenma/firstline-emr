@@ -220,7 +220,7 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
       setUploadProgress({ current: i + 1, total: patients.length });
 
       try {
-        // Medicines and allergies go as list rows (one per item in the cell), not as text.
+        // The list cells go as list rows (one per item in the cell), not as text.
         await postPatient(csvRowPayload(p));
         uploadResults.push({
           row: p.id,
@@ -286,6 +286,11 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
           </Text>
         </TouchableOpacity>
       </View>
+      <Text style={[styles.templateHint, { color: colors.textSecondary }]}>
+        Problems, surgeries, family history, medicines and allergies: separate several items in
+        one cell with ; (each becomes one entry). Leave a cell empty when there is nothing to
+        list; write "No allergies" when the patient has none.
+      </Text>
 
       {/* File upload area */}
       {!fileName ? (
@@ -520,6 +525,12 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderRadius: borderRadius.lg,
     gap: spacing.sm,
+  },
+  templateHint: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
   uploadText: {
     fontSize: typography.fontSize.sm,

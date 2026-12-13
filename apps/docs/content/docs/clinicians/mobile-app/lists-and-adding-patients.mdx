@@ -51,10 +51,11 @@ Tap **+** on **Home**.
     iOS app in the simulator, local demo. Home → + → Single Patient, scrolled to History, Allergies
     & Medicines, with a problem and a surgery typed in.
   </Shot>
-  <Shot id="mobile-11-csv-preview" where="ios-sim" alt="Bulk Upload with two patients from the template ready to upload, showing their medicines and allergies">
+  <Shot id="mobile-11-csv-preview" where="ios-sim" alt="Bulk Upload with two patients from the template ready to upload, showing their history, medicines and allergies">
     iOS app in the simulator, local demo, online. Home → + → Bulk Upload → Download Template, then
-    pick that file unchanged. Show both template rows (Ahmad Hassan with two medicines, Fatima Ali
-    with none) and Upload 2 Patients. Don't upload.
+    pick that file unchanged. Show both template rows (Ahmad Hassan with a problem, a surgery, two
+    family history items and two medicines; Fatima Ali with none) and Upload 2 Patients. Don't
+    upload.
   </Shot>
 </Shots>
 
@@ -63,10 +64,11 @@ Tap **+** on **Home**.
   Works offline.
 - **Drafts:** the form saves itself as you type; reopen it from **Drafts**. Drafts stay on this
   phone.
-- **Bulk Upload** (CSV, needs a connection): start from **Download Template**. In **currentMeds**
-  and **allergies**, separate items with a semicolon ("Ibuprofen; Paracetamol"); each becomes its
-  own row. An empty cell adds nothing, nor does "None" under currentMeds. "No allergies" records
-  **No known allergies**.
+- **Bulk Upload** (CSV, needs a connection): start from **Download Template**. In **problems**,
+  **surgeries**, **familyHistory**, **currentMeds** and **allergies**, separate items with a
+  semicolon ("Ibuprofen; Paracetamol"); each becomes its own row. An empty cell adds nothing, nor
+  does "None". "No allergies" records **No known allergies**. The three history columns are
+  optional, so files from the older template still load.
 
 ## Related
 

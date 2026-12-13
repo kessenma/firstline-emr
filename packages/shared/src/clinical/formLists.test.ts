@@ -3,7 +3,10 @@ import { describe, expect, it } from "bun:test";
 import { NO_KNOWN_ALLERGIES } from "./constants";
 import { validateCreateListItems } from "./api";
 import {
+  CSV_LIST_COLUMNS,
+  CSV_OPTIONAL_LIST_COLUMNS,
   allergyItemsFromText,
+  csvListCells,
   csvRowListItems,
   csvRowPreview,
   draftTextToFormLists,
@@ -202,10 +205,63 @@ describe('csvRowListItems', () => {
 
   it('previews what the row creates', () => {
     expect(csvRowPreview({ currentMeds: 'Ibuprofen; Paracetamol', allergies: 'nkda' })).toEqual({
+      problems: '',
+      surgeries: '',
+      familyHistory: '',
       medicines: 'Ibuprofen; Paracetamol',
       allergies: 'No known allergies',
     });
-    expect(csvRowPreview({ currentMeds: 'None', allergies: '' })).toEqual({ medicines: '', allergies: '' });
+    expect(csvRowPreview({ currentMeds: 'None', allergies: '' })).toMatchObject({ medicines: '', allergies: '' });
+    expect(csvRowPreview({ problems: 'Asthma; Gout', familyHistory: 'Diabetes (father)' })).toMatchObject({
+      problems: 'Asthma; Gout',
+      surgeries: '',
+      familyHistory: 'Diabetes (father)',
+    });
+  });
+
+  it('problems, surgeries and family history cells split like medicines, in chart order (Q67)', () => {
+    expect(
+      csvRowListItems({
+        problems: 'Asthma; Type 2 diabetes',
+        surgeries: 'Appendectomy',
+        familyHistory: 'Diabetes (father)\nHypertension (mother)',
+        currentMeds: 'Ibuprofen',
+        allergies: 'Penicillin',
+      }),
+    ).toEqual([
+      { kind: 'problem', text: 'Asthma', status: 'active' },
+      { kind: 'problem', text: 'Type 2 diabetes', status: 'active' },
+      { kind: 'surgery', text: 'Appendectomy', status: 'active' },
+      { kind: 'family_history', text: 'Diabetes (father)', status: 'active' },
+      { kind: 'family_history', text: 'Hypertension (mother)', status: 'active' },
+      { kind: 'allergy', text: 'Penicillin', status: 'active' },
+      { kind: 'medication', text: 'Ibuprofen', status: 'active' },
+    ]);
+  });
+
+  it.each(['', 'None', 'n/a', '-'])('a history cell of "%s" makes no row', (cell) => {
+    expect(csvRowListItems({ problems: cell, surgeries: cell, familyHistory: cell })).toEqual([]);
+  });
+
+  it('the same row from the web and phone forms and from the CSV gives the same items', () => {
+    const fromCsv = csvRowListItems({ problems: 'Asthma', surgeries: 'Appendectomy', familyHistory: 'Gout' });
+    const fromForm = formListItems(lists({ problems: ['Asthma'], surgeries: ['Appendectomy'], familyHistory: ['Gout'] }));
+    expect(fromCsv).toEqual(fromForm);
+  });
+
+  it('csvListCells reads the five columns; missing ones are empty', () => {
+    expect(csvListCells({ problems: 'Asthma', currentMeds: 'A', firstName: 'X' })).toEqual({
+      problems: 'Asthma',
+      surgeries: '',
+      familyHistory: '',
+      currentMeds: 'A',
+      allergies: '',
+    });
+    expect([...CSV_OPTIONAL_LIST_COLUMNS]).toEqual(['problems', 'surgeries', 'familyHistory']);
+    expect(CSV_LIST_COLUMNS.filter((c) => !(CSV_OPTIONAL_LIST_COLUMNS as readonly string[]).includes(c))).toEqual([
+      'currentMeds',
+      'allergies',
+    ]);
   });
 });
 

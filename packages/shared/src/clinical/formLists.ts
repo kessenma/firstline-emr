@@ -154,8 +154,8 @@ export function formListItems(lists: FormLists): ListItemInput[] {
   return draftTextToListItems(formListsToDraftText(lists));
 }
 
-/** A CSV medicines cell meaning "takes no medicines" (the template's own example uses "None"). */
-const NO_MEDICATION_CELLS = ["none", "no", "nil", "n/a", "na", "-"];
+/** A whole CSV cell meaning "nothing to list" (the old template used "None" for medicines). */
+const NONE_CELLS = ["none", "no", "nil", "n/a", "na", "-"];
 /**
  * An allergies cell meaning "not asked". Old phone builds wrote "Unknown" for an empty
  * allergies cell, so the server sees the word, not the empty cell.
@@ -164,7 +164,7 @@ const UNANSWERED_ALLERGY_CELLS = ["unknown"];
 
 /** True when a whole medicines cell (or old-app field) says "no medicines" ("None", "N/A"…). */
 export function isNoMedicationAnswer(text: string | null | undefined): boolean {
-  return typeof text === "string" && NO_MEDICATION_CELLS.includes(normalizeLine(text));
+  return typeof text === "string" && NONE_CELLS.includes(normalizeLine(text));
 }
 
 /** True when a whole allergies cell (or old-app field) is the "Unknown" an empty cell became. */
@@ -173,20 +173,52 @@ export function isUnansweredAllergies(text: string | null | undefined): boolean 
 }
 
 /**
- * List items for one CSV row. Cells stay text for the person filling the sheet; each cell is
- * split on newline and ";". An empty cell makes no row. "None" in the medicines column makes
- * no row; "No allergies" (or "None") in the allergies column is the no-known-allergies row;
- * "Unknown" in the allergies column makes no row. The server applies the same rules to the
- * old text fields older phone builds still send (apps/web/lib/clinical/bridge.ts).
+ * The list columns of both CSV templates (web and phone), in the chart's order. Each cell is
+ * text; several items in one cell are separated by ";" (or a line break). `currentMeds` and
+ * `allergies` are required columns; the three history columns are optional, so files made
+ * from the older template still load.
  */
-export function csvRowListItems(row: { currentMeds?: string; allergies?: string }): ListItemInput[] {
-  const medItems = isNoMedicationAnswer(row.currentMeds) ? [] : columnItems("current_meds", row.currentMeds);
-  const allergyItems = isUnansweredAllergies(row.allergies) ? [] : allergyItemsFromText(row.allergies);
-  return [...allergyItems, ...medItems];
+export const CSV_LIST_COLUMNS = ["problems", "surgeries", "familyHistory", "currentMeds", "allergies"] as const;
+export const CSV_OPTIONAL_LIST_COLUMNS = ["problems", "surgeries", "familyHistory"] as const;
+export type CsvListColumn = (typeof CSV_LIST_COLUMNS)[number];
+/** One CSV row's list cells, as typed. */
+export type CsvListCells = Partial<Record<CsvListColumn, string>>;
+
+/** The list cells of a parsed CSV row (header → value); missing columns read as "". */
+export function csvListCells(row: Record<string, string | undefined>): Record<CsvListColumn, string> {
+  const out = {} as Record<CsvListColumn, string>;
+  for (const c of CSV_LIST_COLUMNS) out[c] = row[c] ?? "";
+  return out;
 }
 
-/** The rows a CSV row will create, as short text for its preview ("" when none). */
-export function csvRowPreview(row: { currentMeds?: string; allergies?: string }): {
+const HISTORY_CSV_COLUMNS: ReadonlyArray<[CsvListColumn, LegacyColumn]> = [
+  ["problems", "pmhx"],
+  ["surgeries", "pshx"],
+  ["familyHistory", "famhx"],
+];
+
+/**
+ * List items for one CSV row, in the chart's order. Cells stay text for the person filling the
+ * sheet; each cell is split on newline and ";". An empty cell makes no row, and so does a whole
+ * cell of "None" (or "N/A", "-") in the problems, surgeries, family history and medicines
+ * columns. "No allergies" (or "None") in the allergies column is the no-known-allergies row;
+ * "Unknown" there makes no row. The server applies the same allergy and medicine rules to the
+ * old text fields older phone builds still send (apps/web/lib/clinical/bridge.ts).
+ */
+export function csvRowListItems(row: CsvListCells): ListItemInput[] {
+  const history = HISTORY_CSV_COLUMNS.flatMap(([cell, column]) =>
+    isNoMedicationAnswer(row[cell]) ? [] : columnItems(column, row[cell]),
+  );
+  const medItems = isNoMedicationAnswer(row.currentMeds) ? [] : columnItems("current_meds", row.currentMeds);
+  const allergyItems = isUnansweredAllergies(row.allergies) ? [] : allergyItemsFromText(row.allergies);
+  return [...history, ...allergyItems, ...medItems];
+}
+
+/** The rows a CSV row will create, as short text per list for its preview ("" when none). */
+export function csvRowPreview(row: CsvListCells): {
+  problems: string;
+  surgeries: string;
+  familyHistory: string;
   medicines: string;
   allergies: string;
 } {
@@ -196,7 +228,13 @@ export function csvRowPreview(row: { currentMeds?: string; allergies?: string })
       .filter((i) => i.kind === kind)
       .map((i) => i.text)
       .join("; ");
-  return { medicines: of("medication"), allergies: of("allergy") };
+  return {
+    problems: of("problem"),
+    surgeries: of("surgery"),
+    familyHistory: of("family_history"),
+    medicines: of("medication"),
+    allergies: of("allergy"),
+  };
 }
 
 /**

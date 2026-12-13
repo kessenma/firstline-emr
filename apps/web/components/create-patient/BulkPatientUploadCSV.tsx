@@ -15,7 +15,9 @@ import { useMissions, type MissionOption } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
+import { csvListCells } from "@firstline/shared/clinical";
 import { csvRowListItems } from "./listItemPayload";
+import { readCsvRecords, TEMPLATE_DATA } from "./csvTemplate";
 
 
 // Valid enum values for validation (cast to string[] for includes() checks)
@@ -166,34 +168,6 @@ function validateDOB(value: string): { valid: boolean; suggestedValue?: string }
   return { valid: true };
 }
 
-const CSV_HEADERS = [
-  "firstName",
-  "lastName",
-  "dob",
-  "gender",
-  "language",
-  "chiefComplaint",
-  "currentMeds",
-  "allergies",
-  "city",
-  "country",
-  "phoneCountryCode",
-  "phoneNumber",
-  "specialty",
-];
-
-// Template with example data showing correct formats:
-// - dob: YYYY-MM-DD format (ISO date)
-// - gender: Male or Female
-// - phoneCountryCode: include the + prefix (e.g., +1, +972)
-// - phoneNumber: digits only, no spaces or dashes
-// - country, language, specialty must match allowed enum values
-// - currentMeds, allergies: several items in one cell separated by ";" (each becomes one
-//   list row); "No allergies" for none; "None" for no medicines
-const TEMPLATE_DATA = `firstName,lastName,dob,gender,language,chiefComplaint,currentMeds,allergies,city,country,phoneCountryCode,phoneNumber,specialty
-Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Ibuprofen; Paracetamol,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
-Fatima,Ali,1985-06-20,Female,English,Chronic back pain,None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine`;
-
 interface PatientRow {
   id: number; // Row number for Table component
   firstName: string;
@@ -202,6 +176,10 @@ interface PatientRow {
   gender: string;
   language: string;
   chiefComplaint: string;
+  /** List cells as typed; each becomes list rows on upload (csvRowListItems). */
+  problems: string;
+  surgeries: string;
+  familyHistory: string;
   currentMeds: string;
   allergies: string;
   city: string;
@@ -215,6 +193,13 @@ interface PatientRow {
   missionId: string;
   hospital: string;
 }
+
+/** The optional history columns (Q67), shown and editable like the allergies cell. */
+const LIST_HISTORY_FIELDS: ReadonlyArray<{ field: "problems" | "surgeries" | "familyHistory"; label: string }> = [
+  { field: "problems", label: "Problems" },
+  { field: "surgeries", label: "Surgeries" },
+  { field: "familyHistory", label: "Family history" },
+];
 
 interface UploadResult {
   row: number;
@@ -669,10 +654,31 @@ function MobilePatientCard({
               />
             ) : (
               <p className="truncate">
-                {patient.allergies || "Unknown"}
+                {patient.allergies || "-"}
               </p>
             )}
           </div>
+
+          {/* Problems, surgeries, family history: shown when filled in, editable in edit mode */}
+          {LIST_HISTORY_FIELDS.map(({ field, label }) =>
+            isEditing || patient[field] ? (
+              <div key={field} className="col-span-2">
+                <label className="text-xs text-muted-foreground uppercase tracking-wide">{label}</label>
+                {isEditing ? (
+                  <EditableTextCell
+                    value={patient[field]}
+                    rowId={patient.id}
+                    field={field}
+                    onUpdate={onUpdate}
+                    issue={getCellIssue(patient.id, field)}
+                    className="border border-border"
+                  />
+                ) : (
+                  <p className="truncate">{patient[field]}</p>
+                )}
+              </div>
+            ) : null,
+          )}
 
           {/* Specialty */}
           <div>
@@ -855,40 +861,10 @@ export function BulkPatientUploadCSV() {
   };
 
   const parseCSV = (text: string): { rows: PatientRow[]; issues: ValidationIssue[] } => {
-    const lines = text.trim().split("\n");
-    if (lines.length < 2) {
-      throw new Error("CSV must have a header row and at least one data row");
-    }
-
-    const headers = lines[0].split(",").map((h) => h.trim());
-
-    // Validate headers
-    const missingHeaders = CSV_HEADERS.filter((h) => !headers.includes(h));
-    if (missingHeaders.length > 0) {
-      throw new Error(`Missing required columns: ${missingHeaders.join(", ")}`);
-    }
-
     const rows: PatientRow[] = [];
     const issues: ValidationIssue[] = [];
 
-    for (let i = 1; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-
-      const values = parseCSVLine(line);
-      if (values.length !== headers.length) {
-        throw new Error(
-          `Row ${i + 1} has ${values.length} columns, expected ${headers.length}`
-        );
-      }
-
-      const row: Record<string, string> = {};
-      headers.forEach((header, index) => {
-        row[header] = values[index];
-      });
-
-      const rowNum = i + 1;
-
+    for (const { rowNum, row } of readCsvRecords(text)) {
       // Validate and auto-correct enum fields
       const gender = validateEnumField(row.gender, VALID_GENDERS as unknown as string[], rowNum, "gender", issues);
       const language = validateEnumField(row.language, VALID_LANGUAGES, rowNum, "language", issues);
@@ -929,8 +905,7 @@ export function BulkPatientUploadCSV() {
         gender: gender || "",
         language: language || "English",
         chiefComplaint: row.chiefComplaint || "",
-        currentMeds: row.currentMeds || "",
-        allergies: row.allergies || "",
+        ...csvListCells(row),
         city: row.city || "",
         country: country || "",
         phone: {
@@ -945,27 +920,6 @@ export function BulkPatientUploadCSV() {
     }
 
     return { rows, issues };
-  };
-
-  // Handle CSV values that might contain commas within quotes
-  const parseCSVLine = (line: string): string[] => {
-    const result: string[] = [];
-    let current = "";
-    let inQuotes = false;
-
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === '"') {
-        inQuotes = !inQuotes;
-      } else if (char === "," && !inQuotes) {
-        result.push(current.trim());
-        current = "";
-      } else {
-        current += char;
-      }
-    }
-    result.push(current.trim());
-    return result;
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1235,6 +1189,20 @@ export function BulkPatientUploadCSV() {
         />
       ),
     },
+    ...LIST_HISTORY_FIELDS.map(({ field, label }) => ({
+      key: field,
+      header: label,
+      minWidth: 120,
+      render: (_: unknown, item: PatientRow) => (
+        <EditableTextCell
+          value={item[field]}
+          rowId={item.id}
+          field={field}
+          onUpdate={handleCellUpdate}
+          issue={getCellIssue(item.id, field)}
+        />
+      ),
+    })),
     {
       key: "specialty",
       header: "Specialty",
@@ -1323,9 +1291,17 @@ export function BulkPatientUploadCSV() {
       const patient = patients[i];
       const name = `${patient.firstName} ${patient.lastName}`;
       try {
-        // Medicines and allergies are not sent as text: each cell is split into list
-        // rows (newline and ";"), created with the patient in the same request.
-        const { currentMeds: _meds, allergies: _allergies, id: _row, ...fields } = patient;
+        // The list cells are not sent as text: each cell is split into list rows (newline
+        // and ";"), created with the patient in the same request.
+        const {
+          problems: _problems,
+          surgeries: _surgeries,
+          familyHistory: _familyHistory,
+          currentMeds: _meds,
+          allergies: _allergies,
+          id: _row,
+          ...fields
+        } = patient;
         const listItems = csvRowListItems(patient);
         const response = await fetch("/api/patient", {
           method: "POST",
@@ -1383,9 +1359,11 @@ export function BulkPatientUploadCSV() {
           Download the template CSV file to see the required format
         </p>
         <p className="text-xs text-muted-foreground text-center" data-testid="csv-list-help">
-          currentMeds and allergies: put several items in one cell separated by &quot;;&quot;
-          (for example, &quot;Ibuprofen; Paracetamol&quot;). Each one becomes its own entry.
-          Write &quot;No allergies&quot; when the patient has none.
+          problems, surgeries, familyHistory, currentMeds and allergies: put several items in one
+          cell separated by &quot;;&quot; (for example, &quot;Ibuprofen; Paracetamol&quot;). Each one
+          becomes its own entry. Leave a cell empty when there is nothing to list, and write
+          &quot;No allergies&quot; when the patient has none. The three history columns are
+          optional.
         </p>
         <div className="flex gap-2">
           <Button
