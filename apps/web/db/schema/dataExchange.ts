@@ -12,6 +12,7 @@ import {
   index,
   uniqueIndex,
   pgEnum,
+  boolean,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -173,6 +174,59 @@ export const importedPractitioners = pgTable(
   ],
 );
 
+/**
+ * The connected OpenEMR (or other FHIR) server: one row at most. Secrets are encrypted with
+ * FHIR_CONNECTION_KEY (lib/fhir/secrets.ts) and never leave the server. Not in backups: a
+ * restored backup must not start sending to a server chosen long ago.
+ */
+export const fhirConnections = pgTable(
+  "fhir_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Always true; the unique index keeps the table to one row.
+    singleton: boolean("singleton").default(true).notNull(),
+    // FHIR base URL, e.g. https://emr.example.org/apis/default/fhir
+    baseUrl: text("base_url").notNull(),
+    // The admin said this address is on the organization's private network (D12).
+    privateNetwork: boolean("private_network").default(false).notNull(),
+    // From /fhir/metadata at connect.
+    serverSoftware: text("server_software"),
+    serverVersion: text("server_version"),
+    fhirVersion: text("fhir_version"),
+    // Resource types the server says it can create and update, e.g. { Patient: ["create","update"] }.
+    capabilities: jsonb("capabilities").$type<Record<string, string[]>>(),
+    // Pulling: a backend-services client with a key pair Firstline made (O9).
+    pullClientId: text("pull_client_id"),
+    pullKeyId: text("pull_key_id"),
+    // Private key (JWK JSON), encrypted.
+    pullPrivateKeyEnc: text("pull_private_key_enc"),
+    // Public key (JWK) the admin pastes into OpenEMR.
+    pullPublicJwk: jsonb("pull_public_jwk").$type<Record<string, unknown>>(),
+    // Sending: authorization-code client and the refresh token from one OpenEMR sign-in (O9, D20).
+    sendClientId: text("send_client_id"),
+    sendClientSecretEnc: text("send_client_secret_enc"),
+    refreshTokenEnc: text("refresh_token_enc"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    // Scopes granted at the last sign-in.
+    grantedScopes: text("granted_scopes"),
+    // Who signed in to OpenEMR for sending (display only).
+    sendSignedInAs: text("send_signed_in_as"),
+    // OpenEMR document category for notes (V13: "medical_record", not "Medical Record").
+    documentCategory: text("document_category").default("medical_record").notNull(),
+    lastPullAt: timestamp("last_pull_at", { withTimezone: true }),
+    lastSendAt: timestamp("last_send_at", { withTimezone: true }),
+    lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+    // Short, content-free error for the status screen.
+    lastError: text("last_error"),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("fhir_connections_singleton").on(t.singleton)],
+);
+
+export type FhirConnection = typeof fhirConnections.$inferSelect;
+export type NewFhirConnection = typeof fhirConnections.$inferInsert;
 export type FhirJob = typeof fhirJobs.$inferSelect;
 export type NewFhirJob = typeof fhirJobs.$inferInsert;
 export type ImportedPractitionerRow = typeof importedPractitioners.$inferSelect;

@@ -1,13 +1,17 @@
 // apps/web/components/adminDashboard/sections/data-exchange/DataExchangeView.tsx
-// Admin → Data exchange: export all charts, import a FHIR file (preview, confirm, report, undo),
-// past runs, and people named in imported files. Long runs move forward only while this page is
-// open (it keeps calling /step); closing it pauses them.
+// Admin → Data exchange: connect to OpenEMR (setup steps, status, pull, send, disconnect), export
+// all charts, import a FHIR file (preview, confirm, report, undo), past runs, and people named in
+// imported files. Long runs move forward only while this page is open (it keeps calling /step);
+// closing it pauses them.
 "use client";
 
 import React from "react";
 import { signIn, useSession } from "next-auth/react";
 import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredModal";
 import { useDataExchangeViewModel } from "./DataExchangeViewModel";
+import { useConnectionViewModel } from "./useConnectionViewModel";
+import { ConnectionPanel } from "./ConnectionPanel";
+import { SendPanel } from "./SendPanel";
 import { ExportAllPanel } from "./ExportAllPanel";
 import { ImportPanel } from "./ImportPanel";
 import { PastRunsPanel } from "./PastRunsPanel";
@@ -22,6 +26,7 @@ export default function DataExchangeView({ isDialog }: { isDialog?: boolean }) {
 
 function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
   const vm = useDataExchangeViewModel();
+  const cvm = useConnectionViewModel(vm);
   const working = vm.jobs.some((j) => vm.statusFor(j).tone === "working" && j.needsStep);
 
   return (
@@ -32,11 +37,16 @@ function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
         onSuccessfulLogin={() => void signIn()}
       />
       <p className="text-sm text-muted-foreground">
-        Move charts in and out as FHIR files, the format OpenEMR and many other systems read.
+        Move charts in and out as FHIR files, the format OpenEMR and many other systems read, or connect
+        your OpenEMR to pull and send patients.
         {working ? " Keep this page open while a run is working; closing it pauses the run." : ""}
       </p>
+      <ConnectionPanel vm={vm} cvm={cvm} />
+      {cvm.configured && cvm.connection && <SendPanel vm={vm} cvm={cvm} />}
       <ExportAllPanel vm={vm} />
-      <ImportPanel vm={vm} />
+      <div id="dx-import" className="scroll-mt-16">
+        <ImportPanel vm={vm} />
+      </div>
       <PastRunsPanel vm={vm} />
       <PeoplePanel vm={vm} />
     </div>

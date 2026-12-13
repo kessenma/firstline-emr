@@ -13,6 +13,8 @@ import { describeJob, isSteppable, pickCurrentImport, type StepState } from "./j
 
 const JOBS_KEY = ["admin", "data-exchange", "jobs"] as const;
 const PEOPLE_KEY = ["admin", "data-exchange", "practitioners"] as const;
+/** The OpenEMR connection (useConnectionViewModel); refreshed when a pull or send ends. */
+export const CONNECTION_KEY = ["admin", "data-exchange", "connection"] as const;
 const STEP_GAP_MS = 250;
 
 export interface MissionOption {
@@ -90,8 +92,12 @@ export function useDataExchangeViewModel() {
         next[i] = job;
         return next;
       });
-      if (job.kind === "import_file" && (job.status === "done" || job.status === "undone")) {
+      const ended = job.status === "done" || job.status === "undone" || job.status === "failed";
+      if ((job.kind === "import_file" || job.kind === "pull") && (job.status === "done" || job.status === "undone")) {
         void queryClient.invalidateQueries({ queryKey: PEOPLE_KEY });
+      }
+      if ((job.kind === "pull" || job.kind === "send") && ended) {
+        void queryClient.invalidateQueries({ queryKey: CONNECTION_KEY });
       }
     },
     [queryClient],
@@ -176,8 +182,10 @@ export function useDataExchangeViewModel() {
 
   const [openImportId, setOpenImportId] = useState<string | null>(null);
   const [showNewImport, setShowNewImport] = useState(false);
+  // The send run the Send panel shows when picked from past runs.
+  const [openSendId, setOpenSendId] = useState<string | null>(null);
   // The run the Import panel shows: the one picked from past runs (or started, confirmed or
-  // cancelled here), else the newest import that still needs something (unless the admin asked
+  // cancelled here), else the newest import or pull that still needs something (unless the admin asked
   // for a new one).
   const currentImport = useMemo(
     () => pickCurrentImport(jobs, openImportId, showNewImport),
@@ -205,7 +213,8 @@ export function useDataExchangeViewModel() {
 
   /** Pin a run to the Import panel so its next state (report, cancelled, undone) stays shown. */
   const pinImport = useCallback((job: JobView) => {
-    if (job.kind !== "import_file") return;
+    // A pull from OpenEMR goes through the same preview, confirm, report and undo as a file.
+    if (job.kind !== "import_file" && job.kind !== "pull") return;
     setShowNewImport(false);
     setOpenImportId(job.id);
   }, []);
@@ -250,7 +259,13 @@ export function useDataExchangeViewModel() {
     onError: (err) => handleError(err, "Couldn't undo the import"),
   });
 
-  const openRun = useCallback((job: JobView) => pinImport(job), [pinImport]);
+  const openRun = useCallback(
+    (job: JobView) => {
+      if (job.kind === "send") setOpenSendId(job.id);
+      else pinImport(job);
+    },
+    [pinImport],
+  );
 
   const newImport = useCallback(() => {
     setOpenImportId(null);
@@ -281,6 +296,12 @@ export function useDataExchangeViewModel() {
   });
 
   return {
+    // shared with the OpenEMR panels (useConnectionViewModel)
+    token,
+    putJob,
+    handleError,
+    openSendId,
+    setOpenSendId,
     // runs
     jobs,
     jobsLoading: jobsQuery.isLoading,

@@ -307,3 +307,15 @@ Watch out:  The script undoes its own leftovers by file name (`phase2-e2e-*`). A
   import 583/0, jobs 585/0, send 583/0, pull 577/0, codes 584/0.
 - Next: merge staging into openemr, rerun checks, dispatch P3-E and P3-F.
 
+## 2026-12-13 · P3-G notes and surgeries through OpenEMR's own API · worker
+
+Did:        `remote/openemrApi.ts` (documents, surgery and medication lists, patient number),
+            `send/notes.ts`, `send/surgeries.ts`, real client factory in `send/index.ts`.
+            `p3g-notes-smoke.ts` passes twice on the shared 8.6.0: 4 documents (transcript
+            labelled), none on resend, one v2 after an edit, Arabic bytes read back. p3c smoke
+            passes twice with the real factory. Screenshots p3-documents/arabic-note/transcript.
+State:      branch `openemr-p3-openemrapi`, pushed. Scratch DB dropped, no dev server.
+Next:       Lead: move `await pid()` into the try blocks in execute.ts (P3-G report).
+Watch out:  A missing document category answers `true` and files nothing; only a listing
+            tells. List PUT takes the numeric row id; `comments` is never stored. The agent
+            browser's capture_screenshot path is shared between sessions: save via CDP.

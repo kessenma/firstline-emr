@@ -134,7 +134,7 @@ export async function sweepExpiredFiles(db: JobsDb, now: Date): Promise<number> 
     .from(fhirJobs)
     .where(
       and(
-        eq(fhirJobs.kind, "import_file"),
+        inArray(fhirJobs.kind, ["import_file", "pull"]),
         isNotNull(fhirJobs.fileKey),
         lt(fhirJobs.createdAt, cutoff),
       ),
@@ -148,7 +148,10 @@ export async function sweepExpiredFiles(db: JobsDb, now: Date): Promise<number> 
         .update(fhirJobs)
         .set({
           status: "failed",
-          error: `The uploaded file was deleted after ${UPLOAD_RETENTION_DAYS} days. Upload it again to import it.`,
+          error:
+            job.kind === "pull"
+              ? `The pulled files were deleted after ${UPLOAD_RETENTION_DAYS} days. Start a new pull.`
+              : `The uploaded file was deleted after ${UPLOAD_RETENTION_DAYS} days. Upload it again to import it.`,
           finishedAt: now,
           lockedUntil: null,
           updatedAt: now,

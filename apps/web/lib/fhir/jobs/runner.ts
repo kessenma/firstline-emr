@@ -184,7 +184,7 @@ export async function stepJob(jobId: string, deps: RunnerDeps): Promise<StepJobR
         status: nextStatus,
         steps: sql`${fhirJobs.steps} + 1`,
         lockedUntil: null,
-        error: null,
+        error: result.error ?? null,
         updatedAt: finishedAt,
         ...(nextStatus === "done" ? { finishedAt } : {}),
       })

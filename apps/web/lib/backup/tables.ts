@@ -15,6 +15,8 @@ import {
  * Data exchange tables (OpenEMR compatibility). `external_identifiers` and
  * `imported_practitioners` keep re-imports and sends matching after a restore; `fhir_jobs` and
  * `data_exchange_log` keep the history. Uploaded files are not in a backup (only their keys).
+ * `fhir_connections` is left out on purpose: a restore must not reconnect to a server chosen
+ * long ago, and its secrets are encrypted with this install's key.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",

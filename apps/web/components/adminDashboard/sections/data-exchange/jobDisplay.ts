@@ -11,6 +11,7 @@ import {
   type ReportReason,
   type ResourceTypeReport,
 } from "@/lib/fhir/jobs/types";
+import { sendRunSummary } from "./connectionDisplay";
 
 // ── Status ──
 
@@ -50,7 +51,9 @@ export function pickCurrentImport<J extends Pick<JobView, "id" | "kind" | "statu
   if (showNew) return null;
   return (
     jobs.find(
-      (j) => j.kind === "import_file" && (isSteppable(j) || j.status === "awaiting_confirmation"),
+      (j) =>
+        (j.kind === "import_file" || j.kind === "pull") &&
+        (isSteppable(j) || j.status === "awaiting_confirmation"),
     ) ?? null
   );
 }
@@ -59,6 +62,8 @@ function workingLabel(job: Pick<JobView, "kind" | "status">): string {
   if (job.status === "queued") return "Starting";
   if (job.status === "applying") return "Importing";
   if (job.kind === "export_all") return "Exporting";
+  if (job.kind === "pull") return "Pulling from OpenEMR";
+  if (job.kind === "send") return "Sending";
   return "Reading the file";
 }
 
@@ -279,6 +284,7 @@ export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "re
     if (files.length) return `${lines.toLocaleString()} records in ${files.length} ${files.length === 1 ? "file" : "files"}`;
     return isSteppable(job) ? `${lines.toLocaleString()} records so far` : `${lines.toLocaleString()} records`;
   }
+  if (job.kind === "send") return sendRunSummary(job);
   switch (job.status) {
     case "undone": {
       const undo = undoSummary(job.report);

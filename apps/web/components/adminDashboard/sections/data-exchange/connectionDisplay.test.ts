@@ -1,0 +1,210 @@
+// Pure helpers of the OpenEMR panels (connectionDisplay.ts) and the job words for pull and send.
+import { describe, expect, test } from "bun:test";
+import type { JobView } from "@/lib/fhir/jobs/api";
+import type { SendPatientReport } from "@/lib/fhir/jobs/types";
+import type { ConnectionView } from "@/lib/fhir/remote/api";
+import {
+  groupItems,
+  hostOf,
+  notSentRows,
+  patientSummary,
+  plainSupportText,
+  readSignInResult,
+  sendFailures,
+  sendProgress,
+  sendRunSummary,
+  setupSteps,
+  signInErrorMessage,
+} from "./connectionDisplay";
+import { describeJob, runSummary } from "./jobDisplay";
+
+function conn(over: { lastPullAt?: string | null; signedIn?: boolean; lastSendAt?: string | null } = {}): ConnectionView {
+  return {
+    baseUrl: "https://emr.example.org/apis/default/fhir",
+    privateNetwork: false,
+    serverSoftware: "OpenEMR",
+    serverVersion: "8.6.0",
+    fhirVersion: "4.0.1",
+    capabilities: {},
+    pull: { clientId: "p", publicJwk: { kty: "RSA" }, setupPath: "Admin → System → API Clients", lastPullAt: over.lastPullAt ?? null },
+    send: {
+      clientId: "s",
+      signedIn: over.signedIn ?? false,
+      signedInAs: null,
+      refreshTokenExpiresAt: null,
+      tokenHint: null,
+      lastSendAt: over.lastSendAt ?? null,
+    },
+    documentCategory: "medical_record",
+    lastOkAt: null,
+    lastError: null,
+    counts: { patients: 0, listItems: 0, notes: 0, orders: 0 },
+    createdAt: "2026-12-01T00:00:00.000Z",
+  };
+}
+
+describe("setup steps", () => {
+  test("nothing connected: all to do", () => {
+    expect(setupSteps(null, {})).toEqual({ address: "todo", pull: "todo", send: "todo" });
+  });
+  test("tests decide; before a test, a past pull or send counts as done", () => {
+    expect(setupSteps(conn(), {})).toEqual({ address: "done", pull: "todo", send: "todo" });
+    expect(setupSteps(conn({ lastPullAt: "2026-12-02T00:00:00Z", signedIn: true, lastSendAt: "2026-12-02T00:00:00Z" }), {})).toEqual({
+      address: "done",
+      pull: "done",
+      send: "done",
+    });
+    expect(
+      setupSteps(conn({ lastPullAt: "2026-12-02T00:00:00Z" }), {
+        pull: { ok: false, message: "refused" },
+        send: { ok: true, message: "works" },
+      }),
+    ).toEqual({ address: "done", pull: "attention", send: "done" });
+  });
+});
+
+describe("sign-in result", () => {
+  test("reads ?signedIn and ?signInError", () => {
+    expect(readSignInResult("?section=data-exchange&signedIn=1")).toEqual({ ok: true });
+    expect(readSignInResult("?signInError=state")).toEqual({ ok: false, code: "state" });
+    expect(readSignInResult("?section=data-exchange")).toBeNull();
+  });
+  test("plain words per code; the exchange error names where to enable the client", () => {
+    expect(signInErrorMessage("exchange", "Admin → System → API Clients")).toContain("Admin → System → API Clients");
+    expect(signInErrorMessage("denied", "x")).toContain("allow access");
+    expect(signInErrorMessage("something-new", "x")).toBe("Couldn't reach OpenEMR's sign-in. Try again.");
+  });
+});
+
+const report: SendPatientReport[] = [
+  {
+    patientId: "p1",
+    ready: true,
+    reasons: [],
+    externalId: "x1",
+    items: [
+      { kind: "patient", localId: "p1", outcome: "created" },
+      { kind: "problem", localId: "i1", outcome: "created" },
+      { kind: "problem", localId: "i2", outcome: "refused", reason: "Condition: title too short" },
+      { kind: "note", localId: "n1", outcome: "not_sent", reason: "Not sent yet" },
+    ],
+  },
+  { patientId: "p2", ready: false, reasons: ["No gender", "No date of birth"], externalId: null, items: [] },
+  {
+    patientId: "p3",
+    ready: true,
+    reasons: [],
+    externalId: "x3",
+    items: [
+      { kind: "patient", localId: "p3", outcome: "unchanged" },
+      { kind: "allergy", localId: "a1", outcome: "changed_there", reason: "Changed in OpenEMR since Firstline sent it" },
+    ],
+  },
+];
+
+function job(over: Partial<JobView>): JobView {
+  return {
+    id: "j",
+    kind: "send",
+    status: "done",
+    counts: {},
+    report: null,
+    fileName: null,
+    fileSize: null,
+    error: null,
+    steps: 0,
+    createdById: null,
+    createdByName: null,
+    createdAt: "2026-12-13T00:00:00.000Z",
+    startedAt: null,
+    finishedAt: null,
+    needsStep: false,
+    ...over,
+  };
+}
+
+describe("send results", () => {
+  test("items grouped by kind and outcome with distinct reasons, chart order", () => {
+    expect(groupItems(report[0].items)).toEqual([
+      { kind: "patient", label: "Patient details", outcome: "created", count: 1, reasons: [] },
+      { kind: "problem", label: "Problem", outcome: "created", count: 1, reasons: [] },
+      { kind: "problem", label: "Problem", outcome: "refused", count: 1, reasons: ["Condition: title too short"] },
+      { kind: "note", label: "Note", outcome: "not_sent", count: 1, reasons: ["Not sent yet"] },
+    ]);
+  });
+
+  test("one line per patient", () => {
+    expect(patientSummary(report[0])).toEqual({ label: "Sent, 1 item failed", tone: "bad" });
+    expect(patientSummary(report[1])).toEqual({ label: "Not sent", tone: "attention" });
+    expect(patientSummary(report[2])).toEqual({ label: "Sent, 1 changed in OpenEMR", tone: "attention" });
+    expect(patientSummary({ ...report[0], items: [report[0].items[0]] })).toEqual({ label: "Sent", tone: "good" });
+  });
+
+  test("failures across the send, most first, content-free reasons", () => {
+    const j = job({ report: { byType: {}, send: report } });
+    expect(sendFailures(j)).toEqual([
+      { message: "Allergy: Changed in OpenEMR since Firstline sent it", count: 1 },
+      { message: "Not ready: No date of birth", count: 1 },
+      { message: "Not ready: No gender", count: 1 },
+      { message: "Problem: Condition: title too short", count: 1 },
+    ]);
+    expect(sendFailures(null)).toEqual([]);
+  });
+
+  test("progress and past-runs summary", () => {
+    expect(sendProgress(job({ counts: { patients: 5, patientsDone: 2 } }))).toEqual({ done: 2, total: 5 });
+    expect(sendRunSummary(job({ counts: { patients: 5, patientsDone: 2 } }))).toBe("2 of 5 patients");
+    expect(sendRunSummary(job({ report: { byType: {}, send: report } }))).toBe("2 sent, 1 with failures, 1 not ready");
+    expect(runSummary(job({ report: { byType: {}, send: report } }))).toBe("2 sent, 1 with failures, 1 not ready");
+  });
+
+  test("reasons read plainly: no plan references, no repeated 'Not sent:'", () => {
+    const reason = "Not sent: OpenEMR stores a health-concern Condition as a medical problem (V10)";
+    expect(groupItems([{ kind: "chief_complaint", localId: "c", outcome: "not_sent", reason }])).toEqual([
+      {
+        kind: "chief_complaint",
+        label: "Chief complaint",
+        outcome: "not_sent",
+        count: 1,
+        reasons: ["OpenEMR stores a health-concern Condition as a medical problem"],
+      },
+    ]);
+  });
+
+  test("pull and send runs have their own working words", () => {
+    const live = { live: true };
+    expect(describeJob(job({ kind: "pull", status: "running", needsStep: true }), live).label).toBe("Pulling from OpenEMR");
+    expect(describeJob(job({ kind: "pull", status: "applying", needsStep: true }), live).label).toBe("Importing");
+    expect(describeJob(job({ kind: "send", status: "running", needsStep: true }), live).label).toBe("Sending");
+    expect(describeJob(job({ kind: "import_file", status: "running", needsStep: true }), live).label).toBe("Reading the file");
+  });
+});
+
+describe("not sent to OpenEMR (support.ts)", () => {
+  test("plain text without plan references or code spans", () => {
+    expect(plainSupportText("OpenEMR has no FamilyMemberHistory resource (O5).")).toBe("OpenEMR has no FamilyMemberHistory resource.");
+    expect(plainSupportText("requires a US NPI (O8, D9).")).toBe("requires a US NPI.");
+    expect(plainSupportText("Mission medicine order line (`med_orders`)")).toBe("Mission medicine order line");
+  });
+
+  test("lists what never or doesn't go, and what comes later, with a reason each", () => {
+    const rows = notSentRows();
+    const keys = rows.map((r) => r.key);
+    expect(keys).toContain("family_history");
+    expect(keys).toContain("staff");
+    expect(keys).toContain("messaging");
+    expect(keys).toContain("visit");
+    expect(keys).not.toContain("problem");
+    for (const r of rows) {
+      expect(r.why.length).toBeGreaterThan(0);
+      expect(r.why).not.toMatch(/\([A-Z]\d/);
+      expect(r.record).not.toContain("`");
+    }
+  });
+
+  test("hostOf", () => {
+    expect(hostOf("https://emr.example.org:9300/apis/default/fhir")).toBe("emr.example.org:9300");
+    expect(hostOf("not a url")).toBe("not a url");
+    expect(hostOf(null)).toBe("");
+  });
+});

@@ -11,7 +11,7 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
   return (
     <Panel
       title="Past runs"
-      description="Exports and imports on this server, newest first."
+      description="Exports, imports, pulls and sends on this server, newest first."
       actions={
         <Button type="button" variant="ghost" size="sm" onClick={() => void vm.reloadJobs()}>
           Refresh
@@ -41,8 +41,8 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
             <tbody>
               {vm.jobs.map((job) => {
                 const status = vm.statusFor(job);
-                const open = job.kind === "import_file";
-                const isOpen = vm.currentImport?.id === job.id;
+                const open = job.kind === "import_file" || job.kind === "pull" || job.kind === "send";
+                const isOpen = vm.currentImport?.id === job.id || vm.openSendId === job.id;
                 return (
                   <tr key={job.id} className="border-t border-border align-top">
                     <td className="px-3 py-2">

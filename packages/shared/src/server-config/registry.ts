@@ -37,7 +37,8 @@ export type ConfigFeatureId =
   | "admin-consoles"
   | "sign-in-policy"
   | "app-links"
-  | "deploy-alerts";
+  | "deploy-alerts"
+  | "openemr";
 
 export interface ConfigFeature {
   id: ConfigFeatureId;
@@ -185,6 +186,14 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     summary: "A Telegram message when a deploy stops on a database change that needs a person.",
     whenOff: "Check the deployment log in Coolify.",
   },
+  {
+    id: "openemr",
+    label: "OpenEMR connection",
+    level: "optional",
+    summary: "Connect an OpenEMR server to pull its patients and send patients to it.",
+    whenOff: "Export and import by file still work; connecting to a server is off.",
+    docs: "/openemr/",
+  },
 ];
 
 const W: ConfigService[] = ["web"];
@@ -296,6 +305,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
 
   // deploy alerts
   { name: "TELEGRAM_OPS_BOT_TOKEN", feature: "deploy-alerts", need: "required", source: "you", secret: true, services: ["migrate"], description: "Bot that posts deploy problems." },
+  { name: "FHIR_CONNECTION_KEY", feature: "openemr", need: "required", source: "generated", secret: true, services: W, description: "Encrypts the connected server's key and sign-in. 64 hex characters, or any random string of 32+ characters.", fallback: "Connecting to another server is off." },
   { name: "TELEGRAM_OPS_CHAT_ID", feature: "deploy-alerts", need: "required", source: "you", secret: false, services: ["migrate"], description: "Chat the deploy alerts go to." },
 ];
 

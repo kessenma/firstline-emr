@@ -44,6 +44,8 @@ export interface StepResult<C = Record<string, unknown>> {
   nextStatus?: Extract<FhirJobStatus, "running" | "awaiting_confirmation" | "applying" | "done">;
   /** Replaces the stored report when present. */
   report?: JobReport;
+  /** Content-free text kept on the job (e.g. a send paused after retries); cleared when absent. */
+  error?: string | null;
 }
 
 /** Context a step gets besides the job row. */
@@ -118,6 +120,43 @@ export interface JobReport {
   files?: Array<{ resourceType: string; key: string; lines: number }>;
   /** Set when an import was undone. */
   undo?: { removed: JobCounts; kept: ReportReason[]; at: string };
+  /** Pull jobs (P3-B): where the export came from and what was fetched. */
+  pull?: { since: string | null; exportStartedAt: string | null; files: number; medicineSearches: number };
+  /** Send jobs (P3-C, P3-G): one row per patient, in the order sent. */
+  send?: SendPatientReport[];
+}
+
+/** What happened to one item of a sent patient. */
+export type SendItemOutcome =
+  | "created"
+  | "updated"
+  | "unchanged"
+  /** Changed in OpenEMR since Firstline last sent it; skipped unless overwrite (D10). */
+  | "changed_there"
+  /** The other server refused it (validation); `reason` says why, content-free. */
+  | "refused"
+  /** Not sent by design (support.ts), e.g. family history, vitals before Phase 4. */
+  | "not_sent"
+  | "failed";
+
+export interface SendItemReport {
+  /** "patient", "problem", "allergy", "medication", "surgery", "note", "med_order", … */
+  kind: string;
+  /** Firstline row id (note id, list item id, …). */
+  localId: string;
+  outcome: SendItemOutcome;
+  /** Plain words; never patient content (no titles, no note text). */
+  reason?: string;
+}
+
+export interface SendPatientReport {
+  patientId: string;
+  /** "ready" checked at send time; when false nothing was sent and `reasons` say why. */
+  ready: boolean;
+  reasons: string[];
+  /** OpenEMR's patient id once created or matched. */
+  externalId: string | null;
+  items: SendItemReport[];
 }
 
 export function emptyTypeReport(): ResourceTypeReport {

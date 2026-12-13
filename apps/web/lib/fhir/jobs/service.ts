@@ -2,6 +2,7 @@
 // What the admin data-exchange routes do (shapes in api.ts). Each mutating action writes one
 // data_exchange_log row (D19): who, what, counts, no patient content.
 
+import { recordPullDone, recordPullUndone } from "@/lib/fhir/pull";
 import { desc, eq, and, inArray, isNull, lt, or, asc } from "drizzle-orm";
 import { db } from "@/db";
 import { users, missions } from "@/db/schema";
@@ -64,7 +65,7 @@ export async function actorFor(userId: string): Promise<Actor> {
 
 // ── Log ──
 
-type LogAction = "export_all" | "import" | "undo_import" | "cancel" | "download";
+type LogAction = "export_all" | "import" | "undo_import" | "cancel" | "download" | "send" | "pull";
 type LogOutcome = "succeeded" | "failed" | "started" | "partial";
 
 export async function logExchange(
@@ -93,6 +94,8 @@ export async function logExchange(
 }
 
 function logActionFor(kind: FhirJobKind): LogAction {
+  if (kind === "send") return "send";
+  if (kind === "pull") return "pull";
   return kind === "export_all" ? "export_all" : "import";
 }
 
@@ -233,7 +236,8 @@ export async function createImportJob(
 async function afterTransition(actor: Actor, job: FhirJob, t: Transition): Promise<void> {
   const action = logActionFor(job.kind);
   if (t.to === "done") {
-    if (job.kind === "import_file") await deleteJobUpload(db as JobsDb, job);
+    if (job.kind === "pull") await recordPullDone(job);
+    if (job.kind === "import_file" || job.kind === "pull") await deleteJobUpload(db as JobsDb, job);
     await logExchange(actor, { action, outcome: "succeeded", jobId: job.id, counts: job.counts });
     if (job.kind === "import_file" && shouldNotifyImportFinished(job)) {
       await notificationService.sendToAdmins({
@@ -283,7 +287,7 @@ function notLockedNow(now: Date) {
 export async function confirmImport(id: string, actor: Actor, body: unknown): Promise<JobView> {
   const job = await mustLoad(id);
   const request = parseConfirmBody(body);
-  if (job.kind !== "import_file" || job.status !== "awaiting_confirmation") {
+  if ((job.kind !== "import_file" && job.kind !== "pull") || job.status !== "awaiting_confirmation") {
     throw new JobApiError(409, "Only an import waiting for confirmation can be confirmed");
   }
   const report = (job.report as JobReport | null) ?? { byType: {} };
@@ -330,6 +334,7 @@ export async function undoImportJob(id: string, actor: Actor): Promise<JobView> 
     throw new JobApiError(409, "Only a finished import can be undone");
   }
   await deleteJobUpload(db as JobsDb, outcome.job);
+  if (outcome.job.kind === "pull") await recordPullUndone(outcome.job);
   await logExchange(actor, {
     action: "undo_import",
     outcome: outcome.result.kept.length ? "partial" : "succeeded",

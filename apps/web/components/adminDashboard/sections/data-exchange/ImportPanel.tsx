@@ -46,19 +46,24 @@ const NO_MISSION = "none";
 
 export function ImportPanel({ vm }: { vm: DataExchangeViewModel }) {
   const job = vm.currentImport;
+  const pulling = job?.kind === "pull";
   return (
     <Panel
-      title="Import a file"
+      title={pulling ? "Pull from OpenEMR" : "Import a file"}
       description={
-        <>
-          A FHIR file from OpenEMR or another system: a Bundle (.json), NDJSON (.ndjson or
-          .ndjson.gz), or a zip of NDJSON files. You see what will happen before anything is saved.
-        </>
+        pulling ? (
+          <>Records from the connected OpenEMR. You see what will happen before anything is saved.</>
+        ) : (
+          <>
+            A FHIR file from OpenEMR or another system: a Bundle (.json), NDJSON (.ndjson or
+            .ndjson.gz), or a zip of NDJSON files. You see what will happen before anything is saved.
+          </>
+        )
       }
       actions={
         job && !isSteppable(job) && job.status !== "awaiting_confirmation" ? (
           <Button type="button" variant="outline" size="sm" onClick={vm.newImport}>
-            Import another file
+            {job.kind === "pull" ? "Import a file" : "Import another file"}
           </Button>
         ) : null
       }
@@ -148,7 +153,7 @@ function RunHeader({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={status} spinning />
-        <span className="font-medium">{job.fileName ?? "Uploaded file"}</span>
+        <span className="font-medium">{job.fileName ?? (job.kind === "pull" ? "Pull from OpenEMR" : "Uploaded file")}</span>
         {job.fileSize != null && <span className="text-muted-foreground">{formatBytes(job.fileSize)}</span>}
       </div>
       <p className="text-xs text-muted-foreground">
@@ -186,7 +191,9 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
             ? progress
               ? `Saved so far: ${progress}`
               : "Saving…"
-            : "Reading the file and comparing it with the charts here. Nothing is saved yet."}
+            : job.kind === "pull"
+              ? "Fetching records from OpenEMR and comparing them with the charts here. Nothing is saved yet."
+              : "Reading the file and comparing it with the charts here. Nothing is saved yet."}
         </p>
         {job.status !== "applying" && (
           <div>
@@ -226,7 +233,7 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         </div>
         <Dialog open={undoOpen} onOpenChange={setUndoOpen}>
           <DialogContent size="md">
-            <DialogHeader>
+            <DialogHeader className="flex flex-col gap-2">
               <DialogTitle>Undo this import?</DialogTitle>
               <DialogDescription>
                 Patients and records this import added are removed. Anything someone has edited

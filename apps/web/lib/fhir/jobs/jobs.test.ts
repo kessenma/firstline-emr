@@ -1,7 +1,7 @@
 // Pure parts of the job runner and admin API: registry, view, confirm decisions, error text.
 import { describe, expect, test } from "bun:test";
 import type { FhirJob } from "@/db/schema/dataExchange";
-import { stepFor, AVAILABLE_KINDS, type StepRegistry } from "./registry";
+import { stepFor, AVAILABLE_KINDS, availableKinds, type StepRegistry } from "./registry";
 import {
   toJobView,
   importSummaryMessage,
@@ -68,6 +68,16 @@ describe("registry", () => {
     expect(stepFor("pull", "running", steps)).toBeNull();
     expect(stepFor("send", "running", steps)).toBeNull();
     expect(AVAILABLE_KINDS).toEqual(["export_all", "import_file"]);
+    expect(availableKinds(steps)).toEqual(["export_all", "import_file"]);
+  });
+  test("pull and send once their steps are provided", () => {
+    const more: StepRegistry = { ...steps, pull: step("pull"), send: step("send") };
+    expect(availableKinds(more)).toEqual(["export_all", "import_file", "pull", "send"]);
+    expect(stepFor("pull", "queued", more)).toBe(more.pull!);
+    expect(stepFor("pull", "awaiting_confirmation", more)).toBeNull();
+    expect(stepFor("pull", "applying", more)).toBe(more.importApply);
+    expect(stepFor("send", "running", more)).toBe(more.send!);
+    expect(stepFor("send", "applying", more)).toBeNull();
   });
 });
 
