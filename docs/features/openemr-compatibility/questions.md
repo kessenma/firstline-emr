@@ -40,12 +40,26 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q52 | Setting a removed list item (entered in error) back to active through the API is allowed today, and the row comes back on phones. Keep that? | Keep: it's the only way to undo a mistaken remove. | Later |
 | Q56 | The connection status counts pulled medicines under "list items" while the pull preview calls them "Medicine orders". | Leave; the wording of the data exchange list is already Q34. | Later |
 | Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
-| Q58 | The phone dashboard's default Active view hides discharged patients, and its search does too, so a discharged patient can't be found until you switch to All Patients. Should search include them (or say "2 discharged match")? | Leave as is. | Later |
-| Q59 | The iPhone app docs page is about twice its word target after Phase 5. Split it into a folder (lists and adding patients; notifications, calls and dictation)? | Not split. | Later |
-| Q60 | Merge order for the two branches off this work that touch migrations: `fix-care-team-orders-sync` (off main) adds migration 0053, and `openemr` already has its own 0053–0058. Whichever merges second needs its migration renumbered (drizzle journal). | Merge `fix-care-team-orders-sync` first; the lead then regenerates openemr's migrations on top and reruns the checks. | Before merging |
-| Q61 | The new `medication_orders` sync bucket (Q51 fix) follows `reference_data`: every row in `users` gets it, including accounts not yet approved. Should both buckets require an approved account? | Same gate as patients today; tightening both is a separate change. | Before merging the Q51 fix |
 
 ## Answered
+
+Kyle's answers on 2026-12-13 (third round):
+
+- **Q58** (The phone dashboard's default Active view hides discharged patients, and its search does too, so a discharged…): Kyle, 2026-12-13: Leave as is: the Active view hides discharged patients, search too.
+- **Q59** (The iPhone app docs page is about twice its word target after Phase 5. Split it into a folder (lists and addin…): Kyle, 2026-12-13: Split the iPhone app page into a folder: lists and adding patients; notifications, calls and dictation.
+- **Q60** (Merge order for the two branches off this work that touch migrations: `fix-care-team-orders-sync` (off main) a…): Kyle, 2026-12-13: Merge the Q51 fix into main first; then the lead renumbers openemr's migrations on top and reruns the checks.
+- **Q61** (The new `medication_orders` sync bucket (Q51 fix) follows `reference_data`: every row in `users` gets it, incl…): Kyle, 2026-12-13: Require an approved account for both patients and orders on phones, now (no real data yet). Built on the Q51 branch.
+- **Q17 follow-up**: Kyle, 2026-12-13: put the chief complaint in the Firstline summary too.
+- **Older bugs found along the way** (sign-in page in dark mode, phone-created patients' phone
+  stored as JSON text, phone CSV country list, quoted CSV cells with line breaks): Kyle,
+  2026-12-13: fix them on one small branch off main for him to merge.
+- **Send wording in past runs**: Kyle, 2026-12-13: "2 unchanged" when nothing changed, and the
+  header counts only ready patients.
+- **Names on a reopened send**: Kyle, 2026-12-13: show them, looked up without writing an audit
+  row (a small read-only lookup for admins).
+- **Orders twice for admins (Q51 fix)**: Kyle, 2026-12-13: drop the duplicate from the admin-only
+  bucket.
+- **After Phase 5**: Kyle, 2026-12-13: carry on to Phase 4, then 6 and 7.
 
 Kyle's answers on 2026-12-13 (second round):
 
