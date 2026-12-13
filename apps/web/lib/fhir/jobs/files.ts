@@ -68,16 +68,34 @@ export async function deleteJobUpload(db: JobsDb, job: Pick<FhirJob, "id" | "fil
     .where(and(eq(fhirJobs.id, job.id), eq(fhirJobs.fileKey, job.fileKey)));
 }
 
-/** Delete an export job's files and say so in its report. */
+/**
+ * The export step's own object prefix from its cursor (it holds parts of an unfinished type),
+ * only when it is clearly this job's folder.
+ */
+export function exportPrefixOf(job: Pick<FhirJob, "id" | "cursor">): string | null {
+  const prefix = job.cursor?.prefix;
+  if (typeof prefix !== "string") return null;
+  return prefix.endsWith(`/${job.id}/`) ? prefix : null;
+}
+
+/** Delete an export job's files (and unfinished parts) and say so in its report. */
 export async function deleteExportFiles(
   db: JobsDb,
-  job: Pick<FhirJob, "id" | "report" | "fileKey">,
+  job: Pick<FhirJob, "id" | "report" | "fileKey" | "cursor">,
   note: string,
 ) {
   const report = job.report as JobReport | null;
   const files = report?.files ?? [];
   for (const f of files) if (f.key) await deleteObjectQuietly(f.key);
   if (job.fileKey) await deleteObjectQuietly(job.fileKey);
+  const prefix = exportPrefixOf(job);
+  if (prefix) {
+    try {
+      await storageService.deleteByPrefix(prefix);
+    } catch {
+      console.error("[fhir-jobs] could not delete an export folder");
+    }
+  }
   if (files.length === 0 && !job.fileKey) return;
   const next: JobReport = {
     ...(report ?? { byType: {} }),

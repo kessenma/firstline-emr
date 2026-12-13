@@ -6,7 +6,7 @@ import { toJobView, importSummaryMessage, numericCounts, lockSecondsLeft } from 
 import { parseConfirmBody, resolveDecisions, JobApiError } from "./confirm";
 import { describeStepError } from "./runner";
 import type { StepFunction } from "./types";
-import { uploadExtension } from "./files";
+import { uploadExtension, exportPrefixOf } from "./files";
 
 const step = (name: string): StepFunction => {
   const f: StepFunction = async () => ({ cursor: null, done: true, counts: {} });
@@ -126,6 +126,13 @@ describe("summary and log helpers", () => {
     expect(describeStepError(new Error("File is not JSON lines\nline 2"))).toBe("File is not JSON lines");
     expect(describeStepError(new Error("x".repeat(400))).length).toBe(300);
     expect(describeStepError("nope")).toBe("Step failed");
+  });
+  test("an export's own folder is cleaned only when it is clearly the job's", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(exportPrefixOf(job({ id, cursor: { prefix: `dev/fhir-export/${id}/` } }))).toBe(`dev/fhir-export/${id}/`);
+    expect(exportPrefixOf(job({ id, cursor: { prefix: "dev/fhir-export/" } }))).toBeNull();
+    expect(exportPrefixOf(job({ id, cursor: { prefix: "" } }))).toBeNull();
+    expect(exportPrefixOf(job({ id, cursor: null }))).toBeNull();
   });
   test("upload extensions", () => {
     expect(uploadExtension("Export.NDJSON")).toBe(".ndjson");
