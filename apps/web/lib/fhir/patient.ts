@@ -17,6 +17,7 @@ import type {
 import { IDENTIFIER_TYPE_MR, BCP47, mrnSystem, normalizeServerUrl } from "./systems";
 import { dobToFhirDate, fhirDateToStoredDob, fromFhirDateTime, toFhirInstant } from "./dates";
 import { clean, cleanOrNull } from "./text";
+import { formatMrn } from "@firstline/shared/clinical";
 
 /** Gender values Firstline uses: the database's `Male`/`Female` and the phone's two others (F6). */
 export type FirstlineGender = "Male" | "Female" | "Other" | "Prefer not to say";
@@ -36,8 +37,8 @@ export interface PatientRowInput {
   city?: string | null;
   country?: string | null;
   language?: string | null;
-  /** Record number. The column arrives in Phase 1; optional until then. */
-  mrn?: string | null;
+  /** Record number (`patients.mrn`), shown and sent padded to six digits. */
+  mrn?: number | string | null;
   updatedAt?: Timestamp | null;
 }
 
@@ -163,7 +164,7 @@ export function patientToFhir(row: PatientRowInput, ctx: FhirContext): Patient {
   const lastUpdated = toFhirInstant(row.updatedAt);
   if (lastUpdated) patient.meta!.lastUpdated = lastUpdated;
 
-  const mrn = clean(row.mrn);
+  const mrn = typeof row.mrn === "number" ? formatMrn(row.mrn) : clean(row.mrn);
   if (mrn) {
     patient.identifier = [
       {

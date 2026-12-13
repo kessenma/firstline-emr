@@ -29,11 +29,11 @@ contract below and switch from a stub when A merges.
 
 ### P1-0 · Contract (lead)
 
-- [ ] `packages/shared/src/clinical/`: `types.ts` (`ListItem`, `ListItemKind`, `ListItemStatus`,
+- [x] `packages/shared/src/clinical/`: `types.ts` (`ListItem`, `ListItemKind`, `ListItemStatus`,
   `ListItemSource`, per-kind field rules as a discriminated union), `constants.ts` (kinds, the
   reserved "no known allergies" code, which old column each kind maps to), `legacy.ts`, `index.ts`.
   Add the `./clinical` entry to `packages/shared/package.json` → `exports`.
-- [ ] `legacy.ts`, pure and unit-tested:
+- [x] `legacy.ts`, pure and unit-tested:
   - `splitLegacyText(text)` → items. Separators: newline and `;` only. Trim, drop empties, drop
     exact duplicates. (P0-A, 2026-12-13: no writer joins items. The Telegram intake form trims and
     stores what was typed; web create-patient, both CSV uploads, the phone form and drafts pass
@@ -44,21 +44,23 @@ contract below and switch from a stub when A merges.
   - `summarize(items, column)` → text, one active item per line, in creation order. `prev_meds`
     takes inactive medicines; `current_meds` takes active ones.
   - `newLinesIn(text, items)` → lines of `text` that match no item (compare trimmed, case-folded).
-- [ ] `apps/web/db/schema/patientListItems.ts`: table per README → Data model. Indexes on
+- [x] `apps/web/db/schema/patientListItems.ts`: table per README → Data model. Indexes on
   (`patient_id`, `kind`) and `updated_at`. `patients.mrn` with a sequence; it is stored as a
   number and shown padded to six digits (`000123`).
-- [ ] `code_concepts` (`system`, `code`, `display`, unique on system + code, a text-search
+- [x] `code_concepts` (`system`, `code`, `display`, unique on system + code, a text-search
   index on `display`) in `medicalCodes.ts`. The migration copies `icd10_codes` rows into it with
   system `http://hl7.org/fhir/sid/icd-10-cm` and drops `icd10_codes`. `cpt_codes` is untouched.
   Server-only: not in the sync rules. Gender values aligned
   with what the clients send (F6): decide the final set here and write it in the log.
-- [ ] One migration that also: turns each non-empty old column into rows through the same split
+- [x] One migration that also: turns each non-empty old column into rows through the same split
   rule (`source = legacy_text`), then rewrites the old column with `summarize` so both agree;
   fills `mrn` in creation order. Test it on a scratch DB seeded from `main`'s seed before and
   after; row counts in the log.
-- [ ] Baseline; `TABLE_COLUMN_MAPS` entry for `patient_list_items` and `mrn`. `code_concepts` is
+- [x] Baseline; `TABLE_COLUMN_MAPS` entry for `patient_list_items` and `mrn`. `code_concepts` is
   reference data that ships with the app: leave it out of backups and say so in the log.
-- [ ] Route shapes (below) pinned as zod schemas in `packages/shared/src/clinical/api.ts`.
+- [x] Route shapes (below) pinned in `packages/shared/src/clinical/api.ts` as types plus small
+  validators (`validateCreateListItems`, `validateUpdateListItem`), not zod: shared has no zod,
+  and web (zod 4) and the phone (zod 3) differ.
 - **Done when:** types, tests and migration are merged to `openemr`; a scratch DB built from the
   baseline has the table; a scratch DB migrated from `main` has rows that match the old text.
 

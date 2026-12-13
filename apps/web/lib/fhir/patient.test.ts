@@ -257,3 +257,14 @@ describe("patientFromFhir", () => {
     expect(warnings.join(" ")).not.toContain("1980");
   });
 });
+
+describe("record number from the database", () => {
+  test("a numeric mrn goes out padded to six digits", () => {
+    const out = patientToFhir({ ...base, mrn: 42 }, ctx);
+    expect(out.identifier?.[0]?.value).toBe("000042");
+    expect(out.identifier?.[0]?.system).toBe("https://emr.example.org/ns/mrn");
+  });
+  test("no mrn, no identifier", () => {
+    expect(patientToFhir({ ...base, mrn: null }, ctx).identifier).toBeUndefined();
+  });
+});

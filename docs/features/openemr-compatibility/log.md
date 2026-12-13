@@ -98,3 +98,18 @@ State:      `openemr` pushed. t2 runs 5c05340. Nothing running locally; test Ope
 Next:       Phase 1: merge `openemr-p1-contract`, then P1-A, B, C, G.
 Watch out:  The Pixel is locked: phone UI checks there are for a person; logcat can still prove
             an app starts. `code_concepts` is reference data: not in backups (P1-0).
+
+## 2026-12-13 · Phase 1 start: P1-0 merged · lead
+
+Did:        Merged `openemr-p1-contract` (P1-0). Migration 0054 on a DB built from `main` +
+            seed + three tricky patients: 19 patients, 114 old fields, 0 mismatches between old
+            text and summaries; list rows problem 6, surgery 2, family 1, allergy 20 (mostly "no
+            known allergies"), medication 5 active + 2 inactive; record numbers 1–19 in creation
+            order, next 20. Fresh DB from baseline + seed: 16 patients all numbered, 0 rows (the
+            seed still writes text: P1-D). Gender set is now Male, Female, Other, Prefer not to
+            say (what the phone already offers). `code_concepts` is server-only and not backed
+            up; `icd10_codes` is kept (unused) until 5b so a running old release keeps working.
+            The FHIR mapper takes the numeric `mrn` and pads it (web 193/0).
+State:      `openemr` pushed. Scratch Postgres :5499 holds oe_p1_up / oe_p1_fresh.
+Next:       P1-A, P1-B, P1-C, P1-G in parallel; then P1-D, P1-E; P1-F last.
+Watch out:  The migration test script is `~/.hermes/cache/scratch/oe/p1-migrate-test.sh <worktree>`.
