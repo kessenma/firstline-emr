@@ -4,6 +4,8 @@
     "index",
     "what-moves",
     "export",
-    "import"
+    "import",
+    "connect",
+    "send"
   ]
 }

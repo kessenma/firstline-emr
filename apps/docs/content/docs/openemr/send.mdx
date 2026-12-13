@@ -1,0 +1,121 @@
+---
+title: Send patients to OpenEMR
+description: Pick patients, check they are ready, send them to the connected OpenEMR, and read what went and what didn't.
+---
+
+An admin can send chosen patients to the [connected OpenEMR](/openemr/connect/), with their lists,
+mission medicine orders and finished notes. Sending is something you start; nothing goes on its
+own. Tested against OpenEMR 8.6.0 with made-up patients, December 2026. Record by record:
+[What moves](/openemr/what-moves/).
+
+## Send
+
+Go to **Admin dashboard → System Tools → Data Exchange → Send to OpenEMR**. You need to be signed
+in to OpenEMR ([step 3](/openemr/connect/#three-steps)).
+
+<Steps>
+<Step>
+### Pick patients
+
+**Pick patients** (search by name, up to 1,000) or **Everyone in a mission**. Click **Check
+patients**.
+</Step>
+<Step>
+### Read the readiness list
+
+OpenEMR refuses a patient without these, so Firstline checks first. A patient who isn't ready is
+skipped with the reason: **No first name**, **No last name**, **Last name is shorter than 2
+characters**, **No gender** or **No date of birth**. Fix it in the chart and check again.
+</Step>
+<Step>
+### Send
+
+Click **Send**. The dialog names the server the data goes to. Keep the page open while it runs;
+closing it pauses the send until you come back.
+</Step>
+</Steps>
+
+<Shot id="oemrsend-01-readiness" where="web" alt="The readiness list: two patients ready, one not ready because there is no date of birth">
+  Local demo as amira@demo.firstline.local, connected to the test OpenEMR 8.6.0. Three made-up
+  patients picked (last names Zzp3f…), one without a date of birth. After Check patients.
+</Shot>
+
+## What goes where
+
+| Firstline | In OpenEMR |
+| --- | --- |
+| Patient details | A new patient. The record number becomes OpenEMR's public id. OpenEMR doesn't keep country or language |
+| Problems, and the diagnosis with its ICD-10 code | Medical problems. A problem without a start date gets the date it was recorded, with a note saying so |
+| Allergies | Allergies. Reaction and severity go in the note: OpenEMR has no field for them |
+| Medicines the patient takes | The medication list. (Sent as a prescription, OpenEMR would show them as filled) |
+| Mission medicine orders | Prescriptions, one per line, marked as given at the clinic |
+| Surgeries | The surgery list |
+| Finished notes and call transcripts | Text documents in the patient's **Documents** |
+
+Notes arrive as documents, not as typed OpenEMR notes. Each file is named
+`Firstline <type> <date> <short id> v1.txt` (no patient name) and starts with the patient's name,
+record number, note type, date and author. A call transcript has "transcript" in the name and
+starts with "Machine transcript of a video call. Not reviewed by a clinician." Drafts never go.
+
+<Shot id="oemrsend-02-documents" where="web" alt="A sent patient's Documents in OpenEMR: four Firstline notes under Medical Record, one transcript and one second version">
+  Test OpenEMR 8.6.0, a made-up patient after sending three notes and a call transcript, then one
+  edited note again. Patient → Documents → Medical Record.
+</Shot>
+
+## What doesn't go
+
+Family history (OpenEMR has no place for it), smoking, drinking and other drugs (OpenEMR refuses
+them), the chief complaint (OpenEMR would file it as a problem), the care team (staff never cross
+automatically), prescriptions (not yet), photos and messages. The status panel lists them under
+**What isn't sent to OpenEMR**.
+
+## Results
+
+Each patient shows what happened to each record:
+
+| Shown | Meaning |
+| --- | --- |
+| **Added**, **Updated** | Written to OpenEMR |
+| **Unchanged** | Not changed since the last send; not sent again |
+| **Changed in OpenEMR, kept** | Someone edited it in OpenEMR since Firstline sent it; left as it is there |
+| **Not sent** | Not sent by design, with the reason |
+| **Refused by OpenEMR** | OpenEMR said no, with its reason; the rest of the patient still goes |
+| **Failed** | Something went wrong for that record |
+
+<Shot id="oemrsend-03-results" where="web" alt="Results of a send: one patient not ready, two sent, each with records added and the records not sent with their reasons">
+  Same as oemrsend-01, after the send finished. Blur the admin name.
+</Shot>
+
+## Sending again
+
+- Only what changed in Firstline goes again. Nothing is created twice.
+- Records someone changed in OpenEMR are kept and listed. Tick **Also overwrite records someone
+  changed in OpenEMR** to replace them for that send.
+- Firstline only changes records it created there. Pulled records aren't sent back.
+- An edited note goes again as a second document (`… v2.txt`). The first stays: OpenEMR can't
+  replace or remove a document.
+
+## Nothing is deleted in OpenEMR
+
+- A problem or allergy removed in Firstline after it was sent is marked "entered in error" there.
+  One removed before it was ever sent doesn't go.
+- A removed medicine gets an end date. A removed surgery is renamed "Removed in Firstline (entered
+  in error): …". OpenEMR's medication and surgery lists keep no comments, so there is no other way
+  to say it.
+- A patient deleted in Firstline stays in OpenEMR.
+
+## When a send stops
+
+- **Sign in to OpenEMR again**: the sign-in ended or was revoked. Sign in from step 3, then send
+  again. What already went shows as unchanged.
+- **Can't reach OpenEMR; check the connection settings**: check that OpenEMR is up, then send
+  again.
+- When OpenEMR doesn't answer for a while, the send pauses and tries again by itself.
+
+Two Firstline servers sending to one OpenEMR can create the same patient twice.
+
+## Related
+
+- [Connect an OpenEMR server](/openemr/connect/)
+- [What moves and what doesn't](/openemr/what-moves/)
+- [Data exchange (admin)](/admin/data-exchange/)
