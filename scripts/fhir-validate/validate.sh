@@ -36,7 +36,10 @@ JAR="$CACHE/validator_cli-${VALIDATOR_VERSION}.jar"
 # HL7's International Patient Summary package: Firstline's "no known allergies" code lives in
 # its absent-unknown code system, which the validator can only resolve with the package loaded.
 IPS_PACKAGE="hl7.fhir.uv.ips#1.1.0"
-WARM="$CACHE/warm-${VALIDATOR_VERSION}-ips-1.1.0"
+# US Core: the chief complaint category (health-concern) is in its condition-category code system.
+# Loaded explicitly so offline runs resolve it the same way as the first, online run.
+US_CORE_PACKAGE="hl7.fhir.us.core#6.1.0"
+WARM="$CACHE/warm-${VALIDATOR_VERSION}-ips-1.1.0-uscore-6.1.0"
 
 die() { echo "validate.sh: $*" >&2; exit 2; }
 note() { echo "validate.sh: $*" >&2; }
@@ -126,7 +129,7 @@ done
 [ ${#names[@]} -gt 0 ] || die "nothing to validate"
 
 # --- run the validator ---
-args=(-version "$FHIR_VERSION" -output /work/out.json -ig "$IPS_PACKAGE")
+args=(-version "$FHIR_VERSION" -output /work/out.json -ig "$IPS_PACKAGE" -ig "$US_CORE_PACKAGE")
 docker_net=()
 if [ "$use_tx" = 1 ]; then
   args+=(-tx https://tx.fhir.org)
