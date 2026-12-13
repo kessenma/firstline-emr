@@ -1,0 +1,135 @@
+// apps/mobile/src/services/powersync/uploadRoutes.ts
+// How each synced table's local writes reach the server: one registry that the upload
+// connector (PowerSyncService.processChange) reads, and that a test checks against
+// powerSyncSchema and sync-rules.yaml (__tests__/uploadRoutes.test.ts), so a new synced
+// table can't be skipped silently. Pure: no React Native imports.
+
+/** Table name → API path (prefixed with the server's `/api` by getApiUrl). */
+export type UploadRoute =
+  /** Standard mapping: PUT → POST/PATCH `{endpoint}`, PATCH → PATCH `{endpoint}/{id}`. */
+  | { kind: 'route'; endpoint: string }
+  /** Its own handler in PowerSyncService (the path needs a patient id, or the API differs). */
+  | { kind: 'special'; handler: SpecialUploadHandler; uploadsAfter?: readonly string[] }
+  /** The phone only reads this table; a local write to it is logged and skipped. */
+  | { kind: 'serverWrittenOnly'; reason: string };
+
+export type SpecialUploadHandler =
+  | 'notes'
+  | 'patient_care_team'
+  | 'telegram_link_codes'
+  | 'patient_list_items';
+
+const readOnly = (reason: string): UploadRoute => ({ kind: 'serverWrittenOnly', reason });
+const VIA_API = 'the phone only reads it; changes go through the API and sync back';
+
+/**
+ * Every synced (not localOnly) table in powerSyncSchema, and only those.
+ *
+ * Adding a synced table? Add it here too: as `route` / `special` if the phone writes it (and
+ * write the upload), or as `serverWrittenOnly` with the reason. The guard test fails otherwise.
+ */
+export const UPLOAD_ROUTES = {
+  // Mapped through the standard handler
+  patients: { kind: 'route', endpoint: '/patient' },
+  users: { kind: 'route', endpoint: '/user' },
+
+  // Own handlers
+  notes: { kind: 'special', handler: 'notes' },
+  patient_care_team: { kind: 'special', handler: 'patient_care_team' },
+  telegram_link_codes: { kind: 'special', handler: 'telegram_link_codes' },
+  // Uploads after `patients` in a batch: an item for a patient created offline needs the
+  // patient on the server first (the list-item routes answer 404 for an unknown patient).
+  patient_list_items: {
+    kind: 'special',
+    handler: 'patient_list_items',
+    uploadsAfter: ['patients'],
+  },
+
+  // Read-only on the phone
+  care_team_conflicts: readOnly('written by the server on care-team changes; admins resolve them through the API'),
+  user_profile_update_requests: readOnly('approve, deny and delete go through /api/admin/profile-update-requests/{id}'),
+  note_edits: readOnly('audit trail the server writes on each note save'),
+  med_orders: readOnly(VIA_API),
+  rx_orders: readOnly(VIA_API),
+  patient_media: readOnly('media uploads go through the offline queue and the media API'),
+  missions: readOnly(VIA_API),
+  mission_attachments: readOnly(VIA_API),
+  internal_message_threads: readOnly('staff threads are created through the messaging API (offline queue)'),
+  internal_message_thread_participants: readOnly(VIA_API),
+  internal_messages: readOnly('staff messages are sent through the messaging API (offline queue)'),
+  telegram_threads: readOnly('written by the server from the Telegram bot'),
+  telegram_messages: readOnly('patient messages are sent through the Telegram API (offline queue)'),
+  telegram_thread_participants: readOnly('written by the server'),
+  user_messages: readOnly(VIA_API),
+  patient_follow_ups: readOnly('written by the server'),
+  notifications: readOnly('written by the server'),
+  notification_recipients: readOnly('written by the server'),
+  video_call_sessions: readOnly('written by the server from LiveKit webhooks'),
+  admins: readOnly(VIA_API),
+  user_settings: readOnly('settings are saved with PATCH /api/user-settings/{userId}'),
+  admin_notifications: readOnly(VIA_API),
+  user_profile_logs: readOnly('audit trail the server writes on profile changes'),
+  user_feedback: readOnly(VIA_API),
+} as const satisfies Record<string, UploadRoute>;
+
+export type UploadRoutedTable = keyof typeof UPLOAD_ROUTES;
+
+/** The registry entry for a table, or undefined for a table the registry doesn't know. */
+export function uploadRouteFor(table: string): UploadRoute | undefined {
+  return Object.prototype.hasOwnProperty.call(UPLOAD_ROUTES, table)
+    ? (UPLOAD_ROUTES as Record<string, UploadRoute>)[table]
+    : undefined;
+}
+
+/**
+ * Thrown by an upload handler when the change must be sent again later (401, a 404 that may
+ * clear, 5xx, network). The connector then leaves the whole batch in PowerSync's queue
+ * instead of completing it, so nothing after it is lost; the SDK calls uploadData again.
+ * Every route a batch touches must therefore be safe to call twice.
+ */
+export class UploadRetryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UploadRetryError';
+  }
+}
+
+/**
+ * Group a batch's changes by table, keeping each table's changes in their original order.
+ *
+ * Tables come in first-seen order, except that a table with `uploadsAfter` moves behind the
+ * tables it names when they are in the batch too. First-seen order alone isn't enough: an
+ * item for an existing patient, then a new patient, then an item for that new patient would
+ * otherwise upload the second item before its patient.
+ */
+export function groupChangesByTable<T extends { table: string }>(
+  changes: readonly T[],
+): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
+  for (const change of changes) {
+    const list = grouped.get(change.table);
+    if (list) list.push(change);
+    else grouped.set(change.table, [change]);
+  }
+
+  const order = [...grouped.keys()];
+  // Each pass moves a dependent table right behind the last of its dependencies; a few passes
+  // settle any chain. A cycle would never settle, so the pass count is bounded.
+  for (let pass = 0; pass < order.length; pass++) {
+    let moved = false;
+    for (const table of [...order]) {
+      const route = uploadRouteFor(table);
+      const after = route && route.kind === 'special' ? route.uploadsAfter ?? [] : [];
+      const lastDep = Math.max(-1, ...after.map(dep => order.indexOf(dep)));
+      const at = order.indexOf(table);
+      if (lastDep > at) {
+        order.splice(at, 1);
+        order.splice(lastDep, 0, table);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+
+  return new Map(order.map(table => [table, grouped.get(table)!]));
+}

@@ -16,6 +16,8 @@ import { TokenStorage } from '../TokenStorage';
 import { getOrCreateEncryptionKey, deleteEncryptionKey } from '../EncryptionKeyManager';
 import { migrateToCipherDb } from './migrateToCipherDb';
 import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
+import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
+import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -177,6 +179,12 @@ export class PowerSyncService {
   private clearPendingNoteDelete(noteId: string): void {
     this.pendingNoteDeletes.delete(noteId);
   }
+
+  // Patients created (PUT) in the batch being uploaded: a list item for one of them may get
+  // a 404 that clears once the patient is on the server (listItemUpload.ts).
+  private batchPatientCreates = new Set<string>();
+  // 404 retries per list-item CRUD entry, so one that can never succeed stops blocking.
+  private listItemNotFoundAttempts = new Map<string, number>();
 
   // Singleton instance
   private static instance: PowerSyncService;
@@ -591,8 +599,13 @@ export class PowerSyncService {
 
       console.log(`📤 Uploading ${batch.crud.length} changes to server`);
 
-      // Group changes by table for batch processing
+      // Group changes by table for batch processing (patients before their list items)
       const changesByTable = this.groupChangesByTable(batch.crud);
+      this.batchPatientCreates = new Set(
+        batch.crud
+          .filter(c => c.table === 'patients' && c.op === 'PUT')
+          .map(c => c.id),
+      );
 
       let tablesSucceeded = 0;
       let tablesFailed = 0;
@@ -604,6 +617,12 @@ export class PowerSyncService {
           await this.processTableChanges(table, changes);
           tablesSucceeded++;
         } catch (error) {
+          // A change that must be sent again: keep the whole batch queued (don't complete
+          // it), so the SDK retries it and nothing after it is lost.
+          if (error instanceof UploadRetryError) {
+            console.warn(`🔁 Upload of '${table}' will be retried: ${error.message}`);
+            throw error;
+          }
           tablesFailed++;
           failedTables.push(table);
           console.error(`❌ Upload failed for table '${table}':`, error);
@@ -633,19 +652,16 @@ export class PowerSyncService {
     }
   }
 
-  // Group CRUD changes by table
+  // Group CRUD changes by table (first-seen order; see uploadRoutes.groupChangesByTable)
   private groupChangesByTable(changes: CrudEntry[]): Map<string, CrudEntry[]> {
-    const grouped = new Map<string, CrudEntry[]>();
+    return groupChangesByTable(changes);
+  }
 
-    for (const change of changes) {
-      const table = change.table;
-      if (!grouped.has(table)) {
-        grouped.set(table, []);
-      }
-      grouped.get(table)!.push(change);
-    }
-
-    return grouped;
+  // getApiUrl, loaded lazily to avoid a circular import with config. A method of its own so
+  // the connector tests can supply it (jest doesn't run dynamic import() without a VM flag).
+  private async loadGetApiUrl(): Promise<(path: string) => string> {
+    const { getApiUrl } = await import('../../config');
+    return getApiUrl;
   }
 
   // Process changes for a specific table — with per-record error tolerance (Phase 3.2)
@@ -663,7 +679,7 @@ export class PowerSyncService {
     }
 
     // Import getApiUrl dynamically to avoid circular dependency
-    const { getApiUrl } = await import('../../config');
+    const getApiUrl = await this.loadGetApiUrl();
 
     let succeeded = 0;
     let failed = 0;
@@ -673,6 +689,8 @@ export class PowerSyncService {
         await this.processChange(table, change, token, getApiUrl);
         succeeded++;
       } catch (error) {
+        // Stop here: this change and everything after it go again with the batch.
+        if (error instanceof UploadRetryError) throw error;
         failed++;
         const msg = error instanceof Error ? error.message : String(error);
         console.error(`❌ Record ${change.id} in ${table} failed: ${msg}`);
@@ -708,66 +726,39 @@ export class PowerSyncService {
       Authorization: `Bearer ${token}`,
     };
 
-    // Notes require special handling: API uses /patient/{patientId}/notes/doctor-notes
-    if (table === 'notes') {
-      await this.processNoteChange(op, opData, recordId, headers, getApiUrl);
+    // How this table uploads: uploadRoutes.ts (a guard test keeps it complete)
+    const route = uploadRouteFor(table);
+    if (!route) {
+      console.warn(`⚠️ No upload route for table: ${table}, skipping sync`);
       return;
     }
 
-    // Care team requires special handling: API uses /patient/care-team
-    if (table === 'patient_care_team') {
-      await this.processCareTeamChange(op, opData, recordId, headers, getApiUrl);
+    if (route.kind === 'serverWrittenOnly') {
+      console.log(`⏭️ Skipping ${table} upload (server-written only: ${route.reason})`);
       return;
     }
 
-    // Care team conflicts are server-written only — skip upload
-    if (table === 'care_team_conflicts') {
-      console.log('⏭️ Skipping care_team_conflicts upload (server-written only)');
-      return;
-    }
-
-    // Profile update requests are read-only on device: approve/deny/delete all
-    // go through /api/admin/profile-update-requests/{id} and sync back.
-    if (table === 'user_profile_update_requests') {
-      console.log(
-        '⏭️ Skipping user_profile_update_requests upload (server-written only)',
-      );
-      return;
-    }
-
-    // Telegram link codes: POST to /patient/{patientId}/generate-telegram-link-code
-    if (table === 'telegram_link_codes') {
-      if (op === 'PUT') {
-        const patientId = opData?.patient_id;
-        if (!patientId) {
-          console.warn('⚠️ telegram_link_codes record missing patient_id, skipping');
+    if (route.kind === 'special') {
+      switch (route.handler) {
+        // Notes: API uses /patient/{patientId}/notes/doctor-notes
+        case 'notes':
+          await this.processNoteChange(op, opData, recordId, headers, getApiUrl);
           return;
-        }
-        const url = getApiUrl(`/patient/${patientId}/generate-telegram-link-code`);
-        console.log(`📤 Syncing link code for patient ${patientId}`);
-        const response = await fetch(url, { method: 'POST', headers });
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error(`❌ Failed to sync link code: ${response.status} ${errorText}`);
-        } else {
-          console.log(`✅ Link code synced for patient ${patientId}`);
-        }
+        // Care team: API uses /patient/care-team
+        case 'patient_care_team':
+          await this.processCareTeamChange(op, opData, recordId, headers, getApiUrl);
+          return;
+        case 'telegram_link_codes':
+          await this.processTelegramLinkCodeChange(op, opData, headers, getApiUrl);
+          return;
+        // Clinical list items: /patient/{patientId}/list-items (listItemUpload.ts)
+        case 'patient_list_items':
+          await this.processListItemChange(change, headers, getApiUrl);
+          return;
       }
-      // PATCH/DELETE not needed for link codes — server manages state
-      return;
     }
 
-    // Map table names to API endpoints
-    const tableToEndpoint: Record<string, string> = {
-      patients: '/patient',
-      users: '/user',
-    };
-
-    const endpoint = tableToEndpoint[table];
-    if (!endpoint) {
-      console.warn(`⚠️ No API endpoint mapped for table: ${table}, skipping sync`);
-      return;
-    }
+    const endpoint = route.endpoint;
 
     try {
       switch (op) {
@@ -859,6 +850,59 @@ export class PowerSyncService {
       console.error(`❌ Failed to sync ${op} for ${table}:`, error);
       throw error;
     }
+  }
+
+  // Telegram link codes: POST to /patient/{patientId}/generate-telegram-link-code
+  private async processTelegramLinkCodeChange(
+    op: string,
+    opData: any,
+    headers: Record<string, string>,
+    getApiUrl: (path: string) => string,
+  ): Promise<void> {
+    if (op === 'PUT') {
+      const patientId = opData?.patient_id;
+      if (!patientId) {
+        console.warn('⚠️ telegram_link_codes record missing patient_id, skipping');
+        return;
+      }
+      const url = getApiUrl(`/patient/${patientId}/generate-telegram-link-code`);
+      console.log(`📤 Syncing link code for patient ${patientId}`);
+      const response = await fetch(url, { method: 'POST', headers });
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ Failed to sync link code: ${response.status} ${errorText}`);
+      } else {
+        console.log(`✅ Link code synced for patient ${patientId}`);
+      }
+    }
+    // PATCH/DELETE not needed for link codes — server manages state
+  }
+
+  // Clinical list items: the request, retry and refusal rules live in listItemUpload.ts.
+  // Throws UploadRetryError when the change must go again (the batch then stays queued).
+  private async processListItemChange(
+    change: CrudEntry,
+    headers: Record<string, string>,
+    getApiUrl: (path: string) => string,
+  ): Promise<void> {
+    await uploadListItemChange(
+      { op: change.op, id: change.id, opData: change.opData, clientId: change.clientId },
+      {
+        fetch: (url, init) => fetch(url, init),
+        apiUrl: getApiUrl,
+        headers,
+        loadLocalRow: async id => {
+          if (!this.db) return null;
+          const rows = await this.db.getAll<{ patient_id: string | null }>(
+            `SELECT patient_id FROM ${LIST_ITEMS_TABLE} WHERE id = ? LIMIT 1`,
+            [id],
+          );
+          return rows[0] ?? null;
+        },
+        isPatientPending: patientId => this.batchPatientCreates.has(patientId),
+        notFoundAttempts: this.listItemNotFoundAttempts,
+      },
+    );
   }
 
   // Special handler for notes: API endpoint requires patient_id in URL path
@@ -1584,6 +1628,8 @@ export class PowerSyncService {
     this.reconnectAttempts = 0;
     this.busyErrorCount = 0;
     this.pendingNoteDeletes.clear();
+    this.batchPatientCreates.clear();
+    this.listItemNotFoundAttempts.clear();
 
     if (db) {
       try { await db.disconnect(); } catch { /* ignore */ }
