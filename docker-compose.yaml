@@ -27,6 +27,9 @@ services:
       POSTGRES_USER: ${SERVICE_USER_POSTGRES}
       POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
       POSTGRES_DB: firstline
+    # Logical replication lets offline sync (the powersync service) follow changes. It costs
+    # nothing while sync is off: no replication slot exists then.
+    command: ["postgres", "-c", "wal_level=logical"]
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -140,6 +143,10 @@ services:
       - OBJECT_STORAGE_REGION=us-east-1
       - OBJECT_STORAGE_QUOTA_BYTES=${OBJECT_STORAGE_QUOTA_BYTES:-}
       - NOTIFICATIONS_SERVER_URL=http://notifications-server:8080
+      # Offline sync for the iPhone app: the address phones use (off when empty; see the
+      # powersync service below) and where the admin dashboard checks its health.
+      - PUBLIC_POWERSYNC_URL=${PUBLIC_POWERSYNC_URL:-}
+      - POWERSYNC_SERVICE_URL=http://powersync:6061
       # Recommended: email and the staff Telegram bot
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - EMAIL_FROM_ADDRESS=${EMAIL_FROM_ADDRESS:-}
@@ -196,6 +203,37 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
+
+  # Offline sync for the iPhone app (PowerSync). Off by default: the container only waits.
+  # To turn it on, give this service a domain (https://sync.emr.example.org:6061) and set
+  # PUBLIC_POWERSYNC_URL to that address (https://sync.emr.example.org), then redeploy; or
+  # run the installer with --sync-domain. On start it prepares Postgres itself (replication
+  # role, publication, its own storage database: apps/powersync-server/setup-database.sh).
+  # Uses about 200-300 MB of memory while on.
+  powersync:
+    build:
+      context: ./apps/powersync-server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PUBLIC_POWERSYNC_URL: ${PUBLIC_POWERSYNC_URL:-}
+      # Database owner, used only to set up the pieces below.
+      POWERSYNC_SETUP_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/firstline
+      # Replication role (LOGIN REPLICATION, read-only) and PowerSync's own storage database.
+      DATABASE_URL: postgres://powersync_replication:${SERVICE_PASSWORD_POWERSYNC}@postgres:5432/firstline
+      POWERSYNC_STORAGE_URL: postgres://powersync_replication:${SERVICE_PASSWORD_POWERSYNC}@postgres:5432/powersync_storage
+      # The web app signs sync tokens with NEXTAUTH_SECRET (no JWT_SECRET in this stack).
+      JWT_SECRET: ${SERVICE_PASSWORD_64_NEXTAUTH}
+      POWERSYNC_LOG_LEVEL: ${POWERSYNC_LOG_LEVEL:-info}
+    healthcheck:
+      test: ["CMD-SHELL", "[ -z \"$$PUBLIC_POWERSYNC_URL\" ] || curl -fs http://localhost:6061/probes/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
 volumes:
   postgres-data:
