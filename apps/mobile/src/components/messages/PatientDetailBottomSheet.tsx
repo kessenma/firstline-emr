@@ -17,6 +17,13 @@ import { Badge, BadgeVariant } from '../ui/Badge';
 import { BottomSheet } from '../BottomSheet';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
+import {
+  allergyState,
+  isListItemSyncRow,
+  listItemFromSyncRow,
+  SEVERITY_LABELS,
+  type ListItemRow,
+} from '@firstline/shared/clinical';
 import { TABLES } from '../../db';
 
 interface PatientDetailBottomSheetProps {
@@ -31,6 +38,22 @@ function getStatusVariant(status: string): BadgeVariant {
   if (status.includes('Not Cleared')) return 'destructive';
   if (status.includes('Discharged')) return 'secondary';
   return 'default';
+}
+
+/**
+ * The Allergies line from the patient's active allergy rows: each allergy (with severity) in
+ * creation order; the "no known allergy" row's text when only that row is active; else nothing.
+ */
+function activeAllergiesLine(rows: readonly ListItemRow[]): string | undefined {
+  const { realActive, activeNka } = allergyState(rows);
+  if (realActive.length > 0) {
+    return realActive
+      .map((a) =>
+        a.severity ? `${a.text} (${SEVERITY_LABELS[a.severity].toLowerCase()})` : a.text,
+      )
+      .join(', ');
+  }
+  return activeNka ? activeNka.text : undefined;
 }
 
 function getPriorityVariant(priority: string): BadgeVariant {
@@ -50,6 +73,14 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
 
   const patientQuery = usePowerSyncQuery<any>(
     `SELECT * FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
+    [patientId],
+    { enabled: visible && !!patientId },
+  );
+  // Allergies are rows in patient_list_items (clinical_lists bucket); removed rows never sync.
+  const allergyQuery = usePowerSyncQuery<any>(
+    `SELECT * FROM ${TABLES.PATIENT_LIST_ITEMS}
+     WHERE patient_id = ? AND kind = 'allergy' AND status = 'active'
+     ORDER BY created_at`,
     [patientId],
     { enabled: visible && !!patientId },
   );
@@ -115,9 +146,15 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
       email: row.email,
       telegramChatId: row.telegram_chat_id,
       createdAt: row.created_at,
-      allergies: row.allergies,
     };
   }, [patientQuery.data]);
+  const allergiesLine = useMemo(
+    () =>
+      activeAllergiesLine(
+        (allergyQuery.data || []).filter(isListItemSyncRow).map(listItemFromSyncRow),
+      ),
+    [allergyQuery.data],
+  );
   const recentNotes = useMemo(() => {
     const rows = notesQuery.data || [];
     return rows.map((row: any) => {
@@ -266,7 +303,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
           <Section title="Clinical Snapshot">
             <InfoRow label="Chief Complaint" value={patient.chiefComplaint} />
             <InfoRow label="Diagnosis" value={patient.diagnosis} />
-            <InfoRow label="Allergies" value={patient.allergies} />
+            <InfoRow label="Allergies" value={allergiesLine} />
             {patient.specialties && patient.specialties.length > 0 ? (
               <View style={styles.infoRow}>
                 <Text
