@@ -83,9 +83,13 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
   private nextPid = 1;
   private nextRow = 1;
   private readonly base: number;
+  private readonly clock: (() => Date) | null;
+  private last = 0;
 
-  constructor(opts: { search?: boolean; start?: Date } = {}) {
+  /** `clock`: the server's time for lastUpdated (each write at least a second after the last). */
+  constructor(opts: { search?: boolean; start?: Date; clock?: () => Date } = {}) {
     this.base = (opts.start ?? new Date("2026-12-13T10:00:00.000Z")).getTime();
+    this.clock = opts.clock ?? null;
     if (opts.search !== false) this.search = (rt, params) => this.doSearch(rt, params);
   }
 
@@ -118,7 +122,9 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
 
   private nextTime(): string {
     this.tick++;
-    return new Date(this.base + this.tick * 1000).toISOString();
+    const t = this.clock ? Math.max(this.clock().getTime(), this.last + 1000) : this.base + this.tick * 1000;
+    this.last = t;
+    return new Date(t).toISOString();
   }
 
   private bump(rec: FakeRecord): void {

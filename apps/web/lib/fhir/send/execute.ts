@@ -257,19 +257,23 @@ export async function runPlan(
       const ext = patientExt.id;
       bundle = await call(() => fhir.searchByPatient(resourceType, ext));
     }
+    // Unlinked records that look like ours. None at all: the create never landed. Exactly one
+    // changed since the pending link (allowing for clock skew): ours. Anything else (an older
+    // look-alike someone typed into OpenEMR, or several): ambiguous, so nothing is created or
+    // linked by guesswork.
     const since = link.createdAt.getTime() - RECOVERY_SKEW_MS;
-    const candidates = (bundle.entry ?? [])
+    const matches = (bundle.entry ?? [])
       .map((e) => e.resource)
       .filter((r): r is FhirResource & { id: string } => !!r && r.resourceType === resourceType && !!r.id)
       .filter((r) => !linkedIds.has(`${resourceType}|${r.id}`))
-      .filter((r) => {
-        const t = Date.parse(r.meta?.lastUpdated ?? "");
-        return !Number.isFinite(t) || t >= since;
-      })
       .filter(match);
-    if (candidates.length === 0) return { status: "none" };
-    if (candidates.length > 1) return { status: "ambiguous" };
-    return { status: "found", id: candidates[0].id, lastUpdated: candidates[0].meta?.lastUpdated ?? null };
+    if (matches.length === 0) return { status: "none" };
+    const recent = matches.filter((r) => {
+      const t = Date.parse(r.meta?.lastUpdated ?? "");
+      return !Number.isFinite(t) || t >= since;
+    });
+    if (recent.length !== 1) return { status: "ambiguous" };
+    return { status: "found", id: recent[0].id, lastUpdated: recent[0].meta?.lastUpdated ?? null };
   }
 
   /** Resolve a pending link: adopt the record, or clear the link so the create runs again. */
