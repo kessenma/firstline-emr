@@ -17,7 +17,7 @@ screen doesn't show it.
 | --- | --- | --- |
 | **Export all charts** | Every chart as FHIR files, one per record type. Download links last one hour; the files are deleted after 7 days | [Export charts as FHIR](/openemr/export/#all-charts) |
 | **Import a file** | Bring patients in from a FHIR file, with a preview, possible-duplicate choices, a report and an undo | [Import patients](/openemr/import/) |
-| **Past runs** | Exports and imports on this server, newest first, with who started them. **Open** brings back an import's report and its undo | [Import patients](/openemr/import/#undo) |
+| **Past runs** | Exports and imports on this server, newest first, with who started them and how each ended ("42 patients added", "Cancelled before importing", "Undone"). **Open** brings back an import's report and its undo | [Import patients](/openemr/import/#undo) |
 | **People from OpenEMR** | Staff named in imported files. Read only: they are not users and can't sign in | [Import patients](/openemr/import/#people-from-openemr) |
 
 ## Good to know
@@ -25,8 +25,8 @@ screen doesn't show it.
 - **Keep the page open while a run works.** Exports and imports move forward only while the page
   is open. A run you leave shows **Paused · Open this page to continue** and goes on when you come
   back. Nothing is lost when it pauses.
-- **Notifications:** one **Import finished** notification goes to admins after an import, never
-  one per patient.
+- **Notifications:** one **Import finished** notification goes to admins after an import that
+  added patients or records, never one per patient. An import that added nothing sends none.
 - **Files hold patient data.** Treat downloads like paper charts.
 - **Backups** include the import history and the links that let a later import recognise patients;
   uploaded files are not included. See [Backups and restore](/self-hosting/backups/).
