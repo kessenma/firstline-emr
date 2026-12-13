@@ -172,7 +172,8 @@ Phase 1 stack (local first, then the test install).
 - [ ] Creating a patient on the phone with allergies and medicines creates rows.
 - [ ] A patient whose gender is one of the newly allowed values displays without a crash.
 - [ ] The record number doesn't break anything it isn't shown in.
-- [ ] ICD-10 codes on a note written on web still show in the phone's note view.
+- [ ] ICD-10 codes on a note written on web are kept when the note is edited on the phone (the
+  old app doesn't display codes).
 - Report results into `testing.md`. If a build can't be made tonight, list these as human checks
   and say what blocked it.
 

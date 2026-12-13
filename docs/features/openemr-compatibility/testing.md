@@ -52,8 +52,9 @@ and `scripts/fhir-validate/README.md`.
   sign-in page loads; web sign-in as the demo admin works; iOS simulator signed in (1.0.133).
 - Pixel 9a against t2 (APK from `openemr-android-build`, unlocked with `hermes-android`): server
   address accepted, organization confirmed, signed in as the demo admin ("Welcome back, Amira!",
-  Triage + Administrator); 0 patients, as t2 has no sync service (Q23). Google's "save password"
-  prompt declined. App uninstalled after; package list identical (361); screen timeout back to
+  Triage + Administrator); 0 patients, as t2 has no sync service (Q23). On Google's "save
+  password" prompt the agent tapped "Never", which puts the app on the never-save list of the
+  phone's Google Password Manager (later runs press Back instead). App uninstalled after; package list identical (361); screen timeout back to
   30 s, stay-on 0, phone relocked.
   Later Phase 0 merges changed only scripts and docs.
 
