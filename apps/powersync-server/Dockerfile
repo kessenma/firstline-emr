@@ -4,8 +4,14 @@ FROM journeyapps/powersync-service:latest
 # Switch to root for setup
 USER root
 
-# Install curl for health checks
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# curl for health checks; psql for setup-database.sh (starter stack only).
+# The upstream image moved from Debian to Alpine (late 2026): support both.
+RUN if command -v apk >/dev/null 2>&1; then \
+      apk add --no-cache curl postgresql-client; \
+    else \
+      apt-get update && apt-get install -y --no-install-recommends curl postgresql-client \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
 
 # Create config directory
 RUN mkdir -p /config
@@ -16,7 +22,8 @@ COPY custom-functions/ /config/custom-functions/
 
 # Copy and setup entrypoint script
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY setup-database.sh /setup-database.sh
+RUN chmod +x /entrypoint.sh /setup-database.sh
 
 # Set environment variable to point to config
 ENV POWERSYNC_CONFIG_PATH=/config/config.yaml
