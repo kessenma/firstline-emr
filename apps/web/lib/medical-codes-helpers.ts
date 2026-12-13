@@ -1,11 +1,31 @@
 // lib/medical-codes-helpers.ts
 import { db } from '@/db';
-import { icd10Codes, cptCodes, type ICD10Code, type CPTCode } from '@/db/schema';
-import { or, ilike, sql } from 'drizzle-orm';
+import { codeConcepts, cptCodes, type CPTCode } from '@/db/schema';
+import { and, eq, or, ilike, sql } from 'drizzle-orm';
 
 /**
  * ICD-10 Code Helpers
+ * ICD-10-CM lives in `code_concepts` (OpenEMR plan, D16). These keep the old return shape for
+ * the existing search route until P1-G moves search to lib/codes.
  */
+
+const ICD10CM_SYSTEM = 'http://hl7.org/fhir/sid/icd-10-cm';
+
+export interface ICD10Code {
+  id: string;
+  code: string;
+  description: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const icd10Select = {
+  id: codeConcepts.id,
+  code: codeConcepts.code,
+  description: codeConcepts.display,
+  createdAt: codeConcepts.createdAt,
+  updatedAt: codeConcepts.updatedAt,
+};
 
 export async function searchICD10Codes(
   query: string,
@@ -17,32 +37,24 @@ export async function searchICD10Codes(
 
   const searchPattern = `%${query}%`;
 
-  const results = await db
-    .select({
-      id: icd10Codes.id,
-      code: icd10Codes.code,
-      description: icd10Codes.description,
-      createdAt: icd10Codes.createdAt,
-      updatedAt: icd10Codes.updatedAt,
-    })
-    .from(icd10Codes)
+  return db
+    .select(icd10Select)
+    .from(codeConcepts)
     .where(
-      or(
-        ilike(icd10Codes.code, searchPattern),
-        ilike(icd10Codes.description, searchPattern)
+      and(
+        eq(codeConcepts.system, ICD10CM_SYSTEM),
+        or(ilike(codeConcepts.code, searchPattern), ilike(codeConcepts.display, searchPattern))
       )
     )
-    .orderBy(icd10Codes.code)
+    .orderBy(codeConcepts.code)
     .limit(limit);
-
-  return results;
 }
 
 export async function getICD10CodeByCode(code: string): Promise<ICD10Code | undefined> {
   const [result] = await db
-    .select()
-    .from(icd10Codes)
-    .where(ilike(icd10Codes.code, code))
+    .select(icd10Select)
+    .from(codeConcepts)
+    .where(and(eq(codeConcepts.system, ICD10CM_SYSTEM), ilike(codeConcepts.code, code)))
     .limit(1);
 
   return result;
@@ -53,12 +65,9 @@ export async function createICD10Code(
   description: string
 ): Promise<ICD10Code> {
   const [newCode] = await db
-    .insert(icd10Codes)
-    .values({
-      code,
-      description,
-    })
-    .returning();
+    .insert(codeConcepts)
+    .values({ system: ICD10CM_SYSTEM, code, display: description })
+    .returning(icd10Select);
 
   return newCode;
 }
@@ -68,12 +77,10 @@ export async function bulkCreateICD10Codes(
 ): Promise<ICD10Code[]> {
   if (codes.length === 0) return [];
 
-  const results = await db
-    .insert(icd10Codes)
-    .values(codes)
-    .returning();
-
-  return results;
+  return db
+    .insert(codeConcepts)
+    .values(codes.map((c) => ({ system: ICD10CM_SYSTEM, code: c.code, display: c.description })))
+    .returning(icd10Select);
 }
 
 /**
@@ -156,7 +163,8 @@ export async function bulkCreateCPTCodes(
 export async function getICD10CodesCount(): Promise<number> {
   const [result] = await db
     .select({ count: sql<number>`count(*)` })
-    .from(icd10Codes);
+    .from(codeConcepts)
+    .where(eq(codeConcepts.system, ICD10CM_SYSTEM));
 
   return Number(result?.count || 0);
 }

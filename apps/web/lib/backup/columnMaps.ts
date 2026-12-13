@@ -25,6 +25,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       id: "id",
       first_name: "firstName",
       last_name: "lastName",
+      mrn: "mrn",
       phone: "phone",
       email: "email",
       telegram_chat_id: "telegramChatId",
@@ -74,6 +75,32 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     jsonColumns: ["phone", "triagedBy", "careTeam"],
   },
 
+  // Server-side only until the phone syncs list items (OpenEMR plan, Phase 5).
+  patient_list_items: {
+    columns: {
+      id: "id",
+      patient_id: "patientId",
+      kind: "kind",
+      text: "text",
+      code_system: "codeSystem",
+      code: "code",
+      code_display: "codeDisplay",
+      status: "status",
+      start_date: "startDate",
+      end_date: "endDate",
+      reaction: "reaction",
+      severity: "severity",
+      dose_text: "doseText",
+      relation: "relation",
+      note: "note",
+      source: "source",
+      recorded_by_id: "recordedById",
+      recorded_by_name: "recordedByName",
+      created_at: "createdAt",
+      updated_at: "updatedAt",
+    },
+    jsonColumns: [],
+  },
   notes: {
     columns: {
       id: "id",
@@ -713,6 +740,7 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "telegram_threads",
   // Level 2: Depends on patients and/or threads
   "notes",
+  "patient_list_items",
   "med_orders",
   "rx_orders",
   "patient_media",

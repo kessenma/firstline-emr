@@ -10,7 +10,9 @@ import {
   integer,
   index,
   pgEnum,
+  pgSequence,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { users } from "./users";
 import { missions } from "./missions";
 import { videoCallSessions } from "./videoCallSessions";
@@ -18,7 +20,16 @@ import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import type { RxLinkLockState, RxCancellerRole } from "@firstline/shared/medications";
 
 // Enums
-export const patientGenderEnum = pgEnum("patient_gender", ["Male", "Female"]);
+// "Other" and "Prefer not to say" are what the phone app already offers (OpenEMR plan, F6).
+export const patientGenderEnum = pgEnum("patient_gender", [
+  "Male",
+  "Female",
+  "Other",
+  "Prefer not to say",
+]);
+
+// Per-server record number, shown padded to six digits (`000123`).
+export const patientMrnSeq = pgSequence("patients_mrn_seq");
 export const priorityEnum = pgEnum("priority", [
   "Not Selected",
   "Routine",
@@ -49,6 +60,10 @@ export const patients = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     firstName: varchar("first_name", { length: 255 }),
     lastName: varchar("last_name", { length: 255 }),
+    // Record number (MRN): a per-server counting number from patients_mrn_seq.
+    mrn: integer("mrn")
+      .default(sql`nextval('patients_mrn_seq')`)
+      .unique("patients_mrn_unique"),
 
     // Contact information
     phone: json("phone").$type<{
