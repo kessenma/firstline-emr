@@ -1,0 +1,521 @@
+# Plan: OpenEMR compatibility
+
+Status lives in [Tracking](#tracking) at the bottom. This file is the design. The work itself is
+split into files so an agent only has to read what it needs:
+
+| File | What it is | Who reads it |
+|---|---|---|
+| `README.md` (this file) | Goal, findings, decisions, data model, edge cases, tracking | Everyone, once |
+| [`agents.md`](agents.md) | How several agents work on this without colliding | Everyone, before any work |
+| [`fhir-mapping.md`](fhir-mapping.md) | Field-by-field mapping and what OpenEMR accepts | Anyone writing a mapper, import or send code |
+| [`phases/`](phases/) | One file per phase, split into work packages | The agents on that phase |
+| [`docs-section.md`](docs-section.md) | The OpenEMR section of the docs app, page by page | Docs work packages |
+| [`questions.md`](questions.md) | Open questions for Kyle, each with a default | Kyle; agents add to it |
+| [`testing.md`](testing.md) | What was checked automatically, what a person must check | Kyle at the end; agents append |
+| [`log.md`](log.md) | Short handoff notes between sessions | The next agent |
+
+## Goal
+
+Make Firstline "OpenEMR compatible": an organization that runs OpenEMR, or is choosing between
+the two, can move its patients into Firstline, send Firstline patients to its OpenEMR server, and
+read Firstline data from other systems, without a custom integration.
+
+## Why this is needed
+
+- Organizations considering Firstline ask what happens to their existing records and whether
+  data can leave again. Today the only way out is the PDF export, and the only ways in are typing
+  or the CSV patient upload.
+- Firstline keeps medical history, allergies and medicines as free text on the patient row.
+  OpenEMR, and every health-data standard, keeps one entry per problem, allergy or medicine with
+  an optional code. Text blobs can't be exchanged in a useful shape.
+- Firstline is pre-production. Changing how clinical data is stored is cheap now.
+
+## What "compatible" means here
+
+Not the same database. OpenEMR is MySQL with 298 tables, built around US billing. Firstline is
+Postgres with 72 tables, built around missions, Telegram and video. Compatible means both sides
+speak **FHIR R4**, the standard OpenEMR already offers. Four capabilities, all chosen by Kyle:
+
+| # | Capability | Direction |
+|---|---|---|
+| C1 | Export one chart or every chart as FHIR | Firstline → file |
+| C2 | Import patients from OpenEMR (file, or a live connection) | OpenEMR → Firstline |
+| C3 | Send charts to an organization's OpenEMR server (by hand first, automatic later) | Firstline → OpenEMR |
+| C4 | A read-only FHIR API other systems can query | others ← Firstline |
+
+Kyle's priority: patients moving both ways (C1, C2, the first part of C3) comes first.
+
+## Outcome we want
+
+- A clinician sees problems, surgeries, family history, allergies and medicines as lists on the
+  chart, each entry optionally coded. Vitals, labs and visits follow in a later phase.
+- A clinician downloads a chart as a FHIR file next to **Export PDF**. An admin exports all charts.
+- An admin imports patients from OpenEMR, sees a preview first, and can undo the run. Running it
+  twice creates no duplicates.
+- An admin connects an OpenEMR server, picks patients and clicks **Send to OpenEMR**. Later,
+  changes are sent automatically. A status page shows what was sent, what failed, and what
+  OpenEMR can't accept.
+- Notes arrive in OpenEMR as documents on the patient's chart.
+- Another system with a registered key reads Firstline data over a standard FHIR API.
+- The docs app has an OpenEMR section that says plainly what works today and what is being built.
+
+## Non-goals
+
+- Billing, insurance, claims, scheduling, CCDA documents. Not needed (Kyle).
+- Live two-way sync. OpenEMR → Firstline is an import an admin runs, not a stream.
+- Matching OpenEMR's database schema, running on MySQL, or shipping an OpenEMR module.
+- CPT and SNOMED code lists (licensing). Codes are never required.
+- A FHIR write API, SMART app launch inside Firstline, patient-facing FHIR access.
+- Exchanging Telegram messages, video calls, staff chat, photos or other media.
+- Creating staff accounts on either side automatically (D9).
+- Claiming conformance or certification (US Core, ONC). We test against real servers and say so.
+- A mode that switches sign-in off for testing. Test accounts, made-up data and a throwaway
+  database already cover it (`agents.md` → Where to test), without a switch that could be left
+  on in the wrong place.
+
+---
+
+## Findings that shape the plan
+
+### In Firstline
+
+| # | Finding | Where | Consequence |
+|---|---|---|---|
+| F1 | Six history fields are free text on `patients`: `pmhx`, `pshx`, `famhx`, `allergies`, `current_meds`, `prev_meds`. They appear in 30 files in `apps/web` + `packages/shared` and 14 in `apps/mobile/src` (migrations excluded). | `apps/web/db/schema/patients.ts` | Phase 1 replaces them with list rows (D2). |
+| F2 | `diagnosis`, `diagnosis_cat` and `icd10` appear in 50 web/shared files and 31 mobile files: dashboard columns, search results, patient cards sent in staff chat, prescriptions. Smoking, drinking and other drugs appear in 13 and 7. | same; `packages/shared/src/patient-share/types.ts`, `apps/web/app/api/patients/search/route.ts` | They stay on the patient row and are mapped on export (D3). Moving them would triple Phase 1 for no exchange benefit. |
+| F3 | `visits` (vitals, 15 lab columns, blood pressure as text) is only referenced by its schema, `db/schema/index.ts`, `db/testSetup.ts` and the seed. No screen uses it; it isn't synced or backed up. | `apps/web/db/schema/visits.ts` | Free to redesign in Phase 4 (D14). |
+| F4 | Prescriptions are a JSON array in `rx_orders.prescriptions`. `med_orders.medications` is a second JSON array with its own admin section. | `patients.ts`, `medOrders.ts` | One row per drug arrives in Phase 4 (D15). Until then file export reads the JSON. Medicine-order lines carry their own ids, so they can be sent from Phase 3; prescription lines don't, so they wait for Phase 4. |
+| F5 | Note bodies are JSON per note type; ICD-10 and CPT picks live inside. `notes.email` is required. Notes have no visit. | `apps/web/db/schema/notes.ts` | Notes export as documents (D6). Importing notes waits for Phase 4. |
+| F6 | `patients.dob` is a timestamp, written with `new Date(dob)`. `gender` in the database is `Male`/`Female`; the mobile type also lists `Other` and `Prefer not to say`. First name, last name, DOB and gender are all optional. | `patients.ts`, `apps/web/app/api/patient/route.ts`, `apps/mobile/src/types/enums/gender.ts` | Export takes the UTC date (test it). Phase 1 aligns the gender values. Patients missing required fields can be exported to a file but not sent to OpenEMR (O3). |
+| F7 | Patients have only a uuid: no record number, no external id. | `patients.ts` | Add `patients.mrn` (Kyle: yes) and a server-only `external_identifiers` table (D4). |
+| F8 | Every patient and note syncs to every phone through the `reference_data` bucket. Changing that bucket's definition makes every phone download everything again. | `apps/powersync-server/config/sync-rules.yaml` | New synced tables go in a new bucket (D13). A big import reaches every phone, so the preview warns (D8). |
+| F9 | The phone uploads patient edits as `POST /api/patient` and `PATCH /api/patient/{id}`. The history fields are editable text there. Tables with no entry in `tableToEndpoint` are skipped with a console warning. | `apps/mobile/src/services/powersync/PowerSyncService.ts`, `.../patient-info/PatientInfoView.tsx` | Until the new app ships the server bridges the old fields (D5). Every new synced table needs an upload route. |
+| F10 | Creating a patient through `POST /api/patient` notifies every Triage user. There are realtime triggers on patient rows. New patients default to status `Pre-Op / Not Cleared`. | `apps/web/app/api/patient/route.ts`, `apps/web/db/migrations/add_patient_realtime_trigger.sql` | Import must not go through that route (D8). Imported patients go to a mission the admin picks, or none. |
+| F11 | Five places write the history fields: Telegram intake form, web create-patient, web CSV upload, phone create-patient and CSV, and patient drafts (`patient_drafts.allergies`, `current_meds`, published by `drafts/publish`). | `apps/web/app/api/telegram-intake-form/[token]/route.ts`, `components/create-patient/*`, `app/api/patient/drafts/publish/route.ts` | All move to list rows: web side in Phase 1, phone in Phase 5. Drafts keep text and convert on publish. |
+| F12 | Backups include only tables listed in `TABLE_COLUMN_MAPS`. | `apps/web/lib/backup/columnMaps.ts` | Each phase adds its tables there, and restore converts old backups. |
+| F13 | The web app has no background worker. The one queue that exists (`notification_deliveries`) is drained by the Go notifications server. Backups run inside admin requests. | `apps/web/lib/staff-bot/outbox.ts`, `apps/notifications-server/outbox.go` | Long jobs are rows advanced in steps (D7). Automatic sending needs a ticker (D17). |
+| F14 | There is no audit table. The roadmap lists "Keep a history of admin actions" as being explored. | `apps/docs/content/docs/about/roadmap.mdx` | Exchange actions get their own small log (D19). |
+| F15 | Admin dashboard sections are registered in `sectionRegistry.ts`, with ids and categories in `@firstline/shared/admin` (the phone's admin screen uses the same list). | `apps/web/components/adminDashboard/sectionRegistry.ts`, `packages/shared/src/admin/constants.ts` | The new **Data exchange** section adds an id there. The phone's admin screen keeps its own list (`AdminDashboardView.tsx`), so it isn't affected. |
+| F16 | Firstline already runs `oidc-provider` 9 for sign-in through Zitadel. Secrets at rest follow the pattern in `lib/totp.ts` (a key from an env var). | `apps/web/lib/oidc-provider.ts`, `apps/web/lib/totp.ts` | The API (C4) reuses the provider. Connection secrets follow the TOTP pattern and the feature stays off when no key is set (D12). |
+| F17 | Web tests run with `bun test` (16 test files under `apps/web/lib`), shared has tests, mobile uses jest. CI checks the migration journal, the baseline and the docs code references. Pushing to `main` deploys docs, site and web. | `apps/web/package.json`, `.github/workflows/` | Verification commands are in `agents.md`. Nothing goes to `main` without Kyle. |
+| F18 | `icd10_codes` and `cpt_codes` exist (code + description) but nothing fills them except the demo seed: there is no loader and no admin screen. ICD-10 search is used only in the note forms. The roadmap promises code search without loading lists. | `apps/web/db/schema/medicalCodes.ts`, `apps/web/lib/medical-codes-helpers.ts` | Phase 1 replaces `icd10_codes` with one `code_concepts` table and ships ICD-10-CM with it (D16; Kyle: refactor freely). CPT can't be bundled (AMA licence): `cpt_codes` stays as is and the roadmap row is reworded. |
+
+### In OpenEMR
+
+Read from the OpenEMR source at `~/ws/openemr` (master `e2066ce`, version 8.7.0-dev, cloned
+2026-12-12). **None of this has been run against a live server yet.** Phase 0 checks each row
+against the 8.6.0 release image and records the result in `fhir-mapping.md`.
+
+| # | Finding | Where (in `~/ws/openemr`) | Consequence |
+|---|---|---|---|
+| O1 | Reads about 35 FHIR R4 resources. Accepts create and update for Patient, Condition, AllergyIntolerance, MedicationRequest, Encounter, vitals Observations, CareTeam and more. Routes for Procedure, DocumentReference, DiagnosticReport, Location, Group, Provenance and MedicationDispense exist but answer "not yet supported". Write support widened in 8.5.0 (2026-10-26). Docs say US Core 8.0, with a setting to cap at 3.1 or 7.0. | `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php`, `CHANGELOG.md`, `Documentation/api/FHIR_API.md` | Sending needs OpenEMR 8.5+. Pulling works with older versions that have bulk export. Check `/fhir/metadata` at connect. |
+| O2 | One resource per request. No batch or transaction endpoint, no FHIR `DELETE`, no screen for loading a FHIR file. | same routes file | Getting patients into OpenEMR needs a live connection, in dependency order. Corrections are status changes, never deletes. |
+| O3 | Creating a Patient needs first name, last name of 2+ characters, sex and a full date of birth. | `src/Validators/PatientValidator.php` | A "ready to send" check lists patients that can't go and why. |
+| O4 | Creating a problem needs a title of 2–255 characters and a full start date; year-only dates are rejected. Allergies need only the title. Uncoded entries are fine: the title comes from `code.text`. | `src/Validators/ConditionValidator.php`, `src/Services/FHIR/FhirConditionService.php`, `FhirAllergyIntoleranceService.php` | Firstline often has no start date: send the date recorded, with a note (Kyle). Long text is cut to 255 with the rest in the note. |
+| O5 | Notes and surgeries can't be written over FHIR (`DocumentReference` and `Procedure` answer "not yet supported"). There is no FamilyMemberHistory resource at all. | same routes file | Notes and surgeries go through OpenEMR's own API instead (O11, D20). Family history is exported to files but not sent. |
+| O6 | Vitals must reference a visit. Lab, social-history and several other Observation types are refused on write. | `src/Services/FHIR/Observation/FhirObservationVitalsService.php`, `src/Services/FHIR/FhirObservationService.php` (`WRITE_REJECTION_REASONS`) | Vitals wait for Phase 4. Labs and smoking/drinking are never sent. |
+| O7 | A medicine written over FHIR becomes a row in OpenEMR's `prescriptions` table. Only `medicationCodeableConcept` is accepted; plain text is fine. | `src/Services/FHIR/FhirMedicationRequestService.php` | A medicine the patient merely reports would look like a prescription there. Check how it shows in Phase 0; if misleading, don't send reported medicines by default. |
+| O8 | Creating a Practitioner needs a 10–15 digit NPI (a US provider number). | `src/Validators/PractitionerValidator.php` | Firstline never creates staff in OpenEMR (D9). |
+| O9 | Tokens issued without a user (`client_credentials`, signed JWT) may only carry `system/` scopes, and those are read, search and export (plus Task). Writes use `user/` scopes. Bulk export is `GET /fhir/$export`, polled through `$bulkdata-status`. System scopes need the "rest_system_scopes_api" setting. | `src/Common/Auth/OpenIDConnect/ClientGrantTypePolicy.php`, `.../Repositories/ScopeRepository.php`, `Documentation/api/AUTHORIZATION.md` | Pulling uses a key pair, no OpenEMR user. Sending needs an OpenEMR user to sign in once (authorization code with `offline_access`); the same sign-in asks for the scopes of OpenEMR's own API (D20). |
+| O11 | OpenEMR's own (non-FHIR) API accepts a file upload to a patient's Documents (`POST /api/patient/:pid/document?path=<category>`, form field `document`, scope `user/document.crs`). Plain text and PDF are on the default allow-list. The category must already exist ("Medical Record" is a default). The answer carries no document id, and there is no update or delete. An optional `eid` ties the document to a visit. It also accepts surgeries (`POST /api/patient/:pid/surgery`, title required) and SOAP notes inside a visit (`.../encounter/:eid/soap_note`). These routes take OpenEMR's numeric patient id, not the FHIR id. The API guide's upload example disagrees with the code on the field name and id type. | `apis/routes/_rest_routes_standard.inc.php`, `src/RestControllers/DocumentRestController.php`, `src/Services/DocumentService.php`, `src/Services/ListService.php`, `Documentation/api/STANDARD_API.md` | Each finished note is uploaded as a text document (D6). Duplicates are avoided by file name. Surgeries use the list route. |
+| O12 | OpenEMR's diagnosis codes are ICD-10-CM, loaded from the US government's yearly files (a copy ships in its repo), with FHIR system `http://hl7.org/fhir/sid/icd-10-cm`. A source comment notes a code written as `icd-10-cm` can read back as `icd-10`. | `contrib/icd10/`, `src/Services/FHIR/FhirCodeSystemConstants.php`, `src/Services/CodeTypesService.php` | Firstline uses the same edition and system (Kyle). Import accepts both system names. |
+| O10 | Release images exist on Docker Hub: `openemr/openemr:8.5.0`, `8.6.0` (checked 2026-12-12). `sql/example_patient_data.sql` holds very little. | Docker Hub; `sql/` | The test server uses 8.6.0 and a seed script of our own. |
+
+## Architecture decisions
+
+**D1. FHIR R4 is the contract. OpenEMR 8.6.0 and a second FHIR server are the test partners.**
+Firstline maps its own tables to FHIR R4 resources. Nothing mirrors OpenEMR's tables. A second
+server (HAPI, or the HL7 validator) keeps us honest that the output isn't only "what OpenEMR
+tolerates". Rejected: copying OpenEMR's schema.
+
+**D2. One list table with five kinds; the text is always kept.** `patient_list_items` holds
+problems, surgeries, family history, allergies and medicines, told apart by `kind`. Each row has
+the text the person typed and an optional code. OpenEMR does the same with its `lists` table.
+Rejected: five tables. The columns are nearly the same, and each synced table costs a sync rule,
+a phone schema entry, an upload route, a backup map and a restore path.
+
+**D3. Diagnosis, ICD-10, smoking, drinking, other drugs and BMI stay on the patient row for
+now** (F2). Export turns them into FHIR resources from the row. They can become rows later
+without changing the exchange format.
+
+**D4. One server-only `external_identifiers` table** links a Firstline row to its id on another
+server. It tells import what it has seen before and tells send whether to create or update. It
+never syncs to phones.
+
+**D5. Old phone builds keep working, add-only.** Until the new app is the minimum version:
+- The server keeps each old text column as a summary of the list (one active item per line), so
+  the phone shows current history.
+- When an old app saves a changed text field, lines the list doesn't have become new rows
+  (`source = legacy_app`). Missing lines are ignored and come back on the next sync. Removing an
+  item needs the web app until Phase 5.
+- Rejected: treating a missing line as a delete. An offline phone holds stale text and would
+  delete items added on the web since.
+
+**D6. Notes stay notes, and they travel as documents.** In a file export a note is a
+DocumentReference with a plain-text body. When sending, each finished note is uploaded to the
+patient's Documents in OpenEMR as a text file (O11): readable there by anyone who opens the
+chart, though not a typed OpenEMR note. Drafts are never sent. An edited note is uploaded again
+as a new version; the earlier one stays, because OpenEMR's API can't replace or remove a
+document. Call transcripts are sent too (Kyle), with a first line saying they are machine-written
+and not reviewed, and "transcript" in the file name. ICD-10 codes picked in a note can be
+added to the problem list by the clinician; nothing is copied automatically. Once visits exist
+(Phase 4) the document is tied to its visit, and SOAP notes may also be written as OpenEMR SOAP
+forms.
+
+**D7. Long work is a job row, advanced in steps.** Import, export-all, pull and send are rows in
+`fhir_jobs` with a cursor. The admin page calls a "do the next step" route until the job is done.
+Closing the tab pauses it; reopening resumes it; a deploy loses nothing. Rejected for now: a new
+worker process (F13).
+
+**D8. Import writes through one service, quietly.** No per-patient notifications (one summary at
+the end), batched inserts, and every created row is tied to its job so the run can be undone.
+Imported rows keep `source = import`.
+
+**D9. Staff never cross automatically.** An imported doctor or nurse becomes an
+`imported_practitioners` row; the name stays on the records they wrote; admins see them under
+**People from OpenEMR** and may invite them later (prototype). Going the other way, Firstline
+never creates practitioners or users in OpenEMR (O8); author names travel as text.
+
+**D10. Sending is careful.**
+- A patient is sent only if it passes the readiness check (O3).
+- Firstline updates only records it created there. It never edits or deletes records that came
+  from OpenEMR.
+- Removing an item in Firstline marks it `entered_in_error`; that status is what gets sent (O2).
+- If a record changed in OpenEMR since the last send, the admin is told before it is overwritten
+  (confirm OpenEMR's version support per resource in Phase 0).
+
+**D11. Send as much as possible, and write down once, in code, what moves.** Kyle's aim is that
+as much data as possible reaches OpenEMR. So the default for any record type is to send it;
+leaving one out needs a reason a reader can check (OpenEMR refuses it, or it has no home there). `apps/web/lib/fhir/support.ts` lists each
+record type with its export, import and send status and the reason when it doesn't move. The
+admin screen's "not sent" list and the docs page read from it.
+
+**D12. Connection secrets are encrypted at rest, and the feature is off without setup.** Follow
+`lib/totp.ts` (F16). No new env var may be required at boot. The server address an admin enters
+must be HTTPS, with an explicit allowance for a private address (an OpenEMR behind a VPN is
+normal), and metadata/link-local addresses refused. Tokens and keys show as a hint only.
+
+**D13. New synced tables use a new `clinical_lists` bucket** with the same audience as
+`reference_data` and default priority (F8). Rejected: adding to `reference_data`.
+
+**D14. `visits` becomes `patient_encounters`; values move to `patient_observations`** (Phase 4).
+Blood pressure is one row with two components. Each video call creates a virtual encounter
+(Kyle: one per call).
+
+**D15. One row per prescribed drug** in `rx_order_items`, hanging off `rx_orders`. The patient
+link, QR code and pharmacy flow keep using `rx_orders` (Phase 4).
+
+**D16. One code table, starting with the ICD-10 OpenEMR uses.** Phase 1 replaces `icd10_codes`
+with `code_concepts` (`system`, `code`, `display`) and ships ICD-10-CM, the edition OpenEMR
+loads (O12), so code search works on a new install. The existing search route keeps its shape.
+RxNorm and LOINC loaders are added to the same table in Phase 4, where they are first needed.
+Imported codes are kept whatever their system. "No known allergies" uses HL7's own free code
+(`no-known-allergies` in the IPS absent-unknown list), not SNOMED. Nothing here costs a licence
+fee; confirm each list's terms in the package that ships it, and bundle nothing that needs one.
+
+**D17. Automatic sending is an outbox** (Phase 6): a server-only table that gets a row when a
+mapped record changes, drained in order with retries. The Go notifications server already has a
+database listener and a service key, so it can call a "tick" route on the web app.
+
+**D18. The FHIR API is read-only and server-to-server** (Phase 7): SMART backend services on the
+existing oidc-provider. Admins register a client by pasting its public key.
+
+**D20. FHIR first; OpenEMR's own API only where FHIR can't write.** Notes (as documents) and
+surgeries use OpenEMR's standard API (O11). Everything else uses FHIR. The two paths sit behind
+one client, share one sign-in (the token asks for both sets of scopes), and are listed
+separately in `support.ts` so the status page can say which path a record took. When OpenEMR
+adds FHIR writes for these, the path changes in one place.
+
+**D19. Every exchange action is logged** in `data_exchange_log`: who, what (export, import,
+undo, connect, send), which connection, counts, when. No patient content in the log.
+
+## Data model
+
+### Synced (clinical)
+
+`patient_list_items` (Phase 1; synced to phones from Phase 5):
+
+| Column | Notes |
+|---|---|
+| `id`, `patient_id` | uuid; cascade on patient delete |
+| `kind` | `problem`, `surgery`, `family_history`, `allergy`, `medication` |
+| `text` | required; what the person typed |
+| `code_system`, `code`, `code_display` | optional; system is a FHIR URI |
+| `status` | `active`, `inactive`, `entered_in_error` (inactive = resolved problem, stopped medicine) |
+| `start_date`, `end_date` | optional dates: onset / done / started, and resolved / stopped |
+| `reaction`, `severity` | allergies only |
+| `dose_text` | medicines only |
+| `relation` | family history only |
+| `note` | optional |
+| `source` | `clinician`, `patient`, `legacy_text`, `legacy_app`, `import` |
+| `recorded_by_id`, `recorded_by_name` | user if known; name snapshot (imported authors live here) |
+| `created_at`, `updated_at` | |
+
+"No known allergies" is a row (`kind = allergy`, a reserved internal code), not an empty list.
+
+Later synced tables: `patient_encounters`, `patient_observations`, `rx_order_items` (Phase 4).
+
+Changes to `patients`: `mrn` (unique, per-server sequence, filled for existing patients in
+creation order; adding it re-sends each patient row to phones once), gender values aligned (F6).
+The six old text columns stay until Phase 5b (D5).
+
+### Server-only (never in sync rules)
+
+| Table | Phase | Purpose |
+|---|---|---|
+| `external_identifiers` | 0 | `resource_type`, `local_id`, `system` (other server's base URL), `external_id`, `external_alt_id` (OpenEMR's numeric id, needed by its own API), `external_version`, `created_by_job_id`, `last_synced_at` |
+| `data_exchange_log` | 0 | D19 |
+| `fhir_jobs` | 2 | `kind` (export_all, import_file, pull, send), `status`, `cursor`, counts, `report` json, `file_key`, `connection_id`, `created_by` |
+| `imported_practitioners` | 2 | `source_system`, `source_id`, `name`, `role`, `email`, `phone`, `record_count`, `linked_user_id` |
+| `fhir_connections` | 3 | `base_url`, `client_id`, encrypted key and refresh token, `server_version`, `last_ok_at`, `last_error` |
+| `code_concepts` | 1 | `system`, `code`, `display`, search index. Replaces `icd10_codes` (D16) |
+| `fhir_outbox` | 6 | D17 |
+| `fhir_api_clients` | 7 | `name`, `public_jwk`, `scopes`, `revoked_at` |
+
+### Checklist for every new table
+
+Decide each of these in the phase that adds the table, and say so in the phase's log entry:
+migration + `_journal.json`, baseline (`pnpm db:baseline`), `TABLE_COLUMN_MAPS` and restore
+(F12), sync rules + `powerSyncSchema.ts` + upload route (synced tables only, F9), patient delete
+cascade, `seed-demo.ts`, PDF export, FHIR mapper, `support.ts` (D11).
+
+## Flows
+
+**Export (C1)**
+
+```
+Chart → Export → FHIR → GET /api/patient/{id}/export/fhir     (same check as the PDF export route)
+  → Bundle (type collection) → download .json
+Admin → Data exchange → Export all → fhir_jobs(export_all) → NDJSON per resource type
+  → object storage → signed link (1 h)
+```
+
+**Import (C2)**
+
+```
+Admin → Data exchange → Import
+  (a) upload a Bundle, NDJSON or zip          (b) Pull from the connected OpenEMR ($export)
+  → fhir_jobs → parse → preview: new / matched / possible duplicate / skipped, with reasons
+  → admin confirms → write in batches (D8) → report → [Undo this import]
+```
+
+Matching: an `external_identifiers` hit wins. Otherwise same name and date of birth is a
+"possible duplicate" the admin resolves; nothing merges on its own. A row edited in Firstline
+since its last import is not overwritten (reported as "changed here, kept").
+
+**Send (C3)**
+
+```
+Admin → Data exchange → Send to OpenEMR → pick patients or a mission
+  → readiness check (O3) → fhir_jobs(send)
+  → per patient, in order: Patient → problems, allergies, medicines, medicine orders (FHIR)
+      → surgeries, then finished notes as documents (OpenEMR's own API, D20)
+  → no external id: POST, store the returned id   |   has one: PUT
+  → notes: skip when a document with that note's file name is already there
+  → 4xx: record the reason, move on   |   5xx / network: retry with backoff
+  → per-patient result list
+Phase 6: the same path, started by the outbox instead of a click.
+```
+
+**FHIR API (C4)**
+
+```
+Client → POST /api/oidc/token (client_credentials + signed JWT) → token (system/*.rs)
+Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir/$export
+```
+
+## Admin and user experience
+
+- **Chart (web, then phone):** sections Problems, Surgeries, Family history, Allergies,
+  Medicines. Add = type text; optional code search under the field (ICD-10 on problems at
+  first). Rows from old text carry a small "from old record" label. Removing a row asks for
+  confirmation and keeps it as `entered_in_error`. The record number shows in the chart header.
+- **Intake form (patients):** allergies and current medicines become "add another" lists of
+  plain text. No codes for patients. New strings need translating into the form's languages.
+- **Export dialog:** a FHIR option beside the PDF modes, with the same "treat as patient data"
+  warning.
+- **Admin → Data exchange** (new section):
+  - Export all.
+  - Import: file or pull, preview, report, undo.
+  - OpenEMR connection: setup steps, status, last pull, last send, failures with reasons, and
+    "not sent" read from `support.ts`.
+  - People from OpenEMR: read-only list (name, role, email, record count).
+  - API clients (Phase 7).
+- **Deliberately not there:** bulk code editing, choosing fields to send, automatic patient
+  merging, adding imported people as users, deleting anything in OpenEMR.
+
+## Edge cases
+
+**Identity and matching**
+
+| Case | Handling | Phase |
+|---|---|---|
+| Same import run twice | `external_identifiers` match: update or skip, no new rows | 2 |
+| Patient already typed into Firstline | Name + DOB match is flagged; admin picks merge or new | 2 |
+| Imported row later edited in Firstline, then re-imported | Kept; reported as "changed here" | 2 |
+| Same person in two imports | `imported_practitioners` matched on source id, then email | 2 |
+| Imported person is invited and signs up | Row links to the new user; old records keep the stored name | later |
+| Record changed in OpenEMR between two sends | Admin is told before overwrite (D10) | 3 |
+| Patient deleted in Firstline after sending | Not deleted in OpenEMR; status page notes it | 3 |
+| Two Firstline servers send to one OpenEMR | `system` in `external_identifiers` is per server; duplicates are possible; documented, not solved | 3 |
+
+**Data fidelity**
+
+| Case | Handling | Phase |
+|---|---|---|
+| Uncoded entry | `code.text` only; valid FHIR; OpenEMR stores the title (O4) | 2 |
+| Old text field holds several items | Split one row per line at migration (confirm today's separators first); rows keep the "from old record" label | 1 |
+| Text over 255 characters sent to OpenEMR | Title cut at 255, full text in the note | 3 |
+| Problem with no start date sent to OpenEMR | Send the date it was recorded in Firstline, with the note "start date unknown; date recorded" (Kyle) | 3 |
+| Patient missing name, sex or DOB, or a 1-letter last name | In file export; "not ready to send" with the reason | 3 |
+| DOB timestamp near midnight | Export uses the UTC date; unit test with both writers' formats | 0 |
+| Codes from systems we don't load (SNOMED) | Kept as system + code + display; shown as text | 2 |
+| Gender `other` / `unknown` from OpenEMR | Stored after Phase 1 aligns the values; old app shows it blank (check) | 1 |
+| OpenEMR data with no home yet (vitals, visits, labs, notes before Phase 4) | Skipped and counted in the report; a later re-import picks it up | 2 |
+| Reported medicine would appear as a prescription in OpenEMR | O7: decide from the Phase 0 check | 3 |
+| Family history, labs, social history | Exported to files; not sent to OpenEMR (O5, O6) | 2, 3 |
+| Note edited after it was sent | Uploaded again as a new version (`… v2.txt`); the old document stays in OpenEMR (O11) | 3 |
+| Draft note | Never sent or exported | 2, 3 |
+| Call transcript (machine-written, unreviewed) | Exported and sent like other notes, labelled as an unreviewed machine transcript in the file name and first line, so nobody in OpenEMR reads it as a clinician's note | 2, 3 |
+| The document category is missing in OpenEMR, or text uploads are switched off there | Setup check names the OpenEMR setting; notes show "not sent" with that reason | 3 |
+| Note text in Arabic or another non-Latin script | Uploaded as UTF-8; check it reads correctly in OpenEMR (V14) | 3 |
+| A mission medicine order would look like a pharmacy prescription in OpenEMR | It is a doctor's order, so that is accurate; the category marks it as given at the clinic | 3 |
+
+**Privacy and data leaving the server**
+
+| Case | Handling | Phase |
+|---|---|---|
+| Sending health data to another server | Admin-only; explicit connect step naming the server; HTTPS; logged (D19) | 3 |
+| Server address rules | D12 | 3 |
+| Export file on disk | Same warning as PDF; bulk links expire after 1 h | 2 |
+| Uploaded import file | Kept in object storage only while the job needs it; deleted at the end or after 7 days | 2 |
+| Error messages from OpenEMR containing patient text | Stored on the job, shown to admins only, never in server logs | 3 |
+| Telegram ids, access hashes, invite tokens | Never in any export | 2 |
+| Privacy policy and "what leaves your server" page | New recipient: draft wording for Kyle; never edit legal text unasked | 3 |
+| API client key leaked | Revoke in admin; tokens last 5 minutes | 7 |
+
+**Import side effects**
+
+| Case | Handling | Phase |
+|---|---|---|
+| Notifications | None per patient; one summary to admins (D8) | 2 |
+| Thousands of patients reaching every phone | Preview shows the count and a measured size estimate; it warns, never blocks (Kyle). The real fix is the planned "which patients each phone keeps" work | 2 |
+| Where imported patients land (mission, status) | The admin picks a mission for the run, or none; status and priority keep today's defaults (Kyle) | 2 |
+| Wrong file imported | Undo removes what the run created and nobody edited since | 2 |
+| Job interrupted by a deploy | Resumes from its cursor (D7) | 2 |
+
+**Connection and delivery**
+
+| Case | Handling | Phase |
+|---|---|---|
+| OpenEMR older than 8.5 | Pull works; send is refused with the version it found | 3 |
+| FHIR API or system scopes switched off in OpenEMR | Setup check names the OpenEMR setting to turn on | 3 |
+| Refresh token revoked | Connection shows "sign in again"; sending pauses | 3 |
+| OpenEMR down for a day (automatic sending) | Backoff up to 1 h; order kept per patient | 6 |
+| Edited twice before a send | Outbox keeps the latest | 6 |
+
+**Phone app and lifecycle**
+
+| Case | Handling | Phase |
+|---|---|---|
+| Old app edits an old text field | New lines become rows; missing lines come back (D5) | 1 |
+| Old app sends a patient with the old fields on create | Same bridge | 1 |
+| Phone offline, edits a list item, reconnects after a web edit | Last write wins per row, as for notes | 5 |
+| Restore from a backup taken before Phase 1 | Restore runs the same text → rows conversion | 1 |
+| New synced table without an upload route | A test fails: every synced table must have one | 5 |
+
+## Phases
+
+Detail and work packages are in [`phases/`](phases/). Order for one agent working alone:
+0, 1, 2, 3, 5, 4, 6, 7. With several agents, lanes can overlap:
+
+```
+0 Groundwork ─► 1 Lists (server + web) ─► 2 File export/import ─► 3 Connect, pull, send ─► 6 Automatic sending
+                        │                         └──────────────► 7 Read-only API
+                        ├─► 5 Phone app ─► 5b Drop old columns
+                        └─► 4 Visits, vitals, labs, prescriptions as rows (phone part needs 5)
+```
+
+| Phase | Delivers | Needs Kyle |
+|---|---|---|
+| 0 | Test OpenEMR on this Mac, FHIR core library, checks of every OpenEMR finding, docs overview page | — |
+| 1 | History, allergies and medicines as lists on web; record number; ICD-10 search that works on a new install; old phone builds still work | Wording of new intake strings in 8 languages |
+| 2 | Chart and all-chart FHIR export; file import with preview and undo; People from OpenEMR | — |
+| 3 | Connect an OpenEMR server; pull patients; send picked patients with their lists, medicine orders and notes | Privacy wording; a real OpenEMR to try, if one exists |
+| 4 | Visits, vitals, labs and prescriptions as rows, and in export, import and send; notes tied to their visit | — |
+| 5 | Lists on the phone; then the old columns are dropped | TestFlight build |
+| 6 | Changes sent to OpenEMR automatically | — |
+| 7 | Read-only FHIR API with registered clients | — |
+| Later | Inviting imported staff | Prototype with Kyle first |
+
+## Coordinating with other work
+
+- `main` deploys docs, site and web on push. This work lives on the `openemr` branch until Kyle
+  merges a phase.
+- `docs/features/on-demand-admin-tools/` in the main checkout is another thread's untracked plan.
+  Leave it alone.
+- `~/ws/firstline-emr-staff-bot` has an uncommitted edit to `apps/docs/CLAUDE.md`. Any change to
+  that file here goes through `docs-section.md` → "Changes to agent guides" first.
+- App invite links (`docs/features/app-invite-links-plan.md`) is the base for inviting imported
+  staff later. Read it before prototyping.
+- The roadmap already plans "choose which patients each phone keeps", and Kyle intends to do it
+  (a doctor must still get a patient triage assigns to their specialty). If that lands first,
+  the `clinical_lists` bucket (D13) follows its rules instead of syncing everything. This plan
+  doesn't attempt it.
+- Phase checks run on Kyle's test install (`agents.md` → Where to test). It is shared with other
+  threads: say in `log.md` when you deploy a branch to it and when you are done.
+- Don't hard-code migration numbers. The last one on `main` when this was written is 0052.
+
+## Decisions from Kyle
+
+| Question | Decision | Date |
+|---|---|---|
+| What should compatibility cover? | All four: export, import, send to OpenEMR, read API | 2026-12-12 |
+| Replace the free-text history, allergy and medicine fields with lists? | Yes | 2026-12-12 |
+| Code lists | ICD-10, RxNorm and LOINC only; codes optional | 2026-12-12 |
+| Billing and insurance | Not needed | 2026-12-12 |
+| Record number on patients | Yes, a short per-server number on the chart | 2026-12-12 |
+| Imported doctors and nurses | Names stay on the charts they wrote; listed in the admin dashboard so an admin can choose to invite them; never added automatically; invite flow prototyped later | 2026-12-12 |
+| Priority | Patients moving both ways between Firstline and OpenEMR first | 2026-12-12 |
+| How to build it | Several agents, one step at a time, long runs overnight are fine | 2026-12-13 |
+| Diagnosis, ICD-10, smoking, drinking on the patient row | Keep them there for now. The ICD-10 code tables can be reworked freely | 2026-12-13 |
+| Problem with no start date, sent to OpenEMR | Send the date recorded, with a note that the real start is unknown | 2026-12-13 |
+| Notes to OpenEMR | Notes matter: upload each one as a document | 2026-12-13 |
+| Where imported patients land | Admin picks a mission (or none) per run; default status and priority; one summary notice | 2026-12-13 |
+| Large imports and phones | Warn, don't block. Limiting which patients a phone holds is separate, later work | 2026-12-13 |
+| Which ICD-10 | The same one OpenEMR uses (ICD-10-CM) | 2026-12-13 |
+| OpenEMR versions | Older (7.x) for pulling; 8.5 or newer for sending | 2026-12-13 |
+| Video calls | Each call creates a visit record | 2026-12-13 |
+| Who may export one chart as FHIR | Whoever can export the PDF; everything else admin-only | 2026-12-13 |
+| Publishing the docs overview page | Stays on the `openemr` branch until Kyle says | 2026-12-13 |
+| Automatic sending | Off by default; admin chooses all patients or chosen missions | 2026-12-13 |
+| Record number format | A counting number per server with leading zeros (`000123`) | 2026-12-13 |
+| Mission medicine orders | Make them part of the exchange | 2026-12-13 |
+| Standard codes | Use what other systems use wherever it costs nothing; no paid licences | 2026-12-13 |
+| Where to test | The web app, the plugged-in Pixel, the iOS simulator, and the test install on Kyle's test server | 2026-12-13 |
+| Merging | A phase is ready to merge when its checks pass on the test install; nothing is merged without Kyle | 2026-12-13 |
+| Call transcripts | Send them to OpenEMR too. The aim is to send as much data as possible | 2026-12-13 |
+| The test install's data | Nothing on it is real; redeploy and seed freely | 2026-12-13 |
+| Docs | Add an OpenEMR compatibility section to the docs app, including what is being built | 2026-12-13 |
+
+## Tracking
+
+| Phase | Status | Branch |
+|---|---|---|
+| 0 Groundwork | Not started | |
+| 1 Clinical lists (server, web) | Not started | |
+| 2 File export and import | Not started | |
+| 3 Connect, pull, send | Not started | |
+| 4 Visits, vitals, labs, prescriptions | Not started | |
+| 5 Phone app (+ 5b drop old columns) | Not started | |
+| 6 Automatic sending | Not started | |
+| 7 Read-only FHIR API | Not started | |
+| Later: inviting imported staff | Prototype | |
+
+**Come back to** (parked on purpose; the lead raises each one at the point named):
+
+| What | When | How |
+|---|---|---|
+| Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
+
+**Next task:** Phase 0, work package P0-A (`phases/phase-0-groundwork.md`).

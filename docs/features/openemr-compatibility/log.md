@@ -1,0 +1,39 @@
+# Handoff log
+
+Newest at the bottom. Format and rules are in `agents.md` → "`log.md` entries". Read the last
+three entries before starting.
+
+## 2026-12-13 · planning · Hermes session with Kyle
+
+Did:        Wrote this plan from a read of both repos. No code changed. OpenEMR cloned to
+            `~/ws/openemr` (master `e2066ce`).
+State:      This folder is untracked in the main checkout (`~/ws/firstline-emr`, on `main`).
+            No branch or worktree exists yet. Nothing is running.
+Next:       Phase 0, P0-A: make the `openemr` worktree, move this folder into it, commit it alone.
+Watch out:  Every OpenEMR fact here was read from source, not run. P0-B checks them (V1–V11)
+            before Phase 2 or 3 lean on them. `main` deploys on push. No Java on this Mac.
+
+## 2026-12-13 · planning, round 2 · Hermes session with Kyle
+
+Did:        Kyle answered Q1–Q14. Researched the three he asked about in the OpenEMR source.
+            Notes: FHIR refuses them, but OpenEMR's own API takes document uploads, so notes go
+            as text documents in Phase 3 (O11, D6, D20, P3-G). Medicine orders: one FHIR order
+            per line, sent in Phase 3. "No known allergies": HL7's free code. ICD-10: one
+            `code_concepts` table with ICD-10-CM in Phase 1 (P1-G). Also found FHIR Procedure
+            writes are refused: surgeries use OpenEMR's own API. Added "Where to test" and P0-F.
+State:      Still untracked in the main checkout, no branch, nothing running. The test install
+            was up on the `feat/coolify-link` build when checked; the test server had about
+            4.9 GB of memory free.
+Next:       Phase 0, P0-A.
+Watch out:  V12–V18 are new and gate P3-G. The API guide's upload example doesn't match the
+            code (field name, id type): trust the test server. Prescription lines have no ids;
+            medicine-order lines do.
+
+## 2026-12-13 · planning, round 3 · Hermes session with Kyle
+
+Did:        Kyle answered Q15, Q16, Q18 and parked Q17. Transcripts are now sent (labelled).
+            D11 gained the rule "send as much as possible". Q17 is tracked under README →
+            Tracking → "Come back to" and in the Phase 3 phase check.
+State:      Unchanged: untracked in the main checkout, no branch, nothing running.
+Next:       Phase 0, P0-A, when Kyle says go.
+Watch out:  Q17 must be asked at the end of Phase 3; Kyle made that a condition.
