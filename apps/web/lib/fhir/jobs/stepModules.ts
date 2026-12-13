@@ -1,0 +1,13 @@
+// lib/fhir/jobs/stepModules.ts
+// The step functions other packages provide (names fixed in api.ts), gathered for the runner.
+
+import { exportAllStep, importApplyStep, importPlanStep, undoImport } from "./stubs";
+import type { StepRegistry } from "./registry";
+
+export const defaultSteps: StepRegistry = {
+  exportAll: exportAllStep,
+  importPlan: importPlanStep,
+  importApply: importApplyStep,
+};
+
+export { undoImport };
