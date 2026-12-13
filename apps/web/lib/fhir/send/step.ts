@@ -88,6 +88,7 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
       done,
       counts: sendCounts(patients, Math.min(cursor.next, ids.length), ids.length),
       report: buildReport(patients, [...fillNotes(totals), ...extraNotes]),
+      error: extraNotes.includes(PAUSE_NOTE) ? PAUSE_NOTE : null,
     });
 
     // Paused: wait inside the step rather than calling OpenEMR before the time.

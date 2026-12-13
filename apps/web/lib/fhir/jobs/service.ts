@@ -57,7 +57,7 @@ export async function actorFor(userId: string): Promise<Actor> {
 
 // ── Log ──
 
-type LogAction = "export_all" | "import" | "undo_import" | "cancel" | "download";
+type LogAction = "export_all" | "import" | "undo_import" | "cancel" | "download" | "send" | "pull";
 type LogOutcome = "succeeded" | "failed" | "started" | "partial";
 
 export async function logExchange(
@@ -86,6 +86,8 @@ export async function logExchange(
 }
 
 function logActionFor(kind: FhirJobKind): LogAction {
+  if (kind === "send") return "send";
+  if (kind === "pull") return "pull";
   return kind === "export_all" ? "export_all" : "import";
 }
 

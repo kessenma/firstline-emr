@@ -44,6 +44,8 @@ export interface StepResult<C = Record<string, unknown>> {
   nextStatus?: Extract<FhirJobStatus, "running" | "awaiting_confirmation" | "applying" | "done">;
   /** Replaces the stored report when present. */
   report?: JobReport;
+  /** Content-free text kept on the job (e.g. a send paused after retries); cleared when absent. */
+  error?: string | null;
 }
 
 /** Context a step gets besides the job row. */

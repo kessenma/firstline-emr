@@ -48,6 +48,8 @@ export type Who = "pull" | "send";
 
 export interface OpenEmrFhirClient extends FhirClient {
   readonly http: RemoteHttp;
+  /** `GET /fhir/<type>?<params>` across all pages. */
+  search(resourceType: string, params: Record<string, string>): Promise<Bundle>;
   /** Discovery (cached), with the token endpoint's auth methods for registration. */
   capabilities(): Promise<ServerCapabilities & { authMethods: string[] }>;
   /** SMART endpoints (cached). */
@@ -351,8 +353,14 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
   }
 
   async function searchByPatient(resourceType: string, patientId: string): Promise<Bundle> {
+    return search(resourceType, { patient: checkId(patientId) });
+  }
+
+  /** `GET /fhir/<type>?<params>`, following next links (P3-C finds a record after an interrupted create). */
+  async function search(resourceType: string, params: Record<string, string>): Promise<Bundle> {
     const type = checkType(resourceType);
-    let next: string | null = `${type}?patient=${encodeURIComponent(checkId(patientId))}`;
+    const query = new URLSearchParams(params).toString();
+    let next: string | null = query ? `${type}?${query}` : type;
     const entries: BundleEntry[] = [];
     let pages = 0;
     while (next) {
@@ -381,6 +389,7 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
     pollExport,
     downloadExportFile,
     searchByPatient,
+    search,
     read,
     create,
     update,
