@@ -6,6 +6,7 @@ import type {
   JobListResponse,
   JobResponse,
   JobView,
+  PatientNamesResponse,
   PractitionerListResponse,
   PractitionerView,
 } from "@/lib/fhir/jobs/api";
@@ -85,6 +86,10 @@ export const dataExchangeApi = {
 
   cancel: (id: string, token?: string) =>
     request<JobResponse>(`/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" }, token).then((r) => r.job),
+
+  /** Names of a send's patients (reopened from Past runs). A read; it writes no log row. */
+  patientNames: (id: string, token?: string) =>
+    request<PatientNamesResponse>(`/jobs/${encodeURIComponent(id)}/patient-names`, { method: "GET" }, token).then((r) => r.names),
 
   listPractitioners: (token?: string) =>
     request<PractitionerListResponse>("/practitioners", { method: "GET" }, token).then((r) => r.practitioners),

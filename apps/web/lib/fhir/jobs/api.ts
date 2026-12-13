@@ -17,6 +17,9 @@
 //   POST /api/admin/data-exchange/jobs/{id}/cancel                     → JobResponse
 //   GET  /api/admin/data-exchange/jobs/{id}/files/{resourceType}       → 302 to a signed link (1 h)
 //        export_all only, once done.
+//   GET  /api/admin/data-exchange/jobs/{id}/patient-names              → PatientNamesResponse
+//        send only: names of the patients in its report, for a send reopened from Past runs.
+//        A read: no data_exchange_log row, and names are never logged (lib/fhir/send/names.ts).
 //   GET  /api/admin/data-exchange/practitioners                        → PractitionerListResponse
 //
 // Errors: { error: string, details?: string[] } with 400 (bad input), 401/403, 404, 409 (wrong
@@ -51,6 +54,11 @@ export interface JobResponse {
 }
 export interface JobListResponse {
   jobs: JobView[];
+}
+
+/** A send's patients by id → "First Last"; patients removed since (or unnamed) are left out. */
+export interface PatientNamesResponse {
+  names: Record<string, string>;
 }
 
 export interface ConfirmImportRequest {
