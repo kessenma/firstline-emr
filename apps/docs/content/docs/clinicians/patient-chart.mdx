@@ -1,29 +1,32 @@
 ---
 title: The patient chart
-description: A tour of the patient chart, what each section holds, and where to read more.
+description: A tour of the patient chart, its history, allergy and medicine lists, what each section holds, and where to read more.
 ---
 
 The chart is one page of sections that you open and close. Open it from the
 [patient dashboard](/clinicians/triage/#the-patient-dashboard) by clicking the **Patient ID**.
 
-<Shot id="chart-01-overview" where="web" alt="A patient chart with its sections closed and the Care Team, Send to Chat and Export PDF buttons at the top"
+<Shot id="chart-01-overview" where="web" alt="A patient chart with its sections closed, the record number in the header, and the Care Team, Send to Chat and Export PDF buttons at the top"
   marks={[
     { title: 'Care Team', text: 'Who is on the team and who leads. Join, yield the lead or leave.' },
     { title: 'Send to Chat', text: 'Send a patient card, with an optional message, to a colleague.' },
     { title: 'Export PDF', text: 'Print the chart or save it as a PDF.' },
-    { title: 'Patient info', text: "The header shows the patient's initials. Open it for their details and care team." },
+    { title: 'Patient info', text: "The header shows the patient's initials and record number. Open it for their details and care team." },
+    { title: 'History, Allergies & Medicines', text: 'Problems, surgeries, family history, allergies and medicines, as lists.' },
     { title: 'Messaging and Video', text: 'Only shown for patients who reached you through Telegram.' },
   ]}>
   Signed in as omar@demo.firstline.local. Open Mahmoud Qasem's chart (Omar is his lead surgeon) and
-  close every section so all six headers (patient initials, Notes, Medications, Media, Messaging,
-  Video) and the three buttons at the top are visible.
+  close every section so all seven headers (patient initials with Record no., History, Allergies &
+  Medicines, Notes, Medications, Media, Messaging, Video) and the three buttons at the top are
+  visible.
 </Shot>
 
 ## Sections
 
 | Section | What's in it | Read more |
 | --- | --- | --- |
-| Patient info (shows the initials) | Demographics, past history, current and previous medications, and the care team | Below |
+| Patient info (shows the initials and record number) | Demographics, social history and the care team | Below |
+| **History, Allergies & Medicines** | Problems, surgeries, family history, allergies, and current and previous medicines | Below |
 | **Notes** | Triage notes, the latest note, earlier notes and drafts | [Notes](/clinicians/notes/) |
 | **Medications** | Prescriptions, requests for unavailable medications, and their history | [Medications and prescriptions](/clinicians/prescriptions/) |
 | **Media** | **Telegram Media** (photos and videos the patient sent) and **Patient Media** (files staff uploaded) | Below |
@@ -32,22 +35,68 @@ The chart is one page of sections that you open and close. Open it from the
 
 Status and priority are set on the dashboard, not in the chart.
 
-## Patient info
+## History, allergies and medicines
 
-<Shot id="chart-02-patient-info" where="web" alt="The patient info section open, showing Demographics, Past History and Prescription History">
-  Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart. Open the section with the patient's
-  initials. Demographics, Past History (Allergies: Penicillin) and Prescription History (Paracetamol)
-  should be visible, with the Edit Information button. Blur the phone number.
+Five lists, one row per item.
+
+<Shot id="chart-03-history-lists" where="web" alt="The History, Allergies & Medicines section with Problems, Surgeries, Family history, Allergies and Medicines, one problem with an ICD-10 code and two rows marked From old record">
+  Local demo as omar@demo.firstline.local, Mahmoud Qasem's chart, History, Allergies & Medicines
+  open. Needs list rows: a problem with ICD-10 S82.201A, a surgery, a family history row, the
+  seeded Penicillin allergy and Paracetamol (From old record), and one stopped medicine so
+  Previous medicines shows.
 </Shot>
 
+| List | A row can hold | When it no longer applies |
+| --- | --- | --- |
+| **Problems** | Problem, ICD-10 code, onset date, note | **Mark resolved** (listed under **Resolved**) |
+| **Surgeries** | Surgery, date, note | **Mark inactive** |
+| **Family history** | Condition, relation (for example Father), note | **Mark inactive** |
+| **Allergies** | Allergy, reaction, severity (Mild, Moderate, Severe), note | **Mark inactive** |
+| **Medicines** | Medicine, dose and how often, started and stopped dates, note | **Mark stopped** (listed under **Previous medicines**) |
+
+- **Add problem**, **Add allergy** and so on add a row. A medicine the patient no longer takes can
+  go straight to **Previous medicines** (tick the box in the form).
+- **Edit** changes a row. **Mark active** or **Mark current** brings it back.
+- Stopping a medicine with no stop date fills in today's date.
+- **Remove** is for mistakes. It asks first, then the row leaves the chart.
+- **No known allergies** records that answer in one tap. It shows only while the list has no
+  current allergy, and **Add allergy** is off while it's there: remove it or mark it inactive first.
+
+Small labels say where a row came from:
+
+- **From old record**: written as text before these lists existed, or added from the iPhone app.
+- **From patient**: the patient typed it in the [intake form](/patients/for-patients/).
+
+### ICD-10 codes on problems
+
+A problem can carry an ICD-10-CM code. In the add form, select **Search ICD-10 codes...** and type
+part of a code or its words. Picking a code fills in the problem's name if you haven't typed one.
+
+<Shot id="chart-04-problem-code-search" where="web" alt="The ICD-10 code search opened from Add problem, with type 2 diabetes codes such as E11.9 listed">
+  Same chart. Problems → Add problem → Search ICD-10 codes... and type "type 2 diabetes without".
+  Show the list with E11.9 first. Don't add the problem.
+</Shot>
+
+Codes are optional. A note can also add its code to this list: see
+[Notes](/clinicians/notes/#icd-10-and-cpt-codes).
+
+## Patient info
+
+<Shot id="chart-02-patient-info" where="web" alt="The patient info section open, showing the record number, Demographics and Social History">
+  Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart. Open the section with the
+  patient's initials. The Record no. in the header, Demographics and Social History should be
+  visible, with the Edit Information button. Blur the phone number.
+</Shot>
+
+- **Record no.**: the patient's number on your server, shown as **Record no. 000123** in the
+  header. Full PDF exports print it; anonymous ones leave it out.
 - **Demographics**: date of birth, BMI, phone, email, **Language Spoken**, **Country**, city,
   mission and hospital.
-- **Past History**: occupation, **Allergies**, past medical, surgical and family history, alcohol,
-  smoking and drug use.
-- **Prescription History**: current and previous medications.
+- **Social History**: occupation, alcohol, smoking and drug use.
 - **Edit Information**, then **Save Information**, changes anything. Saving replaces the old values
   with no change history.
-- **Allergies** is free text and isn't shown on the prescription form. Check it before you prescribe.
+- The prescription form doesn't show allergies. Check **History, Allergies & Medicines** before you
+  prescribe.
 - **Country** decides which doctors are notified when triage picks a specialty, so keep it filled in.
 
 ## Media

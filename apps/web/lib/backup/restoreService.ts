@@ -2,11 +2,23 @@
 // Core logic for restoring backup data into PostgreSQL.
 
 import { sql } from "drizzle-orm";
-import { db, pool } from "@/db";
+import { db } from "@/db";
+import { getPool } from "@/db/connection";
+import { refreshSummaries } from "@/lib/clinical/listItems";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
 
 const BATCH_SIZE = 100;
+
+/** Result row for list items made from old history text after the restore (OpenEMR plan, F12). */
+export const LIST_ITEMS_FROM_TEXT = "patient_list_items (from old history text)";
+
+const MRN_UNIQUE_CONSTRAINT = "patients_mrn_unique";
+
+/** The pg Pool instance itself (pg-pool's bookkeeping needs the real instance as `this`). */
+function pg() {
+  return getPool();
+}
 
 interface BackupData {
   version: number;
@@ -28,10 +40,20 @@ interface RestoreOptions {
 }
 
 /**
+ * A record number from a backup: a positive whole number, or undefined (none, so the patient gets
+ * the next number from the sequence).
+ */
+export function normalizeMrn(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === "") return undefined;
+  const n = typeof value === "number" ? value : Number(String(value).trim());
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+/**
  * Map a single record from PowerSync snake_case → Drizzle camelCase,
  * parsing JSON columns as needed.
  */
-function mapRecord(
+export function mapRecord(
   record: Record<string, any>,
   tableName: string,
 ): Record<string, any> | null {
@@ -90,13 +112,30 @@ function mapRecord(
   // Must have an id
   if (!mapped.id) return null;
 
+  // node-postgres sends a JS array as a Postgres array literal ("{...}"), which a json column
+  // refuses. Send parsed JSON arrays back as JSON text; Postgres casts it on insert.
+  for (const col of tableMap.jsonColumns) {
+    if (Array.isArray(mapped[col])) mapped[col] = JSON.stringify(mapped[col]);
+  }
+
+  // A patient keeps the record number from the backup when it has one. Without one (a backup
+  // made before record numbers existed, or a phone backup) the column is left out so the
+  // database default hands out the next number; a null would leave the patient without one.
+  if (tableName === "patients" && "mrn" in mapped) {
+    const mrn = normalizeMrn(mapped.mrn);
+    if (mrn === undefined) delete mapped.mrn;
+    else mapped.mrn = mrn;
+  }
+
   return mapped;
 }
 
 /**
- * Build the raw SQL for a batch upsert with the given conflict strategy.
+ * Build the raw SQL for a batch upsert with the given conflict strategy. Every record must have
+ * the same keys (see `groupByColumns`): a column missing from the records is left out, so it
+ * gets its default on insert and keeps its current value on update.
  */
-function buildUpsertSQL(
+export function buildUpsertSQL(
   tableName: string,
   records: Record<string, any>[],
   conflictStrategy: ConflictStrategy,
@@ -168,6 +207,166 @@ function camelToSnake(str: string): string {
 }
 
 /**
+ * Splits records into groups with the same set of keys, in order of first appearance, so each
+ * upsert names exactly the columns its records carry.
+ */
+export function groupByColumns(records: Record<string, any>[]): Record<string, any>[][] {
+  const groups = new Map<string, Record<string, any>[]>();
+  for (const record of records) {
+    const key = Object.keys(record).sort().join(",");
+    const group = groups.get(key);
+    if (group) group.push(record);
+    else groups.set(key, [record]);
+  }
+  return [...groups.values()];
+}
+
+function isMrnConflict(error: any): boolean {
+  return error?.code === "23505" && error?.constraint === MRN_UNIQUE_CONSTRAINT;
+}
+
+/** Milliseconds of a backup timestamp (ISO, or Postgres text such as `2026-12-07 02:51:31-05`). */
+export function timestampMs(value: unknown): number {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value !== "string" || value === "") return Number.POSITIVE_INFINITY;
+  let ms = Date.parse(value);
+  if (Number.isNaN(ms)) ms = Date.parse(value.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+  return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
+}
+
+/** Records by `createdAt`, then id (records without a time last). */
+export function sortByCreation(records: Record<string, any>[]): Record<string, any>[] {
+  return [...records].sort(
+    (a, b) =>
+      timestampMs(a.createdAt) - timestampMs(b.createdAt) ||
+      String(a.id).localeCompare(String(b.id)),
+  );
+}
+
+/**
+ * Moves the record-number sequence past every number in use, so patients created after a
+ * restore never collide with a restored number. Never moves it backwards.
+ */
+export async function bumpMrnSequence(): Promise<void> {
+  try {
+    await pg().query(
+      `SELECT setval('patients_mrn_seq', GREATEST(
+         COALESCE((SELECT max("mrn") FROM "patients"), 0),
+         (SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FROM patients_mrn_seq)
+       ) + 1, false)`,
+    );
+  } catch (err: any) {
+    console.warn("Could not move the record-number sequence:", err.message);
+  }
+}
+
+/** Restarts record numbers at 1 when no patient exists (after a destructive restore's TRUNCATE). */
+async function resetMrnSequenceIfEmpty(): Promise<void> {
+  try {
+    await pg().query(
+      `SELECT setval('patients_mrn_seq', 1, false) WHERE NOT EXISTS (SELECT 1 FROM "patients")`,
+    );
+  } catch (err: any) {
+    console.warn("Could not reset the record-number sequence:", err.message);
+  }
+}
+
+/**
+ * A patient already on this server keeps its record number when the backup has none: the
+ * number is filled in from the database, so the upsert neither changes it nor draws a new one.
+ */
+async function keepCurrentMrns(records: Record<string, any>[]): Promise<void> {
+  const ids = records.filter((r) => !("mrn" in r)).map((r) => r.id);
+  if (ids.length === 0) return;
+  const { rows } = await pg().query(
+    `SELECT "id", "mrn" FROM "patients" WHERE "id" = ANY($1::uuid[]) AND "mrn" IS NOT NULL`,
+    [ids],
+  );
+  const current = new Map<string, number>(rows.map((r: { id: string; mrn: number }) => [r.id, r.mrn]));
+  for (const r of records) {
+    if (!("mrn" in r) && current.has(r.id)) r.mrn = current.get(r.id);
+  }
+}
+
+/**
+ * `recorded_by_id` points at a user. A clinical backup carries no users, so on another server
+ * the user may not exist: keep the name snapshot and drop the link instead of failing the row.
+ */
+async function dropUnknownRecorders(records: Record<string, any>[]): Promise<void> {
+  const ids = [...new Set(records.map((r) => r.recordedById).filter((v) => typeof v === "string"))];
+  if (ids.length === 0) return;
+  const { rows } = await pg().query(`SELECT "id" FROM "users" WHERE "id" = ANY($1::uuid[])`, [ids]);
+  const known = new Set(rows.map((r: { id: string }) => r.id));
+  for (const r of records) {
+    if (typeof r.recordedById === "string" && !known.has(r.recordedById)) r.recordedById = null;
+  }
+}
+
+/**
+ * Upserts records in batches; a failed batch is retried row by row. Patients whose record
+ * number is already taken by another patient are returned (without the number) for a second
+ * pass, so they get a new number instead of failing.
+ */
+async function writeRecords(
+  tableName: string,
+  records: Record<string, any>[],
+  conflictStrategy: ConflictStrategy,
+  result: RestoreTableResult,
+): Promise<Record<string, any>[]> {
+  const deferred: Record<string, any>[] = [];
+
+  for (const group of groupByColumns(records)) {
+    for (let i = 0; i < group.length; i += BATCH_SIZE) {
+      const batch = group.slice(i, i + BATCH_SIZE);
+
+      try {
+        const upsert = buildUpsertSQL(tableName, batch, conflictStrategy);
+        if (!upsert) continue;
+
+        // Parameterized: the query carries $1..$n placeholders, so it must go
+        // through the pg driver directly — sql.raw() takes no bind values.
+        const pgResult = await pg().query(upsert.query, upsert.values);
+
+        // Approximate counts based on strategy
+        // PostgreSQL doesn't easily distinguish inserts vs updates in ON CONFLICT
+        const affected = pgResult.rowCount ?? 0;
+
+        if (conflictStrategy === "skip") {
+          result.inserted += affected;
+          result.skipped += batch.length - affected;
+        } else {
+          // For overwrite/newer_wins, we count all affected as "updated" since we can't distinguish
+          result.inserted += affected;
+        }
+      } catch {
+        // Per-batch failure — try individual records
+        for (const record of batch) {
+          try {
+            const singleUpsert = buildUpsertSQL(tableName, [record], conflictStrategy);
+            if (!singleUpsert) continue;
+            const single = await pg().query(singleUpsert.query, singleUpsert.values);
+            if (conflictStrategy === "skip" && (single.rowCount ?? 0) === 0) result.skipped++;
+            else result.inserted++;
+          } catch (recordError: any) {
+            if (tableName === "patients" && "mrn" in record && isMrnConflict(recordError)) {
+              const { mrn: _taken, ...rest } = record;
+              deferred.push(rest);
+              continue;
+            }
+            result.failed++;
+            result.errors!.push(
+              `Record ${record.id}: ${recordError.message?.slice(0, 200)}`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  return deferred;
+}
+
+/**
  * Restore a single table from backup data.
  */
 async function restoreTable(
@@ -200,52 +399,105 @@ async function restoreTable(
     }
   }
 
-  // Process in batches
-  for (let i = 0; i < mappedRecords.length; i += BATCH_SIZE) {
-    const batch = mappedRecords.slice(i, i + BATCH_SIZE);
-
-    try {
-      const upsert = buildUpsertSQL(tableName, batch, conflictStrategy);
-      if (!upsert) continue;
-
-      // Parameterized: the query carries $1..$n placeholders, so it must go
-      // through the pg driver directly — sql.raw() takes no bind values.
-      const pgResult = await pool.query(upsert.query, upsert.values);
-
-      // Approximate counts based on strategy
-      // PostgreSQL doesn't easily distinguish inserts vs updates in ON CONFLICT
-      const affected = pgResult.rowCount ?? 0;
-
-      if (conflictStrategy === "skip") {
-        result.inserted += affected;
-        result.skipped += batch.length - affected;
-      } else {
-        // For overwrite/newer_wins, we count all affected as "updated" since we can't distinguish
-        result.inserted += affected;
-      }
-    } catch (error: any) {
-      // Per-batch failure — try individual records
-      for (const record of batch) {
-        try {
-          const singleUpsert = buildUpsertSQL(
-            tableName,
-            [record],
-            conflictStrategy,
-          );
-          if (singleUpsert) {
-            await pool.query(singleUpsert.query, singleUpsert.values);
-            result.inserted++;
-          }
-        } catch (recordError: any) {
-          result.failed++;
-          result.errors!.push(
-            `Record ${record.id}: ${recordError.message?.slice(0, 200)}`,
-          );
-        }
-      }
-    }
+  if (tableName === "patient_list_items") {
+    await dropUnknownRecorders(mappedRecords);
   }
 
+  if (tableName === "patients") {
+    // Patients with a record number go first, then the sequence moves past them, then patients
+    // without one (or whose number another patient here already has) take new numbers, in
+    // creation order like the migration that introduced the numbers.
+    await keepCurrentMrns(mappedRecords);
+    const withMrn = mappedRecords.filter((r) => "mrn" in r);
+    const withoutMrn = sortByCreation(mappedRecords.filter((r) => !("mrn" in r)));
+    const deferred = await writeRecords(tableName, withMrn, conflictStrategy, result);
+    await bumpMrnSequence();
+    await writeRecords(tableName, [...withoutMrn, ...sortByCreation(deferred)], conflictStrategy, result);
+    await bumpMrnSequence();
+    return result;
+  }
+
+  await writeRecords(tableName, mappedRecords, conflictStrategy, result);
+  return result;
+}
+
+/**
+ * The list rows belong with their patients (the old text columns are only summaries of them):
+ * when patients are restored from a backup that has list rows, the rows come along, so the
+ * conversion below never turns their summaries into duplicate, uncoded rows.
+ */
+export function withCompanionTables(selectedTables: string[], backupData: BackupData): string[] {
+  const out = [...selectedTables];
+  if (
+    out.includes("patients") &&
+    !out.includes("patient_list_items") &&
+    (backupData.tables.patient_list_items?.records?.length ?? 0) > 0
+  ) {
+    out.push("patient_list_items");
+  }
+  return out;
+}
+
+/** Patient ids a restore of these tables may have touched. */
+export function touchedPatientIds(backupData: BackupData, tables: string[]): string[] {
+  const ids = new Set<string>();
+  if (tables.includes("patients")) {
+    for (const r of backupData.tables.patients?.records ?? []) {
+      if (typeof r?.id === "string") ids.add(r.id);
+    }
+  }
+  if (tables.includes("patient_list_items")) {
+    for (const r of backupData.tables.patient_list_items?.records ?? []) {
+      const id = r?.patient_id ?? r?.patientId;
+      if (typeof id === "string") ids.add(id);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * After the tables are in: history text that no list row explains becomes rows (source
+ * `legacy_text`, "No allergies" → the "no known allergies" row), then the six old columns are
+ * rewritten from the rows. A backup from before list rows existed ends with the rows the
+ * migration would have made; a newer backup's rows already explain its text, so nothing is
+ * added twice (OpenEMR plan, F12 and D5).
+ */
+async function convertHistoryText(patientIds: string[]): Promise<RestoreTableResult> {
+  const result: RestoreTableResult = {
+    tableName: LIST_ITEMS_FROM_TEXT,
+    inserted: 0,
+    updated: 0,
+    skipped: 0,
+    failed: 0,
+    errors: [],
+  };
+  if (patientIds.length === 0) return result;
+
+  const { rows: present } = await pg().query(
+    `SELECT "id" FROM "patients" WHERE "id" = ANY($1::uuid[])`,
+    [patientIds],
+  );
+  const ids: string[] = present.map((r: { id: string }) => r.id);
+  if (ids.length === 0) return result;
+
+  const countRows = async () => {
+    const { rows } = await pg().query(
+      `SELECT count(*)::int AS n FROM "patient_list_items" WHERE "patient_id" = ANY($1::uuid[])`,
+      [ids],
+    );
+    return Number(rows[0]?.n ?? 0);
+  };
+
+  const before = await countRows();
+  for (const id of ids) {
+    try {
+      await refreshSummaries(db, id);
+    } catch (error: any) {
+      result.failed++;
+      result.errors!.push(`Patient ${id}: ${error.message?.slice(0, 200)}`);
+    }
+  }
+  result.inserted = (await countRows()) - before;
   return result;
 }
 
@@ -255,7 +507,8 @@ async function restoreTable(
 export async function executeRestore(
   options: RestoreOptions,
 ): Promise<RestoreTableResult[]> {
-  const { backupData, selectedTables, conflictStrategy, destructive } = options;
+  const { backupData, conflictStrategy, destructive } = options;
+  const selectedTables = withCompanionTables(options.selectedTables, backupData);
 
   // If destructive mode, TRUNCATE selected tables in reverse FK order first
   if (destructive) {
@@ -277,6 +530,10 @@ export async function executeRestore(
         // Continue — table might not exist or have other issues
       }
     }
+
+    // No patient is left, so numbering starts over: an old backup's patients get 1, 2, 3… in
+    // creation order, as the migration numbered them.
+    if (reversedTables.includes("patients")) await resetMrnSequenceIfEmpty();
   }
 
   // Sort selected tables by dependency order
@@ -291,6 +548,7 @@ export async function executeRestore(
   }
 
   const results: RestoreTableResult[] = [];
+  const restored: string[] = [];
 
   for (const tableName of orderedTables) {
     const tableData = backupData.tables[tableName];
@@ -313,6 +571,7 @@ export async function executeRestore(
         conflictStrategy,
       );
       results.push(tableResult);
+      restored.push(tableName);
     } catch (error: any) {
       results.push({
         tableName,
@@ -323,6 +582,14 @@ export async function executeRestore(
         errors: [`Table restore failed: ${error.message?.slice(0, 500)}`],
       });
     }
+  }
+
+  // Only after every table is in: list rows restored after their patients must be present
+  // before the old text is compared with them.
+  const patientIds = touchedPatientIds(backupData, restored);
+  if (patientIds.length > 0) {
+    const converted = await convertHistoryText(patientIds);
+    if (converted.inserted > 0 || converted.failed > 0) results.push(converted);
   }
 
   return results;

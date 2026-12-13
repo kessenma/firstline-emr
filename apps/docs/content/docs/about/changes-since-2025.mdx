@@ -10,7 +10,7 @@ same, what changed, what is new and what is gone.
 
 <Shot id="since-01-patient-chart" where="web" alt="Today's patient chart in the web app, with its sections and header buttons"
   marks={[
-    { title: 'Sections', text: 'Patient Info, Notes, Medications and Media, plus Messaging and Video when the patient uses Telegram.' },
+    { title: 'Sections', text: 'Patient Info, History, Allergies & Medicines, Notes, Medications and Media, plus Messaging and Video when the patient uses Telegram.' },
     { title: 'Header buttons', text: 'Care Team, Send to Chat and Export PDF.' },
   ]}>
   Web app on the local demo, signed in as omar@demo.firstline.local. Open the chart of Mahmoud Qasem
@@ -40,7 +40,7 @@ same, what changed, what is new and what is gone.
 | What patients can send | Text, images, voice notes, videos | The same | Same |
 | Intake link | A personal link sent by the bot | Still a personal link, now built from a long random token | Changed |
 | Languages | Eight: English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish, French | The same eight for the intake form, the prescription page and the video call page | Same |
-| Intake form | Health, contact and location details, then consent | The same, plus current medications and allergies | Changed |
+| Intake form | Health, contact and location details, then consent | The same, plus current medications and allergies, one entry each | Changed |
 | Confirmation | In the browser and in Telegram | The same | Same |
 | Bot settings | Admins set the intake and confirmation messages | **Telegram Bot Settings** section in the admin dashboard | Same |
 | New-patient alerts | Email to triage coordinators | In-app and iPhone push notifications | Changed |
@@ -53,8 +53,8 @@ same, what changed, what is new and what is gone.
 | Who sees which patient | Triage sees all; doctors see only their specialty | The dashboard lists every patient on the mission. Doctors open charts in their own specialty; for others the app asks them to join the care team | Changed |
 | Taking a case | "Take case": other doctors of the same specialty lose access | **Join Team** with a role: Surgeon (Lead), Assistant or Consulting. Several doctors can join; admins resolve clashes over the lead | Changed |
 | Specialty alerts | Doctors of the chosen specialty are notified | The same, as in-app and push notifications | Same |
-| Patient chart | Single page with six views | Single page: Patient Info, Notes, Medications, Media, and Messaging and Video when the patient uses Telegram | Same |
-| Note templates | Detailed Note, Procedure, SOAP, Blank | Procedure, SOAP and brief incident note, with ICD-10 and CPT codes on Procedure and SOAP. Also triage notes and video-call transcripts. Drafts and edit history | Changed |
+| Patient chart | Single page with six views | Single page: Patient Info (with a record number), History, Allergies & Medicines (problems, surgeries, family history, allergies and medicines as lists), Notes, Medications, Media, and Messaging and Video when the patient uses Telegram | Changed |
+| Note templates | Detailed Note, Procedure, SOAP, Blank | Procedure, SOAP and brief incident note, with ICD-10 and CPT codes on Procedure and SOAP. The ICD-10-CM list comes with Firstline. Also triage notes and video-call transcripts. Drafts and edit history | Changed |
 | Medications | Order form, plus a form for unavailable medications | The same | Same |
 | Sending a prescription | Doctor copies the link and sends it over Telegram | One click sends the link, and a separate 6-digit code, to the patient's Telegram. **Copy Link** still exists | Changed |
 | Pharmacy page | Scan the QR code; deny, partly fill or complete | Scan the QR code and confirm the patient's last name and date of birth. Statuses: Not Reviewed, Partially Filled, Declined, Completed. **Cannot fill — cancel this prescription** tells the patient | Changed |

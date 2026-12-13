@@ -142,3 +142,15 @@ Next:       Merge D and E; P1-F results; deploy to t2 (seed with rows); browser 
             phase write-up.
 Watch out:  Lead stack: `~/.hermes/cache/scratch/oe/stack.sh db|dev|e2e N` (oe_lead, :3410).
             Translations from P1-C go to testing.md for a person.
+## 2026-12-13 · P1-D backup, restore, seed · worker
+
+Did:        Backups carry `patient_list_items` (added to CLINICAL_BACKUP_TABLES after `patients`).
+            Restore converts old-backup history text to `legacy_text` rows via refreshSummaries
+            after all tables; new backups restore rows as-is (no doubles). Record numbers kept,
+            missing ones drawn in creation order, sequence moved past the max. Seed writes rows.
+            Test (main seed + 3 tricky patients): migration vs new-backup restore 19/19 identical
+            (all 20 columns); vs old-backup restore 18/19, the tricky one differs (bridge dedupes).
+State:      branch openemr-p1-backup; scratch DBs oe_p1_bk_* on :5499 dropped at the end.
+Next:       Lead: TABLE_RESTORE_ORDER fix (missions before users breaks restores into an empty DB).
+Watch out:  Server backups from `main` hold only columns whose snake and camel names match.
+

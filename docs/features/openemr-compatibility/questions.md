@@ -54,7 +54,13 @@ Moved to README → "Decisions from Kyle" on 2026-12-13: Q1–Q16 and Q18. What 
 Drafts of legal or privacy wording go here (Phase 3 adds the "What leaves your server" row and a
 privacy policy sentence). Nothing here is applied until Kyle says so.
 
-_None yet._
+- **Patient privacy text** (`packages/shared/src/legal-content/templates/patient.ts`), optional,
+  found in Phase 1 (P1-E): it names "symptoms, medicines, allergies, notes" but not past problems,
+  past operations or family history, which Firstline already collected before Phase 1. Proposed:
+  "Your health information: your symptoms, health problems and past operations, family health
+  history, medicines, allergies, notes from your care team, and photos or voice messages you
+  send." Default: no change. Phase 1 itself changes nothing that is collected (the record number
+  is assigned by the server, not collected).
 
 ## Blocked edits
 

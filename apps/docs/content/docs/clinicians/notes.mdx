@@ -15,7 +15,7 @@ and a record of who created, changed and published each note.
   ]}>
   Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart, Notes section open. Select the SOAP
   template and type a line into each field so Create Note is enabled. Show the ICD10 and CPT search
-  fields; if the code lists are loaded on the demo server, open the ICD10 search with "tibia" typed.
+  fields, or open the ICD10 search with "tibia" typed.
 </Shot>
 
 ## What's in the Notes section
@@ -40,8 +40,21 @@ notes are on and the patient agrees. They carry "Machine transcript — not revi
 ## ICD-10 and CPT codes
 
 Codes are optional and web only. Select **Search ICD10 codes...** or **Search and select CPT
-codes...** and type at least two characters of a code or description. If search never finds
-anything, the code lists aren't loaded on your server yet: ask your IT team.
+codes...** and type at least two characters of a code or description.
+
+- **ICD-10** search works on a new server with nothing to load: Firstline comes with the ICD-10-CM
+  list, fiscal year 2027 edition, from the US CDC.
+- **Add to problem list**, beside a picked ICD-10 code, adds it to the patient's
+  [problem list](/clinicians/patient-chart/#history-allergies-and-medicines). **On problem list**
+  shows when it's already there. Nothing is added unless you select it.
+- **CPT** codes don't come with Firstline (the list is licensed). If CPT search finds nothing, ask
+  your IT team.
+
+<Shot id="notes-05-add-to-problem-list" where="web" alt="Two ICD-10 codes picked in a SOAP note: one with Add to problem list beside it, one marked On problem list">
+  Signed in as omar@demo.firstline.local, Mahmoud Qasem's chart, Notes, SOAP template. In the
+  ICD10 search pick J45.909 and S82.201A (already on his problem list). Capture the code row only.
+  Don't create the note.
+</Shot>
 
 ## Drafts and publishing
 

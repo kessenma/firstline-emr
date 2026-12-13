@@ -4,8 +4,8 @@ description: What working with OpenEMR will mean, what is being built, and what 
 ---
 
 Some organizations already keep their records in [OpenEMR](https://open-emr.org), or are choosing
-between it and Firstline. This section is about moving patients between the two. **None of it works
-yet.** The table below shows what is being built.
+between it and Firstline. This section is about moving patients between the two. **Moving patients
+doesn't work yet.** The table below shows what works, what is being built and what is planned.
 
 ## What compatible means
 
@@ -19,8 +19,8 @@ yet.** The table below shows what is being built.
 
 | What you can do | Status |
 | --- | --- |
-| Keep problems, allergies and medicines as lists on the chart | Being built |
-| Search ICD-10 codes on a new install | Being built |
+| Keep problems, allergies and medicines as lists on the chart | Available |
+| Search ICD-10 codes on a new install | Available |
 | Download a chart, or all charts, as FHIR | Being built |
 | Import patients from an OpenEMR export | Being built |
 | Connect an OpenEMR server and pull its patients | Planned |
@@ -34,17 +34,18 @@ yet.** The table below shows what is being built.
 - **Being built**: work has started.
 - **Planned**: the direction is decided; work hasn't started.
 
-There are no dates. A row becomes **Available** only after it has been tried against a real OpenEMR
-server, and this page will name the version tried.
+There are no dates. A row about moving records becomes **Available** only after it has been tried
+against a real OpenEMR server, and this page will name the version tried.
 
 ## What works today
 
 - Nothing connects to OpenEMR yet.
 - Patients come in through Telegram, by hand, or from a CSV file. See [Triage](/clinicians/triage/).
 - A chart goes out as a PDF. See [Exporting a chart](/clinicians/exporting/).
-- Past history, allergies and medicines are free text on the chart. See
-  [The patient chart](/clinicians/patient-chart/#patient-info). Turning them into lists, the first
-  row above, is what makes them possible to exchange.
+- Problems, surgeries, family history, allergies and medicines are lists on the chart, and problems
+  can carry an ICD-10-CM code. See
+  [The patient chart](/clinicians/patient-chart/#history-allergies-and-medicines). Lists are what
+  make this information possible to exchange.
 
 ## What this is not
 

@@ -372,7 +372,11 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Codes from systems we don't load (SNOMED) | Kept as system + code + display; shown as text | 2 |
 | Gender `other` / `unknown` from OpenEMR | Stored after Phase 1 aligns the values; old app shows it blank (check) | 1 |
 | OpenEMR data with no home yet (vitals, visits, labs, notes before Phase 4) | Skipped and counted in the report; a later re-import picks it up | 2 |
-| Reported medicine would appear as a prescription in OpenEMR | O7: decide from the Phase 0 check | 3 |
+| Reported medicine would appear as a prescription in OpenEMR | Checked (V3): it would. Sent through OpenEMR's own medication list instead (Q19) | 3 |
+| Backup made before Phase 1 restored | Text becomes `legacy_text` rows after restore by the same rule as the migration; record numbers drawn in creation order (F12) | 1 |
+| Restored record number already used on this server | That patient gets the next number; the sequence moves past the highest | 1 |
+| Phone backup (no list table until Phase 5) | Rows rebuilt from the summary text: codes, notes and entered-in-error rows are lost | 1 |
+| The same line twice in an old field, differing only in case or spacing, or a medicine in both current and previous | One row (the first; current wins), at migration, restore and from old apps alike | 1 |
 | Family history, labs, social history | Exported to files; not sent to OpenEMR (O5, O6) | 2, 3 |
 | Note edited after it was sent | Uploaded again as a new version (`… v2.txt`); the old document stays in OpenEMR (O11) | 3 |
 | Draft note | Never sent or exported | 2, 3 |
