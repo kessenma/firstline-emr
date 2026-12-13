@@ -12,32 +12,8 @@ agents it can run next to Phases 2 and 3 in its own worktree.
 
 ## Phase 5: lists on the phone, then drop the old columns
 
-- Depends on: Phase 1. Agents test on the iOS simulator and the Pixel; the TestFlight and store
-  releases are Kyle's.
-- Read: README → F8, F9, D5, D13; `apps/mobile/src/services/powersync/CLAUDE.md`;
-  `apps/mobile/src/components/patient-chart/CLAUDE.md`; the `phase-1` file's route contract.
-
-Outline:
-
-- [ ] Sync: a new `clinical_lists` bucket for `patient_list_items` (D13). Don't touch the
-  `reference_data` definition (F8). Add the table to `powerSyncSchema.ts` and `TABLES`.
-- [ ] Upload: `patient_list_items` → the Phase 1 routes, with the client-made id. Add a test
-  that fails when a synced table has neither an upload route nor an explicit "server-written
-  only" entry (F9).
-- [ ] Phone chart: the same five sections as web, offline-first. Create-patient form and CSV
-  upload write rows. The six old fields leave `PatientInfoView`, the view models and types
-  (14 files, F1). Record number in the chart header (add `mrn` to the phone's `patients` schema).
-- [ ] Drafts on the phone (`usePatientDraftViewModel`): decide whether drafts hold list items or
-  keep text until publish; the server already converts on publish.
-- [ ] Simulator and Pixel passes per the mobile checks, against the test install; then a
-  TestFlight build (Kyle), then set it as the
-  minimum version if the app has a way to require one. None was found when this was written:
-  confirm, then either propose one or wait until Kyle says no old builds are in use.
-- **Phase 5b, only after the new build is the only one in use:** remove the bridge (D5), drop
-  the six columns and `patient_drafts` text columns if drafts moved, update the backup map and
-  restore, type-check both clients. One migration.
-- **Done when:** a list item added offline on the phone appears on web after reconnect and the
-  other way round; after 5b the old columns are gone and all checks pass.
+Expanded into [`phase-5-phone-lists.md`](phase-5-phone-lists.md) (packages, owners, Done when,
+checks, and the Phase 5b section that waits for Kyle).
 
 ---
 

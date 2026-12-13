@@ -34,6 +34,16 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q38 | A surgery sent to OpenEMR and later marked "entered in error" in Firstline: OpenEMR's surgery list stores no comments. Rename it there to "Removed in Firstline (entered in error): …" and never delete it? | Yes, rename; never delete. | Phase 3 |
 | Q39 | Should each pull wait for an admin to confirm (like a file import), and should a second pull be refused while one waits? | Yes to both. No notification when a pull finishes (the admin is on the page). | Phase 3 |
 | Q40 | The Anonymous PDF shows initials but still the full date of birth, city, hospital and language (as before this work). The dialog promises "only initials, no phone or email". Trim it to birth year and no city? | Unchanged; not part of this work. | Later |
+| Q41 | Where do the lists go on the phone? | One "History, Allergies & Medicines" block on the Info tab, replacing "Past History" and "Prescription History"; one summary card in dashboard mode. Same as the web (Q26). The "Meds" tab (orders) keeps its name. | P5-B |
+| Q42 | Code search on the phone? The code list is server-only (74,879 ICD-10-CM codes) and the phone has no search route caller. | None in Phase 5: text only; codes added on web are shown and kept. Online-only search could come later. | P5-B |
+| Q43 | Should removed (`entered_in_error`) items sync to phones? | No: the sync rule leaves them out, so they disappear from phones and save space. | P5-0 |
+| Q44 | Phone drafts: hold list rows, or keep text until publish? | Keep text in the phone's local-only draft table; the phone converts on publish with the shared helpers. The server's `patient_drafts` (web only) is not part of Phase 5 or 5b. | P5-C |
+| Q45 | The app has no way to require a minimum version. Build one now (an optional `minAppVersion` from `/api/org/profile` and an "update the app" screen)? It can't reach builds already installed. | Not in Phase 5. Kyle decides 5b from the evidence above. | 5b |
+| Q46 | The phone CSV turns an empty allergies cell into an allergy called "Unknown", and its template puts "None" under medicines, which becomes a medicine called "None". | New build: empty cell or "None" makes no row; "No allergies" stays the "no known allergies" row. Old builds and the server bridge unchanged. | P5-C |
+| Q47 | Deploying the new sync rules makes every phone download all data again (the production PowerSync deploy stops the old rules and drops the replication slot every time). | Accept; deploy at a quiet time and tell organizations to expect it. | Release |
+| Q48 | Delete the unused old patient screen (`screens/patient-detail/**`, `screens/PatientDetailScreen.tsx`) instead of updating it? | Delete. | P5-D |
+| Q49 | A list change the server refuses (400 or 409) is dropped, as for every other table today. Keep it, or keep it on the phone marked "not saved"? | Drop, logged without item text; the phone validates with the same shared rules first, so it shouldn't happen. | P5-A |
+| Q50 | Old builds will download list rows they can't show (stored, unused). OK? | Yes. | P5-0 |
 
 ## Answered
 
