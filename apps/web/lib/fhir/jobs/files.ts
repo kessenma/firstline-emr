@@ -58,10 +58,20 @@ export async function deleteObjectQuietly(key: string): Promise<void> {
   }
 }
 
-/** Delete the job's uploaded file, if it still has one, and clear the key. */
+/**
+ * Delete the job's uploaded file, if it still has one, and clear the key. Objects named after
+ * the upload (the import's staged plan, `<fileKey>.plan.ndjson`) go with it.
+ */
 export async function deleteJobUpload(db: JobsDb, job: Pick<FhirJob, "id" | "fileKey">) {
   if (!job.fileKey) return;
   await deleteObjectQuietly(job.fileKey);
+  if (job.fileKey.includes(`/${job.id}/`)) {
+    try {
+      await storageService.deleteByPrefix(job.fileKey);
+    } catch {
+      console.error("[fhir-jobs] could not delete files staged next to an upload");
+    }
+  }
   await db
     .update(fhirJobs)
     .set({ fileKey: null })
