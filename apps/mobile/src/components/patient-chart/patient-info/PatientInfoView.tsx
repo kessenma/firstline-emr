@@ -399,6 +399,8 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
         )}
       </View>
 
+      {showClinicalLists && <ClinicalListsView />}
+
       {/* Social history: what stays text on the patient row, edited with the form above */}
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -463,8 +465,6 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
           </>
         )}
       </View>
-
-      {showClinicalLists && <ClinicalListsView />}
     </ScrollView>
   );
 

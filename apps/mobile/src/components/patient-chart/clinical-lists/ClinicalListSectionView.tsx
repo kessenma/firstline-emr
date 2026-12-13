@@ -50,37 +50,33 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
             <Text style={[styles.count, { color: colors.textSecondary }]}>{`  (${active.length})`}</Text>
           ) : null}
         </Text>
-      </View>
 
-      <View style={styles.buttons}>
-        {offerNka && (
+        <View style={styles.buttons}>
+          {offerNka && (
+            <TouchableOpacity
+              style={[styles.button, { borderColor: colors.border }]}
+              onPress={vm.recordNoKnownAllergies}
+              disabled={vm.savingNka}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: vm.savingNka }}
+            >
+              <ShieldCheck size={16} color={colors.primary} />
+              <Text style={[styles.buttonText, { color: colors.primary }]}>No known allergies</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
-            style={[styles.button, styles.outlineButton, { borderColor: colors.border }]}
-            onPress={vm.recordNoKnownAllergies}
-            disabled={vm.savingNka}
+            style={[styles.button, { borderColor: colors.primary }, addDisabled && styles.disabled]}
+            onPress={() => vm.startAdd(kind)}
+            disabled={addDisabled}
             accessibilityRole="button"
-            accessibilityState={{ disabled: vm.savingNka }}
+            accessibilityLabel={`Add ${copy.noun}`}
+            accessibilityState={{ disabled: addDisabled }}
+            testID={`add-${kind}`}
           >
-            <ShieldCheck size={16} color={colors.primary} />
-            <Text style={[styles.buttonText, { color: colors.primary }]}>No known allergies</Text>
+            <Plus size={16} color={colors.primary} />
+            <Text style={[styles.buttonText, { color: colors.primary }]}>{`Add ${copy.noun}`}</Text>
           </TouchableOpacity>
-        )}
-        <TouchableOpacity
-          style={[
-            styles.button,
-            { backgroundColor: colors.primary },
-            addDisabled && styles.disabled,
-          ]}
-          onPress={() => vm.startAdd(kind)}
-          disabled={addDisabled}
-          accessibilityRole="button"
-          accessibilityLabel={`Add ${copy.noun}`}
-          accessibilityState={{ disabled: addDisabled }}
-          testID={`add-${kind}`}
-        >
-          <Plus size={16} color={colors.textInverse} />
-          <Text style={[styles.buttonText, { color: colors.textInverse }]}>{`Add ${copy.noun}`}</Text>
-        </TouchableOpacity>
+        </View>
       </View>
 
       {addDisabled && (
@@ -128,7 +124,10 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   title: {
     fontSize: typography.fontSize.lg,
@@ -150,8 +149,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.md,
-  },
-  outlineButton: {
     borderWidth: 1,
   },
   buttonText: {
