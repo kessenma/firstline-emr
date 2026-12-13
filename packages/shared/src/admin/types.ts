@@ -508,6 +508,9 @@ export interface RestorePreview {
 /** Tables safe for clinical (routine) backups. */
 export const CLINICAL_BACKUP_TABLES = [
   'patients',
+  // History list rows (OpenEMR plan, Phase 1). Phones don't hold this table until Phase 5: their
+  // backup reads each table in a try/catch and records a missing one as 0 rows.
+  'patient_list_items',
   'notes',
   'note_edits',
   'med_orders',
