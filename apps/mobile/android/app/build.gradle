@@ -62,7 +62,9 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = true
+// Off, as in the React Native template: proguard-rules.pro has no keep rules yet, and R8 strips
+// classes that native libraries load through JNI (org.pytorch.executorch.Module crashed at start).
+def enableProguardInReleaseBuilds = false
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
