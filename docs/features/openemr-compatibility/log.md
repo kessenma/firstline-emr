@@ -66,3 +66,22 @@ Watch out:  `cp -R` of the sharp binaries copies symlinks; use `cp -RL`. drizzle
             "create or rename?" on a table swap: answer through `script -q /dev/null` with piped
             Enter keys. The deploy gate refuses UPDATE/DROP: 0054 carries an allow marker with
             its reason, and `icd10_codes` is kept until Phase 5b.
+
+## 2026-12-13 · Phase 0: B, C, E, F(1–3) merged · lead
+
+Did:        Merged P0-B (test OpenEMR, V1–V18 all answered twice from reset), P0-C (FHIR core,
+            web tests 191/0), P0-E (docs page `/openemr/`), P0-F first half (t2 deployed at 182ce20,
+            seeded, web + iOS sim sign-in). Fixed the plan from the V results (bab9f32): Phase 2
+            import (ICD-10 OID, uncoded problems, sent documents coming back), Phase 3 client
+            (create answers, no versioning → `lastUpdated`, `medical_record`, medicines per
+            patient on pull, own-API medication list for reported medicines), DOB rounding.
+            Q19–Q23 added with defaults. No D-number changed: D10's "version" becomes
+            `lastUpdated`, D20 gains the medication list (Q19).
+State:      `openemr` at bab9f32 + this entry. Workers running: P0-D (validator), P0-F step 4 +
+            t2 redeploy, and an Android build fix on `openemr-android-build` (not for merging).
+Next:       Merge P0-D and P0-F step 4; Phase 0 check; then merge `openemr-p1-contract` and
+            start P1-A, B, C, G.
+Watch out:  The harness `.env.local` with `TEST_DEMO_PASSWORD` lives only in the
+            `openemr-p0-test-install` worktree; run harness commands from there.
+            P1-0 route shapes are plain TS validators, not zod: shared has no zod and web/mobile
+            use zod 4/3.
