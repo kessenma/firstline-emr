@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMissions } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { CountriesList } from "@/data/countries.enum";
+import { draftToFormValues } from "@/lib/patients/draftForm";
 
 
 const LANGUAGE_OPTIONS = ["English", "Arabic", "Farsi", "Pashto"];
@@ -96,22 +97,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         const { data: draft } = await res.json();
         if (!draft) return;
 
-        form.reset({
-          firstName: draft.firstName || "",
-          lastName: draft.lastName || "",
-          dob: draft.dob || "",
-          language: draft.language || "English",
-          chiefComplaint: draft.chiefComplaint || "",
-          currentMeds: draft.currentMeds || "",
-          allergies: draft.allergies || "",
-          city: draft.city || "",
-          phone: draft.phone || { countryCode: "+972", phoneNumber: "" },
-          country: draft.country || "",
-          specialty: draft.specialties?.[0] || specialtyOptions[0],
-          status: draft.status || "Pre-Op / Not Cleared",
-          missionId: draft.missionId || "",
-          hospital: draft.hospital || "",
-        });
+        form.reset(draftToFormValues(draft, specialtyOptions[0]));
 
         if (draft.currentMeds) setHasMedications("Yes");
         if (draft.allergies) {
@@ -326,7 +312,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
             Date of Birth
           </Label>
           <div className="shadow-xl">
-            <DatePickerFormField name="dob" label="" type="past" required />
+            <DatePickerFormField name="dob" label="" type="past" required dateOnly />
           </div>
         </div>
 
