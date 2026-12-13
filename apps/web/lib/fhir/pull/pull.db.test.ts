@@ -248,15 +248,19 @@ describe.skipIf(!url)("pull job on a scratch database", () => {
     await undo.undoImportJob(db, view.id);
     await db.update(schema.fhirJobs).set({ status: "undone" }).where(eq(schema.fhirJobs.id, view.id));
     const [undoneJob] = await db.select().from(schema.fhirJobs).where(eq(schema.fhirJobs.id, view.id));
-    // The second (nothing-new) pull moved last_pull_at past the first's time, so undo leaves it.
+    // The second (nothing-new) pull moved last_pull_at past the first's time and can't be undone;
+    // undoing the first still puts last_pull_at back to where the first started (null).
+    const [connBefore] = await db.select().from(schema.fhirConnections).where(eq(schema.fhirConnections.id, connectionId));
+    expect(connBefore.lastPullAt!.getTime()).toBeGreaterThanOrEqual(new Date(options.transactionTime!).getTime());
     await pull.recordPullUndone(undoneJob, db);
     const [conn2] = await db.select().from(schema.fhirConnections).where(eq(schema.fhirConnections.id, connectionId));
-    expect(conn2.lastPullAt).not.toBeNull();
-    // With the times lined up, undo puts last_pull_at back to where the job started (null).
-    await db.update(schema.fhirConnections).set({ lastPullAt: new Date(options.transactionTime!) }).where(eq(schema.fhirConnections.id, connectionId));
+    expect(conn2.lastPullAt).toBeNull();
+    // A pull time already earlier than the undone job's (an older pull undone first) stays as it is.
+    const earlier = new Date(new Date(options.transactionTime!).getTime() - 60_000);
+    await db.update(schema.fhirConnections).set({ lastPullAt: earlier }).where(eq(schema.fhirConnections.id, connectionId));
     await pull.recordPullUndone(undoneJob, db);
     const [conn3] = await db.select().from(schema.fhirConnections).where(eq(schema.fhirConnections.id, connectionId));
-    expect(conn3.lastPullAt).toBeNull();
+    expect(conn3.lastPullAt?.toISOString()).toBe(earlier.toISOString());
     expect((await rowsBy(view.id)).patients).toBe(0);
   }, 120_000);
 

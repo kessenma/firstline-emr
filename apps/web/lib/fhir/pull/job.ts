@@ -2,7 +2,7 @@
 // Creating a pull job (remote/api.ts → POST /connection/pull; P3-D's route calls this after its own
 // session and admin checks) and what happens when one finishes (recordPullDone).
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { db as appDb } from "@/db";
 import { missions } from "@/db/schema";
 import { dataExchangeLog, fhirConnections, fhirJobs, type FhirJob } from "@/db/schema/dataExchange";
@@ -167,8 +167,10 @@ export async function recordPullDone(job: FhirJob, db?: JobsDb): Promise<void> {
 
 /**
  * Call after a pull job is undone (jobs/service.ts undoImportJob): what it brought in is gone, so
- * the next pull must ask for it again. When the connection's last pull time is still this job's,
- * it goes back to the time this job started from (null = the next pull takes everything).
+ * the next pull must ask for it again. When the connection's last pull time is this job's or later
+ * (a later pull that found nothing can't be undone, but it still moved the time on), it goes back
+ * to the time this job started from (null = the next pull takes everything). Asking again for
+ * records a later pull already brought only shows them as already here.
  */
 export async function recordPullUndone(job: Pick<FhirJob, "kind" | "options" | "connectionId">, db?: JobsDb): Promise<void> {
   if (job.kind !== "pull") return;
@@ -181,5 +183,5 @@ export async function recordPullUndone(job: Pick<FhirJob, "kind" | "options" | "
   await d
     .update(fhirConnections)
     .set({ lastPullAt: before, updatedAt: new Date() })
-    .where(and(eq(fhirConnections.id, connectionId), eq(fhirConnections.lastPullAt, mine)));
+    .where(and(eq(fhirConnections.id, connectionId), gte(fhirConnections.lastPullAt, mine)));
 }
