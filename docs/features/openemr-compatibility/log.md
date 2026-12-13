@@ -333,3 +333,14 @@ Watch out:  A missing document category answers `true` and files nothing; only a
   against no publication / table list / FOR ALL TABLES). Worker finishing P5-0 (shared helpers,
   sync row helpers, local PowerSync stack scripts, simulator checks, bucket size).
 - Next: P3-E/P3-F results → Phase 3 check and Q17; P5-0 result → merge → P5-A..D.
+
+## 2026-12-13 · P5-F docs · worker
+Did:        `clinicians/mobile-app.mdx`: lists on the phone, record number, adding patients
+            (form, drafts, CSV rules), older app versions callout, offline tabs. One-line fixes in
+            `clinicians/patient-chart.mdx` (From old record) and `leadership/offline.mdx`. Shots
+            mobile-07..10 from the P5-B/P5-C simulator runs; mobile-11 (CSV preview) is a slot.
+State:      branch openemr-p5-docs, pushed; nothing running.
+Next:       lead: status row, meta.json/CLAUDE.md items in the report; capture mobile-11.
+Watch out:  mobile-app.mdx is ~980 words of prose (target ~450; it was ~700 before): split it.
+            The phone CSV parser splits the file on newlines before cells, so a quoted cell with a
+            line break fails the row; only ";" separates items in practice.
