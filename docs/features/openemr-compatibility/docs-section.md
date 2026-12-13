@@ -89,7 +89,7 @@ Rules for it:
   `clinicians/prescriptions.mdx`, `clinicians/exporting.mdx`,
   `leadership/how-patients-reach-you.mdx`, `leadership/status-and-limits.mdx`,
   `about/roadmap.mdx`, `about/changes-since-2025.mdx`, `patients/for-patients.mdx`.
-- [ ] `clinicians/mobile-app.mdx`: one line that the phone shows history as text and can add but
+- [ ] `clinicians/mobile-app/lists-and-adding-patients.mdx`: one line that the phone shows history as text and can add but
   not remove items until the app update (remove the line in Phase 5).
 - [ ] `admin/clinical.mdx` or the notes page: one line that ICD-10 search works without loading a
   list, naming the edition. Remove the ICD-10 half of the roadmap row.
@@ -119,7 +119,7 @@ Rules for it:
 
 - Phase 4: extend `what-moves`, `export`, `import`, `send`; `clinicians/patient-chart` gets
   Vitals and Labs; `clinicians/prescriptions` if the form changes.
-- Phase 5: `clinicians/mobile-app.mdx`; remove the Phase 1 stopgap line.
+- Phase 5: `clinicians/mobile-app/lists-and-adding-patients.mdx`; remove the Phase 1 stopgap line.
 - Phase 6: the automatic part of `send.mdx`; `data-and-privacy` wording if "when" changes.
 - Phase 7: `api.mdx`; a card or link from `about/how-it-works`.
 

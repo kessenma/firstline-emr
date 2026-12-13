@@ -251,7 +251,7 @@ allergies" rule from `allergyState`, so the server has no reason to refuse it.
 
 ### P5-F · Docs
 
-- [ ] `clinicians/mobile-app.mdx`: the lists on the phone (add, edit, stop, remove, no known
+- [ ] `clinicians/mobile-app/lists-and-adding-patients.mdx`: the lists on the phone (add, edit, stop, remove, no known
   allergies, works offline), the record number. Replace the Phase 1 stopgap line with one line
   for older app versions ("if history shows as text, update the app"); 5b removes it.
 - [ ] Screenshots from the simulator with demo data; update the shot list.
