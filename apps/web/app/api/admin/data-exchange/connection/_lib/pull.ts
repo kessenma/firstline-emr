@@ -14,7 +14,7 @@ export const PULL_NOT_AVAILABLE = "Pulling from OpenEMR is not available yet on 
 
 /** Optional body of POST /connection/pull: pull everything again, mission for new patients. */
 export interface PullOptions {
-  full?: unknown;
+  full?: boolean;
   missionId?: unknown;
 }
 

@@ -158,6 +158,19 @@ describe("send results", () => {
     expect(runSummary(job({ report: { byType: {}, send: report } }))).toBe("2 sent, 1 with failures, 1 not ready");
   });
 
+  test("reasons read plainly: no plan references, no repeated 'Not sent:'", () => {
+    const reason = "Not sent: OpenEMR stores a health-concern Condition as a medical problem (V10)";
+    expect(groupItems([{ kind: "chief_complaint", localId: "c", outcome: "not_sent", reason }])).toEqual([
+      {
+        kind: "chief_complaint",
+        label: "Chief complaint",
+        outcome: "not_sent",
+        count: 1,
+        reasons: ["OpenEMR stores a health-concern Condition as a medical problem"],
+      },
+    ]);
+  });
+
   test("pull and send runs have their own working words", () => {
     const live = { live: true };
     expect(describeJob(job({ kind: "pull", status: "running", needsStep: true }), live).label).toBe("Pulling from OpenEMR");

@@ -13,18 +13,20 @@ import { guard } from "../_lib/service";
 
 export async function POST(request: Request) {
   return guard(request, "pull", async (actor) => {
-    let body: PullOptions = {};
+    let body: { full?: unknown; missionId?: unknown } = {};
     const text = await request.text();
     if (text.trim()) {
       try {
         const parsed = JSON.parse(text) as unknown;
-        body = parsed && typeof parsed === "object" ? (parsed as PullOptions) : {};
+        body = parsed && typeof parsed === "object" ? (parsed as typeof body) : {};
       } catch {
         throw new JobApiError(400, "Send JSON { full?, missionId? } or nothing");
       }
     }
+    if (body.full !== undefined && typeof body.full !== "boolean") throw new JobApiError(400, "full must be true or false");
     if (!(await loadConnection())) throw new JobApiError(409, "Connect an OpenEMR server first");
-    const job = await startPull(actor, { full: body.full, missionId: body.missionId });
+    const opts: PullOptions = { full: body.full as boolean | undefined, missionId: body.missionId };
+    const job = await startPull(actor, opts);
     return NextResponse.json({ job } satisfies JobResponse, { status: 201 });
   });
 }

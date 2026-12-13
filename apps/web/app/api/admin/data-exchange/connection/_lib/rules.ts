@@ -254,7 +254,9 @@ export function explainFailure(err: unknown, step: CheckStep): { message: string
     case "validation":
       return { message: msg };
     case "not_found":
-      return { message: msg, fix: OPENEMR_SETTINGS.fhirApi };
+      return step === "connect"
+        ? { message: "This address didn't answer like an OpenEMR FHIR server.", fix: OPENEMR_SETTINGS.fhirApi }
+        : { message: msg, fix: OPENEMR_SETTINGS.fhirApi };
     default:
       return { message: msg };
   }

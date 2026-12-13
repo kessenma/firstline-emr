@@ -80,6 +80,7 @@ const ITEM_LABELS: Record<string, string> = {
   patient: "Patient details",
   problem: "Problem",
   diagnosis: "Diagnosis",
+  chief_complaint: "Chief complaint",
   allergy: "Allergy",
   medication: "Medicine",
   med_order: "Medicine order",
@@ -89,7 +90,15 @@ const ITEM_LABELS: Record<string, string> = {
 };
 
 export function itemLabel(kind: string): string {
-  return ITEM_LABELS[kind] ?? kind.replace(/_/g, " ");
+  const label = ITEM_LABELS[kind] ?? kind.replace(/_/g, " ");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** A reason as shown: no plan references, no "Not sent:" repeated after the outcome. */
+export function reasonText(reason: string, outcome?: SendItemOutcome): string {
+  let r = plainSupportText(reason);
+  if (outcome === "not_sent") r = r.replace(/^Not sent:\s*/i, "");
+  return r.charAt(0).toUpperCase() + r.slice(1);
 }
 
 const OUTCOME_LABELS: Record<SendItemOutcome, string> = {
@@ -131,7 +140,8 @@ export function groupItems(items: readonly SendItemReport[]): ItemGroup[] {
     const key = `${i.kind}|${i.outcome}`;
     const g = groups.get(key) ?? { kind: i.kind, label: itemLabel(i.kind), outcome: i.outcome, count: 0, reasons: [] };
     g.count++;
-    if (i.reason && !g.reasons.includes(i.reason)) g.reasons.push(i.reason);
+    const reason = i.reason ? reasonText(i.reason, i.outcome) : null;
+    if (reason && !g.reasons.includes(reason)) g.reasons.push(reason);
     groups.set(key, g);
   }
   const rank = (k: string) => (order.indexOf(k) === -1 ? order.length : order.indexOf(k));
@@ -170,10 +180,10 @@ export function sendFailures(job: Pick<JobView, "report"> | null | undefined): F
   const counts = new Map<string, number>();
   const add = (m: string) => counts.set(m, (counts.get(m) ?? 0) + 1);
   for (const p of sendReport(job)) {
-    if (!p.ready) for (const r of p.reasons) add(`Not ready: ${r}`);
+    if (!p.ready) for (const r of p.reasons) add(`Not ready: ${reasonText(r)}`);
     for (const i of p.items) {
       if (i.outcome === "refused" || i.outcome === "failed" || i.outcome === "changed_there") {
-        add(`${itemLabel(i.kind)}: ${i.reason ?? outcomeLabel(i.outcome).toLowerCase()}`);
+        add(`${itemLabel(i.kind)}: ${i.reason ? reasonText(i.reason) : outcomeLabel(i.outcome).toLowerCase()}`);
       }
     }
   }

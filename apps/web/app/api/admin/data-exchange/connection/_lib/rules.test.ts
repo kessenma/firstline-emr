@@ -216,6 +216,10 @@ describe("failed checks name the OpenEMR setting", () => {
     expect(explainFailure(new RemoteError("connection", "x: the server pointed to another address; only https://a is used"), "connect").fix).toBe(
       OPENEMR_SETTINGS.siteAddress,
     );
+    expect(explainFailure(new RemoteError("not_found", "server metadata: not found (404)", { status: 404 }), "connect")).toEqual({
+      message: "This address didn't answer like an OpenEMR FHIR server.",
+      fix: OPENEMR_SETTINGS.fhirApi,
+    });
   });
 
   test("busy servers and unknown errors stay content-free", () => {

@@ -245,7 +245,7 @@ function Review({ cvm }: { cvm: ConnectionViewModel }) {
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent size="md">
-          <DialogHeader>
+          <DialogHeader className="flex flex-col gap-2">
             <DialogTitle>{`Send ${ready.length} ${ready.length === 1 ? "patient" : "patients"} to ${hostOf(r.serverName)}?`}</DialogTitle>
             <DialogDescription>
               {`Their details, problems, allergies, medicines, medicine orders, surgeries and finished notes go to ${r.serverName}. Firstline never deletes anything there.`}

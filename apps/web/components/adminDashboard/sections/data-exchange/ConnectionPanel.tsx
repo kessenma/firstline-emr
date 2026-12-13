@@ -340,7 +340,7 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
   const conn = cvm.connection!;
   const [category, setCategory] = useState(conn.documentCategory);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
-  useEffect(() => setCategory(conn.documentCategory), [conn.documentCategory]);
+  useEffect(() => setCategory(conn.documentCategory), [conn.documentCategory, cvm.categoryNote]);
 
   const lastSend = vm.jobs.find((j) => j.kind === "send") ?? null;
   const lastPull = vm.jobs.find((j) => j.kind === "pull") ?? null;
@@ -453,7 +453,7 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
 
       <Dialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
         <DialogContent size="md">
-          <DialogHeader>
+          <DialogHeader className="flex flex-col gap-2">
             <DialogTitle>{`Disconnect from ${hostOf(conn.baseUrl)}?`}</DialogTitle>
             <DialogDescription>
               Firstline forgets its keys and the OpenEMR sign-in. Nothing is deleted in either system, and

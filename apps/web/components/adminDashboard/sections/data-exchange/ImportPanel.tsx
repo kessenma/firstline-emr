@@ -59,7 +59,7 @@ export function ImportPanel({ vm }: { vm: DataExchangeViewModel }) {
       actions={
         job && !isSteppable(job) && job.status !== "awaiting_confirmation" ? (
           <Button type="button" variant="outline" size="sm" onClick={vm.newImport}>
-            Import another file
+            {job.kind === "pull" ? "Import a file" : "Import another file"}
           </Button>
         ) : null
       }
@@ -226,7 +226,7 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         </div>
         <Dialog open={undoOpen} onOpenChange={setUndoOpen}>
           <DialogContent size="md">
-            <DialogHeader>
+            <DialogHeader className="flex flex-col gap-2">
               <DialogTitle>Undo this import?</DialogTitle>
               <DialogDescription>
                 Patients and records this import added are removed. Anything someone has edited
