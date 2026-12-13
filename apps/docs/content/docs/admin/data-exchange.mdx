@@ -1,0 +1,38 @@
+---
+title: Data exchange
+description: The Data Exchange section moves charts in and out of Firstline as FHIR files. What each part is for, and where it's explained.
+---
+
+**Data Exchange**, under **System Tools**, moves charts in and out as FHIR files, the format
+OpenEMR and many other systems read. It's for admins, on the web app. The phone app's admin
+screen doesn't show it.
+
+<Shot id="dataex-01-past-runs" where="web" alt="Past runs: an export of all charts and three imports, one cancelled, with their results">
+  Local demo as amira@demo.firstline.local after one Export all, a cancelled import, an import of
+  the OpenEMR 8.6.0 fixture zip and a small Bundle import. Admin dashboard → System Tools → Data
+  Exchange → Past runs. Blur admin names in the Who column.
+</Shot>
+
+| Part | What it's for | Explained in |
+| --- | --- | --- |
+| **Export all charts** | Every chart as FHIR files, one per record type. Download links last one hour; the files are deleted after 7 days | [Export charts as FHIR](/openemr/export/#all-charts) |
+| **Import a file** | Bring patients in from a FHIR file, with a preview, possible-duplicate choices, a report and an undo | [Import patients](/openemr/import/) |
+| **Past runs** | Exports and imports on this server, newest first, with who started them. **Open** brings back an import's report and its undo | [Import patients](/openemr/import/#undo) |
+| **People from OpenEMR** | Staff named in imported files. Read only: they are not users and can't sign in | [Import patients](/openemr/import/#people-from-openemr) |
+
+## Good to know
+
+- **Keep the page open while a run works.** Exports and imports move forward only while the page
+  is open. A run you leave shows **Paused · Open this page to continue** and goes on when you come
+  back. Nothing is lost when it pauses.
+- **Notifications:** one **Import finished** notification goes to admins after an import, never
+  one per patient.
+- **Files hold patient data.** Treat downloads like paper charts.
+- **Backups** include the import history and the links that let a later import recognise patients;
+  uploaded files are not included. See [Backups and restore](/self-hosting/backups/).
+- What moves in each direction: [What moves and what doesn't](/openemr/what-moves/).
+
+## Related
+
+- [OpenEMR compatibility](/openemr/)
+- [System tools](/admin/system/)

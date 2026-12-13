@@ -5,7 +5,8 @@ description: What working with OpenEMR will mean, what is being built, and what 
 
 Some organizations already keep their records in [OpenEMR](https://open-emr.org), or are choosing
 between it and Firstline. This section is about moving patients between the two. **Moving patients
-doesn't work yet.** The table below shows what works, what is being built and what is planned.
+by file works; connecting to an OpenEMR server doesn't yet.** The table below shows what works,
+what is being built and what is planned.
 
 ## What compatible means
 
@@ -21,8 +22,8 @@ doesn't work yet.** The table below shows what works, what is being built and wh
 | --- | --- |
 | Keep problems, allergies and medicines as lists on the chart | Available |
 | Search ICD-10 codes on a new install | Available |
-| Download a chart, or all charts, as FHIR | Being built |
-| Import patients from an OpenEMR export | Being built |
+| Download a chart, or all charts, as FHIR | Available |
+| Import patients from an OpenEMR export | Available |
 | Connect an OpenEMR server and pull its patients | Planned |
 | Send chosen patients to OpenEMR, with their notes as documents | Planned |
 | Visits, vitals, labs and prescriptions in all of the above | Planned |
@@ -39,9 +40,13 @@ against a real OpenEMR server, and this page will name the version tried.
 
 ## What works today
 
-- Nothing connects to OpenEMR yet.
+- Nothing connects to OpenEMR yet: patients move by file.
 - Patients come in through Telegram, by hand, or from a CSV file. See [Triage](/clinicians/triage/).
-- A chart goes out as a PDF. See [Exporting a chart](/clinicians/exporting/).
+- A chart goes out as a PDF or a FHIR file, and an admin can export every chart as FHIR. See
+  [Export charts as FHIR](/openemr/export/).
+- An admin can import patients from a FHIR file, such as OpenEMR's bulk export, with a preview, a
+  report and an undo. Tried with exports from OpenEMR 8.6.0 and 7.0.0 (December 2026). See
+  [Import patients](/openemr/import/).
 - Problems, surgeries, family history, allergies and medicines are lists on the chart, and problems
   can carry an ICD-10-CM code. See
   [The patient chart](/clinicians/patient-chart/#history-allergies-and-medicines). Lists are what
@@ -59,6 +64,9 @@ against a real OpenEMR server, and this page will name the version tried.
 
 ## Related
 
+- [What moves and what doesn't](/openemr/what-moves/)
+- [Export charts as FHIR](/openemr/export/)
+- [Import patients](/openemr/import/)
 - [Status and limits](/leadership/status-and-limits/)
 - [Data and privacy](/leadership/data-and-privacy/)
 - [Roadmap](/about/roadmap/)
