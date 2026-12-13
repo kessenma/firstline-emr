@@ -158,6 +158,11 @@ scripts/install/test/run.sh install --name t2 --keep -- --branch openemr
 
 - Takes about 5 minutes, including pausing the other apps. Coolify builds the branch's head
   commit on GitHub, so push first.
+- The harness turns on offline sync the way a self-hoster does (`install.sh --sync-domain`):
+  PowerSync runs as the starter stack's `powersync` service at `https://t2-sync.$TEST_DOMAIN`, with
+  its own storage database, and the web advertises that address in `/api/org/profile`, where the
+  app reads it. The run passes only when `/probes/liveness` answers there over HTTPS.
+  `--no-sync` (before `--`) leaves it off. It uses about 370 MiB on the server.
 - `--keep` leaves the session open, so the other apps stay paused. The install keeps running
   without the pause. End the session straight after the deploy:
 
@@ -193,7 +198,22 @@ The script is `scripts/openemr-test/seed-test-install.sh`.
 Expected output: 54 or more migrations recorded, "Demo data seeded", ten staff accounts and 16
 patients. Anyone signed in before the wipe has to sign in again.
 
-### 3. Sign in on the web
+### 3. Read the sync stream from this machine
+
+`scripts/openemr-test/powersync/measure-buckets.ts` signs in through `/api/auth/mobile-login`,
+takes the PowerSync token the phone gets and reads `/sync/stream` up to the first checkpoint:
+
+```sh
+set -a; . scripts/install/test/.env.local; set +a
+BASE_URL="https://t2.$TEST_DOMAIN" POWERSYNC_URL="https://t2-sync.$TEST_DOMAIN" \
+  E2E_PASSWORD="$TEST_DEMO_PASSWORD" bun scripts/openemr-test/powersync/measure-buckets.ts \
+  --email james@demo.firstline.local
+```
+
+After the seed: `reference_data` with 16 patients and `clinical_lists` with the seeded list items
+(29). Admins (omar, amira) also get `global`. Wrap it in a script so the password isn't echoed.
+
+### 4. Sign in on the web
 
 Open `https://t2.$TEST_DOMAIN/`. It redirects to `/auth/login`. Sign in as
 `amira@demo.firstline.local` (triage and admin) with `$TEST_DEMO_PASSWORD`; "Login with Password"
@@ -201,7 +221,7 @@ opens `/home` ("Welcome back, Amira!"), and `/patient-dashboard` lists the made-
 Script the browser so it reads the password from `.env.local` and never prints it. Every demo
 account in the seed output uses the same password.
 
-### 4. Sign in on the iOS simulator
+### 5. Sign in on the iOS simulator
 
 Build a Release simulator app. It carries its own JS bundle, so Metro isn't needed:
 
@@ -213,13 +233,15 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 (cd apps/mobile/ios && xcodebuild -workspace FajrEMR.xcworkspace -scheme FajrEMR \
   -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$TMPDIR/dd-ios" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-  IPHONEOS_DEPLOYMENT_TARGET=16.0 CODE_SIGNING_ALLOWED=NO build > "$TMPDIR/xcodebuild.log" 2>&1)
+  IPHONEOS_DEPLOYMENT_TARGET=16.0 CODE_SIGN_IDENTITY=- build > "$TMPDIR/xcodebuild.log" 2>&1)
 git checkout apps/mobile/ios/Podfile.lock     # only after the build
 xcrun simctl install "$UDID" "$TMPDIR/dd-ios/Build/Products/Release-iphonesimulator/FajrEMR.app"
 xcrun simctl launch "$UDID" care.firstline
 ```
 
 - About 6 minutes with Pods cached. `ARCHS=arm64` is required (CTranslate2 is arm64 only).
+  `CODE_SIGN_IDENTITY=-` gives the app simulated entitlements: without them the Keychain fails and
+  PowerSync never opens its database (no patients).
 - A new install asks for "Your organization's address" first. Type `https://t2.$TEST_DOMAIN`,
   then tap Continue. "Is this your organization?" shows the host: tap Continue again.
 - On the sign-in screen, type the demo email and `$TEST_DEMO_PASSWORD`, then tap Sign In. The
@@ -230,7 +252,7 @@ xcrun simctl launch "$UDID" care.firstline
   that reads `.env.local` and prints only lengths.
 - When done: `idb disconnect`, `sim-pick --release "$UDID"`, `rm -rf "$TMPDIR/dd-ios"` (about 4 GB).
 
-### 5. Sign in on the Pixel
+### 6. Sign in on the Pixel
 
 The Android build works on branch `openemr-android-build` only (not merged into `openemr`). Build
 from `apps/mobile/android` with `./gradlew :app:assembleRelease` and:
@@ -258,8 +280,6 @@ and sign-in need Kyle to unlock it.
 
 ### Known gaps
 
-- The test install runs no sync service, so the phone signs in but shows 0 patients under Data
-  Preferences. The web shows the seeded patients.
 - Phone sign-in uses the password only. Passkeys work only on the domains in the app's
   entitlements.
 

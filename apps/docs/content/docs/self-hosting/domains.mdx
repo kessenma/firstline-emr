@@ -23,7 +23,7 @@ HTTPS certificates once DNS points at the server and ports 80 and 443 are open. 
 | `identity.example.org` | Zitadel | A Caddy file you add | If you use [Admin SSO](/services/auth/) |
 | `analytics.example.org` | Database browser, behind SSO | `caddy` label in <Source path="docker-compose.auth.yml" /> | If you use Admin SSO |
 | `storage-admin.example.org` | Storage console, behind SSO | A Caddy file you add | If you use Admin SSO |
-| `sync.example.org` | Offline sync (PowerSync) | `caddy` label in <Source path="docker-compose.powersync.yml" /> | Not yet: see [offline sync](/services/offline-sync/) |
+| `sync.example.org` | Offline sync (PowerSync, port 6061) | Quick install: Coolify **Domains** on the `powersync` service (`--sync-domain` sets it). Separate resource: `caddy` label in <Source path="docker-compose.powersync.yml" /> | If staff use the iPhone app: see [offline sync](/services/offline-sync/) |
 | `coolify.example.org` | Coolify dashboard | Coolify **Settings → General → URL** | Recommended |
 
 Point an `A` record (and `AAAA` for IPv6) for each hostname you use at the server.
