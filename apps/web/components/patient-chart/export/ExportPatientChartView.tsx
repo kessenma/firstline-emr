@@ -18,6 +18,8 @@ type ExportData = {
   /** Clinical list rows (problems, surgeries, family history, allergies, medicines). */
   listItems?: ListItemRow[];
   mode?: 'full' | 'anon';
+  /** The export request this data belongs to (printing checks it before it prints). */
+  requestId?: number;
   telegram: {
     chatId: string | null;
     messages: Array<{ text: string; sender: string; timestamp: string; type: string; mediaUrl?: string }>
@@ -126,7 +128,11 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
   const hasField = (key: string) => includedFields.includes(key);
 
   return (
-    <div className="p-6 bg-background text-foreground">
+    <div
+      className="p-6 bg-background text-foreground"
+      data-export-request={data.requestId != null ? String(data.requestId) : undefined}
+      data-export-mode={data.mode === 'anon' ? 'anon' : 'full'}
+    >
       {/* Logo */}
       <div className="mb-4">
         <div className="flex items-center gap-3">
