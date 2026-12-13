@@ -159,7 +159,9 @@ export class PatientApiService extends BaseApiService {
   async createPatient(
     patient: Omit<Patient, 'id'>,
   ): Promise<ApiResponse<Patient>> {
-    return this.request<Patient>('/api/patient', {
+    // getApiUrl already ends in /api: '/api/patient' here posted to /api/api/patient (404),
+    // so every phone CSV row failed.
+    return this.request<Patient>('/patient', {
       method: 'POST',
       body: patient,
     });
