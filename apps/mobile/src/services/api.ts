@@ -1,5 +1,6 @@
 import { storageUtils } from '../utils/storage';
 import { TokenStorage } from './TokenStorage';
+import { getBaseUrl } from '../config';
 
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
@@ -12,16 +13,19 @@ interface ApiResponse<T = any> {
 }
 
 class ApiClient {
-  private baseUrl: string;
+  // Server root (no /api): endpoints passed in start with /api/. Without an explicit base the
+  // client follows the configured server (getBaseUrl), like the other services; it used to
+  // default to http://localhost:3000, so every call missed the real server.
+  private baseUrl: string | null;
 
-  constructor(baseUrl: string = 'http://localhost:3000') {
+  constructor(baseUrl: string | null = null) {
     this.baseUrl = baseUrl;
   }
 
   /**
-   * Set the base URL for API calls (for switching between dev/prod)
+   * Pin the base URL (tests, tools). Pass null to follow the configured server again.
    */
-  setBaseUrl(url: string): void {
+  setBaseUrl(url: string | null): void {
     this.baseUrl = url;
   }
 
@@ -29,7 +33,7 @@ class ApiClient {
    * Get the current base URL
    */
   getBaseUrl(): string {
-    return this.baseUrl;
+    return this.baseUrl ?? getBaseUrl();
   }
 
   /**
@@ -41,7 +45,7 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const { requiresAuth = true, headers = {}, ...restOptions } = options;
 
-    const url = `${this.baseUrl}${endpoint}`;
+    const url = `${this.getBaseUrl()}${endpoint}`;
     const baseHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
     };
