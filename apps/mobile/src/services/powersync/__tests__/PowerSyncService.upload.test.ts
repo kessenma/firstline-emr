@@ -1,0 +1,375 @@
+// The upload connector end to end, without a device: PowerSyncService.uploadData runs real
+// CRUD batches against an in-memory stand-in for the list-item and patient routes, which
+// checks bodies with the same shared validators the server uses. Native modules are mocked.
+import {
+  validateCreateListItems,
+  validateUpdateListItem,
+  type ListItemKind,
+} from '@firstline/shared/clinical';
+import { PowerSyncService } from '../PowerSyncService';
+import { MAX_NOT_FOUND_RETRIES } from '../listItemUpload';
+
+jest.mock('@powersync/react-native', () => ({
+  PowerSyncDatabase: class {},
+  SyncStreamConnectionMethod: { WEB_SOCKET: 'web-socket', HTTP: 'http' },
+  LogLevels: { trace: 0, debug: 1, info: 2, warn: 3, error: 4 },
+}));
+jest.mock('../../TokenStorage', () => ({
+  TokenStorage: {
+    getAuthToken: () => 'test-auth-token',
+    getPowerSyncToken: () => null,
+    needsPowerSyncRefresh: () => false,
+  },
+}));
+jest.mock('../../EncryptionKeyManager', () => ({
+  getOrCreateEncryptionKey: jest.fn(),
+  deleteEncryptionKey: jest.fn(),
+}));
+jest.mock('../migrateToCipherDb', () => ({ migrateToCipherDb: jest.fn() }));
+jest.mock('../dbFiles', () => ({
+  DB_NAME: 'test.db',
+  dbFileExists: jest.fn(),
+  deleteDbFiles: jest.fn(),
+}));
+jest.mock('../../../utils/storage', () => ({ storageUtils: { getToken: () => null } }));
+
+const apiUrl = (path: string) => `http://server.test/api${path}`;
+
+/** A service whose getApiUrl points at the fake server (the real one loads config lazily). */
+function newService(): PowerSyncService {
+  const service = new PowerSyncService();
+  (service as any).loadGetApiUrl = async () => apiUrl;
+  return service;
+}
+
+const EXISTING = '11111111-1111-4111-8111-111111111111';
+const NEW_PATIENT = '33333333-3333-4333-8333-333333333333';
+const ITEM = '22222222-2222-4222-8222-222222222222';
+const ITEM_2 = '44444444-4444-4444-8444-444444444444';
+const SECRET_TEXT = 'Made-up medicine 5 mg';
+
+type ServerItem = { patientId: string; kind: ListItemKind; fields: Record<string, unknown> };
+
+/** In-memory stand-in for POST /api/patient and the list-item routes. */
+class FakeServer {
+  patients = new Set<string>([EXISTING]);
+  items = new Map<string, ServerItem>();
+  requests: { method: string; path: string; body: any }[] = [];
+  /** Answer the next request whose path matches with this status (or throw for 'network'). */
+  failures: { match: RegExp; status: number | 'network'; times: number }[] = [];
+
+  fetch = async (url: string, init: { method: string; body?: string }) => {
+    const path = url.replace('http://server.test/api', '');
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    this.requests.push({ method: init.method, path, body });
+    const failure = this.failures.find(f => f.match.test(path) && f.times > 0);
+    if (failure) {
+      failure.times--;
+      if (failure.status === 'network') throw new TypeError('Network request failed');
+      return this.reply(failure.status, { error: 'forced' });
+    }
+    return this.route(init.method, path, body);
+  };
+
+  private reply(status: number, json: unknown) {
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      statusText: String(status),
+      json: async () => json,
+      text: async () => JSON.stringify(json),
+    };
+  }
+
+  private route(method: string, path: string, body: any) {
+    if (method === 'POST' && path === '/patient') {
+      if (this.patients.has(body.id)) return this.reply(409, { error: 'exists' });
+      this.patients.add(body.id);
+      return this.reply(201, { id: body.id });
+    }
+    if (method === 'PATCH' && /^\/patient\/[^/]+$/.test(path)) {
+      return this.reply(this.patients.has(path.split('/')[2]) ? 200 : 404, {});
+    }
+    let m = /^\/patient\/([^/]+)\/list-items$/.exec(path);
+    if (m && method === 'POST') {
+      const patientId = m[1];
+      if (!this.patients.has(patientId)) return this.reply(404, { error: 'Patient Not Found' });
+      const parsed = validateCreateListItems(body);
+      if (!parsed.ok) return this.reply(400, { error: 'Invalid request', details: parsed.errors });
+      for (const input of parsed.value.items) {
+        const existing = this.items.get(input.id!);
+        if (existing && existing.patientId !== patientId) return this.reply(409, { error: 'id' });
+        if (existing) continue; // retry-safe: the row already there is returned unchanged
+        const { id: _id, kind, ...fields } = input;
+        this.items.set(input.id!, { patientId, kind, fields: { status: 'active', ...fields } });
+      }
+      return this.reply(201, { items: [] });
+    }
+    m = /^\/patient\/([^/]+)\/list-items\/([^/]+)$/.exec(path);
+    if (m && method === 'PATCH') {
+      const [, patientId, itemId] = m;
+      if (!this.patients.has(patientId)) return this.reply(404, { error: 'Patient Not Found' });
+      const item = this.items.get(itemId);
+      if (!item || item.patientId !== patientId) return this.reply(404, { error: 'Item not found' });
+      const parsed = validateUpdateListItem(body, item.kind);
+      if (!parsed.ok) return this.reply(400, { error: 'Invalid request', details: parsed.errors });
+      Object.assign(item.fields, parsed.value);
+      return this.reply(200, { item: {} });
+    }
+    return this.reply(500, { error: `unrouted ${method} ${path}` });
+  }
+
+  listItemRequests() {
+    return this.requests.filter(r => r.path.includes('/list-items'));
+  }
+}
+
+let clientId = 0;
+function crud(table: string, op: 'PUT' | 'PATCH' | 'DELETE', id: string, opData?: Record<string, unknown>) {
+  return { clientId: ++clientId, transactionId: clientId, table, op, id, opData };
+}
+
+function insertItem(id: string, patientId: string, extra: Record<string, unknown> = {}) {
+  return crud('patient_list_items', 'PUT', id, {
+    patient_id: patientId,
+    kind: 'medication',
+    text: SECRET_TEXT,
+    status: 'active',
+    dose_text: '1 tablet daily',
+    source: 'clinician',
+    created_at: '2026-12-13T10:00:00.000Z',
+    updated_at: '2026-12-13T10:00:00.000Z',
+    ...extra,
+  });
+}
+
+function insertPatient(id: string) {
+  return crud('patients', 'PUT', id, { first_name: 'Test', last_name: 'Patient', created_at: 'x' });
+}
+
+/** A PowerSync database with one CRUD batch and a local patient_list_items table. */
+function fakeDb(batch: ReturnType<typeof crud>[], localRows: Record<string, { patient_id: string }>) {
+  const complete = jest.fn(async () => {});
+  return {
+    complete,
+    getCrudBatch: async () => (batch.length ? { crud: batch, complete, haveMore: false } : null),
+    getAll: async (_sql: string, params: string[]) => (localRows[params[0]] ? [localRows[params[0]]] : []),
+  };
+}
+
+describe('PowerSyncService upload connector — patient_list_items', () => {
+  let server: FakeServer;
+  let service: PowerSyncService;
+  let output: string[];
+  const realFetch = global.fetch;
+
+  beforeEach(() => {
+    server = new FakeServer();
+    (global as any).fetch = jest.fn(server.fetch);
+    service = newService();
+    output = [];
+    for (const level of ['log', 'warn', 'error', 'info'] as const) {
+      jest.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+        output.push(args.map(a => (a instanceof Error ? a.message : typeof a === 'string' ? a : JSON.stringify(a))).join(' '));
+      });
+    }
+  });
+
+  afterEach(() => {
+    (global as any).fetch = realFetch;
+    jest.restoreAllMocks();
+  });
+
+  async function upload(batch: ReturnType<typeof crud>[], localRows: Record<string, { patient_id: string }> = {}) {
+    const db = fakeDb(batch, localRows);
+    (service as any).db = db;
+    const result = await (service as any)
+      .uploadData(db)
+      .then(() => 'ok' as const, (e: Error) => e);
+    return { db, result };
+  }
+
+  it('creating twice with the same id leaves one row (retry-safe POST)', async () => {
+    const change = insertItem(ITEM, EXISTING);
+    const first = await upload([change]);
+    const second = await upload([change]);
+    expect(first.result).toBe('ok');
+    expect(second.result).toBe('ok');
+    expect(first.db.complete).toHaveBeenCalled();
+    expect(second.db.complete).toHaveBeenCalled();
+    expect(server.items.size).toBe(1);
+    expect(server.listItemRequests().map(r => `${r.method} ${r.path}`)).toEqual([
+      `POST /patient/${EXISTING}/list-items`,
+      `POST /patient/${EXISTING}/list-items`,
+    ]);
+  });
+
+  it('an edit right after the create, in one batch, lands on the new row', async () => {
+    const { result, db } = await upload(
+      [
+        insertItem(ITEM, EXISTING),
+        crud('patient_list_items', 'PATCH', ITEM, { dose_text: '2 tablets daily', updated_at: 'y' }),
+      ],
+      { [ITEM]: { patient_id: EXISTING } },
+    );
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    expect(server.items.get(ITEM)!.fields.doseText).toBe('2 tablets daily');
+    expect(server.listItemRequests().map(r => r.method)).toEqual(['POST', 'PATCH']);
+  });
+
+  it('a stale offline edit after a web edit sends only its own changed field', async () => {
+    server.items.set(ITEM, {
+      patientId: EXISTING,
+      kind: 'medication',
+      fields: { text: SECRET_TEXT, doseText: '1 tablet daily', note: 'set on web later', status: 'active' },
+    });
+    const { result } = await upload(
+      [crud('patient_list_items', 'PATCH', ITEM, { dose_text: '3 tablets daily', updated_at: 'z' })],
+      { [ITEM]: { patient_id: EXISTING } },
+    );
+    expect(result).toBe('ok');
+    expect(server.listItemRequests()[0].body).toEqual({ doseText: '3 tablets daily' });
+    expect(server.items.get(ITEM)!.fields).toMatchObject({
+      note: 'set on web later',
+      doseText: '3 tablets daily',
+    });
+  });
+
+  it('remove uploads status entered_in_error; a local DELETE is skipped', async () => {
+    server.items.set(ITEM, { patientId: EXISTING, kind: 'medication', fields: { status: 'active' } });
+    const { result } = await upload(
+      [
+        crud('patient_list_items', 'PATCH', ITEM, { status: 'entered_in_error', updated_at: 'z' }),
+        crud('patient_list_items', 'DELETE', ITEM_2),
+      ],
+      { [ITEM]: { patient_id: EXISTING } },
+    );
+    expect(result).toBe('ok');
+    expect(server.items.get(ITEM)!.fields.status).toBe('entered_in_error');
+    expect(server.listItemRequests()).toHaveLength(1);
+  });
+
+  it('an item for a patient created in the same batch uploads after the patient', async () => {
+    const { result, db } = await upload([
+      insertItem(ITEM_2, EXISTING), // an item for an existing patient comes first
+      insertPatient(NEW_PATIENT),
+      insertItem(ITEM, NEW_PATIENT),
+    ]);
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    expect(server.requests.map(r => `${r.method} ${r.path}`)).toEqual([
+      'POST /patient',
+      `POST /patient/${EXISTING}/list-items`,
+      `POST /patient/${NEW_PATIENT}/list-items`,
+    ]);
+    expect(server.items.get(ITEM)!.patientId).toBe(NEW_PATIENT);
+  });
+
+  it('keeps the batch when the patient upload fails, so its items go again later (404)', async () => {
+    server.failures.push({ match: /^\/patient$/, status: 503, times: 1 });
+    const batch = [insertPatient(NEW_PATIENT), insertItem(ITEM, NEW_PATIENT)];
+
+    const first = await upload(batch);
+    expect(first.result).toBeInstanceOf(Error);
+    expect(first.db.complete).not.toHaveBeenCalled();
+    expect(server.items.size).toBe(0);
+
+    const second = await upload(batch);
+    expect(second.result).toBe('ok');
+    expect(second.db.complete).toHaveBeenCalled();
+    expect(server.items.get(ITEM)!.patientId).toBe(NEW_PATIENT);
+  });
+
+  it('stops retrying after the budget when the patient upload keeps failing', async () => {
+    server.failures.push({ match: /^\/patient$/, status: 400, times: 100 });
+    const batch = [insertPatient(NEW_PATIENT), insertItem(ITEM, NEW_PATIENT)];
+    for (let i = 0; i < MAX_NOT_FOUND_RETRIES; i++) {
+      const attempt = await upload(batch);
+      expect(attempt.db.complete).not.toHaveBeenCalled();
+    }
+    const last = await upload(batch);
+    expect(last.result).toBe('ok');
+    expect(last.db.complete).toHaveBeenCalled();
+  });
+
+  it('drops a 404 for a patient that is not uploading (it can never clear)', async () => {
+    const { result, db } = await upload([insertItem(ITEM, NEW_PATIENT)]);
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    expect(server.listItemRequests()).toHaveLength(1);
+  });
+
+  it.each([400, 409])('drops a refused change (%i), completes the batch, logs no item text', async status => {
+    server.failures.push({ match: /list-items/, status, times: 1 });
+    const { result, db } = await upload([insertItem(ITEM, EXISTING, { note: 'private note' })]);
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    const log = output.join('\n');
+    expect(log).toContain(`refused by the server (${status})`);
+    expect(log).not.toContain(SECRET_TEXT);
+    expect(log).not.toContain('private note');
+    expect(log).not.toContain('1 tablet daily');
+  });
+
+  it.each([
+    ['5xx', 500],
+    ['401', 401],
+    ['network error', 'network' as const],
+  ])('keeps the batch on %s', async (_label, status) => {
+    server.failures.push({ match: /list-items/, status, times: 1 });
+    const { result, db } = await upload([insertItem(ITEM, EXISTING)]);
+    expect(result).toBeInstanceOf(Error);
+    expect(db.complete).not.toHaveBeenCalled();
+    expect(output.join('\n')).not.toContain(SECRET_TEXT);
+  });
+
+  it('a list-item retry keeps the whole batch, other tables included', async () => {
+    server.failures.push({ match: /list-items/, status: 502, times: 1 });
+    const { result, db } = await upload([
+      crud('rx_orders', 'PUT', 'rx1', { patient_id: EXISTING }),
+      insertItem(ITEM, EXISTING),
+    ]);
+    expect(result).toBeInstanceOf(Error);
+    expect(db.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('PowerSyncService upload connector — registry', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    (global as any).fetch = realFetch;
+    jest.restoreAllMocks();
+  });
+
+  it('skips server-written tables without a request and completes the batch', async () => {
+    const fetchMock = jest.fn();
+    (global as any).fetch = fetchMock;
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    const service = newService();
+    const db = fakeDb(
+      [
+        crud('rx_orders', 'PUT', 'rx1', { patient_id: EXISTING }),
+        crud('care_team_conflicts', 'PATCH', 'c1', { status: 'x' }),
+      ],
+      {},
+    );
+    await (service as any).uploadData(db);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(db.complete).toHaveBeenCalled();
+  });
+
+  it('still maps patients through the standard route (POST, 409 → PATCH)', async () => {
+    const server = new FakeServer();
+    (global as any).fetch = jest.fn(server.fetch);
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const service = newService();
+    const db = fakeDb([insertPatient(EXISTING)], {});
+    await (service as any).uploadData(db);
+    expect(server.requests.map(r => `${r.method} ${r.path}`)).toEqual([
+      'POST /patient',
+      `PATCH /patient/${EXISTING}`,
+    ]);
+  });
+});
