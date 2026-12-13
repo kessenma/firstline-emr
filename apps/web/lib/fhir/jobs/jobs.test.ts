@@ -2,7 +2,14 @@
 import { describe, expect, test } from "bun:test";
 import type { FhirJob } from "@/db/schema/dataExchange";
 import { stepFor, AVAILABLE_KINDS, type StepRegistry } from "./registry";
-import { toJobView, importSummaryMessage, numericCounts, lockSecondsLeft } from "./view";
+import {
+  toJobView,
+  importSummaryMessage,
+  numericCounts,
+  lockSecondsLeft,
+  shouldNotifyImportFinished,
+  sourceNamesFromJobs,
+} from "./view";
 import { parseConfirmBody, resolveDecisions, JobApiError } from "./confirm";
 import { describeStepError } from "./runner";
 import type { StepFunction } from "./types";
@@ -108,11 +115,50 @@ describe("summary and log helpers", () => {
       },
     };
     expect(importSummaryMessage(job({ report }))).toBe(
-      "FHIR import finished: 12 new patients and 40 records added, 3 skipped, 1 failed. The report is in Admin → Data exchange.",
+      "FHIR import finished: 12 new patients and 40 records added, 3 skipped, 1 failed. The report is in Admin dashboard → System Tools → Data Exchange.",
     );
     expect(importSummaryMessage(job({ report: { byType: {} } }))).toBe(
-      "FHIR import finished: 0 new patients and 0 records added. The report is in Admin → Data exchange.",
+      "FHIR import finished: 0 new patients and 0 records added. The report is in Admin dashboard → System Tools → Data Exchange.",
     );
+    expect(shouldNotifyImportFinished(job({ report }))).toBe(true);
+  });
+  test("a re-import that added nothing sends no notification", () => {
+    const again = {
+      byType: {
+        Patient: { new: 0, matched: 16, possibleDuplicate: 0, changedHereKept: 0, skipped: [], failed: [] },
+        Condition: {
+          new: 0,
+          matched: 30,
+          possibleDuplicate: 0,
+          changedHereKept: 2,
+          skipped: [{ code: "already_on_chart", message: "x", count: 1 }],
+          failed: [],
+        },
+        // Staff alone are not a change worth telling every admin about.
+        Practitioner: { new: 1, matched: 0, possibleDuplicate: 0, changedHereKept: 0, skipped: [], failed: [] },
+      },
+    };
+    expect(shouldNotifyImportFinished(job({ report: again }))).toBe(false);
+    const oneRecord = {
+      byType: { ...again.byType, Condition: { ...again.byType.Condition, new: 1 } },
+    };
+    expect(shouldNotifyImportFinished(job({ report: oneRecord }))).toBe(true);
+  });
+  test("an import's mission id is in its view; other kinds have none", () => {
+    expect(toJobView(job({ options: { missionId: "m-1" } }), null, new Date()).missionId).toBe("m-1");
+    expect(toJobView(job({ options: {} }), null, new Date()).missionId).toBeNull();
+    expect(toJobView(job({ kind: "export_all", options: {} }), null, new Date()).missionId).toBeUndefined();
+  });
+  test("source names come from the imports' reports, by job and by source system", () => {
+    const names = sourceNamesFromJobs([
+      { id: "j1", report: { byType: {}, source: { system: "urn:a", name: "Riverside Clinic" } } },
+      { id: "j2", report: { byType: {}, source: { system: "urn:b", name: null } } },
+      { id: "j3", report: null },
+    ]);
+    expect(names.byJob.get("j1")).toBe("Riverside Clinic");
+    expect(names.byJob.has("j2")).toBe(false);
+    expect(names.bySystem.get("urn:a")).toBe("Riverside Clinic");
+    expect(names.bySystem.has("urn:b")).toBe(false);
   });
   test("log counts keep numbers only", () => {
     expect(numericCounts({ Patient: 3, note: "Jane Doe", bad: NaN, x: 1 } as Record<string, unknown>)).toEqual({

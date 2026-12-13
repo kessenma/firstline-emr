@@ -26,7 +26,8 @@ Go to **Admin dashboard → System Tools → Data Exchange → Import a file**.
 ### Upload and preview
 
 Choose the file and, optionally, a **Mission for imported patients** (status and priority are set
-as for any new patient). Click **Upload and preview**. Nothing is saved yet.
+as for any new patient). Click **Upload and preview**. Nothing is saved yet. The preview repeats
+the mission you chose.
 </Step>
 <Step>
 ### Read the preview
@@ -39,15 +40,23 @@ taken**. From 1,000 new patients on, it warns that every phone that signs in dow
 ### Decide possible duplicates
 
 Same name and date of birth as a chart here makes a possible duplicate; nothing merges unless you
-choose it. Open the existing chart from the link, then choose **Different person: make a new
+choose it. Each one shows the patient's place in the file, initials and birth year (for example
+"Patient 3 in the file: O. K., born 1990"), never the full name, and the record number of the
+chart it matches. Open the existing chart from the link, then choose **Different person: make a new
 chart** (the default) or **Same person: add to the existing chart**, which adds the file's records
 and keeps the chart's own details.
 </Step>
 <Step>
 ### Import
 
-Click **Import**. **What the import did** shows what was added. Admins get one **Import finished**
-notification, never one per patient. **Past runs** opens earlier imports again.
+Click **Import**. **What the import did** shows what was added, and how many records went to a
+chart you chose to add to ("5 records added to an existing chart"). The report stays on the page
+until you click **Import another file**, even if you reload while it runs.
+
+Admins get one **Import finished** notification, never one per patient: "FHIR import finished:
+12 new patients and 40 records added. The report is in Admin dashboard → System Tools → Data
+Exchange." An import that added nothing (a file imported again) sends none; the report is on
+the page. **Past runs** opens earlier imports again.
 </Step>
 </Steps>
 
@@ -76,7 +85,8 @@ continue**) until you come back.
 
 **Undo this import** removes what the import added and nobody changed since. It keeps edited
 records, and patients who now have records added in Firstline (a note, a photo, a new allergy),
-and says what it kept and why. A chart you chose to add to stays; only the imported records go.
+and says what it kept and why. A chart you chose to add to stays; only the imported records go,
+and the report says "The chart you chose to add to was kept."
 
 ## Importing again
 
@@ -91,7 +101,9 @@ Firstline sent earlier.
 ## People from OpenEMR
 
 Doctors and nurses named in imported files: name, role, email, phone, how many records name them,
-and where they came from. Their names stay on the records they wrote. They are **not users** and
+and where they came from: the organization named in the file (OpenEMR's export carries the
+clinic's name), or **A FHIR file** when the file names none. Their names stay on the records they
+wrote. They are **not users** and
 can't sign in; an import never creates an account.
 
 <Shot id="fhirimport-03-people" where="web" alt="The People from OpenEMR list with one imported doctor">

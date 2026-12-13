@@ -194,6 +194,7 @@ export async function loadFacts(
     const rows = await handle
       .select({
         id: patients.id,
+        mrn: patients.mrn,
         firstName: patients.firstName,
         lastName: patients.lastName,
         dob: sql<string>`to_char(date_trunc('day', (${patients.dob} AT TIME ZONE 'UTC') + interval '12 hours'), 'YYYY-MM-DD')`,
@@ -212,6 +213,7 @@ export async function loadFacts(
       const list = facts.patientsByNameDob.get(key) ?? [];
       list.push(r.id);
       facts.patientsByNameDob.set(key, list);
+      facts.recordNumbers.set(r.id, r.mrn ?? null);
     }
   }
 

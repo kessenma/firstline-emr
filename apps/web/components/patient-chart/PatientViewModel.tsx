@@ -29,6 +29,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/hooks/useToast';
 import ExportChartDialog from './export/ExportChartDialog';
+import { exportReadyToPrint, renderedExportOf, type PrintRequest } from './export/printGuard';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { buildPatientCardPayload, serializePatientCard, getPrimarySpecialty, type RecipientUser } from '@firstline/shared/patient-share';
 import { SendPatientRecipientPicker } from './SendPatientRecipientPicker';
@@ -63,6 +64,10 @@ const PatientDashboardContent: React.FC = () => {
     const [exportData, setExportData] = useState<any | null>(null);
     const [exportError, setExportError] = useState<string | null>(null);
     const [exportMode, setExportMode] = useState<'full' | 'anon'>('full');
+    // A print waits for the export view of its own request (id + mode) to be on screen.
+    const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
+    const printSeqRef = useRef(0);
+    const activePrintRef = useRef<PrintRequest | null>(null);
     const prevTitleRef = useRef<string | null>(null);
     const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
     const [isSendDialogOpen, setIsSendDialogOpen] = useState(false);
@@ -237,9 +242,14 @@ const PatientDashboardContent: React.FC = () => {
 
     const handleBeforePrint = () => {
         if (isExporting) {
+            // Print only the export view rendered for this request and mode.
+            const active = activePrintRef.current;
+            if (!active || !exportReadyToPrint(active, renderedExportOf(printRef.current))) {
+                return Promise.reject(new Error('The export on screen is not the one requested'));
+            }
             // For export mode, set a mode-specific document title and skip UI expansion
             prevTitleRef.current = document.title;
-            const newTitle = exportMode === 'anon' ? `patient_anon_${exportDate}` : `${patientId || 'patient'}_${exportDate}`;
+            const newTitle = active.mode === 'anon' ? `patient_anon_${exportDate}` : `${patientId || 'patient'}_${exportDate}`;
             document.title = newTitle;
             return Promise.resolve();
         }
@@ -261,6 +271,7 @@ const PatientDashboardContent: React.FC = () => {
                 document.title = prevTitleRef.current;
                 prevTitleRef.current = null;
             }
+            activePrintRef.current = null;
             setIsExporting(false);
             setExportError(null);
             setExportData(null);
@@ -282,14 +293,34 @@ const PatientDashboardContent: React.FC = () => {
         pageStyle: "@page { size: auto; margin: 12mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
         onBeforePrint: handleBeforePrint,
         onAfterPrint: handleAfterPrint,
+        onPrintError: () => {
+            // Nothing printed: leave the export view so the chart shows again.
+            activePrintRef.current = null;
+            setIsExporting(false);
+            setExportData(null);
+            setToast({ title: 'The PDF could not be prepared. Try again.', variant: 'destructive' });
+        },
     });
+
+    // Print after the export view for the request has rendered (effects run after commit), and
+    // only when what is on screen is that request's mode.
+    useEffect(() => {
+        if (!printRequest) return;
+        if (!exportReadyToPrint(printRequest, renderedExportOf(printRef.current))) return;
+        activePrintRef.current = printRequest;
+        setPrintRequest(null);
+        triggerPrint();
+    }, [printRequest, exportData, triggerPrint]);
 
     const handleExportClick = async () => {
         if (!patientId) return;
+        const request: PrintRequest = { id: ++printSeqRef.current, mode: exportMode };
         setIsExporting(true);
         setExportError(null);
+        setExportData(null);
+        setPrintRequest(null);
         try {
-            const res = await fetch(`/api/patient/${patientId}/export?mode=${exportMode}`, { method: 'GET' });
+            const res = await fetch(`/api/patient/${patientId}/export?mode=${request.mode}`, { method: 'GET' });
             if (!res.ok) {
                 const text = await res.text();
                 throw new Error(text || 'Failed to export data');
@@ -298,21 +329,22 @@ const PatientDashboardContent: React.FC = () => {
             // History, allergies and medicines print from the list rows. If they can't be
             // loaded, stop: a chart printed without its allergy list would mislead.
             const listItems = await fetchAllListItems(patientId);
+            // A newer export started meanwhile: it prints, this one doesn't.
+            if (printSeqRef.current !== request.id) return;
             const payload = {
                 ...json,
                 listItems,
-                mode: exportMode,
+                mode: request.mode,
+                requestId: request.id,
                 included: {
                     sections: selectedSections,
                     fields: selectedFields,
                 },
             };
             setExportData(payload);
-            // Ensure the export view mounts before printing
-            setTimeout(() => {
-                triggerPrint();
-            }, 0);
+            setPrintRequest(request);
         } catch (err: any) {
+            if (printSeqRef.current !== request.id) return;
             console.error('Export failed:', err);
             setExportError(err?.message || 'Export failed');
             setIsExporting(false);

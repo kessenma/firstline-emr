@@ -2,7 +2,7 @@
 // What the admin data-exchange routes do (shapes in api.ts). Each mutating action writes one
 // data_exchange_log row (D19): who, what, counts, no patient content.
 
-import { desc, eq, and, isNull, lt, or, asc } from "drizzle-orm";
+import { desc, eq, and, inArray, isNull, lt, or, asc } from "drizzle-orm";
 import { db } from "@/db";
 import { users, missions } from "@/db/schema";
 import {
@@ -20,7 +20,14 @@ import { FHIR_JOB_KINDS } from "./types";
 import { AVAILABLE_KINDS } from "./registry";
 import { loadJob, stepJob, undoJob, type JobsDb, type StepOutcome, type Transition } from "./runner";
 import { defaultSteps, undoImport } from "./stepModules";
-import { importSummaryMessage, numericCounts, toJobView, lockSecondsLeft } from "./view";
+import {
+  importSummaryMessage,
+  numericCounts,
+  shouldNotifyImportFinished,
+  sourceNamesFromJobs,
+  toJobView,
+  lockSecondsLeft,
+} from "./view";
 import {
   deleteExportFiles,
   deleteJobUpload,
@@ -228,7 +235,7 @@ async function afterTransition(actor: Actor, job: FhirJob, t: Transition): Promi
   if (t.to === "done") {
     if (job.kind === "import_file") await deleteJobUpload(db as JobsDb, job);
     await logExchange(actor, { action, outcome: "succeeded", jobId: job.id, counts: job.counts });
-    if (job.kind === "import_file") {
+    if (job.kind === "import_file" && shouldNotifyImportFinished(job)) {
       await notificationService.sendToAdmins({
         type: "system_notification",
         title: "Import finished",
@@ -384,15 +391,32 @@ export async function exportFileLink(id: string, resourceType: string, actor: Ac
 
 // ── Practitioners ──
 
+/** Names of the organizations the practitioners' files came from (stored on each import's report). */
+async function sourceNamesFor(rows: Array<{ createdByJobId: string | null }>) {
+  const ids = [...new Set(rows.map((r) => r.createdByJobId).filter((x): x is string => !!x))];
+  const jobs = ids.length
+    ? await db
+        .select({ id: fhirJobs.id, report: fhirJobs.report })
+        .from(fhirJobs)
+        .where(inArray(fhirJobs.id, ids))
+    : [];
+  return sourceNamesFromJobs(jobs);
+}
+
 export async function listPractitionerViews(): Promise<PractitionerView[]> {
   const rows = await db
     .select()
     .from(importedPractitioners)
     .orderBy(asc(importedPractitioners.name))
     .limit(1000);
+  const names = await sourceNamesFor(rows);
   return rows.map((r) => ({
     id: r.id,
     sourceSystem: r.sourceSystem,
+    sourceName:
+      (r.createdByJobId ? names.byJob.get(r.createdByJobId) : undefined) ??
+      names.bySystem.get(r.sourceSystem) ??
+      null,
     name: r.name,
     role: r.role,
     email: r.email,

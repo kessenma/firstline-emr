@@ -28,8 +28,12 @@ import {
   checkImportFile,
   countsLine,
   formatBytes,
+  importOutcome,
   isSteppable,
   LARGE_IMPORT_PATIENTS,
+  mergedKeptNote,
+  mergedSummary,
+  missionLine,
   reportRows,
   reportTotals,
   undoSummary,
@@ -47,8 +51,8 @@ export function ImportPanel({ vm }: { vm: DataExchangeViewModel }) {
       title="Import a file"
       description={
         <>
-          A FHIR file from OpenEMR or another system: a Bundle (.json), NDJSON (.ndjson), or a zip of
-          NDJSON files. You see what will happen before anything is saved.
+          A FHIR file from OpenEMR or another system: a Bundle (.json), NDJSON (.ndjson or
+          .ndjson.gz), or a zip of NDJSON files. You see what will happen before anything is saved.
         </>
       }
       actions={
@@ -206,10 +210,13 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
   }
 
   if (job.status === "done") {
+    const merged = mergedSummary(job.report);
     return (
       <div className="flex flex-col gap-3">
         <RunHeader vm={vm} job={job} />
         <h4 className="text-sm font-medium">What the import did</h4>
+        <p className="text-sm">{`${importOutcome(job.report)}.`}</p>
+        {merged && <p className="text-sm">{`${merged}.`}</p>}
         <ReportTable report={job.report} mode="result" />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => setUndoOpen(true)} disabled={vm.undoImport.isPending}>
@@ -250,10 +257,12 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
   if (job.status === "undone") {
     const undo = undoSummary(job.report);
     const removed = undo ? countsLine(undo.removed) : "";
+    const keptChart = mergedKeptNote(job.report);
     return (
       <div className="flex flex-col gap-3">
         <RunHeader vm={vm} job={job} />
         <p className="text-sm">{removed ? `Removed: ${removed}` : "Nothing was left to remove."}</p>
+        {keptChart && <p className="text-sm">{keptChart}</p>}
         {undo && undo.kept.length > 0 && (
           <div className="flex flex-col gap-1">
             <h4 className="text-sm font-medium">Kept</h4>
@@ -268,7 +277,16 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
     );
   }
 
-  // failed or cancelled
+  if (job.status === "cancelled") {
+    return (
+      <div className="flex flex-col gap-3">
+        <RunHeader vm={vm} job={job} />
+        <p className="text-sm">Cancelled before importing. Nothing was saved.</p>
+      </div>
+    );
+  }
+
+  // failed
   return (
     <div className="flex flex-col gap-3">
       <RunHeader vm={vm} job={job} />
@@ -277,14 +295,11 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
   );
 }
 
-/** Optional words a report may carry for a possible duplicate (names are not in the contract). */
-type DuplicateView = PossibleDuplicate & { incomingLabel?: string; existingLabel?: string };
-
 function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
   const totals = reportTotals(job.report);
   const rows = reportRows(job.report);
   const newPatients = rows.find((r) => r.resourceType === "Patient")?.new ?? 0;
-  const duplicates = (job.report?.possibleDuplicates ?? []) as DuplicateView[];
+  const duplicates = job.report?.possibleDuplicates ?? [];
   const nothingToDo = rows.length > 0 && totals.new === 0 && duplicates.length === 0;
 
   return (
@@ -298,6 +313,9 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
               ? "Everything in this file is already here. Importing adds nothing."
               : `${totals.new.toLocaleString()} new, ${totals.matched.toLocaleString()} already here. Nothing is saved until you press Import.`}
           </p>
+        )}
+        {!vm.missionsLoading && (
+          <p className="text-sm text-muted-foreground">{missionLine(job.missionId, vm.missions)}</p>
         )}
       </div>
       <ReportTable report={job.report} mode="preview" />
@@ -361,7 +379,7 @@ function DuplicateRow({
   onChange,
 }: {
   index: number;
-  dup: DuplicateView;
+  dup: PossibleDuplicate;
   value: DuplicateDecision;
   onChange: (v: DuplicateDecision) => void;
 }) {

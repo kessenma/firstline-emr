@@ -42,6 +42,8 @@ export interface JobView {
   finishedAt: string | null;
   /** True when the client should call /step again (status steppable and not locked by another). */
   needsStep: boolean;
+  /** Import: the mission chosen for its patients, if any. */
+  missionId?: string | null;
 }
 
 export interface JobResponse {
@@ -59,6 +61,8 @@ export interface ConfirmImportRequest {
 export interface PractitionerView {
   id: string;
   sourceSystem: string;
+  /** The source's name when the file named its organization, else null. */
+  sourceName?: string | null;
   name: string;
   role: string | null;
   email: string | null;

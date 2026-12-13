@@ -59,6 +59,8 @@ export type ImportCursor = {
   stagedKey: string;
   stagedBytes: number;
   sourceSystem: string;
+  /** Name of the file's single Organization, when it had one (shown for People from OpenEMR). */
+  sourceName?: string | null;
   /** Byte offset in the staged plan where the next apply batch starts. */
   offset: number;
   /** Counts so far while applying. */
@@ -163,6 +165,7 @@ export async function runImportPlan(
     const metaSources = new Set<string>();
     let withoutSource = 0;
     const organizationIds = new Set<string>();
+    const organizationNames = new Map<string, string>();
     const mapCtx: ImportContext = {
       serverUrl: ctx.serverUrl,
       now: ctx.now,
@@ -172,8 +175,11 @@ export async function runImportPlan(
       const source = resource.meta?.source?.trim();
       if (source) metaSources.add(source);
       else withoutSource++;
-      if (resource.resourceType === "Organization" && resource.id)
+      if (resource.resourceType === "Organization" && resource.id) {
         organizationIds.add(resource.id);
+        const name = resource.name?.trim();
+        if (name) organizationNames.set(resource.id, name.slice(0, 200));
+      }
       const mapped = mapResource(resource, mapCtx);
       await write(phases[phaseOf(mapped)], JSON.stringify(mapped) + "\n");
     });
@@ -187,6 +193,10 @@ export async function runImportPlan(
       withoutSource,
       organizationIds,
     );
+    const sourceName =
+      organizationIds.size === 1
+        ? (organizationNames.get([...organizationIds][0]) ?? null)
+        : null;
 
     const staged = join(dir, "plan.ndjson");
     const out = createWriteStream(staged);
@@ -253,12 +263,14 @@ export async function runImportPlan(
       ...fileNotes,
       ...(placementNote ? [placementNote] : []),
     ]);
+    report.source = { system: sourceSystem, name: sourceName };
     return {
       cursor: {
         stage: "planned",
         stagedKey,
         stagedBytes,
         sourceSystem,
+        sourceName,
         offset: 0,
         fileNotes,
       },
@@ -290,6 +302,7 @@ export async function runImportApply(
           stagedKey: prior?.stagedKey ?? stagedKeyFor(job),
           stagedBytes: prior?.stagedBytes ?? 0,
           sourceSystem: prior?.sourceSystem ?? "",
+          sourceName: prior?.sourceName ?? null,
           offset: 0,
           snapshot: null,
           fileNotes: prior?.fileNotes ?? [],
@@ -338,6 +351,7 @@ export async function runImportApply(
         planner.dropPatient(f.write.externalId);
       }
       planner.uncount(type, f.write.op === "link_patient" ? "matched" : "new");
+      planner.uncountMerged(f.write);
       planner.failed(type, f.code, f.message);
     }
     batch = [];
@@ -374,6 +388,10 @@ export async function runImportApply(
   if (!planner) throw new Error("Staged import plan has no header");
 
   const report = planner.report(extraNotes);
+  report.source = {
+    system: cursor.sourceSystem,
+    name: cursor.sourceName ?? null,
+  };
   if (!finished) {
     return {
       cursor,

@@ -6,7 +6,11 @@ import {
   countsLine,
   describeJob,
   formatBytes,
+  mergedKeptNote,
+  mergedSummary,
+  missionLine,
   notTakenRows,
+  pickCurrentImport,
   reportRows,
   reportTotals,
   runSummary,
@@ -128,14 +132,34 @@ describe("report", () => {
   });
 });
 
+describe("pickCurrentImport", () => {
+  const waiting = job({ id: "a", status: "awaiting_confirmation" });
+  const doneOld = job({ id: "b", status: "done" });
+
+  test("without a pin, the newest import that still needs something", () => {
+    expect(pickCurrentImport([waiting, doneOld], null, false)?.id).toBe("a");
+    expect(pickCurrentImport([doneOld], null, false)).toBeNull();
+    expect(pickCurrentImport([waiting], null, true)).toBeNull();
+  });
+
+  test("a pinned run stays shown after it finishes (its report doesn't vanish)", () => {
+    const sameRunDone = job({ id: "a", status: "done" });
+    expect(pickCurrentImport([sameRunDone, doneOld], null, false)).toBeNull();
+    expect(pickCurrentImport([sameRunDone, doneOld], "a", false)?.status).toBe("done");
+    expect(pickCurrentImport([job({ id: "a", status: "cancelled" })], "a", false)?.status).toBe("cancelled");
+  });
+});
+
 describe("summaries", () => {
   test("counts line uses chart order and leaves out zeros", () => {
     expect(countsLine({ Condition: 40, Patient: 12, Observation: 0 })).toBe("Patients 12 · Problems 40");
     expect(countsLine({})).toBe("");
   });
 
-  test("past run lines", () => {
-    expect(runSummary(job({ report }))).toBe("10 new, 1 already here, 2 skipped, 1 failed");
+  test("past run lines: preview words while open", () => {
+    expect(runSummary(job({ status: "awaiting_confirmation", report }))).toBe(
+      "10 new, 1 already here, 2 skipped, 1 failed",
+    );
     expect(
       runSummary(
         job({
@@ -158,7 +182,40 @@ describe("summaries", () => {
       status: "undone",
       report: { ...report, undo: { removed: { Patient: 3, Condition: 7 }, kept: [{ code: "edited", message: "Edited since", count: 1 }] } } as JobReport,
     });
-    expect(runSummary(undone)).toBe("10 removed, 1 kept");
+    expect(runSummary(undone)).toBe("Undone: 10 removed, 1 kept");
+  });
+
+  test("past run lines: outcome words once a run has ended", () => {
+    expect(runSummary(job({ status: "done", report }))).toBe(
+      "3 patients and 7 records added, 2 skipped, 1 failed",
+    );
+    const onlyPatients: JobReport = {
+      byType: { Patient: { new: 42, matched: 0, possibleDuplicate: 0, changedHereKept: 0, skipped: [], failed: [] } },
+    };
+    expect(runSummary(job({ status: "done", report: onlyPatients }))).toBe("42 patients added");
+    expect(runSummary(job({ status: "done", report: { byType: {} } }))).toBe("Nothing new added");
+    // A cancelled run keeps its preview report; it must not read as if 9 were added.
+    expect(runSummary(job({ status: "cancelled", report }))).toBe("Cancelled before importing");
+    expect(runSummary(job({ status: "undone", report }))).toBe("Undone");
+    expect(runSummary(job({ status: "failed", report }))).toBe("");
+  });
+
+  test("merged possible duplicates: added-to line and the note after undo", () => {
+    expect(mergedSummary(report)).toBeNull();
+    expect(mergedKeptNote(report)).toBeNull();
+    const one = { ...report, merged: { patients: 1, records: 5 } };
+    expect(mergedSummary(one)).toBe("5 records added to an existing chart");
+    expect(mergedKeptNote(one)).toBe("The chart you chose to add to was kept.");
+    const two = { ...report, merged: { patients: 2, records: 1 } };
+    expect(mergedSummary(two)).toBe("1 record added to 2 existing charts");
+    expect(mergedKeptNote(two)).toBe("The charts you chose to add to were kept.");
+  });
+
+  test("mission line in the preview", () => {
+    const missions = [{ id: "m1", name: "Amman Orthopedic Mission" }];
+    expect(missionLine("m1", missions)).toBe("Mission for imported patients: Amman Orthopedic Mission");
+    expect(missionLine(null, missions)).toBe("Mission for imported patients: none");
+    expect(missionLine("gone", missions)).toBe("Mission for imported patients: one that is no longer listed");
   });
 });
 
@@ -185,8 +242,13 @@ describe("checkImportFile", () => {
 });
 
 describe("sourceLabel", () => {
-  test("a file upload, a server, anything else", () => {
-    expect(sourceLabel("urn:firstline:fhir-file")).toBe("A file");
+  test("the file's organization name, a file upload, a server, anything else", () => {
+    expect(sourceLabel("urn:firstline:fhir-file")).toBe("A FHIR file");
+    expect(sourceLabel("urn:firstline:fhir-file:organization:4f0e3c2a")).toBe("A FHIR file");
+    expect(sourceLabel("urn:firstline:fhir-file:organization:4f0e3c2a", "Riverside Clinic")).toBe(
+      "Riverside Clinic",
+    );
+    expect(sourceLabel("urn:firstline:fhir-file:organization:4f0e3c2a", "  ")).toBe("A FHIR file");
     expect(sourceLabel("https://emr.example.test/apis/default/fhir")).toBe("emr.example.test");
     expect(sourceLabel("something")).toBe("something");
   });
