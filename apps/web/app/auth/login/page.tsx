@@ -76,8 +76,10 @@ export default function LoginPage() {
 
   return (
     <ThemeProvider mode="neutral">
-      <AuroraBackground auroraStyle={"none"} className="bg-white">
-        <div className="bg-white text-foreground flex flex-col items-center justify-center min-h-screen p-4">
+      {/* bg-background, not bg-white: --color-white is the light theme's cream in both
+          themes, so dark mode put light text on a cream page. */}
+      <AuroraBackground auroraStyle={"none"} className="bg-background">
+        <div className="bg-background text-foreground flex flex-col items-center justify-center min-h-screen p-4">
           <div className="w-full max-w-md">
           <div className="relative z-[60] mb-12 text-center pointer-events-auto">
             <p className="text-md text-foreground">
@@ -105,7 +107,7 @@ export default function LoginPage() {
             <ForgotPasswordForm />
           </div>
 
-          <div className="flex justify-center space-x-4 text-xs mt-12">
+          <div className="flex justify-center gap-4 text-xs mt-12">
             <a
               href={termsOfServiceUrl}
               target="_blank"
