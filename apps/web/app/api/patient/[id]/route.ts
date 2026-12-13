@@ -51,6 +51,7 @@ export async function GET(
     const patient = await db
       .select({
         id: patients.id,
+        mrn: patients.mrn,
         firstName: patients.firstName,
         lastName: patients.lastName,
         phone: patients.phone,

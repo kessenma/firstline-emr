@@ -108,12 +108,16 @@ COPY apps/web/package.json ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY apps/web/db ./db
 COPY apps/web/scripts/check-migrations.ts ./scripts/check-migrations.ts
+COPY apps/web/scripts/load-codes.ts ./scripts/load-codes.ts
+COPY apps/web/lib/codes ./lib/codes
+COPY apps/web/data/codes ./data/codes
 
 # --apply: safe (additive) pending migrations are applied so the deploy can
 # proceed; anything that could lose data or break the still-running release stops
 # here, as does any failure during the apply. Either way the exit code is
-# non-zero and the deployment fails.
-CMD ["bun", "scripts/check-migrations.ts", "--apply"]
+# non-zero and the deployment fails. Then the bundled code lists (ICD-10-CM) are
+# loaded: only missing codes are added, and a failure there never blocks a deploy.
+CMD ["sh", "-c", "bun scripts/check-migrations.ts --apply && bun scripts/load-codes.ts --startup"]
 
 
 # Production image, copy all the files and run next

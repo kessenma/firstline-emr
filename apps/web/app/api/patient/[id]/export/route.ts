@@ -65,6 +65,7 @@ function serializePatient(patient: any, mode: "full" | "anon") {
     base.lastName = li || base.lastName;
     base.email = null;
     base.phone = null;
+    base.mrn = null;
   }
 
   return base;

@@ -44,7 +44,7 @@ export interface CreateListItemsRequest {
 }
 
 /** PATCH body: any subset; `kind` and `id` can't change. */
-export type UpdateListItemRequest = Partial<Omit<ListItemInput, "id" | "kind">> & {
+export type UpdateListItemRequest = Partial<Omit<ListItemInput, "id" | "kind" | "status">> & {
   status?: ListItemStatus;
 };
 

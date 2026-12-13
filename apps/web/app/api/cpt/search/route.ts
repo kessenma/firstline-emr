@@ -1,8 +1,14 @@
 // app/api/cpt/search/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { searchCPTCodes } from "@/lib/medical-codes-helpers";
+import { verifySessionFromRequest } from "@/lib/dal";
 
 export async function GET(request: NextRequest) {
+  const session = await verifySessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q");
