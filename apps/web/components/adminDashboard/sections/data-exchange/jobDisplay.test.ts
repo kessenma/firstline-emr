@@ -170,12 +170,13 @@ describe("checkImportFile", () => {
   test("refuses other types, empty and oversized files", () => {
     expect(checkImportFile({ name: "notes.pdf", size: 10 })).toContain(".zip");
     expect(checkImportFile({ name: "a.json", size: 0 })).toBe("The file is empty.");
-    expect(checkImportFile({ name: "a.zip", size: 201 * 1024 * 1024 })).toBe("The file is larger than 200.0 MB.");
+    expect(checkImportFile({ name: "a.zip", size: 201 * 1024 * 1024 })).toBe("The file is larger than 200 MB.");
   });
 
   test("formatBytes", () => {
     expect(formatBytes(512)).toBe("512 B");
-    expect(formatBytes(2048)).toBe("2.0 KB");
+    expect(formatBytes(2048)).toBe("2 KB");
+    expect(formatBytes(1536)).toBe("1.5 KB");
     expect(formatBytes(null)).toBe("");
   });
 });

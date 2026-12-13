@@ -151,7 +151,7 @@ export const ExportChartDialog: React.FC<Props> = ({
 
         {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
 
-        <DialogFooter>
+        <DialogFooter className="gap-2">
           <button
             type="button"
             className="px-4 py-2 rounded-md border border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground"

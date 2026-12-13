@@ -218,7 +218,7 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
           </Button>
         </div>
         <Dialog open={undoOpen} onOpenChange={setUndoOpen}>
-          <DialogContent size="sm">
+          <DialogContent size="md">
             <DialogHeader>
               <DialogTitle>Undo this import?</DialogTitle>
               <DialogDescription>
@@ -226,9 +226,9 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
                 since is kept, and the report says what was kept.
               </DialogDescription>
             </DialogHeader>
-            <DialogFooter>
+            <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => setUndoOpen(false)}>
-                Keep the import
+                Cancel
               </Button>
               <Button
                 type="button"
@@ -382,7 +382,7 @@ function DuplicateRow({
       <RadioGroup
         value={value}
         onValueChange={(v) => onChange(v as DuplicateDecision)}
-        className="flex flex-col gap-2 sm:flex-row sm:gap-6"
+        className="gap-2"
       >
         <div className="flex items-center gap-2">
           <RadioGroupItem value="new" id={`${idBase}-new`} />

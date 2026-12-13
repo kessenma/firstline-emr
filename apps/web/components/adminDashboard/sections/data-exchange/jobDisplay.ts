@@ -294,10 +294,11 @@ export function checkImportFile(file: { name: string; size: number }): string | 
 
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes)) return "";
+  const one = (n: number) => n.toFixed(1).replace(/\.0$/, "");
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  if (bytes < 1024 * 1024) return `${one(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${one(bytes / (1024 * 1024))} MB`;
+  return `${one(bytes / (1024 * 1024 * 1024))} GB`;
 }
 
 /** Above this many new patients the preview says every phone will download them. */
