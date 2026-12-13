@@ -56,7 +56,7 @@ Marks used below:
 
 | Firstline | FHIR | Notes |
 |---|---|---|
-| `first_name`, `last_name` | `name[0].given[0]`, `.family` | Left out when empty |
+| `first_name`, `last_name` | `name[0].given[0]`, `.family`, `name[0].use` = `official` | Left out when empty. OpenEMR reads only the name with `use` official; without it a create is refused (V1) |
 | `dob` | `birthDate` | UTC date of the stored timestamp (F6); unit test both `YYYY-MM-DD` and ISO inputs |
 | `gender` | `gender` | `Male` → male, `Female` → female, other values → other, empty → unknown |
 | `phone` | `telecom` (phone) | `countryCode` + `phoneNumber` joined |
@@ -85,7 +85,7 @@ reference is required anywhere.
 | Field | Resource | Notes |
 |---|---|---|
 | `diagnosis`, `icd10` | Condition, problem-list-item | `code.text` = diagnosis; coding with system `http://hl7.org/fhir/sid/icd-10-cm` when `icd10` is set (O12) |
-| `chief_complaint` | Condition, category health-concern | Export only. Not sent until checked against OpenEMR (**verify**) |
+| `chief_complaint` | Condition, category health-concern | Export only. Not sent: OpenEMR stores a health-concern Condition as a medical problem (V10) |
 | `smoke_count`, `drink_count`, `other_drugs` | Observation, category social-history | `code.text` names the field; `valueString` = the text. No LOINC code: the values aren't coded |
 | `bmi` | — | Left out until Phase 4 (it is text today) |
 
@@ -102,7 +102,10 @@ Sending a note to OpenEMR (Phase 3) uses the same plain-text rendering as a file
   later send knows the note is already there, so never change the pattern once shipped.
 - First lines of the file: patient name and record number, note type, date, author, and
   "Sent from Firstline on <date>". Then the body.
-- Category: "Medical Record" unless the admin names another existing one in the connection.
+- Category: "Medical Record" unless the admin names another existing one in the connection. The
+  `path` is the category name lower-cased with spaces as underscores (`medical_record`); the name
+  as shown (`Medical Record`) is answered `true` but the file is stored with no category and never
+  shows (V13).
 - Only notes with `draft = false`.
 - `patient_call` transcripts are sent too. Their note type in the file name is `transcript`, and
   the line after the header reads "Machine transcript of a video call. Not reviewed by a
@@ -115,16 +118,17 @@ order, `category` outpatient (given at the clinic; prescriptions use community),
 `medicationCodeableConcept.text` = medication, `dosageInstruction[0].text` = dosage and
 frequency, `dispenseRequest.quantity` when the quantity is a number (else in the dosage text),
 `reasonCode[0].text` = diagnosis, `requester.display` = prescribing doctor, `authoredOn` = order
-date, `status` active. Which of these OpenEMR keeps is V15.
+date, `status` active. OpenEMR keeps the dosage text, quantity, category, intent and status;
+reason, requester name and `authoredOn` are dropped (V15).
 
 ## What OpenEMR accepts on write
 
 | Resource | Create / update | Rules read from source |
 |---|---|---|
-| Patient | yes | Needs given name, family name of 2+ characters, gender, full birth date (O3) |
+| Patient | yes | Needs given name, family name of 2+ characters, gender, full birth date (O3), in a name with `use` official (V1) |
 | Condition | yes | Title 2–255 chars from the first coding display, else `code.text`. Full `onsetDateTime` required on create; partial dates refused (O4) |
 | AllergyIntolerance | yes | Title 2–255 chars; dates optional |
-| MedicationRequest | yes | Becomes a `prescriptions` row. `medicationCodeableConcept` only; text is enough. `intent` defaults to order (O7) |
+| MedicationRequest | yes | Becomes a `prescriptions` row, shown under Prescriptions. `medicationCodeableConcept` only; text is enough. `intent` defaults to order (O7). `reportedBoolean`, `reasonCode`, `requester.display` and `authoredOn` are not kept (V3, V15) |
 | Procedure | refused | "not yet supported"; use the surgery list route below |
 | Encounter | yes | `class` required; participants must already exist as practitioners |
 | Observation, vitals | yes | Must reference an Encounter (O6) |
@@ -134,14 +138,19 @@ date, `status` active. Which of these OpenEMR keeps is V15.
 | Practitioner | yes | Needs an NPI: we never create them (O8, D9) |
 | DELETE, batch, transaction | none | O2 |
 
+Creates answer with OpenEMR's own keys, not the resource and no `Location` header: the FHIR id
+is `uuid` (Patient `{pid, uuid}`, Condition etc. `{id, uuid}`) or `euuid` (Encounter). There is
+no versioning: `meta.versionId` stays 1 and `If-Match` is ignored; `meta.lastUpdated` changes on
+update (V7).
+
 OpenEMR's own API, used only where FHIR can't write (D20). Ids here are OpenEMR's numeric
 patient id (`pid`), read once per patient with `GET /api/patient/:puuid` and kept in
 `external_identifiers.external_alt_id`.
 
 | Route | Used for | Rules read from source |
 |---|---|---|
-| `POST /api/patient/:pid/document?path=<category>[&eid=]` | Notes | Multipart, field `document`. Category must exist. Type must be on the allow-list (text and PDF are by default). Answers `true` with no id. No update, no delete |
-| `GET /api/patient/:pid/document?path=<category>` | Finding what was already sent | Lists id, name, type, date, hash |
+| `POST /api/patient/:pid/document?path=<category>[&eid=]` | Notes | Multipart, field `document`, numeric `pid`. `path=medical_record` (V13). Category must exist. Type must be on the allow-list (text and PDF are by default). Answers `true` with no id. No update, no delete |
+| `GET /api/patient/:pid/document?path=<category>` | Finding what was already sent | Lists `id, filename, mimetype, docdate, hash`; an empty category answers 404 (V13) |
 | `POST` / `PUT /api/patient/:pid/surgery[/:sid]` | Surgeries | Title 2–255 chars; `begdate` optional (`Y-m-d H:i:s`) |
 | `POST /api/patient/:pid/encounter/:eid/soap_note` | Phase 4 option for SOAP notes | Four optional text fields; needs a visit |
 
@@ -174,27 +183,35 @@ scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhi
 Every imported row: `source = import`, the original code system, code and display kept as sent,
 author name copied to `recorded_by_name`.
 
+Pulling from OpenEMR (V8, V16, V18): the 8.6.0 bulk export has no MedicationRequest lines and
+ignores `_type`, so medicines are read per patient with `GET MedicationRequest?patient=`. 8.6.0
+Condition lines carry `code.text` only (no coding); 7.0.0 sends ICD-10 codings with the OID system
+`2.16.840.1.113883.6.90` and no text. Import accepts that OID as ICD-10-CM.
+
 ## Checked against the test server
 
-P0-B fills this in. One row per **verify** mark and per O-finding.
+Answered by `scripts/openemr-test/verify.ts` (V8: `v8-old-image.sh`) against the release images
+on a local test server with made-up data. Raw output of the last run: `.state/verify-results.md`
+in that folder. Screenshots: `scripts/openemr-test/screenshots/`. Fixtures:
+`apps/web/lib/fhir/__fixtures__/openemr-8.6.0/` and `openemr-7.0.x/`.
 
 | # | Question | OpenEMR version | Result | Date |
 |---|---|---|---|---|
-| V1 | Does 8.6.0 accept create and update for Patient, Condition, AllergyIntolerance, MedicationRequest, Procedure, Encounter, vitals? | | | |
-| V2 | Is a Condition without `onsetDateTime` refused? With a year-only date? | | | |
-| V3 | How does a reported MedicationRequest (`intent` plan, `reportedBoolean`) show in the OpenEMR chart? | | | |
-| V4 | Where does a written Procedure land, and what does it require? | | | |
-| V5 | Do `system/` scopes allow any write? Does send work with an authorization-code token and `user/` scopes? | | | |
-| V6 | How long does a refresh token last? What does a revoked one return? | | | |
-| V7 | Does `meta.versionId` change on update, and is `If-Match` honoured, for Patient and Condition? | | | |
-| V8 | Does bulk export work on the oldest image we can run (7.0.x)? Which resource types come out? | | | |
-| V9 | Is a Patient with a 1-letter last name, or without gender, refused, and with what message? | | | |
-| V10 | Is a Condition with category health-concern accepted on write? | | | |
-| V11 | What do error bodies look like (OperationOutcome?) and do they echo patient text? | | | |
-| V12 | Can one sign-in carry both `api:fhir` and `api:oemr` scopes, with a refresh token? | | | |
-| V13 | Document upload: which field name and which patient id does 8.6.0 take (the guide and the code disagree)? Which `path` spelling reaches "Medical Record"? | | | |
-| V14 | Does a UTF-8 `.txt` upload (Arabic, Ukrainian) pass the type check, and does it read correctly in the OpenEMR chart? Is PDF better received? | | | |
-| V15 | Which MedicationRequest fields survive a write and read back (dose text, quantity, reason, requester name, category, date)? | | | |
-| V16 | Does an uploaded document come back through `GET /fhir/DocumentReference`, and in a bulk export? (It must not be re-imported as a new note.) | | | |
-| V17 | Surgery through `POST /api/patient/:pid/surgery`: does it show under the patient's surgeries, and come back as a FHIR Procedure? | | | |
-| V18 | A Condition written with system `icd-10-cm`: which system does it read back with? | | | |
+| V1 | Does 8.6.0 accept create and update for Patient, Condition, AllergyIntolerance, MedicationRequest, Procedure, Encounter, vitals? | 8.6.0 | Create (201) and update (200) work for Patient, Condition, AllergyIntolerance, MedicationRequest, Encounter and a vitals Observation that references an Encounter. Procedure: 405 OperationOutcome `not-supported`. A vitals Observation without an encounter: 400. A Patient whose name has no `use: official` is refused ("First Name / Last Name must not be empty"): OpenEMR reads only the official name. Creates answer with OpenEMR's own keys, not a FHIR resource and no `Location` header: Patient `{pid, uuid}`, Condition/AllergyIntolerance/MedicationRequest `{id, uuid}`, Encounter `{eid, euuid, …}`, Observation `{uuid}`; the FHIR id is `uuid`/`euuid` | 2026-12-13 |
+| V2 | Is a Condition without `onsetDateTime` refused? With a year-only date? | 8.6.0 | Both refused (400). No onset: `{"validationErrors":{"begdate":…"must be provided"}}`. `"2020"` and `"2020-05"`: OperationOutcome `invalid` with only "Invalid FHIR resource: see server logs" (no field named). A full date is accepted | 2026-12-13 |
+| V3 | How does a reported MedicationRequest (`intent` plan, `reportedBoolean`) show in the OpenEMR chart? | 8.6.0 | Accepted (201), stored as a `prescriptions` row (`request_intent` plan, category community) and shown under **Prescriptions** with a "Filled" date and time, like a prescription. Reads back `intent` plan but `reportedBoolean` **false**. A medicine added to the medication list with `POST /api/patient/:pid/medication` shows under **Medications** and reads back over FHIR as MedicationRequest `intent` plan. Screenshot `v3-reported-medicine.png` | 2026-12-13 |
+| V4 | Where does a written Procedure land, and what does it require? | 8.6.0 | Nowhere: `POST /fhir/Procedure` answers 405 "FHIR Procedure writes are not yet supported". Surgeries go through the surgery list route (V17) | 2026-12-13 |
+| V5 | Do `system/` scopes allow any write? Does send work with an authorization-code token and `user/` scopes? | 8.6.0 | No system writes: asking `client_credentials` for `system/Patient.cud` returns 200 with an empty scope, and `POST /fhir/Patient` with it (or with the read/export token) is 401. An authorization-code token with `user/<Resource>.cud` writes Patient, Condition, AllergyIntolerance, MedicationRequest, Encounter and vitals | 2026-12-13 |
+| V6 | How long does a refresh token last? What does a revoked one return? | 8.6.0 | 3 months (`api_refresh_token.expiry` 89–90 days after issue). Every refresh returns a new refresh token and revokes the old one. Reusing a replaced or revoked one: 401 `invalid_request`, "The refresh token is invalid." | 2026-12-13 |
+| V7 | Does `meta.versionId` change on update, and is `If-Match` honoured, for Patient and Condition? | 8.6.0 | No versioning: `versionId` stays "1" after an update, no `ETag`, and a stale `If-Match` is ignored (200, the update is applied). `meta.lastUpdated` does change on update, so it is the only change signal | 2026-12-13 |
+| V8 | Does bulk export work on the oldest image we can run (7.0.x)? Which resource types come out? | 7.0.0 (patch 2) | Yes. System-level `$export` with a JWT-assertion client returns AllergyIntolerance, Condition, DocumentReference, Encounter, MedicationRequest, Observation, Organization, Patient, Procedure (Group and Practitioner empty). Differences from 8.6.0: SMART v1 scopes only (`.read`/`.write`); no `private_key_jwt` method (register `jwks` without it); registration answers 200, not 201; the only FHIR write scope offered is `user/Patient.write`; list routes want `begdate` as `Y-m-d`; an empty list answers 404. Condition lines carry ICD-10 codings with the OID system `2.16.840.1.113883.6.90` and no `code.text`; uncoded problems come out with no code at all | 2026-12-13 |
+| V9 | Is a Patient with a 1-letter last name, or without gender, refused, and with what message? | 8.6.0 | Both refused, 400 with OpenEMR's validation JSON: `{"lname":{"LengthBetween::TOO_SHORT":"Last Name must be 2 characters or longer"}}` and `{"sex":{"NotEmpty::EMPTY_VALUE":"Gender must not be empty"}}`. OpenEMR's own `POST /api/patient` gives the same `lname` message | 2026-12-13 |
+| V10 | Is a Condition with category health-concern accepted on write? | 8.6.0 | Accepted (201) but stored as a medical problem: it reads back with category `problem-list-item` and shows under Medical Problems, not Health Concerns | 2026-12-13 |
+| V11 | What do error bodies look like (OperationOutcome?) and do they echo patient text? | 8.6.0 | Validation refusals are OpenEMR JSON `{"validationErrors":{field:{rule:message}}}` (own API adds `internalErrors`, `data`, `links`); "not supported" and unparseable resources are OperationOutcome. In the refusals tested the submitted text was not echoed; messages name fields only. Treat bodies as possibly containing patient text anyway | 2026-12-13 |
+| V12 | Can one sign-in carry both `api:fhir` and `api:oemr` scopes, with a refresh token? | 8.6.0 | Yes. One authorization-code sign-in with `offline_access` gives a token that works on `/fhir` and `/api`, also after refresh. The granted `scope` string lists the resource scopes but leaves out `api:fhir` and `api:oemr` | 2026-12-13 |
+| V13 | Document upload: which field name and which patient id does 8.6.0 take (the guide and the code disagree)? Which `path` spelling reaches "Medical Record"? | 8.6.0 | Field `document`, numeric `pid` (a uuid or field `file`: 400). `path=medical_record` (also `/medical_record`, `Categories/medical_record`, `MedicalRecord`) files it under Medical Record. `path=Medical Record` (with the space) answers `true` but stores the file with no category: it never shows in the chart or in FHIR. Success body is `true`. `GET …/document?path=medical_record` lists `id, filename, mimetype, docdate, hash`; an empty category answers 404 with no body | 2026-12-13 |
+| V14 | Does a UTF-8 `.txt` upload (Arabic, Ukrainian) pass the type check, and does it read correctly in the OpenEMR chart? Is PDF better received? | 8.6.0 | Passes; download returns the same bytes (`text/plain;charset=utf-8`); the chart viewer shows it as monospace text with Arabic (right to left) and Ukrainian readable. A PDF also passes and shows in an inline PDF viewer. A file with executable bytes is refused (404, empty body). Plain text is enough; PDF would need embedded fonts for Arabic. Screenshots `note-document.png`, `v14-utf8-note.png`, `v14-pdf-note.png` | 2026-12-13 |
+| V15 | Which MedicationRequest fields survive a write and read back (dose text, quantity, reason, requester name, category, date)? | 8.6.0 | Kept: `dosageInstruction[0].text`, `dispenseRequest.quantity`, `category` (outpatient), `intent`, `status`. Lost: `reasonCode`, `requester.display`, `authoredOn` (not stored). A Practitioner `requester` reference was not tested: the server has no Practitioner (no NPI) | 2026-12-13 |
+| V16 | Does an uploaded document come back through `GET /fhir/DocumentReference`, and in a bulk export? (It must not be re-imported as a new note.) | 8.6.0 | Yes, both, when it has a category: file name in `content[0].attachment.title`, category text "Medical Record", type `UNK`, content by `url` (`/fhir/Binary/…`). Bulk export from 8.6.0 has **no MedicationRequest lines** although `GET MedicationRequest?patient=` returns them (`GET MedicationRequest` without `patient` returns 0); `_type` is ignored; no Groups exist | 2026-12-13 |
+| V17 | Surgery through `POST /api/patient/:pid/surgery`: does it show under the patient's surgeries, and come back as a FHIR Procedure? | 8.6.0 | Yes: 201, shows under Issues → Surgeries, and comes back from `GET /fhir/Procedure?patient=` and in the bulk export. `begdate` must be `Y-m-d H:i:s` (`Y-m-d` is 400) or left out. Screenshot `v17-surgery.png` | 2026-12-13 |
+| V18 | A Condition written with system `icd-10-cm`: which system does it read back with? | 8.6.0 | Stored as `ICD10:J45.909`, title taken from the coding display. FHIR reads (GET and bulk) of problems carry `code.text` only, with no coding at all, so no system comes back; OpenEMR's own `GET /api/patient/:puuid/medical_problem/:muuid` returns it with system `http://hl7.org/fhir/sid/icd-10-cm`. 7.0.0 exports the OID `2.16.840.1.113883.6.90` (V8) | 2026-12-13 |
