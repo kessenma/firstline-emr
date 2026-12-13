@@ -154,3 +154,17 @@ State:      branch openemr-p1-backup; scratch DBs oe_p1_bk_* on :5499 dropped at
 Next:       Lead: TABLE_RESTORE_ORDER fix (missions before users breaks restores into an empty DB).
 Watch out:  Server backups from `main` hold only columns whose snake and camel names match.
 
+
+## 2026-12-13 · Phase 1 done · lead
+
+Did:        Merged P1-D (backup/restore/seed; also fixed server backups dropping columns and a
+            restore hang) and P1-E (docs). Lead: restore order, one text→rows rule for migration,
+            restore and bridge, seed script for the test install, two fixes from the t2 browser
+            pass (2ca41c2). Phase check: e2e 17/17 twice, migration from `main` 0 mismatches,
+            t2 at 2ca41c2 with browser pass, P1-F all five checks on sim and Pixel.
+State:      `openemr` at this entry, ready for Kyle to merge. t2 runs 2ca41c2. Local: scratch
+            Postgres :5499 (oe_lead). Stopped container `fl-p1f-powersync` needs `docker rm` (blocked
+            in unattended mode).
+Next:       Phase 2: merge `openemr-p2-contract`, then P2-A, B, C, D.
+Watch out:  Seeded patients on a fresh DB have rows; patients from a `main`-era DB got theirs
+            from migration 0054. The "no known allergies" row is exclusive (409 on reactivation).

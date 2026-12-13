@@ -77,87 +77,87 @@ Every write refreshes the matching old column on the patient row in the same tra
 
 ### P1-A · API and the old-field bridge
 
-- [ ] `apps/web/lib/clinical/listItems.ts`: the one place that reads and writes list rows and
+- [x] `apps/web/lib/clinical/listItems.ts`: the one place that reads and writes list rows and
   refreshes the summary columns. Routes and the import service (Phase 2) both call it.
-- [ ] The four routes above.
-- [ ] Bridge in `POST /api/patient`, `PATCH /api/patient` and `PATCH /api/patient/{id}`: when a
+- [x] The four routes above.
+- [x] Bridge in `POST /api/patient`, `PATCH /api/patient` and `PATCH /api/patient/{id}`: when a
   request carries one of the six old fields, call `newLinesIn` and create rows
   (`source = legacy_app`); never remove rows; never write the request's text to the column
   directly (D5). Grep for other writers of these columns and list any you find.
-- [ ] `app/api/patient/drafts/publish/route.ts`: draft text becomes rows on publish (F11).
-- [ ] Reads that return the old fields (`patient/route.ts`, `[id]/route.ts`,
+- [x] `app/api/patient/drafts/publish/route.ts`: draft text becomes rows on publish (F11).
+- [x] Reads that return the old fields (`patient/route.ts`, `[id]/route.ts`,
   `archived/route.ts`, `unassigned-specialty/route.ts`) keep returning them: they are now the
   summaries. No response shape changes in this phase.
-- [ ] Unit tests for the bridge: stale text from an offline phone, reordered lines, a line that
+- [x] Unit tests for the bridge: stale text from an offline phone, reordered lines, a line that
   differs only by case or spacing, empty text, the same line twice.
-- [ ] `scripts/openemr-test/e2e/phase-1.ts` against a scratch DB and a running dev server:
+- [x] `scripts/openemr-test/e2e/phase-1.ts` against a scratch DB and a running dev server:
   create, edit, remove an item and read the summary; old-style `PATCH` adds a row; old-style
   `PATCH` with a line missing leaves the row and the summary intact; publish a draft.
 - **Done when:** the e2e script passes twice in a row; web types at baseline.
 
 ### P1-B · Web chart
 
-- [ ] New chart sections (View + ViewModel, the pattern in the chart's `CLAUDE.md`): Problems,
+- [x] New chart sections (View + ViewModel, the pattern in the chart's `CLAUDE.md`): Problems,
   Surgeries, Family history, Allergies, Medicines. Add, edit, mark inactive, remove with
   confirmation. Optional ICD-10 search on problems, reusing
   `PatientNotes/search/icd10-search.tsx`. "From old record" label for `legacy_text` and
   `legacy_app` rows. "No known allergies" as a one-tap entry.
-- [ ] Remove the six fields from `patient-info/` (form, view model, zod schema). The record
+- [x] Remove the six fields from `patient-info/` (form, view model, zod schema). The record
   number shows in the chart header.
-- [ ] `export/ExportPatientChartView.tsx` and `AdvancedExportOptions.tsx` print from the rows.
-- [ ] `PatientDetailSheet.tsx`, `UnassignedSpecialtyPatientModal.tsx`, `PatientViewModel.tsx`:
+- [x] `export/ExportPatientChartView.tsx` and `AdvancedExportOptions.tsx` print from the rows.
+- [x] `PatientDetailSheet.tsx`, `UnassignedSpecialtyPatientModal.tsx`, `PatientViewModel.tsx`:
   read rows, or the summary where a one-line view is all that's shown. Say which, per file.
-- [ ] Notes: an "add to problem list" action beside a picked ICD-10 code (D6).
-- [ ] Browser pass in light and dark themes with the demo data; note this app's quirks (use
+- [x] Notes: an "add to problem list" action beside a picked ICD-10 code (D6).
+- [x] Browser pass in light and dark themes with the demo data; note this app's quirks (use
   `flex gap-*`, not `space-y-*`; a space between `{expr}` and text needs `{" "}`).
 - **Done when:** a clinician can do everything above on a seeded scratch stack, and the PDF shows
   the lists.
 
 ### P1-C · Intake and create-patient forms
 
-- [ ] Telegram intake form: `AllergiesField` and `CurrentMedicationsField` become "add another"
+- [x] Telegram intake form: `AllergiesField` and `CurrentMedicationsField` become "add another"
   lists; the submit route writes rows with `source = patient`.
-- [ ] New strings go into `patient-form-translations.ts` for every language it has. Mark machine
+- [x] New strings go into `patient-form-translations.ts` for every language it has. Mark machine
   translations in `testing.md` for a person to check; don't invent medical wording.
-- [ ] `CreatePatientForm.tsx`, `PMHxSelection.tsx`, `PSHxSelection.tsx`: submit list items.
-- [ ] `BulkPatientUploadCSV.tsx`: the CSV columns stay text for the person filling the sheet;
+- [x] `CreatePatientForm.tsx`, `PMHxSelection.tsx`, `PSHxSelection.tsx`: submit list items.
+- [x] `BulkPatientUploadCSV.tsx`: the CSV columns stay text for the person filling the sheet;
   each cell is split with `splitLegacyText`. Update the template's help text.
 - **Done when:** an intake submission and a web-created patient both show list rows in the chart;
   a CSV row with two medicines in one cell creates two rows.
 
 ### P1-D · Backup, restore, seed
 
-- [ ] Backup includes `patient_list_items`. Restore of a backup made before this phase runs the
+- [x] Backup includes `patient_list_items`. Restore of a backup made before this phase runs the
   same text → rows conversion (F12). Test with a backup taken from a scratch DB on `main`.
-- [ ] `seed-demo.ts`: seed rows instead of text, including one "no known allergies", one coded
+- [x] `seed-demo.ts`: seed rows instead of text, including one "no known allergies", one coded
   problem, one inactive medicine. Old columns are filled by the service, not by hand.
 - **Done when:** old-backup restore and new-backup restore both give the same list rows.
 
 ### P1-E · Docs and legal check
 
-- [ ] Pages listed in `docs-section.md` → Phase 1.
-- [ ] `packages/shared/src/legal-content/templates/patient.ts` names "medicines, allergies" as
+- [x] Pages listed in `docs-section.md` → Phase 1.
+- [x] `packages/shared/src/legal-content/templates/patient.ts` names "medicines, allergies" as
   data collected. Nothing changes in what is collected; confirm that and write one line in
   `questions.md` only if something does. Don't edit the template.
 - **Done when:** docs build passes; shot list updated.
 
 ### P1-G · Code search with ICD-10-CM
 
-- [ ] `lib/codes/search.ts`: search `code_concepts` by system, matching code prefix or words in
+- [x] `lib/codes/search.ts`: search `code_concepts` by system, matching code prefix or words in
   the display. `GET /api/icd10/search` keeps its request and response shape (the web note forms
   call it; the phone's note form holds codes but no caller of this route was found, so check
   how it gets them) and reads from the new table. `medical-codes-helpers.ts` keeps its CPT
   functions; its ICD-10 functions move or go.
-- [ ] `scripts/load-codes.ts icd10cm <file>`: loads the US government's yearly ICD-10-CM
+- [x] `scripts/load-codes.ts icd10cm <file>`: loads the US government's yearly ICD-10-CM
   "code descriptions" file (the one OpenEMR loads, O12). Re-running updates displays and adds
   new codes; it never deletes a code a record uses.
-- [ ] Ship the list so a new install has it without a download: a compressed copy in the repo
+- [x] Ship the list so a new install has it without a download: a compressed copy in the repo
   loaded on first start or by the installer, whichever fits how the starter stack seeds data.
   First confirm the file's terms (US government work; write the source URL, edition year and
   what you found in the log). If it can't be bundled, the admin gets a one-click "load" that
   fetches it, and that is a new outbound call to document.
-- [ ] `seed-demo.ts` stops inserting its own ICD rows if the list is present.
-- [ ] Tests: search by code prefix, by two words out of order, a code with a dot and without
+- [x] `seed-demo.ts` stops inserting its own ICD rows if the list is present.
+- [x] Tests: search by code prefix, by two words out of order, a code with a dot and without
   (`E11.9`, `E119`), 70,000+ rows searched in well under a second on a scratch DB.
 - **Done when:** on a fresh scratch stack, typing "diab" in the problem search and in a note's
   ICD-10 search both return ICD-10-CM codes without anyone loading a list.
@@ -167,25 +167,25 @@ Every write refreshes the matching old column on the patient row in the same tra
 No code. Use the phone app from `main`, on the iOS simulator and on the Pixel, pointed at the
 Phase 1 stack (local first, then the test install).
 
-- [ ] History shows as text (the summaries). Adding a line on the phone creates a row on web.
+- [x] History shows as text (the summaries). Adding a line on the phone creates a row on web.
   Deleting a line on the phone: it comes back after sync, and nothing is lost on web.
-- [ ] Creating a patient on the phone with allergies and medicines creates rows.
-- [ ] A patient whose gender is one of the newly allowed values displays without a crash.
-- [ ] The record number doesn't break anything it isn't shown in.
-- [ ] ICD-10 codes on a note written on web are kept when the note is edited on the phone (the
+- [x] Creating a patient on the phone with allergies and medicines creates rows.
+- [x] A patient whose gender is one of the newly allowed values displays without a crash.
+- [x] The record number doesn't break anything it isn't shown in.
+- [x] ICD-10 codes on a note written on web are kept when the note is edited on the phone (the
   old app doesn't display codes).
 - Report results into `testing.md`. If a build can't be made tonight, list these as human checks
   and say what blocked it.
 
 ## Phase check (lead)
 
-- [ ] Fresh scratch DB from baseline + seed: lists show on the web chart.
-- [ ] Scratch DB migrated from `main` with seed data: same lists, no lost text. Compare every
+- [x] Fresh scratch DB from baseline + seed: lists show on the web chart.
+- [x] Scratch DB migrated from `main` with seed data: same lists, no lost text. Compare every
   patient's old text with the summary after migration; they must match line for line.
-- [ ] `phase-1.ts` passes twice. All checks at baseline or better.
-- [ ] The branch runs on the test install: lists show on a seeded patient, and the web and phone
+- [x] `phase-1.ts` passes twice. All checks at baseline or better.
+- [x] The branch runs on the test install: lists show on a seeded patient, and the web and phone
   passes above were repeated there.
-- [ ] Edge-case rows for Phase 1 in the README are each covered by a test or a `testing.md` line.
+- [x] Edge-case rows for Phase 1 in the README are each covered by a test or a `testing.md` line.
 
 ## Done when
 

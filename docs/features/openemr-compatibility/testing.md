@@ -86,3 +86,75 @@ and `scripts/fhir-validate/README.md`.
 - Firstline FHIR output has no narrative `text` (dom-6 warning). Optional; Phase 2 decides.
 - Import must tolerate OpenEMR's non-URI `Coding.system` in `us-core-sex`.
 - OpenEMR's allergy list via its own API showed "Penicillin ()": the reaction may not be stored.
+
+## Phase 1
+
+### Checked automatically · 2026-12-13 (`openemr` 2ca41c2)
+
+- Web types 1 error (old, same as baseline); web tests 295 pass / 10 skip / 0 fail (the skips are
+  ICD-10 search tests that need `CODES_TEST_DATABASE_URL`; they ran on a scratch DB: 8/8);
+  shared 68/0; mobile types 0; docs code-refs 111 refs ok; docs build ok; commitlint ok.
+- `scripts/openemr-test/e2e/phase-1.ts` on a fresh scratch stack (baseline → code lists → seed):
+  17 passed, 0 failed, twice in a row.
+- Migration from `main`: a DB built with `main`'s code and seed plus four awkward patients (20
+  patients, 120 old fields): every old field equals the summary of the rows the migration made,
+  0 mismatches; record numbers 1–20 in creation order, next 21. Script:
+  `~/.hermes/cache/scratch/oe/p1-migrate-test.sh <worktree>` (not in the repo).
+- Fresh DB from baseline + seed: 16 patients numbered; rows per kind problem 3 (2 coded),
+  surgery 3, family 2, allergy 15 (12 "no known allergies"), medicine 4 + 2 previous.
+- ICD-10-CM FY2027: 74,879 codes load in about 1 s on deploy; search median 0.6–5 ms per query.
+- Backup and restore (P1-D): a new backup restored into a fresh DB gives the same rows (19/19
+  patients, 33 rows, every column) and record numbers; an old-style backup gives rows from text
+  by the same rule as the migration; server-only exchange tables round-trip (Phase 2 contract).
+- Test install t2 at 2ca41c2 (`SOURCE_COMMIT` matched), wiped and seeded; the deploy loaded the
+  code list by itself. Browser pass (light and dark, both demo admins): chart lists, record
+  number, ICD-10 search ("diab", "E119"), add / edit / resolve / reactivate / remove, medicines
+  stop, "no known allergies", patient info without the old fields, note → problem list, full and
+  anonymous PDF, create-patient with lists, intake lists (English, Arabic), CSV split on ";",
+  401 without a session on code search and list routes. Two bugs found there were fixed
+  (2ca41c2) and re-checked on t2 through the API (409; end date cleared).
+- Old phone app (P1-F, `apps/mobile` unchanged from `main`) against the new server on a local
+  stack with its own PowerSync, iOS simulator and Pixel 9a: history shows as summary text; a line
+  added on the phone becomes a `legacy_app` row; a deleted line or a cleared field comes back
+  after sync and nothing is lost on web; removing on web reaches the phone; a patient created on
+  the phone gets one row per allergy and medicine; gender Other / Prefer not to say shows without
+  a crash; `mrn` syncs without errors; ICD-10 codes on a web note are kept when the note is edited
+  on the phone (the old app doesn't show codes). All pass on both. (Pixel used a copy of the APK
+  with only cleartext allowed, to reach `http://localhost`.) Pixel signed in on t2 at the new
+  build with the unmodified APK.
+
+### For a person
+
+- [ ] Check the new intake-form strings (P1-C wrote them; not machine-checked):
+
+  | Key | English | Arabic | Farsi | Pashto | Turkish | Urdu | Spanish | French |
+  |---|---|---|---|---|---|---|---|---|
+  | currentMedications.itemPlaceholder | Medicine name | اسم الدواء | نام دارو | د درمل نوم | İlaç adı | دوائی کا نام | Nombre del medicamento | Nom du médicament |
+  | currentMedications.addAnother | Add another medicine | إضافة دواء آخر | افزودن داروی دیگر | بل درمل اضافه کړئ | Başka bir ilaç ekle | ایک اور دوائی شامل کریں | Añadir otro medicamento | Ajouter un autre médicament |
+  | allergies.itemPlaceholder | What are you allergic to? | ما الذي لديك حساسية منه؟ | به چه چیزی آلرژی دارید؟ | تاسو له څه شي سره الرجي لرئ؟ | Neye alerjiniz var? | آپ کو کس چیز سے الرجی ہے؟ | ¿A qué es alérgico? | À quoi êtes-vous allergique ? |
+  | allergies.addAnother | Add another allergy | إضافة حساسية أخرى | افزودن آلرژی دیگر | بله الرجي اضافه کړئ | Başka bir alerji ekle | ایک اور الرجی شامل کریں | Añadir otra alergia | Ajouter une autre allergie |
+  | removeEntry | Remove | إزالة | حذف | لرې کول | Kaldır | ہٹائیں | Quitar | Retirer |
+
+- [ ] Look at the chart's "History, Allergies & Medicines" section and say whether one section
+      (or five) feels right (Q26).
+- [ ] Print a chart to PDF from a real browser print dialog (agents rendered the print view).
+- [ ] Try the old phone app against t2 once a sync service runs there (Q23).
+
+### Found along the way (not fixed)
+
+- Server backups made with `main`'s code leave out every column whose database and code names
+  differ (names, medicines, dates); fixed on this branch (P1-D), but backups already taken that
+  way can't bring those back.
+- Backup column maps miss required columns of `med_orders` and `admin_notifications`, so those
+  rows fail to restore; a few other columns aren't mapped (rx orders' timestamps and QR fields,
+  thread messages, notification category).
+- PDF export: the "Notes" part is empty (it reads `patient.notes`; the route returns notes
+  separately).
+- CSV upload: "Try Again" re-uploads rows that already succeeded; the preview has no medicines
+  column.
+- The intake form lays out left to right in Arabic, Farsi, Pashto and Urdu.
+- Patient info edit shows date of birth and country empty though set; date of birth shows a day
+  early (see the date picker note in Phase 0).
+- Dark theme: the red "Remove" links and the date-picker icon are low contrast.
+- The chart has a "Medicines" list and the older "Medications" (orders) section side by side.
+- The dashboard asks for `/api/missions` 17 times on load.
