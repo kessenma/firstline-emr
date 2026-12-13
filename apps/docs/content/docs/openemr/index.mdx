@@ -4,9 +4,9 @@ description: What working with OpenEMR will mean, what is being built, and what 
 ---
 
 Some organizations already keep their records in [OpenEMR](https://open-emr.org), or are choosing
-between it and Firstline. This section is about moving patients between the two. **Moving patients
-by file works; connecting to an OpenEMR server doesn't yet.** The table below shows what works,
-what is being built and what is planned.
+between it and Firstline. This section is about moving patients between the two: by file, or by
+connecting an OpenEMR server to pull patients from and send patients to. The table below shows what
+works, what is being built and what is planned.
 
 ## What compatible means
 
@@ -24,8 +24,8 @@ what is being built and what is planned.
 | Search ICD-10 codes on a new install | Available |
 | Download a chart, or all charts, as FHIR | Available |
 | Import patients from an OpenEMR export | Available |
-| Connect an OpenEMR server and pull its patients | Planned |
-| Send chosen patients to OpenEMR, with their notes as documents | Planned |
+| Connect an OpenEMR server and pull its patients | Available |
+| Send chosen patients to OpenEMR, with their notes as documents | Available |
 | Visits, vitals, labs and prescriptions in all of the above | Planned |
 | The same lists on the iPhone app | Planned |
 | Send changes to OpenEMR automatically | Planned |
@@ -40,7 +40,10 @@ against a real OpenEMR server, and this page will name the version tried.
 
 ## What works today
 
-- Nothing connects to OpenEMR yet: patients move by file.
+- An admin can connect one OpenEMR server, pull its patients (with the same preview, report and
+  undo as a file) and send chosen patients to it. Tried with a test OpenEMR 8.6.0 and made-up
+  patients (December 2026). See [Connect an OpenEMR server](/openemr/connect/) and
+  [Send patients to OpenEMR](/openemr/send/).
 - Patients come in through Telegram, by hand, or from a CSV file. See [Triage](/clinicians/triage/).
 - A chart goes out as a PDF or a FHIR file, and an admin can export every chart as FHIR. See
   [Export charts as FHIR](/openemr/export/).
@@ -57,8 +60,8 @@ against a real OpenEMR server, and this page will name the version tried.
 - **Not the same database.** Firstline doesn't copy OpenEMR's tables or run on its database.
   Records move as FHIR.
 - **Not billing.** Insurance, claims and scheduling are out of scope.
-- **Not a live sync.** Bringing patients in from OpenEMR is something an admin runs, not a constant
-  stream.
+- **Not a live sync.** Pulling from and sending to OpenEMR are things an admin starts, not a
+  constant stream.
 - **Not staff accounts.** Doctor and nurse accounts are never created on either side automatically.
 - **Not certified.** Firstline makes no conformance or certification claim for FHIR or OpenEMR.
 
@@ -67,6 +70,8 @@ against a real OpenEMR server, and this page will name the version tried.
 - [What moves and what doesn't](/openemr/what-moves/)
 - [Export charts as FHIR](/openemr/export/)
 - [Import patients](/openemr/import/)
+- [Connect an OpenEMR server](/openemr/connect/)
+- [Send patients to OpenEMR](/openemr/send/)
 - [Status and limits](/leadership/status-and-limits/)
 - [Data and privacy](/leadership/data-and-privacy/)
 - [Roadmap](/about/roadmap/)

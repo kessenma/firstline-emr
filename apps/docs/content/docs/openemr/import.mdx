@@ -3,14 +3,16 @@ title: Import patients
 description: Bring patients in from a FHIR file, such as OpenEMR's bulk export, with a preview, a report and an undo.
 ---
 
-An admin can import patients from a FHIR file, such as OpenEMR's bulk export. You see what will
-happen before anything is saved, and you can undo it afterwards. What comes in:
+An admin can import patients from a FHIR file, such as OpenEMR's bulk export, or
+[pull them](#pull-from-openemr) from a connected OpenEMR server. You see what will happen before
+anything is saved, and you can undo it afterwards. What comes in:
 [What moves](/openemr/what-moves/).
 
 ## Before you start
 
 - **OpenEMR has no button that makes this file.** Someone has to run its bulk export through its
-  API. Connecting an OpenEMR server so Firstline fetches it for you is [planned](/openemr/#status).
+  API. With a [connected server](/openemr/connect/), use [Pull from OpenEMR](#pull-from-openemr)
+  instead.
 - **Files:** a Bundle (`.json`), NDJSON (`.ndjson` or gzipped `.ndjson.gz`), or a `.zip` of
   NDJSON files (zip OpenEMR's export files together).
 - **Up to 200 MB**, and a zip of up to 200 files and 1 GB unzipped.
@@ -98,6 +100,30 @@ Skipped records are counted with their reason: entered in error, refuted or not 
 no name or code; their patient isn't in the import; already on the chart; twice in the file; a note
 Firstline sent earlier.
 
+## Pull from OpenEMR
+
+With an OpenEMR server [connected](/openemr/connect/), click **Pull from OpenEMR** on the **OpenEMR
+status** panel. Firstline asks OpenEMR for its bulk export and shows the same preview as for a
+file. Nothing is saved until you click **Import**; the report and **Undo this import** work the
+same way.
+
+<Shot id="fhirimport-04-pull-preview" where="web" alt="The preview of a pull from the test OpenEMR: new patients and records, patients already here, records already on the chart and notes Firstline sent earlier skipped">
+  Local demo as amira@demo.firstline.local, connected to the test OpenEMR 8.6.0 after an earlier
+  pull and send. Pull from OpenEMR, wait for Ready to review. Capture the Pull from OpenEMR panel
+  down to Import and Cancel. Blur the admin name.
+</Shot>
+
+- **The first pull takes everything.** Later pulls ask only for what changed in OpenEMR since the
+  last one. Undoing a pull moves that point back, so the next pull asks again.
+- **Medicines are read per patient**, because OpenEMR 8.6.0 leaves them out of its export. Later
+  pulls keep only medicines changed since the last pull.
+- One pull at a time. Pulled patients get no mission, and a pull sends no notification.
+- Notes Firstline sent to OpenEMR come back in the export and are skipped ("A note Firstline sent
+  earlier").
+- Patients imported from an OpenEMR file and later pulled from the same server don't match each
+  other automatically: the file doesn't say which server it came from. They show as possible
+  duplicates to merge.
+
 ## People from OpenEMR
 
 Doctors and nurses named in imported files: name, role, email, phone, how many records name them,
@@ -118,8 +144,9 @@ Tested with exports from OpenEMR 8.6.0 and 7.0.0 holding made-up patients, Decem
 
 - **8.6.0:** problems arrive by name, without codes. Allergy names are only in each record's
   readable summary; Firstline takes them from there. Surgeries have no title and are kept as
-  "Surgery (name not in the file)" with their date. **There are no medicines**: OpenEMR gives them
-  out per patient only, which the planned connection will fetch.
+  "Surgery (name not in the file)" with their date; pulls are the same. **There are no
+  medicines**: OpenEMR gives them out per patient only, so a [pull](#pull-from-openemr) reads them
+  that way.
 - **7.0.0:** problems carry ICD-10 codes, named from Firstline's ICD-10 list. Some problems have
   neither a name nor a code; those are skipped.
 - **Visits, vitals and other observations, and documents** are counted but not taken yet.

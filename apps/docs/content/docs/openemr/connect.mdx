@@ -1,0 +1,152 @@
+---
+title: Connect an OpenEMR server
+description: What to turn on in OpenEMR, the three connection steps, the key and the sign-in, versions, and the network rules.
+---
+
+An admin can connect **one** OpenEMR server to Firstline. Firstline can then
+[pull its patients](/openemr/import/#pull-from-openemr) and
+[send patients to it](/openemr/send/). Tested against OpenEMR 8.6.0 with made-up patients,
+December 2026.
+
+## Before you start
+
+- **People:** a Firstline admin (web app, **Admin dashboard → System Tools → Data Exchange**) and
+  someone who can change OpenEMR's settings. Sending also needs an OpenEMR account that may add
+  patients.
+- **Versions:** sending needs OpenEMR **8.5 or newer**. On an older server Firstline says which
+  version it found, and pulling still works.
+- **Firstline's server** needs `FHIR_CONNECTION_KEY` ([below](#for-whoever-runs-the-server)), its
+  own address in `NEXTAUTH_URL` (OpenEMR sends you back there after signing in), and object storage
+  for pulled files.
+- **Network:** Firstline's server must reach OpenEMR over HTTPS:
+  - The certificate must be one Firstline's server trusts, such as one from Let's Encrypt or
+    another public authority. Self-signed certificates are refused, also on a private network.
+  - A private address (behind a VPN, for example) works only when you tick **This server is on our
+    private network**.
+  - Loopback, link-local and cloud metadata addresses are refused, and so are addresses with a user
+    name or password in them.
+
+## In OpenEMR first
+
+In **Admin → Config → Connectors**, turn on:
+
+- **Enable OpenEMR Standard FHIR REST API**: everything goes through it.
+- **Enable OpenEMR FHIR System Scopes**: pulling needs it.
+- **Enable OpenEMR Standard REST API**: sending needs it for notes, surgeries and medicines.
+- **Site Address Override**: the address you give Firstline, if OpenEMR's own address is different.
+
+<Shot id="oemrconnect-01-connectors" where="web" alt="OpenEMR's Admin → Config → Connectors page with the FHIR REST API, FHIR System Scopes and Standard REST API settings ticked">
+  Test OpenEMR 8.6.0 (local, made-up data). Admin → Config → Connectors, from Site Address
+  Override down to Enable OpenEMR Standard REST API.
+</Shot>
+
+## Three steps
+
+Go to **Data Exchange → Connect to OpenEMR**.
+
+<Steps>
+<Step>
+### Server address
+
+Type the address you open OpenEMR with (Firstline adds `/apis/default/fhir`), tick the private
+network box if it applies, and click **Check and connect**. Firstline checks the server and
+registers two clients in OpenEMR: **Firstline (pull)** and **Firstline (send)**. Both start
+disabled.
+</Step>
+<Step>
+### Pulling
+
+In OpenEMR, open **Admin → System → API Clients**, press **Edit** next to **Firstline (pull)**,
+then **Enable Client**. The client already holds Firstline's public key; the step shows it too.
+Back in Firstline, click **Test pulling**.
+</Step>
+<Step>
+### Sending
+
+Enable **Firstline (send)** the same way. Click **Sign in to OpenEMR**: a window opens. Sign in,
+leave **Allow Offline Access** ticked, and press **Authorize**. Back in Firstline, click **Test
+sending**. It also checks OpenEMR's own API and reads the version.
+</Step>
+</Steps>
+
+<Shot id="oemrconnect-02-steps" where="web" alt="Connect to OpenEMR with all three steps done: server address and version, pulling and sending tested">
+  Local demo as amira@demo.firstline.local, connected to the test OpenEMR 8.6.0. Data Exchange →
+  Connect to OpenEMR after Test pulling and Test sending. The public key and client id shown are
+  from a throwaway test connection.
+</Shot>
+
+<Shot id="oemrconnect-03-api-clients" where="web" alt="OpenEMR's API Clients list with Firstline (send) and Firstline (pull) enabled">
+  Test OpenEMR 8.6.0. Admin → System → API Clients after enabling both clients. Other test
+  clients hidden.
+</Shot>
+
+When a check fails, the step says what to turn on in OpenEMR, for example
+"In OpenEMR: Admin → System → API Clients → Edit "Firstline (pull)" → Enable Client".
+
+## Status
+
+The **OpenEMR status** panel shows the server, its version, when it last worked, the last pull and
+the last send, and how many patients, list items, notes and medicine orders are linked with
+OpenEMR. Below that:
+
+- **Last problem**, in plain words, such as "OpenEMR refused the stored sign-in. Sign in to OpenEMR
+  again."
+- **What didn't go in the last send**, counted by reason.
+- **What isn't sent to OpenEMR**, the record types that never go, with the reason.
+
+<Shot id="oemrconnect-04-status" where="web" alt="OpenEMR status: server, version, last send, linked records, a last problem asking to sign in again, and what didn't go in the last send">
+  Local demo as amira@demo.firstline.local after a send, then the test OpenEMR was reset, so the
+  stored sign-in is refused. Data Exchange → OpenEMR status.
+</Shot>
+
+## Keys and the sign-in
+
+- Firstline makes the pull key pair. The private key stays on Firstline; OpenEMR only has the
+  public key.
+- The private key and the OpenEMR sign-in are stored encrypted with `FHIR_CONNECTION_KEY`. The
+  screen shows the sign-in only as a hint (first and last two characters).
+- OpenEMR's consent page shows an end date for the sign-in (three months on 8.6.0). After that,
+  or if someone revokes it in OpenEMR, sending stops with **Sign in to OpenEMR again**.
+- Only admins can connect, send, pull or disconnect. Each action is recorded with who and when,
+  never with patient details.
+
+## Document category
+
+Notes go into one OpenEMR document category, **medical_record** by default (spaces become `_`). To
+use another, type it under **Document category for notes** and click **Save**. OpenEMR can't
+confirm a category until a note is filed, so the next send checks it and says so if it doesn't
+exist.
+
+## Disconnect
+
+**Disconnect** on the status panel forgets the keys and the sign-in. Nothing is deleted in either
+system, and Firstline remembers which records are linked, so connecting again to the same address
+makes no copies. The two clients stay listed in OpenEMR; disable them there.
+
+The connection isn't in [backups](/self-hosting/backups/): after a restore or a move, connect
+again.
+
+## For whoever runs the server
+
+The [quick install](/self-hosting/quick-install/) sets `FHIR_CONNECTION_KEY` for you. Otherwise
+add it to the web app's settings and restart:
+
+```sh
+openssl rand -hex 32
+```
+
+64 hex characters, or any random string of at least 32. Without it the section says connecting
+isn't set up, and everything else works. If you change it, Firstline can't read the stored key and
+sign-in: disconnect and connect again.
+
+## Related
+
+- [Send patients to OpenEMR](/openemr/send/)
+- [Import patients](/openemr/import/) (pulling)
+- [Data exchange (admin)](/admin/data-exchange/)
+- [OpenEMR's API authorization guide](https://github.com/openemr/openemr/blob/master/Documentation/api/AUTHORIZATION.md)
+  (upstream)
+
+For builders: <Source path="apps/web/lib/fhir/remote/connection.ts" />,
+<Source path="apps/web/lib/fhir/remote/urlRules.ts" /> and
+<Source path="apps/web/app/api/admin/data-exchange/connection/_lib/rules.ts" />.

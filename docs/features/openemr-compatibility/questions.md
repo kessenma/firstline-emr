@@ -83,6 +83,23 @@ privacy policy sentence). Nothing here is applied until Kyle says so.
   history, medicines, allergies, notes from your care team, and photos or voice messages you
   send." Default: no change. Phase 1 itself changes nothing that is collected (the record number
   is assigned by the server, not collected).
+- **"What leaves your server" row** (`apps/docs/content/docs/leadership/data-and-privacy.mdx`),
+  Phase 3 (P3-F). Proposed new last row of the table (same columns: Goes to | What | When):
+
+  ```md
+  | **Your own OpenEMR server** | Patients an admin chooses to send: their details, problems, allergies, medicines, medicine orders, surgeries and finished notes, including call transcripts and the names of the staff who wrote the notes | Only when an admin sends patients, if you [connect an OpenEMR server](/openemr/connect/) |
+  ```
+
+  Pulling sends no patient data out (Firstline only asks OpenEMR for its records), so it needs no
+  row. Default: add the row as written.
+- **Patient privacy notice sentence** (`packages/shared/src/legal-content/templates/patient.ts`,
+  English `privacy`, end of "Who can see it"), Phase 3 (P3-F). Proposed: "{{org.name}} may also
+  copy your information into another medical records system that {{org.name}} runs, such as
+  OpenEMR." It keeps `{{org.name}}` standing alone. Applying it means bumping
+  `LEGAL_TEMPLATE_VERSION` and translating it into the other 7 languages (unchecked, as the rest).
+  Default: add it, English first. The staff policy's "Sharing" sentence ("people at {{org.name}}
+  who need it") already covers note authors' names reaching the organization's own OpenEMR; no
+  change proposed there.
 
 ## Blocked edits
 

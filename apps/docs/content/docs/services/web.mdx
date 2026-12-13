@@ -72,6 +72,7 @@ in the compose file.
 | App sign-in tokens | `JWT_SECRET` (uses `NEXTAUTH_SECRET` when unset) |
 | Video calls | `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (see [Video calls](/services/video-calls/)) |
 | Translation | `TRANSLATION_API_KEY`, `TRANSLATION_SERVICE_URL` (see [Translation](/services/translation/)) |
+| OpenEMR connection | `FHIR_CONNECTION_KEY`: `openssl rand -hex 32`, or any random string of at least 32 characters (see [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-server)) |
 | iPhone app | `PUBLIC_POWERSYNC_URL`: the offline sync address the app should use, when it isn't `sync.` in front of your domain |
 | Storage usage bar | `OBJECT_STORAGE_QUOTA_BYTES`: your intended storage budget, in bytes |
 | Two-factor policy | `REQUIRE_2FA_LOGIN`, `TWO_FA_GRACE_PERIOD_DAYS` (see [Security checklist](/self-hosting/security-checklist/#sign-in-settings)) |
