@@ -26,6 +26,7 @@ import { SingleSelectField, SelectOption } from '../form/SelectField';
 import { useMissions } from '../../hooks/useMissions';
 import { PatientApiService } from '../../services/api/PatientApiService';
 import {
+  csvRowPayload,
   parseCSV,
   TEMPLATE_DATA,
   ParsedPatientRow,
@@ -200,28 +201,8 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
       setUploadProgress({ current: i + 1, total: patients.length });
 
       try {
-        const payload: Record<string, any> = {
-          firstName: p.firstName,
-          lastName: p.lastName,
-          dob: p.dob || undefined,
-          gender: p.gender || undefined,
-          language: p.language,
-          chiefComplaint: p.chiefComplaint || undefined,
-          currentMeds: p.currentMeds || undefined,
-          allergies: p.allergies || undefined,
-          city: p.city || undefined,
-          country: p.country || undefined,
-          phone: {
-            countryCode: p.phone.countryCode,
-            phoneNumber: p.phone.phoneNumber,
-          },
-          specialty: p.specialty,
-          status: p.status,
-          missionId: p.missionId || undefined,
-          hospital: p.hospital || undefined,
-        };
-
-        await api.createPatient(payload as any);
+        // Medicines and allergies go as list rows (one per item in the cell), not as text.
+        await api.createPatient(csvRowPayload(p) as any);
         uploadResults.push({
           row: p.id,
           name: `${p.firstName} ${p.lastName}`,

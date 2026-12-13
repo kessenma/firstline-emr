@@ -1,22 +1,36 @@
 // apps/mobile/src/hooks/usePatientDraftViewModel.ts
-// View model for patient draft auto-save — mirrors useNoteFormViewModel pattern
+// View model for patient draft auto-save — mirrors useNoteFormViewModel pattern.
+//
+// Drafts live in the phone's local-only patient_drafts table and keep the five lists as text,
+// one entry per line (plan Q44). Publishing converts that text into list items with the shared
+// helpers (utils/patientFormListItems.ts) and inserts the patient and its patient_list_items
+// rows in one local transaction: it works offline, and the patient uploads before its items.
 
 import { useState, useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
+import { syncRowFromInput, LIST_ITEM_SYNC_COLUMNS } from '@firstline/shared/clinical';
 import { useAuth } from '../contexts/AuthContext';
 import { usePowerSyncMutation, usePowerSync } from './powersync';
 import { TABLES, generateId, dateToIsoString } from '@/db';
+import {
+  draftTextToFormLists,
+  draftTextToListItems,
+  formListsToDraftText,
+  hasListContent,
+  listItemsError,
+  type AllergyAnswer,
+  type FormLists,
+  type MedicationAnswer,
+} from '../utils/patientFormListItems';
 
-export interface PatientFormData {
+export type { AllergyAnswer, MedicationAnswer };
+
+export interface PatientFormData extends FormLists {
   firstName: string;
   lastName: string;
   dob: Date | null;
   language: string;
   chiefComplaint: string;
-  hasMedications: string | null;
-  currentMeds: string;
-  hasAllergies: string | null;
-  allergies: string;
   city: string;
   country: string;
   phoneCountryCode: string;
@@ -32,10 +46,13 @@ const emptyForm = (): PatientFormData => ({
   dob: null,
   language: 'English',
   chiefComplaint: '',
-  hasMedications: null,
-  currentMeds: '',
-  hasAllergies: null,
-  allergies: '',
+  problems: [],
+  surgeries: [],
+  familyHistory: [],
+  medicationAnswer: '',
+  medications: [],
+  allergyAnswer: '',
+  allergies: [],
   city: '',
   country: '',
   phoneCountryCode: '+972',
@@ -50,6 +67,10 @@ const REQUIRED_FIELDS: (keyof PatientFormData)[] = [
   'firstName',
   'lastName',
 ];
+
+const LIST_ITEM_INSERT_SQL = `INSERT INTO ${TABLES.PATIENT_LIST_ITEMS}
+  (id, ${LIST_ITEM_SYNC_COLUMNS.join(', ')})
+  VALUES (?, ${LIST_ITEM_SYNC_COLUMNS.map(() => '?').join(', ')})`;
 
 export function usePatientDraftViewModel() {
   const { user } = useAuth();
@@ -95,8 +116,7 @@ export function usePatientDraftViewModel() {
       form.city.trim() ||
       form.country.trim() ||
       form.phoneNumber.trim() ||
-      form.currentMeds.trim() ||
-      form.allergies.trim()
+      hasListContent(form)
     );
   }, [form]);
 
@@ -114,8 +134,8 @@ export function usePatientDraftViewModel() {
     setIsDirty(false);
   }, []);
 
-  /** Build a SQLite-compatible data object from form state */
-  const buildRowData = useCallback(() => {
+  /** The patient columns shared by the draft row and the published patient row. */
+  const buildPatientData = useCallback(() => {
     const now = dateToIsoString(new Date());
     return {
       first_name: form.firstName.trim() || null,
@@ -123,8 +143,6 @@ export function usePatientDraftViewModel() {
       dob: form.dob ? dateToIsoString(form.dob) : null,
       language: form.language || null,
       chief_complaint: form.chiefComplaint.trim() || null,
-      current_meds: form.currentMeds.trim() || null,
-      allergies: form.allergies.trim() || null,
       city: form.city.trim() || null,
       country: form.country || null,
       phone: form.phoneNumber
@@ -141,11 +159,17 @@ export function usePatientDraftViewModel() {
     };
   }, [form, userId]);
 
+  /** The draft row: patient columns plus the lists as text (one entry per line). */
+  const buildDraftData = useCallback(
+    () => ({ ...buildPatientData(), ...formListsToDraftText(form) }),
+    [buildPatientData, form],
+  );
+
   /** Save current form as a draft (create or update). Does NOT reset form. */
   const saveDraft = useCallback(async () => {
     if (!hasContent) return false;
 
-    const data = buildRowData();
+    const data = buildDraftData();
     const now = dateToIsoString(new Date());
 
     try {
@@ -180,42 +204,63 @@ export function usePatientDraftViewModel() {
       console.error('Auto-save failed:', err);
       return false;
     }
-  }, [hasContent, buildRowData, editingDraftId, mutation]);
+  }, [hasContent, buildDraftData, editingDraftId, mutation]);
 
-  /** Publish the current draft — inserts into patients (synced) and deletes from drafts (local-only). */
+  /**
+   * Publish the form: inserts the patient (synced, without the old history text) and one
+   * patient_list_items row per list entry in one local transaction, then deletes the draft.
+   */
   const publishPatient = useCallback(async () => {
     if (!isValid) {
       Alert.alert('Error', 'Please fill in all required fields.');
       return false;
     }
 
+    // Convert the lists the same way a saved draft converts (text → shared helpers → items),
+    // and check them with the API's own validator before anything is written.
+    const items = draftTextToListItems(formListsToDraftText(form));
+    const itemsError = listItemsError(items);
+    if (itemsError) {
+      console.warn('Patient lists failed validation:', itemsError);
+      Alert.alert('Check the lists', 'One of the list entries is not valid. Shorten or remove it and try again.');
+      return false;
+    }
+
+    const db = service?.getDatabase();
+    if (!isInitialized || !db) {
+      Alert.alert('Error', 'Failed to create patient. Please try again.');
+      return false;
+    }
+
     setPublishing(true);
-    const data = buildRowData();
+    const data = buildPatientData();
     const now = dateToIsoString(new Date());
+    const nowIso = new Date().toISOString();
+    const patientId = editingDraftId || generateId();
+    const draftId = editingDraftId;
 
     try {
-      // Insert into the synced patients table (triggers PowerSync upload)
-      const patientId = editingDraftId || generateId();
-      await mutation.mutateAsync({
-        sql: `INSERT INTO ${TABLES.PATIENTS}
-              (id, ${Object.keys(data).join(', ')}, status, priority, created_at)
-              VALUES (?, ${Object.keys(data).map(() => '?').join(', ')}, ?, ?, ?)`,
-        params: [
-          patientId,
-          ...Object.values(data),
-          'Pre-Op / Not Cleared',
-          'Not Selected',
-          now,
-        ],
+      await db.writeTransaction(async (tx) => {
+        // The synced patients table (uploads as POST /api/patient), then its list rows
+        // (uploaded after the patient, in the order written).
+        await tx.execute(
+          `INSERT INTO ${TABLES.PATIENTS}
+           (id, ${Object.keys(data).join(', ')}, status, priority, created_at)
+           VALUES (?, ${Object.keys(data).map(() => '?').join(', ')}, ?, ?, ?)`,
+          [patientId, ...Object.values(data), 'Pre-Op / Not Cleared', 'Not Selected', now],
+        );
+        for (const item of items) {
+          const row = syncRowFromInput(item, patientId, nowIso, generateId);
+          await tx.execute(LIST_ITEM_INSERT_SQL, [
+            row.id,
+            ...LIST_ITEM_SYNC_COLUMNS.map((c) => row[c]),
+          ]);
+        }
+        // Publishing a saved draft removes it from the local-only drafts table.
+        if (draftId) {
+          await tx.execute(`DELETE FROM ${TABLES.PATIENT_DRAFTS} WHERE id = ?`, [draftId]);
+        }
       });
-
-      // If publishing an existing draft, delete it from the local-only drafts table
-      if (editingDraftId) {
-        await mutation.mutateAsync({
-          sql: `DELETE FROM ${TABLES.PATIENT_DRAFTS} WHERE id = ?`,
-          params: [editingDraftId],
-        });
-      }
 
       resetForm();
       return true;
@@ -226,7 +271,7 @@ export function usePatientDraftViewModel() {
     } finally {
       setPublishing(false);
     }
-  }, [isValid, buildRowData, editingDraftId, mutation, resetForm]);
+  }, [isValid, form, service, isInitialized, buildPatientData, editingDraftId, resetForm]);
 
   /** Load an existing draft into the form */
   const loadDraft = useCallback(async (draftId: string) => {
@@ -260,14 +305,7 @@ export function usePatientDraftViewModel() {
         dob: row.dob ? new Date(row.dob) : null,
         language: row.language || 'English',
         chiefComplaint: row.chief_complaint || '',
-        hasMedications: row.current_meds ? 'Yes' : null,
-        currentMeds: row.current_meds || '',
-        hasAllergies: row.allergies
-          ? row.allergies === 'No allergies'
-            ? 'No allergies'
-            : 'Yes'
-          : null,
-        allergies: row.allergies || '',
+        ...draftTextToFormLists(row),
         city: row.city || '',
         country: row.country || '',
         phoneCountryCode: phone?.countryCode || '+972',
