@@ -40,6 +40,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q52 | Setting a removed list item (entered in error) back to active through the API is allowed today, and the row comes back on phones. Keep that? | Keep: it's the only way to undo a mistaken remove. | Later |
 | Q56 | The connection status counts pulled medicines under "list items" while the pull preview calls them "Medicine orders". | Leave; the wording of the data exchange list is already Q34. | Later |
 | Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
+| Q58 | The phone dashboard's default Active view hides discharged patients, and its search does too, so a discharged patient can't be found until you switch to All Patients. Should search include them (or say "2 discharged match")? | Leave as is. | Later |
+| Q59 | The iPhone app docs page is about twice its word target after Phase 5. Split it into a folder (lists and adding patients; notifications, calls and dictation)? | Not split. | Later |
 
 ## Answered
 
@@ -117,6 +119,27 @@ privacy policy sentence). Nothing here is applied until Kyle says so.
 
 Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exact text.
 
+- **`apps/mobile/src/services/powersync/CLAUDE.md`** (Phase 5, P5-A and P5-F). "**Synced tables**
+  (27)" → "(30)", adding `telegram_link_codes`, `video_call_sessions`, `patient_list_items`, with:
+  "`patient_list_items` is in its own `clinical_lists` bucket (same audience as `reference_data`);
+  removed rows (`entered_in_error`) are left out of the sync." After the special write handlers:
+  "Every synced table has an entry in `uploadRoutes.ts` (`route`, `special`, or `serverWrittenOnly`
+  with a reason); a guard test fails when a schema table has none. A handler throws
+  `UploadRetryError` for 401, a 404 while the patient is still uploading, 5xx and network errors:
+  the whole batch stays queued and is sent again, so every upload route must be safe to call
+  twice. 400/409 are logged without item text and dropped (Q49); the next sync undoes the local
+  change. `patient_list_items` uploads after `patients` in a batch." In "Adding a New Synced
+  Table", a new step: "Add an entry in `services/powersync/uploadRoutes.ts` (the guard test fails
+  otherwise). Put a new table in a new bucket, not `reference_data`: changing a bucket makes every
+  phone download everything again."
+- **`apps/mobile/src/components/patient-chart/CLAUDE.md`** (Phase 5, P5-F). Data line: "ALL reads
+  from PowerSync (offline-first). Most writes go through the API and sync back; clinical lists and
+  care team writes are local PowerSync writes, uploaded by the connector." Add `PATIENT_LIST_ITEMS`
+  to the tables used. Patient Info row: "Demographics and social history form, PATCH
+  `/patient/{id}` on save (online); hosts the clinical lists." New row: `| Clinical lists |
+  clinical-lists/ | History, Allergies & Medicines on the Info tab and a dashboard card; rows from
+  local patient_list_items via usePatientListItems; writes are local PowerSync writes checked with
+  the shared validators; remove = entered_in_error, never DELETE; codes shown read-only |`
 - **`apps/web/components/patient-chart/CLAUDE.md`** (Phase 1, P1-B). Add a row to the Sections
   table: `| Clinical lists | clinical-lists/ | Problems, surgeries, family history, allergies,
   medicines; rows via /api/patient/{id}/list-items; ClinicalListsContext shared with notes and
