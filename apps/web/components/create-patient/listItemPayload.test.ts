@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { NO_KNOWN_ALLERGIES } from "@firstline/shared/clinical";
+import { NO_KNOWN_ALLERGIES, emptyFormLists, validateCreateListItems } from "@firstline/shared/clinical";
 import {
-  allergiesToDraftText,
   csvRowListItems,
-  draftTextToAllergies,
-  draftTextToEntries,
-  entriesToDraftText,
+  draftListPayload,
+  draftRowToFormLists,
+  fieldsToFormLists,
   formListItems,
+  formListsToFields,
+  type CreatePatientListFields,
 } from "./listItemPayload";
 
 const NKA = {
@@ -15,24 +16,49 @@ const NKA = {
   codeSystem: NO_KNOWN_ALLERGIES.codeSystem,
   code: NO_KNOWN_ALLERGIES.code,
   codeDisplay: NO_KNOWN_ALLERGIES.codeDisplay,
+  status: "active",
 };
 
-describe("formListItems", () => {
-  test("medicines, allergies, problems and surgeries become items; blanks and repeats dropped", () => {
-    expect(
-      formListItems({
-        medications: ["Ibuprofen", " ", "ibuprofen ", "Metformin 500 mg, twice daily"],
-        allergyAnswer: "yes",
-        allergies: ["Penicillin", ""],
-        problems: ["Hypertension"],
-        surgeries: ["Appendectomy"],
-      }),
-    ).toEqual([
-      { kind: "problem", text: "Hypertension" },
-      { kind: "surgery", text: "Appendectomy" },
+const fields = (over: Partial<CreatePatientListFields>): CreatePatientListFields => ({
+  problemItems: [],
+  surgeryItems: [],
+  familyHistoryItems: [],
+  medicationAnswer: "",
+  medicationItems: [],
+  allergyAnswer: "",
+  allergyItems: [],
+  ...over,
+});
+
+describe("formListItems (web create-patient form)", () => {
+  test("all five lists become items in the chart's order; blanks and repeats dropped", () => {
+    const items = formListItems(
+      fieldsToFormLists(
+        fields({
+          problemItems: ["Hypertension", " ", "hypertension "],
+          surgeryItems: ["Appendectomy"],
+          familyHistoryItems: ["Heart disease"],
+          medicationAnswer: "yes",
+          medicationItems: ["Ibuprofen", "Metformin 500 mg, twice daily"],
+          allergyAnswer: "yes",
+          allergyItems: ["Penicillin", ""],
+        }),
+      ),
+    );
+    expect(items).toEqual([
+      { kind: "problem", text: "Hypertension", status: "active" },
+      { kind: "surgery", text: "Appendectomy", status: "active" },
+      { kind: "family_history", text: "Heart disease", status: "active" },
+      { kind: "allergy", text: "Penicillin", status: "active" },
       { kind: "medication", text: "Ibuprofen", status: "active" },
       { kind: "medication", text: "Metformin 500 mg, twice daily", status: "active" },
-      { kind: "allergy", text: "Penicillin" },
+    ]);
+    expect(validateCreateListItems({ items }).ok).toBe(true);
+  });
+
+  test("history lists need no yes/no answer", () => {
+    expect(formListItems({ familyHistory: ["Diabetes"] })).toEqual([
+      { kind: "family_history", text: "Diabetes", status: "active" },
     ]);
   });
 
@@ -40,28 +66,65 @@ describe("formListItems", () => {
     expect(formListItems({ allergyAnswer: "none", allergies: ["Penicillin"] })).toEqual([NKA]);
   });
 
-  test("unanswered allergy question sends nothing", () => {
+  test("unanswered allergy question and medicines answered No send nothing", () => {
     expect(formListItems({ allergyAnswer: "", allergies: ["Penicillin"] })).toEqual([]);
+    expect(formListItems({ medicationAnswer: "no", medications: ["Aspirin"] })).toEqual([]);
   });
 
-  test("\"No allergies\" typed in the list counts as the answer", () => {
+  test("\"No allergies\" typed in the list counts as the answer; a real allergy wins", () => {
     expect(formListItems({ allergyAnswer: "yes", allergies: ["no allergies"] })).toEqual([NKA]);
     expect(formListItems({ allergyAnswer: "yes", allergies: ["None", "Latex"] })).toEqual([
-      { kind: "allergy", text: "Latex" },
+      { kind: "allergy", text: "Latex", status: "active" },
     ]);
+  });
+
+  test("an empty form sends nothing", () => {
+    expect(formListItems({})).toEqual([]);
   });
 });
 
-describe("draft text", () => {
-  test("round trip", () => {
-    expect(entriesToDraftText(["A", " B ", "", "a"])).toBe("A\nB");
-    expect(draftTextToEntries("A\nB")).toEqual(["A", "B"]);
-    expect(allergiesToDraftText("none", ["x"])).toBe("No allergies");
-    expect(allergiesToDraftText("yes", ["Latex", "Penicillin"])).toBe("Latex\nPenicillin");
-    expect(allergiesToDraftText("", ["Latex"])).toBe("");
-    expect(draftTextToAllergies("No allergies")).toEqual({ answer: "none", entries: [] });
-    expect(draftTextToAllergies("Latex\nPenicillin")).toEqual({ answer: "yes", entries: ["Latex", "Penicillin"] });
-    expect(draftTextToAllergies("")).toEqual({ answer: "", entries: [] });
+describe("web drafts", () => {
+  const full = fields({
+    problemItems: ["Hypertension", "Asthma"],
+    surgeryItems: ["Appendectomy"],
+    familyHistoryItems: ["Heart disease"],
+    medicationAnswer: "yes",
+    medicationItems: ["Metformin 500 mg", "Aspirin"],
+    allergyAnswer: "yes",
+    allergyItems: ["Penicillin"],
+  });
+
+  test("payload keeps each list as text, one entry per line", () => {
+    expect(draftListPayload(fieldsToFormLists(full))).toEqual({
+      pmhx: "Hypertension\nAsthma",
+      pshx: "Appendectomy",
+      famhx: "Heart disease",
+      currentMeds: "Metformin 500 mg\nAspirin",
+      allergies: "Penicillin",
+    });
+  });
+
+  test("empty lists are \"\" (so publish replaces saved text), No allergies is its string", () => {
+    expect(draftListPayload(fieldsToFormLists(fields({ allergyAnswer: "none" })))).toEqual({
+      pmhx: "",
+      pshx: "",
+      famhx: "",
+      currentMeds: "",
+      allergies: "No allergies",
+    });
+  });
+
+  test("a saved draft reads back into the same fields", () => {
+    const p = draftListPayload(fieldsToFormLists(full));
+    expect(formListsToFields(draftRowToFormLists(p))).toEqual(full);
+  });
+
+  test("an older draft without the history columns reads as empty history", () => {
+    expect(draftRowToFormLists({ currentMeds: "Aspirin", allergies: null })).toEqual({
+      ...emptyFormLists(),
+      medicationAnswer: "yes",
+      medications: ["Aspirin"],
+    });
   });
 });
 
@@ -87,11 +150,11 @@ describe("csvRowListItems", () => {
 
   test("allergies split; a contradicting 'No allergies' is dropped", () => {
     expect(csvRowListItems({ allergies: "Penicillin; Latex" })).toEqual([
-      { kind: "allergy", text: "Penicillin" },
-      { kind: "allergy", text: "Latex" },
+      { kind: "allergy", text: "Penicillin", status: "active" },
+      { kind: "allergy", text: "Latex", status: "active" },
     ]);
     expect(csvRowListItems({ allergies: "No allergies; Penicillin" })).toEqual([
-      { kind: "allergy", text: "Penicillin" },
+      { kind: "allergy", text: "Penicillin", status: "active" },
     ]);
   });
 

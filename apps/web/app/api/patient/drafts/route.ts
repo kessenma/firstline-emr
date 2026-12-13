@@ -56,6 +56,9 @@ export async function POST(request: NextRequest) {
       chiefComplaint: payload.chiefComplaint || null,
       allergies: payload.allergies || null,
       currentMeds: payload.currentMeds || null,
+      pmhx: payload.pmhx || null,
+      pshx: payload.pshx || null,
+      famhx: payload.famhx || null,
       specialties: payload.specialty
         ? [payload.specialty]
         : payload.specialties || null,
@@ -119,6 +122,9 @@ export async function PATCH(request: NextRequest) {
       chiefComplaint: "chiefComplaint",
       allergies: "allergies",
       currentMeds: "currentMeds",
+      pmhx: "pmhx",
+      pshx: "pshx",
+      famhx: "famhx",
       hospital: "hospital",
       missionId: "missionId",
     };

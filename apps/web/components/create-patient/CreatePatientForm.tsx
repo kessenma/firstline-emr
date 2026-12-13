@@ -16,14 +16,16 @@ import { RadioCard } from "@/components/ui/radio-card";
 import { useMissions } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { CountriesList } from "@/data/countries.enum";
+import { ENTRY_MAX_LENGTH, KIND_COPY, MAX_ENTRIES, hasListContent } from "@firstline/shared/clinical";
 import { ListEntriesInput } from "./ListEntriesInput";
 import {
-  allergiesToDraftText,
-  draftTextToAllergies,
-  draftTextToEntries,
-  entriesToDraftText,
+  draftListPayload,
+  draftRowToFormLists,
+  fieldsToFormLists,
   formListItems,
+  formListsToFields,
   type AllergyAnswer,
+  type CreatePatientListFields,
 } from "./listItemPayload";
 
 
@@ -35,8 +37,11 @@ interface CreatePatientFormValues {
   dob: string;
   language: string;
   chiefComplaint: string;
-  // Medicines and allergies are lists, one entry per item. They are sent as list rows
-  // after the patient is created; drafts keep them as text (one per line).
+  // History, medicines and allergies are lists, one entry per item. They are sent as list
+  // rows when the patient is created; drafts keep them as text (one per line).
+  problemItems: string[];
+  surgeryItems: string[];
+  familyHistoryItems: string[];
   medicationAnswer: "" | "yes" | "no";
   medicationItems: string[];
   allergyAnswer: AllergyAnswer;
@@ -51,6 +56,37 @@ interface CreatePatientFormValues {
   status: string;
   missionId: string;
   hospital: string;
+}
+
+/** The three history lists, in the chart's order (same copy as the phone form). */
+const HISTORY_LISTS = [
+  { field: "problemItems", kind: "problem", testName: "problem" },
+  { field: "surgeryItems", kind: "surgery", testName: "surgery" },
+  { field: "familyHistoryItems", kind: "family_history", testName: "family-history" },
+] as const;
+
+/** Splits the form's values into the list fields (as shared FormLists) and everything else. */
+function splitListFields(data: CreatePatientFormValues) {
+  const {
+    problemItems,
+    surgeryItems,
+    familyHistoryItems,
+    medicationAnswer,
+    medicationItems,
+    allergyAnswer,
+    allergyItems,
+    ...rest
+  } = data;
+  const listFields: CreatePatientListFields = {
+    problemItems,
+    surgeryItems,
+    familyHistoryItems,
+    medicationAnswer,
+    medicationItems,
+    allergyAnswer,
+    allergyItems,
+  };
+  return { rest, lists: fieldsToFormLists(listFields) };
 }
 
 interface CreatePatientFormProps {
@@ -77,6 +113,9 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
       dob: "",
       language: "English",
       chiefComplaint: "",
+      problemItems: [],
+      surgeryItems: [],
+      familyHistoryItems: [],
       medicationAnswer: "",
       medicationItems: [],
       allergyAnswer: "",
@@ -108,18 +147,14 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         const { data: draft } = await res.json();
         if (!draft) return;
 
-        const meds = draftTextToEntries(draft.currentMeds);
-        const allergies = draftTextToAllergies(draft.allergies);
+        const lists = formListsToFields(draftRowToFormLists(draft));
         form.reset({
           firstName: draft.firstName || "",
           lastName: draft.lastName || "",
           dob: draft.dob || "",
           language: draft.language || "English",
           chiefComplaint: draft.chiefComplaint || "",
-          medicationAnswer: meds.length > 0 ? "yes" : "",
-          medicationItems: meds,
-          allergyAnswer: allergies.answer,
-          allergyItems: allergies.entries,
+          ...lists,
           city: draft.city || "",
           phone: draft.phone || { countryCode: "+972", phoneNumber: "" },
           country: draft.country || "",
@@ -157,25 +192,21 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
   // --- Auto-save logic ---
   const saveDraft = useCallback(async () => {
     const data = form.getValues();
-    const { medicationAnswer, medicationItems, allergyAnswer, allergyItems, ...rest } = data;
-    // Drafts keep medicines and allergies as text, one per line (converted on publish).
-    const currentMeds = medicationAnswer === "yes" ? entriesToDraftText(medicationItems) : "";
-    const allergies = allergiesToDraftText(allergyAnswer, allergyItems);
+    const { rest, lists } = splitListFields(data);
     const hasContent = !!(
       data.firstName?.trim() ||
       data.lastName?.trim() ||
       data.chiefComplaint?.trim() ||
       data.city?.trim() ||
-      currentMeds ||
-      allergies
+      hasListContent(lists)
     );
     if (!hasContent) return false;
 
     try {
+      // Drafts keep the lists as text, one entry per line (converted on publish).
       const payload: Record<string, any> = {
         ...rest,
-        currentMeds,
-        allergies,
+        ...draftListPayload(lists),
         missionId: data.missionId || undefined,
         hospital: data.hospital || undefined,
         phone: {
@@ -247,8 +278,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
     setSubmitting(true);
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
-    const { medicationAnswer, medicationItems, allergyAnswer, allergyItems, ...rest } = data;
-    const medications = medicationAnswer === "yes" ? medicationItems : [];
+    const { rest, lists } = splitListFields(data);
 
     try {
       const formattedData: Record<string, any> = {
@@ -270,8 +300,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           body: JSON.stringify({
             draftId: editingDraftId,
             ...formattedData,
-            currentMeds: entriesToDraftText(medications),
-            allergies: allergiesToDraftText(allergyAnswer, allergyItems),
+            ...draftListPayload(lists),
           }),
         });
         if (!response.ok) {
@@ -280,7 +309,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         }
       } else {
         // Create new published patient with its list rows in the same request.
-        const listItems = formListItems({ medications, allergyAnswer, allergies: allergyItems });
+        const listItems = formListItems(lists);
         const response = await fetch("/api/patient", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -326,7 +355,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         {error && <p className="text-destructive mb-4">{error}</p>}
 
         {/* First Name */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="firstName" className="text-sm text-primary">
             First Name *
           </Label>
@@ -340,7 +369,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Last Name */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="lastName" className="text-sm text-primary">
             Last Name *
           </Label>
@@ -354,7 +383,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Date of Birth */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="dob" className="text-sm text-primary">
             Date of Birth
           </Label>
@@ -364,7 +393,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Language */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="language" className="text-sm text-primary">
             Language
           </Label>
@@ -378,7 +407,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Chief Complaint */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="chiefComplaint" className="text-sm text-primary">
             Chief Complaint
           </Label>
@@ -392,6 +421,26 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
             className="rounded-md border-border focus:ring-0 focus:border-primary shadow-xl"
           />
         </div>
+
+        {/* Problems, surgeries, family history: each filled entry becomes one list row */}
+        {HISTORY_LISTS.map(({ field, kind, testName }) => (
+          <div key={field} className="flex flex-col gap-2">
+            <Label htmlFor={`${testName}-0`} className="text-sm text-primary">
+              {KIND_COPY[kind].title}
+            </Label>
+            <ListEntriesInput
+              name={testName}
+              values={form.watch(field)}
+              onChange={(next) => form.setValue(field, next)}
+              placeholder={KIND_COPY[kind].textPlaceholder}
+              addLabel={`Add another ${KIND_COPY[kind].noun}`}
+              removeLabel="Remove"
+              maxLength={ENTRY_MAX_LENGTH}
+              maxEntries={MAX_ENTRIES}
+              inputClassName="rounded-md border-border focus:ring-0 shadow-xl"
+            />
+          </div>
+        ))}
 
         {/* Current Medications */}
         <div className="flex flex-col gap-3">
@@ -466,7 +515,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* City */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="city" className="text-sm text-primary">
             City
           </Label>
@@ -480,7 +529,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Country */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="country" className="text-sm text-primary">
             Country
           </Label>
@@ -494,7 +543,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Mission */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label className="text-sm text-primary">
             Mission
           </Label>
@@ -522,7 +571,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Hospital */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label className="text-sm text-primary">
             Hospital
           </Label>
@@ -543,7 +592,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Phone */}
-        <div className="space-y-2 shadow-xl">
+        <div className="flex flex-col gap-2 shadow-xl">
           <Label htmlFor="phone" className="text-sm text-primary">
             Phone
           </Label>
@@ -557,7 +606,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         </div>
 
         {/* Specialty */}
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="specialty" className="text-sm text-primary">
             Specialty
           </Label>

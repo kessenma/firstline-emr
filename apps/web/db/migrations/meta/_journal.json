@@ -407,6 +407,13 @@
       "when": 1797161717217,
       "tag": "0057_publish_patient_list_items",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797189767627,
+      "tag": "0058_pretty_cassandra_nova",
+      "breakpoints": true
     }
   ]
 }

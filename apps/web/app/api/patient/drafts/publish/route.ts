@@ -96,6 +96,9 @@ export async function POST(request: NextRequest) {
       ...override,
       allergies: override.allergies ?? draft.allergies,
       current_meds: override.current_meds ?? draft.currentMeds,
+      pmhx: override.pmhx ?? draft.pmhx,
+      pshx: override.pshx ?? draft.pshx,
+      famhx: override.famhx ?? draft.famhx,
     };
 
     const newPatient = await db.transaction(async (tx) => {

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0057_publish_patient_list_items
+-- covers-journal-through: 0058_pretty_cassandra_nova
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -782,6 +782,9 @@ CREATE TABLE "patient_drafts" (
 	"chief_complaint" text,
 	"allergies" text,
 	"current_meds" text,
+	"pmhx" text,
+	"pshx" text,
+	"famhx" text,
 	"specialties" text[],
 	"hospital" varchar(255),
 	"mission_id" uuid,
