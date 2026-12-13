@@ -18,7 +18,6 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q25 | Stopping a medicine on an old phone build (moving it from current to previous) is ignored until the app update (add-only rule, D5). OK? | Yes; stopping a medicine needs the web until Phase 5. | Phase 1 |
 | Q26 | The five lists sit in one chart section, "History, Allergies & Medicines", open by default. Or five separate sections? | One section. | Phase 1 |
 | Q27 | Should the record number be left out of anonymous exports? | Yes, left out. | Phase 1 |
-| Q28 | Should the web create-patient form also ask for past medical and surgical history? (Drafts can't hold them today.) | No. | Phase 1 |
 | Q29 | Newer ICD-10-CM editions bundled in a later release add missing codes on deploy but don't change existing titles (that needs `db:load-codes icd10cm` by hand). Track the loaded edition so titles update too? | No, add-only on deploy. | Later |
 | Q30 | ICD-10 search lists the shortest matching titles first ("diab" → "Diabetes insipidus" before E11.9). Keep? | Keep. | Later |
 | Q31 | Imports of more than 1,000 new patients show a warning (each phone downloads about 1.2 MB more per 1,000 patients). Keep 1,000, and add a stronger line at 5,000 ("takes over a minute; keep this page open")? | 1,000, no second line yet. | Later |
@@ -47,6 +46,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 Kyle's answers on 2026-12-13 (third round):
 
+- **Q28**: settled by Kyle's Q53 answer (problems, surgeries and family history on the web create-patient form too).
 - **Q58** (The phone dashboard's default Active view hides discharged patients, and its search does too, so a discharged…): Kyle, 2026-12-13: Leave as is: the Active view hides discharged patients, search too.
 - **Q59** (The iPhone app docs page is about twice its word target after Phase 5. Split it into a folder (lists and addin…): Kyle, 2026-12-13: Split the iPhone app page into a folder: lists and adding patients; notifications, calls and dictation.
 - **Q60** (Merge order for the two branches off this work that touch migrations: `fix-care-team-orders-sync` (off main) a…): Kyle, 2026-12-13: Merge the Q51 fix into main first; then the lead renumbers openemr's migrations on top and reruns the checks.
