@@ -11,12 +11,9 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q17 | OpenEMR has no place for family history, and refuses smoking and drinking over its API. Should each sent patient also get one "Firstline summary" document holding those, so nothing is left behind? Each re-send would add a new dated copy, since documents can't be replaced. | Not yet (Kyle, 2026-12-13: fine, as long as it comes back). It is asked again at the Phase 3 phase check, with screenshots of note documents in OpenEMR; see README → Tracking → "Come back to". | End of Phase 3 |
 | Q19 | A medicine the patient reports, sent over FHIR, shows in OpenEMR under Prescriptions with a "Filled" date, as if prescribed there (V3). OpenEMR's own medication list shows it as a medicine. Send reported medicines through the medication list (OpenEMR's own API, like notes and surgeries)? | Yes: own medication list (`support.ts` and Phase 3 say so). Medicine-order lines still go over FHIR as orders. | Phase 3 |
 | Q20 | "Prefer not to say" as gender: FHIR `other` or `unknown`? (OpenEMR needs a sex to create a patient either way.) | `other`, as `fhir-mapping.md` says; `unknown` is closer in meaning. | Phase 2 |
 | Q21 | Birth dates with only a year (or year and month) in an imported file: keep them or leave the date empty? | Leave empty, with a warning that holds no patient text. | Phase 2 |
-| Q22 | The phone app can't be built for Android from the repo today (an audio library doesn't compile against React Native 0.84, and the build can't find the Hermes compiler), so the Pixel checks can't run. Fix it on the `openemr` branch, or separately? | Separately: the fix is on its own branch (`openemr-android-build` = `openemr` + four small fixes: an extended pnpm patch for the audio library, the Hermes compiler path, icon XML comments, R8 off). An APK built there signed in on the Pixel against the test install (then uninstalled). Not merged into `openemr` unless you say so; Pixel checks keep using it. | Phases 1, 4, 5 |
-| Q23 | The test install has no sync service, so the phone signs in but never shows patients. Add one to the test install? | No: sign-in only. Phone list checks run against a local stack. | Phases 1, 5 |
 | Q24 | When a real allergy is added to a patient who has "no known allergies", should that row be marked inactive automatically? (The web chart instead disables "Add allergy" until it's removed; the server retires it when a form or old app adds an allergy.) | Server retires it automatically; the chart asks the clinician to remove it first. | Phase 1 |
 | Q25 | Stopping a medicine on an old phone build (moving it from current to previous) is ignored until the app update (add-only rule, D5). OK? | Yes; stopping a medicine needs the web until Phase 5. | Phase 1 |
 | Q26 | The five lists sit in one chart section, "History, Allergies & Medicines", open by default. Or five separate sections? | One section. | Phase 1 |
@@ -33,26 +30,32 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q37 | Patients imported from an OpenEMR file and later pulled from the same server don't match automatically (the file doesn't say which server it came from), so they show as possible duplicates. Add a "this file came from our connected OpenEMR" option to file imports? | Not yet; merging the duplicates works. | Later |
 | Q38 | A surgery sent to OpenEMR and later marked "entered in error" in Firstline: OpenEMR's surgery list stores no comments. Rename it there to "Removed in Firstline (entered in error): …" and never delete it? | Yes, rename; never delete. | Phase 3 |
 | Q39 | Should each pull wait for an admin to confirm (like a file import), and should a second pull be refused while one waits? | Yes to both. No notification when a pull finishes (the admin is on the page). | Phase 3 |
-| Q40 | The Anonymous PDF shows initials but still the full date of birth, city, hospital and language (as before this work). The dialog promises "only initials, no phone or email". Trim it to birth year and no city? | Unchanged; not part of this work. | Later |
 | Q41 | Where do the lists go on the phone? | One "History, Allergies & Medicines" block on the Info tab, replacing "Past History" and "Prescription History"; one summary card in dashboard mode. Same as the web (Q26). The "Meds" tab (orders) keeps its name. | P5-B |
 | Q42 | Code search on the phone? The code list is server-only (74,879 ICD-10-CM codes) and the phone has no search route caller. | None in Phase 5: text only; codes added on web are shown and kept. Online-only search could come later. | P5-B |
 | Q43 | Should removed (`entered_in_error`) items sync to phones? | No: the sync rule leaves them out, so they disappear from phones and save space. | P5-0 |
 | Q44 | Phone drafts: hold list rows, or keep text until publish? | Keep text in the phone's local-only draft table; the phone converts on publish with the shared helpers. The server's `patient_drafts` (web only) is not part of Phase 5 or 5b. | P5-C |
-| Q45 | The app has no way to require a minimum version. Build one now (an optional `minAppVersion` from `/api/org/profile` and an "update the app" screen)? It can't reach builds already installed. | Not in Phase 5. Kyle decides 5b from the evidence above. | 5b |
 | Q46 | The phone CSV turns an empty allergies cell into an allergy called "Unknown", and its template puts "None" under medicines, which becomes a medicine called "None". | New build: empty cell or "None" makes no row; "No allergies" stays the "no known allergies" row. Old builds and the server bridge unchanged. | P5-C |
-| Q47 | Deploying the new sync rules makes every phone download all data again (the production PowerSync deploy stops the old rules and drops the replication slot every time). | Accept; deploy at a quiet time and tell organizations to expect it. | Release |
 | Q48 | Delete the unused old patient screen (`screens/patient-detail/**`, `screens/PatientDetailScreen.tsx`) instead of updating it? | Delete. | P5-D |
-| Q49 | A list change the server refuses (400 or 409) is dropped, as for every other table today. Keep it, or keep it on the phone marked "not saved"? | Drop, logged without item text; the phone validates with the same shared rules first, so it shouldn't happen. | P5-A |
 | Q50 | Old builds will download list rows they can't show (stored, unused). OK? | Yes. | P5-0 |
-| Q51 | The care-team queries in the sync rules (`powersync_views.*`) sync nothing, because views write nothing to the replication stream. Patients still reach every phone through `reference_data`, but a doctor who isn't an admin gets no medicine or prescription orders on the phone. Fix it (sync the order tables directly, filtered in the app like patients) in its own change? | Not part of this work; recorded. Phase 5 doesn't rely on the views. | Later |
 | Q52 | Setting a removed list item (entered in error) back to active through the API is allowed today, and the row comes back on phones. Keep that? | Keep: it's the only way to undo a mistaken remove. | Later |
-| Q53 | The phone's create-patient form now takes all five lists (problems, surgeries, family history, allergies, medicines) as rows; the web form and the phase file asked only for allergies and medicines. Keep the extra three on the phone? | Keep (built and checked; drafts store them as text and convert on publish). Removing them is three fields. | Phase 5 |
-| Q54 | Should the connection accept a certificate from the organization's own certificate authority? Today Firstline trusts only the public ones, so the docs say "a certificate Firstline's server trusts, such as Let's Encrypt". | Public certificates only; trusting a private one would need a new server setting. | Later |
-| Q55 | A pull has no mission choice: pulled patients get no mission. Add a choice like the file import? | No mission, as built. | Later |
 | Q56 | The connection status counts pulled medicines under "list items" while the pull preview calls them "Medicine orders". | Leave; the wording of the data exchange list is already Q34. | Later |
 | Q57 | The sign-in hint for OpenEMR shows the token's first and last two characters; OpenEMR's tokens all start "def5", so only the last two tell sign-ins apart. | Fine as is. | Later |
 
 ## Answered
+
+Kyle's answers on 2026-12-13 (second round):
+
+- **Q17** (OpenEMR has no place for family history, and refuses smoking and drinking over its API. Should each sent patient also ge…): Kyle, 2026-12-13: Yes: one dated "Firstline summary" document per send, with a new dated copy each time its content changed (family history, smoking, drinking and other drugs). Built as P3-H.
+- **Q22** (The phone app can't be built for Android from the repo today (an audio library doesn't compile against React Native 0.84…): Kyle, 2026-12-13: Merge the Android build fixes into `openemr` now, so every phase builds and tests on Android.
+- **Q23** (The test install has no sync service, so the phone signs in but never shows patients. Add one to the test install?): Kyle, 2026-12-13: Add PowerSync to the test install, so phone checks run against it like the web ones.
+- **Q40** (The Anonymous PDF shows initials but still the full date of birth, city, hospital and language (as before this work). Th…): Kyle, 2026-12-13: Trim the Anonymous PDF to the birth year only, with no city or hospital; language stays.
+- **Q45** (The app has no way to require a minimum version. Build one now (an optional `minAppVersion` from `/api/org/profile` and…): Kyle, 2026-12-13: No minimum-version gate. Kyle decides 5b from evidence: no old-app writes for 30 days, plus the app versions phones report.
+- **Q47** (Deploying the new sync rules makes every phone download all data again (the production PowerSync deploy stops the old ru…): Kyle, 2026-12-13: No real data yet, so now is the time to change the sync rules and get them right.
+- **Q49** (A list change the server refuses (400 or 409) is dropped, as for every other table today. Keep it, or keep it on the pho…): Kyle, 2026-12-13: Keep as built: a refused change is dropped and undone on the phone at the next sync.
+- **Q51** (The care-team queries in the sync rules (`powersync_views.*`) sync nothing, because views write nothing to the replicati…): Kyle, 2026-12-13: Fix it now on its own branch off main, checked on the simulator, for Kyle to merge separately.
+- **Q53** (The phone's create-patient form now takes all five lists (problems, surgeries, family history, allergies, medicines) as…): Kyle, 2026-12-13: Keep all five lists on the phone, and add problems, surgeries and family history to the web create-patient form as well.
+- **Q54** (Should the connection accept a certificate from the organization's own certificate authority? Today Firstline trusts onl…): Kyle, 2026-12-13: A toggle in the admin dashboard: the connection can trust the organization's own certificate authority. Built in P3-H.
+- **Q55** (A pull has no mission choice: pulled patients get no mission. Add a choice like the file import?): Kyle, 2026-12-13: Add a mission choice to the pull, like the file import. Built in P3-H.
 
 Moved to README → "Decisions from Kyle" on 2026-12-13: Q1–Q16 and Q18. What changed because of them:
 
@@ -77,6 +80,9 @@ Moved to README → "Decisions from Kyle" on 2026-12-13: Q1–Q16 and Q18. What 
   left on in the wrong place. Say if you still want it.
 
 ## Wording waiting for approval
+
+Kyle, 2026-12-13: all three drafts below are approved as written (English first, template
+version bumped). Applied on `openemr`.
 
 Drafts of legal or privacy wording go here (Phase 3 adds the "What leaves your server" row and a
 privacy policy sentence). Nothing here is applied until Kyle says so.
