@@ -95,6 +95,7 @@ services:
       NOTIFICATIONS_SERVER_URL: ${NOTIFICATIONS_SERVER_URL:-http://notifications-server:8080}
       GORUSH_URL: ${GORUSH_URL:-http://gorush:8088}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
+      FHIR_CONNECTION_KEY: ${FHIR_CONNECTION_KEY:-}
       SKIP_2FA_IN_DEV: ${SKIP_2FA_IN_DEV:-false}
     ports:
       - "${PORT_ENV}:${PORT_ENV}"

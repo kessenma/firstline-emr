@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0055_milky_ozymandias
+-- covers-journal-through: 0056_pink_doomsday
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1151,6 +1151,35 @@ CREATE TABLE "external_identifiers" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "fhir_connections" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"singleton" boolean DEFAULT true NOT NULL,
+	"base_url" text NOT NULL,
+	"private_network" boolean DEFAULT false NOT NULL,
+	"server_software" text,
+	"server_version" text,
+	"fhir_version" text,
+	"capabilities" jsonb,
+	"pull_client_id" text,
+	"pull_key_id" text,
+	"pull_private_key_enc" text,
+	"pull_public_jwk" jsonb,
+	"send_client_id" text,
+	"send_client_secret_enc" text,
+	"refresh_token_enc" text,
+	"refresh_token_expires_at" timestamp with time zone,
+	"granted_scopes" text,
+	"send_signed_in_as" text,
+	"document_category" text DEFAULT 'medical_record' NOT NULL,
+	"last_pull_at" timestamp with time zone,
+	"last_send_at" timestamp with time zone,
+	"last_ok_at" timestamp with time zone,
+	"last_error" text,
+	"created_by_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "fhir_jobs" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"kind" "fhir_job_kind" NOT NULL,
@@ -1305,6 +1334,7 @@ ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_u
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_connections" ADD CONSTRAINT "fhir_connections_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "imported_practitioners" ADD CONSTRAINT "imported_practitioners_linked_user_id_users_id_fk" FOREIGN KEY ("linked_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
@@ -1501,6 +1531,7 @@ CREATE INDEX "data_exchange_log_action_idx" ON "data_exchange_log" USING btree (
 CREATE UNIQUE INDEX "external_identifiers_local_unique" ON "external_identifiers" USING btree ("resource_type","local_id","system");
 CREATE UNIQUE INDEX "external_identifiers_external_unique" ON "external_identifiers" USING btree ("system","resource_type","external_id");
 CREATE INDEX "external_identifiers_job_idx" ON "external_identifiers" USING btree ("created_by_job_id");
+CREATE UNIQUE INDEX "fhir_connections_singleton" ON "fhir_connections" USING btree ("singleton");
 CREATE INDEX "fhir_jobs_status_idx" ON "fhir_jobs" USING btree ("status");
 CREATE INDEX "fhir_jobs_created_idx" ON "fhir_jobs" USING btree ("created_at");
 CREATE UNIQUE INDEX "imported_practitioners_source_unique" ON "imported_practitioners" USING btree ("source_system","source_id");

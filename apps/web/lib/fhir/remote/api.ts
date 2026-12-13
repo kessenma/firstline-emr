@@ -1,0 +1,126 @@
+// lib/fhir/remote/api.ts
+// Route shapes for the OpenEMR connection (P3-D builds the routes and screens; P3-A/B/C/G provide
+// the functions they call). Admin only; every route writes data_exchange_log (D19). When
+// FHIR_CONNECTION_KEY isn't set every route answers 503 NotSetUpResponse.
+//
+//   GET    /api/admin/data-exchange/connection                     → ConnectionResponse
+//   POST   /api/admin/data-exchange/connection        body ConnectRequest   → ConnectionResponse (201)
+//          Step 1: checks the address (urlRules, then every resolved address), reads metadata and
+//          smart-configuration, registers both clients, makes the pull key pair. Replaces nothing:
+//          409 if a connection exists (disconnect first).
+//   POST   /api/admin/data-exchange/connection/test   body { what: "pull" | "send" } → TestResponse
+//   GET    /api/admin/data-exchange/connection/sign-in            → 302 to OpenEMR's authorize URL
+//          (PKCE; state and verifier in a short-lived httpOnly cookie)
+//   GET    /api/admin/data-exchange/connection/callback?code&state → 302 back to the section
+//          Stores the refresh token encrypted, then redirects with ?signedIn=1 or ?signInError=<code>.
+//   PATCH  /api/admin/data-exchange/connection        body UpdateConnectionRequest → ConnectionResponse
+//          The document category is checked by listing it (400 with the reason if refused).
+//   DELETE /api/admin/data-exchange/connection                    → 204
+//          Forgets keys and tokens; keeps external_identifiers.
+//   POST   /api/admin/data-exchange/connection/pull               → JobResponse (201)
+//          Creates a `pull` job (lib/fhir/pull createPullJob). The client steps it with the Phase 2
+//          job routes (/jobs/{id}/step, /confirm, /undo) like a file import.
+//   POST   /api/admin/data-exchange/connection/readiness body SendSelection → ReadinessResponse
+//   POST   /api/admin/data-exchange/connection/send   body SendRequest → JobResponse (201)
+//          Creates a `send` job (lib/fhir/send createSendJob); stepped with /jobs/{id}/step.
+//
+// Errors: { error: string, setting?: string, details?: string[] } with 400, 401/403, 404, 409,
+// 502 (the other server answered with an error; content-free), 503 (not set up).
+
+import type { JobView } from "../jobs/api";
+
+export interface NotSetUpResponse {
+  error: string;
+  /** The setting to add: "FHIR_CONNECTION_KEY". */
+  setting: string;
+}
+
+export interface ConnectRequest {
+  baseUrl: string;
+  /** "This server is on our private network" (D12). */
+  privateNetwork?: boolean;
+}
+
+export interface ConnectionView {
+  baseUrl: string;
+  privateNetwork: boolean;
+  serverSoftware: string | null;
+  serverVersion: string | null;
+  fhirVersion: string | null;
+  /** Resource type → interactions, from the server's metadata. */
+  capabilities: Record<string, string[]>;
+  pull: {
+    clientId: string | null;
+    /** Public JWK to paste into OpenEMR (safe to show). */
+    publicJwk: Record<string, unknown> | null;
+    /** OpenEMR menu path where the admin pastes / enables it, in words. */
+    setupPath: string;
+    lastPullAt: string | null;
+  };
+  send: {
+    clientId: string | null;
+    /** True when a refresh token is stored. */
+    signedIn: boolean;
+    signedInAs: string | null;
+    refreshTokenExpiresAt: string | null;
+    /** First and last two characters only. */
+    tokenHint: string | null;
+    lastSendAt: string | null;
+  };
+  documentCategory: string;
+  lastOkAt: string | null;
+  /** Content-free. */
+  lastError: string | null;
+  /** Counts from external_identifiers for this system. */
+  counts: { patients: number; listItems: number; notes: number; orders: number };
+  createdAt: string;
+}
+
+export interface ConnectionResponse {
+  /** null when nothing is connected. */
+  connection: ConnectionView | null;
+  /** False when FHIR_CONNECTION_KEY is missing; the screen shows what to set. */
+  configured: boolean;
+}
+
+export interface UpdateConnectionRequest {
+  documentCategory?: string;
+}
+
+export interface TestResponse {
+  ok: boolean;
+  /** Plain words, e.g. "Pulling works: 18 patients visible." */
+  message: string;
+  /** The OpenEMR setting to turn on when it failed, e.g. "Administration → Config → Connectors → Enable OpenEMR Standard FHIR REST API". */
+  fix?: string;
+}
+
+/** Who to send: patients picked by id, or everyone in a mission. */
+export type SendSelection = { patientIds: string[] } | { missionId: string };
+
+export interface ReadinessRow {
+  patientId: string;
+  name: string;
+  recordNumber: string | null;
+  ready: boolean;
+  /** Plain words an admin can act on ("no date of birth"). Empty when ready. */
+  reasons: string[];
+  /** Already in OpenEMR (has an external id for this connection). */
+  alreadySent: boolean;
+}
+
+export interface ReadinessResponse {
+  rows: ReadinessRow[];
+  /** The server the data will go to, for the confirm step. */
+  serverName: string;
+}
+
+export interface SendRequest {
+  selection: SendSelection;
+  /** Overwrite records changed in OpenEMR since Firstline last sent them (D10). Default false. */
+  overwrite?: boolean;
+}
+
+export interface SendJobResponse {
+  job: JobView;
+}
