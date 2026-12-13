@@ -68,6 +68,7 @@ export type AdminSectionId =
   | 'clear-test-data'
   | 'user-feedback'
   | 'database-backups'
+  | 'data-exchange'
   | 'verify-auth-migration'
   | 'server-setup';
 
@@ -121,6 +122,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'image-storage', title: 'Media Storage', subtitle: 'Browse stored media', category: 'systemTools' },
   { id: 'clear-test-data', title: 'Clear Test Data', subtitle: 'Remove test data (dev only)', category: 'systemTools' },
   { id: 'database-backups', title: 'Database Backups', subtitle: 'Backup & restore from mobile', category: 'systemTools' },
+  { id: 'data-exchange', title: 'Data Exchange', subtitle: 'Export and import patients as FHIR files', category: 'systemTools' },
   { id: 'verify-auth-migration', title: 'Verify Auth Migration', subtitle: 'Test passkeys, 2FA & Zitadel after a move', category: 'systemTools' },
 
   // Feedback

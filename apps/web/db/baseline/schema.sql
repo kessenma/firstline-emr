@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0054_peaceful_puma
+-- covers-journal-through: 0055_milky_ozymandias
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -47,6 +47,8 @@ CREATE TYPE "public"."call_participant_role" AS ENUM('caller', 'callee');
 CREATE TYPE "public"."call_participant_status" AS ENUM('ringing', 'accepted', 'declined', 'missed', 'left', 'failed');
 CREATE TYPE "public"."call_status" AS ENUM('ringing', 'active', 'completed', 'missed', 'declined', 'canceled', 'failed');
 CREATE TYPE "public"."legal_document_kind" AS ENUM('staff_terms', 'staff_privacy', 'patient_agreement', 'patient_privacy');
+CREATE TYPE "public"."fhir_job_kind" AS ENUM('export_all', 'import_file', 'pull', 'send');
+CREATE TYPE "public"."fhir_job_status" AS ENUM('queued', 'running', 'awaiting_confirmation', 'applying', 'done', 'failed', 'cancelled', 'undone');
 CREATE TYPE "public"."list_item_kind" AS ENUM('problem', 'surgery', 'family_history', 'allergy', 'medication');
 CREATE TYPE "public"."list_item_source" AS ENUM('clinician', 'patient', 'legacy_text', 'legacy_app', 'import');
 CREATE TYPE "public"."list_item_status" AS ENUM('active', 'inactive', 'entered_in_error');
@@ -1149,6 +1151,43 @@ CREATE TABLE "external_identifiers" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "fhir_jobs" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kind" "fhir_job_kind" NOT NULL,
+	"status" "fhir_job_status" DEFAULT 'queued' NOT NULL,
+	"cursor" jsonb,
+	"counts" jsonb,
+	"report" jsonb,
+	"options" jsonb,
+	"file_key" text,
+	"file_name" text,
+	"file_size" integer,
+	"connection_id" uuid,
+	"created_by_id" uuid,
+	"error" text,
+	"steps" integer DEFAULT 0 NOT NULL,
+	"locked_until" timestamp with time zone,
+	"started_at" timestamp with time zone,
+	"finished_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "imported_practitioners" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"source_system" text NOT NULL,
+	"source_id" text NOT NULL,
+	"name" text NOT NULL,
+	"role" text,
+	"email" text,
+	"phone" text,
+	"record_count" integer DEFAULT 0 NOT NULL,
+	"linked_user_id" uuid,
+	"created_by_job_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "patient_list_items" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1266,6 +1305,8 @@ ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_u
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "imported_practitioners" ADD CONSTRAINT "imported_practitioners_linked_user_id_users_id_fk" FOREIGN KEY ("linked_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
@@ -1460,5 +1501,9 @@ CREATE INDEX "data_exchange_log_action_idx" ON "data_exchange_log" USING btree (
 CREATE UNIQUE INDEX "external_identifiers_local_unique" ON "external_identifiers" USING btree ("resource_type","local_id","system");
 CREATE UNIQUE INDEX "external_identifiers_external_unique" ON "external_identifiers" USING btree ("system","resource_type","external_id");
 CREATE INDEX "external_identifiers_job_idx" ON "external_identifiers" USING btree ("created_by_job_id");
+CREATE INDEX "fhir_jobs_status_idx" ON "fhir_jobs" USING btree ("status");
+CREATE INDEX "fhir_jobs_created_idx" ON "fhir_jobs" USING btree ("created_at");
+CREATE UNIQUE INDEX "imported_practitioners_source_unique" ON "imported_practitioners" USING btree ("source_system","source_id");
+CREATE INDEX "imported_practitioners_job_idx" ON "imported_practitioners" USING btree ("created_by_job_id");
 CREATE INDEX "patient_list_items_patient_kind_idx" ON "patient_list_items" USING btree ("patient_id","kind");
 CREATE INDEX "patient_list_items_updated_at_idx" ON "patient_list_items" USING btree ("updated_at");

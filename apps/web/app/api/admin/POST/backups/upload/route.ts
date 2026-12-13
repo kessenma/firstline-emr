@@ -9,12 +9,11 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { encryptBackup } from "@/lib/backup/encryptionService";
 import {
-  CLINICAL_BACKUP_TABLES,
-  FULL_MIGRATION_TABLES,
   type BackupTableManifest,
   type BackupDeviceInfo,
   type BackupMode,
 } from "@firstline/shared/admin";
+import { backupTablesFor } from "@/lib/backup/tables";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 
 export async function POST(request: Request) {
@@ -59,10 +58,7 @@ export async function POST(request: Request) {
       : undefined;
 
     // Validate table names against allowed lists
-    const allowedTables =
-      backupMode === "full_migration"
-        ? (FULL_MIGRATION_TABLES as readonly string[])
-        : (CLINICAL_BACKUP_TABLES as readonly string[]);
+    const allowedTables = backupTablesFor(backupMode);
 
     const invalidTables = tables.filter(
       (t) => !allowedTables.includes(t.tableName),

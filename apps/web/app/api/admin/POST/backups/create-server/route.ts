@@ -11,10 +11,9 @@ import { generateServerBackup } from "@/lib/backup/backupGenerator";
 import { encryptBackup } from "@/lib/backup/encryptionService";
 import { buildAuthBundle } from "@/lib/backup/authBundle";
 import {
-  CLINICAL_BACKUP_TABLES,
-  FULL_MIGRATION_TABLES,
   type BackupMode,
 } from "@firstline/shared/admin";
+import { backupTablesFor } from "@/lib/backup/tables";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 
 export async function POST(request: Request) {
@@ -75,10 +74,7 @@ export async function POST(request: Request) {
     }
 
     // Determine tables to backup
-    const allowedTables: string[] =
-      backupMode === "full_migration"
-        ? [...FULL_MIGRATION_TABLES]
-        : [...CLINICAL_BACKUP_TABLES];
+    const allowedTables: string[] = backupTablesFor(backupMode);
 
     const selectedTables = requestedTables
       ? requestedTables.filter((t) => allowedTables.includes(t))
