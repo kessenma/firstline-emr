@@ -82,6 +82,27 @@ Medical Record). Screenshots for V3, V14 and V17 are in `screenshots/`.
   (UTF-8 text, Arabic or Ukrainian line) for two. A patient with a 1-letter last name is
   attempted and must be refused.
 
+## Phase 3 end to end
+
+`e2e/phase-3.ts` connects a Firstline dev server to the test OpenEMR, pulls, sends two made-up
+patients, sends again, pulls again, checks "changed in OpenEMR" and a revoked sign-in, then
+undoes its own pulls (`E2E_KEEP_PULLED=1` keeps them). It resets the OpenEMR first
+(`E2E_RESET=skip` doesn't) and writes the time to the reset log, so tell anyone sharing it.
+
+- Start the dev server with `FHIR_CONNECTION_KEY` set and
+  `NODE_EXTRA_CA_CERTS=scripts/openemr-test/.tls/server.cert.pem`, so it trusts the local
+  OpenEMR's certificate (kept across resets; `.tls/` is gitignored).
+- Run: `BASE_URL=http://localhost:<port> DATABASE_URL=<scratch db> E2E_SERVER_LOG=<dev log>
+  bun scripts/openemr-test/e2e/phase-3.ts`. Staff sign-in comes from `E2E_EMAIL` /
+  `E2E_PASSWORD` (or `DEMO_PASSWORD`). Without `DATABASE_URL` only the API-level checks run.
+- `E2E_EXPECT_NO_KEY=1` checks a server started without `FHIR_CONNECTION_KEY`: the connection
+  routes answer 503 naming the setting, other admin sections work.
+- On a test install, against the OpenEMR on the test server (`remote-up.sh` first):
+  `TEST_ENV_FILE=<harness .env.local> scripts/openemr-test/e2e/phase-3-test-install.sh t2`.
+- Screenshots of the OpenEMR web UI: `p3-web-session.ts` signs in and stores the cookies and a
+  one-time start URL in `.state/[remote/]web-session.json` (remote: `remote-run.sh
+  p3-web-session.ts`). Set the cookies in the browser and open the start URL first.
+
 ## Memory
 
 Measured with `docker stats` after seeding and a verify run: OpenEMR about 200–300 MiB, MariaDB
