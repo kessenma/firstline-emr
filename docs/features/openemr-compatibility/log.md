@@ -345,3 +345,13 @@ Watch out:  A missing document category answers `true` and files nothing; only a
   privacy drafts) merged; fix 4a0b4ad (sent records pulled back read "Sent from Firstline");
   test install redeployed at 4a0b4ad; Phase 3 browser pass running.
 - Running: Phase 3 browser pass, P5-E (phase-5.ts, simulator, Pixel, old build), P5-F (docs).
+
+## 2026-12-13 · Phase 3 done, Q17 pending
+
+- Phase 3 check passed (testing.md → Phase 3 → Phase check). Browser pass fixes 6e9bfa1.
+- Q17 is due: screenshots saved (see testing.md). Phase 3 is "done, Q17 pending"; nothing later
+  depends on Q17.
+- Ready for Kyle to merge: `openemr` at the commit after this entry (marker branch
+  `openemr-phase-3`).
+- Running: P5-E, P5-F. Next: Phase 5 check, then Phase 4.
+

@@ -235,3 +235,57 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   from before; Q40).
 - Fixed along the way: chart PDFs printed the date of birth a day early west of UTC (0b26088); a
   PDF could print the previously chosen mode (70a6863).
+
+## Phase 3
+
+### Phase check · 2026-12-13 (`openemr` 4a0b4ad on the test install, fixes in 6e9bfa1)
+
+- `phase-3.ts` 19/19 twice in a row on a local stack against the local OpenEMR 8.6.0, then
+  `phase-3.ts`, `phase-1.ts` 17/17 and `phase-2.ts` 11/11 in sequence, twice. Once on the test
+  install against an OpenEMR on the test server over HTTPS: 19/19, database checks through an
+  SSH tunnel, none skipped. Connect, pull (preview, confirm), send two patients with notes, a
+  call transcript, a surgery and a medicine order, send again (nothing new, no second note),
+  pull again (sent records matched, notes skipped), an edit in OpenEMR (kept, "changed in
+  OpenEMR"), a refused patient, a revoked sign-in ("Sign in to OpenEMR again").
+- Without `FHIR_CONNECTION_KEY` the app starts; the 8 connection routes answer 503 naming the
+  setting; other admin sections work. Three refused addresses (cloud metadata, a private
+  address without the tick, `http://`) each answer 400 with a reason. No made-up patient name in
+  the Phase 3 routes' log lines (failing send included).
+- Web types 1 (old error); web tests 566 pass / 42 skip / 0 fail; DB suites each on a seeded
+  scratch DB: import 571/0, jobs 573/0, send 571/0, pull 565/0, codes 572/0. Docs: code-refs 116
+  resolve, build exit 0, 6,125 internal links 0 broken.
+- Browser pass on the test install, light and dark, as an admin, a non-admin and signed out,
+  against OpenEMR 8.6.0 on the test server: refused addresses, the three steps (version shown,
+  clients start disabled, public key and menu path, test pull fails until enabled, OpenEMR
+  consent for three months with offline access, test send), status panel, pull preview →
+  import → undo (last pull back to Never), second pull adds nothing, readiness reasons, send
+  confirm naming the server, results, send again (all Unchanged), the records and two note
+  documents in OpenEMR with no second copy, pull after send ("Sent from Firstline earlier"),
+  past runs, disconnect. Non-admin: no Data Exchange, 11 APIs 403. Signed out: 401 and a
+  redirect to sign-in. 0 console errors over 23 steps.
+- Fixed after the pass (6e9bfa1, unit tests; not yet seen in a browser): a second pull said "The
+  file had no records Firstline reads" and offered Undo; now "Nothing changed in OpenEMR since
+  the last pull" and no Undo. "What isn't sent" now lists the chief complaint. One pull sign-in
+  message named the menu "Administration"; now "Admin". A failed patient create no longer
+  returns the database error.
+- The phone app is unchanged in Phase 3.
+- Q17 screenshots: `scripts/openemr-test/screenshots/p3-documents.png`, `p3-arabic-note.png`,
+  `p3-transcript.png`, `p3-t2-chart.png`, `p3-t2-documents.png`.
+
+### For a person
+
+- Q17 (a "Firstline summary" document per sent patient): look at the screenshots above.
+- Approve or change the privacy wording drafts (`questions.md` → Wording waiting for approval).
+- Read the connect and send docs pages once for tone.
+
+### Found along the way (not fixed)
+
+- Reopening a send from past runs shows "Patient 1, 2, 3" instead of names (names come from the
+  pick list of the session that sent).
+- Past runs says "2 sent" for a send where everything was unchanged, and a send's header counts
+  patients that weren't ready ("3 of 3 patients", 1 not ready).
+- The sign-in page is hard to read in dark mode (older, not Phase 3).
+- Outcomes not seen in a browser (covered by `phase-3.ts`): Updated, "Changed in OpenEMR, kept",
+  Refused by OpenEMR, Failed, a revoked sign-in; not tried: sending a whole mission, the
+  private-network tick, saving the document category.
+

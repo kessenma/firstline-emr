@@ -524,9 +524,9 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 0 Groundwork | Done (2026-12-13) | `openemr` |
 | 1 Clinical lists (server, web) | Done (2026-12-13); ready for Kyle to merge | `openemr` |
 | 2 File export and import | Done (2026-12-13); ready for Kyle to merge | `openemr` |
-| 3 Connect, pull, send | In progress: A, B, C, D, G merged on staging | `openemr` |
+| 3 Connect, pull, send | Done (2026-12-13), Q17 pending; ready for Kyle to merge | `openemr` |
 | 4 Visits, vitals, labs, prescriptions | Not started | |
-| 5 Phone app (+ 5b drop old columns) | Not started | |
+| 5 Phone app (+ 5b drop old columns) | In progress: 0, A, B, C, D merged; E, F running; 5b waits for Kyle | `openemr` |
 | 6 Automatic sending | Not started | |
 | 7 Read-only FHIR API | Not started | |
 | Later: inviting imported staff | Prototype | |
@@ -537,6 +537,6 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
 
-**Next task:** Phase 3: merge staging (`openemr-p3-contract`: P3-0, A, B, C, D, G) into
-`openemr`, then P3-E (end-to-end) and P3-F (docs and privacy wording), then the Phase 3 check
-and Q17 (`phases/phase-3-connect-pull-send.md`).
+**Next task:** Phase 5: P5-E (phase-5.ts, simulator, Pixel, old build) and P5-F (docs), then the
+Phase 5 check (`phases/phase-5-phone-lists.md`). Then Phase 4 (expand the outline first). Phase 5b
+waits for Kyle.
