@@ -1,0 +1,29 @@
+{
+  "source": "openemr/openemr:7.0.0 (local test server, made-up data from scripts/openemr-test/seed.ts)",
+  "exported": "2026-12-13",
+  "request": "GET /fhir/$export (system level, backend-services client)",
+  "exportedTypes": [
+    "AllergyIntolerance",
+    "Condition",
+    "DocumentReference",
+    "Encounter",
+    "Group",
+    "MedicationRequest",
+    "Observation",
+    "Organization",
+    "Patient",
+    "Practitioner",
+    "Procedure"
+  ],
+  "counts": {
+    "AllergyIntolerance": 11,
+    "Condition": 20,
+    "DocumentReference": 2,
+    "Encounter": 2,
+    "MedicationRequest": 20,
+    "Observation": 38,
+    "Organization": 1,
+    "Patient": 10,
+    "Procedure": 2
+  }
+}
