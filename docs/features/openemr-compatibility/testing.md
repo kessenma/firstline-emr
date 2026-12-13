@@ -50,6 +50,11 @@ and `scripts/fhir-validate/README.md`.
   200 with a valid certificate, 35 resources; verify 18/18 twice; stopped and removed after.
 - Test install t2 deployed at 5c05340 (`SOURCE_COMMIT` matched), seeded (16 patients, 10 staff);
   sign-in page loads; web sign-in as the demo admin works; iOS simulator signed in (1.0.133).
+- Pixel 9a against t2 (APK from `openemr-android-build`, unlocked with `hermes-android`): server
+  address accepted, organization confirmed, signed in as the demo admin ("Welcome back, Amira!",
+  Triage + Administrator); 0 patients, as t2 has no sync service (Q23). Google's "save password"
+  prompt declined. App uninstalled after; package list identical (361); screen timeout back to
+  30 s, stay-on 0, phone relocked.
   Later Phase 0 merges changed only scripts and docs.
 
 ### Second FHIR checker (P0-D) · 2026-12-13
@@ -69,9 +74,6 @@ and `scripts/fhir-validate/README.md`.
 
 ### For a person
 
-- [ ] Sign in on the Pixel against the test install (build from `openemr-android-build`, see
-      `scripts/openemr-test/README.md` → "Sign in on the Pixel"); the phone was locked overnight.
-      The APK installed and started there (logcat), then was uninstalled.
 - [ ] Look over the docs page `/openemr/` at phone width (checked at 1280 px only).
 
 ### Found along the way (not fixed)

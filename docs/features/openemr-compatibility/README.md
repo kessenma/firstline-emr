@@ -502,7 +502,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 
 | Phase | Status | Branch |
 |---|---|---|
-| 0 Groundwork | Done (2026-12-13; Pixel sign-in for a person) | `openemr` |
+| 0 Groundwork | Done (2026-12-13) | `openemr` |
 | 1 Clinical lists (server, web) | Not started | |
 | 2 File export and import | Not started | |
 | 3 Connect, pull, send | Not started | |

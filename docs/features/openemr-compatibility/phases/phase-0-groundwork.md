@@ -114,9 +114,8 @@ Where to test). This package proves the loop once and writes it down.
 - [x] Deploy `openemr` to the test install with the harness, confirm `SOURCE_COMMIT`, run the
   demo seed inside the web container, and sign in on the web with a made-up account.
 - [x] Point the iOS simulator build and the Pixel at the test install and sign in. Note what
-  each needed. (Simulator: signed in. Pixel: the app builds only on `openemr-android-build`
-  (Q22); it installed and started there, but the phone stays locked, so signing in on it is a
-  check for a person.)
+  each needed. (Simulator: signed in. Pixel: signed in with an APK from `openemr-android-build`
+  (Q22), the only branch that builds for Android.)
 - [x] Bring the test OpenEMR up on the same server behind its proxy under a test hostname, with
   memory limits; confirm `/fhir/metadata` over HTTPS from the Mac; then stop it. Phase 3 starts
   it again. Check free memory before and after, and that the server's other apps stayed up.
