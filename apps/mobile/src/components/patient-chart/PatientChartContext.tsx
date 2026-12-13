@@ -2,7 +2,8 @@
 // Context provider for patient chart data and operations - mobile version
 // HYBRID POWERSYNC APPROACH:
 // READS: Patient data from PowerSync (offline-first, real-time updates)
-// WRITES: Via API (server handles, then syncs back through PowerSync)
+// WRITES: Via API (server handles, then syncs back through PowerSync), except the clinical
+// lists and the care team, which are local PowerSync writes uploaded by the connector.
 
 import React, {
   createContext,
@@ -14,8 +15,10 @@ import React, {
 } from 'react';
 import { PatientInfoViewModel } from '../../viewModels/PatientInfoViewModel';
 import { usePatient } from '../../hooks/usePatients';
+import { usePatientListItems } from '../../hooks/usePatientListItems';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import { TABLES } from '../../db/powerSyncSchema';
+import type { ListItemRow } from '@firstline/shared/clinical';
 import type { RxOrder, CareTeamMember, CareTeamConflict } from '../../types/patient';
 import type { MedOrder } from '../../types/medOrders';
 import type { Note } from '../../types/notes';
@@ -47,11 +50,12 @@ export interface PatientInfo {
   status?: string;
   chiefComplaint?: string;
   diagnosis?: string;
-  allergies?: string;
   hospital?: string;
   missionId?: string;
   missionName?: string;
   dashboardNotes?: string;
+  /** Server-assigned record number; null until a patient created offline reaches the server. */
+  mrn?: number | null;
 }
 
 export interface MediaItem {
@@ -83,6 +87,12 @@ interface PatientChartContextType {
   medOrders: MedOrder[];
   loadingMedications: boolean;
   medicationsError: string | null;
+
+  // Clinical lists (problems, surgeries, family history, allergies, medicines), local rows
+  listItems: ListItemRow[];
+  loadingListItems: boolean;
+  listItemsError: string | null;
+  refreshListItems: () => Promise<void>;
 
   // Media
   photos: MediaItem[];
@@ -200,11 +210,14 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
       status: powerSyncPatient.status || '',
       chiefComplaint: powerSyncPatient.chiefComplaint || '',
       diagnosis: powerSyncPatient.diagnosis || '',
-      allergies: powerSyncPatient.allergies || '',
       hospital: powerSyncPatient.hospital || '',
       missionId: powerSyncPatient.missionId || undefined,
       missionName,
       dashboardNotes: powerSyncPatient.dashboardNotes || undefined,
+      mrn:
+        powerSyncPatient.mrn != null && Number.isFinite(Number(powerSyncPatient.mrn))
+          ? Number(powerSyncPatient.mrn)
+          : null,
     };
   }, [powerSyncPatient, missionName]);
 
@@ -424,6 +437,17 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
   const medicationsError = rxQuery.error?.message || medQuery.error?.message || null;
 
   // ========================================
+  // READS: Clinical lists from PowerSync (offline-first). Writes are local PowerSync writes
+  // too (clinical-lists/clinicalListsStore.ts), uploaded by the connector when online.
+  // ========================================
+  const {
+    items: listItems,
+    loading: loadingListItems,
+    error: listItemsError,
+    refresh: refreshListItems,
+  } = usePatientListItems(patientId);
+
+  // ========================================
   // READS: Care Team from PowerSync (offline-first)
   // ========================================
   const {
@@ -450,8 +474,9 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
       photosQuery.refetch(),
       rxQuery.refetch(),
       medQuery.refetch(),
+      refreshListItems(),
     ]);
-  }, [powerSyncRefresh, notesQuery, photosQuery, rxQuery, medQuery]);
+  }, [powerSyncRefresh, notesQuery, photosQuery, rxQuery, medQuery, refreshListItems]);
 
   const refreshPatientInfo = useCallback(async () => {
     await powerSyncRefresh();
@@ -497,6 +522,12 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
     medOrders,
     loadingMedications,
     medicationsError,
+
+    // Clinical lists
+    listItems,
+    loadingListItems,
+    listItemsError,
+    refreshListItems,
 
     // Media
     photos,

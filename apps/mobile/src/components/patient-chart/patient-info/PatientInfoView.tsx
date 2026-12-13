@@ -1,5 +1,7 @@
 // apps/mobile/src/components/patient-chart/patient-info/PatientInfoView.tsx
-// Full patient info view with edit/save toggle, matching web PatientInfoView
+// Full patient info view with edit/save toggle, matching web PatientInfoView.
+// History, allergies and medicines are list rows (clinical-lists/), not fields of this form:
+// the old pmhx/pshx/famhx/allergies/currentMeds/prevMeds text is neither shown nor sent.
 
 import React, { useState, useCallback } from 'react';
 import {
@@ -26,6 +28,11 @@ import { format } from 'date-fns';
 // Countries and languages lists for dropdowns
 import { CountriesList } from '../../../data/countries';
 import { LanguagesList } from '../../../data/languages';
+import {
+  ClinicalListsProvider,
+  ClinicalListsView,
+  ListItemFormSheet,
+} from '../clinical-lists';
 
 interface EditableFields {
   bmi: string;
@@ -34,20 +41,23 @@ interface EditableFields {
   city: string;
   language: string;
   occupation: string;
-  allergies: string;
-  pmhx: string;
-  pshx: string;
-  famhx: string;
   drinkCount: string;
   smokeCount: string;
   otherDrugs: string;
-  currentMeds: string;
-  prevMeds: string;
   missionId: string;
   hospital: string;
 }
 
-export const PatientInfoView: React.FC = () => {
+interface PatientInfoViewProps {
+  /**
+   * Show the "History, Allergies & Medicines" block. Off where this view already sits inside a
+   * bottom sheet (the dashboard drill-down): the block's add/edit sheet can't open inside
+   * another sheet, and the dashboard has its own card for the lists.
+   */
+  showClinicalLists?: boolean;
+}
+
+export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
   const {
     patientInfo,
@@ -70,15 +80,9 @@ export const PatientInfoView: React.FC = () => {
     city: '',
     language: '',
     occupation: '',
-    allergies: '',
-    pmhx: '',
-    pshx: '',
-    famhx: '',
     drinkCount: '',
     smokeCount: '',
     otherDrugs: '',
-    currentMeds: '',
-    prevMeds: '',
     missionId: '',
     hospital: '',
   });
@@ -99,15 +103,9 @@ export const PatientInfoView: React.FC = () => {
       city: patientInfo?.city || '',
       language: patientInfo?.language || '',
       occupation: expandedDetails?.occupation || '',
-      allergies: expandedDetails?.allergies || '',
-      pmhx: expandedDetails?.pmhx || '',
-      pshx: expandedDetails?.pshx || '',
-      famhx: expandedDetails?.famhx || '',
       drinkCount: expandedDetails?.drinkCount || '',
       smokeCount: expandedDetails?.smokeCount || '',
       otherDrugs: expandedDetails?.otherDrugs || '',
-      currentMeds: expandedDetails?.currentMeds || '',
-      prevMeds: expandedDetails?.prevMeds || '',
       missionId: patientInfo?.missionId || '',
       hospital: patientInfo?.hospital || '',
     });
@@ -141,15 +139,9 @@ export const PatientInfoView: React.FC = () => {
             city: formValues.city || undefined,
             language: formValues.language || undefined,
             occupation: formValues.occupation || undefined,
-            allergies: formValues.allergies || undefined,
-            pmhx: formValues.pmhx || undefined,
-            pshx: formValues.pshx || undefined,
-            famhx: formValues.famhx || undefined,
             drinkCount: formValues.drinkCount || undefined,
             smokeCount: formValues.smokeCount || undefined,
             otherDrugs: formValues.otherDrugs || undefined,
-            currentMeds: formValues.currentMeds || undefined,
-            prevMeds: formValues.prevMeds || undefined,
             missionId: formValues.missionId || null,
             hospital: formValues.hospital || null,
           }),
@@ -232,10 +224,11 @@ export const PatientInfoView: React.FC = () => {
     ? format(new Date(patientInfo.dob), 'PPP')
     : 'N/A';
 
-  return (
+  const content = (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
+      keyboardShouldPersistTaps="handled"
     >
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
@@ -406,10 +399,12 @@ export const PatientInfoView: React.FC = () => {
         )}
       </View>
 
-      {/* Past History Section */}
+      {showClinicalLists && <ClinicalListsView />}
+
+      {/* Social history: what stays text on the patient row, edited with the form above */}
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          Past History
+          Social history
         </Text>
       </View>
       <View
@@ -424,34 +419,6 @@ export const PatientInfoView: React.FC = () => {
               label="Job/Occupation"
               value={formValues.occupation}
               onChangeText={(v) => updateField('occupation', v)}
-              containerStyle={styles.fieldSpacing}
-            />
-            <TextInputField
-              label="Allergies"
-              value={formValues.allergies}
-              onChangeText={(v) => updateField('allergies', v)}
-              multiline
-              containerStyle={styles.fieldSpacing}
-            />
-            <TextInputField
-              label="Past Medical Hx"
-              value={formValues.pmhx}
-              onChangeText={(v) => updateField('pmhx', v)}
-              multiline
-              containerStyle={styles.fieldSpacing}
-            />
-            <TextInputField
-              label="Surgical Hx"
-              value={formValues.pshx}
-              onChangeText={(v) => updateField('pshx', v)}
-              multiline
-              containerStyle={styles.fieldSpacing}
-            />
-            <TextInputField
-              label="Family Hx"
-              value={formValues.famhx}
-              onChangeText={(v) => updateField('famhx', v)}
-              multiline
               containerStyle={styles.fieldSpacing}
             />
             <TextInputField
@@ -481,26 +448,6 @@ export const PatientInfoView: React.FC = () => {
               value={expandedDetails?.occupation || 'N/A'}
             />
             <ReadOnlyField
-              fieldName="allergies"
-              fieldLabel="Allergies"
-              value={expandedDetails?.allergies || 'N/A'}
-            />
-            <ReadOnlyField
-              fieldName="pmhx"
-              fieldLabel="Past Medical Hx"
-              value={expandedDetails?.pmhx || 'N/A'}
-            />
-            <ReadOnlyField
-              fieldName="pshx"
-              fieldLabel="Surgical Hx"
-              value={expandedDetails?.pshx || 'N/A'}
-            />
-            <ReadOnlyField
-              fieldName="famhx"
-              fieldLabel="Family Hx"
-              value={expandedDetails?.famhx || 'N/A'}
-            />
-            <ReadOnlyField
               fieldName="drinkCount"
               fieldLabel="Alcohol Use"
               value={expandedDetails?.drinkCount || 'N/A'}
@@ -518,52 +465,18 @@ export const PatientInfoView: React.FC = () => {
           </>
         )}
       </View>
-
-      {/* Prescription History Section */}
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          Prescription History
-        </Text>
-      </View>
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        {isEditing ? (
-          <>
-            <TextInputField
-              label="Current Medications"
-              value={formValues.currentMeds}
-              onChangeText={(v) => updateField('currentMeds', v)}
-              multiline
-              containerStyle={styles.fieldSpacing}
-            />
-            <TextInputField
-              label="Previous Medications"
-              value={formValues.prevMeds}
-              onChangeText={(v) => updateField('prevMeds', v)}
-              multiline
-              containerStyle={styles.fieldSpacing}
-            />
-          </>
-        ) : (
-          <>
-            <ReadOnlyField
-              fieldName="currentMeds"
-              fieldLabel="Current Medications"
-              value={expandedDetails?.currentMeds || 'N/A'}
-            />
-            <ReadOnlyField
-              fieldName="prevMeds"
-              fieldLabel="Previous Medications"
-              value={expandedDetails?.prevMeds || 'N/A'}
-            />
-          </>
-        )}
-      </View>
     </ScrollView>
+  );
+
+  // The add/edit sheet is a sibling of the block (it renders through a Portal); both read the
+  // same view model from the provider.
+  return showClinicalLists ? (
+    <ClinicalListsProvider>
+      {content}
+      <ListItemFormSheet />
+    </ClinicalListsProvider>
+  ) : (
+    content
   );
 };
 
@@ -573,7 +486,8 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: spacing.md,
-    paddingBottom: spacing.xl,
+    // The collapsed Data Preferences sheet and the tab bar cover about 140 pt at the bottom.
+    paddingBottom: 160,
   },
   loadingContainer: {
     flex: 1,

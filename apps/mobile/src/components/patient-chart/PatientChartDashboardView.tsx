@@ -25,6 +25,7 @@ import {
   ChevronDown,
   ChevronUp,
   NotebookPen,
+  ClipboardList,
 } from 'lucide-react-native';
 import { usePatientChart } from './PatientChartContext';
 import PatientChartContext from './PatientChartContext';
@@ -39,6 +40,14 @@ import { VideoCallContainer } from './video-call';
 import { NoteCreationSheet } from './notes/NoteCreationSheet';
 import { NoteContentDisplay } from './notes/NoteContentDisplay';
 import { useNoteFormViewModel } from './notes/useNoteFormViewModel';
+import {
+  ClinicalListsProvider,
+  ClinicalListsView,
+  CLINICAL_LISTS_TITLE,
+  ListItemFormSheet,
+  countsLine,
+} from './clinical-lists';
+import ClinicalListsContext, { useClinicalLists } from './clinical-lists/ClinicalListsContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import type { Note } from '../../types/notes';
@@ -49,10 +58,11 @@ import { NOTE_TYPE_LABELS } from '../../types/notes';
 import { getNotePreview } from '@firstline/shared/patient-utils';
 
 // Sections that open via BottomSheet (notes excluded — it expands inline)
-type SheetSectionId = 'patient-info' | 'medications' | 'images' | 'messaging' | 'video';
+type SheetSectionId = 'patient-info' | 'clinical-lists' | 'medications' | 'images' | 'messaging' | 'video';
 
 const SECTION_CONFIG: Record<SheetSectionId, { snapPoint: number; title: string }> = {
   'patient-info': { snapPoint: 90, title: 'Patient Info' },
+  'clinical-lists': { snapPoint: 90, title: CLINICAL_LISTS_TITLE },
   medications: { snapPoint: 60, title: 'Medications' },
   images: { snapPoint: 90, title: 'Media' },
   messaging: { snapPoint: 90, title: 'Messages' },
@@ -63,11 +73,20 @@ interface PatientChartDashboardViewProps {
   contentInsetBottom?: number;
 }
 
-export const PatientChartDashboardView: React.FC<PatientChartDashboardViewProps> = ({
+export const PatientChartDashboardView: React.FC<PatientChartDashboardViewProps> = (props) => (
+  // One clinical-lists view model for the card's drill-down and its add/edit sheet, which are
+  // sibling sheets (a sheet inside a sheet doesn't open).
+  <ClinicalListsProvider>
+    <DashboardContent {...props} />
+  </ClinicalListsProvider>
+);
+
+const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
   contentInsetBottom,
 }) => {
   const colors = useThemeColors();
   const chartContext = usePatientChart();
+  const clinicalLists = useClinicalLists();
   const { notes, draftNotes, patientInfo } = chartContext;
   const summaries = useSectionSummaries();
 
@@ -173,6 +192,40 @@ export const PatientChartDashboardView: React.FC<PatientChartDashboardViewProps>
               CC: {summaries.info.chiefComplaint}
             </Text>
           ) : null}
+        </SectionSummaryCard>
+
+        {/* History, Allergies & Medicines — active allergies first, then counts per list */}
+        <SectionSummaryCard
+          icon={<ClipboardList size={20} color={colors.primary} />}
+          title={CLINICAL_LISTS_TITLE}
+          color={colors.primary}
+          onPress={() => openSection('clinical-lists')}
+        >
+          {summaries.lists.error ? (
+            <Text style={[styles.previewText, { color: colors.error }]}>
+              Couldn't read the lists on this phone
+            </Text>
+          ) : summaries.lists.loading ? (
+            <Text style={[styles.previewText, { color: colors.textSecondary }]}>Loading...</Text>
+          ) : (
+            <>
+              <Text
+                style={[styles.previewText, { color: colors.text }]}
+                numberOfLines={2}
+                testID="dashboard-allergies"
+              >
+                <Text style={styles.previewLabel}>Allergies: </Text>
+                {summaries.lists.activeAllergies.length > 0
+                  ? summaries.lists.activeAllergies.join(', ')
+                  : summaries.lists.noKnownAllergies
+                    ? 'No known allergies'
+                    : 'Not recorded'}
+              </Text>
+              <Text style={[styles.previewText, { color: colors.textSecondary }]} numberOfLines={2}>
+                {countsLine(summaries.lists) || 'No problems, surgeries, family history or medicines recorded'}
+              </Text>
+            </>
+          )}
         </SectionSummaryCard>
 
         {/* Notes Card — expands inline instead of opening a sheet */}
@@ -400,13 +453,19 @@ export const PatientChartDashboardView: React.FC<PatientChartDashboardViewProps>
         startExpanded={activeSection === 'images'}
       >
         <PatientChartContext.Provider value={chartContext}>
-          {activeSection === 'patient-info' && <PatientInfoView />}
-          {activeSection === 'medications' && <MedicationsView />}
-          {activeSection === 'images' && <MediaGalleryView insideBottomSheet />}
-          {activeSection === 'messaging' && <TelegramMessagingContainer />}
-          {activeSection === 'video' && <VideoCallContainer />}
+          <ClinicalListsContext.Provider value={clinicalLists}>
+            {activeSection === 'patient-info' && <PatientInfoView showClinicalLists={false} />}
+            {activeSection === 'clinical-lists' && <ClinicalListsView showTitle={false} />}
+            {activeSection === 'medications' && <MedicationsView />}
+            {activeSection === 'images' && <MediaGalleryView insideBottomSheet />}
+            {activeSection === 'messaging' && <TelegramMessagingContainer />}
+            {activeSection === 'video' && <VideoCallContainer />}
+          </ClinicalListsContext.Provider>
         </PatientChartContext.Provider>
       </BottomSheet>
+
+      {/* Add/edit sheet for the lists — a sibling of the drill-down, never inside it */}
+      <ListItemFormSheet />
 
       {/* Note Creation Sheet — standalone, no nesting inside another BottomSheet */}
       {showNoteCreation && (
@@ -474,6 +533,9 @@ const styles = StyleSheet.create({
   previewText: {
     fontSize: typography.fontSize.sm,
     marginTop: 2,
+  },
+  previewLabel: {
+    fontWeight: typography.fontWeight.semibold,
   },
 
   // Inline notes expansion
