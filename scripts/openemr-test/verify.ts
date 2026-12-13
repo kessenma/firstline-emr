@@ -6,9 +6,9 @@
 // never make it fail. Error bodies are summarised by shape; only made-up data is ever sent.
 // Usage: bun scripts/openemr-test/verify.ts [--no-fixture]
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import {
-  API, DIR, FHIR, IMAGE_VERSION, backendToken, bulkExport, db, errorShape, http, readState, refreshUserToken, rows, sqlString,
+  API, FHIR, IMAGE_VERSION, STATE_DIR, backendToken, bulkExport, db, errorShape, http, readState, refreshUserToken, rows, sqlString,
   today, userToken, writeFixture, writeState, type Clients, type Res, type UserToken,
 } from './lib';
 import { authorizationCodeSignIn } from './register-clients';
@@ -405,10 +405,10 @@ async function main() {
     ...results.map((r) => `| ${r.id} | ${r.question} | ${r.id === 'V8' && v8 ? v8.version : IMAGE_VERSION} | ${r.result.replace(/\|/g, '\\|')} | ${r.id === 'V8' && v8 ? v8.date : date} |`),
   ].join('\n');
   writeState('verify-results', { run, date, results });
-  writeFileSync(join(DIR, '.state', 'verify-results.md'), md + '\n');
+  writeFileSync(join(STATE_DIR, 'verify-results.md'), md + '\n');
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length} checks answered, ${failed.length} not as expected${failed.length ? `: ${failed.map((f) => f.id).join(', ')}` : ''}.`);
-  console.log(`Table: scripts/openemr-test/.state/verify-results.md. Test patient this run: FLV-${run}. V1 all-expected: ${v1ok}`);
+  console.log(`Table: ${relative(process.cwd(), join(STATE_DIR, 'verify-results.md'))}. Test patient this run: FLV-${run}. V1 all-expected: ${v1ok}`);
   if (failed.length) process.exit(1);
 }
 
