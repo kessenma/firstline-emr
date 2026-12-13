@@ -1,0 +1,231 @@
+// apps/web/components/adminDashboard/sections/data-exchange/connectionDisplay.ts
+// Pure helpers for the OpenEMR connection, send and status panels: setup step states, words for
+// sign-in errors and send outcomes, grouped failures, and the "not sent" list from support.ts.
+// No React, no fetch, so they can be unit tested.
+
+import type { JobView } from "@/lib/fhir/jobs/api";
+import type { SendItemOutcome, SendItemReport, SendPatientReport } from "@/lib/fhir/jobs/types";
+import type { ConnectionView, TestResponse } from "@/lib/fhir/remote/api";
+import { SUPPORT } from "@/lib/fhir/support";
+
+// ── Setup steps ──
+
+export type StepState = "done" | "todo" | "attention";
+
+export interface SetupSteps {
+  address: StepState;
+  pull: StepState;
+  send: StepState;
+}
+
+/** Step states from the connection and this visit's test results. */
+export function setupSteps(
+  conn: ConnectionView | null,
+  tests: { pull?: TestResponse | null; send?: TestResponse | null },
+): SetupSteps {
+  if (!conn) return { address: "todo", pull: "todo", send: "todo" };
+  const pull: StepState = tests.pull ? (tests.pull.ok ? "done" : "attention") : conn.pull.lastPullAt ? "done" : "todo";
+  let send: StepState = "todo";
+  if (tests.send) send = tests.send.ok ? "done" : "attention";
+  else if (conn.send.signedIn) send = conn.send.lastSendAt ? "done" : "todo";
+  return { address: "done", pull, send };
+}
+
+export function stepStateLabel(state: StepState): string {
+  return state === "done" ? "Done" : state === "attention" ? "Needs attention" : "To do";
+}
+
+/** host[:port] of an address, for short labels. */
+export function hostOf(url: string | null | undefined): string {
+  if (!url) return "";
+  try {
+    return new URL(url).host || url;
+  } catch {
+    return url;
+  }
+}
+
+export function jwkText(jwk: Record<string, unknown> | null | undefined): string {
+  return jwk ? JSON.stringify(jwk, null, 2) : "";
+}
+
+// ── Sign-in result (?signedIn=1 / ?signInError=<code>) ──
+
+export function signInErrorMessage(code: string, clientsPath: string): string {
+  switch (code) {
+    case "state":
+      return "The sign-in took too long or was started in another window. Try again.";
+    case "denied":
+      return "OpenEMR didn't give access. Sign in again and allow access when OpenEMR asks.";
+    case "exchange":
+      return `OpenEMR didn't accept the sign-in. Check that "Firstline (send)" is enabled in ${clientsPath}, then try again.`;
+    case "not_connected":
+      return "No OpenEMR server is connected.";
+    default:
+      return "Couldn't reach OpenEMR's sign-in. Try again.";
+  }
+}
+
+/** Reads ?signedIn / ?signInError from a query string; null when neither is there. */
+export function readSignInResult(search: string): { ok: true } | { ok: false; code: string } | null {
+  const q = new URLSearchParams(search);
+  if (q.get("signedIn") === "1") return { ok: true };
+  const code = q.get("signInError");
+  return code ? { ok: false, code } : null;
+}
+
+// ── Send results ──
+
+const ITEM_LABELS: Record<string, string> = {
+  patient: "Patient details",
+  problem: "Problem",
+  diagnosis: "Diagnosis",
+  allergy: "Allergy",
+  medication: "Medicine",
+  med_order: "Medicine order",
+  surgery: "Surgery",
+  note: "Note",
+  family_history: "Family history",
+};
+
+export function itemLabel(kind: string): string {
+  return ITEM_LABELS[kind] ?? kind.replace(/_/g, " ");
+}
+
+const OUTCOME_LABELS: Record<SendItemOutcome, string> = {
+  created: "Added",
+  updated: "Updated",
+  unchanged: "Unchanged",
+  changed_there: "Changed in OpenEMR, kept",
+  refused: "Refused by OpenEMR",
+  not_sent: "Not sent",
+  failed: "Failed",
+};
+
+export function outcomeLabel(outcome: SendItemOutcome): string {
+  return OUTCOME_LABELS[outcome] ?? outcome;
+}
+
+export type OutcomeTone = "good" | "muted" | "attention" | "bad";
+
+export function outcomeTone(outcome: SendItemOutcome): OutcomeTone {
+  if (outcome === "created" || outcome === "updated") return "good";
+  if (outcome === "unchanged" || outcome === "not_sent") return "muted";
+  if (outcome === "changed_there") return "attention";
+  return "bad";
+}
+
+export interface ItemGroup {
+  kind: string;
+  label: string;
+  outcome: SendItemOutcome;
+  count: number;
+  reasons: string[];
+}
+
+/** One patient's items grouped by kind and outcome (\"Problem · Added · 2\"), with distinct reasons. */
+export function groupItems(items: readonly SendItemReport[]): ItemGroup[] {
+  const order = Object.keys(ITEM_LABELS);
+  const groups = new Map<string, ItemGroup>();
+  for (const i of items) {
+    const key = `${i.kind}|${i.outcome}`;
+    const g = groups.get(key) ?? { kind: i.kind, label: itemLabel(i.kind), outcome: i.outcome, count: 0, reasons: [] };
+    g.count++;
+    if (i.reason && !g.reasons.includes(i.reason)) g.reasons.push(i.reason);
+    groups.set(key, g);
+  }
+  const rank = (k: string) => (order.indexOf(k) === -1 ? order.length : order.indexOf(k));
+  return [...groups.values()].sort((a, b) => rank(a.kind) - rank(b.kind) || a.outcome.localeCompare(b.outcome));
+}
+
+/** One line for a sent patient: what happened overall. */
+export function patientSummary(p: SendPatientReport): { label: string; tone: OutcomeTone } {
+  if (!p.ready) return { label: "Not sent", tone: "attention" };
+  const bad = p.items.filter((i) => i.outcome === "refused" || i.outcome === "failed").length;
+  const kept = p.items.filter((i) => i.outcome === "changed_there").length;
+  if (bad && bad === p.items.length) return { label: "Failed", tone: "bad" };
+  if (bad) return { label: `Sent, ${bad} ${bad === 1 ? "item" : "items"} failed`, tone: "bad" };
+  if (kept) return { label: `Sent, ${kept} changed in OpenEMR`, tone: "attention" };
+  return { label: "Sent", tone: "good" };
+}
+
+export function sendReport(job: Pick<JobView, "report"> | null | undefined): SendPatientReport[] {
+  return job?.report?.send ?? [];
+}
+
+/** "2 of 5 patients" while a send runs (from the job's counts). */
+export function sendProgress(job: Pick<JobView, "counts">): { done: number; total: number } {
+  const total = Number(job.counts?.patients ?? 0) || 0;
+  const done = Number(job.counts?.patientsDone ?? 0) || 0;
+  return { done: Math.min(done, total || done), total };
+}
+
+export interface FailureReason {
+  message: string;
+  count: number;
+}
+
+/** Reasons for refused, failed and kept items (and not-ready patients) across a send, most first. */
+export function sendFailures(job: Pick<JobView, "report"> | null | undefined): FailureReason[] {
+  const counts = new Map<string, number>();
+  const add = (m: string) => counts.set(m, (counts.get(m) ?? 0) + 1);
+  for (const p of sendReport(job)) {
+    if (!p.ready) for (const r of p.reasons) add(`Not ready: ${r}`);
+    for (const i of p.items) {
+      if (i.outcome === "refused" || i.outcome === "failed" || i.outcome === "changed_there") {
+        add(`${itemLabel(i.kind)}: ${i.reason ?? outcomeLabel(i.outcome).toLowerCase()}`);
+      }
+    }
+  }
+  return [...counts.entries()]
+    .map(([message, count]) => ({ message, count }))
+    .sort((a, b) => b.count - a.count || a.message.localeCompare(b.message));
+}
+
+/** Patients sent and patients with problems, for the past runs list. */
+export function sendRunSummary(job: Pick<JobView, "report" | "counts">): string {
+  const patients = sendReport(job);
+  if (!patients.length) {
+    const { done, total } = sendProgress(job);
+    return total ? `${done} of ${total} patients` : "";
+  }
+  const sent = patients.filter((p) => p.ready).length;
+  const notReady = patients.length - sent;
+  const failed = patients.filter((p) => p.items.some((i) => i.outcome === "refused" || i.outcome === "failed")).length;
+  const parts = [`${sent} sent`];
+  if (failed) parts.push(`${failed} with failures`);
+  if (notReady) parts.push(`${notReady} not ready`);
+  return parts.join(", ");
+}
+
+// ── Not sent to OpenEMR (support.ts) ──
+
+export interface NotSentRow {
+  key: string;
+  record: string;
+  why: string;
+}
+
+/** Plain text: no Markdown code spans, no plan references like "(O5)" or "(O8, D9)". */
+export function plainSupportText(text: string): string {
+  return text
+    .replace(/\s*\(`[^`]*`\)/g, "")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\s*\((?:[A-Z]\d+(?:,\s*)?)+\)/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
+}
+
+/** What is never or not yet sent to OpenEMR, with the reason. */
+export function notSentRows(): NotSentRow[] {
+  return SUPPORT.flatMap((r) => {
+    const s = r.sendToOpenEmr;
+    if (s.status === "no" || s.status === "never") {
+      return [{ key: r.key, record: plainSupportText(r.record), why: plainSupportText(r.reason ?? "Not sent.") }];
+    }
+    if (s.status === "later") {
+      return [{ key: r.key, record: plainSupportText(r.record), why: "Planned for a later version." }];
+    }
+    return [];
+  });
+}
