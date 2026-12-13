@@ -113,21 +113,24 @@ export function ListEntriesInput({
                 else inputs.current[index + 1]?.focus();
               }
             }}
-            className={cn("min-w-0 flex-1 basis-48 bg-background", inputClassName)}
+            className={cn("min-w-0 flex-1 bg-background", inputClassName)}
           />
           {detail && (
-            <Input
-              id={`${name}-${detail.type}-${index}`}
-              name={`${name}-${detail.type}-${index}`}
-              type={detail.type}
-              value={detailAt(index)}
-              maxLength={detail.type === "text" ? (detail.maxLength ?? 255) : undefined}
-              placeholder={detail.placeholder ?? detail.label}
-              aria-label={`${detail.label} ${index + 1}`}
-              title={detail.label}
-              onChange={(e) => setDetailAt(index, e.target.value)}
-              className={cn("w-40 shrink-0 bg-background", inputClassName)}
-            />
+            // The wrapper sets the width: the Input's own w-full would win over a width class.
+            <div className="w-full shrink-0 sm:w-44">
+              <Input
+                id={`${name}-${detail.type}-${index}`}
+                name={`${name}-${detail.type}-${index}`}
+                type={detail.type}
+                value={detailAt(index)}
+                maxLength={detail.type === "text" ? (detail.maxLength ?? 255) : undefined}
+                placeholder={detail.placeholder ?? detail.label}
+                aria-label={`${detail.label} ${index + 1}`}
+                title={detail.label}
+                onChange={(e) => setDetailAt(index, e.target.value)}
+                className={cn("bg-background", inputClassName)}
+              />
+            </div>
           )}
           {(rows.length > 1 || value !== "" || detailAt(index) !== "") && (
             <Button
