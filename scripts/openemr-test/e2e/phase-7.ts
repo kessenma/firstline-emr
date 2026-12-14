@@ -32,6 +32,8 @@
 //   OBJECT_STORAGE_*   the server's object storage (the revoke step lists the export's files);
 //                      E2E_STORAGE_ENV its first path part (default dev).
 //   E2E_SERVER_LOG     the web server's log, checked for made-up patient names.
+//   E2E_KEY_URL=0      register the all-patients client with a pasted key too (a server that
+//                      can't reach this machine's key set URL: phase-7-test-install.sh).
 //
 // The run expects no other active API client (the "off" checks), registers its own and revokes
 // them; revoked rows stay listed, as in the app. Prints one PASS/FAIL line per step and a total;
@@ -53,6 +55,7 @@ const OTHER = process.env.E2E_OTHER_EMAIL ?? "huda@demo.firstline.local";
 const SERVER_LOG = process.env.E2E_SERVER_LOG ?? "";
 const WAIT_OVERLAP = process.env.E2E_WAIT_OVERLAP === "1";
 const VALIDATE = process.env.E2E_VALIDATE === "1";
+const KEY_URL = process.env.E2E_KEY_URL !== "0";
 const CLIENTS = "/api/admin/data-exchange/api-clients";
 const REPO = join(import.meta.dir, "..", "..", "..");
 
@@ -226,7 +229,7 @@ await step("register: a pasted private key and a non-admin are refused", async (
   eq((await call("GET", CLIENTS, { auth: null })).status, 401, "signed out list");
 });
 
-await step("register a mission-scoped client (pasted ES384 key) and an all-patients one (RS384 key set URL)", async () => {
+await step(`register a mission-scoped client (pasted ES384 key) and an all-patients one (RS384 key ${KEY_URL ? "set URL" : "pasted"})`, async () => {
   keys.m = makeKeyPair("ES384");
   keys.all = makeKeyPair("RS384");
   jwksServerKeys.push(keys.all);
@@ -236,14 +239,14 @@ await step("register a mission-scoped client (pasted ES384 key) and an all-patie
   });
   expect(rm.status === 201, `register mission client answered ${rm.status}: ${JSON.stringify(rm.json).slice(0, 160)}`);
   const ra = await call("POST", CLIENTS, {
-    body: { name: `Zzp7e national reader ${run}`, jwksUrl, resourceTypes: types, bulkAllowed: true, patientScope: "all", missionIds: [], confirmAllPatients: true },
+    body: { name: `Zzp7e national reader ${run}`, ...(KEY_URL ? { jwksUrl } : { jwks: publicJwks(keys.all) }), resourceTypes: types, bulkAllowed: true, patientScope: "all", missionIds: [], confirmAllPatients: true },
   });
   expect(ra.status === 201, `register all-patients client answered ${ra.status}: ${JSON.stringify(ra.json).slice(0, 160)}`);
   clients.m = rm.json.id;
   clients.all = ra.json.id;
   views.m = rm.json;
   views.all = ra.json;
-  eq([rm.json.fhirBaseUrl, rm.json.keyIds, ra.json.keySource], [FHIR, [keys.m.kid], "url"], "views");
+  eq([rm.json.fhirBaseUrl, rm.json.keyIds, ra.json.keySource], [FHIR, [keys.m.kid], KEY_URL ? "url" : "jwks"], "views");
   m = new FhirApiClient({ fhirBase: rm.json.fhirBaseUrl, clientId: rm.json.id, key: keys.m });
   all = new FhirApiClient({ fhirBase: ra.json.fhirBaseUrl, clientId: ra.json.id, key: keys.all });
 });
@@ -338,11 +341,12 @@ await step(WAIT_OVERLAP ? "wait out the 10-minute overlap" : "move the made-up r
   expect(moved.length >= 2, `${moved.length} deletion records moved`);
 });
 
-function checkSinceManifest(manifest: BulkManifest, label: string) {
+async function checkSinceManifest(manifest: BulkManifest, label: string) {
   expect(manifest.requiresAccessToken === true, `${label}: requiresAccessToken`);
   expect(Array.isArray(manifest.deleted), `${label}: no deleted key with _since`);
   const tt = new Date(manifest.transactionTime).getTime();
-  expect(tt <= Date.now() - 9 * 60_000, `${label}: transactionTime ${manifest.transactionTime} isn't 10 minutes back`);
+  const now = (await dbNow()).getTime();
+  expect(tt <= now - 9 * 60_000, `${label}: transactionTime ${manifest.transactionTime} isn't 10 minutes back`);
 }
 function checkWindow(files: Record<string, any[]>, label: string, tt: string) {
   const s = need(since, "since").getTime();
@@ -357,7 +361,7 @@ function checkWindow(files: Record<string, any[]>, label: string, tt: string) {
 }
 async function exportSince(c: FhirApiClient, level: "system" | "patient" | "group", label: string) {
   const { manifest } = await c.bulkExport({ level, group: level === "group" ? missionX : undefined, types: ["Patient", "Condition"], since: need(since, "since") });
-  checkSinceManifest(manifest, label);
+  await checkSinceManifest(manifest, label);
   const files = await c.download(manifest, join(OUT, `since-${level}`));
   checkWindow(files.output, label, manifest.transactionTime);
   const del = deletedUrls(files.deleted);
