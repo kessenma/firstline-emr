@@ -21,7 +21,11 @@ import {
 } from "@/db/schema";
 import type { PatientExportData, PrescriptionExportInput } from "./patientBundle";
 import type { CareTeamMemberInput } from "../mappers/careTeam";
-import type { RxOrderItemInput } from "../mappers/prescription";
+import {
+  itemsFromJson,
+  type PrescriptionLineInput,
+  type RxOrderItemInput,
+} from "../mappers/prescription";
 
 export const PATIENT_COLUMNS = {
   id: patients.id,
@@ -166,12 +170,21 @@ export async function loadRxItems(rxOrderIds: string[]): Promise<Map<string, RxO
   return out;
 }
 
-/** Prescriptions with their item rows (an order with no rows exports no lines). */
-export async function withRxItems<T extends { id: string }>(
+/**
+ * Prescriptions with their item rows. An order whose rows aren't written yet (written by code
+ * that doesn't call `writeRxItems`, e.g. an older seed) exports its JSON lines instead: same
+ * rule and same ids as the rows (`itemsFromJson`), so the file is the same either way.
+ */
+export async function withRxItems<T extends { id: string; prescriptions?: unknown }>(
   orders: T[],
 ): Promise<Array<T & { items: RxOrderItemInput[] }>> {
   const items = await loadRxItems(orders.map((o) => o.id));
-  return orders.map((o) => ({ ...o, items: items.get(o.id) ?? [] }));
+  return orders.map((o) => ({
+    ...o,
+    items:
+      items.get(o.id) ??
+      itemsFromJson({ id: o.id, prescriptions: (o.prescriptions ?? null) as PrescriptionLineInput[] | null }),
+  }));
 }
 
 /** Current care-team members of the given patients, with names, keyed by patient id. */

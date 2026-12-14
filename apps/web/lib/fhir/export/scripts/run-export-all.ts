@@ -35,11 +35,25 @@ const EXPECTED_SQL = sql`
     (select count(*) from patient_list_items where kind = 'allergy')::int as "AllergyIntolerance",
     ((select count(*) from patient_list_items where kind = 'medication')
       + (select coalesce(sum(json_array_length(medications)), 0) from med_orders)
-      + (select coalesce(sum(json_array_length(prescriptions)), 0) from rx_orders))::int as "MedicationRequest",
+      -- an order's item rows; an order without rows yet exports its JSON lines (load.ts)
+      + (select coalesce(sum(case when exists (select 1 from rx_order_items i where i.rx_order_id = r.id)
+           then (select count(*) from rx_order_items i where i.rx_order_id = r.id)
+           else json_array_length(r.prescriptions) end), 0) from rx_orders r))::int as "MedicationRequest",
     (select count(*) from patient_list_items where kind = 'surgery')::int as "Procedure",
     (select count(*) from patient_list_items where kind = 'family_history')::int as "FamilyMemberHistory",
-    (select coalesce(sum((coalesce(trim(smoke_count), '') <> '')::int + (coalesce(trim(drink_count), '') <> '')::int
-      + (coalesce(trim(other_drugs), '') <> '')::int), 0) from patients)::int as "Observation",
+    (select count(*) from patient_encounters)::int as "Encounter",
+    ((select coalesce(sum((coalesce(trim(smoke_count), '') <> '')::int + (coalesce(trim(drink_count), '') <> '')::int
+      + (coalesce(trim(other_drugs), '') <> '')::int), 0) from patients)
+      + (select count(*) from patient_observations)
+      -- one BMI per visit (not removed) with a height and a weight it can convert (as bmiForVisit
+      -- does with the latest of each; equal unless a later one has an unknown unit)
+      + (select count(*) from patient_encounters e where e.status <> 'entered_in_error'
+           and exists (select 1 from patient_observations o where o.encounter_id = e.id
+             and o.code = '8302-2' and o.status <> 'entered_in_error' and o.value_num > 0
+             and o.unit in ('cm', 'm', '[in_i]'))
+           and exists (select 1 from patient_observations o where o.encounter_id = e.id
+             and o.code = '29463-7' and o.status <> 'entered_in_error' and o.value_num > 0
+             and o.unit in ('kg', 'g', '[lb_av]'))))::int as "Observation",
     (select count(*) from notes where draft = false)::int as "DocumentReference",
     (select count(distinct patient_id) from patient_care_team where removed_at is null)::int as "CareTeam"
 `;

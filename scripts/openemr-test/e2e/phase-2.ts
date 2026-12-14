@@ -45,12 +45,15 @@ const FIXTURE = {
   patients: 10,
   byType: { Condition: 20, AllergyIntolerance: 11, Procedure: 2 } as Record<string, number>,
   byKind: { problem: 20, allergy: 11, surgery: 2 } as Record<string, number>,
-  notTaken: { Encounter: 2, Observation: 32, Organization: 1 },
+  // Phase 4: visits and vitals (2 readings × pulse, temperature, height, weight, blood pressure).
+  visits: 2,
+  vitals: 10,
+  notTaken: { Organization: 1 },
   sentFromFirstline: 2,
 };
 const FIXTURE_ITEMS = Object.values(FIXTURE.byType).reduce((a, b) => a + b, 0);
-/** One link per patient, one per record number, one per item. */
-const FIXTURE_LINKS = FIXTURE.patients * 2 + FIXTURE_ITEMS;
+/** One link per patient, one per record number, one per item, visit and vital. */
+const FIXTURE_LINKS = FIXTURE.patients * 2 + FIXTURE_ITEMS + FIXTURE.visits + FIXTURE.vitals;
 
 const sql = new SQL(DATABASE_URL);
 const out = mkdtempSync(join(tmpdir(), "phase2-e2e-"));
@@ -423,6 +426,15 @@ await step("confirm and apply: patients, list items by kind, external_identifier
     SELECT count(*) FILTER (WHERE source <> 'import')::int AS other FROM patient_list_items
     WHERE patient_id IN ${sql(imported.map((p) => p.id))}`;
   eq(src.other, 0, "imported rows not marked source=import");
+  eq(newCount(done.report, "Encounter"), FIXTURE.visits, "report Encounter new");
+  eq(newCount(done.report, "Observation"), FIXTURE.vitals, "report Observation new");
+  const [visits] = await sql`
+    SELECT
+      (SELECT count(*)::int FROM patient_encounters WHERE patient_id IN ${sql(imported.map((p) => p.id))}) AS visits,
+      (SELECT count(*)::int FROM patient_observations WHERE patient_id IN ${sql(imported.map((p) => p.id))}) AS vitals,
+      (SELECT count(*)::int FROM patient_observations WHERE patient_id IN ${sql(imported.map((p) => p.id))}
+         AND encounter_id IS NOT NULL) AS in_visit`;
+  eq(visits, { visits: FIXTURE.visits, vitals: FIXTURE.vitals, in_visit: FIXTURE.vitals }, "visits and vitals");
 });
 
 await step("import sends one summary notification and none per patient", async () => {
@@ -469,9 +481,10 @@ await step("undo both imports: database back to before", async () => {
   const undo = u1.json.job.report?.undo;
   eq(undo?.removed?.Patient, FIXTURE.patients, "removed patients");
   const removedItems = Object.entries(undo?.removed ?? {})
-    .filter(([t]) => t !== "Patient" && t !== "Practitioner")
+    .filter(([t]) => !["Patient", "Practitioner", "Encounter", "Observation"].includes(t))
     .reduce((n, [, v]) => n + Number(v), 0);
   eq(removedItems, FIXTURE_ITEMS, "removed list items");
+  eq([undo?.removed?.Encounter, undo?.removed?.Observation], [FIXTURE.visits, FIXTURE.vitals], "removed visits, vitals");
   eq(undo?.kept, [], "kept");
   const now = await snapshot();
   eq(
