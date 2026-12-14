@@ -28,7 +28,7 @@ works, what is being built and what is planned.
 | Send chosen patients to OpenEMR, with their notes as documents | Available |
 | Visits, vitals, labs and prescriptions in all of the above | Available |
 | The same lists on the iPhone app | Being built |
-| Send changes to OpenEMR automatically | Planned |
+| Send changes to OpenEMR automatically | Being built |
 | Read Firstline data from another system (FHIR API) | Planned |
 
 - **Available**: works today.
@@ -60,8 +60,9 @@ against a real OpenEMR server, and this page will name the version tried.
 - **Not the same database.** Firstline doesn't copy OpenEMR's tables or run on its database.
   Records move as FHIR.
 - **Not billing.** Insurance, claims and scheduling are out of scope.
-- **Not a live sync.** Pulling from and sending to OpenEMR are things an admin starts, not a
-  constant stream.
+- **Not a live sync.** Pulling is something an admin starts. Sending can follow changes
+  [automatically](/openemr/send/#automatic-sending), about 15 minutes after the last one, but only
+  from Firstline to OpenEMR, and it never overwrites a change made there.
 - **Not staff accounts.** Doctor and nurse accounts are never created on either side automatically.
 - **Not certified.** Firstline makes no conformance or certification claim for FHIR or OpenEMR.
 

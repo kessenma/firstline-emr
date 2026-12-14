@@ -402,3 +402,47 @@ Not fixed:
   read in light mode; the patient and pharmacy prescription pages show only the first drug's
   diagnosis; SOAP note cards titled "subjective"; drawer button labels run together; low-contrast
   date/time icons and "Remove" text in dark mode.
+
+## Phase 6
+
+### Checked automatically · 2026-12-14 (packages P6-A, P6-B, P6-C)
+
+- P6-A (`openemr-p6-server`): web types 1 (old); web 1256 pass / 105 skip / 0 fail; shared 220/0;
+  DB suites SEND, PULL, JOBS and the new AUTOSEND 0 fail (AUTOSEND 14 tests, clean 3 runs in a
+  row); phase-4 24/24, phase-3 24/24.
+- P6-A live: tick-only run on the local OpenEMR 8.6.0, curl calling the tick route every 15 s;
+  quiet 20 s / cap 60 s set on the settings row; unreachable simulated for one dev server by a
+  preload. Seen: sent after the quiet period; changed in OpenEMR then here → needs attention,
+  OpenEMR's edit kept; expired access token → refreshed and rotated, no pause; unreachable →
+  backoff 30/60/120 s, one stuck notice to both admins with `stuck_since` moved back 24 h, drained
+  on return; restore → paused, sent after an admin resume. No made-up names in the dev log.
+- P6-B (`openemr-p6-ticker`): `go vet` and `go test -race` pass (Go 1.27, and Go 1.23 in Docker);
+  12 ticker tests; Docker build. Live against a fake web app with no bot tokens: hint, floor and
+  15 s default followed; 500/503 back-off 15 s then 30 s; a 404 waits 300 s and logs once; health
+  `ok` → `not_configured` after 404 and off, HTTP 200 `healthy` throughout; web app unreachable →
+  `down`, server still healthy. Against a real dev server without the route: one 404 log line.
+- P6-C (`openemr-p6-admin`): web 1293 / 98 skip / 0 fail; `admin.db.test.ts` 8/8 twice; every
+  route 401 / 403 / 400 / 200, live too (signed out, doctor, bad input, admin) plus 409/404.
+  Browser pass light and dark, desktop and phone width, with the tick stub: card states set by
+  SQL; the Q112 question both ways, "send existing" sending two made-up patients to the local
+  OpenEMR; Send by hand, Retry, Pause/Resume, Off; non-admin sent from `/admin` to `/home`; the
+  page ticks only while the ticker is silent (dev log).
+- Merge checks at 2825459 (lead): web types 1 (old); web 1306/0; mobile 519 pass / 4 old suites;
+  DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN 0 fail; phase-4
+  24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
+- P6-E (`openemr-p6-docs`): code-refs 121 references pass; shots 107/137 (6 new, card states from
+  a scratch stack with a made-up connection, states set by SQL); docs build 227 pages; 6165
+  internal links in `out/`, none dead; send page read in light and dark.
+
+### For a person
+
+- [ ] The real ticker, web app and OpenEMR together (P6-D's `phase-6.ts`), incl. a manual send
+  racing automatic sending and the "send existing" run stepped with no page open.
+- [ ] The sign-in callback and the certificate check lifting their pauses in a live run (the
+  helper they call is covered by the AUTOSEND DB test).
+- [ ] A 401 from a wrong `FIRSTLINE_SERVICE_KEY` against the real tick route, and the web's
+  `ticker_seen_at` moving with the real ticker.
+- [ ] The test install: notifications server ticking with no bot tokens; a redeploy while a
+  change waits sends it once.
+- [ ] Kyle: the Q120 "What leaves your server" wording, published for his review (questions.md →
+  Wording waiting for approval).

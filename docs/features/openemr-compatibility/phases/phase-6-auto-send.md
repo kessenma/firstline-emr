@@ -257,29 +257,29 @@ A, B and C at once. C codes against the P6-0 types and the `runTick` stub; B aga
 
 ### P6-A · Scan, drain, tick, locks, token refresh, backoff, pauses, notice
 
-- [ ] `autosend/scan.ts`: the scan of AD2 over `CHANGE_TABLES`, from `scanFrom(...)`, in scope
+- [x] `autosend/scan.ts`: the scan of AD2 over `CHANGE_TABLES`, from `scanFrom(...)`, in scope
   only, one query per table, upserting rows with `mergeChange`; moves `scanned_until`.
-- [ ] `autosend/drain.ts` and `tick.ts` (replaces the stub): the flow above with the lease (AD4),
+- [x] `autosend/drain.ts` and `tick.ts` (replaces the stub): the flow above with the lease (AD4),
   quiet period (AD6), backoff (AD7), pauses (AD8), scope and file rule (AD9, `patientSendKind`),
   overwrite off (AD10), `outcomeState` for the row's state; one step of the Q112 run when time is
   left (Q127).
-- [ ] `app/api/data-exchange/internal/auto-send/tick/route.ts`: service key in constant time;
+- [x] `app/api/data-exchange/internal/auto-send/tick/route.ts`: service key in constant time;
   `runTick` with `from: "ticker"` (sets `ticker_seen_at`).
-- [ ] Patient lock: `send/step.ts` claims the patient's queue row (`locked_until`) before
+- [x] Patient lock: `send/step.ts` claims the patient's queue row (`locked_until`) before
   `sendPatient` and waits ("busy, trying again") if automatic sending holds it; a manual result
   also updates `last_result`, `sent_through` and the state (one place shows each patient's
   latest outcome).
-- [ ] Token refresh under a row lock, newest token wins; access tokens reused within a process
+- [x] Token refresh under a row lock, newest token wins; access tokens reused within a process
   (AD5). Test: two clients refreshing at once against the stub server both end signed in.
-- [ ] Pause hooks: completing a send sign-in clears `sign_in`; a successful certificate check
+- [x] Pause hooks: completing a send sign-in clears `sign_in`; a successful certificate check
   clears `certificate`; restore sets `restore` (Q117); disconnect removes both tables' rows
   (cascade).
-- [ ] Log rows per AD12; console lines with counts only.
-- [ ] Q118: one in-app notice to admins (`notificationService`, as the import summary does) when
+- [x] Log rows per AD12; console lines with counts only.
+- [x] Q118: one in-app notice to admins (`notificationService`, as the import summary does) when
   `isStuck` turns true; one per episode (`stuck_notified_at`).
-- [ ] Write-path audit (AF4): list in the log every update of a watched table that changes a
+- [x] Write-path audit (AF4): list in the log every update of a watched table that changes a
   sent column without setting `updated_at`, and fix those (each also breaks manual sends).
-- [ ] Tests (scratch DB, stub OpenEMR, injected clock): quiet period and the one-hour cap; edited
+- [x] Tests (scratch DB, stub OpenEMR, injected clock): quiet period and the one-hour cap; edited
   twice → one send; out of time → resumes; changed during the send → sent again after a new
   quiet period; OpenEMR down → backoff doubling to 1 h, then drains oldest first; auth → paused,
   sign-in clears it; changed in OpenEMR → needs attention, not overwritten; file-imported
@@ -288,37 +288,43 @@ A, B and C at once. C codes against the P6-0 types and the `runTick` stub; B aga
   duplicate; restore → paused `restore`.
 - **Done when:** the tests pass; a seeded patient changed on a scratch stack reaches the stub
   OpenEMR after the quiet period with only the tick route being called.
+  Checked 2026-12-14 (log.md, P6-A): AUTOSEND suite 14 tests; live run against the local
+  OpenEMR 8.6.0 with only the tick route called. Merged (42bcb54).
 
 ### P6-B · Go ticker
 
-- [ ] `autosend.go`: a loop started in `main` before the bots, whatever tokens are set. POST the
+- [x] `autosend.go`: a loop started in `main` before the bots, whatever tokens are set. POST the
   tick route with the service key; follow `nextInMs` (`TICK_MIN_MS` floor, `TICK_MAX_MS`
   ceiling); on 404 wait 5 min and log once; on network errors wait 15 s, then 30, 60, up to
   5 min; never log bodies.
-- [ ] `/health`: component `openemr_auto_send` (`ok` after a 2xx within 5 minutes, `down`
+- [x] `/health`: component `openemr_auto_send` (`ok` after a 2xx within 5 minutes, `down`
   otherwise, `not_configured` when the answer says off), left out of `healthStatus`'s unhealthy
   rule (AD13).
-- [ ] Tests: hint followed, floor and ceiling, 404 back-off, shutdown on context end, health
+- [x] Tests: hint followed, floor and ceiling, 404 back-off, shutdown on context end, health
   words, the unhealthy rule ignoring the component.
-- [ ] Proposed `apps/notifications-server/CLAUDE.md` lines (the loop, the route, the health
+- [x] Proposed `apps/notifications-server/CLAUDE.md` lines (the loop, the route, the health
   component) to the lead for `questions.md` → Blocked edits.
 - **Done when:** `go vet ./... && go test ./...` pass; against a scratch web app the server
   ticks every 15 s with no bot tokens set.
+  Checked 2026-12-14 (log.md, P6-B): vet and `go test -race` pass (also on Go 1.23); live run
+  against a fake web app and a real dev server without the route. Merged (e796faa).
 
 ### P6-C · Admin API, card, prompt, Needs attention
 
-- [ ] `autosend/admin.ts`: status (`AutoSendStatus`, counts per state, oldest waiting, sent in
+- [x] `autosend/admin.ts`: status (`AutoSendStatus`, counts per state, oldest waiting, sent in
   24 h), settings writes (on/off/scope with `on_since`, off drops waiting rows), the Q112 prompt
   counts and choice (`send_existing` creates the run through a new `createSendJobFor(actor, ids,
   selection)` in `send/job.ts`), pause/resume (`canAdminResume`), retry, the queue list. Log
   rows per AD12.
-- [ ] The admin routes in the contract, with the confirm rule, 401/403 and a route test.
-- [ ] The card (Admin screen above), View + ViewModel like the other panels; the page fallback
+- [x] The admin routes in the contract, with the confirm rule, 401/403 and a route test.
+- [x] The card (Admin screen above), View + ViewModel like the other panels; the page fallback
   reuses `usePageVisible` (moved to its own file) and stops when `isTickerSilent` is false again.
-- [ ] Browser pass on a scratch stack, light and dark, as admin and as non-admin (403).
+- [x] Browser pass on a scratch stack, light and dark, as admin and as non-admin (403).
 - **Done when:** an admin turns it on for one mission, answers the prompt both ways, sees a change
   go from waiting to sent, sees a "Needs attention" row and its Send by hand, pauses, resumes and
   turns it off.
+  Checked 2026-12-14 (log.md, P6-C) with the tick stub: states set by SQL; the Q112 send ran
+  for real against the local OpenEMR. Waiting → sent by itself is left to P6-D. Merged (acfca8e).
 
 ### P6-D · End-to-end
 
@@ -337,14 +343,17 @@ A, B and C at once. C codes against the P6-0 types and the `runTick` stub; B aga
 
 ### P6-E · Docs
 
-- [ ] `openemr/send.mdx`: the automatic part (what it sends, the 15-minute wait and one-hour cap,
+- [x] `openemr/send.mdx`: the automatic part (what it sends, the 15-minute wait and one-hour cap,
   the prompt, what needs a person, pause and off, the notifications server it relies on);
   `openemr/index.mdx` status row; the admin data-exchange page.
-- [ ] `leadership/data-and-privacy.mdx`, "When" cell of the OpenEMR row: add "or automatically
+- [x] `leadership/data-and-privacy.mdx`, "When" cell of the OpenEMR row: add "or automatically
   after each change" (Q120). Before/after in `questions.md` → Wording; published with the docs,
   Kyle reviews after.
-- [ ] Screenshots of the card and the prompt from the seeded stack.
+- [x] Screenshots of the card and the prompt from the seeded stack.
 - **Done when:** code-refs, shots and docs build pass.
+  Checked 2026-12-14 (log.md, P6-E): code-refs 121 refs pass, shots 107/137, build 227 pages,
+  no dead internal links. Also: the notifications-server service page, backups, overview,
+  running and security pages. Status row set to Being built; the lead flips it at the phase check.
 
 ## Phase check (lead)
 
