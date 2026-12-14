@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { TestResponse } from "@/lib/fhir/remote/api";
+import { PRESCRIPTION_SCOPE_V2 } from "@/lib/fhir/remote/types";
 import { cn } from "@/utils/classNames";
 import { hostOf, jwkText, notSentRows, pinExpiryWarning, sendFailures, setupSteps, stepStateLabel, type StepState } from "./connectionDisplay";
 import { MissionSelect } from "./MissionSelect";
@@ -362,6 +363,12 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                   </p>
                 ) : (
                   <p className="text-muted-foreground">Not signed in yet.</p>
+                )}
+                {conn.send.signedIn && conn.send.prescriptions === false && (
+                  <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="rx-sign-in-again">
+                    Sign in again to send prescriptions. If this stays after signing in, add{" "}
+                    <code className="text-xs">{PRESCRIPTION_SCOPE_V2}</code> to Firstline (send) in OpenEMR first ({`${conn.pull.setupPath} → Edit`}).
+                  </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" variant={conn.send.signedIn ? "outline" : "default"} onClick={cvm.signIn} disabled={cvm.signingIn}>

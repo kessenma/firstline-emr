@@ -19,7 +19,7 @@
 import { eq } from "drizzle-orm";
 import { db as appDb } from "@/db";
 import { fhirConnections, fhirJobs, type FhirConnection, type FhirJob } from "@/db/schema/dataExchange";
-import { RemoteError } from "../remote/types";
+import { grantsPrescriptionApi, RemoteError } from "../remote/types";
 import { pinRefusalMessage } from "../remote/pinnedCert";
 import type { JobReport, SendPatientReport, StepContext, StepFunction, StepResult } from "../jobs/types";
 import type { JobsDb } from "../jobs/runner";
@@ -132,6 +132,7 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
           sendSurgery: deps.sendSurgery,
           overwrite: options.overwrite === true,
           documentCategory: connection.documentCategory,
+          prescriptionApi: grantsPrescriptionApi(connection.grantedScopes),
           jobId: job.id,
           now: ctx.now,
           syncedAt,

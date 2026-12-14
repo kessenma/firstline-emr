@@ -43,6 +43,7 @@ function conn(over: { lastPullAt?: string | null; signedIn?: boolean; lastSendAt
       refreshTokenExpiresAt: null,
       tokenHint: null,
       lastSendAt: over.lastSendAt ?? null,
+      prescriptions: true,
     },
     documentCategory: "medical_record",
     lastOkAt: null,

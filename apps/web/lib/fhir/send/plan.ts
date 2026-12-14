@@ -22,6 +22,7 @@
 //   left alone, and rows not changed since their last send are not sent again.
 
 import type { FhirResource } from "../types";
+import type { PrescriptionEntry } from "../remote/types";
 import type {
   AllergyIntolerance,
   Annotation,
@@ -42,7 +43,7 @@ import * as medOrder from "../mappers/medOrder";
 import * as patientConditions from "../mappers/patientConditions";
 import { patientToFhir, type PatientRowInput } from "../patient";
 import { PATIENT_FIELD, patientFieldId } from "../ids";
-import { IDENTIFIER_TYPE } from "../systems";
+import { IDENTIFIER_TYPE, RXNORM } from "../systems";
 import { parseTimestamp, toFhirDate } from "../dates";
 import { clean, codePointLength, cutText } from "../text";
 import { getSupport } from "../support";
@@ -64,6 +65,7 @@ import {
   type SendEncounterRow,
   type SendObservationRow,
   type SendPrescriptionRow,
+  type SendRxItemRow,
 } from "./visits";
 
 // ── Input ──
@@ -150,6 +152,12 @@ export interface FhirWrite extends WriteBase {
   requiresVisit?: boolean;
   /** How to recognise the record after an interrupted create when its title can't (visits, vitals). */
   match?: { by: "visit"; start: string; reason: string } | { by: "vital"; key: string };
+  /**
+   * Prescription lines (Q109): created through OpenEMR's own prescription API with this entry, so
+   * the dose shows on its Prescriptions card; changed with FHIR PUT (same id). `encounter` is
+   * filled in by execute from the visit.
+   */
+  rxApi?: PrescriptionEntry;
 }
 
 /** A prescription line removed in Firstline after it was sent: set it cancelled there. */
@@ -506,6 +514,37 @@ function orderWrite(line: MedicationRequest, counters: Counters) {
   return { ...adaptMedicationRequest(r), title: conceptTitle(concept) };
 }
 
+/** OpenEMR's `prescriptions.drug` and `.dosage` column sizes (V29). */
+export const RX_DRUG_MAX = 150;
+export const RX_DOSAGE_MAX = 100;
+
+/**
+ * The card's Details text for a prescription line: dose and frequency as written, the same text
+ * FHIR carries as `dosageInstruction.text`.
+ */
+export function prescriptionDetails(item: Pick<SendRxItemRow, "dosage" | "frequency">): string | null {
+  return [clean(item.dosage), clean(item.frequency)].filter(Boolean).join(", ") || null;
+}
+
+/** The entry for OpenEMR's own prescription API (Q109, V29); the visit number is added later. */
+function prescriptionEntry(order: SendPrescriptionRow, item: SendRxItemRow, resource: FhirResource): PrescriptionEntry {
+  const r = resource as { medicationCodeableConcept?: CodeableConcept; note?: Array<{ text?: string }> };
+  const name = conceptTitle(r.medicationCodeableConcept) || medOrder.UNNAMED_MEDICINE;
+  const drug = codePointLength(name) > RX_DRUG_MAX ? cutText(name, RX_DRUG_MAX).head : name;
+  const details = prescriptionDetails(item);
+  const dosage = details && codePointLength(details) > RX_DOSAGE_MAX ? cutText(details, RX_DOSAGE_MAX).head : details;
+  const code = clean(item.code);
+  const full = drug !== name ? `${FULL_NAME_PREFIX}${clean(item.medicationText) ?? name}` : (r.note?.[0]?.text ?? null);
+  return {
+    drug,
+    rxnormCode: code && item.codeSystem === RXNORM ? code : null,
+    dosage,
+    instructions: details,
+    startDate: toFhirDate(parseTimestamp(order.prescribedDate ?? null)) ?? null,
+    note: full,
+  };
+}
+
 interface Counters {
   noStart: number;
   cut: number;
@@ -534,7 +573,7 @@ export function buildSendPlan(
   const steps: PlanStep[] = [];
   const counters: Counters = { noStart: 0, cut: 0 };
 
-  type Built = Pick<FhirWrite, "resource" | "title" | "statusAfterCreate" | "visitId" | "requiresVisit" | "match">;
+  type Built = Pick<FhirWrite, "resource" | "title" | "statusAfterCreate" | "visitId" | "requiresVisit" | "match" | "rxApi">;
   const write = (
     kind: SendKind,
     localId: string,
@@ -729,7 +768,7 @@ export function buildSendPlan(
     for (const it of order.items) {
       write("prescription", it.id, SEND_RESOURCE_TYPE.prescription, changedAt(order.updatedAt, it.updatedAt), () => {
         const r = orderWrite(prescriptionItemForSend(order, it, ctx), counters);
-        return { ...r, ...(order.encounterId ? { visitId: order.encounterId } : {}) };
+        return { ...r, rxApi: prescriptionEntry(order, it, r.resource), ...(order.encounterId ? { visitId: order.encounterId } : {}) };
       });
     }
     // A line removed since it was sent (3 lines → 2): cancelled there, not deleted (Q38).
@@ -838,4 +877,7 @@ export const PRESCRIPTION_REASONS = {
   removedPending:
     "Removed from the prescription in Firstline while an earlier send was interrupted; check OpenEMR's prescriptions",
   visitNotSent: "Sent without its visit: the visit wasn't sent to OpenEMR",
+  signInAgain: "Not sent: sign in to OpenEMR again to send prescriptions",
+  replaced:
+    "Dose or frequency changed: OpenEMR can't change them, so the old prescription was stopped there and a new one added",
 } as const;

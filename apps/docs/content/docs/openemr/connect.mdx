@@ -71,6 +71,10 @@ Back in Firstline, click **Test pulling**.
 Enable **Firstline (send)** the same way. Click **Sign in to OpenEMR**: a window opens. Sign in,
 leave **Allow Offline Access** ticked, and press **Authorize**. Back in Firstline, click **Test
 sending**. It also checks OpenEMR's own API and reads the version.
+
+Sending prescriptions needs one more permission, `user/prescription.crds`. A connection made
+before Firstline asked for it shows "Sign in again to send prescriptions": add that permission to
+**Firstline (send)** in **Admin → System → API Clients → Edit**, then sign in again.
 </Step>
 </Steps>
 

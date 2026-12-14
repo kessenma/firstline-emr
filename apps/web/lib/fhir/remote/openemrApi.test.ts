@@ -215,3 +215,60 @@ describe("surgery and medication lists", () => {
     expect(await a.listSurgeries("12")).toEqual([]);
   });
 });
+
+describe("prescriptions through OpenEMR's own API (Q109, V29)", () => {
+  const RX_UUID = "a375e7a2-340d-41e5-873c-0f4776f9813a";
+  const ok = (data: unknown, status = 200) => ({ status, json: { validationErrors: [], internalErrors: [], data, links: [] } });
+
+  test("create posts the dose, start date and visit number; answers its uuid and row id", async () => {
+    const { api: a, stub } = await api((req) => (req.method === "POST" && req.path === "/apis/default/api/prescription" ? ok({ id: 4, uuid: RX_UUID }, 201) : { status: 404 }));
+    const made = await a.createPrescription!("13", {
+      drug: "Made-up amoxicillin 500 mg",
+      rxnormCode: "308182",
+      dosage: "1 capsule, three times a day",
+      instructions: "1 capsule, three times a day",
+      startDate: "2026-12-14",
+      encounter: "7",
+    });
+    expect(made).toEqual({ id: RX_UUID, altId: "4", lastUpdated: null });
+    expect(JSON.parse(stub.requests[0].body)).toEqual({
+      patient_id: "13",
+      drug: "Made-up amoxicillin 500 mg",
+      usage_category: "community",
+      usage_category_title: "Home/Community",
+      request_intent: "order",
+      request_intent_title: "Order",
+      txDate: "2026-12-14",
+      start_date: "2026-12-14",
+      dosage: "1 capsule, three times a day",
+      drug_dosage_instructions: "1 capsule, three times a day",
+      rxnorm_drugcode: "308182",
+      encounter: "7",
+    });
+  });
+
+  test("a refused create is a validation error; a non-numeric visit number never leaves", async () => {
+    const { api: a } = await api(() => ({ status: 400, json: { validationErrors: { drug: "This field is required" }, internalErrors: [], data: [] } }));
+    expect((await failure(a.createPrescription!("13", { drug: "x", dosage: null, instructions: null, startDate: null }))).kind).toBe("validation");
+    const err = await failure(a.createPrescription!("13", { drug: "x", dosage: null, instructions: null, startDate: null, encounter: "7 OR 1" }));
+    expect(err.message).toContain("visit number");
+  });
+
+  test("read gives the dose column and whether it is active; unknown is null", async () => {
+    const { api: a } = await api((req) =>
+      req.path === `/apis/default/api/prescription/${RX_UUID}`
+        ? ok({ uuid: RX_UUID, drug: "Made-up amoxicillin 500 mg", active: 1, dosage: "1 capsule, three times a day" })
+        : { status: 400, json: { validationErrors: { uuid: { "invalid or nonexisting value": "value" } }, internalErrors: [], data: [] } },
+    );
+    expect(await a.readPrescription!(RX_UUID)).toEqual({ uuid: RX_UUID, dosage: "1 capsule, three times a day", active: true });
+    expect(await a.readPrescription!("00000000-0000-4000-8000-000000000000")).toBeNull();
+  });
+
+  test("stop is DELETE with the patient's uuid (OpenEMR sets it inactive)", async () => {
+    const { api: a, stub } = await api(() => ok({ message: "record deleted" }));
+    await a.stopPrescription!(RX_UUID, PUUID);
+    expect(stub.requests[0].method).toBe("DELETE");
+    expect(stub.requests[0].path).toBe(`/apis/default/api/prescription/${RX_UUID}`);
+    expect(stub.requests[0].query.get("patient_uuid")).toBe(PUUID);
+  });
+});

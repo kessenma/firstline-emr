@@ -12,7 +12,7 @@ import { OWN_CA_LABEL } from "@/lib/fhir/remote/ownCaLabel";
 import { OPENEMR_CLIENTS_PATH } from "@/lib/fhir/remote/connection";
 import { normalizeFingerprint } from "@/lib/fhir/remote/pinnedCert";
 import { PIN_LABEL, PIN_MESSAGES } from "@/lib/fhir/remote/pinnedCertWords";
-import { RemoteError } from "@/lib/fhir/remote/types";
+import { grantsPrescriptionApi, RemoteError } from "@/lib/fhir/remote/types";
 import { decryptSecret, encryptSecret } from "@/lib/fhir/secrets";
 
 // ── OpenEMR settings named on screen ──
@@ -189,6 +189,7 @@ export function toConnectionView(
       refreshTokenExpiresAt: iso(row.refreshTokenExpiresAt),
       tokenHint: row.refreshTokenEnc ? extra.tokenHint : null,
       lastSendAt: iso(row.lastSendAt),
+      prescriptions: !!row.refreshTokenEnc && grantsPrescriptionApi(row.grantedScopes),
     },
     documentCategory: row.documentCategory,
     lastOkAt: iso(row.lastOkAt),

@@ -223,8 +223,17 @@ describe("toConnectionView", () => {
       refreshTokenExpiresAt: null,
       tokenHint: "RE••••UE",
       lastSendAt: "2026-12-12T08:00:00.000Z",
+      // Signed in before Firstline asked for OpenEMR's prescription permission (Q109).
+      prescriptions: false,
     });
     expect(view.counts).toEqual(counts);
+  });
+
+  test("prescriptions: true once the sign-in carries OpenEMR's prescription permission (Q109)", () => {
+    const granted = "openid offline_access user/Patient.cud user/prescription.crds";
+    expect(toConnectionView(row({ grantedScopes: granted }), { counts, tokenHint: null }).send.prescriptions).toBe(true);
+    // Signed out: nothing to send with, whatever was granted before.
+    expect(toConnectionView(row({ grantedScopes: granted, refreshTokenEnc: null }), { counts, tokenHint: null }).send.prescriptions).toBe(false);
   });
 
   test("signed out: no hint even if one is passed", () => {

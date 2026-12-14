@@ -12,7 +12,7 @@ import { ndjsonLines, waitForExport } from "./export";
 import { generatePullKeyPair, signClientAssertion, type PullKeyPair } from "./keys";
 import { registerPullClient, registerSendClient } from "./register";
 import { startStub, type Stub, type StubReply, type StubRequest } from "./stubServer";
-import { RemoteError, type ExportPoll } from "./types";
+import { grantsPrescriptionApi, PRESCRIPTION_SCOPE_V2, RemoteError, SEND_SCOPES_V2, type ExportPoll } from "./types";
 import type { FhirConnection } from "@/db/schema/dataExchange";
 
 let stubs: Stub[] = [];
@@ -493,5 +493,16 @@ describe("OpenEMR facts the metadata doesn't carry", () => {
     expect(sendSupport({ software: "OpenEMR", version: "7.0.0", resources: writes })).toMatchObject({ ok: false });
     expect(sendSupport({ software: "OpenEMR", version: "8.6.0", resources: writes }).ok).toBe(true);
     expect(toV1(["system/Patient.rs", "user/Patient.cud", "openid"])).toEqual(["system/Patient.read", "user/Patient.write", "openid"]);
+    expect(toV1([PRESCRIPTION_SCOPE_V2])).toEqual(["user/prescription.read", "user/prescription.write"]);
+  });
+
+  test("sending asks for OpenEMR's prescription permission; a sign-in without it can't send prescriptions (Q109)", () => {
+    expect(SEND_SCOPES_V2).toContain("user/prescription.crds");
+    expect(grantsPrescriptionApi("openid user/prescription.crds user/Patient.cud")).toBe(true);
+    expect(grantsPrescriptionApi("openid user/prescription.read user/prescription.write")).toBe(true);
+    expect(grantsPrescriptionApi("openid user/Patient.cud user/medication.cruds")).toBe(false);
+    expect(grantsPrescriptionApi("user/prescription.rs")).toBe(false);
+    expect(grantsPrescriptionApi("user/prescription.cs")).toBe(false);
+    expect(grantsPrescriptionApi(null)).toBe(false);
   });
 });

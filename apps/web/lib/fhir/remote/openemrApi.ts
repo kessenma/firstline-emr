@@ -24,10 +24,17 @@
 //   - GET  /patient/:pid/surgery|medication → a bare array of rows ({id, uuid, title, begdate,
 //     enddate, date, modifydate, …}); 8.6.0 answers [] when empty, 7.0.x 404.
 //   - begdate / enddate must be `Y-m-d H:i:s` (`Y-m-d` → 400) or left out.
+//   - POST /prescription → 201 {data: {id, uuid}} (V29): uuid is its FHIR MedicationRequest id.
+//     Stored active; `dosage` (the card's Details), `drug_dosage_instructions`, `start_date`,
+//     `txDate` (required, no default), `encounter` (the visit number) are kept; `date_added` (the
+//     card's Filled) can't be set. No update route: FHIR PUT changes status, name and the dose text
+//     FHIR reads, never `dosage`. GET /prescription/:uuid → {data: {dosage, active, …}}; unknown →
+//     400 {"validationErrors":{"uuid":…}}. DELETE /prescription/:uuid?patient_uuid= → 200, sets
+//     active 0 (reads back stopped).
 
 import type { RemoteResponse, RequestInit } from "./http";
 import { errorFromNetwork, errorFromResponse } from "./errors";
-import { RemoteError, type CreateResult, type OpenEmrApi, type UpdateResult } from "./types";
+import { RemoteError, type CreateResult, type OpenEmrApi, type PrescriptionEntry, type UpdateResult } from "./types";
 
 /** What this module needs from connection.ts → OpenEmrHttp (only `request`). */
 export interface OpenEmrRequester {
@@ -159,6 +166,33 @@ export function readListCreateAnswer(text: string): string | null {
   const json = unwrap(parseJson(text));
   if (json && typeof json === "object" && !Array.isArray(json)) return asText((json as Record<string, unknown>).id);
   return asText(json);
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The JSON OpenEMR's `POST /api/prescription` takes for one line (fixed category and intent). */
+export function prescriptionBody(pid: string, entry: PrescriptionEntry): Record<string, string> {
+  const date = entry.startDate && DATE.test(entry.startDate) ? entry.startDate : null;
+  const body: Record<string, string> = {
+    patient_id: pid,
+    drug: entry.drug,
+    usage_category: "community",
+    usage_category_title: "Home/Community",
+    request_intent: "order",
+    request_intent_title: "Order",
+    // txDate is required with no default; OpenEMR's own FHIR create uses today when unknown.
+    txDate: date ?? new Date().toISOString().slice(0, 10),
+  };
+  if (date) body.start_date = date;
+  if (entry.dosage) body.dosage = entry.dosage;
+  if (entry.instructions) body.drug_dosage_instructions = entry.instructions;
+  if (entry.rxnormCode) body.rxnorm_drugcode = entry.rxnormCode;
+  if (entry.note) body.note = entry.note;
+  if (entry.encounter != null && entry.encounter !== "") {
+    if (!NUMERIC.test(String(entry.encounter))) throw new RemoteError("validation", "OpenEMR visit number isn't numeric");
+    body.encounter = String(entry.encounter);
+  }
+  return body;
 }
 
 export function createOpenEmrApi(http: OpenEmrRequester): OpenEmrApiClient {
@@ -337,6 +371,38 @@ export function createOpenEmrApi(http: OpenEmrRequester): OpenEmrApiClient {
       const data = unwrap(parseJson(text)) as Record<string, unknown> | null;
       const eid = asText(data && typeof data === "object" ? (data.eid ?? data.encounter) : null);
       return eid && NUMERIC.test(eid) ? eid : null;
+    },
+
+    async createPrescription(pid, entry) {
+      const what = "Prescription create";
+      const body = prescriptionBody(checkPid(pid), entry);
+      const { text } = await json(what, "POST", "prescription", body);
+      const data = unwrap(parseJson(text)) as Record<string, unknown> | null;
+      const uuid = asText(data && typeof data === "object" ? data.uuid : null);
+      if (!uuid || !UUID.test(uuid)) throw new RemoteError("connection", `${what}: the answer has no id`);
+      return { id: uuid, altId: asText(data?.id), lastUpdated: null };
+    },
+
+    async readPrescription(uuid) {
+      if (!UUID.test(uuid)) throw new RemoteError("validation", "Prescription read: not a uuid");
+      const what = "Prescription read";
+      const { res, text } = await call(what, "GET", `prescription/${uuid}`, { headers: { Accept: "application/json" } });
+      if (res.status === 404) return null;
+      if (res.status === 400 && /"uuid"/.test(text)) return null;
+      if (res.status < 200 || res.status >= 300) throw errorFromResponse(what, res.status, res.headers, text);
+      const data = unwrap(parseJson(text)) as Record<string, unknown> | null;
+      if (!data || typeof data !== "object") return null;
+      return { uuid, dosage: typeof data.dosage === "string" ? data.dosage : null, active: String(data.active) === "1" };
+    },
+
+    async stopPrescription(uuid, patientUuid) {
+      if (!UUID.test(uuid) || !UUID.test(patientUuid)) throw new RemoteError("validation", "Prescription stop: not a uuid");
+      const what = "Prescription stop";
+      const { res, text } = await call(what, "DELETE", `prescription/${uuid}?patient_uuid=${patientUuid}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res.status === 400 && /"uuid"/.test(text)) throw new RemoteError("not_found", `${what}: not found in OpenEMR`, { status: 400 });
+      if (res.status < 200 || res.status >= 300) throw errorFromResponse(what, res.status, res.headers, text);
     },
 
     createSurgery: (pid, entry) => createRow("surgery", pid, entry),

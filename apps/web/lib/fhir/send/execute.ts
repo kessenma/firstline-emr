@@ -11,12 +11,12 @@
 // - auth: SendStopped("Sign in to OpenEMR again"); connection: SendStopped (can't reach it).
 // Server messages (`details.serverMessage`) may hold patient text: they never reach the report.
 
-import { RemoteError, type CreateResult } from "../remote/types";
+import { RemoteError, type CreateResult, type PrescriptionEntry } from "../remote/types";
 import { pinRefusalMessage } from "../remote/pinnedCert";
 import type { MapperContext, SendItemReport, SendPatientReport } from "../jobs/types";
 import type { Bundle, FhirResource, Patient } from "../types";
 import type { CodeableConcept } from "../mappers/fhirTypes";
-import { isUuid } from "../ids";
+import { derivedUuid, isUuid } from "../ids";
 import { clean } from "../text";
 import {
   buildSendPlan,
@@ -41,7 +41,7 @@ import { sendSummary } from "./summary";
 import { LABS_REASONS, sendLabs } from "./labs";
 import { VITAL_REASONS, vitalKey } from "./visits";
 import type { ExternalLink, LinkStore, SendClients, SendNotes, SendSurgery } from "./types";
-import { SEND_RESOURCE_TYPE } from "./types";
+import { pendingExternalId, SEND_RESOURCE_TYPE } from "./types";
 
 export const STOP_MESSAGES = {
   auth: "Sign in to OpenEMR again",
@@ -82,6 +82,12 @@ export interface ExecuteDeps {
   deadline: number;
   sleep?: (ms: number) => Promise<void>;
   retryDelaysMs?: readonly number[];
+  /**
+   * The sign-in may use OpenEMR's own prescription API (Q109: `grantsPrescriptionApi` of the
+   * connection's granted scopes). Without it new prescription lines aren't sent ("sign in again");
+   * lines sent before are still changed over FHIR.
+   */
+  prescriptionApi?: boolean;
 }
 
 export type ExecuteStatus =
@@ -145,6 +151,20 @@ function refusedItem(kind: string, localId: string, err: RemoteError): SendItemR
 function titleOf(resource: FhirResource): string {
   const r = resource as { code?: CodeableConcept; medicationCodeableConcept?: CodeableConcept };
   return conceptTitle(r.code ?? r.medicationCodeableConcept);
+}
+
+/**
+ * `external_identifiers.local_id` that keeps an OpenEMR prescription Firstline stopped and replaced
+ * (Q109: a changed dose can't be written into it) linked as sent from here, so a pull doesn't take
+ * it in as a medicine: uuid v5 of `<line id>:replaced:<its OpenEMR id>`.
+ */
+export function replacedPrescriptionLocalId(lineId: string, externalId: string): string {
+  return derivedUuid(`${lineId.toLowerCase()}:replaced:${externalId.toLowerCase()}`);
+}
+
+/** Dose texts compared as OpenEMR shows them (spaces collapsed). */
+function sameDosage(a: string | null | undefined, b: string | null | undefined): boolean {
+  return (clean(a) ?? "") === (clean(b) ?? "");
 }
 
 function sameText(a: string | undefined | null, b: string | undefined | null): boolean {
@@ -383,6 +403,17 @@ export async function runPlan(
       return (found) => vitalKey(found as never) === key;
     }
     const title = step.title;
+    if (step.kind === "prescription") {
+      // Same name and dose text; a prescription Firstline stopped (replaced or removed) is never
+      // the one being looked for.
+      const wanted = (resource as { status?: string }).status;
+      const dose = (resource as { dosageInstruction?: Array<{ text?: string }> }).dosageInstruction?.[0]?.text;
+      return (found) => {
+        const f = found as { status?: string; dosageInstruction?: Array<{ text?: string }> };
+        return sameText(titleOf(found), title) && sameDosage(f.dosageInstruction?.[0]?.text, dose) &&
+          (wanted === "cancelled" || f.status !== "stopped");
+      };
+    }
     return (found) => sameText(titleOf(found), title);
   }
 
@@ -393,7 +424,7 @@ export async function runPlan(
       return { kind, localId, outcome: "not_sent", reason: VITAL_REASONS.visitNotSent };
     }
     const resource = placed.resource;
-    const result = await fhirWrite(step, resource);
+    const result = step.rxApi ? await prescriptionWrite(step, step.rxApi, resource) : await fhirWrite(step, resource);
     if ((result.outcome === "created" || result.outcome === "updated") && kind === "vital_sign" && step.visitId) {
       vitalsWritten.add(step.visitId);
     }
@@ -474,6 +505,107 @@ export async function runPlan(
           }
         : undefined,
     );
+  }
+
+  /** The API's create of a prescription line, then a FHIR PUT for its status and a steady version. */
+  function prescriptionCreate(step: FhirWrite, entry: PrescriptionEntry, resource: FhirResource, eid: string | null) {
+    const { kind, localId, resourceType } = step;
+    const createRx = api.createPrescription!.bind(api);
+    return createOnce(
+      kind,
+      resourceType,
+      localId,
+      async () => createRx(await pid(), { ...entry, encounter: eid }),
+      matcherFor(step, resource),
+      undefined,
+      async (created) => {
+        // OpenEMR gives a row made through its own API no change time, so its FHIR
+        // `meta.lastUpdated` is the time of each read until it is written once (V29). This PUT
+        // sets the real status (created active) and a version later sends can compare.
+        try {
+          const res = await call(() => fhir.update({ ...resource, id: created.id } as FhirResource & { id: string }));
+          const version = res.lastUpdated ?? (await readVersion(resourceType, created.id));
+          await links.touch(resourceType, localId, { version });
+          return null;
+        } catch (err) {
+          if (err instanceof RemoteError) return `Created, but OpenEMR refused the status change: ${err.message}`;
+          throw err;
+        }
+      },
+    );
+  }
+
+  /**
+   * A prescription line (Q109). New: OpenEMR's own prescription API, so the dose shows on its
+   * Prescriptions card (needs the sign-in's prescription permission). Changed: FHIR PUT on the
+   * same record; when the dose or frequency changed, which only the API can write and it has no
+   * update, the old record is stopped there and a new one added (the link moves to it; the old id
+   * stays linked so a pull doesn't take it in).
+   */
+  async function prescriptionWrite(step: FhirWrite, entry: PrescriptionEntry, resource: FhirResource): Promise<SendItemReport> {
+    const { kind, localId, resourceType } = step;
+    const canApi = deps.prescriptionApi === true && !!api.createPrescription;
+    if (step.action === "recover" && step.link) {
+      const r = await recover(kind, resourceType, localId, step.link, matcherFor(step, resource));
+      if (r !== "create") return r;
+    }
+    if (step.action !== "update" || !step.link) {
+      if (!canApi) return { kind, localId, outcome: "not_sent", reason: PRESCRIPTION_REASONS.signInAgain };
+      const eid = step.visitId ? await eidOf(step.visitId) : null;
+      return prescriptionCreate(step, entry, resource, eid);
+    }
+
+    const link = step.link;
+    const status = (resource as { status?: string }).status;
+    if (!canApi || !api.readPrescription || !api.stopPrescription || status === "cancelled" || !patientExt) {
+      return fhirWrite(step, resource);
+    }
+    let row: { dosage: string | null; active: boolean } | null;
+    try {
+      row = await call(() => api.readPrescription!(link.externalId));
+    } catch (err) {
+      if (err instanceof RemoteError) return refusedItem(kind, localId, err);
+      throw err;
+    }
+    if (!row) return { kind, localId, outcome: "failed", reason: ITEM_REASONS.goneThere };
+    if (sameDosage(row.dosage, entry.dosage)) return fhirWrite(step, resource);
+
+    // Changed there since Firstline last wrote it: same rule as any update.
+    let current: FhirResource;
+    try {
+      current = await call(() => fhir.read(resourceType, link.externalId));
+    } catch (err) {
+      if (err instanceof RemoteError && err.kind === "not_found") return { kind, localId, outcome: "failed", reason: ITEM_REASONS.goneThere };
+      if (err instanceof RemoteError) return refusedItem(kind, localId, err);
+      throw err;
+    }
+    const serverVersion = current.meta?.lastUpdated ?? null;
+    const changedThere = !!link.version && !!serverVersion && !sameInstant(link.version, serverVersion);
+    if (changedThere && !deps.overwrite) return { kind, localId, outcome: "changed_there", reason: ITEM_REASONS.changedThere };
+
+    // The line's link turns pending (a rerun after a crash looks for the new record by name and
+    // dose, which the old one doesn't have), the old record stays linked as Firstline's, is
+    // stopped, then the new one is added.
+    const patientUuid = patientExt.id;
+    try {
+      await links.save(resourceType, localId, { externalId: pendingExternalId(localId), version: null, syncedAt: deps.syncedAt });
+      await links.save(resourceType, replacedPrescriptionLocalId(localId, link.externalId), {
+        externalId: link.externalId,
+        altId: link.altId,
+        version: null,
+        syncedAt: deps.syncedAt,
+      });
+      linkedIds.add(`${resourceType}|${link.externalId}`);
+      if (row.active) await call(() => api.stopPrescription!(link.externalId, patientUuid));
+    } catch (err) {
+      if (err instanceof RemoteError && err.kind === "not_found") return { kind, localId, outcome: "failed", reason: ITEM_REASONS.goneThere };
+      if (err instanceof RemoteError) return refusedItem(kind, localId, err);
+      throw err;
+    }
+    const eid = step.visitId ? await eidOf(step.visitId) : null;
+    const made = await prescriptionCreate(step, entry, resource, eid);
+    if (made.outcome !== "created") return made;
+    return { kind, localId, outcome: "updated", reason: made.reason ?? PRESCRIPTION_REASONS.replaced };
   }
 
   /**

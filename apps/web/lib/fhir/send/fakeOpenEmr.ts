@@ -15,11 +15,13 @@
 //   second POST of a code already on the form is refused naming the stored Observation; a PUT
 //   can't change the time and ignores `status` (V20–V24). A MedicationRequest's encounter must
 //   exist (V25). Documents keep the `eid` they were uploaded with (V23).
+// - Prescriptions through its own API (V29): `dosage` is a column FHIR never writes; a row made
+//   there has no change time, so its FHIR lastUpdated is the time of each read until one write.
 // Faults can be injected per operation, and `afterCreate` can throw to simulate a crash after
 // the server answered. Never used by the app.
 
 import { randomUUID } from "node:crypto";
-import { RemoteError, type CreateResult, type OpenEmrApi, type UpdateResult } from "../remote/types";
+import { RemoteError, type CreateResult, type OpenEmrApi, type PrescriptionEntry, type UpdateResult } from "../remote/types";
 import type { Bundle, FhirResource, Patient } from "../types";
 import type { CodeableConcept } from "../mappers/fhirTypes";
 import type { SendFhirClient } from "./types";
@@ -38,7 +40,10 @@ export type FakeOp =
   | "updateSurgery"
   | "uploadDocument"
   | "listDocuments"
-  | "encounterNumber";
+  | "encounterNumber"
+  | "createPrescription"
+  | "readPrescription"
+  | "stopPrescription";
 
 export interface FakeRecord {
   resourceType: string;
@@ -92,6 +97,12 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
   readonly documentEid = new Map<string, string | null>();
   /** Uploaded file text by document id. */
   readonly documentText = new Map<string, string>();
+  /** The `dosage` column of prescriptions made through the own API (the card's Details), by uuid. */
+  readonly rxDosage = new Map<string, string | null>();
+  /** Visit number each own-API prescription was filed under, by uuid. */
+  readonly rxEncounter = new Map<string, string | null>();
+  /** Own-API prescriptions not written since: their lastUpdated moves on every read (V29). */
+  private readonly rxUnwritten = new Set<string>();
   /** Titles refused with a validation error (mixed success and refusal). */
   readonly refuseTitles = new Set<string>();
   /** Called after a create is stored, before it answers; throw to simulate a crash. */
@@ -302,6 +313,7 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     this.enter("read", resourceType);
     const rec = this.get(resourceType, id);
     if (!rec) throw new RemoteError("not_found", `${resourceType} not found`, { status: 404 });
+    if (this.rxUnwritten.has(id)) this.bump(rec);
     return structuredClone(rec.resource) as unknown as T;
   }
 
@@ -361,6 +373,7 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
       (resource as { status?: string }).status = (rec.resource as { status?: string }).status;
     }
     rec.resource = { ...(this.stored(resource, false) as FhirResource), id: rec.id } as FhirResource & { id: string };
+    this.rxUnwritten.delete(rec.id);
     this.bump(rec);
     for (const sib of this.formSiblings(rec.resource)) {
       sib.lastUpdated = rec.lastUpdated;
@@ -450,6 +463,67 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     this.enter("encounterNumber", "Encounter");
     const rec = this.get("Encounter", encounterUuid);
     return rec && rec.patientUuid === patientUuid ? rec.altId : null;
+  }
+
+  async createPrescription(pid: string, entry: PrescriptionEntry): Promise<CreateResult> {
+    const fault = this.enter("createPrescription", "MedicationRequest");
+    const patient = this.patientByPid(pid);
+    if (!entry.drug) throw v(["drug"], "createPrescription: drug missing");
+    if ([...entry.drug].length > 150) throw v(["drug"], "createPrescription: drug too long");
+    if (entry.dosage && [...entry.dosage].length > 100) throw v(["dosage"], "createPrescription: dosage too long");
+    if (this.refuseTitles.has(entry.drug)) throw v(["drug"], "createPrescription: refused");
+    let encounter: FakeRecord | undefined;
+    if (entry.encounter) {
+      encounter = this.all("Encounter").find((e) => e.altId === entry.encounter);
+      if (!encounter || encounter.patientUuid !== patient.id) throw v(["encounter"], "Encounter reference does not belong to this patient");
+    }
+    const id = randomUUID();
+    const altId = String(this.nextRow++);
+    const resource = {
+      resourceType: "MedicationRequest",
+      id,
+      status: "active",
+      intent: "order",
+      medicationCodeableConcept: { text: entry.drug },
+      subject: { reference: `Patient/${patient.id}` },
+      ...(entry.instructions ? { dosageInstruction: [{ text: entry.instructions }] } : {}),
+      ...(encounter ? { encounter: { reference: `Encounter/${encounter.id}` } } : {}),
+    };
+    const rec: FakeRecord = {
+      resourceType: "MedicationRequest",
+      id,
+      altId,
+      resource: resource as unknown as FhirResource & { id: string },
+      patientUuid: patient.id,
+      lastUpdated: "",
+    };
+    this.bump(rec);
+    this.records.set(`MedicationRequest/${id}`, rec);
+    this.rxDosage.set(id, entry.dosage ?? null);
+    this.rxEncounter.set(id, entry.encounter ?? null);
+    this.rxUnwritten.add(id);
+    const result = { id, altId, lastUpdated: null };
+    if (fault) throw fault.error();
+    this.afterCreate?.(result, resource as unknown as FhirResource);
+    return result;
+  }
+
+  async readPrescription(uuid: string): Promise<{ uuid: string; dosage: string | null; active: boolean } | null> {
+    this.enter("readPrescription", "MedicationRequest");
+    const rec = this.get("MedicationRequest", uuid);
+    if (!rec) return null;
+    const status = (rec.resource as { status?: string }).status;
+    return { uuid, dosage: this.rxDosage.get(uuid) ?? null, active: status !== "stopped" && status !== "cancelled" };
+  }
+
+  async stopPrescription(uuid: string, patientUuid: string): Promise<void> {
+    this.enter("stopPrescription", "MedicationRequest");
+    const rec = this.get("MedicationRequest", uuid);
+    if (!rec) throw new RemoteError("not_found", "Prescription stop: not found in OpenEMR", { status: 400 });
+    if (rec.patientUuid !== patientUuid) throw v(["patient.uuid"], "Prescription does not belong to the specified patient.");
+    (rec.resource as { status?: string }).status = "stopped";
+    this.rxUnwritten.delete(uuid);
+    this.bump(rec);
   }
 
   async uploadDocument(

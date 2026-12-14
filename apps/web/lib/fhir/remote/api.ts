@@ -118,6 +118,11 @@ export interface ConnectionView {
     /** First and last two characters only. */
     tokenHint: string | null;
     lastSendAt: string | null;
+    /**
+     * The last sign-in allows OpenEMR's prescription API (Q109). False on connections signed in
+     * before Firstline asked for it: new prescriptions wait until someone signs in again.
+     */
+    prescriptions: boolean;
   };
   documentCategory: string;
   lastOkAt: string | null;
