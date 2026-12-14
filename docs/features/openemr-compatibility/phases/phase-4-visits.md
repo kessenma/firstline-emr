@@ -66,7 +66,8 @@ What the code looks like today (recon, December 2026):
   table query in a `medication_orders` bucket).
 - `med_orders.medications` JSON lines have `_id`; they are sent as MedicationRequest orders since
   Phase 3.
-- `patients.bmi` is typed text, editable in web and phone Patient Info; export leaves it out.
+- `patients.bmi` is typed text, editable in web and phone Patient Info; the chart PDF shows it as
+  "BMI (typed)" beside the worked-out one; the FHIR export leaves it out.
 - Exchange gaps marked Phase 4 in code: `lib/fhir/support.ts` rows `note` (import),
   `prescription` (import, send), `visit`, `vitals`, `labs`; `lib/fhir/mappers/prescription.ts`
   (derived line ids, files only); `lib/fhir/import/mapResource.ts` (Encounter, Observation,

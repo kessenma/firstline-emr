@@ -28,6 +28,7 @@ import {
   outcomeLabel,
   outcomeTone,
   patientSummary,
+  SEND_CONTENTS,
   sendHeader,
   sendProgress,
   sendReport,
@@ -54,7 +55,7 @@ export function SendPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: Connect
   return (
     <Panel
       title="Send to OpenEMR"
-      description={`Patients go to ${hostOf(conn.baseUrl)} with their problems, allergies, medicines, medicine orders, surgeries, finished notes and a Firstline summary of the chief complaint and family and social history. Sending again updates what Firstline sent before.`}
+      description={`Patients go to ${hostOf(conn.baseUrl)} with their ${SEND_CONTENTS}. Sending again updates what Firstline sent before.`}
       actions={
         job && !isSteppable(job) ? (
           <Button type="button" variant="outline" size="sm" onClick={cvm.newSend}>
@@ -252,7 +253,7 @@ function Review({ cvm }: { cvm: ConnectionViewModel }) {
           <DialogHeader className="flex flex-col gap-2">
             <DialogTitle>{`Send ${ready.length} ${ready.length === 1 ? "patient" : "patients"} to ${hostOf(r.serverName)}?`}</DialogTitle>
             <DialogDescription>
-              {`Their details, problems, allergies, medicines, medicine orders, surgeries, finished notes and a Firstline summary of the chief complaint and family and social history go to ${r.serverName}. Firstline never deletes anything there.`}
+              {`Their details, ${SEND_CONTENTS} go to ${r.serverName}. Firstline never deletes anything there.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">

@@ -3,9 +3,10 @@ title: Send patients to OpenEMR
 description: Pick patients, check they are ready, send them to the connected OpenEMR, and read what went and what didn't.
 ---
 
-An admin can send chosen patients to the [connected OpenEMR](/openemr/connect/), with their lists,
-visits, vitals, lab results, prescriptions, mission medicine orders and finished notes. Sending is something you start; nothing goes on its
-own. Tested against OpenEMR 8.6.0 with made-up patients, December 2026. Record by record:
+An admin can send chosen patients to the [connected OpenEMR](/openemr/connect/), with their
+problems, allergies, medicines, surgeries, visits with their vitals, lab results, prescriptions,
+mission medicine orders, finished notes and a summary document. Sending is something you start;
+nothing goes on its own. Tested against OpenEMR 8.6.0 with made-up patients, December 2026. Record by record:
 [What moves](/openemr/what-moves/).
 
 ## Send
@@ -53,7 +54,7 @@ closing it pauses the send until you come back.
 | Visits, finished or in progress | Visits (encounters). The reason gets "(recorded in Firstline by *name*)" added: OpenEMR makes the person who signed in to OpenEMR for sending the visit's provider |
 | Vitals | The visit's vitals, one reading per value, blood pressure as one reading. No BMI: OpenEMR works it out from height and weight. OpenEMR stores °F, lb and in, so a reading entered in °C, kg or cm shows converted there |
 | Lab results | One text document per visit, `Firstline labs <date> <short id> v1.txt`, inside the visit: OpenEMR refuses lab results as records |
-| Prescriptions | Prescriptions, one per drug, inside their visit when it was sent. OpenEMR doesn't keep the diagnosis, the date or the prescriber |
+| Prescriptions | Prescriptions, one per drug, inside their visit when it was sent. OpenEMR doesn't keep the diagnosis, the date or the prescriber. It keeps the dose and how often, but its Prescriptions card doesn't show them, and its Filled column shows the time you open the page |
 | Surgeries | The surgery list |
 | Finished notes and call transcripts | Text documents in the patient's **Documents** |
 | The chief complaint, family history, and smoking, drinking and other drugs | One text document, **Firstline summary**, in the same Documents category as the notes |

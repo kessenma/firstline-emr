@@ -12,6 +12,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
 | Q108 | Removing a whole visit offers Undo for 20 minutes (Q95). Removing a single reading (one vital or lab result) asks to confirm but has no Undo. Add the same Undo for single readings? | No; confirm only, add it again if needed. | Phase 4 follow-up |
+| Q109 | OpenEMR's Prescriptions card shows no dose or frequency for a prescription sent over FHIR, and its Filled column shows the time the page was opened (V28). Sending prescriptions through OpenEMR's own prescription API would fill Details, but every OpenEMR connection would need one more permission (signing in again), and that API can't update a prescription later. Switch? | No; keep FHIR (dose and frequency are stored and read back, just not shown on that card). | Later |
+| Q110 | The phone's prescription and note forms have no visit picker (web now has both), so a prescription or note written on the phone is tied to no visit. Add one to the phone? | Later, with the next phone release. | Later |
 
 ## Answered
 

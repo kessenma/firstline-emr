@@ -16,7 +16,7 @@ import {
   isMeasureVital,
   isObservationOutsideRange,
   latestVitals,
-  visitBmi,
+  latestVisitBmi,
 } from "./visitsHelpers";
 
 export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string | null; onOpenVisits?: () => void }) {
@@ -26,9 +26,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
   const { encounters, observations, loading } = visits;
   const last = encounters[0] ?? null;
   const latest = latestVitals(observations);
-  const withBmi = encounters
-    .map((e) => ({ e, bmi: visitBmi(e.id, observations) }))
-    .find((x) => x.bmi != null);
+  const withBmi = latestVisitBmi(encounters, observations);
   const typed = typedBmi?.trim() || null;
 
   return (
@@ -85,7 +83,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
             {withBmi?.bmi != null ? `${formatNumber(withBmi.bmi)} kg/m²` : "needs height and weight in one visit"}
           </span>
           {withBmi?.bmi != null && (
-            <span className="text-muted-foreground">{` · visit of ${formatVisitDate(withBmi.e.startAt, false)}`}</span>
+            <span className="text-muted-foreground">{` · visit of ${formatVisitDate(withBmi.visit.startAt, false)}`}</span>
           )}
         </span>
         {onOpenVisits && (

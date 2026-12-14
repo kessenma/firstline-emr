@@ -9,6 +9,8 @@ import type {
 } from "@firstline/shared/medications";
 
 import { usePatientDashboard } from "@/components/patient-chart/PatientViewModelContext";
+import { useOptionalVisits } from "@/components/patient-chart/visits/VisitsContext";
+import { dayVisitFor } from "@/components/patient-chart/visits/visitsHelpers";
 
 export function useRXOrderViewModel(
   patientId: string | undefined,
@@ -40,6 +42,13 @@ export function useRXOrderViewModel(
 
   const [rxOrder, setRxOrder] = useState<Partial<RxOrder>>(initialRxOrder);
   const [isLoading, setIsLoading] = useState(false);
+
+  // The visit the prescription belongs to, as on the note form: untouched (undefined), it is the
+  // day's open visit when there is one, else none.
+  const visits = useOptionalVisits();
+  const [visitChoice, setVisitChoice] = useState<string | null | undefined>(undefined);
+  const defaultVisitId = visits ? dayVisitFor(visits.encounters, new Date())?.id ?? null : null;
+  const rxVisitId = visitChoice === undefined ? defaultVisitId : visitChoice;
 
   const isFormComplete = useMemo(() => {
     return (
@@ -108,7 +117,12 @@ export function useRXOrderViewModel(
       // as empty strings, so they are omitted entirely.
       const response: CreateRxOrderResponse = await api.post(
         `/api/patient/${patientId}/medications/rx-order`,
-        { ...rxOrder, city },
+        {
+          ...rxOrder,
+          city,
+          // Sent only when the chart knows visits; null ties it to no visit.
+          ...(visits ? { encounterId: rxVisitId } : {}),
+        },
       );
 
       // Add the persisted row — it carries the generated link and QR code.
@@ -135,6 +149,7 @@ export function useRXOrderViewModel(
         drId: session?.user?._id || "",
         city,
       });
+      setVisitChoice(undefined);
     } catch (error) {
       console.error("Failed to save RX order:", error);
     } finally {
@@ -149,6 +164,8 @@ export function useRXOrderViewModel(
     isFormComplete,
     city,
     initialRxOrder,
+    visits,
+    rxVisitId,
   ]);
 
   return {
@@ -161,5 +178,8 @@ export function useRXOrderViewModel(
     handlePrescriptionChange,
     addPrescription,
     removePrescription,
+    rxVisitId,
+    setRxVisitId: (id: string | null) => setVisitChoice(id),
+    canPickVisit: visits !== null,
   };
 }

@@ -36,6 +36,15 @@ export function stepStateLabel(state: StepState): string {
   return state === "done" ? "Done" : state === "attention" ? "Needs attention" : "To do";
 }
 
+/**
+ * What a send takes with each patient, for the Send panel and its confirm dialog. Keep it in
+ * step with fhir-mapping.md → What moves and the docs' send page (a test checks both words).
+ */
+export const SEND_CONTENTS =
+  "problems, allergies, medicines, surgeries, visits with their vitals, lab results, prescriptions, " +
+  "medicine orders, finished notes and a Firstline summary of the chief complaint and family and " +
+  "social history";
+
 /** host[:port] of an address, for short labels. */
 export function hostOf(url: string | null | undefined): string {
   if (!url) return "";

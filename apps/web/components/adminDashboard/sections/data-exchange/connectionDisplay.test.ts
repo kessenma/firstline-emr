@@ -1,5 +1,7 @@
 // Pure helpers of the OpenEMR panels (connectionDisplay.ts) and the job words for pull and send.
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import type { JobView } from "@/lib/fhir/jobs/api";
 import type { SendPatientReport } from "@/lib/fhir/jobs/types";
 import type { ConnectionView } from "@/lib/fhir/remote/api";
@@ -10,6 +12,7 @@ import {
   hostOf,
   notSentRows,
   pinExpiryWarning,
+  SEND_CONTENTS,
   pinnedLine,
   patientSummary,
   patientUnchanged,
@@ -316,4 +319,17 @@ describe("trusted server certificate (Q35)", () => {
     );
     expect(pinnedLine({ fingerprint256: FP, expiresAt: null })).toBe("Trusted: SHA-256 E8:84:E3:57:CB:4A:0B:A6…");
   });
+});
+
+describe("what a send takes", () => {
+  // The panel, its confirm dialog and the docs' send page name the same records (Phase 4 added
+  // visits, vitals, lab results and prescriptions).
+  const docs = readFileSync(resolve(import.meta.dir, "../../../../../docs/content/docs/openemr/send.mdx"), "utf8");
+  const intro = docs.split("## Send")[0].replace(/\s+/g, " ");
+  for (const word of ["problems", "allergies", "medicines", "surgeries", "visits", "vitals", "lab results", "prescriptions", "medicine orders", "finished notes", "summary"]) {
+    test(word, () => {
+      expect(SEND_CONTENTS).toContain(word);
+      expect(intro).toContain(word);
+    });
+  }
 });

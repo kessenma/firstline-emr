@@ -435,7 +435,7 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Prescription lines in files exported before Phase 4 | Each `rx_order_items` row keeps the id the line had (uuid v5 of `<order>:<index>`), so those files still match | 4 |
 | Prescription line with every field empty, or not an object | No item row; the other lines keep their index and id | 4 |
 | Call transcript note at migration | Tied to its call's visit when the call belongs to the same patient; otherwise left without a visit (never guessed) | 4 |
-| Visit removed (`entered_in_error`) | Leaves phones with its row; the server keeps it. Its vitals and labs keep their own status | 4 |
+| Visit removed (`entered_in_error`) | Leaves phones with its row; the server keeps it. Its vitals and labs are removed with it; Undo within 20 minutes (Q95) brings back the visit and only the readings removed with it | 4 |
 
 **Privacy and data leaving the server**
 

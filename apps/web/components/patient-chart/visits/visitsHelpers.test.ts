@@ -6,13 +6,16 @@ import {
   buildLabUpdate,
   buildVitalUpdate,
   buildVitalsItems,
+  bmiLineForExport,
   dayVisitFor,
   draftBmi,
   emptyLabsDraft,
   emptyVitalsDraft,
   formatObservationValue,
   isObservationOutsideRange,
+  latestVisitBmi,
   latestVitals,
+  noteVisitForExport,
   parseDecimal,
   sortLabs,
   sortVitals,
@@ -295,6 +298,33 @@ describe("PDF", () => {
     expect(anon.vitals).toEqual(full.vitals);
     expect(anon.labs).toEqual(full.labs);
     expect(anon.bmi).toBe(full.bmi);
+  });
+
+  test("a note's visit: date and kind, no reason; nothing for no visit or a removed one", () => {
+    const tag = noteVisitForExport(encounters, "e1");
+    expect(tag).toStartWith("Visit: ");
+    expect(tag).toContain("In person");
+    expect(tag).not.toContain("Pre-op check");
+    expect(noteVisitForExport(encounters, null)).toBeNull();
+    expect(noteVisitForExport(encounters, "gone")).toBeNull();
+    expect(noteVisitForExport(encounters, "unknown")).toBeNull();
+  });
+
+  test("BMI line: the typed BMI beside the newest worked-out one", () => {
+    const older = enc({ id: "e0", startAt: "2026-11-01T09:00:00.000Z" });
+    const rows = [
+      ...observations,
+      obs({ id: "h0", encounterId: "e0", code: "8302-2", text: "Height", valueNum: 176, unit: "cm" }),
+      obs({ id: "w0", encounterId: "e0", code: "29463-7", text: "Body weight", valueNum: 70, unit: "kg" }),
+    ];
+    const line = bmiLineForExport(" 24.9 ", [enc(), older], rows);
+    expect(line.typed).toBe("24.9");
+    expect(line.workedOut).toStartWith("26.3 kg/m² · visit of ");
+    expect(latestVisitBmi([enc({ status: "entered_in_error" }), older], rows)?.visit.id).toBe("e0");
+    expect(bmiLineForExport(null, [], [])).toEqual({
+      typed: "not entered",
+      workedOut: "needs height and weight in one visit",
+    });
   });
 });
 

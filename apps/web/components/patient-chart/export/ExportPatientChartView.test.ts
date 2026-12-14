@@ -26,6 +26,7 @@ const patient = {
   triagedBy: { firstName: "Nadia", lastName: "Farouk" },
   careTeam: [{ firstName: "Karim", lastName: "Haddad", role: "surgeon", isLead: true }],
   coordinatorId: "7f000000-0000-4000-8000-000000000002",
+  bmi: "24.9",
 };
 
 const rows = {
@@ -57,6 +58,7 @@ const rows = {
       attendingPhysicianName: "Karim Haddad",
       content: { subjective: "Knee hurts on stairs", assessment: "Likely meniscus tear" },
       draft: false,
+      encounterId: "e1",
     },
     {
       id: "n2",
@@ -187,6 +189,17 @@ describe("printed chart", () => {
     expect(text).not.toContain("Triaged By");
     expect(text).not.toContain("Coordinator");
     expect(text).not.toContain("See you Thursday");
+  });
+
+  test("a note names its visit (date and kind) and the typed BMI sits beside the worked-out one", () => {
+    for (const mode of ["full", "anon"] as const) {
+      const text = printed(mode);
+      expect(text).toMatch(/Visit: Nov \d+, 2026 · In person/);
+      expect(text).toContain("BMI (typed): 24.9");
+      expect(text).toContain("BMI (worked out): needs height and weight in one visit");
+    }
+    // The visit reason (free text) stays out of the note's visit line in both.
+    expect(printed("full")).not.toMatch(/Visit: [^·]+· In person · Follow-up/);
   });
 
   test("Anonymous keeps clinical facts and a Telegram count", () => {

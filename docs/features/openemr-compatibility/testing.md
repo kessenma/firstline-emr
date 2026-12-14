@@ -345,20 +345,35 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   `questions.md` → Wording waiting for approval).
 - [ ] Docs screenshot still owed: `oemrsend-04-visit` (a sent visit with its vitals, note and labs
   document inside it, shot in the test OpenEMR).
+- [ ] Edge cases with no repo test (audit, `openemr-p4-followups-5`), each checked by a person:
+  - Old `visits` rows at migration 0061: the planner is unit-tested (`lib/visits/legacy.test.ts`);
+    the SQL was compared with it once on a scratch DB (log.md, P4-0: 344 fields, 0 mismatches).
+    Repeat that check if 0061 changes, and on the test install's database before the merge.
+  - Call transcript notes at migration 0061 get their call's visit only when the call is the same
+    patient's: the SQL was checked once (P4-0). New transcripts are covered by `visits.db.test.ts`
+    and `phase-4.ts`; the migration step itself has no test.
+  - An old phone build from `main` against a server whose sync sends visits and observations runs
+    normally (Q50): simulator or Pixel, open a chart with visits.
+  - A phone backup on a build or database without the visit tables lists them with 0 rows and
+    the server accepts it (`useBackupViewModel.ts` has no test; the server side is covered by
+    `visits.db.test.ts` → restore of a backup from before Phase 4).
 
-### Found along the way (not fixed) · Phase 4 check
+### Found along the way · Phase 4 check
 
-- A web prescription can't be tied to a visit: the form has no visit picker, so a visit lists no
-  prescriptions made on web (`openemr-p4-followups-5`).
-- The Send panel and its confirm dialog don't mention visits, vitals, labs or prescriptions, which
-  are now sent (`openemr-p4-followups-5`).
-- The PDF doesn't say which visit a note belongs to, and leaves out the typed BMI
-  (`openemr-p4-followups-5`).
-- In OpenEMR's Prescriptions table the Details column is empty (dose and frequency) and sent rows
-  show as "Filled" (`openemr-p4-followups-5`).
-- Removing a single reading has no Undo (only a removed visit does).
-- Older, also on `main` (`fix-chart-display`): date of birth a day early for viewers west of UTC on
-  the chart and the share drawer; prescription share drawer values hard to read in light mode; the
-  patient and pharmacy prescription pages show only the first drug's diagnosis; SOAP note cards
-  titled "subjective"; drawer button labels run together; low-contrast date/time icons and
-  "Remove" text in dark mode.
+Fixed on `openemr-p4-followups-5` (merged): a web prescription can now be tied to a visit (visit
+picker); the Send panel and its confirm dialog name visits, vitals, lab results and prescriptions;
+the PDF names each note's visit and shows the typed BMI.
+
+Not fixed:
+
+- OpenEMR 8.6.0's Prescriptions card shows no dose or frequency for a sent prescription, and its
+  Filled column shows the time the page was opened (V28). Sending through OpenEMR's own
+  prescription API would fill Details, but needs one more scope on the send sign-in (Q109).
+- The phone's prescription and note forms have no visit picker (web has both): a prescription or
+  note written on the phone is tied to no visit (Q110).
+- Removing a single reading has no Undo (only a removed visit does; Q108).
+- Older, also on `main` (fixed on `fix-chart-display`, off main): date of birth a day early for
+  viewers west of UTC on the chart and the share drawer; prescription share drawer values hard to
+  read in light mode; the patient and pharmacy prescription pages show only the first drug's
+  diagnosis; SOAP note cards titled "subjective"; drawer button labels run together; low-contrast
+  date/time icons and "Remove" text in dark mode.
