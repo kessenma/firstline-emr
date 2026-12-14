@@ -37,7 +37,14 @@ export function useApiClientsViewModel(vm: DataExchangeViewModel) {
     refetchInterval: POLL_MS,
     retry: (count, err) => !(err instanceof DataExchangeError && err.status < 500) && count < 2,
   });
-  const clients = useMemo(() => listQuery.data ?? [], [listQuery.data]);
+  // Active first, newest first within each (as the server lists them), also right after a revoke.
+  const clients = useMemo(
+    () =>
+      [...(listQuery.data ?? [])].sort(
+        (a, b) => Number(a.state === "revoked") - Number(b.state === "revoked") || b.createdAt.localeCompare(a.createdAt),
+      ),
+    [listQuery.data],
+  );
   useEffect(() => {
     if (listQuery.error instanceof DataExchangeError && listQuery.error.status === 401) handleError(listQuery.error, "");
   }, [listQuery.error, handleError]);

@@ -443,7 +443,9 @@ async function checkUrlKeySet(c: Ctx, url: string, allowPrivateAddress: boolean)
     fetched = await c.fetchKeySet(url, allowPrivateAddress);
   } catch (err) {
     if (err instanceof JobApiError) throw err;
-    const msg = err instanceof Error && err.name === "RemoteError" ? err.message : null;
+    const raw = err instanceof Error && err.name === "RemoteError" ? err.message : null;
+    // remote/http.ts prefixes "<what>: "; the admin only needs the reason.
+    const msg = raw ? raw.replace(/^[^:]{1,80}:\s*/, "").replace(/^./, (ch) => ch.toUpperCase()) : null;
     throw new JobApiError(400, "Couldn't fetch the key set", msg ? [msg] : ["Check the address and that this server can reach it."]);
   }
   const check = checkKeySet(fetched);
