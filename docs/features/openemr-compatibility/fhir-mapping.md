@@ -170,6 +170,14 @@ category community, `groupIdentifier` = the printed order id), plus `encounter` 
 has a visit. Status from the order: cancelled, completed, else active. The patient link, pharmacy
 QR code and access code are never read.
 
+Sending (P4-C): a visit's reason goes as `<reason> (recorded in Firstline by <name>)` (Q86); a
+sent visit later removed or cancelled is renamed there with "Removed in Firstline (entered in
+error): " or "Cancelled in Firstline: ", never deleted. Visit link: external id = OpenEMR's visit
+id, alt id = visit number. Labs: one document per visit, `Firstline labs <date> <id8> v<n>.txt`,
+local id = uuid v5 of `<visit id>:labs`, a new copy only when the results change. A removed
+prescription line is set cancelled (reads back "stopped"). Vitals arrive in OpenEMR in °F, lb and
+in, and pull back in those units.
+
 ### Medicine orders
 
 One MedicationRequest per line of `med_orders.medications`: `id` = the line's `_id`, `intent`
@@ -281,6 +289,13 @@ in that folder. Screenshots: `scripts/openemr-test/screenshots/`. Fixtures:
 | V16 | Does an uploaded document come back through `GET /fhir/DocumentReference`, and in a bulk export? (It must not be re-imported as a new note.) | 8.6.0 | Yes, both, when it has a category: file name in `content[0].attachment.title`, category text "Medical Record", type `UNK`, content by `url` (`/fhir/Binary/…`). Bulk export from 8.6.0 has **no MedicationRequest lines** although `GET MedicationRequest?patient=` returns them (`GET MedicationRequest` without `patient` returns 0); `_type` is ignored; no Groups exist | 2026-12-13 |
 | V17 | Surgery through `POST /api/patient/:pid/surgery`: does it show under the patient's surgeries, and come back as a FHIR Procedure? | 8.6.0 | Yes: 201, shows under Issues → Surgeries, and comes back from `GET /fhir/Procedure?patient=` and in the bulk export. `begdate` must be `Y-m-d H:i:s` (`Y-m-d` is 400) or left out. Screenshot `v17-surgery.png` | 2026-12-13 |
 | V18 | A Condition written with system `icd-10-cm`: which system does it read back with? | 8.6.0 | Stored as `ICD10:J45.909`, title taken from the coding display. FHIR reads (GET and bulk) of problems carry `code.text` only, with no coding at all, so no system comes back; OpenEMR's own `GET /api/patient/:puuid/medical_problem/:muuid` returns it with system `http://hl7.org/fhir/sid/icd-10-cm`. 7.0.0 exports the OID `2.16.840.1.113883.6.90` (V8) | 2026-12-13 |
+| V19 | Visit with class VR and a name-only participant: accepted, and what reads back? | 8.6.0 | Created (201, visit number returned); class VR (and AMB) kept. `period.end` and a name-only participant are dropped; the provider is the signed-in user; category "Office Visit"; status always reads back "finished". PUT can change the reason. A participant naming an unknown Practitioner: 400 | 2026-12-13 |
+| V20 | Blood pressure as components; units | 8.6.0 | 128/82 as components stored in one form. Units converted and read back as stored: 37.2 °C → 98.96 °F, 70 kg → 154.32 lb, 175 cm → 68.90 in. BMI not stored. Blood pressure as one value: refused | 2026-12-13 |
+| V21 | Vitals at the same visit and time; the same vital twice | 8.6.0 | Same visit and time share one form. The same vital again: 400 "already exists … (Observation/<id>)" naming the stored record. Same code at a later time: a second form | 2026-12-13 |
+| V22 | BMI and the vital-signs panel on write | 8.6.0 | Both refused (400, "cannot be written"). Also refused: heart rate 0, temperature above 120 °F | 2026-12-13 |
+| V23 | Document upload with a visit number (`eid`) | 8.6.0 | 200 `true`; the document's encounter is that visit, it reads back with `context.encounter`, and shows inside the visit (Visit History, encounter view) | 2026-12-13 |
+| V24 | Marking a sent vital entered-in-error | 8.6.0 | PUT with that status answers 200 but changes nothing (still final, still listed). No delete route for vitals. A PUT with a new value works. So a removed vital is reported "can't be removed in OpenEMR" (Q82) | 2026-12-13 |
+| V25 | Prescription tied to a visit; cancelling it | 8.6.0 | Created with the visit kept, category community. Unknown visit: 400. PUT status cancelled reads back "stopped", visit kept. Diagnosis, prescribed date and prescriber are not stored | 2026-12-13 |
 
 ## Round trip out (Phase 3 preview)
 
