@@ -303,3 +303,23 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   `questions.md` → Wording waiting for approval).
 - [ ] Docs screenshot still owed: `oemrsend-04-visit` (a sent visit with its vitals, note and labs
   document inside it, shot in the test OpenEMR).
+- [ ] Edge cases with no repo test (audit, `openemr-p4-followups-5`), each checked by a person:
+  - Old `visits` rows at migration 0061: the planner is unit-tested (`lib/visits/legacy.test.ts`);
+    the SQL was compared with it once on a scratch DB (log.md, P4-0: 344 fields, 0 mismatches).
+    Repeat that check if 0061 changes, and on the test install's database before the merge.
+  - Call transcript notes at migration 0061 get their call's visit only when the call is the same
+    patient's: the SQL was checked once (P4-0). New transcripts are covered by `visits.db.test.ts`
+    and `phase-4.ts`; the migration step itself has no test.
+  - An old phone build from `main` against a server whose sync sends visits and observations runs
+    normally (Q50): simulator or Pixel, open a chart with visits.
+  - A phone backup on a build or database without the visit tables lists them with 0 rows and
+    the server accepts it (`useBackupViewModel.ts` has no test; the server side is covered by
+    `visits.db.test.ts` → restore of a backup from before Phase 4).
+
+### Found along the way (not fixed)
+
+- README → Edge cases, "Visit removed": says its vitals and labs keep their own status, but the
+  server removes them with the visit and Undo brings back the ones removed with it
+  (`visits.db.test.ts`). The row needs rewording.
+- The phone's prescription and note forms have no visit picker (web has both): a prescription or
+  note written on the phone is tied to no visit.
