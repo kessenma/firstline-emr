@@ -207,7 +207,7 @@ function RxOrderDrawerContent({
             className="p-6 space-y-6 bg-primary text-primary-foreground rounded-lg"
           >
             {/* Patient Information */}
-            <div className="bg-card p-4 rounded-lg">
+            <div className="bg-card text-card-foreground p-4 rounded-lg">
               <h3 className="font-semibold text-lg mb-4 text-center text-foreground border-b border-border pb-2">
                 Patient Information
               </h3>
@@ -262,7 +262,7 @@ function RxOrderDrawerContent({
             </div>
 
             {/* Prescribing Doctor */}
-            <div className="bg-card p-4 rounded-lg">
+            <div className="bg-card text-card-foreground p-4 rounded-lg">
               <h3 className="font-semibold text-lg mb-4 text-center text-card-foreground border-b border-border pb-2">
                 Prescribing Doctor
               </h3>
@@ -307,7 +307,7 @@ function RxOrderDrawerContent({
 
             {/* QR Code */}
             {hasPharmacyQrCode(rxOrder) && (
-              <div className="bg-card p-4 rounded-lg flex flex-col justify-center items-center">
+              <div className="bg-card text-card-foreground p-4 rounded-lg flex flex-col justify-center items-center">
                 <h3 className="font-semibold text-lg mb-4 text-center text-card-foreground border-b border-border pb-2">
                   Prescription QR Code
                 </h3>
@@ -323,7 +323,7 @@ function RxOrderDrawerContent({
             )}
 
             {/* Medications */}
-            <div className="bg-card p-4 rounded-lg">
+            <div className="bg-card text-card-foreground p-4 rounded-lg">
               <h3 className="font-semibold text-lg mb-4 text-center text-card-foreground border-b border-border pb-2">
                 Medications
               </h3>
