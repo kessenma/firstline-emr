@@ -2,10 +2,14 @@ import fs from 'fs';
 import path from 'path';
 import { gunzipSync } from 'zlib';
 import { ICD10CM_COMMON, ICD10CM_COMMON_EDITION } from '../../data/icd10cmCommon';
+import { ICD10CM_EXTRA, ICD10CM_EXTRA_EDITION } from '../../data/icd10cmExtra';
+import { PHONE_CODE_LIST_SIZES } from '@firstline/shared/org';
 import {
   chooseCodeResults,
   codeSearchUrl,
+  codeSourceLine,
   fetchServerCodes,
+  offlineCodeCount,
   parseServerCodeResults,
   searchOfflineCodes,
 } from '../icd10Codes';
@@ -82,6 +86,56 @@ describe('searchOfflineCodes', () => {
   it('returns at most 50 and nothing for short queries', () => {
     expect(searchOfflineCodes('diab').length).toBeLessThanOrEqual(50);
     expect(searchOfflineCodes('d')).toEqual([]);
+  });
+
+  it('searches the larger list only when the organization picks it (Q93)', () => {
+    expect(searchOfflineCodes('trichomoniasis')).toEqual([]);
+    expect(searchOfflineCodes('trichomoniasis', undefined, 'extended').map((r) => r.code)).toContain('A59.9');
+    // The larger list still has every common code
+    expect(searchOfflineCodes('E119', undefined, 'extended')[0].code).toBe('E11.9');
+    expect(offlineCodeCount('common')).toBe(ICD10CM_COMMON.length);
+    expect(offlineCodeCount('extended')).toBe(ICD10CM_COMMON.length + ICD10CM_EXTRA.length);
+  });
+});
+
+describe('the larger list (Q93)', () => {
+  const extra = ICD10CM_EXTRA.map((l) => {
+    const tab = l.indexOf('\t');
+    return { code: l.slice(0, tab), display: l.slice(tab + 1) };
+  });
+
+  it('every added code is in the server list with the same title, same edition', () => {
+    expect(ICD10CM_EXTRA_EDITION).toBe(ICD10CM_COMMON_EDITION);
+    const server = serverTitles();
+    const wrong = extra.filter((e) => server.get(e.code) !== e.display);
+    expect(wrong).toEqual([]);
+  });
+
+  it('adds only new codes, sorted, initial-encounter injuries only, about 6,000 together', () => {
+    const common = new Set(ICD10CM_COMMON.map((l) => l.slice(0, l.indexOf('\t'))));
+    const codes = extra.map((e) => e.code);
+    expect(codes.filter((c) => common.has(c))).toEqual([]);
+    expect([...codes].sort()).toEqual(codes);
+    expect(new Set(codes).size).toBe(codes.length);
+    expect(codes.filter((c) => /^[ST]/.test(c) && c.replace('.', '').length === 7 && !c.endsWith('A'))).toEqual([]);
+    const total = common.size + codes.length;
+    expect(total).toBeGreaterThan(5000);
+    expect(total).toBeLessThanOrEqual(7000);
+    const gz = require('zlib').gzipSync(Buffer.from(ICD10CM_EXTRA.join('\n'))).length;
+    expect(gz).toBeLessThan(100 * 1024);
+  });
+
+  it('matches the sizes the admin setting shows', () => {
+    expect(PHONE_CODE_LIST_SIZES.common).toBe(ICD10CM_COMMON.length);
+    expect(PHONE_CODE_LIST_SIZES.extended).toBe(ICD10CM_COMMON.length + ICD10CM_EXTRA.length);
+  });
+
+  it('says where results come from, without "common" for the larger list', () => {
+    const base = { source: 'phone' as const, checking: false, results: [{ code: 'A59.9', display: 'x' }] };
+    expect(codeSourceLine({ ...base, offlineCount: 3922 })).toBe('From the 3,922 common codes on this phone.');
+    expect(codeSourceLine({ ...base, offlineCount: 5969, codeList: 'extended' })).toBe(
+      'From the 5,969 codes on this phone.',
+    );
   });
 });
 

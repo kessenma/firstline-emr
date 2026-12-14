@@ -2,6 +2,7 @@
 // text, the day's visit (Q73) and the local writes for adding, editing and removing vitals.
 // Dates are built with local-time constructors so the tests pass in any time zone.
 import {
+  switchEntryUnit,
   validateCreateEncounter,
   validateCreateObservations,
   type EncounterRow,
@@ -18,16 +19,21 @@ import {
   encountersFromSyncRows,
   findDayVisit,
   formatObservationValue,
+  isMeasureVital,
   isWaitingToSync,
   localDateOf,
   noteIdsByEncounter,
   observationFromSyncRow,
+  observationMeasure,
   observationsFromSyncRows,
   parseComponents,
   parseDecimal,
   planAddVitals,
   planEditVital,
   planRemoveVital,
+  planRemoveVisit,
+  withoutRemovedVisits,
+  readVitalField,
   summarizeVisits,
   toNumber,
   utcOffsetMinutesAt,
@@ -194,6 +200,26 @@ describe('display', () => {
     expect(isWaitingToSync(obs())).toBe(false);
     expect(isWaitingToSync(obs({ recordedById: null, source: 'import' }))).toBe(false);
   });
+
+  it("shows heights, weights and temperatures in the viewer's units (Q74)", () => {
+    const height = obs({ code: '8302-2', text: 'Height', valueNum: 176, unit: 'cm' });
+    const weight = obs({ code: '29463-7', text: 'Weight', valueNum: 81.5, unit: 'kg' });
+    const tempF = obs({ valueNum: 98.6, unit: '[degF]' });
+    expect(formatObservationValue(height, 'us')).toBe('5 ft 9.3 in');
+    expect(formatObservationValue(weight, 'us')).toBe('179.7 lb');
+    expect(formatObservationValue(tempF, 'metric')).toBe('37 °C');
+    // In the viewer's own units: as entered
+    expect(formatObservationValue(weight, 'metric')).toBe('81.5 kg');
+    expect(observationMeasure(weight, 'us')).toMatchObject({ converted: true, original: '81.5 kg' });
+    expect(observationMeasure(weight, 'metric')).toMatchObject({ converted: false });
+    // Without a system, as entered; other vitals and labs are never converted
+    expect(formatObservationValue(height)).toBe('176 cm');
+    expect(formatObservationValue(obs({ code: '8867-4', valueNum: 84, unit: '/min' }), 'us')).toBe('84 /min');
+    expect(observationMeasure(obs({ category: 'laboratory', code: '4548-4', valueNum: 6, unit: 'kg' }), 'us')).toBeNull();
+    expect(vitalsLine([weight, height], 4, 'us')).toBe('Wt 179.7 lb · Ht 5 ft 9.3 in');
+    expect(isMeasureVital('weight')).toBe(true);
+    expect(isMeasureVital('heart_rate')).toBe(false);
+  });
 });
 
 describe('buildVisits', () => {
@@ -274,18 +300,62 @@ describe('the vitals form', () => {
   });
 
   it('warns about values outside the usual range without blocking', () => {
-    const draft = filled({ temperature: { value: '50', unitIndex: 0 }, systolic: '80', diastolic: '90' });
+    const draft = filled({ temperature: { value: '50', unit: 'Cel' }, systolic: '80', diastolic: '90' });
     expect(draftWarnings(draft)).toEqual([
       'Temperature 50°C is outside the usual range (30–45).',
       'Systolic is usually higher than diastolic.',
     ]);
-    expect(draftWarnings(filled({ temperature: { value: '98.6', unitIndex: 1 } }))).toEqual([]);
+    expect(draftWarnings(filled({ temperature: { value: '98.6', unit: '[degF]' } }))).toEqual([]);
   });
 
   it('works out BMI in either unit', () => {
-    expect(draftBmi(filled({ height: { value: '176', unitIndex: 0 }, weight: { value: '81.5', unitIndex: 0 } }))).toBe(26.3);
-    expect(draftBmi(filled({ height: { value: '69.3', unitIndex: 1 }, weight: { value: '179.7', unitIndex: 1 } }))).toBe(26.3);
-    expect(draftBmi(filled({ height: { value: '176', unitIndex: 0 } }))).toBeNull();
+    expect(draftBmi(filled({ height: { value: '176', unit: 'cm' }, weight: { value: '81.5', unit: 'kg' } }))).toBe(26.3);
+    expect(draftBmi(filled({ height: { value: '69.3', unit: '[in_i]' }, weight: { value: '179.7', unit: '[lb_av]' } }))).toBe(26.3);
+    expect(draftBmi(filled({ height: { value: '176', unit: 'cm' } }))).toBeNull();
+    expect(
+      draftBmi(filled({ height: { unit: 'ft_in', value: '', feet: '5', inches: '9.3' }, weight: { value: '179.7', unit: '[lb_av]' } })),
+    ).toBe(26.3);
+  });
+
+  it("starts in the viewer's units and the toggle converts what was typed (Q74)", () => {
+    const us = emptyVitalsDraft('us');
+    expect(us.height).toEqual({ unit: 'ft_in', value: '', feet: '', inches: '' });
+    expect(us.weight.unit).toBe('[lb_av]');
+    expect(us.temperature.unit).toBe('[degF]');
+    expect(us.heart_rate.unit).toBe('/min');
+    expect(emptyVitalsDraft().weight.unit).toBe('kg');
+    const flipped = switchEntryUnit({ value: '180', unit: '[lb_av]' }, 'kg');
+    expect(flipped.value).toBe('81.6');
+    // Flipping straight back restores what was typed
+    expect(switchEntryUnit(flipped, '[lb_av]')).toEqual({ value: '180', unit: '[lb_av]' });
+  });
+
+  it('stores feet and inches as total inches, checked like other numbers', () => {
+    expect(readVitalField('height', { unit: 'ft_in', value: '', feet: '5', inches: '9' })).toEqual({
+      ok: true,
+      value: 69,
+      unit: '[in_i]',
+    });
+    expect(readVitalField('height', { unit: 'ft_in', value: '', feet: '', inches: '' })).toEqual({
+      ok: true,
+      value: null,
+      unit: '[in_i]',
+    });
+    expect(readVitalField('height', { unit: 'ft_in', value: '', feet: 'x', inches: '' })).toEqual({
+      ok: false,
+      error: 'Height: enter a number.',
+    });
+    // A unit the vital doesn't know falls back to its first unit
+    expect(readVitalField('weight', { value: '80', unit: 'stone' })).toEqual({ ok: true, value: 80, unit: 'kg' });
+    const plan = planAddVitals(
+      { ...emptyVitalsDraft('us'), height: { unit: 'ft_in', value: '', feet: '5', inches: '9' } },
+      { patientId: PATIENT, encounters: [], now: new Date(2026, 11, 13, 10, 0), newId: ids() },
+    );
+    if (!plan.ok) throw new Error(plan.error);
+    const h = plan.statements[1];
+    const cols = /\(([^)]*)\)/.exec(h.sql)![1].split(', ');
+    expect(h.params[cols.indexOf('value_num')]).toBe(69);
+    expect(h.params[cols.indexOf('unit')]).toBe('[in_i]');
   });
 });
 
@@ -295,7 +365,7 @@ describe('planAddVitals', () => {
   it('starts a new in-person visit when the day has no open one, visit first', () => {
     const draft = {
       ...emptyVitalsDraft(),
-      temperature: { value: '98.6', unitIndex: 1 },
+      temperature: { value: '98.6', unit: '[degF]' },
       systolic: '128',
       diastolic: '82',
     };
@@ -330,7 +400,7 @@ describe('planAddVitals', () => {
   it('goes into the day\'s open visit when there is one (no new visit)', () => {
     const today = enc({ id: V2, startAt: new Date(2026, 11, 13, 8, 0).toISOString() });
     const plan = planAddVitals(
-      { ...emptyVitalsDraft(), heart_rate: { value: '84', unitIndex: 0 } },
+      { ...emptyVitalsDraft(), heart_rate: { value: '84', unit: '/min' } },
       { patientId: PATIENT, encounters: [today], now, newId: ids() },
     );
     if (!plan.ok) throw new Error(plan.error);
@@ -339,7 +409,7 @@ describe('planAddVitals', () => {
   });
 
   it('goes into a chosen visit, even a finished one, but not a cancelled one', () => {
-    const draft = { ...emptyVitalsDraft(), heart_rate: { value: '84', unitIndex: 0 } };
+    const draft = { ...emptyVitalsDraft(), heart_rate: { value: '84', unit: '/min' } };
     const finished = enc({ id: V1, status: 'finished', startAt: '2026-12-01T09:00:00Z' });
     const plan = planAddVitals(draft, { patientId: PATIENT, encounters: [finished], targetEncounterId: V1, now, newId: ids() });
     expect(plan.ok && plan.encounterId).toBe(V1);
@@ -360,11 +430,11 @@ describe('planAddVitals', () => {
       ok: false,
       error: 'Blood pressure: enter both numbers (systolic and diastolic).',
     });
-    expect(planAddVitals({ ...emptyVitalsDraft(), weight: { value: 'abc', unitIndex: 0 } }, base)).toEqual({
+    expect(planAddVitals({ ...emptyVitalsDraft(), weight: { value: 'abc', unit: 'kg' } }, base)).toEqual({
       ok: false,
       error: 'Weight: enter a number.',
     });
-    expect(planAddVitals({ ...emptyVitalsDraft(), heart_rate: { value: '0', unitIndex: 0 } }, base)).toEqual({
+    expect(planAddVitals({ ...emptyVitalsDraft(), heart_rate: { value: '0', unit: '/min' } }, base)).toEqual({
       ok: false,
       error: 'Pulse: enter a number above 0.',
     });
@@ -373,12 +443,12 @@ describe('planAddVitals', () => {
   it('builds items the shared create validator accepts', () => {
     const draft = {
       ...emptyVitalsDraft(),
-      temperature: { value: '36.8', unitIndex: 0 },
-      heart_rate: { value: '84', unitIndex: 0 },
-      respiratory_rate: { value: '16', unitIndex: 0 },
-      oxygen_saturation: { value: '98', unitIndex: 0 },
-      height: { value: '176', unitIndex: 0 },
-      weight: { value: '81.5', unitIndex: 0 },
+      temperature: { value: '36.8', unit: 'Cel' },
+      heart_rate: { value: '84', unit: '/min' },
+      respiratory_rate: { value: '16', unit: '/min' },
+      oxygen_saturation: { value: '98', unit: '%' },
+      height: { value: '176', unit: 'cm' },
+      weight: { value: '81.5', unit: 'kg' },
       systolic: '128',
       diastolic: '82',
     };
@@ -413,10 +483,10 @@ describe('edit and remove a vital', () => {
     const o = obs({ valueNum: 98.6, unit: '[degF]' });
     const filled = draftFromVital(o)!;
     expect(filled.key).toBe('temperature');
-    expect(filled.draft.temperature).toEqual({ value: '98.6', unitIndex: 1 });
+    expect(filled.draft.temperature).toEqual({ value: '98.6', unit: '[degF]' });
     expect(planEditVital(o, filled.draft, nowIso)).toEqual({ ok: true, statement: null });
 
-    const changed = { ...filled.draft, temperature: { value: '37', unitIndex: 0 } };
+    const changed = { ...filled.draft, temperature: { value: '37', unit: 'Cel' } };
     expect(planEditVital(o, changed, nowIso)).toEqual({
       ok: true,
       statement: {
@@ -459,5 +529,23 @@ describe('edit and remove a vital', () => {
     expect(planRemoveVital(lab, nowIso).ok).toBe(false);
     expect(draftFromVital(lab)).toBeNull();
     expect(planEditVital(lab, emptyVitalsDraft(), nowIso).ok).toBe(false);
+  });
+
+  it('removes a whole visit as entered in error, once (Q95)', () => {
+    expect(planRemoveVisit(enc(), nowIso)).toEqual({
+      ok: true,
+      statement: {
+        sql: 'UPDATE patient_encounters SET status = ?, updated_at = ? WHERE id = ?',
+        params: ['entered_in_error', nowIso, enc().id],
+      },
+    });
+    expect(planRemoveVisit(enc({ status: 'entered_in_error' }), nowIso)).toEqual({ ok: true, statement: null });
+  });
+
+  it("hides the readings of visits removed on this phone (Q95)", () => {
+    const e = enc();
+    const list = [obs({ id: 'a', encounterId: e.id }), obs({ id: 'b', encounterId: null }), obs({ id: 'c', encounterId: 'other' })];
+    expect(withoutRemovedVisits(list, new Set([e.id])).map((o) => o.id)).toEqual(['b', 'c']);
+    expect(withoutRemovedVisits(list, new Set()).map((o) => o.id)).toEqual(['a', 'b', 'c']);
   });
 });

@@ -5,17 +5,19 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ChevronDown, ChevronRight, CloudOff, Pencil, Plus, Trash2 } from 'lucide-react-native';
-import type { ObservationRow } from '@firstline/shared/visits';
+import type { ObservationRow, UnitSystem } from '@firstline/shared/visits';
 import { getNotePreview } from '@firstline/shared/patient-utils';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { NOTE_TYPE_LABELS, type Note } from '../../../types/notes';
+import { MeasureValue } from '../../units/MeasureValue';
 import {
   CLASS_LABELS,
   STATUS_LABELS,
   formatNumber,
   formatObservationValue,
   isWaitingToSync,
+  observationMeasure,
   vitalKeyOf,
   vitalsLine,
   type VisitView,
@@ -28,11 +30,15 @@ interface Props {
   visit: VisitView;
   expanded: boolean;
   onToggle: () => void;
+  /** The viewer's units (Q74): heights, weights and temperatures show in them. */
+  unitSystem?: UnitSystem;
   notesById: Record<string, Note>;
   busyId: string | null;
   onAddVitals: (encounterId: string) => void;
   onEditVital: (o: ObservationRow) => void;
   onRemoveVital: (o: ObservationRow) => void;
+  /** Remove the whole visit (Q95: undo for about 20 minutes). */
+  onRemoveVisit?: (e: VisitView['encounter']) => void;
 }
 
 const SubTitle: React.FC<{ title: string; colors: Colors }> = ({ title, colors }) => (
@@ -56,11 +62,13 @@ export const VisitCard: React.FC<Props> = ({
   visit,
   expanded,
   onToggle,
+  unitSystem = 'metric',
   notesById,
   busyId,
   onAddVitals,
   onEditVital,
   onRemoveVital,
+  onRemoveVisit,
 }) => {
   const colors = useThemeColors();
   const isDark = useIsDarkMode();
@@ -70,7 +78,7 @@ export const VisitCard: React.FC<Props> = ({
   const day = formatDay(e.startAt);
   const time = formatTime(e.startAt);
   const showStatus = e.status !== 'finished';
-  const line = vitalsLine(vitals);
+  const line = vitalsLine(vitals, 4, unitSystem);
   const counts = [
     labs.length ? `Labs ${labs.length}` : null,
     notes.length ? `Notes ${notes.length}` : null,
@@ -141,7 +149,18 @@ export const VisitCard: React.FC<Props> = ({
                 <View key={o.id} style={[styles.row, { borderColor: colors.border }]} testID={`vital-${o.id}`}>
                   <View style={styles.rowText}>
                     <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{o.text}</Text>
-                    <Text style={[styles.rowValue, { color: colors.text }]}>{formatObservationValue(o)}</Text>
+                    {observationMeasure(o, unitSystem) && o.valueNum !== null ? (
+                      // In the viewer's units; tap for the value as entered (Q74).
+                      <MeasureValue
+                        value={o.valueNum}
+                        unit={o.unit}
+                        system={unitSystem}
+                        style={[styles.rowValue, { color: colors.text }]}
+                        testID={`vital-value-${o.id}`}
+                      />
+                    ) : (
+                      <Text style={[styles.rowValue, { color: colors.text }]}>{formatObservationValue(o)}</Text>
+                    )}
                     <View style={styles.rowMeta}>
                       {formatTime(o.effectiveAt) !== time || formatDay(o.effectiveAt) !== day ? (
                         <Text style={[styles.meta, { color: colors.textSecondary }]}>
@@ -241,6 +260,24 @@ export const VisitCard: React.FC<Props> = ({
                 </View>
               ))}
             </>
+          )}
+
+          {onRemoveVisit && (
+            <TouchableOpacity
+              style={[styles.addButton, { borderColor: removeColor }]}
+              onPress={() => onRemoveVisit(e)}
+              disabled={busyId === e.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove the visit of ${day}`}
+              testID={`remove-visit-${e.id}`}
+            >
+              {busyId === e.id ? (
+                <ActivityIndicator size="small" color={removeColor} />
+              ) : (
+                <Trash2 size={16} color={removeColor} />
+              )}
+              <Text style={[styles.addText, { color: removeColor }]}>Remove visit</Text>
+            </TouchableOpacity>
           )}
         </View>
       )}

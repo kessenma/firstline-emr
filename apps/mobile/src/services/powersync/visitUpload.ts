@@ -21,6 +21,7 @@
 // server's error text (which may quote them).
 import { syncTimestamp } from '@firstline/shared/clinical';
 import { UploadRetryError } from './uploadRoutes';
+import { removedAtFromResponse } from '../../utils/visitUndo';
 
 export const ENCOUNTERS_TABLE = 'patient_encounters';
 export const OBSERVATIONS_TABLE = 'patient_observations';
@@ -295,6 +296,13 @@ export interface VisitUploadDeps {
   isPatientPending: (patientId: string) => boolean;
   /** Retry counter per CRUD entry; the connector keeps one map for the app's lifetime. */
   notFoundAttempts: Map<string, number>;
+  /**
+   * A visit removal (status entered_in_error) the server took, with the `removedAt` it
+   * answered (null when it didn't say): the chart's undo starts from it (Q95).
+   */
+  onVisitRemoved?: (encounterId: string, removedAt: string | null) => void;
+  /** A visit removal the server refused for good: no undo; the visit comes back on sync. */
+  onVisitRemovalRefused?: (encounterId: string) => void;
   now?: () => Date;
   log?: Pick<Console, 'log' | 'warn'>;
 }
@@ -386,5 +394,20 @@ export async function uploadVisitChange(
   deps.notFoundAttempts.delete(key);
   if (outcome === 'drop') log.warn(`⚠️ ${label} refused by the server (${res.status}); dropped`);
   else log.log(`✅ ${label} synced (${request.method} ${res.status})`);
+
+  // A removed visit: tell the chart when the server has it, so it can offer the undo (Q95).
+  if (table === ENCOUNTERS_TABLE && op === 'PATCH' && change.opData?.status === 'entered_in_error') {
+    if (outcome === 'done') {
+      let removedAt: string | null = null;
+      try {
+        removedAt = res.json ? removedAtFromResponse(await res.json()) : null;
+      } catch {
+        removedAt = null;
+      }
+      deps.onVisitRemoved?.(id, removedAt);
+    } else {
+      deps.onVisitRemovalRefused?.(id);
+    }
+  }
   return outcome;
 }

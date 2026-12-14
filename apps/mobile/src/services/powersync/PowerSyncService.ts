@@ -19,6 +19,7 @@ import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { uploadVisitChange, type VisitTable } from './visitUpload';
+import { visitUndoStore } from '../../utils/visitUndo';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -938,6 +939,9 @@ export class PowerSyncService {
         },
         isPatientPending: patientId => this.batchPatientCreates.has(patientId),
         notFoundAttempts: this.visitNotFoundAttempts,
+        // Q95: the chart offers the undo once the server has the removal.
+        onVisitRemoved: (id, removedAt) => visitUndoStore.removalUploaded(id, removedAt),
+        onVisitRemovalRefused: id => visitUndoStore.removalRefused(id),
       },
     );
   }

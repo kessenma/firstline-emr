@@ -57,7 +57,7 @@ describe('useVisitsViewModel', () => {
     act(() => result.current.startAdd(null));
     expect(result.current.targetText).toMatch(/^Goes into today's in-person visit \(started /);
     act(() =>
-      result.current.setDraft({ ...result.current.form.draft, temperature: { value: '37.9', unitIndex: 0 } }),
+      result.current.setDraft({ ...result.current.form.draft, temperature: { value: '37.9', unit: 'Cel' } }),
     );
     await act(async () => {
       await result.current.submitForm();
@@ -98,7 +98,7 @@ describe('useVisitsViewModel', () => {
     expect(result.current.form.visible).toBe(false);
 
     act(() => result.current.startEdit(pulse));
-    act(() => result.current.setDraft({ ...result.current.form.draft, heart_rate: { value: '90', unitIndex: 0 } }));
+    act(() => result.current.setDraft({ ...result.current.form.draft, heart_rate: { value: '90', unit: '/min' } }));
     await act(async () => {
       await result.current.submitForm();
     });
@@ -123,7 +123,7 @@ describe('useVisitsViewModel', () => {
   it('reports a failed local write in the sheet', async () => {
     const { result } = setup([todayVisit], [], { run: jest.fn().mockRejectedValue(new Error('disk full')) });
     act(() => result.current.startAdd(null));
-    act(() => result.current.setDraft({ ...result.current.form.draft, heart_rate: { value: '80', unitIndex: 0 } }));
+    act(() => result.current.setDraft({ ...result.current.form.draft, heart_rate: { value: '80', unit: '/min' } }));
     await act(async () => {
       await result.current.submitForm();
     });

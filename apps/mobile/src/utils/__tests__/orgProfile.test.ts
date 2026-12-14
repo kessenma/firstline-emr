@@ -146,6 +146,12 @@ describe('parseOrgProfile', () => {
     expect(parseServerServices([])).toBeUndefined();
   });
 
+  it('keeps the phones\' offline code list when the server names one (Q93)', () => {
+    expect(parseOrgProfile({ ...fullProfile, phoneCodeList: 'extended' })?.phoneCodeList).toBe('extended');
+    expect(parseOrgProfile({ ...fullProfile, phoneCodeList: 'everything' })).not.toHaveProperty('phoneCodeList');
+    expect(parseOrgProfile(fullProfile)).not.toHaveProperty('phoneCodeList');
+  });
+
   it('rejects things that are not a profile', () => {
     expect(parseOrgProfile(null)).toBeNull();
     expect(parseOrgProfile('<html>')).toBeNull();

@@ -6,6 +6,7 @@ import { usePowerSyncQuery, usePowerSyncMutation } from './powersync';
 import { TABLES } from '@/db';
 import { entityToRow } from '@/utils/fieldMapping';
 import type { Patient, PatientFilters, PatientWithMessages } from '@/types/patient';
+import { typedMeasuresFromRow } from '@/utils/typedMeasures';
 
 /**
  * Map a raw PowerSync SQLite row to a typed Patient object.
@@ -78,6 +79,7 @@ function mapRowToPatient(row: any): Patient {
     createdById: row.created_by_id,
     missionId: row.mission_id,
     mrn: row.mrn ?? null,
+    ...typedMeasuresFromRow(row),
     coordinator_id: row.coordinator_id,
     triagedBy,
     careTeam,

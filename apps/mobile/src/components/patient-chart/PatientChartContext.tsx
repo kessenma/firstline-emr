@@ -56,6 +56,11 @@ export interface PatientInfo {
   dashboardNotes?: string;
   /** Server-assigned record number; null until a patient created offline reaches the server. */
   mrn?: number | null;
+  /** Typed height and weight, as entered with their UCUM unit (Q74). */
+  heightValue: number | null;
+  heightUnit: string | null;
+  weightValue: number | null;
+  weightUnit: string | null;
 }
 
 export interface MediaItem {
@@ -218,6 +223,10 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
         powerSyncPatient.mrn != null && Number.isFinite(Number(powerSyncPatient.mrn))
           ? Number(powerSyncPatient.mrn)
           : null,
+      heightValue: powerSyncPatient.heightValue ?? null,
+      heightUnit: powerSyncPatient.heightUnit ?? null,
+      weightValue: powerSyncPatient.weightValue ?? null,
+      weightUnit: powerSyncPatient.weightUnit ?? null,
     };
   }, [powerSyncPatient, missionName]);
 

@@ -529,3 +529,14 @@ State:      openemr-p4-phone pushed; local stack, sims and derived data removed;
 Next:       lead merges; migration line for rx_order_items in the publication (non-ALL setups).
 Watch out:  value_num arrives on the stream as text ("5.4") and components as JSON text; the
             phone mappers accept both. The sheet's number pad has no Done key: tap a label.
+
+### openemr-p4-phone2 (phone: Q74 units, Q93 larger code list, backup retry, Q95 undo)
+Did:        Units setting on the phone (synced user_settings + PATCH), readings in the viewer's
+            units with tap-to-see-as-entered, entry toggles, typed height/weight on Patient Info.
+            Larger offline list (5,969 = 3,922 + 2,047; +20 KB gzipped) picked by
+            organization_profile.phone_code_list (migration 0065, Organization Profile → Phones,
+            sent in /api/org/profile). Backup leaves out refused tables and retries once. Remove
+            visit + Undo (waits for upload, online, until restoreDeadline).
+State:      pushed; mobile 454 pass / 4 old fails, types 0; web 822/0, types 1 old; shared 214/0.
+Next:       simulator pass (skipped: disk under 8 GB); lead merges.
+Watch out:  the undo state is in memory: an app restart inside the 20 minutes loses the button.

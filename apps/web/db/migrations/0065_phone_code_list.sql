@@ -1,0 +1,1 @@
+ALTER TABLE "organization_profile" ADD COLUMN "phone_code_list" varchar(16) DEFAULT 'common' NOT NULL;

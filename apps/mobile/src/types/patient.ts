@@ -63,6 +63,11 @@ export interface Patient {
   missionId?: string;
   /** Record number, server-assigned (show with formatMrn from @firstline/shared). */
   mrn?: number | null;
+  /** Typed height and weight, as entered with their UCUM unit (Q74). */
+  heightValue?: number | null;
+  heightUnit?: string | null;
+  weightValue?: number | null;
+  weightUnit?: string | null;
   // UUID foreign keys (PostgreSQL references)
   triaged_by_id?: string;
   doctor_id?: string;

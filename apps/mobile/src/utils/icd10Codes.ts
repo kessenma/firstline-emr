@@ -1,13 +1,15 @@
 // apps/mobile/src/utils/icd10Codes.ts
-// ICD-10-CM search for the phone's problem list (Q42). Two sources, same ranking:
+// ICD-10-CM search for the phone's problem list (Q42, Q93). Two sources, same ranking:
 //
-// - offline: the small list bundled with the app (src/data/icd10cmCommon.ts, common codes),
-//   searched with the server's rules (`searchCodeIndex` from @firstline/shared/clinical);
+// - offline: a list bundled with the app, searched with the server's rules (`searchCodeIndex`
+//   from @firstline/shared/clinical). Two lists ship: the common codes (src/data/icd10cmCommon.ts,
+//   the default) and the larger list, which adds src/data/icd10cmExtra.ts. The organization's
+//   setting (`phoneCodeList` in /api/org/profile, cached per server) picks one;
 // - online: the server's full list through GET /api/icd10/search, when the phone reaches it.
 //
 // The screen shows the offline results at once and swaps in the server's when they arrive for
 // the same query; any failure leaves the offline results (no error shown). Pure apart from the
-// lazily built index; tested in __tests__/icd10Codes.test.ts.
+// lazily built indexes; tested in __tests__/icd10Codes.test.ts.
 import {
   CODE_SEARCH_MIN_LENGTH,
   buildCodeIndex,
@@ -16,22 +18,35 @@ import {
   type CodeEntry,
   type CodeIndex,
 } from '@firstline/shared/clinical';
+import type { PhoneCodeList } from '@firstline/shared/org';
 import { ICD10CM_COMMON } from '../data/icd10cmCommon';
+import { ICD10CM_EXTRA } from '../data/icd10cmExtra';
 
 export type { CodeEntry };
 
+/** Codes in the default list. */
 export const OFFLINE_CODE_COUNT = ICD10CM_COMMON.length;
 
-let offlineIndex: CodeIndex | null = null;
-
-/** The bundled list, parsed once on first use (about 4,000 entries). */
-export function getOfflineCodeIndex(): CodeIndex {
-  if (!offlineIndex) offlineIndex = buildCodeIndex(parseCodeLines(ICD10CM_COMMON.join('\n')));
-  return offlineIndex;
+/** Codes in each bundled list. */
+export function offlineCodeCount(list: PhoneCodeList = 'common'): number {
+  return list === 'extended' ? ICD10CM_COMMON.length + ICD10CM_EXTRA.length : ICD10CM_COMMON.length;
 }
 
-export function searchOfflineCodes(query: string, limit?: number): CodeEntry[] {
-  return searchCodeIndex(getOfflineCodeIndex(), query, limit);
+const offlineIndexes: Partial<Record<PhoneCodeList, CodeIndex>> = {};
+
+/** A bundled list, parsed once on first use (about 4,000 or 6,000 entries). */
+export function getOfflineCodeIndex(list: PhoneCodeList = 'common'): CodeIndex {
+  let index = offlineIndexes[list];
+  if (!index) {
+    const lines = list === 'extended' ? [...ICD10CM_COMMON, ...ICD10CM_EXTRA] : ICD10CM_COMMON;
+    index = buildCodeIndex(parseCodeLines(lines.join('\n')));
+    offlineIndexes[list] = index;
+  }
+  return index;
+}
+
+export function searchOfflineCodes(query: string, limit?: number, list: PhoneCodeList = 'common'): CodeEntry[] {
+  return searchCodeIndex(getOfflineCodeIndex(list), query, limit);
 }
 
 /** True when the query is long enough to search (same minimum as the server). */
@@ -121,18 +136,21 @@ export function codeSourceLine(search: {
   checking: boolean;
   offlineCount: number;
   results: readonly CodeEntry[];
+  /** The larger list (Q93) isn't only "common" codes. */
+  codeList?: PhoneCodeList;
 }): string {
   // Not toLocaleString: Intl support differs between Hermes builds.
-  const count = String(search.offlineCount).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const n = String(search.offlineCount).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const count = search.codeList === 'extended' ? n : `${n} common`;
   if (search.source === 'server') {
     return search.results.length === 0 ? 'No ICD-10 code matches.' : 'From the full code list on the server.';
   }
   if (search.results.length === 0) {
     return search.checking
-      ? `Not in the ${count} common codes on this phone. Checking the full list…`
-      : `Not in the ${count} common codes on this phone. Try other words, search again when online, or save without a code.`;
+      ? `Not in the ${count} codes on this phone. Checking the full list…`
+      : `Not in the ${count} codes on this phone. Try other words, search again when online, or save without a code.`;
   }
   return search.checking
-    ? `From the ${count} common codes on this phone. Checking the full list…`
-    : `From the ${count} common codes on this phone.`;
+    ? `From the ${count} codes on this phone. Checking the full list…`
+    : `From the ${count} codes on this phone.`;
 }

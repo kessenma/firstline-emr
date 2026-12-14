@@ -24,6 +24,8 @@ import { useClinicalLists } from './ClinicalListsContext';
 import { canPickCode, draftWithCode, formatDateTyping } from './clinicalListsLogic';
 import { CodePickerField } from './CodePickerField';
 import { useProblemCodeSearch } from './useProblemCodeSearch';
+import { useOrgProfile } from '../../../hooks/useOrgProfile';
+import { phoneCodeListOr } from '@firstline/shared/org';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -114,7 +116,9 @@ export const ListItemFormSheet: React.FC = () => {
   const set = <K extends keyof ListItemDraft>(key: K, value: ListItemDraft[K]) =>
     vm.setDraft({ ...draft, [key]: value });
   const pickCode = canPickCode(form.kind, form.mode === 'edit' ? form.item : null);
-  const codeSearch = useProblemCodeSearch(form.visible && pickCode);
+  // The organization's offline code list (Q93), cached per server with its profile.
+  const { profile: orgProfile } = useOrgProfile();
+  const codeSearch = useProblemCodeSearch(form.visible && pickCode, {}, phoneCodeListOr(orgProfile?.phoneCodeList));
   // Read-only: a code the phone doesn't edit (imported, or on another kind).
   const code = !pickCode && form.mode === 'edit' && form.item ? displayCode(form.item) : null;
   const showEnd =

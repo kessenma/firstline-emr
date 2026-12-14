@@ -5,13 +5,14 @@
 //
 // Call it in the sheet component's body (outside the sheet's Portal) and pass plain values in.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PhoneCodeList } from '@firstline/shared/org';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import {
-  OFFLINE_CODE_COUNT,
   chooseCodeResults,
   fetchServerCodes,
   isSearchableQuery,
+  offlineCodeCount,
   searchOfflineCodes,
   type CodeEntry,
   type CodeResultSource,
@@ -40,13 +41,19 @@ export interface ProblemCodeSearch {
   /** Waiting for the server's answer to this query. */
   checking: boolean;
   offlineCount: number;
+  /** The organization's offline list (Q93). */
+  codeList: PhoneCodeList;
   clear: () => void;
 }
 
-/** `active` is false while the form is closed or isn't a problem: the search resets. */
+/**
+ * `active` is false while the form is closed or isn't a problem: the search resets.
+ * `codeList` is the organization's offline list (Q93); the common codes when unknown.
+ */
 export function useProblemCodeSearch(
   active: boolean,
   overrides: Partial<ProblemCodeSearchDeps> = {},
+  codeList: PhoneCodeList = 'common',
 ): ProblemCodeSearch {
   const depsRef = useRef<ProblemCodeSearchDeps>({ ...defaultDeps, ...overrides });
   depsRef.current = { ...defaultDeps, ...overrides };
@@ -64,7 +71,10 @@ export function useProblemCodeSearch(
   }, [active]);
 
   const searchable = isSearchableQuery(query);
-  const offline = useMemo(() => (searchable ? searchOfflineCodes(query) : []), [query, searchable]);
+  const offline = useMemo(
+    () => (searchable ? searchOfflineCodes(query, undefined, codeList) : []),
+    [query, searchable, codeList],
+  );
 
   useEffect(() => {
     if (!active || !searchable) {
@@ -102,7 +112,8 @@ export function useProblemCodeSearch(
     results: searchable ? chosen.results : [],
     source: chosen.source,
     checking,
-    offlineCount: OFFLINE_CODE_COUNT,
+    offlineCount: offlineCodeCount(codeList),
+    codeList,
     clear,
   };
 }

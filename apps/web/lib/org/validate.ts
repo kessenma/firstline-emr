@@ -3,7 +3,7 @@
 // Checks for what an admin sends to the Organization profile section. Pure, so
 // it is unit-tested without a database.
 
-import { normalizeHex } from "@firstline/shared/org";
+import { isPhoneCodeList, normalizeHex } from "@firstline/shared/org";
 import type { OrgProfilePatch } from "./profile";
 
 export interface ValidationResult {
@@ -94,6 +94,12 @@ export function validateProfileInput(body: unknown): ValidationResult {
     if (!(key in input)) continue;
     if (typeof input[key] !== "boolean") errors[key] = "Must be on or off.";
     else patch[key] = input[key] as boolean;
+  }
+
+  // Which offline code list phones search (Q93).
+  if ("phoneCodeList" in input) {
+    if (isPhoneCodeList(input.phoneCodeList)) patch.phoneCodeList = input.phoneCodeList;
+    else errors.phoneCodeList = "Pick the common list or the larger list.";
   }
 
   return { patch, errors };

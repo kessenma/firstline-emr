@@ -3,8 +3,8 @@
 // from the phone's local copy (works offline), and "Add vitals" (Q80: the phone adds vitals,
 // not labs). Must sit inside VisitsProvider, next to VitalsFormSheet.
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Plus } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { Plus, Undo2 } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { Skeleton } from '../../ui/Skeleton';
@@ -88,6 +88,33 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
   return (
     <View style={styles.container} testID="visits">
       {header}
+      {vm.visitUndo.items.map(({ entry, offer }) => (
+        <View
+          key={entry.encounterId}
+          style={[styles.undoBar, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+          accessibilityLiveRegion="polite"
+          testID={`visit-undo-${entry.encounterId}`}
+        >
+          <Text style={[styles.undoText, { color: colors.text }]}>{offer.text}</Text>
+          {offer.kind === 'undo' && (
+            <TouchableOpacity
+              style={[styles.button, { borderColor: colors.primary }]}
+              onPress={async () => {
+                const msg = await vm.visitUndo.undo(entry.encounterId);
+                if (msg) Alert.alert("Couldn't undo", msg);
+                else void vm.refresh?.();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Undo removing ${entry.label}`}
+              testID="visit-undo"
+            >
+              <Undo2 size={16} color={colors.primary} />
+              <Text style={[styles.buttonText, { color: colors.primary }]}>Undo</Text>
+            </TouchableOpacity>
+          )}
+          {offer.kind === 'restoring' && <ActivityIndicator size="small" color={colors.primary} />}
+        </View>
+      ))}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {vm.visits.length === 0 ? (
           <Text style={[styles.empty, { color: colors.textSecondary }]}>
@@ -100,11 +127,13 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
               visit={v}
               expanded={isOpen(v.encounter.id, i)}
               onToggle={() => setToggled((t) => ({ ...t, [v.encounter.id]: !isOpen(v.encounter.id, i) }))}
+              unitSystem={vm.unitSystem}
               notesById={vm.notesById}
               busyId={vm.busyId}
               onAddVitals={vm.startAdd}
               onEditVital={vm.startEdit}
               onRemoveVital={vm.askRemove}
+              onRemoveVisit={vm.askRemoveVisit}
             />
           ))
         )}
@@ -120,7 +149,7 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
               <Text style={[styles.unlinkedLabel, { color: colors.textSecondary }]}>
                 {`${o.text} · ${formatDay(o.effectiveAt)}`}
               </Text>
-              <Text style={[styles.unlinkedValue, { color: colors.text }]}>{formatObservationValue(o)}</Text>
+              <Text style={[styles.unlinkedValue, { color: colors.text }]}>{formatObservationValue(o, vm.unitSystem)}</Text>
             </View>
           ))}
         </View>
@@ -192,6 +221,21 @@ const styles = StyleSheet.create({
   },
   unlinkedRow: {
     gap: 2,
+  },
+  undoBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.sm,
+  },
+  undoText: {
+    flex: 1,
+    minWidth: 180,
+    fontSize: typography.fontSize.base,
   },
   unlinkedLabel: {
     fontSize: typography.fontSize.sm,
