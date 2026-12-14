@@ -8,10 +8,49 @@ import { db } from "@/db";
 import { notes, noteEdits, patients } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import type { ListNotesResponse } from "@firstline/shared/patient";
+import {
+  encounterIdForCall,
+  findLinkableEncounter,
+} from "@/lib/visits/service";
 
 // UUID validation regex
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The visit a saved note points at (`notes.encounter_id`):
+ * - `encounterId` sent: that visit when it is one of this patient's and not removed, else none.
+ *   The note is kept either way (it may come from a phone upload that can't be retried).
+ * - not sent, for a call transcript (`patient_call`): the visit made for that call.
+ * - otherwise: left as it is (a new note has none; nothing is guessed).
+ */
+async function noteEncounter(
+  patientId: string,
+  encounterId: unknown,
+  noteType: unknown,
+  content: unknown,
+): Promise<{ set: true; value: string | null } | { set: false }> {
+  if (encounterId !== undefined) {
+    if (typeof encounterId !== "string" || !UUID_REGEX.test(encounterId)) {
+      return { set: true, value: null };
+    }
+    const encounter = await findLinkableEncounter(db, patientId, encounterId);
+    return { set: true, value: encounter?.id ?? null };
+  }
+  const callId =
+    noteType === "patient_call" && content && typeof content === "object"
+      ? (content as { videoCallSessionId?: unknown }).videoCallSessionId
+      : undefined;
+  if (typeof callId === "string" && UUID_REGEX.test(callId)) {
+    const id = await encounterIdForCall(db, patientId, callId);
+    if (id) return { set: true, value: id };
+  }
+  return { set: false };
+}
+
+const encounterValue = (
+  link: { set: true; value: string | null } | { set: false },
+) => (link.set ? link.value : null);
 
 export async function GET(
   request: NextRequest,
@@ -78,6 +117,7 @@ export async function POST(
       noteType, content, email, authorName, authorID, draft,
       attendingPhysicianId, attendingPhysicianName,
       lastEditorAccountType, lastEditorCareTeamRole,
+      encounterId,
     } = await request.json();
     const { id } = await params;
 
@@ -110,6 +150,8 @@ export async function POST(
       );
     }
 
+    const link = await noteEncounter(id, encounterId, noteType, content);
+
     // Create new note
     const newNote = await db
       .insert(notes)
@@ -124,6 +166,7 @@ export async function POST(
         attendingPhysicianName: attendingPhysicianName || null,
         content: content,
         draft: draft !== undefined ? draft : true,
+        encounterId: encounterValue(link),
         createdAt: new Date(),
         updatedAt: new Date(),
       })
@@ -169,7 +212,7 @@ export async function PATCH(
       noteId, noteType, content, email, authorName, authorID, draft,
       attendingPhysicianId, attendingPhysicianName,
       lastEditorAccountType, lastEditorCareTeamRole,
-      skipEditRecord,
+      skipEditRecord, encounterId,
     } = body;
     // Editor ID/name: prefer new last_editor_* columns, fall back to legacy field names
     const lastEditedById = body.lastEditorId || body.lastEditedById;
@@ -218,6 +261,7 @@ export async function PATCH(
 
       // If note is not found, create a new note instead
       if (!existingNote || existingNote.length === 0) {
+        const link = await noteEncounter(id, encounterId, noteType, content);
         console.log(
           "[Debug] Note not found, creating new note instead:",
           noteId,
@@ -236,6 +280,7 @@ export async function PATCH(
             attendingPhysicianName: attendingPhysicianName || null,
             content: content,
             draft: draft !== undefined ? draft : true,
+            encounterId: encounterValue(link),
             createdAt: new Date(),
             updatedAt: new Date(),
           })
@@ -280,6 +325,17 @@ export async function PATCH(
       if (attendingPhysicianName !== undefined) {
         updateData.attendingPhysicianName = attendingPhysicianName || null;
       }
+      // An unsent `encounterId` keeps the link (the phone sends changed columns only); a
+      // transcript without one gets its call's visit.
+      if (encounterId !== undefined || !existingNote[0].encounterId) {
+        const link = await noteEncounter(
+          id,
+          encounterId,
+          noteType ?? existingNote[0].noteType,
+          content ?? existingNote[0].content,
+        );
+        if (link.set) updateData.encounterId = link.value;
+      }
 
       const updatedNote = await db
         .update(notes)
@@ -315,6 +371,7 @@ export async function PATCH(
     } else {
       // No noteId provided, create new note
       console.log("[Debug] No noteId provided, creating new note");
+      const link = await noteEncounter(id, encounterId, noteType, content);
       const newNote = await db
         .insert(notes)
         .values({
@@ -328,6 +385,7 @@ export async function PATCH(
           attendingPhysicianName: attendingPhysicianName || null,
           content: content,
           draft: draft !== undefined ? draft : true,
+          encounterId: encounterValue(link),
           createdAt: new Date(),
           updatedAt: new Date(),
         })
