@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getOidcProvider } from '@/lib/oidc-provider';
+import { OidcConfigError } from '@/lib/oidc-config';
 import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAuthorizationCodes, oidcAccessTokens } from '@/db/schema/oidc';
@@ -372,6 +373,14 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       { status: 404 }
     );
   } catch (error: any) {
+    if (error instanceof OidcConfigError) {
+      console.error(`OIDC: ${error.message}`);
+      return NextResponse.json(
+        { error: 'server_error', error_description: 'Admin sign-in is not configured on this server' },
+        { status: 503 }
+      );
+    }
+
     console.error('OIDC handler error:', error);
 
     return NextResponse.json(

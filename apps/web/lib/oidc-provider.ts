@@ -11,6 +11,7 @@ import Provider, {
   errors,
 } from 'oidc-provider';
 import { createOidcAdapter } from './oidc-adapter';
+import { getOidcCookieKeys } from './oidc-config';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -201,10 +202,8 @@ export function createOidcConfiguration(): Configuration {
   const issuer = getIssuerUrl();
   const zitadelCallback = getZitadelCallbackUrl();
 
-  // Cookie keys - use OIDC_PROVIDER_SECRET or NEXTAUTH_SECRET as fallback
-  const cookieKeys = [
-    process.env.OIDC_PROVIDER_SECRET || process.env.NEXTAUTH_SECRET || 'development-secret-change-in-production',
-  ];
+  // Cookie keys: OIDC_PROVIDER_SECRET, else NEXTAUTH_SECRET; throws when neither is set
+  const cookieKeys = getOidcCookieKeys();
 
   return {
     // Use our custom adapter for database persistence
