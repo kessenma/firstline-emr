@@ -77,22 +77,9 @@ Outline:
 
 ## Phase 7: read-only FHIR API
 
-- Depends on: Phase 2 (mappers out). Better after Phase 4.
-- Read: README → F16, D18; `apps/web/lib/oidc-provider.ts`; `apps/web/proxy.ts` (public routes
-  are an allow-list).
-
-Outline:
-
-- [ ] `fhir_api_clients` and an admin screen: name, pasted public key, scopes, revoke. Nothing
-  secret is stored.
-- [ ] Token: `client_credentials` with a signed JWT on the existing provider; tokens last 5
-  minutes; scopes `system/<Resource>.rs`.
-- [ ] `GET /api/fhir/metadata` (built from `support.ts`), read by id and search by patient for
-  each exported resource, `_lastUpdated`, paging. Bulk `$export` reusing the Phase 2 job.
-- [ ] Rate limit per client; every call logged without patient content (D19).
-- [ ] A small sample client in `scripts/` used by the end-to-end test.
-- **Done when:** the sample client gets a token and reads a patient's problems; a revoked client
-  gets 401; the capability statement validates.
+Expanded into [`phase-7-fhir-api.md`](phase-7-fhir-api.md) (planned 2026-12-14, checked
+against SMART Backend Services and Bulk Data; Q129–Q138 carry defaults). Where the outline
+differed (token route, key set URL, logging per request) that file says so at the top.
 
 ---
 

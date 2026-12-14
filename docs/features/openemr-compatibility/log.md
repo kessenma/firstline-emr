@@ -660,3 +660,15 @@ Watch out:  a made-up connection row (encrypted made-up secrets, openemr.example
             for every card state; keep `ticker_seen_at` fresh and due times ahead, or the open
             page ticks and tries to send to the made-up server.
 
+
+## 2026-12-14 · Phase 7 plan · planning session openemr-p7-plan
+Did:        phases/phase-7-fhir-api.md: findings RF1–RF15, decisions RD1–RD17, data model, flows,
+            admin panel, packages P7-0…P7-F, phase check, edge cases for the README, Q129–Q138.
+            Checked against SMART App Launch 2.2.0 (Backend Services, asymmetric client auth,
+            scopes, discovery) and Bulk Data 3.0.0 (S1–S8 in the file). README: F16 and D18
+            reworded, data model rows, C4 flow, Tracking, Next task. Outline's Phase 7 → pointer.
+State:      branch openemr-p7-plan (docs only) pushed; nothing running.
+Next:       after the Phase 6 check: merge this branch, then P7-0 (lead).
+Watch out:  /api/oidc/* is hand-written, not the library's handler. Derived ids (patient-row
+            Conditions, social history, care team, BMI) can't be reversed: RD8's index is timed
+            in P7-0. Bulk Data's current page needs `STU3/en/export.html` (the bare URL is JS).

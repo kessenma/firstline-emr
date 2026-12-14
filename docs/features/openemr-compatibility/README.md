@@ -96,7 +96,7 @@ Kyle's priority: patients moving both ways (C1, C2, the first part of C3) comes 
 | F13 | The web app has no background worker. The one queue that exists (`notification_deliveries`) is drained by the Go notifications server. Backups run inside admin requests. | `apps/web/lib/staff-bot/outbox.ts`, `apps/notifications-server/outbox.go` | Long jobs are rows advanced in steps (D7). Automatic sending needs a ticker (D17). |
 | F14 | There is no audit table. The roadmap lists "Keep a history of admin actions" as being explored. | `apps/docs/content/docs/about/roadmap.mdx` | Exchange actions get their own small log (D19). |
 | F15 | Admin dashboard sections are registered in `sectionRegistry.ts`, with ids and categories in `@firstline/shared/admin` (the phone's admin screen uses the same list). | `apps/web/components/adminDashboard/sectionRegistry.ts`, `packages/shared/src/admin/constants.ts` | The new **Data exchange** section adds an id there. The phone's admin screen keeps its own list (`AdminDashboardView.tsx`), so it isn't affected. |
-| F16 | Firstline already runs `oidc-provider` 9 for sign-in through Zitadel. Secrets at rest follow the pattern in `lib/totp.ts` (a key from an env var). | `apps/web/lib/oidc-provider.ts`, `apps/web/lib/totp.ts` | The API (C4) reuses the provider. Connection secrets follow the TOTP pattern and the feature stays off when no key is set (D12). |
+| F16 | `oidc-provider` 9 is a dependency and configured for the Zitadel sign-in, but the `/api/oidc/*` endpoints are hand-written in one route (Phase 7 → RF1). Secrets at rest follow the pattern in `lib/totp.ts` (a key from an env var). | `apps/web/lib/oidc-provider.ts`, `apps/web/app/api/oidc/[...oidc]/route.ts`, `apps/web/lib/totp.ts` | The API (C4) gets its own token route beside the FHIR routes (D18). Connection secrets follow the TOTP pattern and the feature stays off when no key is set (D12). |
 | F17 | Web tests run with `bun test` (16 test files under `apps/web/lib`), shared has tests, mobile uses jest. CI checks the migration journal, the baseline and the docs code references. Pushing to `main` deploys docs, site and web. | `apps/web/package.json`, `.github/workflows/` | Verification commands are in `agents.md`. Nothing goes to `main` without Kyle. |
 | F18 | `icd10_codes` and `cpt_codes` exist (code + description) but nothing fills them except the demo seed: there is no loader and no admin screen. ICD-10 search is used only in the note forms. The roadmap promises code search without loading lists. | `apps/web/db/schema/medicalCodes.ts`, `apps/web/lib/medical-codes-helpers.ts` | Phase 1 replaces `icd10_codes` with one `code_concepts` table and ships ICD-10-CM with it (D16; Kyle: refactor freely). CPT can't be bundled (AMA licence): `cpt_codes` stays as is and the roadmap row is reworded. |
 
@@ -224,8 +224,12 @@ sent after a quiet period through the same per-patient send code, with retries. 
 notifications server calls a "tick" route on the web app every 15 seconds with its service key
 (`phases/phase-6-auto-send.md` → AD1–AD3).
 
-**D18. The FHIR API is read-only and server-to-server** (Phase 7): SMART backend services on the
-existing oidc-provider. Admins register a client by pasting its public key.
+**D18. The FHIR API is read-only and server-to-server** (Phase 7): SMART Backend Services
+(`client_credentials` with a signed JWT, 5-minute tokens, `system/<Type>.rs` scopes) on its own
+token route next to the FHIR routes, not inside the admin sign-in route (F16, Q129). Admins
+register a client with its public key set, pasted or as a URL (Q130), the record types it may read
+and which patients (all, or chosen missions). It reads what the file export holds, through the
+same mappers. Detail: `phases/phase-7-fhir-api.md` → RD1–RD17.
 
 **D20. FHIR first; OpenEMR's own API only where FHIR can't write.** Notes (as documents) and
 surgeries use OpenEMR's standard API (O11). Everything else uses FHIR. The two paths sit behind
@@ -313,7 +317,8 @@ The six old text columns stay until Phase 5b (D5).
 | `rx_order_items` | 4 | One row per prescribed drug (D15): `rx_order_id`, `patient_id`, `position` (index in the JSON), `medication_text`, optional code, `dosage`, `frequency`, `diagnosis_text`. No status column: it comes from the order. In server backups; restore rebuilds it from the JSON when a backup lacks it (Q71) |
 | `fhir_auto_send` | 6 | Automatic sending settings and state, one row per connection (cascade; no row = off): mode, missions, pause reason, quiet period, scan mark, lease, ticker last seen (D17) |
 | `fhir_outbox` | 6 | One row per changed patient: state, first and last change, due time, patient lock, last result (content-free). Not backed up (D17) |
-| `fhir_api_clients` | 7 | `name`, `public_jwk`, `scopes`, `revoked_at` |
+| `fhir_api_clients` | 7 | `name`, key set (pasted `jwks` or `jwks_url`), `resource_types`, `patient_scope` and `mission_ids`, `bulk_allowed`, rate bucket, `revoked_at`. Not backed up (Phase 7 → RD14) |
+| `fhir_api_tokens`, `fhir_api_assertions`, `fhir_api_usage` | 7 | Hashed 5-minute tokens; used `jti`s; request counts per client and hour (no patient ids). Not backed up |
 
 ### Checklist for every new table
 
@@ -363,8 +368,9 @@ Phase 6: the same path per patient, started by the queue of changed patients ins
 **FHIR API (C4)**
 
 ```
-Client → POST /api/oidc/token (client_credentials + signed JWT) → token (system/*.rs)
-Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir/$export
+Client → POST /api/fhir/auth/token (client_credentials + signed JWT) → 5-minute token (system/*.rs)
+Client → GET /api/fhir/metadata | /api/fhir/{Resource}/{id} | /api/fhir/{Resource}?patient=…
+       | /api/fhir/$export → poll /api/fhir/bulk/{job} → NDJSON files
 ```
 
 ## Admin and user experience
@@ -625,7 +631,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
 | 6 Automatic sending | P6-0, P6-A, P6-B, P6-C merged (2825459); P6-E docs on `openemr-p6-docs`; P6-D and the phase check to do | `openemr` |
-| 7 Read-only FHIR API | Not started | |
+| 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`, Q129–Q138 with defaults); P7-0 after the Phase 6 check | `openemr-p7-plan` |
 | Later: inviting imported staff | Prototype | |
 
 **Come back to** (parked on purpose; the lead raises each one at the point named):
@@ -636,4 +642,5 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 
 **Next task:** Phase 6: merge P6-E (`openemr-p6-docs`) and P6-D (end-to-end), then the phase check
 (`phases/phase-6-auto-send.md`); flip the status row on `openemr/index.mdx` to Available there.
-Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle.
+Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle. Then Phase 7: P7-0
+(`phases/phase-7-fhir-api.md`), after merging `openemr-p7-plan`.
