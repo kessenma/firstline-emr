@@ -29,6 +29,7 @@ import { evaluateChartAccess } from '@firstline/shared/care-team';
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import VideoCallView from './videocall/VideoCallView';
 import ExportPatientChartView from './export/ExportPatientChartView';
+import { useUnitSystem } from '@/hooks/useUnitSystem';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/hooks/useToast';
@@ -67,6 +68,7 @@ const PatientDashboardContent: React.FC = () => {
     const prevStateRef = useRef<{ open: string[]; expanded: boolean } | null>(null);
     const [isExporting, setIsExporting] = useState(false);
     const [exportData, setExportData] = useState<any | null>(null);
+    const { unitSystem: exportUnitSystem } = useUnitSystem();
     const [exportError, setExportError] = useState<string | null>(null);
     const [exportMode, setExportMode] = useState<'full' | 'anon'>('full');
     // A print waits for the export view of its own request (id + mode) to be on screen.
@@ -691,7 +693,7 @@ const PatientDashboardContent: React.FC = () => {
                     {exportError ? (
                         <div className="p-4 text-destructive">{exportError}</div>
                     ) : (
-                        <ExportPatientChartView data={exportData} exportDateISO={new Date().toISOString()} />
+                        <ExportPatientChartView data={exportData} exportDateISO={new Date().toISOString()} unitSystem={exportUnitSystem} />
                     )}
                 </div>
             ) : (

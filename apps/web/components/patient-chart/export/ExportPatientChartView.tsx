@@ -13,7 +13,7 @@ import {
 import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
 import { formatNumber, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
 import type { ExportNote } from '@/lib/export/chartPdf';
-import { useUnitSystem } from '@/hooks/useUnitSystem';
+import type { UnitSystem } from '@firstline/shared/visits';
 
 type ExportData = {
   patient: any;
@@ -41,6 +41,7 @@ type ExportData = {
 };
 
 interface Props {
+  unitSystem?: UnitSystem;
   data: ExportData | null;
   exportDateISO: string;
 }
@@ -181,11 +182,10 @@ const LIST_SECTIONS: Array<{ key: ExportSectionKey; kind: ListItemKind }> = [
   { key: 'medicines', kind: 'medication' },
 ];
 
-export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO }) => {
+export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, unitSystem = 'metric' }) => {
   const org = useOrg();
-  // Heights, weights and temperatures print in the exporter's units, with the value as entered
-  // beside a converted one (paper has no hover, Q74).
-  const { unitSystem } = useUnitSystem();
+  // Heights, weights and temperatures print in the exporter's units (passed in by the chart),
+  // with the value as entered beside a converted one (paper has no hover, Q74).
   if (!data || !data.patient) {
     return (
       <div className="p-6">
