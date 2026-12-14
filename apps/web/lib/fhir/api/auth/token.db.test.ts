@@ -145,6 +145,7 @@ describe.skipIf(!url)("FHIR API token route on a scratch database", () => {
     expect(Math.round((rows[0].expiresAt.getTime() - clock) / 1000)).toBe(300);
     const [c] = await db.select().from(schema.fhirApiClients).where(eq(schema.fhirApiClients.id, id));
     expect(c.lastTokenAt?.getTime()).toBe(clock);
+    expect(c.lastUsedAt?.getTime()).toBe(clock);
     expect(await usage(id)).toEqual({ requests: 1, refused: {} });
 
     const req = new Request(`${BASE}/Patient`, { headers: { authorization: `Bearer ${body.access_token}` } });

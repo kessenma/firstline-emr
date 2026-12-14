@@ -4,8 +4,10 @@
 // client, hour (UTC), interaction and resource type: requests, resources returned, refusals by
 // reason. Counts only: no patient id, record id, parameter value or content is ever stored.
 //
-// Wiring (lead, guard.ts): `guardHooks.usage = countUsage`. P7-C's bounded sweep can call
-// `sweepUsage` to drop rows older than USAGE_KEEP_DAYS.
+// The one usage counter: the guard's usage hook (`countUsage`, wired in handlers.ts) and the token
+// route (`recordUsage`) both write through it, so refusals are counted the same way everywhere
+// (a refused request adds to `requests` and to its reason). The bulk sweep calls `sweepUsage` to
+// drop rows older than USAGE_KEEP_DAYS.
 
 import { sql } from "drizzle-orm";
 import { db as appDb } from "@/db";

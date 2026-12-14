@@ -22,14 +22,14 @@ import { fhirApiClients, fhirApiTokens } from "@/db/schema";
 import type { db as appDb } from "@/db";
 import { CLIENT_ASSERTION_TYPE, type TokenError, type TokenResponse } from "../api";
 import { TOKEN_PATH, TOKEN_RATE_PER_MIN, TOKEN_TTL_S } from "../constants";
-import { guardHooks, hashToken, type UsageEvent } from "../guard";
+import { hashToken, type UsageEvent } from "../guard";
 import type { ApiHandler, HandlerContext } from "../handlers";
 import { tokenExpiresAt } from "../rules";
 import { grantScopes } from "../scopes";
 import type { RefusalReason } from "../types";
 import { assertionMessage, verifyClientAssertion, type AssertionClient, type AssertionFailure } from "./assertion";
 import { keysFromUrl, type UrlKeysResult } from "./jwks";
-import { recordUsage } from "./usage";
+import { recordUsage } from "../usage";
 
 export type TokenDb = Pick<typeof appDb, "select" | "insert" | "update" | "execute" | "transaction">;
 
@@ -42,7 +42,7 @@ export interface TokenDeps {
   db: TokenDb;
   /** Keys at a key set URL; default jwks.ts `keysFromUrl`. */
   urlKeys?: (url: string, opts: { allowPrivate: boolean; refresh?: boolean }) => Promise<UrlKeysResult>;
-  /** Usage counting; default the guard's usage hook when wired, else recordUsage. */
+  /** Usage counting; default usage.ts `recordUsage` (the one counter every route uses). */
   usage?: (event: UsageEvent) => Promise<void>;
 }
 
@@ -180,7 +180,8 @@ async function issueToken(db: TokenDb, clientId: string, requested: string, now:
       expiresAt: tokenExpiresAt(now),
       createdAt: now,
     });
-    await tx.update(fhirApiClients).set({ lastTokenAt: now }).where(eq(fhirApiClients.id, clientId));
+    // A token is a use too: the admin list's "Last used" is the later of a request and a token.
+    await tx.update(fhirApiClients).set({ lastTokenAt: now, lastUsedAt: now }).where(eq(fhirApiClients.id, clientId));
     return { kind: "issued", token, scope: granted.text } as const;
   });
 }
@@ -191,7 +192,7 @@ export function createTokenHandler(depsFor: () => TokenDeps): ApiHandler<"token"
     const deps = depsFor();
     const now = ctx.now();
     const tokenUrl = tokenUrlFor(ctx.fhirBase);
-    const usage = deps.usage ?? guardHooks.usage ?? ((e: UsageEvent) => recordUsage(deps.db, e));
+    const usage = deps.usage ?? ((e: UsageEvent) => recordUsage(deps.db, e));
     const count = async (clientId: string | undefined, refused?: RefusalReason) => {
       if (!clientId) return;
       try {

@@ -12,8 +12,9 @@
 // A job keeps its row and counts; only its files go.
 
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
-import { fhirApiUsage, fhirDeletedResources, fhirJobs } from "@/db/schema";
-import { BULK_KEEP_H, DELETION_KEEP_DAYS, USAGE_KEEP_DAYS } from "../constants";
+import { fhirDeletedResources, fhirJobs } from "@/db/schema";
+import { BULK_KEEP_H, DELETION_KEEP_DAYS } from "../constants";
+import { sweepUsage } from "../usage";
 import { BULK_IDLE_CANCEL_MIN } from "./constants";
 import {
   ACTIVE_STATUSES,
@@ -122,14 +123,7 @@ export async function sweepApiExports(
         LIMIT ${ROW_BATCH})`);
   result.deletionRecords = removedRecords.rowCount ?? 0;
 
-  const usageCutoff = new Date(now.getTime() - USAGE_KEEP_DAYS * DAY_MS);
-  const removedUsage = await db.execute(sql`
-    DELETE FROM ${fhirApiUsage}
-     WHERE ctid IN (
-       SELECT ctid FROM ${fhirApiUsage}
-        WHERE ${fhirApiUsage.hour} < ${usageCutoff.toISOString()}::timestamptz
-        LIMIT ${ROW_BATCH})`);
-  result.usageRows = removedUsage.rowCount ?? 0;
+  result.usageRows = await sweepUsage(db, now, ROW_BATCH);
 
   if (storage && opts.orphans) result.orphanFolders = await sweepOrphanFolders(db, storage, now);
   return result;

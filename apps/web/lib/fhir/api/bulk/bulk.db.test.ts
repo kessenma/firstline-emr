@@ -497,7 +497,19 @@ describe.skipIf(!url)("FHIR API bulk export on a scratch database", () => {
     mem.objects.set(fresh, { body: "{}\n", at: clock });
 
     const later = new Date(clock.getTime() + 61 * 60 * 1000);
+    // Usage rows: the sweep uses usage.ts sweepUsage (USAGE_KEEP_DAYS, 90).
+    const hourOf = (days: number) => new Date(Math.floor((later.getTime() - days * DAY_MS) / 3_600_000) * 3_600_000);
+    await db.insert(schema.fhirApiUsage).values([
+      { clientId: c.id, hour: hourOf(100), interaction: "read", resourceType: "Patient", requests: 1, resources: 1, refused: {} },
+      { clientId: c.id, hour: hourOf(30), interaction: "read", resourceType: "Patient", requests: 1, resources: 1, refused: {} },
+    ]);
     const result = await sweepMod.sweepApiExports(db, mem, later, { orphans: true });
+    expect(result.usageRows).toBeGreaterThanOrEqual(1);
+    const usageLeft = await db
+      .select({ hour: schema.fhirApiUsage.hour })
+      .from(schema.fhirApiUsage)
+      .where(and(eq(schema.fhirApiUsage.clientId, c.id), eq(schema.fhirApiUsage.interaction, "read")));
+    expect(usageLeft.map((r) => r.hour.getTime())).toEqual([hourOf(30).getTime()]);
     expect(result.expired).toBeGreaterThanOrEqual(1);
     expect(result.idle).toBeGreaterThanOrEqual(1);
     expect(result.orphanFolders).toBe(1);
