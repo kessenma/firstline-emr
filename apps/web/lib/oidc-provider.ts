@@ -11,7 +11,7 @@ import Provider, {
   errors,
 } from 'oidc-provider';
 import { createOidcAdapter } from './oidc-adapter';
-import { getOidcCookieKeys } from './oidc-config';
+import { getOidcClientId, getOidcCookieKeys, getRegisteredRedirectUris } from './oidc-config';
 import { logOidcError } from './oidc-log';
 import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
@@ -35,12 +35,6 @@ const getIssuerUrl = (): string => {
   }
   // In development, use localhost
   return process.env.OIDC_ISSUER_URL || 'http://localhost:3000';
-};
-
-// Get the Zitadel callback URL
-const getZitadelCallbackUrl = (): string => {
-  return process.env.ZITADEL_CALLBACK_URL ||
-    'https://identity.firstline.care/ui/login/login/externalidp/callback';
 };
 
 // Find account by ID - used by oidc-provider to look up users
@@ -202,7 +196,6 @@ export async function verifyOidcPasskeyLogin(
 // Create OIDC provider configuration
 export function createOidcConfiguration(): Configuration {
   const issuer = getIssuerUrl();
-  const zitadelCallback = getZitadelCallbackUrl();
 
   // Cookie keys: OIDC_PROVIDER_SECRET, else NEXTAUTH_SECRET; throws when neither is set
   const cookieKeys = getOidcCookieKeys();
@@ -214,16 +207,10 @@ export function createOidcConfiguration(): Configuration {
     // Registered clients (Zitadel)
     clients: [
       {
-        client_id: process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc',
+        client_id: getOidcClientId(),
         client_secret: process.env.OIDC_ZITADEL_CLIENT_SECRET,
-        redirect_uris: [
-          zitadelCallback,
-          // Allow additional callback URLs in development
-          ...(process.env.NODE_ENV !== 'production'
-            ? ['http://localhost:8080/ui/login/login/externalidp/callback']
-            : []
-          ),
-        ],
+        // Same list the /api/oidc routes accept (lib/oidc-config.ts)
+        redirect_uris: getRegisteredRedirectUris(),
         grant_types: ['authorization_code', 'refresh_token'],
         response_types: ['code'],
         token_endpoint_auth_method: 'client_secret_basic',

@@ -4,7 +4,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getOidcProvider } from '@/lib/oidc-provider';
-import { OidcConfigError } from '@/lib/oidc-config';
+import { getOidcClientId, isRegisteredRedirectUri, OidcConfigError } from '@/lib/oidc-config';
+import { renderOidcErrorPage } from '@/lib/oidc-error-page';
 import { constantTimeEqual } from '@/lib/constantTimeEqual';
 import { logOidcError } from '@/lib/oidc-log';
 import { randomUUID } from 'crypto';
@@ -89,11 +90,23 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       }
 
       // Validate client_id
-      const expectedClientId = process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc';
+      const expectedClientId = getOidcClientId();
       if (clientId !== expectedClientId) {
         return NextResponse.json(
           { error: 'invalid_client', error_description: 'Unknown client' },
           { status: 400 }
+        );
+      }
+
+      // Only callback addresses registered for the client (exact match). An
+      // unknown one gets an error page here, never a redirect to it.
+      if (!isRegisteredRedirectUri(redirectUri)) {
+        return new NextResponse(
+          renderOidcErrorPage({
+            error: 'invalid_request',
+            error_description: 'This sign-in request uses a callback address that is not registered for this client.',
+          }),
+          { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
         );
       }
 
@@ -174,7 +187,7 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       }
 
       // Validate client credentials
-      const expectedClientId = process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc';
+      const expectedClientId = getOidcClientId();
       const expectedClientSecret = process.env.OIDC_ZITADEL_CLIENT_SECRET;
 
       // Both checks always run; the secret is compared in constant time.
@@ -211,8 +224,9 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
 
         const payload = authCode.payload as any;
 
-        // Validate redirect_uri matches
-        if (redirectUri && redirectUri !== payload.redirect_uri) {
+        // redirect_uri is required and must equal the address the code was
+        // issued for, which must still be a registered callback address
+        if (redirectUri !== payload.redirect_uri || !isRegisteredRedirectUri(redirectUri)) {
           return NextResponse.json(
             { error: 'invalid_grant', error_description: 'Redirect URI mismatch' },
             { status: 400 }

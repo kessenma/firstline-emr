@@ -11,6 +11,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { FeatureFlags } from '@/lib/featureFlags';
 import { logOidcError } from '@/lib/oidc-log';
+import { isRegisteredRedirectUri } from '@/lib/oidc-config';
 
 // Use the same JWT_SECRET derivation as the passkey verify endpoint
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -112,6 +113,15 @@ export async function POST(req: NextRequest) {
     }
 
     const interactionPayload = interaction.payload as any;
+
+    // Codes go only to a callback address registered for the client
+    if (!isRegisteredRedirectUri(interactionPayload?.params?.redirect_uri)) {
+      return NextResponse.json(
+        { error: 'This sign-in request uses a callback address that is not registered.' },
+        { status: 400 }
+      );
+    }
+
     let account = null;
 
     // Verify credentials
