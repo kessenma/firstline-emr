@@ -14,6 +14,7 @@ import {
   notes,
   patientEncounters,
   patientListItems,
+  patientMedia,
   patientObservations,
   patients,
   rxOrderItems,
@@ -61,7 +62,7 @@ async function loadLinks(
         createdByJobId: externalIdentifiers.createdByJobId,
         localExists: sql<boolean>`(${patients.id} IS NOT NULL OR ${patientListItems.id} IS NOT NULL
           OR ${patientEncounters.id} IS NOT NULL OR ${patientObservations.id} IS NOT NULL
-          OR ${notes.id} IS NOT NULL)`,
+          OR ${notes.id} IS NOT NULL OR ${patientMedia.id} IS NOT NULL)`,
         edited: sql<boolean>`COALESCE(COALESCE(${patients.updatedAt}, ${patientListItems.updatedAt},
           ${patientEncounters.updatedAt}, ${patientObservations.updatedAt}, ${notes.updatedAt})
           > ${externalIdentifiers.lastSyncedAt}, false)`,
@@ -102,6 +103,15 @@ async function loadLinks(
         and(
           eq(externalIdentifiers.resourceType, "DocumentReference"),
           eq(notes.id, externalIdentifiers.localId),
+        ),
+      )
+      // A DocumentReference is a note or, for PDFs and images, a patient file (Q79). Files are
+      // never edited in place, so they never read as changed here.
+      .leftJoin(
+        patientMedia,
+        and(
+          eq(externalIdentifiers.resourceType, "DocumentReference"),
+          eq(patientMedia.id, externalIdentifiers.localId),
         ),
       )
       .where(
@@ -172,6 +182,12 @@ export async function loadFacts(
         }
         break;
       }
+      case "file":
+        externalIds.add(m.externalId);
+        externalIds.add(m.patientExternalId);
+        if (m.ownId && isUuid(m.ownId)) ownIds.add(m.ownId);
+        if (m.encounterExternalId) externalIds.add(m.encounterExternalId);
+        break;
       case "encounter":
       case "observation":
       case "note":
@@ -242,12 +258,13 @@ export async function loadFacts(
       .from(patientObservations)
       .where(inArray(patientObservations.id, ids));
     const n = await handle.select({ id: notes.id }).from(notes).where(inArray(notes.id, ids));
+    const f = await handle.select({ id: patientMedia.id }).from(patientMedia).where(inArray(patientMedia.id, ids));
     // Prescription lines this server exported (their ids are the item rows' ids).
     const rx = await handle
       .select({ id: rxOrderItems.id })
       .from(rxOrderItems)
       .where(inArray(rxOrderItems.id, ids));
-    for (const r of [...p, ...i, ...v, ...o, ...n, ...rx]) facts.ownRowIds.add(r.id);
+    for (const r of [...p, ...i, ...v, ...o, ...n, ...f, ...rx]) facts.ownRowIds.add(r.id);
     for (const r of v)
       facts.encounterRows.set(r.id, { patientId: r.patientId, startAt: r.startAt.toISOString() });
   }

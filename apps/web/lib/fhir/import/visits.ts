@@ -14,7 +14,7 @@ import { notes, patientEncounters, patientObservations } from "@/db/schema";
 import type { ClinicalTx } from "@/lib/clinical/listItems";
 import type { RecordWrite } from "./plan";
 
-export type VisitRecordWrite = Exclude<RecordWrite, { op: "create_item" }>;
+export type VisitRecordWrite = Exclude<RecordWrite, { op: "create_item" | "create_file" }>;
 
 export interface VisitInsertOptions {
   /** `notes.email` is required; notes routes store the patient's email there. */

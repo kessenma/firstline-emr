@@ -16,11 +16,13 @@ import {
   notes,
   patientEncounters,
   patientListItems,
+  patientMedia,
   patientObservations,
   patients,
 } from "@/db/schema";
 import { deleteImportedListItems, type ClinicalTx } from "@/lib/clinical/listItems";
 import type { JobCounts, ReportReason } from "../jobs/types";
+import { FILE_REPORT_TYPE } from "./files";
 import { importedRowId } from "./ids";
 import {
   LOCAL_ROW_JOINS,
@@ -38,6 +40,11 @@ export interface UndoResult {
   removed: JobCounts;
   /** What was kept, with content-free reasons. */
   kept: ReportReason[];
+  /**
+   * Object keys of the patient files removed (Q79). The caller deletes the objects once the
+   * transaction has committed; never stored on the job or logged.
+   */
+  removedFiles: string[];
 }
 
 const KEPT_MESSAGES = {
@@ -59,6 +66,7 @@ const LABELS: Record<string, string> = {
   Encounter: "Visits",
   Observation: "Vitals and lab results",
   DocumentReference: "Notes",
+  [FILE_REPORT_TYPE]: "Patient files",
   Practitioner: "People from OpenEMR",
 };
 
@@ -188,8 +196,30 @@ export async function undoImportJob(
     );
     const deleteLinks = new Set<string>();
 
+    // ── Patient files (Q79): DocumentReference links whose row is a patient file ──
+    // Files are never edited in place, so every file the job added goes (with its object).
+    const docLinkIds = links.filter((l) => l.resourceType === "DocumentReference").map((l) => l.localId);
+    const fileRows = new Map<string, { patientId: string; url: string }>();
+    for (let i = 0; i < docLinkIds.length; i += 1000) {
+      const rows = await tx
+        .select({ id: patientMedia.id, patientId: patientMedia.patientId, url: patientMedia.url })
+        .from(patientMedia)
+        .where(inArray(patientMedia.id, docLinkIds.slice(i, i + 1000)));
+      for (const r of rows) fileRows.set(r.id, { patientId: r.patientId, url: r.url });
+    }
+    const removeFiles = new Map<string, { patientId: string; url: string }>();
+    for (const l of links) {
+      if (l.resourceType !== "DocumentReference" || !fileRows.has(l.localId)) continue;
+      deleteLinks.add(l.id);
+      if (l.localId === importedRowId(jobId, l.resourceType, l.externalId)) {
+        removeFiles.set(l.localId, fileRows.get(l.localId)!);
+      }
+    }
+
     // ── List items, visits, vitals and labs, notes ──
-    const itemLinks = links.filter((l) => l.resourceType !== "Patient");
+    const itemLinks = links.filter(
+      (l) => l.resourceType !== "Patient" && !(l.resourceType === "DocumentReference" && fileRows.has(l.localId)),
+    );
     const listLinks = itemLinks.filter((l) => !VISIT_RECORD_TABLES[l.resourceType]);
     const itemState = new Map<string, { patientId: string; edited: boolean }>();
     for (let i = 0; i < listLinks.length; i += 1000) {
@@ -320,6 +350,7 @@ export async function undoImportJob(
         ["patient_encounters", new Set(visitsToRemove.keys())],
         ["patient_observations", new Set(removeVisitRecords.get("Observation")?.keys() ?? [])],
         ["notes", new Set(removeVisitRecords.get("DocumentReference")?.keys() ?? [])],
+        ["patient_media", new Set(removeFiles.keys())],
       ]),
     );
     const removePatients = new Set<string>();
@@ -395,6 +426,11 @@ export async function undoImportJob(
     for (const [patientId, itemIds] of itemsByPatient) {
       await deleteImportedListItems(tx, patientId, itemIds);
     }
+    const fileIds = [...removeFiles.keys()];
+    for (let i = 0; i < fileIds.length; i += 1000) {
+      await tx.delete(patientMedia).where(inArray(patientMedia.id, fileIds.slice(i, i + 1000)));
+    }
+    if (fileIds.length) bump(FILE_REPORT_TYPE, fileIds.length);
     await syncLinks(
       tx,
       unchanged.filter((id) => !deleteLinks.has(id)),
@@ -465,6 +501,6 @@ export async function undoImportJob(
         count,
       }),
     );
-    return { removed, kept };
+    return { removed, kept, removedFiles: [...removeFiles.values()].map((f) => f.url) };
   });
 }

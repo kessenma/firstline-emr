@@ -140,11 +140,11 @@ describe("documents (Q79)", () => {
     });
   });
 
-  test("only a link to the file, a PDF, a transcript, a note Firstline sent: not imported", () => {
+  test("only a link to a text file, a transcript, a note Firstline sent: not imported", () => {
     const linkOnly = { ...base, content: [{ attachment: { contentType: "text/plain", url: "/fhir/Binary/x" } }] };
     expect(mapResource(linkOnly, OTHER)).toMatchObject({ kind: "skip", reason: "text_not_in_file" });
     const pdf = { ...base, content: [{ attachment: { contentType: "application/pdf", data: "JVBERi0=" } }] };
-    expect(mapResource(pdf, OTHER)).toMatchObject({ kind: "skip", reason: "not_text" });
+    expect(mapResource(pdf, OTHER)).toMatchObject({ kind: "file", file: { contentType: "application/pdf", size: 5 } });
     const transcript = exported().find(
       (r) => r.resourceType === "DocumentReference" && r.description?.startsWith("Machine transcript"),
     )!;

@@ -84,6 +84,9 @@ export interface PullCursor {
   /** Documents whose text was read, and ones that couldn't be (too large, refused). */
   docRead?: number;
   docFailures?: number;
+  /** PDFs and images put inline (Q79), and ones left out to stay within the import's size limit. */
+  fileRead?: number;
+  fileOverLimit?: number;
 }
 
 /** What the step reads and writes in the database. `dbPullStore` is the real one. */
@@ -97,6 +100,11 @@ export interface PullStore {
   markPulled(connectionId: string, transactionTime: string | null, at: Date): Promise<void>;
   /** Content-free text for the connection's status screen. */
   setConnectionError(connectionId: string, message: string): Promise<void>;
+  /**
+   * Which of these external ids (of `resourceType`, from this server) Firstline already links to
+   * a row: a file brought in earlier isn't downloaded again. Optional; without it every file is read.
+   */
+  linkedIds?(system: string, resourceType: string, externalIds: string[]): Promise<Set<string>>;
 }
 
 /** The part of the OpenEMR client a pull uses. */

@@ -13,11 +13,13 @@
 //              (and, on later pulls, every patient already linked to this server) it reads
 //              `MedicationRequest?patient=<id>` and stores the results as one more NDJSON file
 //              per step. Skipped when the export had medicine lines itself (7.0.x).
-//   documents  Phase 4 (Q79): DocumentReference lines whose text attachment is only a `url` to
-//              OpenEMR's Binary (uploaded `text/plain` documents) get the file read and put inline
-//              (`attachment.data`), so the import can make a note of it. Firstline's own files
-//              (names starting "Firstline ") are never read: the import skips them by name (V16).
-//              PDFs and images keep their `url` and are counted "not taken" by the import.
+//   documents  Phase 4 (Q79): DocumentReference lines whose attachment is only a `url` to
+//              OpenEMR's Binary get the file read and put inline (`attachment.data`): plain text
+//              (the import makes a note of it) and what may be a PDF or an image (the import makes
+//              a patient file, reading the real type from the bytes; up to the patient-file size
+//              limit). A file Firstline already has from an earlier pull isn't read again; one too
+//              large or refused keeps its link with a status the import reports. Firstline's own
+//              files (names starting "Firstline ") are never read: the import skips them (V16).
 //              One object per step, like the medicines; the original files are dropped at the end.
 //   plan       gzips the stored files into one NDJSON object (the parser reads gzip by its magic
 //              bytes) and runs the Phase 2 import plan on it unchanged, with the connection's base
@@ -43,6 +45,7 @@ import { ndjsonLines } from "../remote/export";
 import { RemoteError } from "../remote/types";
 import { pinRefusalMessage } from "../remote/pinnedCert";
 import { connectionSystem } from "../send/step";
+import { IMPORTED_FILE_MAX_BYTES, mayBeFile, PULL_FILE_STATUS_URL, type PullFileStatus } from "../import/files";
 import type { PullClient, PullCursor, PullJobOptions, PullStepDeps, PullSummary, StoredFile } from "./types";
 
 /** Transient errors in a row before the pull gives up. */
@@ -54,20 +57,44 @@ const MAX_BACKOFF_MS = 5 * 60_000;
 /** Largest plain-text document read inline (bigger ones keep their link; the import counts them). */
 export const MAX_DOCUMENT_BYTES = 512 * 1024;
 
+type DocAttachment = {
+  url?: string;
+  data?: string;
+  contentType?: string;
+  title?: string;
+  size?: number;
+  extension?: Array<{ url: string; valueCode?: string }>;
+};
 type DocLine = {
   resourceType?: unknown;
-  content?: Array<{ attachment?: { url?: string; data?: string; contentType?: string; title?: string; size?: number } }>;
+  id?: unknown;
+  content?: Array<{ attachment?: DocAttachment }>;
   description?: string;
 };
 
+/**
+ * What the documents stage reads for a DocumentReference whose file is only linked (not
+ * inline), never for Firstline's own files: "text" for plain text (made a note), "file" for
+ * what may be a PDF or an image (made a patient file, Q79; the import reads the real type from
+ * the bytes), else null.
+ */
+export function documentToRead(r: DocLine): "text" | "file" | null {
+  if (r?.resourceType !== "DocumentReference") return null;
+  const a = r.content?.[0]?.attachment;
+  if (!a || !a.url || a.data) return null;
+  const name = a.title ?? r.description ?? "";
+  if (/^Firstline /i.test(name)) return null;
+  if (/^text\/plain\b/i.test(a.contentType ?? "")) return "text";
+  return mayBeFile(a.contentType) ? "file" : null;
+}
+
 /** A DocumentReference whose plain-text file is only linked (not inline), and not Firstline's own. */
 export function needsDocumentText(r: DocLine): boolean {
-  if (r?.resourceType !== "DocumentReference") return false;
-  const a = r.content?.[0]?.attachment;
-  if (!a || !a.url || a.data) return false;
-  if (!/^text\/plain\b/i.test(a.contentType ?? "")) return false;
-  const name = a.title ?? r.description ?? "";
-  return !/^Firstline /i.test(name);
+  return documentToRead(r) === "text";
+}
+
+function markFile(a: DocAttachment, status: PullFileStatus) {
+  a.extension = [...(a.extension ?? []).filter((e) => e.url !== PULL_FILE_STATUS_URL), { url: PULL_FILE_STATUS_URL, valueCode: status }];
 }
 
 export const PULL_MESSAGES = {
@@ -88,7 +115,7 @@ export const STAGE_NOTES = {
   poll: "Waiting for OpenEMR to finish the export",
   download: "Downloading the export",
   medicines: "Reading medicines per patient",
-  documents: "Reading plain-text documents",
+  documents: "Reading documents",
   plan: "Preparing the preview",
 } as const;
 
@@ -458,7 +485,7 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
           for await (const line of objectLines(objects, f.key)) {
             total++;
             try {
-              if (needsDocumentText(JSON.parse(line) as DocLine)) needed++;
+              if (documentToRead(JSON.parse(line) as DocLine)) needed++;
             } catch {
               // Unreadable lines are reported by the import.
             }
@@ -472,64 +499,116 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
       cursor.docFailures = cursor.docFailures ?? 0;
     }
 
-    /** Rewrites DocumentReference lines from docIndex on, until the budget is used; one object per call. */
+    /**
+     * Rewrites DocumentReference lines from docIndex on, until the budget is used; one object per
+     * call, written line by line (a file can be several megabytes). Plain text and files are put
+     * inline (`attachment.data`); a file already brought in by an earlier import or pull isn't
+     * read again (the import matches it), and one that can't be read keeps its link with a status
+     * saying why (PULL_FILE_STATUS_URL).
+     */
     async function readDocuments(): Promise<void> {
       const client = await remote();
       const keysToRead = cursor.docKeys ?? [];
       const from = cursor.docIndex ?? 0;
-      const out: string[] = [];
-      let index = 0;
-      let failure: unknown = null;
-      outer: for (const key of keysToRead) {
-        for await (const line of objectLines(objects, key)) {
-          if (index < from) {
-            index++;
-            continue;
-          }
-          if (left() <= MARGIN_MS) break outer;
-          let text = line;
-          try {
-            const r = JSON.parse(line) as DocLine;
-            if (needsDocumentText(r) && client.readBinary) {
-              const a = r.content![0].attachment!;
-              try {
-                const file = await client.readBinary(a.url!, MAX_DOCUMENT_BYTES);
-                if (file.tooLarge || !/^text\/plain\b/i.test(file.contentType ?? "text/plain")) {
-                  cursor.docFailures = (cursor.docFailures ?? 0) + 1;
-                } else {
-                  a.data = Buffer.from(file.bytes).toString("base64");
-                  a.size = file.bytes.byteLength;
-                  text = JSON.stringify(r);
-                  cursor.docRead = (cursor.docRead ?? 0) + 1;
-                }
-                cursor.transient = 0;
-              } catch (err) {
-                if (err instanceof RemoteError && (err.kind === "validation" || err.kind === "not_found")) {
-                  cursor.docFailures = (cursor.docFailures ?? 0) + 1;
-                } else {
-                  failure = err;
-                  break outer;
-                }
-              }
+      // Files this server already has (same OpenEMR document id): left as they are.
+      const candidates: string[] = [];
+      {
+        let i = 0;
+        for (const key of keysToRead) {
+          for await (const line of objectLines(objects, key)) {
+            if (i++ < from) continue;
+            try {
+              const r = JSON.parse(line) as DocLine;
+              if (documentToRead(r) === "file" && typeof r.id === "string") candidates.push(r.id);
+            } catch {
+              // The import reports unreadable lines.
             }
-          } catch {
-            // Not JSON: passed on as it is; the import reports it.
           }
-          out.push(text);
-          index++;
         }
       }
-      cursor.docIndex = index;
-      if (out.length) {
-        const local = join(dir, `documents-${from}.ndjson`);
-        const stream = createWriteStream(local);
-        for (const l of out) await write(stream, l + "\n");
+      const linked = candidates.length && deps.store.linkedIds
+        ? await deps.store.linkedIds(system, "DocumentReference", candidates)
+        : new Set<string>();
+
+      const local = join(dir, `documents-${from}.ndjson`);
+      const stream = createWriteStream(local);
+      let written = 0;
+      let index = 0;
+      let failure: unknown = null;
+      try {
+        outer: for (const key of keysToRead) {
+          for await (const line of objectLines(objects, key)) {
+            if (index < from) {
+              index++;
+              continue;
+            }
+            if (left() <= MARGIN_MS) break outer;
+            let text = line;
+            try {
+              const r = JSON.parse(line) as DocLine;
+              const kind = documentToRead(r);
+              if (kind && client.readBinary && !(kind === "file" && linked.has(String(r.id)))) {
+                const a = r.content![0].attachment!;
+                try {
+                  if (kind === "text") {
+                    const file = await client.readBinary(a.url!, MAX_DOCUMENT_BYTES);
+                    if (file.tooLarge || !/^text\/plain\b/i.test(file.contentType ?? "text/plain")) {
+                      cursor.docFailures = (cursor.docFailures ?? 0) + 1;
+                    } else {
+                      a.data = Buffer.from(file.bytes).toString("base64");
+                      a.size = file.bytes.byteLength;
+                      text = JSON.stringify(r);
+                      cursor.docRead = (cursor.docRead ?? 0) + 1;
+                    }
+                  } else {
+                    const file = await client.readBinary(a.url!, IMPORTED_FILE_MAX_BYTES);
+                    const inlineBytes = Math.ceil(file.bytes.byteLength / 3) * 4;
+                    if (file.tooLarge) {
+                      markFile(a, "too_large");
+                    } else if ((cursor.bytes ?? 0) + inlineBytes > IMPORT_LIMITS.maxUnzippedBytes * 0.9) {
+                      // Room for the rest of the pull: the import can read only so much in one go.
+                      markFile(a, "not_read");
+                      cursor.fileOverLimit = (cursor.fileOverLimit ?? 0) + 1;
+                    } else {
+                      a.data = Buffer.from(file.bytes).toString("base64");
+                      a.size = file.bytes.byteLength;
+                      cursor.bytes = (cursor.bytes ?? 0) + inlineBytes;
+                      cursor.fileRead = (cursor.fileRead ?? 0) + 1;
+                    }
+                    text = JSON.stringify(r);
+                  }
+                  cursor.transient = 0;
+                } catch (err) {
+                  if (err instanceof RemoteError && (err.kind === "validation" || err.kind === "not_found")) {
+                    if (kind === "text") cursor.docFailures = (cursor.docFailures ?? 0) + 1;
+                    else {
+                      markFile(a, "not_read");
+                      text = JSON.stringify(r);
+                    }
+                  } else {
+                    failure = err;
+                    break outer;
+                  }
+                }
+              }
+            } catch {
+              // Not JSON: passed on as it is; the import reports it.
+            }
+            await write(stream, text + "\n");
+            written++;
+            index++;
+          }
+        }
+      } finally {
         await close(stream);
+      }
+      cursor.docIndex = index;
+      if (written) {
         const key = `${prefix}/documents-${String(from).padStart(6, "0")}.ndjson`;
         await objects.upload(key, local, "application/fhir+ndjson");
-        cursor.stored = [...(cursor.stored ?? []).filter((f) => f.key !== key), { key, type: "DocumentReference", lines: out.length }];
-        await rm(local, { force: true });
+        cursor.stored = [...(cursor.stored ?? []).filter((f) => f.key !== key), { key, type: "DocumentReference", lines: written }];
       }
+      await rm(local, { force: true });
       if (failure) throw failure;
     }
 
@@ -544,6 +623,9 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
       }
       if (cursor.docFailures) {
         notes.push(`Some plain-text documents couldn't be read from OpenEMR (too large or refused). (${cursor.docFailures})`);
+      }
+      if (cursor.fileOverLimit) {
+        notes.push(`Some files were left out to keep this pull within its size limit. (${cursor.fileOverLimit})`);
       }
       const total = stored.reduce((n, f) => n + f.lines, 0);
 

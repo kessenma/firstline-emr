@@ -18,6 +18,7 @@ import { parseFhirDate } from "../../dates";
 import { parseReference } from "../../ids";
 import { normalizeServerUrl } from "../../systems";
 import { clean, cutText } from "../../text";
+import { IMPORTED_FILE_MAX_BYTES, type ImportedFileType } from "../files";
 
 export type ListItemIntent = Extract<WriteIntent, { kind: "list_item" }> & {
   /** Author name from the reference's `display`, used when no Practitioner resource names them. */
@@ -105,6 +106,30 @@ export interface NoteIntent extends VisitRecordBase {
   };
 }
 
+/** An incoming PDF or image (DocumentReference) → a patient file (`patient_media`, Q79). */
+export interface FileIntent extends VisitRecordBase {
+  kind: "file";
+  resourceType: "DocumentReference";
+  /** The visit the document names, when it names one. */
+  encounterExternalId: string | null;
+  file: {
+    /** The type read from the bytes; null with a `problem`. */
+    contentType: ImportedFileType | null;
+    /** Bytes (0 when the file isn't here). */
+    size: number;
+    /** ISO instant: the document's date, else the import's. */
+    date: string;
+    /** The bytes as base64, until the plan step moves them to `stagedKey`. */
+    data?: string;
+    /** Object holding the bytes between preview and apply (files.ts → stagedFileKey). */
+    stagedKey?: string;
+    /** Why the file can't be added; still matched first (a file already here counts as such). */
+    problem?: FileProblem;
+  };
+}
+
+export type FileProblem = "file_too_large" | "file_type" | "file_not_in_file" | "file_not_read";
+
 export type VisitRecordIntent = EncounterIntent | ObservationIntent | NoteIntent;
 
 export type PatientIntent = Extract<WriteIntent, { kind: "patient" }> & {
@@ -126,6 +151,7 @@ export type ImportIntent =
   | ListItemIntent
   | PractitionerIntent
   | VisitRecordIntent
+  | FileIntent
   | SkipIntent;
 
 /** Reason codes and their content-free messages. */
@@ -148,7 +174,10 @@ export const SKIP_REASONS = {
   bp_part: "A systolic or diastolic value alone; blood pressure is taken as one reading",
   transcript: "A machine transcript of a video call; not imported",
   text_not_in_file: "The file doesn't hold the document's text",
-  not_text: "Not a plain-text document (a PDF or an image); not imported",
+  file_too_large: `Larger than the ${IMPORTED_FILE_MAX_BYTES / (1024 * 1024)} MB a patient file may be`,
+  file_type: "Not a PDF or an image (JPEG, PNG, WebP, GIF); not imported",
+  file_not_in_file: "The file holds only a link to the document; a pull from OpenEMR reads it",
+  file_not_read: "OpenEMR didn't hand over the file during the pull",
   own_order_line: "A prescription or medicine order line from this server; not made a medicine",
 } as const;
 export type SkipReason = keyof typeof SKIP_REASONS;

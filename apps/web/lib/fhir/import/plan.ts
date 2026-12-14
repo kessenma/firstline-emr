@@ -33,12 +33,14 @@ import {
   linkKey,
 } from "./ids";
 import { mapResource, type MappedResource } from "./mapResource";
+import { FILE_REPORT_TYPE, type ImportedFileType } from "./files";
 import {
   fitNote,
   joinNotes,
   SKIP_REASONS,
   VISIT_NOT_IN_FILE_NOTE,
   type EncounterIntent,
+  type FileIntent,
   type ListItemIntent,
   type NoteIntent,
   type ObservationIntent,
@@ -255,12 +257,32 @@ export type PlannedWrite =
       note: NoteIntent["note"];
       authorName: string | null;
       authorSourceId: string | null;
+    }
+  | {
+      /** A PDF or an image → a patient file (Q79); reported under FILE_REPORT_TYPE. */
+      op: "create_file";
+      localId: string;
+      externalId: string;
+      resourceType: "DocumentReference";
+      patientId: string;
+      /** The visit the document names, when Firstline has it (kept once files can hold one). */
+      encounterId: string | null;
+      file: {
+        contentType: ImportedFileType;
+        size: number;
+        date: string;
+        /** Where the bytes wait (plan step); `data` instead when planned in one go (tests). */
+        stagedKey?: string;
+        data?: string;
+      };
+      authorName: string | null;
+      authorSourceId: string | null;
     };
 
 /** Writes that create a record on a chart (everything but staff and patients). */
 export type RecordWrite = Extract<
   PlannedWrite,
-  { op: "create_item" | "create_encounter" | "create_observation" | "create_note" }
+  { op: "create_item" | "create_encounter" | "create_observation" | "create_note" | "create_file" }
 >;
 
 export function isRecordWrite(w: PlannedWrite): w is RecordWrite {
@@ -268,12 +290,14 @@ export function isRecordWrite(w: PlannedWrite): w is RecordWrite {
     w.op === "create_item" ||
     w.op === "create_encounter" ||
     w.op === "create_observation" ||
-    w.op === "create_note"
+    w.op === "create_note" ||
+    w.op === "create_file"
   );
 }
 
 /** The resource type a planned write reports under. */
 export function writeResourceType(w: PlannedWrite): string {
+  if (w.op === "create_file") return FILE_REPORT_TYPE;
   if (isRecordWrite(w)) return w.resourceType;
   return w.op === "create_practitioner" ? "Practitioner" : "Patient";
 }
@@ -455,6 +479,8 @@ export class ImportPlanner {
       case "observation":
       case "note":
         return this.addVisitRecord(mapped);
+      case "file":
+        return this.addFile(mapped);
     }
   }
 
@@ -783,6 +809,79 @@ export class ImportPlanner {
         writes.push({ op: "create_note", resourceType: "DocumentReference", ...base, encounterId, note: i.note });
         break;
     }
+    return writes;
+  }
+
+  /**
+   * A PDF or an image (Q79), reported as a patient file. Matched by its document id like any
+   * record: a file already here (or removed here, or one Firstline sent) is never added again.
+   * Otherwise a file that can't be added (too large, another type, not in the file) says why.
+   */
+  private addFile(i: FileIntent): PlannedWrite[] {
+    const key = linkKey("DocumentReference", i.externalId);
+    if (this.seen.has(key)) {
+      this.skipped(FILE_REPORT_TYPE, "duplicate_in_file");
+      return [];
+    }
+    this.seen.add(key);
+    const t = this.type(FILE_REPORT_TYPE);
+    const { jobId } = this.opts;
+    const createdId = importedRowId(jobId, "DocumentReference", i.externalId);
+
+    const link = this.facts.links.get(key);
+    if (link) {
+      if (link.createdByJobId === jobId && link.localId === createdId) {
+        t.new++; // replayed batch
+        if (this.isMergedPatient(i.patientExternalId)) this.mergedRecords++;
+        for (const n of i.notes ?? []) this.note(n);
+      } else if (!link.localExists) {
+        this.skipped(FILE_REPORT_TYPE, link.sentHere ? "sent_from_firstline" : "removed_here");
+      } else t.matched++;
+      return [];
+    }
+    if (i.ownId && this.facts.ownRowIds.has(i.ownId)) {
+      t.matched++;
+      return [];
+    }
+    if (i.file.problem || !i.file.contentType) {
+      this.skipped(FILE_REPORT_TYPE, i.file.problem ?? "file_type");
+      return [];
+    }
+    const patient = this.resolvePatient(i.patientExternalId);
+    if (!patient) {
+      this.skipped(FILE_REPORT_TYPE, "patient_not_imported");
+      return [];
+    }
+    const patientId = patient.state === "pending" ? "" : patient.localId;
+    let encounterId: string | null = null;
+    if (i.encounterExternalId) {
+      const visit = this.resolveEncounter(i.encounterExternalId);
+      if (visit && visit.patientId === patientId) encounterId = visit.localId;
+      else this.note(VISIT_NOT_IN_FILE_NOTE);
+    }
+    // Patient files carry no author, so a file names nobody under People from OpenEMR.
+    const writes: PlannedWrite[] = [];
+    for (const n of i.notes ?? []) this.note(n);
+    t.new++;
+    if (patient.state === "existing" && this.mergedPatientIds.has(patient.localId)) this.mergedRecords++;
+    const file: Extract<PlannedWrite, { op: "create_file" }>["file"] = {
+      contentType: i.file.contentType,
+      size: i.file.size,
+      date: i.file.date,
+    };
+    if (i.file.stagedKey) file.stagedKey = i.file.stagedKey;
+    else if (i.file.data) file.data = i.file.data;
+    writes.push({
+      op: "create_file",
+      localId: createdId,
+      externalId: i.externalId,
+      resourceType: "DocumentReference",
+      patientId,
+      encounterId,
+      file,
+      authorName: null,
+      authorSourceId: null,
+    });
     return writes;
   }
 

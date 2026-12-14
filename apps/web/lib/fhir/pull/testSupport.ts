@@ -185,6 +185,8 @@ export interface MemoryPullStore extends PullStore {
   conn: FhirConnection | null;
   options: Record<string, Partial<PullJobOptions>>;
   known: string[];
+  /** External ids (any type) this store says Firstline already links (linkedIds). */
+  linked: string[];
   pulled: Array<{ transactionTime: string | null }>;
   errors: string[];
 }
@@ -194,6 +196,7 @@ export function memoryPullStore(conn: FhirConnection | null = fakeConnection()):
     conn,
     options: {},
     known: [],
+    linked: [],
     pulled: [],
     errors: [],
     async connection() {
@@ -204,6 +207,9 @@ export function memoryPullStore(conn: FhirConnection | null = fakeConnection()):
     },
     async knownPatientIds() {
       return [...s.known];
+    },
+    async linkedIds(_system, _type, ids) {
+      return new Set(ids.filter((id) => s.linked.includes(id)));
     },
     async markPulled(_id, transactionTime) {
       s.pulled.push({ transactionTime });
