@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse, type NextRequest } from "next/server";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
+import { clearAutoSendPause } from "@/lib/fhir/autosend/pauses";
 import { errorClass } from "../_lib/guard";
 import {
   SIGN_IN_COOKIE,
@@ -48,6 +49,10 @@ export async function GET(request: NextRequest) {
       const notConnected = err instanceof JobApiError && err.status === 404;
       return fail(notConnected ? "not_connected" : "exchange", errorClass(err));
     }
+    // A new sign-in lifts automatic sending's "sign in again" pause (Phase 6, AD8).
+    await clearAutoSendPause("signed_in", { actor }).catch(() => {
+      console.error("[auto-send] could not lift the sign-in pause");
+    });
     return done({ signedIn: true });
   });
 }

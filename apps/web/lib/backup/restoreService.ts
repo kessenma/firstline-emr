@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { getPool } from "@/db/connection";
 import { patientEncounters, videoCallSessions } from "@/db/schema";
 import { refreshSummaries } from "@/lib/clinical/listItems";
+import { pauseAfterRestore } from "@/lib/fhir/autosend/pauses";
 import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
@@ -681,6 +682,10 @@ export async function executeRestore(
 ): Promise<RestoreTableResult[]> {
   const { backupData, conflictStrategy, destructive } = options;
   const selectedTables = withCompanionTables(options.selectedTables, backupData);
+
+  // Q117: automatic sending to OpenEMR pauses before anything is written, until an admin resumes
+  // it (restored rows keep their old times, so the change scan wouldn't see them; Phase 6).
+  await pauseAfterRestore();
 
   // If destructive mode, TRUNCATE selected tables in reverse FK order first
   if (destructive) {

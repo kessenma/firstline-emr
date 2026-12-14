@@ -68,6 +68,12 @@ export const sendStep: StepFunction = makeSendStep({
   sendSurgery,
 }) as unknown as StepFunction;
 
+/** The factory in use (the one setSendClientFactory swapped in), for automatic sending. */
+export const currentSendClients: SendClientFactory = async (connection) => {
+  if (!currentFactory) throw new Error(SEND_NOT_AVAILABLE);
+  return currentFactory(connection);
+};
+
 export { sendNotes } from "./notes";
 export { sendSurgery } from "./surgeries";
 export { createSendJob, readinessFor, parseSelection, resolveSelection } from "./job";
