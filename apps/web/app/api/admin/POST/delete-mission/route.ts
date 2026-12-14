@@ -12,6 +12,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { addMessageToInternalThread } from "@/lib/internal-messages-helpers";
 import { storageService } from "@/lib/storage";
 import { notificationService } from "@/lib/NotificationService";
+import { deleteMissionRecorded } from "@/lib/fhir/api/deletions";
 
 export async function POST(request: NextRequest) {
   try {
@@ -128,8 +129,9 @@ export async function POST(request: NextRequest) {
     const storagePrefix = `${storageService.getEnvironmentPrefix()}/missions/${sanitizedMissionId}`;
     await storageService.deleteByPrefix(storagePrefix);
 
-    // Delete the mission itself
-    await db.delete(missions).where(eq(missions.id, missionId));
+    // Delete the mission itself, recording its Location for the FHIR API (deletion records,
+    // OpenEMR plan Phase 7)
+    await deleteMissionRecorded(missionId);
 
     // Notify former members — in-app + push, non-blocking
     if (affectedUsers.length > 0) {

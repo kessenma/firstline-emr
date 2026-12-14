@@ -245,6 +245,7 @@ export function fakePullJob(over: Partial<FhirJob> & { options?: Partial<PullJob
     fileName: null,
     fileSize: null,
     connectionId: conn.id,
+    apiClientId: null,
     createdById: null,
     error: null,
     steps: 0,

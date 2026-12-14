@@ -5,7 +5,8 @@
 import type { FhirJob } from "@/db/schema/dataExchange";
 import type { ListItemInput } from "@firstline/shared/clinical";
 
-export const FHIR_JOB_KINDS = ["export_all", "import_file", "pull", "send"] as const;
+/** `api_export`: a bulk export an API client started (Phase 7, RD9); stepped by its status polls. */
+export const FHIR_JOB_KINDS = ["export_all", "import_file", "pull", "send", "api_export"] as const;
 export type FhirJobKind = (typeof FHIR_JOB_KINDS)[number];
 
 export const FHIR_JOB_STATUSES = [

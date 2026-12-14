@@ -4,6 +4,11 @@ import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
 
+/** `/api/fhir` and everything under it, and nothing else that merely starts with the letters. */
+function isFhirApiPath(pathname: string): boolean {
+  return pathname === "/api/fhir" || pathname.startsWith("/api/fhir/");
+}
+
 /**
  * Proxy for optimistic authentication checks
  *
@@ -76,7 +81,10 @@ export async function proxy(req: NextRequest) {
     // the database has users, and its API routes check the same thing.
     pathname === "/setup" ||
     // Health check for installers and uptime monitors (no details returned).
-    pathname === "/api/health";
+    pathname === "/api/health" ||
+    // Read-only FHIR API (OpenEMR plan, Phase 7): server-to-server; each request checks its own
+    // bearer token, see app/api/fhir/. Answers 404 everywhere until an admin registers a client.
+    isFhirApiPath(pathname);
 
   // Also allow static files
   const isStaticFile = pathname.match(/\.(.*)$/);

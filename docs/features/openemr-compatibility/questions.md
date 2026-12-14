@@ -11,6 +11,9 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
+| Q139 | Phase 7: how long deletion records (record type, id, patient id, mission, time; no content) are kept | 365 days; a "changes since" export older than that gets a note to run a full export | P7-C |
+| Q140 | Phase 7: records that disappear without being deleted (a cleared diagnosis or smoking answer, a care team's last member removed, a staff account deactivated, a medicine-order line removed): list them as deleted too? | No, only records deleted outright; the docs say a copy should run a full export now and then | P7-C |
+| Q141 | Phase 7: patients moving between missions, for a client that reads chosen missions or a mission (Group) export: tell the client? | No: a patient who leaves a mission isn't listed as deleted, and one who joins sends only records changed since the client's last export; documented; a full mission export now and then catches both | P7-C |
 | Q142 | Phase 8: how admins get the `firstline` command | One JS file served by each Firstline server (`/cli/firstline.mjs`, runs with Node 20+ or Bun) and the same file inside the web container (`docker exec … firstline`); no npm package or binaries for now | P8-0 |
 | Q143 | Phase 8: how a machine gets access | A key made in Data exchange shows a one-time code; `firstline login` asks for it and keeps its private key on that machine; no passwords or pasted tokens | P8-A |
 | Q144 | Phase 8: how long a command-line key lasts | 90 days by default; 30, 90 or 365; no "never" | P8-A |

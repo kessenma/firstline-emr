@@ -1,8 +1,9 @@
 # Phase 7: read-only FHIR API
 
 > Planned 2026-12-14 from a read of `openemr` at 4e8e709, checked against SMART App Launch 2.2.0
-> (Backend Services) and Bulk Data Access 3.0.0. Questions Q129–Q138 carry defaults. Packages
-> start after P7-0, and after the Phase 6 phase check.
+> (Backend Services) and Bulk Data Access 3.0.0. Kyle answered Q129–Q138 on 2026-12-14 (tenth
+> round); Q134 and Q136 changed the plan (deletion records, Group export). Q139–Q141 carry
+> defaults. Packages start after P7-0, and after the Phase 6 phase check.
 
 **Read first: lines elsewhere that this plan changes** (updated in the same commit):
 
@@ -16,6 +17,9 @@
 - **The outline** (`phase-4-to-7-outline.md` → Phase 7) is replaced by a pointer to this file.
   It said "rate limit per client; every call logged": calls are counted per client and hour, not
   one log row each (RD13, Q133).
+- **This file's first draft** left out a `deleted` list (Q134) and Group export (Q136). Kyle
+  said yes to both: records deleted outright are kept as content-free deletion records and listed
+  in `_since` exports (RD18–RD20), and a mission can be exported as a FHIR Group (RD21).
 
 ---
 
@@ -23,9 +27,11 @@ An admin registers another system (a district reporting server, a research wareh
 Firstline) under **Data exchange → API clients**: a name, its public key, the record types it may
 read, and which patients (all, or chosen missions). That system then gets a five-minute token
 with a signed request and reads Firstline over FHIR R4: one record by id, a patient's records by
-type, changes since a time, or everything at once as NDJSON files (bulk `$export`). It reads
-exactly what the FHIR file export holds, through the same mappers. Nothing can be written. An
-admin can revoke a client at any time; its next request fails.
+type, changes since a time, or everything at once as NDJSON files (bulk `$export`), for the
+whole server or one mission (a FHIR Group). It reads exactly what the FHIR file export holds,
+through the same mappers. A "changes since" export also lists records deleted outright since
+then, so a copy kept elsewhere can drop them. Nothing can be written. An admin can revoke a
+client at any time; its next request fails.
 
 - Depends on: Phase 2 (mappers, export-all job), Phase 4 (visits, vitals, labs, prescription rows
   in export). Phase 6 only for ordering (its phase check first). Not on Phase 3 or the phone.
@@ -38,10 +44,26 @@ admin can revoke a client at any time; its next request fails.
   `firstline-web-verify`.
 - Not in this phase: writes of any kind; SMART app launch (a person signing in through another
   app) and patient-facing access (README non-goals); `_include`, `_revinclude`, `_sort`, chained
-  or `_has` searches; name or birth-date patient search; Group-level export and `_typeFilter`
-  (Q136); POST kick-off (so no `patient` parameter, S5), `_elements`, `organizeOutputBy`,
-  `includeAssociatedData`, partial manifests (each answers 400 unless `Prefer:
-  handling=lenient`); a `deleted` list in exports (Q134); dynamic client registration; XML.
+  or `_has` searches; name or birth-date patient search; `_typeFilter`; POST kick-off (so no
+  `patient` parameter, S5), `_elements`, `organizeOutputBy`, `includeAssociatedData`, partial
+  manifests (each answers 400 unless `Prefer: handling=lenient`); `_history` and `vread` (no
+  versions are kept); Groups other than missions, and creating or changing Groups; dynamic
+  client registration; XML.
+
+## Decisions from Kyle (tenth round, 2026-12-14)
+
+| Q | Question | Decision |
+|---|---|---|
+| Q129 | Token route | Its own route (`/api/fhir/auth/token`); nothing shared with admin sign-in |
+| Q130 | How a system gives its key | Pasted or as a key set URL (the standard requires both) |
+| Q131 | Which patients a new client reads | Starts at chosen missions; "All patients" asks to confirm |
+| Q132 | Staff names and care teams | Offered per client, unticked by default |
+| Q133 | Record which patients each client read? | No: counts only, no patient ids |
+| Q134 | Records deleted outright in "changes since" exports | **Yes, list them** (changed from the default): deletion records, RD18–RD20 |
+| Q135 | How long bulk export files stay | 24 hours, or until the client deletes them |
+| Q136 | Export one mission as a FHIR Group | **Yes, in Phase 7** (changed from the default): RD21 |
+| Q137 | Rate limits | 300 requests a minute per client (bursts of 60), 30 sign-ins a minute, 1 export per client, 2 per server |
+| Q138 | "What leaves your server" page | A row in the Phase 7 docs; Kyle reviews after |
 
 ## Spec facts this plan relies on
 
@@ -57,6 +79,9 @@ Fetched 2026-12-14. Anything a decision hinges on that isn't in this table is ma
 | S6 | Kick-off answers 202 with `Content-Location` (status URL). Status: 202 while running (optional `X-Progress` under 100 characters, `Retry-After`); 200 with the manifest when done (`transactionTime`, `request`, `requiresAccessToken`, `output[{type,url,count}]`, `error[]`, optional `deleted[]`), `Expires` SHOULD be sent; 4xx/5xx with OperationOutcome on failure. A server MAY answer a second kick-off with 429 and `Retry-After`, and SHOULD answer too-frequent polling with 429. `DELETE` on the status URL cancels (202) | same |
 | S7 | `transactionTime`: the export SHALL include matching resources changed up to it and SHOULD NOT include later changes. `deleted[]` SHOULD list removed resources when `_since` was given. Output files with `requiresAccessToken: true` need the same token; a server MAY limit status and files to the client that started the export. Files are served plain or gzip per `Accept-Encoding` | same |
 | S8 | The CapabilityStatement SHALL reflect the bulk operations offered and SHOULD list exportable types | same, "Server Capability Documentation" |
+| S9 | `deleted` (manifest, optional): "an array of deleted file items following the same structure as the output array". When `_since` is given it SHOULD hold NDJSON files whose every line is a Bundle of `type` `transaction` with one or more entries; each entry SHALL have `request.url` and `request.method`, and `request.method` SHALL be `DELETE` (example: `{"method": "DELETE", "url": "Patient/123"}`). The file items carry `type` `Bundle`. Without deletions or without `_since` the key MAY be left out or empty. A resource in `deleted` SHALL NOT also be in `output`. Same wording in Bulk Data 2.0.0 (STU 2) and 3.0.0 (STU 3) | [export](https://hl7.org/fhir/uv/bulkdata/STU3/en/export.html) → Response - Complete Status → `deleted`; [STU 2](https://hl7.org/fhir/uv/bulkdata/STU2/export.html) |
+| S10 | Group level: `GET [base]/Group/[id]/$export` returns data of the Group's members; a server that offers it SHOULD support reading and searching Group resources; it SHOULD refuse Groups the client may not read (e.g. `system/Group.rs`) and SHALL apply its own business rules. How Groups are made is out of the guide's scope. With `_since`, a server MAY also return older resources of patients who joined the Group after `_since`, and SHOULD document whether it does | same page, "Endpoint - Group of Patients", `_since` |
+| S11 | FHIR R4 RESTful API: a read of a deleted resource answers `410 Gone` when the server tracks deletions; servers that don't, treat it as unknown (404). Deletions show only in `_history` Bundles; a search returns `searchset` entries whose `search.mode` is `match`, `include` or `outcome`, so a search has no way to say "deleted" | [http](https://hl7.org/fhir/R4/http.html) → read, delete, history; [search](https://hl7.org/fhir/R4/search.html) |
 
 ## Who will read it (brief, not verified with any of them)
 
@@ -89,6 +114,9 @@ toolkit), not a built-in FHIR client: **verify** with a real reader before promi
 | RF13 | Admin sections: Data exchange already has panels and a `MissionSelect` component | `components/adminDashboard/sections/data-exchange/` | The API clients panel reuses `MissionSelect` and the panel pattern; no new section id |
 | RF14 | `scripts/fhir-validate/validate.sh` runs the HL7 validator on JSON and NDJSON | `scripts/fhir-validate/README.md` | The CapabilityStatement and bulk files are checked with it (P7-E) |
 | RF15 | Notes export as DocumentReference with the text inline (`attachment.data`), so no Binary resource is needed | `mappers/note.ts` | Matches S5's rule for patient documents in bulk output |
+| RF16 | Hard deletes of rows the API serves, outside tests (grep of `.delete(<table>)` and `DELETE FROM`, December 2026): patients in 4 places (`app/api/admin/patients/delete` (Clear Test Data), `app/api/patient/[id]/delete`, `DELETE app/api/patient/[id]`, import undo `lib/fhir/import/undo.ts`); notes in 2 routes (`app/api/patient/notes/[id]`, `app/api/patient/[id]/notes/doctor-notes`) and import undo; visits and vitals/labs in import undo; list items in `deleteImportedListItems` (`lib/clinical/listItems.ts`, called by import undo); prescription lines in `writeRxItems` (`lib/rx/items.ts`, a line removed from an order); missions in `app/api/admin/POST/delete-mission`. Restore empties tables in destructive mode (`lib/backup/restoreService.ts`). No route deletes staff accounts, medicine orders, prescriptions or care-team rows (removed care-team members get `removed_at`; visits and readings removed in the app are soft) | listed paths | Each path writes deletion records in its own transaction (RD18). Restore stays a restore (RD10), not deletions |
+| RF17 | Deleting a patient cascades in the database to its list items, notes, medicine orders, prescriptions and their lines, visits, readings and care-team rows; deleting a visit cascades to its readings. Deleting a mission sets `patients.mission_id` to null (the patients stay) | `db/baseline/schema.sql` (FKs) | A patient delete must record every resource of that patient, including derived ones (patient-row Conditions, social history, care team, BMI), before the cascade removes them. A mission delete leaves its patients in place with no mission |
+| RF18 | One patient's resources, derived ones included, come from `loadPatientExportData` + `patientResources` (the chart download's code); export-all uses the same mappers | `lib/fhir/export/load.ts`, `patientBundle.ts` | The deletion helper diffs one patient's resource ids before and after the removal, in memory, so it never disagrees with what the API served (RD18) |
 
 ## Decisions
 
@@ -107,10 +135,15 @@ toolkit), not a built-in FHIR client: **verify** with a real reader before promi
 | RD11 | **Paging is keyset, not offset.** `_count` default 50, max 200. `next` links carry an opaque `_cursor` (source index + last id + a hash of the query); a cursor used with a different query is refused. Every page re-checks scope. No `total` | Stable under inserts and deletes; cheap | Offset paging (skips and repeats as rows change) |
 | RD12 | **Rate limits in the database, per client.** A token bucket on the client row, moved by one `UPDATE … RETURNING` per request: 300 requests a minute, bursts of 60. Token route: 30 tokens a minute per client (counted from its `fhir_api_tokens` rows of the last minute), checked after the signature checks, so failed attempts by anyone else can't use up a client's budget. Bulk: one running export per client, two per server (429 + `Retry-After`, S6); status polls faster than every 2 s get 429. Answers carry `Retry-After` (Q137) | RF10: two containers share one limit; a burst of searches can't starve the clinic's own use | Per-process memory |
 | RD13 | **What is logged (D19).** `data_exchange_log`: client registered, edited, key changed, revoked (by the admin); bulk export started, finished, failed, cancelled (by the client, with counts). Per request: one upsert into `fhir_api_usage` (client, hour, interaction, resource type: requests, resources returned, refused by reason). No patient ids or content anywhere; console lines carry the error class only (Q133) | A log row per request would flood `data_exchange_log`; admins still see who reads how much | One `data_exchange_log` row per request (the outline) |
-| RD14 | **Backups.** `fhir_api_clients`, `fhir_api_tokens`, `fhir_api_assertions` and `fhir_api_usage` are left out. A restore must not bring back a client revoked since, and tokens are short-lived anyway; on a new server the admin registers the clients again (their keys don't change). `fhir_jobs` stays in; a restore hook cancels `api_export` jobs and writes a `restore` row to `data_exchange_log` (RD10 reads it) | Same reasoning as `fhir_connections` (README) | Backing up clients (a revoked client could come back) |
+| RD14 | **Backups.** `fhir_api_clients`, `fhir_api_tokens`, `fhir_api_assertions`, `fhir_api_usage` and `fhir_deleted_resources` are left out. A restore must not bring back a client revoked since, and tokens are short-lived anyway; on a new server the admin registers the clients again (their keys don't change). `fhir_jobs` stays in; a restore hook cancels `api_export` jobs and writes a `restore` row to `data_exchange_log` (RD10 reads it) | Same reasoning as `fhir_connections` (README) | Backing up clients (a revoked client could come back) |
 | RD15 | **Off until set up.** While no unrevoked client exists, every `/api/fhir/*` path answers 404. No env var is needed (D12): the API uses the database and object storage already required by export-all; without storage, bulk answers 501 with an OperationOutcome and the rest works | D12; nothing new is exposed on installs that don't use it | A server setting switch (one more thing to forget) |
 | RD16 | **Scope language.** Accepted: `system/<Type>.rs`, `.r`, `.s`, `system/*.rs` (and v1 `system/<Type>.read`, `system/*.read`, answered in v1 words, S3). Granted = asked ∩ registered. Write permissions and anything with `?` are dropped, never widened; nothing left → `invalid_scope`. Discovery lists `permission-v1`, `permission-v2`, `client-confidential-asymmetric` (**verify** that listing `permission-v2` while dropping `?` scopes is read as intended by real clients; if not, list v1 only) | S3; a client asking `Observation.rs?category=laboratory` must not get all observations | Ignoring the `?` part (would widen access) |
 | RD17 | **Errors are FHIR-shaped and content-free.** OperationOutcome with a fixed message per case; a missing or out-of-scope record is 404 (the same as the chart routes, RF4); a type outside the token's scopes is 403; an expired or revoked token is 401 with `WWW-Authenticate: Bearer error="invalid_token"` | Doesn't reveal which patients exist outside scope | 403 for out-of-scope patients |
+| RD18 | **Deletion records (Q134).** `fhir_deleted_resources` keeps, per resource the API served and that is deleted outright: resource type, FHIR id, patient id, the patient's mission at that moment, and when. No content, no names, no who. One helper (`lib/fhir/api/deletions.ts`) is called inside the deleting transaction on every path in RF16: it loads the patient's resources the way the chart download does (RF18), takes away the rows being deleted in memory (with the RF17 cascades), and records the ids that disappear, derived ones included (a patient's diagnosis Condition, a visit's BMI). Missions record their Location. Written always, whether or not a client exists, so a client registered later can still be told; kept a year (RD22) | Exactly what the API served is what is listed; one helper, one test per path; the delete and its record commit together | A database trigger (can't compute derived ids, fires inside restore); per-table hand-written id lists (drift from the mappers); recording only while a client exists (a client registered after a deletion would never hear of it) |
+| RD19 | **`deleted[]` in `_since` exports (S9).** With `_since`, the manifest lists one NDJSON file per export (`<base>/bulk/<job>/deleted.ndjson`, item `type` `Bundle`): each line a `transaction` Bundle of up to 500 entries `{request: {method: "DELETE", url: "<Type>/<id>"}}`. Chosen: records with `_since` < `deleted_at` ≤ `transactionTime`, of the requested and granted types, in the client's scope (all patients; or the record's mission in the client's missions; Location by its own id; Group export: that mission only; Patient level: records with a patient). A type/id that is also in `output` (a backup restore brought it back) is left out of `deleted`. No `deleted` key without `_since` | Spec; the same time window as `output`, so nothing falls between two exports and at most the 10-minute overlap repeats | One Bundle per deletion (needlessly many lines) |
+| RD20 | **Read and search with deletions (S11).** Read of a deleted id that is in the client's scope answers `410 Gone` (OperationOutcome, no content); out of scope or never seen: 404. Search with `_lastUpdated` doesn't report deletions: FHIR search has no entry kind for them, and `_history` needs versions Firstline doesn't keep. The CapabilityStatement and docs say: to follow deletions, use `$export` with `_since` | Spec-shaped; no history store | `_history` at type level with only delete entries (half a history interaction; clients expect versions) |
+| RD21 | **A mission is a Group (Q136).** `Group/<mission id>`: `type` `person`, `actual` true, `name` the mission's name, `quantity` its patient count, no `member` list (thousands of entries; clients use `Group/<id>/$export?_type=Patient`). Read and search (`_id`, `name`, `_lastUpdated`) need `system/Group.rs`; only missions in the client's scope exist for it (all missions for All-patients clients). `GET /api/fhir/Group/<id>/$export` works like Patient level, limited to patients whose `mission_id` is that mission at each step. `_since` doesn't add older records of patients who joined the mission since (S10 MAY); the CapabilityStatement says so (Q141). A deleted mission: Group read 410, export 404 | Spec SHOULDs; missions are how organizations split work (RD6) | Member lists in the Group (size); a Group table (missions already are groups) |
+| RD22 | **Deletion records are kept 365 days** (`DELETION_KEEP_DAYS`, Q139), then removed by the same bounded sweep as usage rows. A `_since` older than that gets an information line in `error[]` ("deletions before <date> are not listed; run an export without _since and replace your copy"). Not backed up; a restore doesn't remove them | Ids only, but a deleted patient's id shouldn't stay forever; a year covers any sane sync interval | Keeping them forever |
 
 ## Data model (P7-0)
 
@@ -140,16 +173,30 @@ toolkit), not a built-in FHIR client: **verify** with a real reader before promi
 `refused` (jsonb counts by reason: `scope`, `rate`, `not_found`, `bad_request`). Unique on the
 first four. Rows older than 90 days are deleted by the same bounded sweep.
 
+`fhir_deleted_resources` (server-only, not backed up; RD18, RD22):
+
+| Column | Notes |
+|---|---|
+| `id` | bigserial (keyset for the `deleted` file) |
+| `resource_type`, `resource_id` | as the API served it (`resource_id` text: derived ids are uuids too, but keep it plain) |
+| `patient_id` | uuid, no foreign key (the patient is gone); null for Location |
+| `mission_id` | uuid, no foreign key: the patient's mission when deleted, or the mission itself for Location; null for a patient with no mission |
+| `deleted_at` | timestamptz, default now(); index (`deleted_at`) and (`mission_id`, `deleted_at`) |
+
+No unique key: a restore can bring an id back and a later delete records it again; the `deleted`
+file dedupes by type and id.
+
 Changes: `fhir_job_kind` gains `api_export`; `fhir_jobs.api_client_id` and
 `data_exchange_log.api_client_id` (uuid, set null). **Verify** that adding the enum value works
 inside the migration's transaction on the Postgres version in use.
 
 Checklist (README → "Checklist for every new table"): migration and journal, baseline: yes.
-`TABLE_COLUMN_MAPS` and restore: no for the four new tables (RD14; said in
-`lib/backup/tables.ts`), the two new columns ride along with their tables. Sync rules, phone
-schema, upload route: no. Patient delete cascade: nothing references patients. Seed: one demo
-client in the scratch e2e only, never in `seed-demo.ts`. PDF: no. FHIR mapper: no (RD7).
-`support.ts`: no new column (RD7).
+`TABLE_COLUMN_MAPS` and restore: no for the five new tables (RD14, RD22; said in
+`lib/backup/tables.ts`). The two new `api_client_id` columns stay out of the column maps
+(their key points at a table that isn't backed up): a restored job or log row has no client. Sync rules, phone
+schema, upload route: no. Patient delete cascade: nothing references patients (deletion records
+keep the id without a key, on purpose). Seed: one demo client in the scratch e2e only, never in
+`seed-demo.ts`. PDF: no. FHIR mapper: no (RD7). `support.ts`: no new column (RD7).
 
 ## Flows
 
@@ -186,33 +233,55 @@ sources with the filter, keyset by source then id → `searchset` Bundle with `s
 | Condition, AllergyIntolerance, MedicationRequest, Procedure, FamilyMemberHistory, Encounter, DocumentReference, CareTeam | `patient`, `_id`, `_lastUpdated` |
 | Observation | `patient`, `category` (`vital-signs`, `laboratory`, `social-history`), `_id`, `_lastUpdated` |
 | Organization, Location, Practitioner | `_id`, `_lastUpdated` (Location limited to scoped missions under a mission scope) |
+| Group (missions, RD21) | `_id`, `name`, `_lastUpdated` (only missions in the client's scope) |
 
 All also take `_count` and `_cursor`. An unknown parameter answers 400 with an OperationOutcome
 naming it, unless `Prefer: handling=lenient` (then ignored and listed in an OperationOutcome
-entry with `search.mode` `outcome`).
+entry with `search.mode` `outcome`). Searches never list deleted records (RD20); a read of a
+deleted id in scope answers 410.
 
-**Bulk export** (`GET /api/fhir/$export` and `/api/fhir/Patient/$export`)
+**Bulk export** (`GET /api/fhir/$export`, `/api/fhir/Patient/$export`,
+`/api/fhir/Group/<mission id>/$export`)
 
 ```
 kick-off: bulk_allowed, scopes cover the requested types (_type ∩ allowed; none given = all allowed),
   _outputFormat ndjson variants, _since/_until valid, no other params (unless lenient)
+  Group: system/Group.rs granted and the mission in the client's scope, else 404
   → one running per client, two per server, else 429 + Retry-After
-  → fhir_jobs(api_export, options {types, since, until, scope snapshot of the client's missions},
-     transactionTime = now − 10 min) → 202, Content-Location: <base>/bulk/<job id>
+  → fhir_jobs(api_export, options {level: system|patient|group, group?, types, since, until,
+     scope snapshot of the client's missions}, transactionTime = now − 10 min)
+  → 202, Content-Location: <base>/bulk/<job id>
 status GET <base>/bulk/<job>: same client only (else 404)
   running → one step (5 s) → 202, X-Progress "Observation: 1 200 lines", Retry-After: 5
   done → 200 manifest {transactionTime, request, requiresAccessToken: true,
-          output [{type, url: <base>/bulk/<job>/<Type>.ndjson, count}], error [...]}, Expires
+          output [{type, url: <base>/bulk/<job>/<Type>.ndjson, count}],
+          deleted [{type: "Bundle", url: <base>/bulk/<job>/deleted.ndjson, count}] (only with _since),
+          error [...]}, Expires
   failed → 500 OperationOutcome (content-free)
 DELETE <base>/bulk/<job> → cancel or forget; files deleted → 202; later status → 404
 file GET <base>/bulk/<job>/<Type>.ndjson: same client, token scopes cover the type
   → streamed from storage, gzip if Accept-Encoding allows
 sweep (on any bulk request, bounded): files of api_export jobs done > 24 h ago, cancelled or failed
-  → deleted; job keeps its counts
+  → deleted; job keeps its counts. Deletion records > 365 days and usage rows > 90 days → deleted
 ```
 
 The client's mission scope is read again on each step (a patient moved mid-export may be partly
-in it). The kick-off records it in `options` only for the log.
+in it). The kick-off records it in `options` only for the log. The `deleted` file is written by
+the export's last step (RD19), after the output files, so it can leave out ids that are in them.
+
+**Deleting** (every path in RF16, inside its transaction)
+
+```
+before the delete, same transaction:
+  recordPatientDeletions(tx, patientId, removal {patient | listItemIds | noteIds | encounterIds
+                                                 | observationIds | rxItemIds})
+    → lock the patient row (FOR UPDATE: no child row can be added meanwhile)
+    → load its resources as the chart download does (RF18), drafts left out
+    → apply the removal in memory, cascades included (RF17) → ids that disappear
+    → insert fhir_deleted_resources rows {type, id, patient, patient's mission, now}
+  recordMissionDeletion(tx, missionId) → one Location row (its patients stay, mission cleared)
+then the existing delete; both commit or neither
+```
 
 ## Admin screen
 
@@ -223,7 +292,8 @@ A panel **API clients** in Data exchange, under the connection and automatic sen
   (active, revoked).
 - **Register a client**: name, contact; key: paste a JWK Set (or one JWK) or give its URL (with
   the private-address tick of D12); record types (checkboxes, Practitioner and CareTeam unticked,
-  Q132); patients: chosen missions (`MissionSelect`, at least one) or All patients (asks to
+  Q132; Group, meaning the client's missions as Groups, ticked); patients: chosen missions
+  (`MissionSelect`, at least one) or All patients (asks to
   confirm: "This system will read every patient on this server"); bulk export on/off. Saving
   checks the key set (parses, has public keys only, `kid`s unique, sizes) or fetches the URL once.
 - After saving: the client id, the FHIR base URL, the token URL (= the `aud` value), and a line
@@ -241,10 +311,10 @@ A panel **API clients** in Data exchange, under the connection and automatic sen
 
 | Id | Title | Lane | Runs | Owns |
 |---|---|---|---|---|
-| P7-0 | Contract: tables, types, scopes, router, filters, guard shape, capability builder | lead | after the Phase 6 check | schema, migration, baseline, `lib/backup/tables.ts` comment, `apps/web/lib/fhir/api/{types,constants,scopes,router,errors,capability,filter}.ts` and tests, `guard.ts` (token lookup + scope; rate and usage stubs), `export/exportAll.ts` + `sources.ts` (the filter, signature and queries), `app/api/fhir/[[...path]]/route.ts` + `lib/fhir/api/handlers.ts` (one slot per route kind, 501 until filled), `jobs/types.ts` + `registry.ts` (`api_export` slot), `proxy.ts` entry + test, a test helper inserting a token directly |
+| P7-0 | Contract: tables, types, scopes, router, filters, guard shape, capability builder, deletion records | lead | after the Phase 6 check | schema, migration, baseline, `lib/backup/tables.ts` comment, `apps/web/lib/fhir/api/{types,api,constants,scopes,rules,router,errors,capability,filter}.ts` and tests, `guard.ts` (token lookup + scope; rate and usage stubs), `deletions.ts` and its calls on every RF16 path (the routes, `listItems.ts`, `rx/items.ts`, `import/undo.ts`), `export/load.ts` (an optional executor), `export/exportAll.ts` + `sources.ts` (the filter, signature and queries), `app/api/fhir/[[...path]]/route.ts` + `lib/fhir/api/handlers.ts` (one slot per route kind, 501 until filled), `jobs/types.ts` + `registry.ts` (`api_export` slot), `proxy.ts` entry + test, a test helper inserting a token directly |
 | P7-A | Token route, key sets, assertions, discovery | auth | after 0 | `lib/fhir/api/auth/**` (exports the token and discovery handlers; the lead wires them into `handlers.ts`), the D12 URL rules reused from `lib/fhir/remote/urlRules.ts` (`checkServerUrl`, `addressAllowed`; import, don't move) |
-| P7-B | Read, search, paging, scope filter, derived-id index, metadata, rate limit, usage | read | after 0 | `lib/fhir/api/{read,search,resolve,derivedIndex,rate,usage,metadata}.ts` (exports the read, search and metadata handlers) |
-| P7-C | Bulk export | bulk | after 0 | `lib/fhir/api/bulk/**` (exports the export, status, cancel and file handlers, and the `api_export` step), `lib/storage/storage-service.ts` (streaming read), `lib/backup/restoreService.ts` (cancel hook, restore log row) |
+| P7-B | Read, search, paging, scope filter, derived-id index, metadata, Group read and search, 410 for deleted ids, rate limit, usage | read | after 0 | `lib/fhir/api/{read,search,resolve,derivedIndex,group,rate,usage,metadata}.ts` (exports the read, search and metadata handlers) |
+| P7-C | Bulk export: system, Patient and Group level; the `deleted` file | bulk | after 0 | `lib/fhir/api/bulk/**` (exports the export, status, cancel and file handlers, and the `api_export` step), `lib/storage/storage-service.ts` (streaming read), `lib/backup/restoreService.ts` (cancel hook, restore log row) |
 | P7-D | Admin API and panel | web UI | after 0 | `app/api/admin/data-exchange/api-clients/**`, `lib/fhir/api/admin.ts`, `components/adminDashboard/sections/data-exchange/ApiClients*.tsx`, `useApiClientsViewModel.ts`, `apiClientsApi.ts` |
 | P7-E | Sample client and end-to-end | test infra | after A–D | `scripts/fhir-api-client/` (sample client), `scripts/openemr-test/e2e/phase-7.ts`, `phase-7-test-install.sh`; reports for `testing.md` |
 | P7-F | Docs | docs | with E | `openemr/api.mdx`, status row, shots `fhirapi-*` (`docs-section.md` → Phase 7) |
@@ -254,41 +324,68 @@ neither waits for A. E after all four merge; F with E.
 
 ### P7-0 · Contract (lead)
 
-- [ ] Schema in `db/schema/dataExchange.ts` and one migration (the API clients migration): the
-  four tables, `api_export`, the two `api_client_id` columns. Baseline; `db:check`; journal.
-- [ ] `api/types.ts`: `ApiClient`, `ApiScope`, `GrantedScopes`, `ApiInteraction`, `ApiFilter`,
-  `PatientScope`, `ApiError` codes, route shapes (`TokenRequest`/`TokenResponse`,
-  `SmartConfiguration`, `BulkManifest`, admin `ApiClientView`, `ApiClientRequest`). Shapes only.
-- [ ] `api/constants.ts`: `TOKEN_TTL_S` 300, `ASSERTION_MAX_S` 300, `CLOCK_LEEWAY_S` 60,
+- [x] Schema in `db/schema/dataExchange.ts` and one migration (the API clients migration): the
+  five tables, `api_export`, the two `api_client_id` columns. Baseline; `db:check`; journal.
+- [x] `api/types.ts` (shared shapes: `ApiClient`, `ApiScope`, `GrantedScopes`, `ApiInteraction`,
+  `ApiFilter`, `PatientScope`, `ApiError` codes, `DeletedResource`, `ExportLevel`) and
+  `api/api.ts` (route shapes: `TokenRequest`/`TokenResponse`, `SmartConfiguration`,
+  `BulkManifest` with `deleted`, `DeletedBundle`, admin `ApiClientView`, `ApiClientRequest`,
+  `GroupResource`). Shapes only.
+- [x] `api/constants.ts`: `TOKEN_TTL_S` 300, `ASSERTION_MAX_S` 300, `CLOCK_LEEWAY_S` 60,
   `ALGS` [`RS384`, `ES384`], `RSA_MIN_BITS` 2048, `JWKS_FETCH_MS` 5 000, `JWKS_MAX_BYTES` 65 536,
   `JWKS_CACHE_MAX_S` 3 600, `PAGE_DEFAULT` 50, `PAGE_MAX` 200, `RATE_PER_MIN` 300,
   `RATE_BURST` 60, `TOKEN_RATE_PER_MIN` 30, `BULK_PER_CLIENT` 1, `BULK_PER_SERVER` 2,
   `BULK_STEP_MS` 5 000, `BULK_RETRY_AFTER_S` 5, `POLL_MIN_S` 2, `BULK_KEEP_H` 24,
-  `TRANSACTION_OVERLAP_MS` 10 min, `USAGE_KEEP_DAYS` 90.
-- [ ] `api/scopes.ts` (pure, tested): parse v1 and v2, drop write and `?` scopes, intersect with
+  `TRANSACTION_OVERLAP_MS` 10 min, `USAGE_KEEP_DAYS` 90, `DELETION_KEEP_DAYS` 365,
+  `DELETED_PER_BUNDLE` 500.
+- [x] `api/scopes.ts` (pure, tested): parse v1 and v2, drop write and `?` scopes, intersect with
   the client's types, answer in the words asked (S3, RD16).
-- [ ] `api/router.ts` (pure, tested): path + method → `{ kind: token | discovery | metadata | read
-  | search | export | status | cancel | file, type?, id?, job?, file? }`; unknown → 404.
-- [ ] `api/capability.ts` (pure, tested): the CapabilityStatement from `SUPPORT` rows with
-  `fileExport` `yes`, the search table above, `$export` at system and Patient level,
-  `instantiates` the Bulk Data server statement (canonical: **verify**), `security.service`
-  SMART-on-FHIR, JSON only. Validated with `scripts/fhir-validate/validate.sh`.
-- [ ] `api/filter.ts` and `ExportSource.fetch(after, limit, ctx, filter?)`, with the queries:
+- [x] `api/rules.ts` (pure, tested): rate bucket math (RD12), token expiry and assertion `exp`
+  window (RD5), `_since`/`_until` window and `transactionTime` (RD10, RD22), which deletion
+  records a client may see (RD19), `deleted` Bundles and manifest items (S9).
+- [x] `api/router.ts` (pure, tested): path + method → `{ kind: token | discovery | metadata | read
+  | search | export | status | cancel | file, type?, id?, job?, file?, level? }`; unknown → 404.
+- [x] `api/capability.ts` (pure, tested): the CapabilityStatement from `SUPPORT` rows with
+  `fileExport` `yes` plus Group, the search table above, `$export` at system, Patient and Group
+  level, `instantiates` the Bulk Data server statement (canonical: **verify**), `security.service`
+  SMART-on-FHIR, JSON only, a line on deletions (RD20) and on Group `_since` (RD21). Validated with
+  `scripts/fhir-validate/validate.sh`.
+- [x] `api/filter.ts` and `ExportSource.fetch(after, limit, ctx, filter?)`, with the queries:
   patient ids, mission scope (join on `patients.mission_id`; Location by scoped missions), since
   and until on `updated_at`. Export-all passes no filter; its tests unchanged and passing; a DB
   test that filtered output is the matching subset of unfiltered output. B and C both build on it.
-- [ ] `app/api/fhir/[[...path]]/route.ts` and `api/handlers.ts`: the router's kinds mapped to
+- [x] `app/api/fhir/[[...path]]/route.ts` and `api/handlers.ts`: the router's kinds mapped to
   handler slots that answer 501 until a package's handler is wired in at its merge (the
   `StepRegistry` pattern), and 404 for everything while no client exists (RD15).
-- [ ] `api/guard.ts`: `requireApiClient(request, interaction, type)` with token lookup and scope
+- [x] `api/guard.ts`: `requireApiClient(request, interaction, type)` with token lookup and scope
   check; rate and usage as no-op hooks P7-B fills. Test helper `insertTestToken(db, client,
   scopes)`.
-- [ ] `jobs/types.ts` `FHIR_JOB_KINDS` + `registry.ts` `apiExport?` slot (absent = kind not
+- [x] `jobs/types.ts` `FHIR_JOB_KINDS` + `registry.ts` `apiExport?` slot (absent = kind not
   creatable).
-- [ ] `proxy.ts`: `/api/fhir` in `publicRoutes` with a comment ("server-to-server; each request
+- [x] `proxy.ts`: `/api/fhir` in `publicRoutes` with a comment ("server-to-server; each request
   checks its own bearer token, see app/api/fhir/").
-- [ ] `lib/backup/tables.ts`: says the four tables stay out of backups, and why.
-- [ ] Derived-id index timing on 10 000 seeded patients (RD8), written in the log.
+- [x] `api/deletions.ts` (RD18): `recordPatientDeletions(tx, patientId, removal)`,
+  `recordMissionDeletion(tx, missionId)`, the pure diff (`deletedResourceIds`) with unit tests;
+  called inside the transaction of every RF16 path (Clear Test Data, both patient delete routes,
+  both note delete routes, mission delete, `deleteImportedListItems`, `writeRxItems`, import
+  undo). A DB test per path (env-gated, `DELETIONS_TEST_DATABASE_URL`) that the path writes the
+  expected rows and nothing for drafts.
+- [x] `lib/backup/tables.ts`: says the five tables stay out of backups, and why.
+- [x] Derived-id index timing on 10 000 seeded patients (RD8), written in the log.
+- Done on `openemr-p7-contract` (2026-12-14). Notes for the packages:
+  - `ExportAllDeps.filterFor(job)` (read at every step) rather than a fixed filter, so a narrowed
+    client applies mid-export (P7-C).
+  - Deletion helpers: `recordPatientDeletions`, `snapshotPatient` + `recordFromSnapshot` (when the
+    deleted rows are known only after the delete), `deletePatientRecorded`, `deleteNoteRecorded`,
+    `deleteMissionRecorded`. A deleted mission is recorded as its Location only; P7-B answers 410
+    for `Group/<id>` from that record. `deletions.paths.test.ts` fails on any new hard delete of a
+    served table outside the helpers.
+  - Guard hooks `guardHooks.rate` / `guardHooks.usage` are empty until P7-B; handlers are wired
+    into `API_HANDLERS` by the lead at each merge.
+  - Derived-id index (RD8) on 10 000 made-up patients and 20 000 visits (80 000 entries): 54–60 ms
+    per build on this Mac (5 runs: read 4–8 ms, derive 49–53 ms), well under 300 ms: keep the
+    in-process index.
+  - CapabilityStatement: HL7 validator 0 errors, 1 warning (dom-6 narrative, expected).
 - **Done when:** merged; a scratch DB from baseline has the tables; a DB migrated from `openemr`
   HEAD has no client and every `/api/fhir/*` path answers 404; export-all output byte-identical
   to before on the seed; web types at baseline; tests pass.
@@ -317,6 +414,8 @@ neither waits for A. E after all four merge; F with E.
 
 - [ ] Read by id (RD8), search per the table, `_lastUpdated` prefixes, `_count`, keyset `_cursor`
   (RD11), `searchset` Bundles with `self` and `next`, `Prefer: handling=lenient`.
+- [ ] Group read and search over missions in the client's scope (RD21); read of a recorded
+  deletion in scope answers 410, otherwise 404 (RD20).
 - [ ] `GET /api/fhir/metadata` (P7-0's builder; no token needed, 404 while off, RD15).
 - [ ] Rate bucket (RD12) and usage upsert (RD13) in the guard hooks.
 - [ ] Tests (scratch DB): a mission-scoped client never sees a patient of another mission, by
@@ -329,17 +428,21 @@ neither waits for A. E after all four merge; F with E.
 
 ### P7-C · Bulk export
 
-- [ ] Kick-off (system and Patient level), status, cancel, files per the flow; one per client,
-  two per server; `transactionTime` with the overlap (RD10); `error[]` lines; `Expires`.
+- [ ] Kick-off (system, Patient and Group level), status, cancel, files per the flow; one per
+  client, two per server; `transactionTime` with the overlap (RD10); `error[]` lines; `Expires`.
 - [ ] `api_export` step: `createExportAllStep` over filtered sources, `_type`, `_since`,
   `_until`; files under `fhir-api-export/<job>/`; counts on the job; log rows (RD13).
+- [ ] The `deleted` file (RD19, S9) with P7-0's rules: written last, ids already in `output`
+  left out; the RD22 information line for a `_since` older than the kept records.
 - [ ] Streaming read in `storage-service.ts`; gzip on `Accept-Encoding`.
 - [ ] Sweep (24 h, cancelled, failed, orphaned prefixes older than 24 h after a restore).
 - [ ] Restore hook: running `api_export` jobs cancelled, files deleted, a `restore` log row;
   `_since` before it returns everything plus an information line.
 - [ ] Tests: two kick-offs → 429; another client's status or file → 404; polls step the job to
   done; `_since` returns only changed rows plus the overlap; revoked mid-export → next poll 401
-  and files gone; cancel; storage missing → 501.
+  and files gone; cancel; storage missing → 501; a patient deleted after `_since` is in
+  `deleted` (with its records) and not in `output`; a Group export never holds another mission's
+  patient or deletion.
 - **Done when:** the tests pass; an export of the seed validates line by line.
 
 ### P7-D · Admin API and panel
@@ -402,6 +505,8 @@ neither waits for A. E after all four merge; F with E.
   of a search works; a bulk export with `_since` returns only what changed (plus the overlap).
 - A mission-scoped client never receives a patient from another mission, by any route.
 - A revoked client gets 401 on its next request, and its export files are gone.
+- A `_since` export after a patient was deleted lists that patient and its records under
+  `deleted`; a mission's Group export holds only that mission's patients.
 - `metadata`, a search Bundle and every bulk file validate with the HL7 validator.
 - Deploying this phase exposes nothing until an admin registers a client.
 
@@ -424,11 +529,18 @@ neither waits for A. E after all four merge; F with E.
 | Patients | Patient in another mission | 404 on read; absent from search and bulk | B, C |
 | | Patient moves mission mid-export | Steps after the move follow the new mission; partial records possible; documented | C |
 | | Patient with no mission | Only for All-patients clients | B |
+| Groups | Group of a mission outside the client's scope | 404 on read, search and `$export` | B, C |
+| | Patient moves into a mission after `_since` | Group `_since` export returns only its records changed since (S10 MAY not taken; documented in the CapabilityStatement, Q141) | C, F |
 | Revocation | Revoked during a search | Next page 401 | B |
 | | Revoked mid-export | Job cancelled, files deleted, next poll 401 | C |
 | | Revoked client re-registered | New client id; old tokens never work again | D |
 | Removed records | Item entered in error | Present with that status (as in files) | B |
-| | Patient or note deleted outright, prescription line removed | 404 on read; missing from later exports; no `deleted[]` entry (Q134) | B, C |
+| | Patient, note, list item, visit or reading deleted outright; prescription line removed | Deletion records written in the deleting transaction (RD18), derived records and cascades included; read 410 in scope; listed in `deleted` of later `_since` exports; absent from search (RD20) | 0, B, C |
+| | Mission deleted | Location (and its Group) recorded as deleted; its patients stay with no mission, so they leave a mission-scoped client's view without a deletion (Q141) | 0, C |
+| | Deleted during an export | Deletions up to `transactionTime` are in this export's `deleted`; later ones in the next export's (its `_since` is this `transactionTime`). A record read before its deletion is in `output` now and in `deleted` next time | C |
+| | Deleted, then brought back by a backup restore | Left out of `deleted` when it is in `output` (S9); a `_since` before the restore returns everything with a note (RD10) | C |
+| | Record that disappears without a delete (diagnosis or smoking cleared, last care-team member removed, staff deactivated, medicine-order line removed) | Not listed in `deleted` (nothing was deleted outright); docs say a copy should run a full export now and then (Q140) | C, F |
+| | `_since` older than the kept deletion records (365 days) | Information line in `error[]`: run a full export and replace the copy (RD22, Q139) | C |
 | | Draft note | Never | B |
 | Paging and time | Rows added between pages | Keyset: no repeats; a new row may land on a page already read; use `_lastUpdated` to catch up | B |
 | | Cursor reused with another query | 400 | B |
@@ -447,17 +559,12 @@ neither waits for A. E after all four merge; F with E.
 
 ## Open questions (in questions.md)
 
+Q129–Q138 are answered (top of this file). New ones:
+
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q129 | Token route: its own (`/api/fhir/auth/token`) or added to the admin sign-in route (`/api/oidc/token`), as D18 first said? | Its own route; nothing shared with admin sign-in | P7-0 |
-| Q130 | Client keys: paste only, or paste and a key set URL? | Both (the SMART spec requires servers to accept both); the URL follows the same address rules as OpenEMR connections | P7-A |
-| Q131 | Which patients a new client reads | The form starts at "Chosen missions" (at least one); "All patients" asks to confirm; patients with no mission only under All | P7-D |
-| Q132 | Staff names (Practitioner) and care teams over the API | Offered, unticked by default per client | P7-D |
-| Q133 | Should the API record which patients each client read? | No: counts per client, hour and record type only, no patient ids (D19) | P7-B |
-| Q134 | Records deleted outright (not marked entered in error): list them in `_since` exports? | No, not in Phase 7; docs say a mirror should run a full export now and then | P7-C |
-| Q135 | How long bulk export files stay | 24 hours after the export finishes, or until the client deletes them | P7-C |
-| Q136 | Export by mission as a FHIR Group (`Group/<mission>/$export`) | Not in Phase 7; system and Patient level only, both limited to the client's missions | P7-C |
-| Q137 | Rate limits | 300 requests a minute per client (bursts of 60), 30 token requests a minute, one export at a time per client and two per server | P7-0 |
-| Q138 | "What leaves your server" page | Add a row for registered API clients in the Phase 7 docs; Kyle reviews after, as for Q120. Privacy policy wording drafted in `questions.md`, never edited | P7-F |
+| Q139 | How long deletion records (type, id, patient id, mission, time; no content) are kept | 365 days; a `_since` older than that gets a note to run a full export | P7-C |
+| Q140 | Records that disappear without being deleted (a cleared diagnosis or smoking answer, a care team's last member removed, a staff account deactivated, a medicine-order line removed): list them under `deleted` too? | No, only records deleted outright; docs say a copy should run a full export now and then | P7-C |
+| Q141 | Patients moving between missions, for a mission-scoped client or a Group export: tell the client? | No: a patient who leaves a mission isn't listed as deleted, and one who joins sends only records changed since `_since`; documented. A full Group export now and then catches both | P7-C |
 
 ---

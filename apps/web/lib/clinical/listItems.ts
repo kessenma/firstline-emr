@@ -28,6 +28,7 @@ import {
   type UpdateListItemRequest,
 } from "@firstline/shared/clinical";
 import { planLegacyItems, type LegacyFields } from "./bridge";
+import { recordFromSnapshot, snapshotPatient } from "@/lib/fhir/api/deletions";
 
 type AppDb = typeof appDb;
 /** A transaction handle from `db.transaction`. */
@@ -553,6 +554,8 @@ export async function deleteImportedListItems(
   if (itemIds.length === 0) return 0;
   return inTx(handle, async (tx) => {
     const texts = await lockPatient(tx, patientId);
+    // What the FHIR API served of this patient, before the delete (deletion records, Phase 7).
+    const snapshot = await snapshotPatient(tx, patientId);
     const deleted = await tx
       .delete(patientListItems)
       .where(
@@ -563,6 +566,7 @@ export async function deleteImportedListItems(
         ),
       )
       .returning({ id: patientListItems.id });
+    await recordFromSnapshot(tx, snapshot, { listItemIds: deleted.map((d) => d.id) });
     await writeSummaries(tx, patientId, texts);
     return deleted.length;
   });

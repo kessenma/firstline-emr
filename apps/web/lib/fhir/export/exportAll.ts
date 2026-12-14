@@ -15,6 +15,7 @@ import type { FhirJob } from "@/db/schema/dataExchange";
 import type { FhirResource } from "../types";
 import type { JobCounts, JobReport, MapperContext, StepFunction, StepResult } from "../jobs/types";
 import { EXPORT_LEAVES_OUT } from "./patientBundle";
+import type { ApiFilter } from "../api/types";
 
 /** One batch of mapped rows from a source, in key order. */
 export interface SourceRow {
@@ -27,7 +28,11 @@ export interface ExportSource {
   /** Stable name, part of the cursor; e.g. "list-items:problem". */
   name: string;
   resourceType: string;
-  fetch(after: string | null, limit: number, ctx: MapperContext): Promise<SourceRow[]>;
+  /**
+   * The next batch after `after`. `filter` narrows the rows for the read-only API (Phase 7,
+   * RD7); export-all passes none and gets every row.
+   */
+  fetch(after: string | null, limit: number, ctx: MapperContext, filter?: ApiFilter): Promise<SourceRow[]>;
 }
 
 /** The slice of object storage the step needs. */
@@ -64,6 +69,11 @@ export interface ExportAllDeps {
   batchSize?: number;
   /** Clock for the budget; defaults to Date.now. */
   elapsed?: () => number;
+  /**
+   * Rows to read for the API's bulk export (P7-C), worked out again at every step so a client's
+   * narrowed scope applies at once (RD6). Export-all passes none.
+   */
+  filterFor?: (job: FhirJob) => Promise<ApiFilter | undefined> | ApiFilter | undefined;
 }
 
 export const EXPORT_CONTENT_TYPE = "application/fhir+ndjson";
@@ -117,6 +127,7 @@ export function createExportAllStep(deps: ExportAllDeps): StepFunction<ExportAll
     const started = elapsedClock();
     const mapperCtx: MapperContext = { serverUrl: ctx.serverUrl, now: ctx.now };
     const cursor = readCursor(job.cursor, sources);
+    const filter = deps.filterFor ? await deps.filterFor(job) : undefined;
     const basePath = exportBasePath(job.id);
     let buffer: string[] = [];
 
@@ -160,7 +171,7 @@ export function createExportAllStep(deps: ExportAllDeps): StepFunction<ExportAll
     while (cursor.source < sources.length) {
       const source = sources[cursor.source];
       cursor.sourceName = source.name;
-      const rows = await source.fetch(cursor.after, batchSize, mapperCtx);
+      const rows = await source.fetch(cursor.after, batchSize, mapperCtx, filter);
       for (const row of rows) {
         for (const resource of row.resources) {
           if (resource.resourceType !== source.resourceType) {
