@@ -24,7 +24,7 @@
 import { config } from "dotenv";
 import { resolve } from "path";
 import bcrypt from "bcryptjs";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 
@@ -67,6 +67,9 @@ async function main() {
   const { db: rootDb } = await import("../db");
   const t = await import("../db/schema");
   const { createListItems } = await import("../lib/clinical/listItems");
+  const visits = await import("../lib/visits/service");
+  const { writeRxItems } = await import("../lib/rx/items");
+  const V = await import("@firstline/shared/visits");
   const { CODE_SYSTEMS, NO_KNOWN_ALLERGIES } = await import("@firstline/shared/clinical");
   type ListItemInput = import("@firstline/shared/clinical").ListItemInput;
 
@@ -864,6 +867,138 @@ async function main() {
       }
     }
 
+    // ── Visits, vitals and labs (OpenEMR plan, Phase 4) ─────────────────────
+    // Mahmoud: a fracture clinic visit with a full set of vitals (BP, height and weight, so BMI
+    // shows) and a pre-op visit with vitals and the pre-op labs. His SOAP note sits in the first.
+    const mahmoud = byName("Mahmoud");
+    const omarUser = { id: staff.omar.id };
+    const vital = (
+      key: keyof typeof V.VITAL_SIGNS,
+      at: Date,
+      value: number | null,
+      extra: Partial<import("@firstline/shared/visits").ObservationInput> = {},
+    ): import("@firstline/shared/visits").ObservationInput => {
+      const def = V.VITAL_SIGNS[key];
+      return {
+        category: "vital_signs",
+        codeSystem: V.LOINC_SYSTEM,
+        code: def.code,
+        codeDisplay: def.display,
+        text: def.label,
+        valueNum: value,
+        unit: def.units[0].ucum,
+        effectiveAt: at.toISOString(),
+        ...extra,
+      };
+    };
+    const bloodPressure = (at: Date, systolic: number, diastolic: number) => {
+      const [sys, dia] = V.VITAL_SIGNS.blood_pressure.components!;
+      return vital("blood_pressure", at, null, {
+        components: [
+          { code: sys.code, value: systolic, unit: sys.unit.ucum },
+          { code: dia.code, value: diastolic, unit: dia.unit.ucum },
+        ],
+      });
+    };
+    const labResult = (
+      key: import("@firstline/shared/visits").LabKey,
+      at: Date,
+      value: number | string,
+      range: string | null = null,
+    ): import("@firstline/shared/visits").ObservationInput => {
+      const def = V.labByKey(key);
+      return {
+        category: "laboratory",
+        codeSystem: V.LOINC_SYSTEM,
+        code: def.code,
+        codeDisplay: def.display,
+        text: def.label,
+        ...(typeof value === "number"
+          ? { valueNum: value, unit: def.unit }
+          : { valueText: value }),
+        referenceRangeText: range,
+        effectiveAt: at.toISOString(),
+      };
+    };
+
+    const clinicAt = daysAgo(4, 1);
+    const clinicVisit = await visits.createEncounter(
+      db,
+      mahmoud.id,
+      {
+        class: "AMB",
+        status: "finished",
+        startAt: clinicAt.toISOString(),
+        endAt: new Date(clinicAt.getTime() + 30 * 60_000).toISOString(),
+        reasonText: "Fracture clinic review, right tibia",
+        missionId: mission.id,
+      },
+      omarUser,
+    );
+    const vitalsAt = new Date(clinicAt.getTime() + 5 * 60_000);
+    await visits.createObservations(
+      db,
+      mahmoud.id,
+      {
+        items: [
+          vital("temperature", vitalsAt, 36.8, { encounterId: clinicVisit.id }),
+          vital("heart_rate", vitalsAt, 84, { encounterId: clinicVisit.id }),
+          vital("respiratory_rate", vitalsAt, 16, { encounterId: clinicVisit.id }),
+          { ...bloodPressure(vitalsAt, 128, 82), encounterId: clinicVisit.id },
+          vital("oxygen_saturation", vitalsAt, 98, { encounterId: clinicVisit.id }),
+          vital("height", vitalsAt, 176, { encounterId: clinicVisit.id }),
+          vital("weight", vitalsAt, 81.5, { encounterId: clinicVisit.id }),
+        ],
+      },
+      omarUser,
+    );
+    await db
+      .update(t.notes)
+      .set({ encounterId: clinicVisit.id })
+      .where(
+        and(
+          eq(t.notes.patientId, mahmoud.id),
+          eq(t.notes.noteType, "subjective"),
+        ),
+      );
+
+    const preOpAt = daysAgo(1, 3);
+    const preOpVisit = await visits.createEncounter(
+      db,
+      mahmoud.id,
+      {
+        class: "AMB",
+        status: "finished",
+        startAt: preOpAt.toISOString(),
+        endAt: new Date(preOpAt.getTime() + 45 * 60_000).toISOString(),
+        reasonText: "Pre-op assessment for intramedullary nailing",
+        missionId: mission.id,
+      },
+      omarUser,
+    );
+    const preOpVitalsAt = new Date(preOpAt.getTime() + 10 * 60_000);
+    const labsAt = new Date(preOpAt.getTime() + 40 * 60_000);
+    const inPreOp = { encounterId: preOpVisit.id };
+    await visits.createObservations(
+      db,
+      mahmoud.id,
+      {
+        items: [
+          vital("temperature", preOpVitalsAt, 37.1, inPreOp),
+          vital("heart_rate", preOpVitalsAt, 78, inPreOp),
+          { ...bloodPressure(preOpVitalsAt, 124, 80), ...inPreOp },
+          { ...labResult("hba1c", labsAt, 5.4, "4.0-5.6"), ...inPreOp },
+          { ...labResult("hemoglobin", labsAt, 13.9, "13.5-17.5"), ...inPreOp },
+          { ...labResult("wbc", labsAt, 7.2, "4.5-11.0"), ...inPreOp },
+          { ...labResult("platelets", labsAt, 265, "150-400"), ...inPreOp },
+          { ...labResult("inr", labsAt, 1.0, "0.8-1.2"), ...inPreOp },
+          { ...labResult("type_and_screen", labsAt, "O positive, antibody screen negative"), ...inPreOp },
+          { ...labResult("covid_test", labsAt, "Negative"), ...inPreOp },
+        ],
+      },
+      omarUser,
+    );
+
     // ── Medications ──────────────────────────────────────────────────────────
     const medFor = (
       p: (typeof patients)[number],
@@ -966,7 +1101,7 @@ async function main() {
       submitted: status !== "not reviewed",
       ...extra,
     });
-    await db.insert(t.rxOrders).values([
+    const rxRows = await db.insert(t.rxOrders).values([
       rx(
         byName("Layla"),
         "james",
@@ -995,10 +1130,22 @@ async function main() {
           partialRxNotes: "Tramadol out of stock.",
         },
       ),
-      rx(byName("Mahmoud"), "omar", "not reviewed", 1, [
-        ["Tibia fracture", "Paracetamol", "1 g", "Every 6 hours"],
-      ]),
-    ]);
+      // Three drugs: three item rows; tied to the pre-op visit.
+      rx(
+        byName("Mahmoud"),
+        "omar",
+        "not reviewed",
+        1,
+        [
+          ["Tibia fracture", "Paracetamol", "1 g", "Every 6 hours"],
+          ["DVT prophylaxis", "Enoxaparin", "40 mg", "Once daily"],
+          ["Gastric protection", "Omeprazole", "20 mg", "Once daily"],
+        ],
+        { encounterId: preOpVisit.id },
+      ),
+    ]).returning();
+    // One row per prescribed drug, as every prescription write does (lib/rx/items.ts).
+    for (const order of rxRows) await writeRxItems(db, order);
 
     // ── Telegram threads and messages ────────────────────────────────────────
     type Msg = [
@@ -1130,7 +1277,9 @@ async function main() {
     });
 
     // ── Video calls ──────────────────────────────────────────────────────────
-    await db.insert(t.videoCallSessions).values([
+    // Each call gets its video visit, as video-call start and the webhook make them: Rania's
+    // finished call (with its transcript tied to the visit), Zahra's missed one (cancelled).
+    const callRows = await db.insert(t.videoCallSessions).values([
       {
         patientId: byName("Rania").id,
         roomName: "demo-room-rania",
@@ -1156,7 +1305,58 @@ async function main() {
         status: "missed",
         endedReason: "patient_no_show",
       },
-    ]);
+    ]).returning();
+    for (const call of callRows) {
+      await visits.createVisitForCall(db, { ...call, createdAt: call.startedAt ?? call.createdAt });
+      await visits.syncVisitWithCall(db, call);
+    }
+    const raniaCall = callRows.find((c) => c.roomName === "demo-room-rania")!;
+    const raniaVisitId = await visits.encounterIdForCall(db, raniaCall.patientId, raniaCall.id);
+    const transcript = {
+      videoCallSessionId: raniaCall.id,
+      callStartedAt: raniaCall.startedAt!.toISOString(),
+      durationSeconds: raniaCall.durationSeconds,
+      mode: "post_call" as const,
+      doctorLocale: "en-US",
+      patientLocale: "en-US",
+      languageSupported: true,
+      engine: "demo-seed",
+      droppedFrames: 0,
+      segments: [
+        { speaker: "doctor" as const, text: "Good morning Rania, how is the knee today?", startMs: 4000, endMs: 7000 },
+        { speaker: "patient" as const, text: "Better. It still hurts on the stairs.", startMs: 8000, endMs: 11000 },
+        { speaker: "doctor" as const, text: "Keep the exercises going. Bring your blood sugar readings tomorrow.", startMs: 12000, endMs: 17000 },
+      ],
+    };
+    const [transcriptNote] = await db
+      .insert(t.notes)
+      .values({
+        patientId: raniaCall.patientId,
+        email: staff.james.email,
+        noteType: "patient_call",
+        date: raniaCall.endedAt ?? daysAgo(2),
+        authorId: staff.james.id,
+        authorName: name("james"),
+        attendingPhysicianId: staff.james.id,
+        attendingPhysicianName: name("james"),
+        content: transcript,
+        // A machine transcript stays a draft until a clinician reads it.
+        draft: true,
+        encounterId: raniaVisitId,
+        createdAt: raniaCall.endedAt ?? daysAgo(2),
+        updatedAt: raniaCall.endedAt ?? daysAgo(2),
+      })
+      .returning();
+    await db.insert(t.noteEdits).values({
+      noteId: transcriptNote.id,
+      editorId: staff.james.id,
+      editorName: name("james"),
+      editorAccountType: staff.james.accountType,
+      editorCareTeamRole: "surgeon",
+      editType: "created",
+      contentSnapshot: transcript,
+      createdAt: raniaCall.endedAt ?? daysAgo(2),
+    });
 
     // ── Notifications ────────────────────────────────────────────────────────
     const notify = async (
