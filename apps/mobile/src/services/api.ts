@@ -230,20 +230,6 @@ export const patientApi = {
 // Export other API modules as needed
 export const userApi = {
   /**
-   * Get current user profile
-   */
-  async getProfile() {
-    return apiClient.get('/api/user/profile');
-  },
-
-  /**
-   * Update user profile
-   */
-  async updateProfile(userData: any) {
-    return apiClient.patch('/api/user/profile', userData);
-  },
-
-  /**
    * Get user by ID
    */
   async getUser(userId: string) {
