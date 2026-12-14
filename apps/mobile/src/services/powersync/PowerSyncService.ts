@@ -18,6 +18,7 @@ import { migrateToCipherDb } from './migrateToCipherDb';
 import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
+import { uploadVisitChange, type VisitTable } from './visitUpload';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -185,6 +186,8 @@ export class PowerSyncService {
   private batchPatientCreates = new Set<string>();
   // 404 retries per list-item CRUD entry, so one that can never succeed stops blocking.
   private listItemNotFoundAttempts = new Map<string, number>();
+  // Same, for visit and vitals uploads (visitUpload.ts)
+  private visitNotFoundAttempts = new Map<string, number>();
 
   // Singleton instance
   private static instance: PowerSyncService;
@@ -755,6 +758,11 @@ export class PowerSyncService {
         case 'patient_list_items':
           await this.processListItemChange(change, headers, getApiUrl);
           return;
+        // Visits and vitals: /patient/{patientId}/encounters, /observations (visitUpload.ts)
+        case 'patient_encounters':
+        case 'patient_observations':
+          await this.processVisitChange(route.handler, change, headers, getApiUrl);
+          return;
       }
     }
 
@@ -901,6 +909,35 @@ export class PowerSyncService {
         },
         isPatientPending: patientId => this.batchPatientCreates.has(patientId),
         notFoundAttempts: this.listItemNotFoundAttempts,
+      },
+    );
+  }
+
+  // Visits and vitals: the request, retry and refusal rules live in visitUpload.ts.
+  // Throws UploadRetryError when the change must go again (the batch then stays queued).
+  private async processVisitChange(
+    table: VisitTable,
+    change: CrudEntry,
+    headers: Record<string, string>,
+    getApiUrl: (path: string) => string,
+  ): Promise<void> {
+    await uploadVisitChange(
+      table,
+      { op: change.op, id: change.id, opData: change.opData, clientId: change.clientId },
+      {
+        fetch: (url, init) => fetch(url, init),
+        apiUrl: getApiUrl,
+        headers,
+        loadLocalRow: async (t, id) => {
+          if (!this.db) return null;
+          const rows = await this.db.getAll<{ patient_id: string | null }>(
+            `SELECT patient_id FROM ${t} WHERE id = ? LIMIT 1`,
+            [id],
+          );
+          return rows[0] ?? null;
+        },
+        isPatientPending: patientId => this.batchPatientCreates.has(patientId),
+        notFoundAttempts: this.visitNotFoundAttempts,
       },
     );
   }

@@ -1,0 +1,266 @@
+// apps/mobile/src/components/patient-chart/visits/useVisitsViewModel.ts
+// State and actions for the chart's Visits block: visits with their vitals, labs and notes, the
+// vitals sheet (add to the day's visit or a chosen one, edit one reading) and remove with
+// confirmation. Every write is checked with the shared rules first, then written to the local
+// PowerSync tables (works offline; the connector uploads it, Q80).
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert } from 'react-native';
+import type { EncounterRow, ObservationRow, VitalSignKey } from '@firstline/shared/visits';
+import { VITAL_SIGNS } from '@firstline/shared/visits';
+import {
+  CLASS_LABELS,
+  buildVisits,
+  draftBmi,
+  draftFromVital,
+  draftWarnings,
+  emptyVitalsDraft,
+  findDayVisit,
+  planAddVitals,
+  planEditVital,
+  planRemoveVital,
+  summarizeVisits,
+  type LocalStatement,
+  type VitalsDraft,
+} from './visitsLogic';
+import { runVisitStatements, type RunVisitStatements } from './visitsStore';
+
+export interface VitalsForm {
+  visible: boolean;
+  mode: 'add' | 'edit';
+  /** Add: the visit the clinician chose (null = the day's visit, else a new one). */
+  targetEncounterId: string | null;
+  /** Edit: the reading being changed and its vital. */
+  observation: ObservationRow | null;
+  editKey: VitalSignKey | null;
+  draft: VitalsDraft;
+  error: string | null;
+  saving: boolean;
+}
+
+export interface VisitsDeps {
+  run: RunVisitStatements;
+  now: () => Date;
+  confirm: (title: string, message: string, action: string) => Promise<boolean>;
+  notify: (title: string, message: string) => void;
+}
+
+const defaultDeps: VisitsDeps = {
+  run: runVisitStatements,
+  now: () => new Date(),
+  confirm: (title, message, action) =>
+    new Promise((resolve) => {
+      Alert.alert(
+        title,
+        message,
+        [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: action, style: 'destructive', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      );
+    }),
+  notify: (title, message) => Alert.alert(title, message),
+};
+
+const closedForm: VitalsForm = {
+  visible: false,
+  mode: 'add',
+  targetEncounterId: null,
+  observation: null,
+  editKey: null,
+  draft: emptyVitalsDraft(),
+  error: null,
+  saving: false,
+};
+
+export interface VisitsInput {
+  patientId: string;
+  encounters: EncounterRow[];
+  observations: ObservationRow[];
+  noteIdsByEncounter: Record<string, string[]>;
+  loading: boolean;
+  error: string | null;
+  refresh?: () => Promise<void>;
+}
+
+function formatDay(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+export function useVisitsViewModel(input: VisitsInput, overrides: Partial<VisitsDeps> = {}) {
+  const { patientId, encounters, observations, noteIdsByEncounter, loading, error, refresh } = input;
+  const depsRef = useRef<VisitsDeps>({ ...defaultDeps, ...overrides });
+  depsRef.current = { ...defaultDeps, ...overrides };
+
+  // Read through refs in callbacks so a sheet's late onClose never acts on old rows.
+  const encountersRef = useRef(encounters);
+  encountersRef.current = encounters;
+
+  const [form, setForm] = useState<VitalsForm>(closedForm);
+  const formRef = useRef(form);
+  formRef.current = form;
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const data = useMemo(
+    () => buildVisits(encounters, observations, noteIdsByEncounter),
+    [encounters, observations, noteIdsByEncounter],
+  );
+  const summary = useMemo(() => summarizeVisits(data), [data]);
+
+  const run = useCallback(async (statements: LocalStatement[]): Promise<string | null> => {
+    try {
+      await depsRef.current.run(statements);
+      return null;
+    } catch (err) {
+      return err instanceof Error && err.message
+        ? `Couldn't save on this phone: ${err.message}`
+        : "Couldn't save on this phone.";
+    }
+  }, []);
+
+  const startAdd = useCallback((encounterId?: string | null) => {
+    setForm({ ...closedForm, visible: true, mode: 'add', targetEncounterId: encounterId ?? null, draft: emptyVitalsDraft() });
+  }, []);
+
+  const startEdit = useCallback((observation: ObservationRow) => {
+    const filled = draftFromVital(observation);
+    if (!filled) {
+      depsRef.current.notify("Can't change this here", 'Only vital signs can be changed on the phone.');
+      return;
+    }
+    setForm({
+      ...closedForm,
+      visible: true,
+      mode: 'edit',
+      observation,
+      editKey: filled.key,
+      draft: filled.draft,
+    });
+  }, []);
+
+  const setDraft = useCallback((draft: VitalsDraft) => {
+    setForm((f) => ({ ...f, draft, error: null }));
+  }, []);
+
+  const closeForm = useCallback(() => {
+    // Always honoured: the sheet may already be gone (swiped away), and a local write is quick.
+    setForm((f) => ({ ...f, visible: false, error: null }));
+  }, []);
+
+  const submitForm = useCallback(async () => {
+    const f = formRef.current;
+    if (!f.visible || f.saving) return;
+    const now = depsRef.current.now();
+    let statements: LocalStatement[] = [];
+    if (f.mode === 'add') {
+      const plan = planAddVitals(f.draft, {
+        patientId,
+        encounters: encountersRef.current,
+        targetEncounterId: f.targetEncounterId,
+        now,
+      });
+      if (!plan.ok) {
+        setForm((cur) => ({ ...cur, error: plan.error }));
+        return;
+      }
+      statements = plan.statements;
+    } else {
+      if (!f.observation) return;
+      // Compared with the reading as it was when the sheet opened.
+      const plan = planEditVital(f.observation, f.draft, now.toISOString());
+      if (!plan.ok) {
+        setForm((cur) => ({ ...cur, error: plan.error }));
+        return;
+      }
+      if (!plan.statement) {
+        setForm((cur) => ({ ...cur, visible: false }));
+        return;
+      }
+      statements = [plan.statement];
+    }
+    setForm((cur) => ({ ...cur, saving: true, error: null }));
+    const failure = await run(statements);
+    setForm((cur) =>
+      failure ? { ...cur, saving: false, error: failure } : { ...cur, saving: false, visible: false },
+    );
+  }, [patientId, run]);
+
+  const askRemove = useCallback(
+    async (observation: ObservationRow) => {
+      const ok = await depsRef.current.confirm(
+        `Remove this ${observation.text.toLowerCase()} reading?`,
+        'It will be marked as entered in error and leave the chart. Use this for mistakes.',
+        'Remove',
+      );
+      if (!ok) return;
+      const plan = planRemoveVital(observation, depsRef.current.now().toISOString());
+      if (!plan.ok || !plan.statement) {
+        if (!plan.ok) depsRef.current.notify("Couldn't remove the reading", plan.error);
+        return;
+      }
+      setBusyId(observation.id);
+      const failure = await run([plan.statement]);
+      setBusyId(null);
+      if (failure) {
+        depsRef.current.notify("Couldn't remove the reading", failure);
+        return;
+      }
+      if (formRef.current.visible && formRef.current.observation?.id === observation.id) {
+        setForm((cur) => ({ ...cur, visible: false }));
+      }
+    },
+    [run],
+  );
+
+  // Where added vitals go, in words (Q73), worked out when the sheet renders.
+  const targetText = useMemo(() => {
+    if (form.mode !== 'add') return null;
+    if (form.targetEncounterId) {
+      const e = encounters.find((x) => x.id === form.targetEncounterId);
+      return e
+        ? `Adds to the ${CLASS_LABELS[e.class].toLowerCase()} visit of ${formatDay(e.startAt)}.`
+        : 'That visit is no longer on this phone.';
+    }
+    const day = findDayVisit(encounters, depsRef.current.now());
+    return day
+      ? `Goes into today's ${CLASS_LABELS[day.class].toLowerCase()} visit (started ${formatTime(day.startAt)}).`
+      : 'Starts a new in-person visit for today.';
+  }, [form.mode, form.targetEncounterId, form.visible, encounters]);
+
+  const warnings = useMemo(() => draftWarnings(form.draft), [form.draft]);
+  const bmiPreview = useMemo(() => draftBmi(form.draft), [form.draft]);
+  const editTitle = form.editKey ? `Edit ${VITAL_SIGNS[form.editKey].label.toLowerCase()}` : 'Edit vital';
+
+  return {
+    patientId,
+    loading,
+    error,
+    refresh,
+    visits: data.visits,
+    unlinked: data.unlinked,
+    summary,
+    form,
+    targetText,
+    warnings,
+    bmiPreview,
+    editTitle,
+    startAdd,
+    startEdit,
+    setDraft,
+    closeForm,
+    submitForm,
+    askRemove,
+    busyId,
+  };
+}
+
+export type VisitsViewModel = ReturnType<typeof useVisitsViewModel>;
+export { formatDay, formatTime };

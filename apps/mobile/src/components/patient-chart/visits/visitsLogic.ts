@@ -1,0 +1,752 @@
+// apps/mobile/src/components/patient-chart/visits/visitsLogic.ts
+// Pure rules for the phone's visits, vitals and lab results (OpenEMR plan, Phase 4, P4-E):
+// synced rows → typed rows, visits with what hangs off them, display text, "the day's visit"
+// (Q73), and the SQL each vitals write runs against the local PowerSync tables. No React, no
+// database: tested in __tests__/visitsLogic.test.ts.
+//
+// Writes are local PowerSync writes (offline-first, Q80). The upload connector
+// (services/powersync/visitUpload.ts) sends them to /api/patient/{id}/encounters and
+// /observations, visit first. Rows are never deleted on the phone: "remove" sets
+// status = entered_in_error, and the sync rule then drops the row from devices. Lab results
+// stay read-only on the phone (Q80).
+import {
+  ENCOUNTER_CLASSES,
+  ENCOUNTER_SOURCES,
+  ENCOUNTER_STATUSES,
+  LOINC_SYSTEM,
+  OBSERVATION_CATEGORIES,
+  OBSERVATION_SOURCES,
+  OBSERVATION_STATUSES,
+  VITAL_SIGNS,
+  bmiForVisit,
+  computeBmi,
+  heightInMetres,
+  validateCreateObservations,
+  validateUpdateObservation,
+  vitalSignByCode,
+  weightInKg,
+  type EncounterClass,
+  type EncounterRow,
+  type EncounterStatus,
+  type ObservationComponent,
+  type ObservationInput,
+  type ObservationRow,
+  type UpdateObservationRequest,
+  type VitalSignKey,
+} from '@firstline/shared/visits';
+import { newListItemId, syncTimestamp } from '@firstline/shared/clinical';
+
+export const ENCOUNTERS_TABLE = 'patient_encounters';
+export const OBSERVATIONS_TABLE = 'patient_observations';
+
+// ---------------------------------------------------------------------------------------------
+// Synced rows → typed rows
+// ---------------------------------------------------------------------------------------------
+
+type SyncRow = Record<string, unknown>;
+
+function text(v: unknown): string | null {
+  return typeof v === 'string' && v !== '' ? v : null;
+}
+
+function oneOf<T extends string>(allowed: readonly T[], v: unknown): T | null {
+  return typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : null;
+}
+
+/**
+ * A number column as a number. PowerSync streams Postgres `numeric` as text ("36.8"); the
+ * local column is REAL, so reads normally give a number, but text is accepted too.
+ */
+export function toNumber(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string' || v.trim() === '') return null;
+  const n = Number(v.trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+/** `components` (JSON text on the phone, D14) → parts, or null when empty or unreadable. */
+export function parseComponents(v: unknown): ObservationComponent[] | null {
+  let raw: unknown = v;
+  if (typeof v === 'string') {
+    if (v.trim() === '' || v.trim() === 'null') return null;
+    try {
+      raw = JSON.parse(v);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const out: ObservationComponent[] = [];
+  for (const c of raw) {
+    if (!c || typeof c !== 'object') continue;
+    const o = c as SyncRow;
+    if (typeof o.code !== 'string' || o.code === '') continue;
+    out.push({ code: o.code, value: toNumber(o.value), unit: text(o.unit) });
+  }
+  return out.length ? out : null;
+}
+
+/** A local patient_encounters row → EncounterRow, or null without an id. Never throws. */
+export function encounterFromSyncRow(row: SyncRow): EncounterRow | null {
+  const id = text(row.id);
+  if (!id) return null;
+  const createdAt = syncTimestamp(row.created_at) ?? '';
+  return {
+    id,
+    patientId: text(row.patient_id) ?? '',
+    class: (oneOf(ENCOUNTER_CLASSES, row.class) ?? 'AMB') as EncounterClass,
+    status: (oneOf(ENCOUNTER_STATUSES, row.status) ?? 'in_progress') as EncounterStatus,
+    startAt: syncTimestamp(row.start_at) ?? createdAt,
+    endAt: syncTimestamp(row.end_at),
+    reasonText: text(row.reason_text),
+    missionId: text(row.mission_id),
+    videoCallSessionId: text(row.video_call_session_id),
+    source: oneOf(ENCOUNTER_SOURCES, row.source) ?? 'clinician',
+    recordedById: text(row.recorded_by_id),
+    recordedByName: text(row.recorded_by_name),
+    note: text(row.note),
+    createdAt,
+    updatedAt: syncTimestamp(row.updated_at) ?? createdAt,
+  };
+}
+
+/** A local patient_observations row → ObservationRow, or null without an id or category. */
+export function observationFromSyncRow(row: SyncRow): ObservationRow | null {
+  const id = text(row.id);
+  const category = oneOf(OBSERVATION_CATEGORIES, row.category);
+  if (!id || !category) return null;
+  const createdAt = syncTimestamp(row.created_at) ?? '';
+  return {
+    id,
+    patientId: text(row.patient_id) ?? '',
+    encounterId: text(row.encounter_id),
+    category,
+    codeSystem: text(row.code_system),
+    code: text(row.code),
+    codeDisplay: text(row.code_display),
+    text: text(row.text) ?? text(row.code_display) ?? text(row.code) ?? '',
+    valueNum: toNumber(row.value_num),
+    unit: text(row.unit),
+    valueText: text(row.value_text),
+    components: parseComponents(row.components),
+    referenceRangeText: text(row.reference_range_text),
+    effectiveAt: syncTimestamp(row.effective_at) ?? createdAt,
+    status: oneOf(OBSERVATION_STATUSES, row.status) ?? 'final',
+    note: text(row.note),
+    source: oneOf(OBSERVATION_SOURCES, row.source) ?? 'clinician',
+    recordedById: text(row.recorded_by_id),
+    recordedByName: text(row.recorded_by_name),
+    createdAt,
+    updatedAt: syncTimestamp(row.updated_at) ?? createdAt,
+  };
+}
+
+export function encountersFromSyncRows(rows: readonly SyncRow[] | undefined): EncounterRow[] {
+  return (rows ?? [])
+    .map(encounterFromSyncRow)
+    .filter((e): e is EncounterRow => !!e && e.status !== 'entered_in_error');
+}
+
+export function observationsFromSyncRows(rows: readonly SyncRow[] | undefined): ObservationRow[] {
+  return (rows ?? [])
+    .map(observationFromSyncRow)
+    .filter((o): o is ObservationRow => !!o && o.status !== 'entered_in_error');
+}
+
+/** Note ids per visit, from `SELECT id, encounter_id FROM notes …`. */
+export function noteIdsByEncounter(rows: readonly SyncRow[] | undefined): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const r of rows ?? []) {
+    const id = text(r.id);
+    const enc = text(r.encounter_id);
+    if (!id || !enc) continue;
+    (out[enc] ??= []).push(id);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Display
+// ---------------------------------------------------------------------------------------------
+
+export const CLASS_LABELS: Record<EncounterClass, string> = {
+  AMB: 'In person',
+  VR: 'Video',
+  HH: 'Home visit',
+  FLD: 'Field visit',
+};
+
+export const STATUS_LABELS: Record<EncounterStatus, string> = {
+  planned: 'Planned',
+  in_progress: 'Open',
+  finished: 'Finished',
+  cancelled: 'Cancelled',
+  entered_in_error: 'Removed',
+};
+
+/** Vitals in form and list order (BMI is worked out, never entered). */
+export const VITAL_ORDER: readonly VitalSignKey[] = [
+  'temperature',
+  'heart_rate',
+  'respiratory_rate',
+  'blood_pressure',
+  'oxygen_saturation',
+  'height',
+  'weight',
+];
+
+export const VITAL_SHORT_LABELS: Record<VitalSignKey, string> = {
+  temperature: 'Temp',
+  heart_rate: 'Pulse',
+  respiratory_rate: 'Resp',
+  blood_pressure: 'BP',
+  oxygen_saturation: 'SpO2',
+  height: 'Ht',
+  weight: 'Wt',
+  bmi: 'BMI',
+};
+
+/** 36.80 → "36.8", 98 → "98", 1.234 → "1.23". */
+export function formatNumber(n: number): string {
+  return String(Number(n.toFixed(2)));
+}
+
+/** A UCUM code as shown: the vitals' own labels (°C, lb, …), else the code itself. */
+export function unitLabel(ucum: string | null): string {
+  if (!ucum) return '';
+  for (const def of Object.values(VITAL_SIGNS)) {
+    const u = def.units.find((x) => x.ucum === ucum);
+    if (u) return u.label;
+  }
+  return ucum;
+}
+
+function withUnit(value: string, ucum: string | null): string {
+  const label = unitLabel(ucum);
+  if (!label) return value;
+  return label === '%' || label.startsWith('°') ? `${value}${label}` : `${value} ${label}`;
+}
+
+/** The value as shown: "36.8°C", "128/82 mmHg", "98%", or the text of a qualitative result. */
+export function formatObservationValue(o: Pick<ObservationRow, 'valueNum' | 'unit' | 'valueText' | 'components' | 'code'>): string {
+  if (o.components && o.components.length) {
+    const bp = VITAL_SIGNS.blood_pressure.components!;
+    const sys = o.components.find((c) => c.code === bp[0].code);
+    const dia = o.components.find((c) => c.code === bp[1].code);
+    if (sys || dia) {
+      const v = (c?: ObservationComponent) => (c && c.value !== null ? formatNumber(c.value) : '–');
+      return withUnit(`${v(sys)}/${v(dia)}`, (sys ?? dia)?.unit ?? 'mm[Hg]');
+    }
+    return o.components
+      .map((c) => withUnit(c.value !== null ? formatNumber(c.value) : '–', c.unit))
+      .join(', ');
+  }
+  if (o.valueNum !== null) return withUnit(formatNumber(o.valueNum), o.unit);
+  return o.valueText ?? '';
+}
+
+/** The vital's key (temperature, …) when the row is a vital the phone knows, else null. */
+export function vitalKeyOf(o: Pick<ObservationRow, 'category' | 'code'>): VitalSignKey | null {
+  if (o.category !== 'vital_signs') return null;
+  const def = vitalSignByCode(o.code);
+  return def && !def.computed ? def.key : null;
+}
+
+/** True for a row the phone wrote that the server hasn't answered for yet. */
+export function isWaitingToSync(o: Pick<ObservationRow, 'source' | 'recordedById'>): boolean {
+  return o.source === 'clinician' && !o.recordedById;
+}
+
+function byTimeDesc(a: string, b: string): number {
+  return a < b ? 1 : a > b ? -1 : 0;
+}
+
+function vitalRank(o: ObservationRow): number {
+  const key = vitalKeyOf(o);
+  const i = key ? VITAL_ORDER.indexOf(key) : -1;
+  return i < 0 ? VITAL_ORDER.length : i;
+}
+
+/** Vitals in form order, newest first within one vital. */
+export function sortVitals(vitals: readonly ObservationRow[]): ObservationRow[] {
+  return [...vitals].sort((a, b) => vitalRank(a) - vitalRank(b) || byTimeDesc(a.effectiveAt, b.effectiveAt));
+}
+
+/** The newest reading of each vital, in form order. */
+export function latestPerVital(vitals: readonly ObservationRow[]): ObservationRow[] {
+  const seen = new Set<string>();
+  const out: ObservationRow[] = [];
+  for (const o of sortVitals(vitals)) {
+    const k = o.code ?? o.text;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(o);
+  }
+  return out;
+}
+
+/** "BP 128/82 mmHg · Pulse 84 /min · Temp 36.8°C" from the newest reading of each vital. */
+export function vitalsLine(vitals: readonly ObservationRow[], max = 4): string {
+  const preferred: VitalSignKey[] = ['blood_pressure', 'heart_rate', 'temperature', 'oxygen_saturation', 'respiratory_rate', 'weight', 'height'];
+  const latest = latestPerVital(vitals);
+  const rank = (o: ObservationRow) => {
+    const k = vitalKeyOf(o);
+    const i = k ? preferred.indexOf(k) : -1;
+    return i < 0 ? preferred.length : i;
+  };
+  return [...latest]
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, max)
+    .map((o) => {
+      const k = vitalKeyOf(o);
+      return `${k ? VITAL_SHORT_LABELS[k] : o.text} ${formatObservationValue(o)}`;
+    })
+    .join(' · ');
+}
+
+export interface VisitView {
+  encounter: EncounterRow;
+  vitals: ObservationRow[];
+  labs: ObservationRow[];
+  noteIds: string[];
+  /** BMI worked out from the visit's latest height and weight (never stored or sent). */
+  bmi: number | null;
+}
+
+export interface VisitsData {
+  /** Newest first. */
+  visits: VisitView[];
+  /** Results with no visit (imported labs), newest first. */
+  unlinked: ObservationRow[];
+}
+
+/** Visits newest first with their vitals, labs and notes; observations without a visit apart. */
+export function buildVisits(
+  encounters: readonly EncounterRow[],
+  observations: readonly ObservationRow[],
+  notesByEncounter: Record<string, string[]> = {},
+): VisitsData {
+  const byEnc = new Map<string, ObservationRow[]>();
+  const unlinked: ObservationRow[] = [];
+  const known = new Set(encounters.map((e) => e.id));
+  for (const o of observations) {
+    if (o.encounterId && known.has(o.encounterId)) {
+      const list = byEnc.get(o.encounterId);
+      if (list) list.push(o);
+      else byEnc.set(o.encounterId, [o]);
+    } else {
+      unlinked.push(o);
+    }
+  }
+  const visits = [...encounters]
+    .sort((a, b) => byTimeDesc(a.startAt, b.startAt) || a.id.localeCompare(b.id))
+    .map((encounter) => {
+      const rows = byEnc.get(encounter.id) ?? [];
+      const vitals = sortVitals(rows.filter((o) => o.category === 'vital_signs'));
+      const labs = rows
+        .filter((o) => o.category === 'laboratory')
+        .sort((a, b) => byTimeDesc(a.effectiveAt, b.effectiveAt) || a.text.localeCompare(b.text));
+      return {
+        encounter,
+        vitals,
+        labs,
+        noteIds: notesByEncounter[encounter.id] ?? [],
+        bmi: bmiForVisit(encounter.id, rows)?.value ?? null,
+      };
+    });
+  unlinked.sort((a, b) => byTimeDesc(a.effectiveAt, b.effectiveAt));
+  return { visits, unlinked };
+}
+
+export interface VisitsSummary {
+  count: number;
+  lastVisitAt: string | null;
+  /** The newest visit that has vitals: its date and readings line. */
+  latestVitalsAt: string | null;
+  latestVitalsLine: string;
+}
+
+/** Dashboard card: number of visits, the last visit's date, the latest vitals. */
+export function summarizeVisits(data: VisitsData): VisitsSummary {
+  const withVitals = data.visits.find((v) => v.vitals.length > 0);
+  return {
+    count: data.visits.length,
+    lastVisitAt: data.visits[0]?.encounter.startAt ?? null,
+    latestVitalsAt: withVitals?.encounter.startAt ?? null,
+    latestVitalsLine: withVitals ? vitalsLine(withVitals.vitals, 3) : '',
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The day's visit (Q73): the client's own local date
+// ---------------------------------------------------------------------------------------------
+
+/** The local date (YYYY-MM-DD) of a moment, in the phone's time zone. */
+export function localDateOf(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Minutes east of UTC at that moment (`-getTimezoneOffset()`, as the routes expect). */
+export function utcOffsetMinutesAt(date: Date): number {
+  const off = -date.getTimezoneOffset();
+  return off === 0 ? 0 : off; // never -0
+}
+
+const OPEN_STATUSES: readonly EncounterStatus[] = ['planned', 'in_progress'];
+
+/**
+ * The patient's open visit of the phone's local day (the server's rule, `pickDayVisit`):
+ * among planned or in-progress visits that started that day, the latest one started at or
+ * before `now`, else the earliest one after it. Null when there is none.
+ */
+export function findDayVisit(encounters: readonly EncounterRow[], now: Date): EncounterRow | null {
+  const day = localDateOf(now);
+  const onDay = encounters.filter((e) => {
+    if (!OPEN_STATUSES.includes(e.status)) return false;
+    const t = new Date(e.startAt);
+    return !Number.isNaN(t.getTime()) && localDateOf(t) === day;
+  });
+  if (!onDay.length) return null;
+  const nowMs = now.getTime();
+  const ms = (e: EncounterRow) => new Date(e.startAt).getTime();
+  const before = onDay.filter((e) => ms(e) <= nowMs).sort((a, b) => ms(b) - ms(a) || a.id.localeCompare(b.id));
+  if (before.length) return before[0];
+  return [...onDay].sort((a, b) => ms(a) - ms(b) || a.id.localeCompare(b.id))[0];
+}
+
+// ---------------------------------------------------------------------------------------------
+// The vitals form
+// ---------------------------------------------------------------------------------------------
+
+/** Vitals with one value (blood pressure has two parts and its own fields). */
+export type ScalarVitalKey = Exclude<VitalSignKey, 'blood_pressure' | 'bmi'>;
+export const SCALAR_VITALS: readonly ScalarVitalKey[] = [
+  'temperature',
+  'heart_rate',
+  'respiratory_rate',
+  'oxygen_saturation',
+  'height',
+  'weight',
+];
+
+export interface VitalFieldDraft {
+  value: string;
+  /** Index into VITAL_SIGNS[key].units; 0 = metric (Q74). */
+  unitIndex: number;
+}
+
+export type VitalsDraft = Record<ScalarVitalKey, VitalFieldDraft> & {
+  systolic: string;
+  diastolic: string;
+};
+
+export function emptyVitalsDraft(): VitalsDraft {
+  const empty = (): VitalFieldDraft => ({ value: '', unitIndex: 0 });
+  return {
+    temperature: empty(),
+    heart_rate: empty(),
+    respiratory_rate: empty(),
+    oxygen_saturation: empty(),
+    height: empty(),
+    weight: empty(),
+    systolic: '',
+    diastolic: '',
+  };
+}
+
+/** A typed number: null when empty, 'invalid' when not a number. A comma works as the point. */
+export function parseDecimal(input: string): number | null | 'invalid' {
+  const t = input.trim().replace(',', '.');
+  if (t === '') return null;
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(t)) return 'invalid';
+  const n = Number(t);
+  return Number.isFinite(n) ? n : 'invalid';
+}
+
+/** Only digits and one point as the user types (decimal pads offer "," in some regions). */
+export function cleanDecimalTyping(input: string): string {
+  const t = input.replace(',', '.').replace(/[^\d.]/g, '');
+  const i = t.indexOf('.');
+  return i < 0 ? t : `${t.slice(0, i + 1)}${t.slice(i + 1).replace(/\./g, '')}`.slice(0, 8);
+}
+
+function unitOf(key: ScalarVitalKey, index: number) {
+  const units = VITAL_SIGNS[key].units;
+  return units[index] ?? units[0];
+}
+
+/** Values outside the usual range: a warning each, never a block (P4-D rule). */
+export function draftWarnings(draft: VitalsDraft): string[] {
+  const out: string[] = [];
+  for (const key of SCALAR_VITALS) {
+    const v = parseDecimal(draft[key].value);
+    if (typeof v !== 'number') continue;
+    const u = unitOf(key, draft[key].unitIndex);
+    if (v < u.min || v > u.max) {
+      out.push(`${VITAL_SIGNS[key].label} ${withUnit(formatNumber(v), u.ucum)} is outside the usual range (${u.min}–${u.max}).`);
+    }
+  }
+  const bp = VITAL_SIGNS.blood_pressure.components!;
+  const sys = parseDecimal(draft.systolic);
+  const dia = parseDecimal(draft.diastolic);
+  const parts: [number | null | 'invalid', (typeof bp)[number]][] = [[sys, bp[0]], [dia, bp[1]]];
+  for (const [v, part] of parts) {
+    if (typeof v === 'number' && (v < part.unit.min || v > part.unit.max)) {
+      out.push(`${part.key === 'systolic' ? 'Systolic' : 'Diastolic'} ${formatNumber(v)} mmHg is outside the usual range (${part.unit.min}–${part.unit.max}).`);
+    }
+  }
+  if (typeof sys === 'number' && typeof dia === 'number' && sys <= dia) {
+    out.push('Systolic is usually higher than diastolic.');
+  }
+  return out;
+}
+
+/** BMI from the form's height and weight, or null. */
+export function draftBmi(draft: VitalsDraft): number | null {
+  const h = parseDecimal(draft.height.value);
+  const w = parseDecimal(draft.weight.value);
+  if (typeof h !== 'number' || typeof w !== 'number') return null;
+  const m = heightInMetres(h, unitOf('height', draft.height.unitIndex).ucum);
+  const kg = weightInKg(w, unitOf('weight', draft.weight.unitIndex).ucum);
+  return m !== null && kg !== null ? computeBmi(m, kg) : null;
+}
+
+/** One SQL statement against a local table. */
+export interface LocalStatement {
+  sql: string;
+  params: (string | number | null)[];
+}
+
+function insertStatement(table: string, row: Record<string, string | number | null>): LocalStatement {
+  const columns = Object.keys(row);
+  return {
+    sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+    params: columns.map((c) => row[c]),
+  };
+}
+
+function updateStatement(table: string, id: string, columns: Record<string, string | number | null>): LocalStatement {
+  const names = Object.keys(columns);
+  return {
+    sql: `UPDATE ${table} SET ${names.map((n) => `${n} = ?`).join(', ')} WHERE id = ?`,
+    params: [...names.map((n) => columns[n]), id],
+  };
+}
+
+type ItemResult = { ok: true; items: ObservationInput[] } | { ok: false; error: string };
+
+/** The form's entries → observation inputs (shared shapes), or the first problem. */
+export function itemsFromDraft(draft: VitalsDraft, effectiveAt: string, newId: () => string): ItemResult {
+  const items: ObservationInput[] = [];
+  for (const key of VITAL_ORDER) {
+    const def = VITAL_SIGNS[key];
+    if (key === 'blood_pressure') {
+      const sys = parseDecimal(draft.systolic);
+      const dia = parseDecimal(draft.diastolic);
+      if (sys === null && dia === null) continue;
+      if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: 'Blood pressure: enter numbers only.' };
+      if (sys === null || dia === null) {
+        return { ok: false, error: 'Blood pressure: enter both numbers (systolic and diastolic).' };
+      }
+      if (sys <= 0 || dia <= 0) return { ok: false, error: 'Blood pressure: enter numbers above 0.' };
+      const [s, d] = def.components!;
+      items.push({
+        id: newId(),
+        category: 'vital_signs',
+        codeSystem: LOINC_SYSTEM,
+        code: def.code,
+        codeDisplay: def.display,
+        text: def.label,
+        components: [
+          { code: s.code, value: sys, unit: s.unit.ucum },
+          { code: d.code, value: dia, unit: d.unit.ucum },
+        ],
+        effectiveAt,
+      });
+      continue;
+    }
+    if (key === 'bmi') continue;
+    const field = draft[key as ScalarVitalKey];
+    const v = parseDecimal(field.value);
+    if (v === null) continue;
+    if (v === 'invalid') return { ok: false, error: `${def.label}: enter a number.` };
+    if (v <= 0) return { ok: false, error: `${def.label}: enter a number above 0.` };
+    items.push({
+      id: newId(),
+      category: 'vital_signs',
+      codeSystem: LOINC_SYSTEM,
+      code: def.code,
+      codeDisplay: def.display,
+      text: def.label,
+      valueNum: v,
+      unit: unitOf(key as ScalarVitalKey, field.unitIndex).ucum,
+      effectiveAt,
+    });
+  }
+  if (!items.length) return { ok: false, error: 'Enter at least one vital sign.' };
+  return { ok: true, items };
+}
+
+export type VitalsPlan =
+  | { ok: true; statements: LocalStatement[]; encounterId: string; newVisit: boolean; count: number }
+  | { ok: false; error: string };
+
+export interface AddVitalsContext {
+  patientId: string;
+  encounters: readonly EncounterRow[];
+  /** A visit the clinician chose; otherwise the day's visit, else a new one (Q73). */
+  targetEncounterId?: string | null;
+  now: Date;
+  newId?: () => string;
+}
+
+function observationRow(item: ObservationInput, patientId: string, encounterId: string, nowIso: string) {
+  return {
+    id: item.id!,
+    patient_id: patientId,
+    encounter_id: encounterId,
+    category: item.category,
+    code_system: item.codeSystem ?? null,
+    code: item.code ?? null,
+    code_display: item.codeDisplay ?? null,
+    text: item.text,
+    value_num: item.valueNum ?? null,
+    unit: item.unit ?? null,
+    value_text: item.valueText ?? null,
+    components: item.components ? JSON.stringify(item.components) : null,
+    effective_at: item.effectiveAt,
+    status: 'final',
+    source: 'clinician',
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+}
+
+/**
+ * Add vitals: checked with the shared create rules, then one local insert per reading into the
+ * chosen visit, the day's open visit, or a new in-person visit made on the phone (client uuid,
+ * AMB, in progress, starting now). The visit's insert comes first, so it uploads first.
+ */
+export function planAddVitals(draft: VitalsDraft, ctx: AddVitalsContext): VitalsPlan {
+  const newId = ctx.newId ?? newListItemId;
+  const nowIso = ctx.now.toISOString();
+  const built = itemsFromDraft(draft, nowIso, newId);
+  if (!built.ok) return built;
+  const checked = validateCreateObservations({ items: built.items, localDate: localDateOf(ctx.now) });
+  if (!checked.ok) return { ok: false, error: checked.errors.join('; ') };
+
+  const statements: LocalStatement[] = [];
+  let encounterId: string;
+  let newVisit = false;
+  if (ctx.targetEncounterId) {
+    const target = ctx.encounters.find((e) => e.id === ctx.targetEncounterId);
+    if (!target) return { ok: false, error: 'That visit is no longer on this phone.' };
+    if (target.status === 'cancelled') return { ok: false, error: 'That visit was cancelled.' };
+    encounterId = target.id;
+  } else {
+    const day = findDayVisit(ctx.encounters, ctx.now);
+    if (day) encounterId = day.id;
+    else {
+      encounterId = newId();
+      newVisit = true;
+      statements.push(
+        insertStatement(ENCOUNTERS_TABLE, {
+          id: encounterId,
+          patient_id: ctx.patientId,
+          class: 'AMB',
+          status: 'in_progress',
+          start_at: nowIso,
+          source: 'clinician',
+          created_at: nowIso,
+          updated_at: nowIso,
+        }),
+      );
+    }
+  }
+  for (const item of built.items) {
+    statements.push(insertStatement(OBSERVATIONS_TABLE, observationRow(item, ctx.patientId, encounterId, nowIso)));
+  }
+  return { ok: true, statements, encounterId, newVisit, count: built.items.length };
+}
+
+/** The form filled with one vital, for editing it. Null for rows the phone can't edit. */
+export function draftFromVital(o: ObservationRow): { key: VitalSignKey; draft: VitalsDraft } | null {
+  const key = vitalKeyOf(o);
+  if (!key) return null;
+  const draft = emptyVitalsDraft();
+  if (key === 'blood_pressure') {
+    const [s, d] = VITAL_SIGNS.blood_pressure.components!;
+    const sys = o.components?.find((c) => c.code === s.code)?.value;
+    const dia = o.components?.find((c) => c.code === d.code)?.value;
+    draft.systolic = sys != null ? formatNumber(sys) : '';
+    draft.diastolic = dia != null ? formatNumber(dia) : '';
+    return { key, draft };
+  }
+  const k = key as ScalarVitalKey;
+  const idx = VITAL_SIGNS[k].units.findIndex((u) => u.ucum === o.unit);
+  draft[k] = { value: o.valueNum !== null ? formatNumber(o.valueNum) : '', unitIndex: idx < 0 ? 0 : idx };
+  return { key, draft };
+}
+
+export type EditPlan =
+  | { ok: true; statement: LocalStatement | null }
+  | { ok: false; error: string };
+
+/** Edit one vital: only changed columns are written. `statement: null` = nothing changed. */
+export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: string): EditPlan {
+  const key = vitalKeyOf(o);
+  if (!key) return { ok: false, error: 'Only vital signs can be changed on the phone.' };
+  const def = VITAL_SIGNS[key];
+  let patch: UpdateObservationRequest;
+  let columns: Record<string, string | number | null>;
+  if (key === 'blood_pressure') {
+    const sys = parseDecimal(draft.systolic);
+    const dia = parseDecimal(draft.diastolic);
+    if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: 'Blood pressure: enter numbers only.' };
+    if (sys === null || dia === null) {
+      return { ok: false, error: 'Blood pressure: enter both numbers, or remove the reading instead.' };
+    }
+    if (sys <= 0 || dia <= 0) return { ok: false, error: 'Blood pressure: enter numbers above 0.' };
+    const [s, d] = def.components!;
+    const components: ObservationComponent[] = [
+      { code: s.code, value: sys, unit: s.unit.ucum },
+      { code: d.code, value: dia, unit: d.unit.ucum },
+    ];
+    if (JSON.stringify(components) === JSON.stringify(o.components)) return { ok: true, statement: null };
+    patch = { components };
+    columns = { components: JSON.stringify(components) };
+  } else {
+    const k = key as ScalarVitalKey;
+    const v = parseDecimal(draft[k].value);
+    if (v === 'invalid') return { ok: false, error: `${def.label}: enter a number.` };
+    if (v === null) return { ok: false, error: `${def.label}: enter a value, or remove the reading instead.` };
+    if (v <= 0) return { ok: false, error: `${def.label}: enter a number above 0.` };
+    const unit = unitOf(k, draft[k].unitIndex).ucum;
+    patch = {};
+    columns = {};
+    if (v !== o.valueNum) {
+      patch.valueNum = v;
+      columns.value_num = v;
+    }
+    if (unit !== o.unit) {
+      patch.unit = unit;
+      columns.unit = unit;
+    }
+    if (!Object.keys(columns).length) return { ok: true, statement: null };
+  }
+  const checked = validateUpdateObservation(patch);
+  if (!checked.ok) return { ok: false, error: checked.errors.join('; ') };
+  return { ok: true, statement: updateStatement(OBSERVATIONS_TABLE, o.id, { ...columns, updated_at: nowIso }) };
+}
+
+/** Remove = entered in error (never a DELETE). Lab results stay read-only on the phone. */
+export function planRemoveVital(o: ObservationRow, nowIso: string): EditPlan {
+  if (!vitalKeyOf(o)) return { ok: false, error: 'Only vital signs can be removed on the phone.' };
+  return {
+    ok: true,
+    statement: updateStatement(OBSERVATIONS_TABLE, o.id, { status: 'entered_in_error', updated_at: nowIso }),
+  };
+}
