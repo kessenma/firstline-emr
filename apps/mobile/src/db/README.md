@@ -403,17 +403,19 @@ function PatientList() {
 }
 ```
 
-### 4. Field Mapping Integration
+### 4. Row Mapping
+
+Queries return snake_case columns; each hook maps its rows to the camelCase type itself
+(e.g. `mapRowToPatient` in `src/hooks/usePatients.ts`). There is no generic mapping utility.
 
 ```typescript
-import { rowToEntity } from '@/utils/fieldMapping';
 import type { Patient } from '@/types/patient';
 
 // Query returns snake_case
 const rows = await powerSync.getAll(`SELECT * FROM ${TABLES.PATIENTS}`);
 
 // Convert to camelCase TypeScript objects
-const patients: Patient[] = rows.map(row => rowToEntity<Patient>(row));
+const patients: Patient[] = rows.map(mapRowToPatient);
 ```
 
 ### 5. Local State Persistence
@@ -512,7 +514,7 @@ const invalid: PowerSyncTableName = 'invalid_table'; // ❌ Compile error
 1. Add table definition to `powerSyncSchema.ts`
 2. Update sync rules in `sync-rules.yaml` on PowerSync service
 3. Update TypeScript types in `src/types/`
-4. Add field mapping in `src/utils/fieldMapping/`
+4. Map rows to types in the hook that reads the table (e.g. `mapRowToPatient` in `src/hooks/usePatients.ts`)
 5. Create service methods in `src/services/api/`
 
 ### When Modifying Existing Tables
@@ -532,14 +534,14 @@ PowerSync handles schema versioning automatically, but:
 
 ## Best Practices
 
-### 1. Always Use Field Mapping
+### 1. Always Map Rows to Types
 
 ```typescript
 // ❌ Don't access snake_case directly
 const name = patient.first_name;
 
 // ✅ Convert to camelCase
-const typedPatient = rowToEntity<Patient>(patient);
+const typedPatient = mapRowToPatient(patient);
 const name = typedPatient.firstName;
 ```
 
@@ -609,7 +611,6 @@ uploadData: async (database) => {
 ## Related Documentation
 
 - [PowerSync React Native Docs](https://docs.powersync.com/client-sdk/react-native)
-- [Field Mapping System](../utils/fieldMapping/README.md)
 - [API Services](../services/api/README.md)
 - [Migration Plan](../../docs/sql-transtion/SQL_MOBILE_TRANSITION.md)
 
