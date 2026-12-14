@@ -18,8 +18,10 @@
 //   medical licences                 → the licence holder or an admin
 //   staff message attachments        → the thread's participants or an admin
 //   mission files                    → the mission's members (users.missions)
-//                                      or an admin; others can ask to join
-//                                      (POST /api/missions/request-join)
+//                                      or an admin; every staff member while
+//                                      the mission is planned or active (the
+//                                      Available Missions list); others can
+//                                      ask to join (POST /api/missions/request-join)
 //   admin broadcasts, branding       → every signed-in staff member
 //
 // Keys that match no known owner are refused. The route answers 404 for a
@@ -32,6 +34,7 @@ import {
   evaluateChartAccess,
   type ChartAccessCareTeamMember,
 } from "@firstline/shared/care-team";
+import { isMissionOpenToJoin } from "@firstline/shared/media";
 
 export type MediaOwner =
   | { kind: "patient"; patientId: string }
@@ -75,8 +78,11 @@ export interface MediaAccessLookups {
   } | null>;
   /** Null when the thread doesn't exist. */
   internalThreadMembers(threadId: string): Promise<string[] | null>;
-  /** Users whose missions list names this mission; null when the mission doesn't exist. */
-  missionMembers(missionId: string): Promise<string[] | null>;
+  /**
+   * The mission's status and the users whose missions list names it; null
+   * when the mission doesn't exist.
+   */
+  mission(missionId: string): Promise<{ status: string; memberIds: string[] } | null>;
   callPatientId(sessionId: string): Promise<string | null>;
   userExists(userId: string): Promise<boolean>;
   /** The user whose licence this is (new keys carry the id; legacy keys are looked up). */
@@ -241,8 +247,12 @@ export async function canViewMedia(
       return !!members && (!!viewer.isAdmin || members.includes(viewer.userId));
     }
     case "mission": {
-      const members = await lookups.missionMembers(owner.missionId);
-      return !!members && (!!viewer.isAdmin || members.includes(viewer.userId));
+      const mission = await lookups.mission(owner.missionId);
+      if (!mission) return false;
+      if (viewer.isAdmin || mission.memberIds.includes(viewer.userId)) return true;
+      // Missions listed under Available Missions: anyone browsing them may
+      // read their files before asking to join.
+      return isMissionOpenToJoin(mission.status);
     }
     case "staff":
       return true;

@@ -1108,6 +1108,10 @@ export default function ProfileScreenView({
           onClose={() => setIsMissionEnrollmentOpen(false)}
           myMissions={userMissionIds ? myMissions : []}
           allMissions={allMissions}
+          onOpenMission={(mission) => {
+            setIsMissionEnrollmentOpen(false);
+            setSelectedMission(mission);
+          }}
         />
 
         {/* Sync Status Sheet */}

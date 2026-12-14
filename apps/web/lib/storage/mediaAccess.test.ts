@@ -17,6 +17,8 @@ const TRIAGE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const ADMIN = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const THREAD = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const MISSION = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+const OPEN_MISSION = "abababab-abab-4bab-8bab-abababababab";
+const PLANNED_MISSION = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd";
 const CALL = "12121212-1212-4212-8212-121212121212";
 const GONE = "99999999-9999-4999-8999-999999999999";
 
@@ -49,8 +51,11 @@ const lookups: MediaAccessLookups = {
   async internalThreadMembers(id) {
     return id === THREAD ? [LEAD, TRIAGE] : null;
   },
-  async missionMembers(id) {
-    return id === MISSION ? [LEAD, TRIAGE] : null;
+  async mission(id) {
+    if (id === MISSION) return { status: "completed", memberIds: [LEAD, TRIAGE] };
+    if (id === OPEN_MISSION) return { status: "active", memberIds: [LEAD] };
+    if (id === PLANNED_MISSION) return { status: "planned", memberIds: [] };
+    return null;
   },
   async callPatientId(id) {
     return id === CALL ? PATIENT : null;
@@ -171,7 +176,14 @@ describe("canViewMedia", () => {
     expect(await allowed(adminDoctor, `prod/internal-messages-photos/${GONE}/p.jpg`)).toBe(false);
   });
 
-  test("mission files: the mission's members or an admin", async () => {
+  test("mission files of an Available Mission (planned or active): every staff member", async () => {
+    for (const viewer of [outsideDoctor, specialtyDoctor, triage, lead, adminDoctor]) {
+      expect(await allowed(viewer, `prod/missions/${OPEN_MISSION}/attachments/sheet.pdf`)).toBe(true);
+      expect(await allowed(viewer, `prod/missions/${PLANNED_MISSION}/hospitals/General/h.jpg`)).toBe(true);
+    }
+  });
+
+  test("mission files of a finished mission: the mission's members or an admin", async () => {
     const sheet = `prod/missions/${MISSION}/attachments/sheet.pdf`;
     expect(await allowed(lead, sheet)).toBe(true); // member
     expect(await allowed(triage, sheet)).toBe(true); // member

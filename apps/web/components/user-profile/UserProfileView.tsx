@@ -283,12 +283,18 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                                         onCheckedChange={() => joinRequests.toggleMission(mission.id)}
                                                     />
                                                 )}
-                                                <div className="flex-1">
+                                                {/* Opens the mission sheet: details, hospitals and files. */}
+                                                <button
+                                                    type="button"
+                                                    className="flex-1 text-left rounded hover:bg-muted/50 transition-colors"
+                                                    onClick={() => setSelectedMissionForInfo(mission)}
+                                                    aria-label={`About ${mission.name}`}
+                                                >
                                                     <p className="text-sm font-medium">{mission.name}</p>
                                                     <p className="text-xs text-muted-foreground">
                                                         {mission.country}{mission.city ? `, ${mission.city}` : ""}
                                                     </p>
-                                                </div>
+                                                </button>
                                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                                                     mission.status === "active"
                                                         ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"

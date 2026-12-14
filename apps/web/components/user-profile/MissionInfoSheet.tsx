@@ -172,8 +172,9 @@ export function MissionInfoSheet({
     }
   };
 
-  // The media route answers only for the mission's members and admins, so a
-  // refusal here is what shows the members-only notice.
+  // The media route answers for the mission's members and admins, and for
+  // everyone while the mission is planned or active (Available Missions), so
+  // a refusal here is what shows the members-only notice.
   const handleViewAttachment = async (
     filePath: string,
     file: { fileName?: string; contentType?: string },

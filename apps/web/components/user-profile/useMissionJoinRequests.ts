@@ -1,12 +1,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
+import { isMissionOpenToJoin } from "@firstline/shared/media";
+import type { MissionHospital, MissionUrl } from "@/db/schema/missions";
 
-interface MissionInfo {
+/** A mission as GET /api/missions returns it. */
+export interface MissionInfo {
   id: string;
   name: string;
   status: string;
   country: string;
   city: string | null;
+  hospitals: MissionHospital[] | null;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  urls: MissionUrl[] | null;
 }
 
 interface MissionRequestInfo {
@@ -63,7 +71,7 @@ export function useMissionJoinRequests(userMissions: string[] | null | undefined
 
   const availableMissions = allMissions.filter(
     (m) =>
-      (m.status === "planned" || m.status === "active") &&
+      isMissionOpenToJoin(m.status) &&
       !currentMissions.includes(m.id) &&
       !pendingMissionIds.has(m.id),
   );

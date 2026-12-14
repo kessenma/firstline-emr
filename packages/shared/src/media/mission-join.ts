@@ -1,9 +1,19 @@
 // packages/shared/src/media/mission-join.ts
 //
-// Mission files (mission sheets, hospital photos) open only for the mission's
-// members and admins. Someone else who tries can ask to join the mission
-// (POST /api/missions/request-join { missionIds: [id] }); web and phone show
-// the same words for the answer.
+// Mission files (mission sheets, hospital photos) open for the mission's
+// members and admins, and for every staff member while the mission is open to
+// join (planned or active: the missions web and phone list under Available
+// Missions). Someone who can't open them (a finished mission they're not on)
+// can ask to join (POST /api/missions/request-join { missionIds: [id] }); web
+// and phone show the same words for the answer.
+
+/** Mission statuses that take join requests and show under Available Missions. */
+export const MISSION_STATUSES_OPEN_TO_JOIN: readonly string[] = ['planned', 'active'];
+
+/** True for a mission listed under Available Missions (planned or active). */
+export function isMissionOpenToJoin(status: string | null | undefined): boolean {
+  return !!status && MISSION_STATUSES_OPEN_TO_JOIN.includes(status);
+}
 
 export const MISSION_FILES_MEMBERS_ONLY = "Only this mission's members can open its files.";
 export const ASK_TO_JOIN_MISSION = "Ask to join this mission";

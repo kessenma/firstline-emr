@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   MISSION_FILES_MEMBERS_ONLY,
   missionJoinRequestResult,
+  isMissionOpenToJoin,
 } from "./mission-join";
 
 describe("missionJoinRequestResult", () => {
@@ -45,5 +46,13 @@ describe("missionJoinRequestResult", () => {
 
   test("the members-only sentence", () => {
     expect(MISSION_FILES_MEMBERS_ONLY).toBe("Only this mission's members can open its files.");
+  });
+
+  test("missions open to join are the planned and active ones (Available Missions)", () => {
+    expect(isMissionOpenToJoin("planned")).toBe(true);
+    expect(isMissionOpenToJoin("active")).toBe(true);
+    expect(isMissionOpenToJoin("completed")).toBe(false);
+    expect(isMissionOpenToJoin("archived")).toBe(false);
+    expect(isMissionOpenToJoin(null)).toBe(false);
   });
 });

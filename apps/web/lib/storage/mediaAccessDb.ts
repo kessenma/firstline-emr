@@ -89,10 +89,10 @@ export const dbMediaAccessLookups: MediaAccessLookups = {
     return [...new Set([...(thread.participants ?? []), ...rows.map((r) => r.userId)])];
   },
 
-  async missionMembers(missionId) {
+  async mission(missionId) {
     if (!UUID.test(missionId)) return null;
     const [row] = await db
-      .select({ id: missions.id })
+      .select({ id: missions.id, status: missions.status })
       .from(missions)
       .where(eq(missions.id, missionId))
       .limit(1);
@@ -102,7 +102,7 @@ export const dbMediaAccessLookups: MediaAccessLookups = {
       .select({ id: users.id })
       .from(users)
       .where(sql`${users.missions} @> ARRAY[${missionId}]`);
-    return members.map((m) => m.id);
+    return { status: String(row.status), memberIds: members.map((m) => m.id) };
   },
 
   async callPatientId(sessionId) {
