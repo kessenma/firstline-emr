@@ -16,6 +16,7 @@ import { sql } from "drizzle-orm";
 import { users } from "./users";
 import { missions } from "./missions";
 import { videoCallSessions } from "./videoCallSessions";
+import { patientEncounters } from "./encounters";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import type { RxLinkLockState, RxCancellerRole } from "@firstline/shared/medications";
 
@@ -299,6 +300,11 @@ export const rxOrders = pgTable(
     cancelledByUserId: uuid("cancelled_by_user_id"),
     cancellationReason: text("cancellation_reason"),
     cancellationReasonCode: text("cancellation_reason_code"),
+
+    // The visit the prescription was written in (OpenEMR plan, Phase 4). Optional.
+    encounterId: uuid("encounter_id").references(() => patientEncounters.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => ({
     patientIdIdx: index("rx_orders_patient_id_idx").on(table.patientId),

@@ -14,6 +14,18 @@ import type { NoteBase, NoteEditBase } from "@firstline/shared/patient";
 import type { RxOrder as DrizzleRxOrder } from "./patients";
 import type { MedOrder as DrizzleMedOrder } from "./medOrders";
 import type { Note as DrizzleNote, NoteEdit as DrizzleNoteEdit } from "./notes";
+import type {
+  PatientEncounter as DrizzleEncounter,
+  PatientObservation as DrizzleObservation,
+} from "./encounters";
+import type {
+  EncounterClass,
+  EncounterSource,
+  EncounterStatus,
+  ObservationCategory,
+  ObservationSource,
+  ObservationStatus,
+} from "@firstline/shared/visits";
 
 /** Fails to compile unless `T` is assignable to `U`. */
 type Extends<T extends U, U> = true;
@@ -73,3 +85,14 @@ export type RxOrderRowHasCancellationFields = HasCancellationFields;
 // the shape is `NoteBase`. Same reasoning as the medication rows above.
 export type NoteRowSatisfiesContract = Extends<DrizzleNote, NoteBase>;
 export type NoteEditRowSatisfiesContract = Extends<DrizzleNoteEdit, NoteEditBase>;
+
+// Visits (OpenEMR plan, Phase 4): the enum values in ./encounters must equal the lists in
+// @firstline/shared/visits, which the phone and the API validators read. Checked both ways, so
+// a value added on one side only fails here.
+type Same<A extends B, B extends C, C = A> = [Extends<A, B>, Extends<B, C>];
+export type EncounterClassMatches = Same<DrizzleEncounter["class"], EncounterClass>;
+export type EncounterStatusMatches = Same<DrizzleEncounter["status"], EncounterStatus>;
+export type EncounterSourceMatches = Same<DrizzleEncounter["source"], EncounterSource>;
+export type ObservationCategoryMatches = Same<DrizzleObservation["category"], ObservationCategory>;
+export type ObservationStatusMatches = Same<DrizzleObservation["status"], ObservationStatus>;
+export type ObservationSourceMatches = Same<DrizzleObservation["source"], ObservationSource>;

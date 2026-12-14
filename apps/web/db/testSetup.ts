@@ -1,6 +1,6 @@
 // db/testSetup.ts
 import { db, testConnection } from './connection';
-import { users, admins, patients, notes, visits } from './schema';
+import { users, admins, patients, notes } from './schema';
 import { eq, count } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 
