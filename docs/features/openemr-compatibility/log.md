@@ -529,3 +529,14 @@ State:      openemr-p4-phone pushed; local stack, sims and derived data removed;
 Next:       lead merges; migration line for rx_order_items in the publication (non-ALL setups).
 Watch out:  value_num arrives on the stream as text ("5.4") and components as JSON text; the
             phone mappers accept both. The sheet's number pad has no Done key: tap a label.
+
+## 2026-12-14 · P4-H docs · worker openemr-p4-docs
+Did:        what-moves, export, import, send (visits, vitals, labs document, prescription lines,
+            notes in their visit, what OpenEMR drops, °F/lb/in, removed vitals, restored visits);
+            patient-chart (Visits, Vitals & Labs, undo, latest vitals + BMI, units); new phone page
+            visits-and-vitals; notes, video calls, backups, admin system/organization lines; Q85
+            row applied (questions.md has before/after); Q97 notices in README + staff terms.
+State:      branch openemr-p4-docs pushed; 9 new shots, 4 retaken; scratch stack removed.
+Next:       lead: oemrsend-04-visit shot from the test OpenEMR; flip the status row.
+Watch out:  disk fell under 8 GB during the docs build (stopped there); p4-files not merged, so
+            PDFs/images from OpenEMR and calls in backups are not documented.
