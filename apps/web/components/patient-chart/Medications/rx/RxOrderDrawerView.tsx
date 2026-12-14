@@ -99,7 +99,8 @@ function RxOrderDrawerContent({
     <Drawer isOpen={isOpen} onClose={onClose}>
       <DrawerContent direction="bottom" size="75%" title="Export Rx">
         <DrawerHeader className="border-b border-border z-50 mb-4">
-          <div className="flex flex-wrap justify-center space-x-4 mt-4">
+          {/* gap, not space-x: the global `* { margin: 0 }` cancels space-x, so the labels ran together. */}
+          <div className="flex flex-wrap justify-center gap-6 mt-4">
             <button
               onClick={copyLink}
               disabled={!patientRxUrl}
@@ -204,7 +205,7 @@ function RxOrderDrawerContent({
         <ScrollArea className="grow mt-16">
           <div
             ref={drawerRef}
-            className="p-6 space-y-6 bg-primary text-primary-foreground rounded-lg"
+            className="p-6 flex flex-col gap-6 bg-primary text-primary-foreground rounded-lg"
           >
             {/* Patient Information */}
             <div className="bg-card text-card-foreground p-4 rounded-lg">
@@ -327,7 +328,7 @@ function RxOrderDrawerContent({
               <h3 className="font-semibold text-lg mb-4 text-center text-card-foreground border-b border-border pb-2">
                 Medications
               </h3>
-              <div className="space-y-4">
+              <div className="flex flex-col gap-4">
                 {(rxOrder.prescriptions ?? []).map(
                   (
                     prescription: {
@@ -342,7 +343,7 @@ function RxOrderDrawerContent({
                       key={index}
                       className="bg-background p-4 rounded-lg border border-border"
                     >
-                      <div className="space-y-4">
+                      <div className="flex flex-col gap-4">
                         <div className="flex justify-between items-center">
                           <div className="flex flex-col flex-1">
                             <strong className="text-card-foreground mb-1">

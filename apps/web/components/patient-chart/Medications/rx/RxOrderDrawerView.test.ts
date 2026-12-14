@@ -83,4 +83,13 @@ describe("Rx share drawer", () => {
     const html = await render();
     expect(html).toContain("2/11/1974");
   });
+
+  // The global `* { margin: 0 }` cancels space-x/space-y, which ran the labels together
+  // ("Copy LinkSend on TelegramCancel Rx") and stacked the cards with no gap.
+  test("action buttons and cards are spaced with gap, not space-x/y", async () => {
+    const html = await render();
+    expect(html).not.toMatch(/space-[xy]-\d/);
+    const beforeFirstButton = html.slice(0, html.indexOf("<button"));
+    expect(beforeFirstButton.slice(beforeFirstButton.lastIndexOf('<div class="'))).toContain("gap-");
+  });
 });
