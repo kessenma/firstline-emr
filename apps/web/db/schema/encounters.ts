@@ -10,6 +10,7 @@ import {
   integer,
   numeric,
   jsonb,
+  boolean,
   timestamp,
   index,
   uniqueIndex,
@@ -78,6 +79,11 @@ export const patientEncounters = pgTable(
     // Name snapshot; imported authors live here.
     recordedByName: text("recorded_by_name"),
     note: text("note"),
+    // Removal (entered_in_error) for undo within RESTORE_WINDOW_MINUTES (Q95): when, by whom,
+    // and the status the visit had, so a restore puts it back as it was.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedById: uuid("removed_by_id").references(() => users.id, { onDelete: "set null" }),
+    removedFromStatus: encounterStatusEnum("removed_from_status"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -119,6 +125,12 @@ export const patientObservations = pgTable(
     source: observationSourceEnum("source").default("clinician").notNull(),
     recordedById: uuid("recorded_by_id").references(() => users.id, { onDelete: "set null" }),
     recordedByName: text("recorded_by_name"),
+    // Removal (Q95): when, by whom, the status it had, and whether it went with its visit (only
+    // those come back when the visit is restored; ones removed on their own stay removed).
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedById: uuid("removed_by_id").references(() => users.id, { onDelete: "set null" }),
+    removedFromStatus: observationStatusEnum("removed_from_status"),
+    removedWithVisit: boolean("removed_with_visit").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

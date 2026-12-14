@@ -404,6 +404,34 @@ await step("old phone CSV payloads (Q46): 'Unknown' and 'None' make no rows, 'No
   eq((await rows(id)).length, 0, "rows after old-chart PATCH");
 });
 
+await step("gender (Q90): web form's flag requires it; older clients without it still create", async () => {
+  const missing = await api("POST", "/api/patient", { firstName: "E2E", lastName: `NoGender-${run}`, requireGender: true });
+  eq(missing.status, 400, "web create without gender");
+  eq(missing.json.field, "gender", "names the field");
+  const bad = await api("POST", "/api/patient", { firstName: "E2E", lastName: `BadGender-${run}`, gender: "M" });
+  eq(bad.status, 400, "a value outside patient_gender");
+  const web = await api("POST", "/api/patient", {
+    firstName: "E2E", lastName: `Gender-${run}`, gender: "Prefer not to say", requireGender: true,
+  });
+  eq(web.status, 201, "web create with gender");
+  createdPatients.push(web.json.patient.id);
+  notified.push(web.json.patient.id);
+  eq(web.json.patient.gender, "Prefer not to say", "gender stored");
+  const old = await api("POST", "/api/patient", { firstName: "E2E", lastName: `OldApp-${run}`, gender: "" });
+  eq(old.status, 201, "older client, empty gender");
+  createdPatients.push(old.json.patient.id);
+  notified.push(old.json.patient.id);
+  eq(old.json.patient.gender, null, "stored as no gender");
+  const draft = await api("POST", "/api/patient/drafts", { firstName: "E2E", lastName: `DraftGender-${run}` });
+  const draftId = draft.json.data.id;
+  createdPatients.push(draftId);
+  const refused = await api("POST", "/api/patient/drafts/publish", { draftId, requireGender: true });
+  eq(refused.status, 400, "publish from the web form without gender");
+  const pub = await api("POST", "/api/patient/drafts/publish", { draftId, gender: "Female", requireGender: true });
+  eq(pub.status, 201, "publish with gender");
+  eq(pub.json.data.gender, "Female", "published gender");
+});
+
 // ---------- cleanup + total ----------
 
 try {

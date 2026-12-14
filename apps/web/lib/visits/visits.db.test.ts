@@ -215,6 +215,109 @@ describe.skipIf(!url)("visits service on a scratch database", () => {
     expect(await svc.updateEncounter(db, await newPatient(), keep.id, { note: "x" }, user())).toBeNull();
   });
 
+  // ── Undo of a removed visit (Q95) ──
+
+  async function otherUserId(): Promise<string> {
+    const [u] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, "omar@demo.firstline.local"))
+      .limit(1);
+    return u.id;
+  }
+
+  test("restore: the visit and exactly the rows removed with it come back with their statuses", async () => {
+    const p = await newPatient();
+    const v = await svc.createEncounter(db, p, { class: "AMB", startAt: "2026-12-10T09:00:00.000Z", status: "finished" }, user());
+    const made = await svc.createObservations(
+      db,
+      p,
+      {
+        items: [
+          temp("2026-12-10T09:05:00.000Z", 37, { encounterId: v.id }),
+          temp("2026-12-10T09:06:00.000Z", 38, { encounterId: v.id }),
+          temp("2026-12-10T09:07:00.000Z", 39, { encounterId: v.id }),
+        ],
+      },
+      user(),
+    );
+    const [kept, amended, separate] = made.observations;
+    await svc.updateObservation(db, p, amended.id, { valueNum: 38.2 }, user());
+    // Removed on its own before the visit: stays removed after the restore.
+    const removedAlone = await svc.updateObservation(db, p, separate.id, { status: "entered_in_error" }, user());
+    const [aloneRow] = await db.select().from(schema.patientObservations).where(eq(schema.patientObservations.id, separate.id));
+    expect(aloneRow).toMatchObject({ removedById: adminId, removedFromStatus: "final", removedWithVisit: false });
+    expect(aloneRow.removedAt?.toISOString()).toBe(removedAlone?.updatedAt);
+
+    const at = new Date("2026-12-14T10:00:00.000Z");
+    const removed = await svc.updateEncounter(db, p, v.id, { status: "entered_in_error" }, user(), at);
+    expect(removed).toMatchObject({ status: "entered_in_error", removedAt: at.toISOString(), removedById: adminId });
+    const [encRow] = await db.select().from(schema.patientEncounters).where(eq(schema.patientEncounters.id, v.id));
+    expect(encRow.removedFromStatus).toBe("finished");
+    const withVisit = await db.select().from(schema.patientObservations).where(eq(schema.patientObservations.encounterId, v.id));
+    const byId = new Map(withVisit.map((r) => [r.id, r]));
+    expect(byId.get(kept.id)).toMatchObject({ status: "entered_in_error", removedFromStatus: "final", removedWithVisit: true });
+    expect(byId.get(amended.id)).toMatchObject({ status: "entered_in_error", removedFromStatus: "amended", removedWithVisit: true });
+    expect(byId.get(separate.id)?.removedWithVisit).toBe(false);
+
+    const back = await svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: false }, new Date(at.getTime() + 5 * 60_000));
+    expect(back?.encounter).toMatchObject({ status: "finished", removedAt: null, removedById: null });
+    expect(back?.observations.map((o) => [o.id, o.status]).sort()).toEqual(
+      [[kept.id, "final"], [amended.id, "amended"]].sort(),
+    );
+    const after = await svc.listObservations(db, p, { all: true });
+    expect(after.find((o) => o.id === separate.id)?.status).toBe("entered_in_error");
+    expect((await svc.listObservations(db, p)).map((o) => o.id).sort()).toEqual([kept.id, amended.id].sort());
+    expect((await svc.listEncounters(db, p))[0]).toMatchObject({ id: v.id, observationCount: 2 });
+    const [cleared] = await db.select().from(schema.patientObservations).where(eq(schema.patientObservations.id, kept.id));
+    expect(cleared).toMatchObject({ removedAt: null, removedById: null, removedFromStatus: null, removedWithVisit: false });
+
+    // A retried restore answers the visit unchanged and brings nothing more back.
+    const again = await svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: false });
+    expect(again).toMatchObject({ encounter: { status: "finished" }, observations: [] });
+    // Another patient's visit id is not found.
+    expect(await svc.restoreEncounter(db, await newPatient(), v.id, { id: adminId, isAdmin: true })).toBeNull();
+  });
+
+  test("restore: only the remover or an admin, and only within 20 minutes", async () => {
+    const p = await newPatient();
+    const omar = await otherUserId();
+    const v = await svc.createEncounter(db, p, { class: "AMB", startAt: "2026-12-10T09:00:00.000Z" }, user());
+    await svc.createObservations(db, p, { items: [temp("2026-12-10T09:05:00.000Z", 37, { encounterId: v.id })] }, user());
+    const at = new Date("2026-12-14T10:00:00.000Z");
+    await svc.updateEncounter(db, p, v.id, { status: "entered_in_error" }, { id: omar }, at);
+
+    const soon = new Date(at.getTime() + 60_000);
+    await expect(svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: false }, soon)).rejects.toMatchObject({
+      code: "restore_not_allowed",
+      message: svc.RESTORE_MESSAGES.notAllowed,
+    });
+    const late = new Date(at.getTime() + 20 * 60_000 + 1);
+    await expect(svc.restoreEncounter(db, p, v.id, { id: omar, isAdmin: false }, late)).rejects.toMatchObject({
+      code: "restore_expired",
+      message: "This visit was removed more than 20 minutes ago, so it can't be brought back. Add it again instead.",
+    });
+    await expect(svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: true }, late)).rejects.toMatchObject({
+      code: "restore_expired",
+    });
+    // Nothing changed by the refusals.
+    expect((await svc.listEncounters(db, p)).length).toBe(0);
+    // An admin within the window may restore someone else's removal.
+    const back = await svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: true }, new Date(at.getTime() + 20 * 60_000));
+    expect(back?.encounter.status).toBe("in_progress");
+    expect(back?.observations).toHaveLength(1);
+  });
+
+  test("restore: a visit removed before removals were recorded can't come back", async () => {
+    const p = await newPatient();
+    const v = await svc.createEncounter(db, p, { class: "AMB", startAt: "2026-12-10T09:00:00.000Z" }, user());
+    // As an older server left it: removed, with no removal facts.
+    await db.update(schema.patientEncounters).set({ status: "entered_in_error" }).where(eq(schema.patientEncounters.id, v.id));
+    await expect(svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: true })).rejects.toMatchObject({
+      code: "restore_unavailable",
+    });
+  });
+
   test("visit edits: fields, end before start refused, unknown mission refused", async () => {
     const p = await newPatient();
     const v = await svc.createEncounter(db, p, { class: "AMB", startAt: "2026-12-10T09:00:00.000Z" }, user());

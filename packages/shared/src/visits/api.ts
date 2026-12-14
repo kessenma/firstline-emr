@@ -121,6 +121,26 @@ export interface CreateObservationsResponse {
   encounters: EncounterRow[];
 }
 
+/**
+ * How long after removing a visit it can be brought back (Q95: "about 20 minutes"), by the
+ * person who removed it or an admin: `POST /api/patient/{id}/encounters/{encId}/restore`.
+ */
+export const RESTORE_WINDOW_MINUTES = 20;
+export const RESTORE_WINDOW_MS = RESTORE_WINDOW_MINUTES * 60_000;
+
+/** The restore route's answer: the visit as it was, and the vitals and labs that came back with it. */
+export interface RestoreEncounterResponse {
+  encounter: EncounterRow;
+  observations: ObservationRow[];
+}
+
+/** When the undo of a removed visit stops being offered (ISO), or null when it can't be undone. */
+export function restoreDeadline(row: Pick<EncounterRow, "status" | "removedAt">): string | null {
+  if (row.status !== "entered_in_error" || !row.removedAt) return null;
+  const t = Date.parse(row.removedAt);
+  return Number.isFinite(t) ? new Date(t + RESTORE_WINDOW_MS).toISOString() : null;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

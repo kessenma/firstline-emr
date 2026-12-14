@@ -12,6 +12,7 @@ import type {
   ObservationResponse,
   ObservationRow,
   ObservationsResponse,
+  RestoreEncounterResponse,
   UpdateEncounterRequest,
   UpdateObservationRequest,
 } from "@firstline/shared/visits";
@@ -91,6 +92,18 @@ export async function updateEncounter(
     "Couldn't update the visit",
   );
   return data.encounter;
+}
+
+/**
+ * Brings back a visit removed within the last RESTORE_WINDOW_MINUTES, with the vitals and labs
+ * removed with it (Q95). 403 for someone other than the remover or an admin; 409 after the window.
+ */
+export async function restoreEncounter(patientId: string, encounterId: string): Promise<RestoreEncounterResponse> {
+  return send<RestoreEncounterResponse>(
+    `${base(patientId)}/encounters/${encodeURIComponent(encounterId)}/restore`,
+    { method: "POST" },
+    "Couldn't bring the visit back",
+  );
 }
 
 export async function createObservations(

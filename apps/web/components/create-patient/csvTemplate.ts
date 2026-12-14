@@ -4,6 +4,7 @@
 // with the phone's CSV upload (apps/mobile/src/utils/csvParser.ts).
 
 import { CSV_LIST_COLUMNS, CSV_OPTIONAL_LIST_COLUMNS } from "@firstline/shared/clinical";
+import { GENDER_VALUES } from "@firstline/shared/patient";
 
 /** Every column the template has, in its order. */
 export const CSV_TEMPLATE_COLUMNS = [
@@ -31,7 +32,7 @@ export const CSV_HEADERS: readonly string[] = CSV_TEMPLATE_COLUMNS.filter(
 
 // Template with example data showing correct formats:
 // - dob: YYYY-MM-DD format (ISO date)
-// - gender: Male or Female
+// - gender: Male, Female, Other or Prefer not to say; required on every row (Q90)
 // - phoneCountryCode: include the + prefix (e.g., +1, +972)
 // - phoneNumber: digits only, no spaces or dashes
 // - country, language, specialty must match allowed enum values
@@ -41,6 +42,26 @@ export const CSV_HEADERS: readonly string[] = CSV_TEMPLATE_COLUMNS.filter(
 export const TEMPLATE_DATA = `${CSV_TEMPLATE_COLUMNS.join(",")}
 Ahmad,Hassan,1990-01-15,Male,Arabic,Knee pain after injury,Asthma,Appendectomy,Diabetes (father); Hypertension (mother),Ibuprofen; Paracetamol,Penicillin,Gaza City,Palestine - Gaza,+970,591234567,Orthopedic Trauma
 Fatima,Ali,1985-06-20,Female,English,Chronic back pain,,,,None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine`;
+
+/** Gender values a row may carry: the `patient_gender` values. */
+export const CSV_GENDERS: readonly string[] = GENDER_VALUES;
+
+/** The row error for an empty gender cell. */
+export const CSV_GENDER_REQUIRED = `gender is required (${GENDER_VALUES.slice(0, -1).join(", ")} or ${
+  GENDER_VALUES[GENDER_VALUES.length - 1]
+})`;
+
+/**
+ * A row's gender cell: the value with its case corrected, or the reason it can't be used. Empty
+ * cells are refused (Q90); the phone's own CSV upload has its own parser and isn't affected.
+ */
+export function csvGender(cell: string | undefined): { value: string; corrected: boolean; error: string | null } {
+  const raw = (cell ?? "").trim();
+  if (!raw) return { value: "", corrected: false, error: CSV_GENDER_REQUIRED };
+  const match = CSV_GENDERS.find((g) => g.toLowerCase() === raw.toLowerCase());
+  if (!match) return { value: raw, corrected: false, error: `gender must be one of: ${GENDER_VALUES.join(", ")}` };
+  return { value: match, corrected: match !== raw, error: null };
+}
 
 /** One line's cells; commas inside double quotes stay in the cell. */
 export function parseCSVLine(line: string): string[] {

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, Controller } from "react-hook-form";
 import { Plus, SendHorizonal, Save, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { RadioCard } from "@/components/ui/radio-card";
 import { useMissions } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { CountriesList } from "@/data/countries.enum";
+import { GENDER_VALUES } from "@firstline/shared/patient";
 import { ENTRY_MAX_LENGTH, KIND_COPY, MAX_ENTRIES, formListsDateError, hasListContent } from "@firstline/shared/clinical";
 import { ListEntriesInput } from "./ListEntriesInput";
 import {
@@ -35,6 +36,8 @@ interface CreatePatientFormValues {
   firstName: string;
   lastName: string;
   dob: string;
+  /** One of the patient_gender values; required (Q90). Empty until chosen. */
+  gender: string;
   language: string;
   chiefComplaint: string;
   // History, medicines and allergies are lists, one entry per item. They are sent as list
@@ -132,6 +135,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
       firstName: "",
       lastName: "",
       dob: "",
+      gender: "",
       language: "English",
       chiefComplaint: "",
       problemItems: [],
@@ -175,6 +179,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           firstName: draft.firstName || "",
           lastName: draft.lastName || "",
           dob: draft.dob || "",
+          gender: (GENDER_VALUES as readonly string[]).includes(draft.gender) ? draft.gender : "",
           language: draft.language || "English",
           chiefComplaint: draft.chiefComplaint || "",
           ...lists,
@@ -329,6 +334,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           body: JSON.stringify({
             draftId: editingDraftId,
             ...formattedData,
+            requireGender: true,
             ...draftListPayload(lists),
           }),
         });
@@ -344,6 +350,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...formattedData,
+            requireGender: true,
             ...(listItems.length > 0 ? { listItems } : {}),
           }),
         });
@@ -419,6 +426,42 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
           <div className="shadow-xl">
             <DatePickerFormField name="dob" label="" type="past" required />
           </div>
+        </div>
+
+        {/* Gender (required, Q90): the chart and OpenEMR need it */}
+        <div className="flex flex-col gap-2">
+          <Label id="gender-label" className="text-sm text-primary">
+            Gender *
+          </Label>
+          <Controller
+            control={form.control}
+            name="gender"
+            rules={{ required: "Choose the patient's gender" }}
+            render={({ field, fieldState }) => (
+              <>
+                <RadioCard.Root
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  aria-labelledby="gender-label"
+                  aria-required="true"
+                  aria-invalid={fieldState.error ? "true" : undefined}
+                  data-testid="gender"
+                  className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+                >
+                  {GENDER_VALUES.map((g) => (
+                    <RadioCard.Item key={g} value={g} className="shadow-xl">
+                      <div className="text-center font-medium text-sm">{g}</div>
+                    </RadioCard.Item>
+                  ))}
+                </RadioCard.Root>
+                {fieldState.error?.message && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {fieldState.error.message}
+                  </p>
+                )}
+              </>
+            )}
+          />
         </div>
 
         {/* Language */}

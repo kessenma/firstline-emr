@@ -22,6 +22,7 @@ import {
 } from "@/db/schema";
 import {
   encounterStatusForCall,
+  RESTORE_WINDOW_MINUTES,
   type CreateObservationsRequest,
   type EncounterInput,
   type EncounterRow,
@@ -35,6 +36,7 @@ import {
   type VideoCallStatus,
 } from "@firstline/shared/visits";
 import { OPEN_ENCOUNTER_STATUSES, pickDayVisit } from "./rules";
+import { restoreRefusal } from "./restore";
 import type {
   CreateObservationsResult,
   ListEncountersOptions,
@@ -55,7 +57,17 @@ export type VisitsErrorCode =
   | "encounter_removed"
   | "observation_removed"
   | "mission_not_found"
+  | "restore_not_allowed"
+  | "restore_expired"
+  | "restore_unavailable"
   | "invalid";
+
+/** Why a removed visit can't be brought back (shown as they are). */
+export const RESTORE_MESSAGES = {
+  notAllowed: "Only the person who removed this visit, or an admin, can bring it back.",
+  expired: `This visit was removed more than ${RESTORE_WINDOW_MINUTES} minutes ago, so it can't be brought back. Add it again instead.`,
+  unavailable: "This visit was removed before undo was possible, so it can't be brought back. Add it again instead.",
+} as const;
 
 export class VisitsError extends Error {
   constructor(
@@ -114,6 +126,8 @@ export function toEncounterRow(r: PatientEncounter): EncounterRow {
     recordedById: r.recordedById,
     recordedByName: r.recordedByName,
     note: r.note,
+    removedAt: r.removedAt ? iso(r.removedAt) : null,
+    removedById: r.removedById ?? null,
     createdAt: iso(r.createdAt),
     updatedAt: iso(r.updatedAt),
   };
@@ -397,16 +411,18 @@ export async function createEncounter(
 
 /**
  * Edits a visit (patch already validated with `validateUpdateEncounter`). `entered_in_error`
- * removes it and, in the same transaction, every observation in it. A removed visit can't be
- * edited (`encounter_removed`); removing it again returns it unchanged. Null when the visit
- * isn't this patient's.
+ * removes it and, in the same transaction, every observation in it, recording when, by whom and
+ * the status each had so `restoreEncounter` can undo it (Q95). A removed visit can't be edited
+ * (`encounter_removed`); removing it again returns it unchanged. Null when the visit isn't this
+ * patient's.
  */
 export async function updateEncounter(
   handle: VisitsDbOrTx,
   patientId: string,
   encounterId: string,
   patch: UpdateEncounterRequest,
-  _user: VisitsUser,
+  user: VisitsUser,
+  now: Date = new Date(),
 ): Promise<EncounterRow | null> {
   return inTx(handle, async (tx) => {
     await lockPatientVisits(tx, patientId);
@@ -431,7 +447,8 @@ export async function updateEncounter(
     }
     if (patch.missionId !== undefined) await assertMission(tx, patch.missionId);
 
-    const now = new Date();
+    const removing = patch.status === REMOVED;
+    const remover = removing ? await resolveUser(tx, user) : null;
     const set: Partial<typeof patientEncounters.$inferInsert> = { updatedAt: now };
     if (patch.class !== undefined) set.class = patch.class;
     if (patch.status !== undefined) set.status = patch.status;
@@ -440,6 +457,11 @@ export async function updateEncounter(
     if (patch.reasonText !== undefined) set.reasonText = patch.reasonText;
     if (patch.missionId !== undefined) set.missionId = patch.missionId;
     if (patch.note !== undefined) set.note = patch.note;
+    if (removing) {
+      set.removedAt = now;
+      set.removedById = remover?.id ?? null;
+      set.removedFromStatus = cur.status;
+    }
 
     const [row] = await tx
       .update(patientEncounters)
@@ -447,13 +469,83 @@ export async function updateEncounter(
       .where(eq(patientEncounters.id, encounterId))
       .returning();
 
-    if (patch.status === REMOVED) {
+    if (removing) {
+      // Only rows still in the chart go with the visit; ones removed earlier keep their own
+      // removal (and stay removed if the visit is restored).
       await tx
         .update(patientObservations)
-        .set({ status: REMOVED, updatedAt: now })
+        .set({
+          status: REMOVED,
+          updatedAt: now,
+          removedAt: now,
+          removedById: remover?.id ?? null,
+          removedFromStatus: sql`${patientObservations.status}`,
+          removedWithVisit: true,
+        })
         .where(and(eq(patientObservations.encounterId, encounterId), ne(patientObservations.status, REMOVED)));
     }
     return toEncounterRow(row);
+  });
+}
+
+/** Who asks to bring a removed visit back. */
+export interface RestoreActor {
+  id: string;
+  isAdmin: boolean;
+}
+
+/**
+ * Brings back a removed visit and exactly the vitals and lab results removed with it (Q95):
+ * within RESTORE_WINDOW_MS of the removal, by the person who removed it or an admin. Each row gets
+ * the status it had. Observations removed on their own before stay removed. A visit that isn't
+ * removed comes back unchanged with no observations (a retried restore). Null when the visit
+ * isn't this patient's. `now` is for tests.
+ */
+export async function restoreEncounter(
+  handle: VisitsDbOrTx,
+  patientId: string,
+  encounterId: string,
+  actor: RestoreActor,
+  now: Date = new Date(),
+): Promise<{ encounter: EncounterRow; observations: ObservationRow[] } | null> {
+  return inTx(handle, async (tx) => {
+    await lockPatientVisits(tx, patientId);
+    const [cur] = await tx
+      .select()
+      .from(patientEncounters)
+      .where(and(eq(patientEncounters.id, encounterId), eq(patientEncounters.patientId, patientId)))
+      .limit(1);
+    if (!cur) return null;
+    if (cur.status !== REMOVED) return { encounter: toEncounterRow(cur), observations: [] };
+    const refusal = restoreRefusal(cur, actor, now);
+    if (refusal === "restore_unavailable") throw new VisitsError(refusal, RESTORE_MESSAGES.unavailable);
+    if (refusal === "restore_not_allowed") throw new VisitsError(refusal, RESTORE_MESSAGES.notAllowed);
+    if (refusal === "restore_expired") throw new VisitsError(refusal, RESTORE_MESSAGES.expired);
+
+    const [row] = await tx
+      .update(patientEncounters)
+      .set({ status: cur.removedFromStatus ?? "finished", removedAt: null, removedById: null, removedFromStatus: null, updatedAt: now })
+      .where(eq(patientEncounters.id, encounterId))
+      .returning();
+    const back = await tx
+      .update(patientObservations)
+      .set({
+        status: sql`coalesce(${patientObservations.removedFromStatus}, 'final')`,
+        removedAt: null,
+        removedById: null,
+        removedFromStatus: null,
+        removedWithVisit: false,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(patientObservations.encounterId, encounterId),
+          eq(patientObservations.status, REMOVED),
+          eq(patientObservations.removedWithVisit, true),
+        ),
+      )
+      .returning();
+    return { encounter: toEncounterRow(row), observations: back.map(toObservationRow) };
   });
 }
 
@@ -619,7 +711,7 @@ export async function updateObservation(
   patientId: string,
   observationId: string,
   patch: UpdateObservationRequest,
-  _user: VisitsUser,
+  user: VisitsUser,
 ): Promise<ObservationRow | null> {
   return inTx(handle, async (tx) => {
     await lockPatientVisits(tx, patientId);
@@ -681,6 +773,14 @@ export async function updateObservation(
         ["text", "valueNum", "unit", "valueText", "components", "code", "effectiveAt"] as const
       ).some((k) => patch[k] !== undefined);
       if (valueChanged && cur.status === "final") set.status = "amended";
+    }
+    if (removing) {
+      // Removed on its own: not brought back by a restore of its visit (Q95).
+      const remover = await resolveUser(tx, user);
+      set.removedAt = set.updatedAt;
+      set.removedById = remover.id;
+      set.removedFromStatus = cur.status;
+      set.removedWithVisit = false;
     }
 
     const [row] = await tx

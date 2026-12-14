@@ -17,14 +17,14 @@ import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
 import { csvListCells } from "@firstline/shared/clinical";
 import { csvRowListItems } from "./listItemPayload";
-import { readCsvRecords, TEMPLATE_DATA } from "./csvTemplate";
+import { csvGender, CSV_GENDERS, readCsvRecords, TEMPLATE_DATA } from "./csvTemplate";
 
 
 // Valid enum values for validation (cast to string[] for includes() checks)
 const VALID_LANGUAGES = LanguagesList as string[];
 const VALID_COUNTRIES = CountriesList as string[];
 const VALID_COUNTRY_CODES = CountryCodesList as string[];
-const VALID_GENDERS = ["Male", "Female"] as const;
+const VALID_GENDERS = CSV_GENDERS;
 
 // Case-insensitive match helper - returns the correctly-cased value or null if no match
 function findCaseInsensitiveMatch(value: string, validOptions: string[]): string | null {
@@ -214,6 +214,7 @@ interface ValidationIssue {
   originalValue: string;
   correctedValue?: string; // If auto-corrected
   suggestedValue?: string; // For errors - closest match suggestion
+  message?: string; // For errors - a sentence instead of `field = "value"` (empty required cell)
   type: "error" | "corrected";
 }
 
@@ -866,7 +867,15 @@ export function BulkPatientUploadCSV() {
 
     for (const { rowNum, row } of readCsvRecords(text)) {
       // Validate and auto-correct enum fields
-      const gender = validateEnumField(row.gender, VALID_GENDERS as unknown as string[], rowNum, "gender", issues);
+      // Gender: required on every row (Q90), case corrected like the other lists.
+      const genderCell = csvGender(row.gender);
+      if (genderCell.error) {
+        const suggestedValue = genderCell.value ? findClosestMatch(genderCell.value, [...VALID_GENDERS]) ?? undefined : undefined;
+        issues.push({ row: rowNum, field: "gender", originalValue: row.gender ?? "", suggestedValue, type: "error", message: genderCell.error });
+      } else if (genderCell.corrected) {
+        issues.push({ row: rowNum, field: "gender", originalValue: row.gender, correctedValue: genderCell.value, type: "corrected" });
+      }
+      const gender = genderCell.value;
       const language = validateEnumField(row.language, VALID_LANGUAGES, rowNum, "language", issues);
       const country = validateEnumField(row.country, VALID_COUNTRIES, rowNum, "country", issues);
       const phoneCountryCode = validateEnumField(row.phoneCountryCode, VALID_COUNTRY_CODES, rowNum, "phoneCountryCode", issues);
@@ -1310,6 +1319,7 @@ export function BulkPatientUploadCSV() {
           },
           body: JSON.stringify({
             ...fields,
+            requireGender: true,
             missionId: patient.missionId || undefined,
             hospital: patient.hospital || undefined,
             ...(listItems.length > 0 ? { listItems } : {}),
@@ -1517,7 +1527,13 @@ export function BulkPatientUploadCSV() {
                   .map((i, idx) => (
                     <li key={idx} className="flex items-center gap-2 flex-wrap">
                       <span>
-                        Row {i.row}: <span className="font-medium">{i.field}</span> = &quot;{i.originalValue}&quot;
+                        {i.message ? (
+                          `Row ${i.row}: ${i.message}`
+                        ) : (
+                          <>
+                            Row {i.row}: <span className="font-medium">{i.field}</span> = &quot;{i.originalValue}&quot;
+                          </>
+                        )}
                       </span>
                       {i.suggestedValue ? (
                         <button
