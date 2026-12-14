@@ -432,3 +432,16 @@ Checked:    migration from openemr HEAD + seed + tricky rows: 344 fields, 0 mism
 State:      branch openemr-p4-contract, pushed; nothing left running.
 Watch out:  the migration needs uuid-ossp (CREATE EXTENSION IF NOT EXISTS) for uuid v5 ids;
             PowerSync sends numeric value_num as text ("36.9").
+
+## 2026-12-13 · P4-B export and import · worker openemr-p4-exchange
+Did:        mappers encounter/observation (BP components, visit BMI files only, SpO2 + 2708-6),
+            prescription rows (rxLineId ids, visit), note context.encounter; chart download and
+            export-all; import of Encounter, vital/lab Observations, inline-text notes (Q79),
+            own prescription lines matched not made medicines (Q78); undo for the new rows.
+Defaults:   Q76 (labs exported as Observations; send is P4-C), Q78, Q79 as written.
+Checked:    8.6.0 fixture → 2 visits, 10 vitals; export→import round trip on oe_p4b (ids stable,
+            same server all matched) and into a second DB (new, re-import 0, undo clean);
+            phase-1, phase-2 with the HL7 validator (0 errors); DB suites 0 fail.
+State:      branch openemr-p4-exchange pushed; scratch DBs, bucket and dev server removed.
+Watch out:  the demo seed writes rx_orders without rx_order_items: export reads the JSON lines
+            for such orders until P4-A's seed calls writeRxItems.
