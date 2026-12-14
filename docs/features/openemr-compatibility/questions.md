@@ -35,6 +35,9 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q91 | When the certificate you chose to trust (Q35) expires, should Firstline refuse to connect until an admin checks and trusts the new one, or keep connecting and only warn? The status already warns 14 days before. | Refuse until it is trusted again. | Phase 3 follow-up |
 | Q92 | On the web, many "dark" styles follow the computer's theme instead of the theme picked in Firstline, so with Firstline dark and the computer light some text becomes unreadable (found on the older-bugs branch). Make every dark style follow the Firstline theme? Screens look different only when the two themes differ. | Yes, follow the Firstline theme. | Older bugs branch |
 | Q93 | The phone now carries 3,922 common ICD-10 codes for offline search (38 KB): codes seen at least 20 times in two US public health surveys, plus about 100 hand-picked conditions common in humanitarian settings (cholera, malaria, measles, malnutrition, burns …). Online, it searches the full 74,879. Keep this, take more (about 6,000 codes, 55 KB), or have a clinician review the hand-picked list first? | Keep 3,922 as is. | Phase 5 follow-up |
+| Q94 | When an imported or pulled file has vitals that don't point at a visit, should Firstline keep them without a visit, or make one visit per day to hold them? | Keep them without a visit; the import report counts them. | P4-B |
+| Q95 | A clinician removes a visit by mistake (its vitals go with it). Should it be possible to bring it back? | No; add it again. Removed rows stay on the server for the record. | P4-A |
+| Q96 | Vitals saved without picking a visit go into an automatic visit for that day, so later vitals the same day join it. Should that visit ever close by itself? | No; it stays open and clinicians can finish it. | P4-A |
 
 ## Answered
 
