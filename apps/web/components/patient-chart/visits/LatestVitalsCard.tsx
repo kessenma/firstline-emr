@@ -55,7 +55,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
               <div key={key} className="flex flex-col">
                 <dt className="text-xs text-muted-foreground">{obs.text}</dt>
                 <dd
-                  className={`flex items-center gap-1 font-medium ${flag ? "text-amber-700 dark:text-amber-400" : "text-foreground"}`}
+                  className={`flex items-center gap-1 font-medium ${flag ? "text-amber-600" : "text-foreground"}`}
                   title={formatVisitDate(obs.effectiveAt)}
                 >
                   {flag && <AlertTriangle className="h-3.5 w-3.5" aria-label="Outside the usual range" />}

@@ -138,11 +138,11 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="w-32 text-sm text-muted-foreground">{obs.text}</span>
-        <span className={`font-medium ${flag ? "text-amber-700 dark:text-amber-400" : "text-foreground"}`}>
+        <span className={`font-medium ${flag ? "text-amber-600" : "text-foreground"}`}>
           {formatObservationValue(obs)}
         </span>
         {flag && (
-          <span className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+          <span className="flex items-center gap-1 text-xs text-amber-600">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
             outside the usual range
           </span>
@@ -248,7 +248,7 @@ function VisitDetail({
           error={vm.formError}
         />
       )}
-      {vm.vitalsForm && vm.vitalsForm.target === visit.id && (
+      {vm.vitalsForm && vm.vitalsForm.anchor === visit.id && (
         <VitalsFormView
           form={vm.vitalsForm}
           onChange={vm.setVitalsForm}
@@ -260,7 +260,7 @@ function VisitDetail({
           error={vm.formError}
         />
       )}
-      {vm.labsForm && vm.labsForm.target === visit.id && (
+      {vm.labsForm && vm.labsForm.anchor === visit.id && (
         <LabsFormView
           form={vm.labsForm}
           onChange={vm.setLabsForm}
@@ -431,7 +431,9 @@ export function VisitsSectionView() {
     return Math.max(fromNotes, v.noteIds.length);
   };
 
-  const topForm = (form: { target: string } | null) => form !== null && (form.target === "day" || !vm.encounters.some((e) => e.id === form.target));
+  // A form opened from the header stays there whichever visit is picked in it.
+  const topForm = (form: { anchor: string } | null) =>
+    form !== null && (form.anchor === "top" || !vm.encounters.some((e) => e.id === form.anchor));
 
   return (
     <section aria-labelledby="visits-heading" className="flex flex-col gap-3 p-4 text-card-foreground">
@@ -540,7 +542,7 @@ export function VisitsSectionView() {
                 : ""}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={vm.cancelRemoveObs}>
               Cancel
             </Button>
@@ -566,7 +568,7 @@ export function VisitsSectionView() {
                 : ""}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={vm.cancelRemoveVisit}>
               Cancel
             </Button>

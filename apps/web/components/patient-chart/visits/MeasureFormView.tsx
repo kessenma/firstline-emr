@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   draftBmi,
+  localDateOf,
+  localTimeOf,
   formatNumber,
   unitLabel,
   visitLabel,
@@ -26,6 +28,18 @@ interface CommonProps {
   onCancel: () => void;
   saving: boolean;
   error: string | null;
+}
+
+/**
+ * Picking a visit of another day moves "when" to that visit's start (a reading belongs inside
+ * its visit); picking the day's visit or a visit of today moves it back to now.
+ */
+function retarget<D>(form: MeasureForm<D>, target: string, choosable: EncounterSummary[]): MeasureForm<D> {
+  const now = new Date();
+  const visit = choosable.find((v) => v.id === target);
+  const start = visit ? new Date(visit.startAt) : null;
+  const at = start && localDateOf(start) !== localDateOf(now) ? start : now;
+  return { ...form, target, date: localDateOf(at), time: localTimeOf(at) };
 }
 
 function TargetAndTime<D>({
@@ -48,7 +62,7 @@ function TargetAndTime<D>({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${idPrefix}-visit`}>Visit</Label>
-        <Select value={form.target} onValueChange={(v) => onChange({ ...form, target: v })}>
+        <Select value={form.target} onValueChange={(v) => onChange(retarget(form, v, choosable))}>
           <SelectTrigger id={`${idPrefix}-visit`} aria-label="Visit">
             <SelectValue />
           </SelectTrigger>
@@ -226,7 +240,7 @@ export function VitalsFormView({
       </div>
 
       {warnings.length > 0 && (
-        <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+        <p className="flex items-center gap-2 text-sm text-amber-600">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
           {`Outside the usual range: ${warnings.join(", ")}. Check the value and unit; you can still save.`}
         </p>

@@ -66,6 +66,8 @@ export interface MeasureForm<D> {
   kind: "vitals" | "labs";
   /** DAY_VISIT or a visit id. */
   target: string;
+  /** Where the form shows: "top" (section header) or the id of the visit it was opened in. */
+  anchor: string;
   date: string;
   time: string;
   draft: D;
@@ -212,19 +214,30 @@ export function useVisitsSection() {
 
   // --- vitals and labs ------------------------------------------------------------------------
 
+  /** When a new reading is taken: now, or the visit's start when the visit is of another day. */
+  const whenFor = useCallback(
+    (target: string) => {
+      const now = new Date();
+      const v = visits.encounters.find((e) => e.id === target);
+      const start = v ? new Date(v.startAt) : null;
+      return start && localDateOf(start) !== localDateOf(now) ? start : now;
+    },
+    [visits.encounters],
+  );
+
   const startVitals = useCallback((target: string = DAY_VISIT) => {
     closeForms();
-    const now = new Date();
+    const now = whenFor(target);
     if (target !== DAY_VISIT) setOpenVisitId(target);
-    setVitalsForm({ kind: "vitals", target, date: localDateOf(now), time: localTimeOf(now), draft: emptyVitalsDraft() });
-  }, []);
+    setVitalsForm({ kind: "vitals", target, anchor: target === DAY_VISIT ? "top" : target, date: localDateOf(now), time: localTimeOf(now), draft: emptyVitalsDraft() });
+  }, [whenFor]);
 
   const startLabs = useCallback((target: string = DAY_VISIT) => {
     closeForms();
-    const now = new Date();
+    const now = whenFor(target);
     if (target !== DAY_VISIT) setOpenVisitId(target);
-    setLabsForm({ kind: "labs", target, date: localDateOf(now), time: localTimeOf(now), draft: emptyLabsDraft() });
-  }, []);
+    setLabsForm({ kind: "labs", target, anchor: target === DAY_VISIT ? "top" : target, date: localDateOf(now), time: localTimeOf(now), draft: emptyLabsDraft() });
+  }, [whenFor]);
 
   const cancelMeasure = useCallback(() => {
     setVitalsForm(null);
