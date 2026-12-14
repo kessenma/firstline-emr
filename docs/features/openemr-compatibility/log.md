@@ -560,3 +560,12 @@ State:      Phase 4 done except the phone pass of units, visit Undo and the larg
             was under 15 GB, so no Xcode build; a JS-bundle swap of the earlier build is ready).
 Next:       openemr-p4-followups-5; the phone pass; Phase 6 plan draft.
 Watch out:  the sync rules changed in Phase 4: phones download `clinical_lists` again once.
+
+## 2026-12-14 · Phase 6 plan draft · planning session
+Did:        Recon of send, jobs, connection, write paths (63 calls in 30 files) and the
+            notifications server; wrote `phases/phase-6-auto-send.md` (AF1–AF13, AD1–AD15,
+            P6-0…P6-E). Q111–Q121 added with defaults. No code.
+State:      branch openemr-p6-plan off origin/openemr fb302c4, docs only, pushed.
+Next:       lead reads "Read first" (D17 and two outline lines change), then P6-0.
+Watch out:  every send step refreshes the OpenEMR token (rotated each time): fix the
+            cross-process refresh (AD5) before two senders can run at once.

@@ -14,6 +14,17 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q108 | Removing a whole visit offers Undo for 20 minutes (Q95). Removing a single reading (one vital or lab result) asks to confirm but has no Undo. Add the same Undo for single readings? | No; confirm only, add it again if needed. | Phase 4 follow-up |
 | Q109 | OpenEMR's Prescriptions card shows no dose or frequency for a prescription sent over FHIR, and its Filled column shows the time the page was opened (V28). Sending prescriptions through OpenEMR's own prescription API would fill Details, but every OpenEMR connection would need one more permission (signing in again), and that API can't update a prescription later. Switch? | No; keep FHIR (dose and frequency are stored and read back, just not shown on that card). | Later |
 | Q110 | The phone's prescription and note forms have no visit picker (web now has both), so a prescription or note written on the phone is tied to no visit. Add one to the phone? | Later, with the next phone release. | Later |
+| Q111 | Automatic sending: a patient in scope that was never sent to OpenEMR. Create it there automatically when it changes? | Yes, once it is ready to send. Patients imported from a file are never created automatically (they could be duplicates there). | Phase 6 |
+| Q112 | Turning automatic sending on: what about patients in scope that were never sent? | Only changes from now on. The confirm dialog offers an unticked "also send the N patients never sent", which starts a normal send run. | Phase 6 |
+| Q113 | How long to wait after the last change before sending a patient? Each edit of a sent note, and each change to labs, makes a new document in OpenEMR. | 2 minutes without changes, and at most 15 minutes after the first change. | Phase 6 |
+| Q114 | A record changed in OpenEMR since Firstline sent it, then changed in Firstline. | Never overwrite automatically. The patient shows under "Needs attention"; an admin sends it by hand with overwrite. | Phase 6 |
+| Q115 | What keeps automatic sending going when nobody has the admin page open? | The notifications server calls the web app every 15 seconds. If it stops, an open Data exchange page takes over. | Phase 6 |
+| Q116 | Log rows for automatic sends. | One row per patient sent, like manual sends (no patient content). | Phase 6 |
+| Q117 | A backup restored while automatic sending is on. | Pause until an admin resumes it. | Phase 6 |
+| Q118 | Tell admins when automatic sending is stuck? | One in-app notice to admins after 24 hours paused or unable to reach OpenEMR; nothing for single refused records (the Data exchange card lists them). | Phase 6 |
+| Q119 | A note deleted in Firstline after it was sent stays in OpenEMR (OpenEMR can't remove documents). Upload a short "removed in Firstline" notice? | No, the same as manual sends; the docs say so. | Phase 6 |
+| Q120 | The "What leaves your server" row says patients go "only when an admin sends patients". | Add "or automatically after each change, if an admin turns on automatic sending". Draft in this file and publish with the Phase 6 docs; Kyle reviews after (as Q85). | Phase 6 |
+| Q121 | Call transcripts would reach OpenEMR automatically a few minutes after the call, before anyone reads them (labelled as unreviewed machine transcripts). | Yes, as chosen for manual sends. | Phase 6 |
 
 ## Answered
 
