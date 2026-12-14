@@ -98,6 +98,11 @@ export interface CreateObservationsRequest {
   items: ObservationInput[];
   /** The client's local date (YYYY-MM-DD), used to find "the day's visit". */
   localDate?: string;
+  /**
+   * The client's offset from UTC in minutes (east positive: `-new Date().getTimezoneOffset()`).
+   * Makes "the day's visit" exact near midnight; send it with `localDate`.
+   */
+  utcOffsetMinutes?: number;
 }
 
 export type UpdateObservationRequest = Partial<
