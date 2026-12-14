@@ -27,6 +27,9 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { usePatientChart } from '../PatientChartContext';
 import { useNoteFormViewModel } from './useNoteFormViewModel';
 import { useNoteMutations } from '../../../hooks/useNotes';
+import { usePowerSync } from '../../../hooks/powersync';
+import { PATIENT_ENCOUNTERS_SQL } from '../../../hooks/usePatientEncounters';
+import { dictationVisitId } from '../visits/dictationVisit';
 import { NoteContentDisplay } from './NoteContentDisplay';
 import { NoteCreationSheet } from './NoteCreationSheet';
 import { NoteContributors } from './NoteContributors';
@@ -85,6 +88,19 @@ export const NotesView: React.FC = () => {
     useNoteFormViewModel(patientId);
   const { user } = useAuth();
   const { createNote, updateNote } = useNoteMutations();
+  const { service } = usePowerSync();
+
+  // A note dictation saves without the note form gets the form's default visit: today's open
+  // visit on this phone if there is one, else none. Read right before the write, so it only
+  // points at a visit row this phone has. A dictated draft keeps its own visit (edit rule).
+  const visitForDictatedNote = useCallback(
+    () =>
+      dictationVisitId(
+        () => service.query<Record<string, unknown>>(PATIENT_ENCOUNTERS_SQL, [patientId]),
+        new Date(),
+      ),
+    [service, patientId],
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'published' | 'drafts'>(
@@ -194,6 +210,7 @@ export const NotesView: React.FC = () => {
         authorName,
         email: user.email,
         draft: true,
+        encounterId: await visitForDictatedNote(),
       });
       setShowVoiceDictation(false);
       if (noteId) {
@@ -203,7 +220,7 @@ export const NotesView: React.FC = () => {
     } catch (err) {
       console.error('[NotesView] voice save draft failed:', err);
     }
-  }, [patientId, user, createNote]);
+  }, [patientId, user, createNote, visitForDictatedNote]);
 
   // Direct publish from voice dictation (no NoteCreationSheet intermediate step)
   const handleVoicePublish = useCallback(async (fields: DictationResult) => {
@@ -228,6 +245,7 @@ export const NotesView: React.FC = () => {
         authorName,
         email: user.email,
         draft: false,
+        encounterId: await visitForDictatedNote(),
       });
       setShowVoiceDictation(false);
       setSelectedTab('published');
@@ -235,7 +253,7 @@ export const NotesView: React.FC = () => {
     } catch (err) {
       console.error('[NotesView] voice publish failed:', err);
     }
-  }, [patientId, user, createNote]);
+  }, [patientId, user, createNote, visitForDictatedNote]);
 
   // Direct publish from voice dictation when editing an existing draft — publish the draft
   const handleDraftVoicePublish = useCallback(async (fields: DictationResult) => {
