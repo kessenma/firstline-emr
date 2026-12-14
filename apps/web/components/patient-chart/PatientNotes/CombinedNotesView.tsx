@@ -454,7 +454,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                         {isLoading ? (
                           <ReadOnlyField
                             fieldName="subjective"
-                            fieldLabel="Subjective Note"
+                            fieldLabel="SOAP"
                             value={JSON.stringify(subjectiveNote)}
                           />
                         ) : (
