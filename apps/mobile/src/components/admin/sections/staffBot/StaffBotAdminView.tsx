@@ -71,7 +71,7 @@ function Choices<T extends string>({
               },
             ]}
           >
-            <Text style={{ color: on ? '#fff' : colors.text, fontSize: typography.fontSize.sm }}>
+            <Text style={{ color: on ? colors.textInverse : colors.text, fontSize: typography.fontSize.sm }}>
               {o.label}
             </Text>
           </TouchableOpacity>
