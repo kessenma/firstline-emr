@@ -177,16 +177,29 @@ const PATIENT_WITHOUT_TEAM: PatientAccessFacts = {
   careTeamUserIds: [],
 };
 
-/** The chart rule (evaluateChartAccess, as the chart screens use it), plus admins and care-team rows. */
-export function canViewChart(viewer: MediaViewer, patient: PatientAccessFacts): boolean {
+/** The signed-in staff member, as the chart rule sees them. */
+export type ChartViewer = MediaViewer;
+/** What the chart rule needs to know about a patient. */
+export type ChartFacts = PatientAccessFacts;
+
+/**
+ * The chart rule (evaluateChartAccess, as the chart screens use it), plus
+ * admins and care-team rows.
+ *
+ * Same name and signature as canOpenChart in lib/patient/chartAccess.ts on
+ * branch fix-chart-access, which the patient routes use. Once both branches
+ * are merged, this function becomes
+ * `export { canOpenChart } from "@/lib/patient/chartAccess";`.
+ */
+export function canOpenChart(viewer: ChartViewer, facts: ChartFacts): boolean {
   if (viewer.isAdmin) return true;
-  if (patient.careTeamUserIds.includes(viewer.userId)) return true;
+  if (facts.careTeamUserIds.includes(viewer.userId)) return true;
   return evaluateChartAccess({
     accountType: viewer.accountType,
     userId: viewer.userId,
     userEmail: viewer.email,
     doctorSpecialties: viewer.doctorSpecialty,
-    patient: { specialties: patient.specialties, careTeam: patient.careTeam },
+    patient: { specialties: facts.specialties, careTeam: facts.careTeam },
   }).allowed;
 }
 
@@ -202,12 +215,12 @@ export async function canViewMedia(
   switch (owner.kind) {
     case "patient": {
       const patient = await lookups.patient(owner.patientId);
-      return !!patient && canViewChart(viewer, patient);
+      return !!patient && canOpenChart(viewer, patient);
     }
     case "call": {
       const patientId = await lookups.callPatientId(owner.sessionId);
       const patient = patientId ? await lookups.patient(patientId) : null;
-      return !!patient && canViewChart(viewer, patient);
+      return !!patient && canOpenChart(viewer, patient);
     }
     case "telegram": {
       const chat = await lookups.telegramChat(owner.chatId);
@@ -215,7 +228,7 @@ export async function canViewMedia(
       // A chat not linked to a patient yet: any signed-in staff member.
       if (!chat.patientId) return true;
       if (chat.participantIds.includes(viewer.userId)) return true;
-      return canViewChart(viewer, chat.patient ?? PATIENT_WITHOUT_TEAM);
+      return canOpenChart(viewer, chat.patient ?? PATIENT_WITHOUT_TEAM);
     }
     case "user":
       return (await lookups.userExists(owner.userId)) && self(owner.userId);
@@ -238,7 +251,7 @@ export async function canViewMedia(
       // when a media row points at them.
       const patientId = await lookups.patientIdForMediaKey(key);
       const patient = patientId ? await lookups.patient(patientId) : null;
-      return !!patient && canViewChart(viewer, patient);
+      return !!patient && canOpenChart(viewer, patient);
     }
   }
 }
