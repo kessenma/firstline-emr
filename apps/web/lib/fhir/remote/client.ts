@@ -12,7 +12,7 @@
 // Error bodies stay in RemoteError.details.serverMessage; nothing here logs.
 
 import type { Bundle, BundleEntry, FhirResource } from "../types";
-import { pullTokenSource, sendTokenSource, type TokenSource } from "./auth";
+import { pullTokenSource, sendTokenSource, type RefreshLock, type SharedSendTokens, type TokenSource } from "./auth";
 import { discover, discoverSmart, toV1, usesSmartV1, type SmartEndpoints } from "./discovery";
 import { errorFromResponse, parseRetryAfter } from "./errors";
 import { createRemoteHttp, type RemoteHttp, type RemoteHttpConfig, type RemoteResponse, type RequestInit } from "./http";
@@ -43,6 +43,10 @@ export interface FhirClientConfig {
   send?: SendCredentials | null;
   /** Required with `send`: persists each rotated refresh token before it is used (V6). */
   saveRefreshToken?: SaveRefreshToken;
+  /** Refresh the send sign-in under the stored row's lock (Phase 6, AD5); see auth.ts. */
+  sendRefreshLock?: RefreshLock;
+  /** Send access tokens shared with other clients of the same sign-in in this process. */
+  sharedSendTokens?: SharedSendTokens;
   /** Time-outs, name resolution and the local test server's certificate (http.ts). */
   http?: Omit<RemoteHttpConfig, "baseUrl" | "allowPrivate" | "caCertificate" | "pinnedCertificateSha256">;
   now?: () => Date;
@@ -219,7 +223,15 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
     }
     if (!cfg.send?.refreshToken) throw new RemoteError("auth", "Not signed in to OpenEMR for sending: sign in first");
     if (!cfg.saveRefreshToken) throw new Error("createFhirClient: saveRefreshToken is required with send credentials");
-    sendSource ??= sendTokenSource({ http, tokenUrl, credentials: cfg.send, saveRefreshToken: cfg.saveRefreshToken, now });
+    sendSource ??= sendTokenSource({
+      http,
+      tokenUrl,
+      credentials: cfg.send,
+      saveRefreshToken: cfg.saveRefreshToken,
+      lock: cfg.sendRefreshLock,
+      shared: cfg.sharedSendTokens,
+      now,
+    });
     return sendSource;
   }
 

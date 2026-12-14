@@ -11,7 +11,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { fhirConnections, type FhirConnection, type NewFhirConnection } from "@/db/schema/dataExchange";
 import { decryptSecret, encryptSecret, isConfigured, SecretsNotConfiguredError } from "../secrets";
-import { buildAuthorizeUrl, createPkce, createState, exchangeCode } from "./auth";
+import { buildAuthorizeUrl, createPkce, createState, exchangeCode, type RefreshLock, type SharedSendTokens } from "./auth";
 import { createFhirClient, type OpenEmrFhirClient } from "./client";
 import { sendSupport, toV1, usesSmartV1 } from "./discovery";
 import type { RemoteHttpConfig, RemoteResponse, RequestInit } from "./http";
@@ -29,7 +29,16 @@ export const OPENEMR_CLIENTS_PATH = "Admin → System → API Clients";
 /** Builds the client from a row. `saveRow` persists a patch of the same row (DB in production). */
 export function clientFromConnection(
   row: FhirConnection,
-  opts: { saveRow: (patch: ConnectionPatch) => Promise<void>; http?: HttpDeps; key?: Buffer; now?: () => Date },
+  opts: {
+    saveRow: (patch: ConnectionPatch) => Promise<void>;
+    http?: HttpDeps;
+    key?: Buffer;
+    now?: () => Date;
+    /** Refresh under the stored row's lock (AD5; `dbRefreshLock`). Without it `saveRow` stores rotations. */
+    refreshLock?: RefreshLock;
+    /** Access tokens shared with other clients of this sign-in (`processSendTokens`). */
+    sharedTokens?: SharedSendTokens;
+  },
 ): OpenEmrFhirClient {
   const dec = (v: string) => (opts.key ? decryptSecret(v, opts.key) : decryptSecret(v));
   const enc = (v: string) => (opts.key ? encryptSecret(v, opts.key) : encryptSecret(v));
@@ -54,6 +63,8 @@ export function clientFromConnection(
     send,
     http: opts.http,
     now: opts.now,
+    sendRefreshLock: opts.refreshLock,
+    sharedSendTokens: opts.sharedTokens,
     saveRefreshToken: async (refreshToken, expiresAt) => {
       await opts.saveRow({
         refreshTokenEnc: enc(refreshToken),
@@ -61,6 +72,89 @@ export function clientFromConnection(
         updatedAt: new Date(),
       });
     },
+  });
+}
+
+/** The database handle the lock runs on (the app's by default; tests pass a scratch one). */
+type LockDb = Pick<typeof db, "transaction">;
+
+/**
+ * AD5: refresh the send sign-in while holding `SELECT … FOR UPDATE` on the connection row, with
+ * the refresh token stored there now (another process may have rotated it since this one read
+ * the row), and store the rotated token in the same transaction. A second process waits on the
+ * row lock and then refreshes with the newest token, so both stay signed in.
+ * The stamp is the stored (encrypted) token afterwards: the shared access-token cache is valid
+ * only while the row still holds it (a new sign-in or another process's rotation replaces it).
+ */
+export function dbRefreshLock(connectionId: string, opts: { key?: Buffer; db?: LockDb } = {}): RefreshLock {
+  const dec = (v: string) => (opts.key ? decryptSecret(v, opts.key) : decryptSecret(v));
+  const enc = (v: string) => (opts.key ? encryptSecret(v, opts.key) : encryptSecret(v));
+  const d = opts.db ?? db;
+  return {
+    run: (refresh) =>
+      d.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ enc: fhirConnections.refreshTokenEnc })
+          .from(fhirConnections)
+          .where(eq(fhirConnections.id, connectionId))
+          .for("update");
+        if (!row) throw new RemoteError("auth", "No OpenEMR server is connected");
+        const outcome = await refresh(row.enc ? dec(row.enc) : null);
+        let stamp = row.enc;
+        if (outcome.rotated) {
+          stamp = enc(outcome.rotated.refreshToken);
+          await tx
+            .update(fhirConnections)
+            .set({ refreshTokenEnc: stamp, refreshTokenExpiresAt: outcome.rotated.expiresAt, updatedAt: new Date() })
+            .where(eq(fhirConnections.id, connectionId));
+        }
+        return { outcome, stamp };
+      }),
+  };
+}
+
+/** Send access tokens per connection, shared by the clients this process builds (AD5). */
+const processTokens = new Map<string, { token: string; expiresAt: number; stamp: string | null }>();
+
+/**
+ * The shared access-token cache for this row's sign-in: a cached token is used only while the
+ * row still holds the refresh token it came with (`stamp`), so signing in again, disconnecting
+ * or another process's refresh makes clients refresh (under the lock) instead.
+ */
+export function processSendTokens(row: Pick<FhirConnection, "id" | "refreshTokenEnc">): SharedSendTokens {
+  let stampNow = row.refreshTokenEnc ?? null;
+  return {
+    get() {
+      const c = processTokens.get(row.id);
+      return c && c.stamp !== null && c.stamp === stampNow ? { token: c.token, expiresAt: c.expiresAt } : null;
+    },
+    put(value, stamp) {
+      stampNow = stamp;
+      processTokens.set(row.id, { ...value, stamp });
+    },
+    clear() {
+      processTokens.delete(row.id);
+    },
+  };
+}
+
+/** Forget every shared access token (tests; a disconnect leaves only unusable stamps anyway). */
+export function clearProcessSendTokens(): void {
+  processTokens.clear();
+}
+
+/** clientFromConnection for the app database: rotations under the row lock, shared tokens. */
+export function lockedClientFromConnection(
+  row: FhirConnection,
+  opts: { http?: HttpDeps; key?: Buffer; now?: () => Date; db?: LockDb } = {},
+): OpenEmrFhirClient {
+  return clientFromConnection(row, {
+    saveRow: saveRowFor(row.id),
+    http: opts.http,
+    key: opts.key,
+    now: opts.now,
+    refreshLock: dbRefreshLock(row.id, { key: opts.key, db: opts.db }),
+    sharedTokens: processSendTokens(row),
   });
 }
 
@@ -85,7 +179,7 @@ export async function getConnectedClient(
   if (!isConfigured()) throw new SecretsNotConfiguredError();
   const connection = await loadConnection();
   if (!connection) throw new RemoteError("connection", "No OpenEMR server is connected");
-  return { connection, client: clientFromConnection(connection, { saveRow: saveRowFor(connection.id), http: opts.http }) };
+  return { connection, client: lockedClientFromConnection(connection, { http: opts.http }) };
 }
 
 export { openEmrApiBase } from "./openemrInfo";
