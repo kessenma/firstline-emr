@@ -232,6 +232,21 @@ const cases: Case[] = [
   { name: "older notes DELETE", module: "@/app/api/patient/notes/[id]/route", method: "DELETE", path: (p) => `/api/patient/notes/${p}?noteId=${SUB}` },
   { name: "call history GET", module: "@/app/api/video-call/patient/[patientId]/route", method: "GET", path: (p) => `/api/video-call/patient/${p}`, params: (p) => ({ patientId: p }) },
   { name: "call start POST", module: "@/app/api/video-call/start/route", method: "POST", path: () => `/api/video-call/start`, body: { patientId: PATIENT } },
+  // Through checkPatientAccess (lib/clinical/access.ts): visits, vitals and labs, list items,
+  // restore, FHIR export.
+  { name: "visits GET", module: "@/app/api/patient/[id]/encounters/route", method: "GET", path: (p) => `/api/patient/${p}/encounters` },
+  { name: "visits POST", module: "@/app/api/patient/[id]/encounters/route", method: "POST", path: (p) => `/api/patient/${p}/encounters`, body: {} },
+  { name: "visit PATCH", module: "@/app/api/patient/[id]/encounters/[encId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/encounters/${SUB}`, params: (p) => ({ id: p, encId: SUB }), body: {} },
+  { name: "visit restore POST", module: "@/app/api/patient/[id]/encounters/[encId]/restore/route", method: "POST", path: (p) => `/api/patient/${p}/encounters/${SUB}/restore`, params: (p) => ({ id: p, encId: SUB }), body: {} },
+  { name: "vitals and labs GET", module: "@/app/api/patient/[id]/observations/route", method: "GET", path: (p) => `/api/patient/${p}/observations` },
+  { name: "vitals and labs POST", module: "@/app/api/patient/[id]/observations/route", method: "POST", path: (p) => `/api/patient/${p}/observations`, body: {} },
+  { name: "observation PATCH", module: "@/app/api/patient/[id]/observations/[obsId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/observations/${SUB}`, params: (p) => ({ id: p, obsId: SUB }), body: {} },
+  { name: "observation DELETE", module: "@/app/api/patient/[id]/observations/[obsId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/observations/${SUB}`, params: (p) => ({ id: p, obsId: SUB }) },
+  { name: "list items GET", module: "@/app/api/patient/[id]/list-items/route", method: "GET", path: (p) => `/api/patient/${p}/list-items` },
+  { name: "list items POST", module: "@/app/api/patient/[id]/list-items/route", method: "POST", path: (p) => `/api/patient/${p}/list-items`, body: {} },
+  { name: "list item PATCH", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }), body: {} },
+  { name: "list item DELETE", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }) },
+  { name: "FHIR export GET", module: "@/app/api/patient/[id]/export/fhir/route", method: "GET", path: (p) => `/api/patient/${p}/export/fhir` },
 ];
 
 async function call(c: Case, patientId: string): Promise<{ status: number; body: any }> {
