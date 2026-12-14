@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   LayoutAnimation,
+  useWindowDimensions,
 } from 'react-native';
 import {
   Pencil,
@@ -24,6 +25,7 @@ import { CountriesList } from '../../data/countries';
 import { CountryCodesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
+import { stacksAtFontScale } from '../../utils/textScale';
 import { MissionOption } from '../../hooks/useMissions';
 
 interface RadioOption {
@@ -66,6 +68,9 @@ export function BulkPatientCard({
   missions,
 }: BulkPatientCardProps) {
   const colors = useThemeColors();
+  // At the largest text sizes a half-width cell ("Palestine - Gaza") no longer fits one line.
+  const { fontScale } = useWindowDimensions();
+  const wrapHalfCells = stacksAtFontScale(fontScale);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
   );
@@ -373,7 +378,7 @@ export function BulkPatientCard({
             styles.fieldValue,
             { color: isError ? colors.error : colors.text },
           ]}
-          numberOfLines={options?.lines ?? 1}
+          numberOfLines={options?.lines ?? (wrapHalfCells ? undefined : 1)}
         >
           {value || '-'}
         </Text>

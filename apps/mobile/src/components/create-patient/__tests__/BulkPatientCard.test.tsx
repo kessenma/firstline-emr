@@ -9,6 +9,12 @@ import type { ParsedPatientRow } from '../../../utils/csvParser';
 jest.mock('../../form/TextInputField', () => ({ TextInputField: () => null }));
 jest.mock('../../form/RadioCardField', () => ({ RadioCardField: () => null }));
 
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 375, height: 667, scale: 2, fontScale: mockFontScale }),
+}));
+
 const row: ParsedPatientRow = {
   id: 2,
   firstName: 'Omar',
@@ -31,7 +37,34 @@ const row: ParsedPatientRow = {
   hospital: '',
 };
 
+const renderCard = (patient: ParsedPatientRow) =>
+  render(
+    <ThemeProvider>
+      <BulkPatientCard
+        patient={patient}
+        isEditing={false}
+        onToggleEdit={() => {}}
+        onUpdate={() => {}}
+        getCellIssue={() => undefined}
+        missions={[]}
+      />
+    </ThemeProvider>,
+  );
+
 describe('BulkPatientCard preview', () => {
+  beforeEach(() => {
+    mockFontScale = 1;
+  });
+
+  it('lets half-width cells wrap at the largest text sizes', () => {
+    mockFontScale = 1.79; // first accessibility size
+    const { getByText } = renderCard({ ...row, country: 'Palestine - Gaza' });
+    expect(getByText('Palestine - Gaza').props.numberOfLines).toBeUndefined();
+    expect(getByText('Irbid').props.numberOfLines).toBeUndefined();
+    mockFontScale = 1.35; // largest standard size: still one line
+    expect(renderCard(row).getByText('Irbid').props.numberOfLines).toBe(1);
+  });
+
   it('lets the family history cell wrap over the full card width', () => {
     const { getByText } = render(
       <ThemeProvider>
