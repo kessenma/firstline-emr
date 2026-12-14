@@ -19,6 +19,11 @@ import {
   type BackupTableManifest,
 } from '@firstline/shared/admin';
 import { BACKUP_FILE_EXTENSION } from '@firstline/shared/backup';
+import {
+  uploadErrorMessage,
+  uploadWithRefusalRetry,
+  type UploadAnswer,
+} from '../../utils/backupUpload';
 
 // Simple SHA-256 is not available in Hermes — use a checksum placeholder
 // or skip checksum on mobile (server will accept without one)
@@ -147,77 +152,80 @@ export function useBackupViewModel() {
         }
       }
 
-      // Phase 2: Package as JSON
-      setProgress({ phase: 'packaging', current: 0, total: 1 });
-
-      const payload = {
-        version: 1,
-        backupMode,
-        createdAt: new Date().toISOString(),
-        deviceInfo: {
-          platform: Platform.OS as 'ios' | 'android',
-          appVersion: APP_VERSION,
-        },
-        tables: tablesData,
-      };
-
-      const jsonString = JSON.stringify(payload);
-
-      // Write to temp file
-      await writeFile(tempPath, jsonString, 'utf8');
-
-      // Phase 3: Upload
-      setProgress({ phase: 'uploading', current: 0, total: 1 });
-
+      // Phase 2 + 3: package as JSON and upload. An older server refuses tables it doesn't
+      // know with a 400 naming them: they are left out and the backup is sent once more.
       const token = await storageUtils.getToken();
       const apiUrl = getApiUrl();
+      const encrypt = createPassphrase.length >= 12;
 
-      const totalRecords = manifest.reduce((sum, t) => sum + t.recordCount, 0);
+      const send = async (tables: string[]): Promise<UploadAnswer> => {
+        setProgress({ phase: 'packaging', current: 0, total: 1 });
+        const sentData: typeof tablesData = {};
+        for (const t of tables) if (tablesData[t]) sentData[t] = tablesData[t];
+        const sentManifest = manifest.filter((m) => tables.includes(m.tableName));
+        const payload = {
+          version: 1,
+          backupMode,
+          createdAt: new Date().toISOString(),
+          deviceInfo: {
+            platform: Platform.OS as 'ios' | 'android',
+            appVersion: APP_VERSION,
+          },
+          tables: sentData,
+        };
+        await writeFile(tempPath, JSON.stringify(payload), 'utf8');
 
-      const formData = new FormData();
-      formData.append('file', {
-        uri: `file://${tempPath}`,
-        type: 'application/json',
-        name: `backup-${Date.now()}.json`,
-      } as any);
-      formData.append('tables', JSON.stringify(manifest));
-      formData.append('totalRecords', String(totalRecords));
-      formData.append('backupMode', backupMode);
-      formData.append(
-        'deviceInfo',
-        JSON.stringify({
-          platform: Platform.OS,
-          appVersion: APP_VERSION,
-        }),
-      );
+        setProgress({ phase: 'uploading', current: 0, total: 1 });
+        const formData = new FormData();
+        formData.append('file', {
+          uri: `file://${tempPath}`,
+          type: 'application/json',
+          name: `backup-${Date.now()}.json`,
+        } as any);
+        formData.append('tables', JSON.stringify(sentManifest));
+        formData.append('totalRecords', String(sentManifest.reduce((sum, t) => sum + t.recordCount, 0)));
+        formData.append('backupMode', backupMode);
+        formData.append(
+          'deviceInfo',
+          JSON.stringify({
+            platform: Platform.OS,
+            appVersion: APP_VERSION,
+          }),
+        );
+        // Include passphrase for at-rest encryption if provided
+        if (encrypt) formData.append('passphrase', createPassphrase);
 
-      // Include passphrase for at-rest encryption if provided
-      if (createPassphrase.length >= 12) {
-        formData.append('passphrase', createPassphrase);
-      }
-
-      const response = await fetch(
-        `${apiUrl}/api/admin/POST/backups/upload`,
-        {
+        const response = await fetch(`${apiUrl}/admin/POST/backups/upload`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
           },
           body: formData,
-        },
-      );
+        });
+        const body = await response.json().catch(() => ({}));
+        return { status: response.status, ok: response.ok, body };
+      };
 
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || `Upload failed (${response.status})`);
+      const outcome = await uploadWithRefusalRetry(selectedTables, send);
+      if (outcome.leftOut.length > 0) {
+        // This server doesn't take them: keep them out of the selection too.
+        setSelectedTables((prev) => prev.filter((t) => !outcome.leftOut.includes(t)));
       }
+      if (!outcome.answer.ok) throw new Error(uploadErrorMessage(outcome.answer));
+
+      const sentManifest = manifest.filter((m) => outcome.sentTables.includes(m.tableName));
+      const totalRecords = sentManifest.reduce((sum, t) => sum + t.recordCount, 0);
+      const leftOutNote =
+        outcome.leftOut.length > 0
+          ? `. Left out (this server doesn't take them): ${outcome.leftOut.join(', ')}`
+          : '';
 
       setCreatePassphrase('');
       setProgress({
         phase: 'done',
         current: 1,
         total: 1,
-        message: `Backup created${createPassphrase.length >= 12 ? ' (encrypted)' : ''}: ${totalRecords} records from ${manifest.filter((t) => t.recordCount > 0).length} tables`,
+        message: `Backup created${encrypt ? ' (encrypted)' : ''}: ${totalRecords} records from ${sentManifest.filter((t) => t.recordCount > 0).length} tables${leftOutNote}`,
       });
 
       // Refresh backup list
@@ -252,7 +260,7 @@ export function useBackupViewModel() {
       const apiUrl = getApiUrl();
 
       const response = await fetch(
-        `${apiUrl}/api/admin/GET/backups?limit=20`,
+        `${apiUrl}/admin/GET/backups?limit=20`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -291,7 +299,7 @@ export function useBackupViewModel() {
       const apiUrl = getApiUrl();
 
       const response = await fetch(
-        `${apiUrl}/api/admin/GET/backups/storage-files`,
+        `${apiUrl}/admin/GET/backups/storage-files`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!response.ok) return;
@@ -341,7 +349,7 @@ export function useBackupViewModel() {
 
       // Ask server to encrypt and return the file
       const res = await fetch(
-        `${apiUrl}/api/admin/POST/backups/${exportBackupId}/download-encrypted`,
+        `${apiUrl}/admin/POST/backups/${exportBackupId}/download-encrypted`,
         {
           method: 'POST',
           headers: {
