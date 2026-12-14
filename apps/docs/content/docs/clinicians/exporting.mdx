@@ -60,7 +60,7 @@ date, then:
 - **Specialties**
 - **Visits, Vitals & Labs**: each visit's date and time, kind, status, reason, note and who
   recorded it, with its vitals and lab results
-- **Notes**
+- **Notes**: finished notes, newest first, with type, date, author and text. Drafts are left out
 - **Medication Orders** and **Rx Orders**: prescribing doctor, dates, and each medicine's dose,
   frequency and diagnosis
 - **Telegram Messages**: the Telegram chat ID and every message with sender, time and text (photos
@@ -69,27 +69,22 @@ date, then:
   occupation, smoking, drinking, other drugs, coordinator, who triaged the patient, and the lead
   surgeon
 
-<Callout type="warn" title="Notes don't print yet">
-  The **Notes** section of the PDF currently says "No notes available." even when the chart has
-  notes. Read notes in the chart until this is fixed.
-</Callout>
-
 ## What the anonymous PDF leaves out
 
 It prints initials (e.g. "M. Q.") instead of the name and the birth year instead of the date of
 birth. It leaves out:
 
 - phone, email, the record number, city and hospital
-- staff names: prescribing doctors, who triaged the patient, the coordinator, the lead doctor
-  and who recorded a visit
+- staff names: prescribing doctors, who triaged the patient, the coordinator, the lead doctor,
+  who recorded a visit, and who wrote or attended a note
 - Telegram: the chat ID and every message. It only says how many messages there are
 - for each visit: the time of day, the reason and the note. Date, kind, status, vitals and lab
   results stay
 - the note on a problem, surgery, family history, allergy or medicine row
 
 Everything else stays, including country, language, chief complaint, diagnosis, occupation, the
-history, allergy and medicine lists, and the medicines on each order. Text someone typed (chief
-complaint, diagnosis, a list row) can still name a person.
+history, allergy and medicine lists, the medicines on each order, and the text of finished notes.
+Text someone typed (chief complaint, diagnosis, a list row, a note) can still name a person.
 
 Unticking fields doesn't make the PDF safe to share as anonymous data either. Ask your organization
 before sharing any export outside the care team.

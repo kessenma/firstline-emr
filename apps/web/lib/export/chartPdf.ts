@@ -9,6 +9,9 @@
 // Telegram chat ID or Telegram message text (a count only). The view applies the same rules to
 // the parts the chart loads itself (visits, list items): see ExportPatientChartView.
 
+import { clean } from "@/lib/fhir/text";
+import { TRANSCRIPT_NOTICE, noteSections, noteTitle } from "@/lib/fhir/notes/renderText";
+
 export type ExportMode = "full" | "anon";
 
 export type ExportTelegram = {
@@ -30,7 +33,8 @@ export type ExportPayload = {
   patient: any;
   medOrders: any[];
   rxOrders: any[];
-  notes: any[];
+  /** Finished notes only, printable (no raw rows). */
+  notes: ExportNote[];
   telegram: ExportTelegram | null;
 };
 
@@ -161,26 +165,49 @@ export function serializeTelegram(
   };
 }
 
-/** Note rows as the route sent them before the Notes part used them. Anonymous: no staff. */
-export function serializeNoteRows(rows: readonly Row[], mode: ExportMode) {
-  return rows.map((note) => {
-    const base: Row = {
-      ...note,
-      date: iso(note.date),
-      createdAt: iso(note.createdAt),
-      updatedAt: iso(note.updatedAt),
-    };
-    if (mode === "anon") {
-      base.email = null;
-      base.authorName = null;
-      base.authorId = null;
-      base.attendingPhysicianName = null;
-      base.attendingPhysicianId = null;
-      base.lastEditorId = null;
-      base.lastEditorName = null;
-    }
-    return base;
-  });
+/** One finished note as the PDF prints it. */
+export type ExportNote = {
+  id: string;
+  /** e.g. "SOAP note". */
+  title: string;
+  date: string | null;
+  /** Full only. */
+  author: string | null;
+  /** Full only, and only when it isn't the author. */
+  attending: string | null;
+  /** The "machine transcript, not reviewed" line of a call transcript. */
+  notice: string | null;
+  sections: Array<{ heading: string; text: string }>;
+};
+
+/**
+ * Finished notes for the Notes part, in the order given (the route loads newest first). Drafts
+ * are never printed. Anonymous keeps the note text (exporting.mdx lists Notes as included) and
+ * leaves out who wrote it: author, attending physician, and a procedure note's attending
+ * physician part.
+ */
+export function serializeNotes(rows: readonly Row[], mode: ExportMode): ExportNote[] {
+  return rows
+    .filter((note) => note.draft === false)
+    .map((note) => {
+      const anon = mode === "anon";
+      let content = note.content;
+      if (anon && content && typeof content === "object" && "attendingPhysician" in content) {
+        const { attendingPhysician: _staff, ...rest } = content as Row;
+        content = rest;
+      }
+      const author = anon ? null : clean(note.authorName) ?? null;
+      const attending = anon ? null : clean(note.attendingPhysicianName) ?? null;
+      return {
+        id: String(note.id),
+        title: noteTitle(String(note.noteType)),
+        date: iso(note.date) ?? null,
+        author,
+        attending: attending && attending !== author ? attending : null,
+        notice: note.noteType === "patient_call" ? TRANSCRIPT_NOTICE : null,
+        sections: noteSections({ id: String(note.id), noteType: note.noteType, date: note.date, content }),
+      };
+    });
 }
 
 export function buildExportPayload(
@@ -197,7 +224,7 @@ export function buildExportPayload(
     patient: serializePatient(rows.patient, mode),
     medOrders: serializeMedOrders(rows.medOrders, rows.patient, mode),
     rxOrders: serializeRxOrders(rows.rxOrders, mode),
-    notes: serializeNoteRows(rows.notes, mode),
+    notes: serializeNotes(rows.notes, mode),
     telegram: serializeTelegram(rows.telegramThread, mode),
   };
 }

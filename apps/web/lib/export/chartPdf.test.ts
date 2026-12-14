@@ -91,6 +91,69 @@ const thread = {
 
 const rows = { patient, medOrders: [medOrder], rxOrders: [rxOrder], notes: [note], telegramThread: thread };
 
+const procedureNote = {
+  ...note,
+  id: "4d000000-0000-4000-8000-000000000002",
+  noteType: "procedure",
+  authorName: "Selma Odeh",
+  attendingPhysicianName: "Selma Odeh",
+  content: {
+    attendingPhysician: "Selma Odeh",
+    procedureName: "Knee arthroscopy",
+    diagnosis: "Meniscus tear",
+    notes: "No complications.",
+    plan: "Physio in 2 weeks.",
+  },
+};
+const draftNote = {
+  ...note,
+  id: "4d000000-0000-4000-8000-000000000003",
+  draft: true,
+  content: { noteField: "Unfinished thought" },
+};
+const transcript = {
+  ...note,
+  id: "4d000000-0000-4000-8000-000000000004",
+  noteType: "patient_call",
+  content: { segments: [{ speaker: "patient", text: "The knee is better", startMs: 0, endMs: 1000 }] },
+};
+
+describe("chart PDF notes", () => {
+  const withNotes = { ...rows, notes: [procedureNote, draftNote, note, transcript] };
+
+  test("finished notes only, in the order loaded, with their text", () => {
+    const full = buildExportPayload(withNotes, "full");
+    expect(full.notes.map((n) => n.id)).toEqual([procedureNote.id, note.id, transcript.id]);
+    expect(JSON.stringify(full.notes)).not.toContain("Unfinished thought");
+    expect(full.notes[0].title).toBe("Procedure note");
+    expect(full.notes[0].sections.map((s) => s.heading)).toEqual([
+      "Procedure", "Attending physician", "Diagnosis", "Notes", "Plan",
+    ]);
+    expect(full.notes[1].sections).toEqual([{ heading: "Note", text: "Knee swelling is down." }]);
+    expect(full.notes[2].notice).toContain("Machine transcript");
+    expect(full.notes[2].sections.at(-1)?.text).toContain("Patient: The knee is better");
+  });
+
+  test("Full names the author, and the attending physician when it's someone else", () => {
+    const full = buildExportPayload(withNotes, "full");
+    expect(full.notes[0]).toMatchObject({ author: "Selma Odeh", attending: null });
+    expect(full.notes[1]).toMatchObject({ author: "Basil Tarek", attending: "Karim Haddad" });
+  });
+
+  test("Anonymous keeps the note text and leaves out who wrote it", () => {
+    const anon = buildExportPayload(withNotes, "anon");
+    const text = JSON.stringify(anon.notes);
+    for (const name of STAFF) expect(text).not.toContain(name);
+    expect(anon.notes.every((n) => n.author === null && n.attending === null)).toBe(true);
+    expect(anon.notes[0].sections.map((s) => s.heading)).toEqual(["Procedure", "Diagnosis", "Notes", "Plan"]);
+    expect(text).toContain("Knee swelling is down.");
+    expect(text).toContain("Knee arthroscopy");
+    // The raw row (patient email, staff ids, editors) never reaches the payload.
+    expect(text).not.toContain("example.test");
+    for (const id of STAFF_IDS) expect(text).not.toContain(id);
+  });
+});
+
 describe("chart PDF payload", () => {
   test("Full keeps names, staff and Telegram messages", () => {
     const full = buildExportPayload(rows, "full");
@@ -101,7 +164,7 @@ describe("chart PDF payload", () => {
     expect(full.telegram?.chatId).toBe("880011");
     expect(full.telegram?.messageCount).toBe(3);
     expect(full.telegram?.messages.map((m) => m.text)[0]).toBe("Hello, this is Tamer Nassif");
-    expect(full.notes[0].authorName).toBe("Basil Tarek");
+    expect(full.notes[0].author).toBe("Basil Tarek");
   });
 
   test("Anonymous leaves out every staff name, the patient's name and the chat ID", () => {

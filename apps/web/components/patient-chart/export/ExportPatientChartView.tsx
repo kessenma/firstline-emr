@@ -12,11 +12,14 @@ import {
 } from '../clinical-lists/clinicalListsHelpers';
 import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
 import { formatNumber, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
+import type { ExportNote } from '@/lib/export/chartPdf';
 
 type ExportData = {
   patient: any;
   medOrders: any[];
   rxOrders: any[];
+  /** Finished notes, printable (lib/export/chartPdf.ts); no author in Anonymous. */
+  notes?: ExportNote[];
   /** Clinical list rows (problems, surgeries, family history, allergies, medicines). */
   listItems?: ListItemRow[];
   /** Visits with their vitals and lab results, as the chart loaded them. */
@@ -288,21 +291,32 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
         </>
       )}
 
-      {/* Notes */}
+      {/* Notes: finished notes, newest first (drafts never reach the export) */}
       {hasSection('notes') && (
         <>
           <SectionHeader title="Notes" />
-          <div className="space-y-2">
-            {(patient.notes || []).length === 0 && (
-              <div className="text-sm text-muted-foreground">No notes available.</div>
+          <div className="flex flex-col gap-2">
+            {(data.notes ?? []).length === 0 && (
+              <div className="text-sm text-muted-foreground">No notes.</div>
             )}
-            {(patient.notes || []).map((n: any) => (
-              <div key={n._id || `${n.title}-${n.createdAt}`} className="border border-border rounded p-2">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{n.title || 'Note'}</span>
-                  <span>{n.createdAt ? new Date(n.createdAt).toLocaleString() : ''}</span>
+            {(data.notes ?? []).map((n) => (
+              <div key={n.id} className="flex flex-col gap-1 border border-border rounded p-2 break-inside-avoid">
+                <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{[n.title, anon ? null : n.author].filter(Boolean).join(' · ')}</span>
+                  <span>{n.date ? (anon ? new Date(n.date).toLocaleDateString() : new Date(n.date).toLocaleString()) : ''}</span>
                 </div>
-                <div className="text-sm text-foreground whitespace-pre-wrap">{n.note}</div>
+                {!anon && n.attending && <div className="text-xs text-muted-foreground">{`Attending physician: ${n.attending}`}</div>}
+                {n.notice && <div className="text-xs italic text-muted-foreground">{n.notice}</div>}
+                {n.sections.length === 0 ? (
+                  <div className="text-sm text-muted-foreground">(No content)</div>
+                ) : (
+                  n.sections.map((s, idx) => (
+                    <div key={`${n.id}-${idx}`}>
+                      <div className="text-xs font-semibold text-muted-foreground">{s.heading}</div>
+                      <div className="text-sm text-foreground whitespace-pre-wrap">{s.text}</div>
+                    </div>
+                  ))
+                )}
               </div>
             ))}
           </div>

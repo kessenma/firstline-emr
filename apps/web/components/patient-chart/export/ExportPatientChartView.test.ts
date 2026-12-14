@@ -48,7 +48,25 @@ const rows = {
       prescriptions: [{ medication: "Paracetamol", dosage: "1 g", frequency: "as needed", diagnosis: "Pain" }],
     },
   ],
-  notes: [],
+  notes: [
+    {
+      id: "n1",
+      noteType: "subjective",
+      date: new Date("2026-11-05T09:00:00Z"),
+      authorName: "Basil Tarek",
+      attendingPhysicianName: "Karim Haddad",
+      content: { subjective: "Knee hurts on stairs", assessment: "Likely meniscus tear" },
+      draft: false,
+    },
+    {
+      id: "n2",
+      noteType: "blank",
+      date: new Date("2026-11-06T09:00:00Z"),
+      authorName: "Selma Odeh",
+      content: { noteField: "Draft text not finished" },
+      draft: true,
+    },
+  ],
   telegramThread: {
     chatId: "880011",
     messages: [
@@ -145,6 +163,19 @@ describe("printed chart", () => {
       "Hello, this is Tamer Nassif", "Follow-up for Tamer Nassif", "Seen with Rami Saleh", "Rami Saleh"]) {
       expect(text).toContain(s);
     }
+  });
+
+  test("Notes print the finished notes (not drafts); Full names the author", () => {
+    const full = printed("full");
+    expect(full).not.toContain("No notes");
+    expect(full).toContain("SOAP note · Basil Tarek");
+    expect(full).toContain("Attending physician: Karim Haddad");
+    expect(full).toContain("Knee hurts on stairs");
+    expect(full).not.toContain("Draft text not finished");
+    const anon = printed("anon");
+    expect(anon).toContain("SOAP note");
+    expect(anon).toContain("Likely meniscus tear");
+    expect(anon).not.toContain("Draft text not finished");
   });
 
   test("Anonymous prints no staff name, patient name or chat ID in any part", () => {

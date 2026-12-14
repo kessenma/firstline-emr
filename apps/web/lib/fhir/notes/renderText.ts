@@ -215,6 +215,11 @@ function sectionsFor(note: NoteTextInput): Section[] {
   return list.filter((s): s is Section => s !== null);
 }
 
+/** The note's filled parts as heading + text, in print order (no header lines). */
+export function noteSections(note: NoteTextInput): Array<{ heading: string; text: string }> {
+  return sectionsFor(note);
+}
+
 /**
  * The note as plain text: a header (title, date, author), the transcript notice for call
  * transcripts, then one heading per filled part. Line breaks are `\n`; the text ends with one.
