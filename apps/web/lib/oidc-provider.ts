@@ -59,7 +59,7 @@ const findAccount: FindAccount = async (
     });
 
     if (!user) {
-      console.log(`OIDC: User not found: ${id}`);
+      console.log('OIDC: account not found, denying access');
       return undefined;
     }
 
@@ -69,7 +69,7 @@ const findAccount: FindAccount = async (
     // IMPORTANT: Only allow admins to authenticate via OIDC
     // This ensures only admins can access protected services like analytics
     if (!isAdmin) {
-      console.log(`OIDC: User ${user.email} is not an admin, denying access`);
+      console.log('OIDC: account is not an admin, denying access');
       return undefined;
     }
 

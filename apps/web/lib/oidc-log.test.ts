@@ -47,3 +47,23 @@ describe("OIDC routes answer 500 with a fixed message", () => {
     });
   }
 });
+
+describe("OIDC log lines name no account", () => {
+  const web = join(import.meta.dir, "..");
+  const files = [
+    "lib/oidc-provider.ts",
+    "lib/oidc-adapter.ts",
+    "app/api/oidc/[...oidc]/route.ts",
+    "app/api/oidc/interaction/route.ts",
+  ];
+  for (const file of files) {
+    test(file, () => {
+      const source = readFileSync(join(web, file), "utf8");
+      const logCalls = source.match(/console\.(log|info|warn|error)\([^;]*/g) ?? [];
+      for (const call of logCalls) {
+        expect(call).not.toMatch(/\$\{[^}]*(email|user\b|user\.|\bid\b|accountId|userId)/i);
+        expect(call).not.toMatch(/,\s*(email|user|id|accountId|userId)\b/);
+      }
+    });
+  }
+});
