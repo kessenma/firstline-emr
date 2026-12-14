@@ -13,6 +13,7 @@ import { storageService } from "@/lib/storage";
 import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
+import { readTypedMeasures } from "@firstline/shared/visits";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -59,6 +60,10 @@ export async function GET(
         telegramChatId: patients.telegramChatId,
         telegramAccessHash: patients.telegramAccessHash,
         bmi: patients.bmi,
+        heightValue: patients.heightValue,
+        heightUnit: patients.heightUnit,
+        weightValue: patients.weightValue,
+        weightUnit: patients.weightUnit,
         dob: patients.dob,
         gender: patients.gender,
         country: patients.country,
@@ -410,6 +415,13 @@ export async function PATCH(
           }
         }
       }
+
+      // Typed height and weight: stored as entered, value and unit together (Q74).
+      const measures = readTypedMeasures(patientUpdateData ?? {});
+      if (!measures.ok) {
+        return NextResponse.json({ error: measures.error }, { status: 400 });
+      }
+      Object.assign(updateData, measures.value);
 
       // Clear the unassigned-specialty flag when specialties are updated
       if (patientUpdateData.specialties !== undefined) {

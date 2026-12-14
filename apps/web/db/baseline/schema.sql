@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0062_visit_removal_undo
+-- covers-journal-through: 0064_visit_removal_undo
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -162,6 +162,10 @@ CREATE TABLE "patients" (
 	"telegram_chat_id" varchar(255),
 	"telegram_access_hash" varchar(255),
 	"bmi" varchar(50),
+	"height_value" numeric,
+	"height_unit" varchar(32),
+	"weight_value" numeric,
+	"weight_unit" varchar(32),
 	"dob" timestamp with time zone,
 	"gender" "patient_gender",
 	"country" varchar(255),
@@ -328,6 +332,7 @@ CREATE TABLE "user_settings" (
 	"last_view_session_id" varchar(255),
 	"save_last_page" boolean DEFAULT false,
 	"theme_mode" varchar(20) DEFAULT 'system',
+	"unit_system" varchar(10) DEFAULT 'metric' NOT NULL,
 	"push_notifications_enabled" boolean DEFAULT true,
 	"notify_internal_messages" boolean DEFAULT true,
 	"notify_patient_messages" boolean DEFAULT true,

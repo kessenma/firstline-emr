@@ -289,4 +289,5 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
 - Outcomes not seen in a browser (covered by `phase-3.ts`): Updated, "Changed in OpenEMR, kept",
   Refused by OpenEMR, Failed, a revoked sign-in; not tried: sending a whole mission, the
   private-network tick, saving the document category.
-
+- Intake form (Q74, openemr-p4-units): the five new "height and weight" strings in the 7
+  non-English languages are machine translations; a person needs to check them.

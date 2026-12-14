@@ -1,6 +1,7 @@
 // apps/web/components/telegram-patient/container/intake-form/view-model/api/patient-api.ts
 import type { PartialPatientFormData } from "../../types/patient";
 import type { IntakeConsent } from "../../confirmation/confirmation-content";
+import { readMeasureEntry, type MeasureEntry } from "@firstline/shared/visits";
 
 function filledEntries(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -21,6 +22,26 @@ export function intakeListPayload(formData: PartialPatientFormData) {
     allergyItems: formData.allergyAnswer === "yes" ? filledEntries(formData.allergyItems) : [],
     noKnownAllergies: formData.allergyAnswer === "none",
   };
+}
+
+/**
+ * Height and weight as typed, with the unit the patient picked (feet and inches as total
+ * inches). Blank or unreadable answers are left out (the form refuses unreadable ones first).
+ */
+export function intakeMeasurePayload(formData: PartialPatientFormData) {
+  const out: Record<string, number | string> = {};
+  const pairs: Array<["height" | "weight", MeasureEntry | undefined]> = [
+    ["height", formData.heightEntry],
+    ["weight", formData.weightEntry],
+  ];
+  for (const [kind, entry] of pairs) {
+    if (!entry) continue;
+    const read = readMeasureEntry(entry, kind);
+    if (!read.ok || read.value === null) continue;
+    out[`${kind}Value`] = read.value;
+    out[`${kind}Unit`] = read.unit;
+  }
+  return out;
 }
 
 // Function to fetch patient data
@@ -101,6 +122,7 @@ export async function createOrUpdatePatient(
     chiefComplaint: formData.chiefComplaint || "",
     // Allergies and medicines go as lists; the server stores one row per entry.
     ...intakeListPayload(formData),
+    ...intakeMeasurePayload(formData),
     isPatient: formData.isPatientFields?.isPatient || false,
     patientRelation: formData.isPatientFields?.patientRelation || "",
     hasSubmittedInfo: true, // Always mark as submitted when updating

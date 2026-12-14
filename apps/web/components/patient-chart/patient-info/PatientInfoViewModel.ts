@@ -29,6 +29,11 @@ export class PatientInfoViewModel {
             lastName: this.patient?.lastName,
             telegramChatId: this.patient?.telegramChatId || "",
             bmi: this.patient?.bmi,
+            // Typed height and weight, as entered with their unit (Q74).
+            heightValue: this.patient?.heightValue ?? null,
+            heightUnit: this.patient?.heightUnit ?? null,
+            weightValue: this.patient?.weightValue ?? null,
+            weightUnit: this.patient?.weightUnit ?? null,
             dob: this.patient?.dob || null,
             patientID: this.patient?.id,
             phone: this.patient?.phone,

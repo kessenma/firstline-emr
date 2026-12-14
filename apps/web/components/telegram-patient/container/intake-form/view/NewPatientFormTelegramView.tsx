@@ -16,6 +16,7 @@ import {
 import { LoadingState } from "./form-ui/LoadingState";
 import { PatientInfoFields } from "./form-ui/PatientInfoFields";
 import { ChiefComplaintField } from "./form-ui/ChiefComplaintField";
+import { HeightWeightField } from "./form-ui/HeightWeightField";
 import { GenderPreferenceField } from "./form-ui/GenderPreferenceField";
 import { CurrentMedicationsField } from "./form-ui/CurrentMedicationsField";
 import { AllergiesField } from "./form-ui/AllergiesField";
@@ -128,6 +129,9 @@ export function NewPatientFormTelegramView({
       <form onSubmit={handleSubmit} className="flex flex-col gap-6 mt-4">
         {/* Patient Information Fields */}
         <PatientInfoFields form={form} language={language} />
+
+        {/* Height and weight, with a units switch (optional) */}
+        <HeightWeightField form={form} language={language} />
 
         {/* Chief Complaint Field */}
         <ChiefComplaintField form={form} language={language} />

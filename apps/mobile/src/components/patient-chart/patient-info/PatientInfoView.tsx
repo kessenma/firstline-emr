@@ -35,6 +35,7 @@ import {
   ClinicalListsView,
   ListItemFormSheet,
 } from '../clinical-lists';
+import { VisitsProvider, VisitsView, VitalsFormSheet } from '../visits';
 
 interface EditableFields {
   bmi: string;
@@ -416,6 +417,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       </View>
 
       {showClinicalLists && <ClinicalListsView />}
+      {showClinicalLists && <VisitsView />}
 
       {/* Social history: what stays text on the patient row, edited with the form above */}
       <View style={styles.sectionHeader}>
@@ -492,8 +494,11 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
   // same view model from the provider.
   return showClinicalLists ? (
     <ClinicalListsProvider>
-      {content}
-      <ListItemFormSheet />
+      <VisitsProvider>
+        {content}
+        <ListItemFormSheet />
+        <VitalsFormSheet />
+      </VisitsProvider>
     </ClinicalListsProvider>
   ) : (
     content

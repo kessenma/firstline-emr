@@ -1,5 +1,5 @@
 {
-  "id": "a4eff349-d63d-4aae-ad7e-6bb16cee6b75",
+  "id": "ad91c284-a087-4a91-8312-733860bc792e",
   "prevId": "3d44145e-5d6d-4005-8eaa-8a6d2a01140b",
   "version": "7",
   "dialect": "postgresql",
@@ -956,6 +956,30 @@
         "bmi": {
           "name": "bmi",
           "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "height_value": {
+          "name": "height_value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "height_unit": {
+          "name": "height_unit",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "weight_value": {
+          "name": "weight_value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "weight_unit": {
+          "name": "weight_unit",
+          "type": "varchar(32)",
           "primaryKey": false,
           "notNull": false
         },
@@ -2572,6 +2596,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'system'"
+        },
+        "unit_system": {
+          "name": "unit_system",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'metric'"
         },
         "push_notifications_enabled": {
           "name": "push_notifications_enabled",
@@ -11711,25 +11742,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_by_id": {
-          "name": "removed_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_from_status": {
-          "name": "removed_from_status",
-          "type": "encounter_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -11829,19 +11841,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "recorded_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "patient_encounters_removed_by_id_users_id_fk": {
-          "name": "patient_encounters_removed_by_id_users_id_fk",
-          "tableFrom": "patient_encounters",
-          "tableTo": "users",
-          "columnsFrom": [
-            "removed_by_id"
           ],
           "columnsTo": [
             "id"
@@ -11988,32 +11987,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_by_id": {
-          "name": "removed_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_from_status": {
-          "name": "removed_from_status",
-          "type": "observation_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_with_visit": {
-          "name": "removed_with_visit",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -12121,19 +12094,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "recorded_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "patient_observations_removed_by_id_users_id_fk": {
-          "name": "patient_observations_removed_by_id_users_id_fk",
-          "tableFrom": "patient_observations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "removed_by_id"
           ],
           "columnsTo": [
             "id"

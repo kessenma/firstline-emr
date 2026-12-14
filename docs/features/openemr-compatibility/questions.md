@@ -11,8 +11,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q101 | The anonymous PDF now leaves out names of staff, Telegram text, visit reasons and list-row notes. It still prints the text of finished notes, because the docs list notes as included. A note, especially a call transcript, can name the patient or staff. What should the anonymous PDF do with note text? | Keep note text; leave out authors. | PDF fixes |
-| Q102 | The anonymous PDF keeps the chief complaint and diagnosis (the docs list them), though they are typed text that could name someone. Keep them? | Keep them. | PDF fixes |
+| Q103 | For your units answer (Q74), the patient intake form now asks for height and weight, with a units switch. Firstline had no place for a typed height or weight, so they are kept on the patient record (new fields on Patient Info, shown in each viewer's units). They are not visit vitals and don't go to OpenEMR. OK, or should they become vitals in a visit? | Keep them on the patient record. | Q74 follow-up |
 
 ## Answered
 
@@ -20,6 +19,8 @@ Kyle's answers on 2026-12-13 (sixth round):
 
 From the survey page and chat.
 
+- **Q101** (Note text in the anonymous PDF): Kyle, 2026-12-14: Keep note text, leave out authors.
+- **Q102** (Chief complaint and diagnosis in the anonymous PDF): Kyle, 2026-12-14: Keep them.
 - **Q90** (Gender on the web create-patient form): Kyle, 2026-12-14: Add it and make it required.
 - **Q91** (A trusted certificate that has expired): Kyle, 2026-12-14: Refuse until trusted again.
 - **Q92** (Dark mode follows the app theme everywhere): Kyle, 2026-12-14: Yes, follow the Firstline theme.
@@ -264,3 +265,8 @@ Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exac
   (unit per field, BP one reading, BMI), latest-vitals card, note picker/tag, call link, PDF part |`
   and to Key API Routes: `GET/POST /api/patient/{id}/encounters`, `PATCH .../encounters/{encId}`,
   `GET/POST .../observations`, `PATCH/DELETE .../observations/{obsId}`.
+
+- P4-E (2026-12-14): `apps/mobile/src/services/powersync/CLAUDE.md`: `patient_encounters` and
+  `patient_observations` are `special` uploads through `visitUpload.ts`, sent visit first;
+  `rx_order_items` syncs read-only in `global`. `apps/mobile/src/components/patient-chart/CLAUDE.md`:
+  add a Visits row (`visits/`, local reads, vitals sheet as a sibling sheet).

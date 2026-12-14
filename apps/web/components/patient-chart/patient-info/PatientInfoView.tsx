@@ -26,6 +26,18 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { LEGACY_COLUMN_CAMEL } from '@firstline/shared/clinical';
+import {
+    emptyMeasureEntry,
+    measureEntryOf,
+    readMeasureEntry,
+    type MeasureEntry,
+    type MeasureKind,
+    type TypedMeasures,
+} from '@firstline/shared/visits';
+import { Label } from '@/components/ui/label';
+import { useUnitSystem } from '@/hooks/useUnitSystem';
+import { MeasureValue } from '@/components/units/MeasureValue';
+import { MeasureEntryField } from '@/components/units/MeasureEntryField';
 
 /** pmhx, pshx, famhx, allergies, currentMeds, prevMeds: written by the list routes only. */
 const LEGACY_FIELD_KEYS = Object.values(LEGACY_COLUMN_CAMEL);
@@ -79,8 +91,29 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
     const { patientViewModel, loadingPatientInfo, setPatientInfo } = usePatientDashboard();
     const { missions } = useMissions();
     const [isEditing, setIsEditing] = useState(false);
+    const { unitSystem } = useUnitSystem();
 
     const expandedDetails = patientViewModel?.getExpandedDetails();
+
+    // Typed height and weight (Q74): shown in the viewer's units, edited with a unit toggle that
+    // starts in the stored unit (or the viewer's units when empty), saved as entered.
+    const [savedMeasures, setSavedMeasures] = useState<TypedMeasures | null>(null);
+    const measures: TypedMeasures = savedMeasures ?? {
+        heightValue: expandedDetails?.heightValue ?? null,
+        heightUnit: expandedDetails?.heightUnit ?? null,
+        weightValue: expandedDetails?.weightValue ?? null,
+        weightUnit: expandedDetails?.weightUnit ?? null,
+    };
+    const entryFor = (kind: MeasureKind): MeasureEntry => {
+        const value = kind === 'height' ? measures.heightValue : measures.weightValue;
+        const unit = kind === 'height' ? measures.heightUnit : measures.weightUnit;
+        return value != null && unit ? measureEntryOf(value, unit) : emptyMeasureEntry(kind, unitSystem);
+    };
+    const [heightEntry, setHeightEntry] = useState<MeasureEntry>(() => emptyMeasureEntry('height', unitSystem));
+    const [weightEntry, setWeightEntry] = useState<MeasureEntry>(() => emptyMeasureEntry('weight', unitSystem));
+    const [measureError, setMeasureError] = useState<string | null>(null);
+    const measureShown = (value: number | null, unit: string | null) =>
+        value != null && unit ? <MeasureValue value={value} unit={unit} system={unitSystem} /> : 'N/A';
     const defaultValues = useMemo(() => {
         return expandedDetails
             ? {
@@ -103,7 +136,25 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
 
 
     const toggleEditMode = () => {
+        if (!isEditing) {
+            setHeightEntry(entryFor('height'));
+            setWeightEntry(entryFor('weight'));
+            setMeasureError(null);
+        }
         if (isEditing) {
+            const height = readMeasureEntry(heightEntry, 'Height');
+            const weight = readMeasureEntry(weightEntry, 'Weight');
+            if (!height.ok || !weight.ok) {
+                setMeasureError(!height.ok ? height.error : !weight.ok ? weight.error : null);
+                return;
+            }
+            setMeasureError(null);
+            const nextMeasures: TypedMeasures = {
+                heightValue: height.value,
+                heightUnit: height.value == null ? null : height.unit,
+                weightValue: weight.value,
+                weightUnit: weight.value == null ? null : weight.unit,
+            };
             const data = form.getValues();
 
             // The form has no gender input (it held the gender preference), so gender isn't
@@ -111,6 +162,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
             const { gender: _gender, ...rest } = data;
             const patientData: Record<string, unknown> = {
                 ...rest,
+                ...nextMeasures,
                 city: data.city || '', // Ensure city is always a string
                 country: data.country || '', // Ensure country is always a string
             };
@@ -127,6 +179,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                 .then((response) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
+                        setSavedMeasures(nextMeasures);
                         setPatientInfo(patientData as unknown as PatientInfo); // Type assertion to ensure compatibility
                     } else {
                         console.error("Error updating patient:", response.statusText);
@@ -176,6 +229,25 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 />
                             }
                         </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {isEditing
+                                ? <div className="flex flex-col gap-1 p-2">
+                                    <Label htmlFor="patient-height">Height</Label>
+                                    <MeasureEntryField id="patient-height" label="Height" kind="height" entry={heightEntry} onChange={setHeightEntry} />
+                                  </div>
+                                : <ReadOnlyField fieldName="height" fieldLabel="Height" value={measureShown(measures.heightValue, measures.heightUnit)}/>
+                            }
+                            {isEditing
+                                ? <div className="flex flex-col gap-1 p-2">
+                                    <Label htmlFor="patient-weight">Weight</Label>
+                                    <MeasureEntryField id="patient-weight" label="Weight" kind="weight" entry={weightEntry} onChange={setWeightEntry} />
+                                  </div>
+                                : <ReadOnlyField fieldName="weight" fieldLabel="Weight" value={measureShown(measures.weightValue, measures.weightUnit)}/>
+                            }
+                        </div>
+                        {measureError && (
+                            <p role="alert" className="px-2 text-sm text-destructive">{measureError}</p>
+                        )}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing
                                 ? <TextFormField form={form} fieldName="bmi" fieldLabel="BMI" defaultValue={expandedDetails?.bmi || ''} classNames='p-2'/>

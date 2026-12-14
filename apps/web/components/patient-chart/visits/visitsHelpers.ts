@@ -1,23 +1,32 @@
 // apps/web/components/patient-chart/visits/visitsHelpers.ts
 // Pure helpers for the Visits section, the latest-vitals card and the PDF: labels, value
 // formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
-// Values are stored as entered (Q74); conversion happens only to work out BMI (bmi.ts).
+// Values are stored as entered (Q74). They are shown in the viewer's units (`system`, from
+// their settings) and converted only for display, BMI and the entry toggles (shared units.ts).
 import {
+  DEFAULT_UNIT_SYSTEM,
   LOINC_SYSTEM,
   PRE_OP_LABS,
   VITAL_SIGNS,
   bmiForVisit,
   computeBmi,
+  displayMeasure,
+  emptyMeasureEntry,
   heightInMetres,
   isOutsideRange,
+  measureKindOf,
+  readMeasureEntry,
   vitalSignByCode,
   weightInKg,
   type EncounterClass,
   type EncounterRow,
   type EncounterStatus,
   type LabKey,
+  type MeasureEntry,
+  type MeasureKind,
   type ObservationInput,
   type ObservationRow,
+  type UnitSystem,
   type UpdateObservationRequest,
   type VitalSignKey,
 } from "@firstline/shared/visits";
@@ -196,10 +205,33 @@ export function bpParts(obs: Pick<ObservationRow, "components">): { systolic: nu
   return { systolic: find(sys.code), diastolic: find(dia.code) };
 }
 
-/** The value as shown: "128/82 mmHg", "36.8 °C", "98%", "Negative". */
-export function formatObservationValue(
-  obs: Pick<ObservationRow, "category" | "code" | "valueNum" | "unit" | "valueText" | "components">,
-): string {
+/** Vitals with a unit toggle: their values are shown in the viewer's units (Q74). */
+export const MEASURE_VITALS: readonly MeasureKind[] = ["temperature", "height", "weight"];
+
+export function isMeasureVital(key: VitalSignKey | undefined): key is MeasureKind {
+  return key === "temperature" || key === "height" || key === "weight";
+}
+
+type DisplayObs = Pick<ObservationRow, "category" | "code" | "valueNum" | "unit" | "valueText" | "components">;
+
+/**
+ * A height, weight or temperature row as a viewer on `system` reads it (converted, with the
+ * value as entered), or null for other rows and units the helper doesn't convert.
+ */
+export function observationMeasure(obs: DisplayObs, system: UnitSystem) {
+  if (!isMeasureVital(vitalKeyOf(obs)) || obs.valueNum == null || !measureKindOf(obs.unit)) return null;
+  return displayMeasure(obs.valueNum, obs.unit, system);
+}
+
+/**
+ * The value as shown: "128/82 mmHg", "36.8 °C", "98%", "Negative". With `system`, heights,
+ * weights and temperatures are in the viewer's units ("5 ft 7 in" on US); without it, as entered.
+ */
+export function formatObservationValue(obs: DisplayObs, system?: UnitSystem): string {
+  if (system) {
+    const m = observationMeasure(obs, system);
+    if (m) return m.text;
+  }
   const num = (v: number | null) => (v == null ? "–" : formatNumber(v));
   if (vitalKeyOf(obs) === "blood_pressure") {
     const { systolic, diastolic } = bpParts(obs);
@@ -248,9 +280,9 @@ export function latestVitals(rows: readonly ObservationRow[]): Array<{ key: Vita
 }
 
 /** "BP 128/82 mmHg · Pulse 84 /min · …" for a visit's latest vitals; "" when none. */
-export function vitalsSummary(rows: readonly ObservationRow[]): string {
+export function vitalsSummary(rows: readonly ObservationRow[], system?: UnitSystem): string {
   return latestVitals(rows)
-    .map(({ key, obs }) => `${SHORT_LABELS[key]} ${formatObservationValue(obs)}`)
+    .map(({ key, obs }) => `${SHORT_LABELS[key]} ${formatObservationValue(obs, system)}`)
     .join(" · ");
 }
 
@@ -286,21 +318,18 @@ export function visitBmi(encounterId: string, rows: readonly ObservationRow[]): 
 // Vitals form
 // ---------------------------------------------------------------------------------------------
 
-export interface VitalFieldDraft {
-  value: string;
-  unit: string;
-}
+/** One vital's field: a number and its unit (heights may be feet + inches, unit "ft_in"). */
+export type VitalFieldDraft = MeasureEntry;
 export interface VitalsDraft {
   fields: Record<Exclude<VitalSignKey, "bmi" | "blood_pressure">, VitalFieldDraft>;
   systolic: string;
   diastolic: string;
 }
 
-export function emptyVitalsDraft(): VitalsDraft {
-  const field = (key: Exclude<VitalSignKey, "bmi" | "blood_pressure">): VitalFieldDraft => ({
-    value: "",
-    unit: VITAL_SIGNS[key].units[0].ucum,
-  });
+/** An empty vitals form; heights, weights and temperatures start in `system`'s units (Q74). */
+export function emptyVitalsDraft(system: UnitSystem = DEFAULT_UNIT_SYSTEM): VitalsDraft {
+  const field = (key: Exclude<VitalSignKey, "bmi" | "blood_pressure">): VitalFieldDraft =>
+    isMeasureVital(key) ? emptyMeasureEntry(key, system) : { value: "", unit: VITAL_SIGNS[key].units[0].ucum };
   return {
     fields: {
       temperature: field("temperature"),
@@ -398,10 +427,11 @@ export function buildVitalsItems(
       continue;
     }
     const field = draft.fields[key];
-    const n = readPositive(VITAL_SIGNS[key].label, field.value);
+    // Stored in the unit the field's toggle shows; feet + inches as total inches (Q74).
+    const n = readMeasureEntry(field, VITAL_SIGNS[key].label);
     if (!n.ok) return n;
     if (n.value === null) continue;
-    items.push(vitalInput(key, opts.effectiveAt, { ...common(), valueNum: n.value, unit: field.unit }));
+    items.push(vitalInput(key, opts.effectiveAt, { ...common(), valueNum: n.value, unit: n.unit }));
   }
   if (items.length === 0) return { ok: false, error: "Enter at least one vital sign" };
   return { ok: true, value: items };
@@ -419,9 +449,8 @@ export function vitalsWarnings(draft: VitalsDraft): string[] {
       if (dia != null && !Number.isNaN(dia) && (dia < d.unit.min || dia > d.unit.max)) out.push("Diastolic");
       continue;
     }
-    const field = draft.fields[key];
-    const n = parseDecimal(field.value);
-    if (n != null && !Number.isNaN(n) && n > 0 && isOutsideRange(key, n, field.unit)) {
+    const n = readMeasureEntry(draft.fields[key], VITAL_SIGNS[key].label);
+    if (n.ok && n.value != null && isOutsideRange(key, n.value, n.unit)) {
       out.push(VITAL_SIGNS[key].label);
     }
   }
@@ -430,11 +459,11 @@ export function vitalsWarnings(draft: VitalsDraft): string[] {
 
 /** BMI from the height and weight typed on the form (either unit), or null. */
 export function draftBmi(draft: VitalsDraft): number | null {
-  const h = parseDecimal(draft.fields.height.value);
-  const w = parseDecimal(draft.fields.weight.value);
-  if (h == null || w == null || Number.isNaN(h) || Number.isNaN(w)) return null;
-  const m = heightInMetres(h, draft.fields.height.unit);
-  const kg = weightInKg(w, draft.fields.weight.unit);
+  const h = readMeasureEntry(draft.fields.height, "Height");
+  const w = readMeasureEntry(draft.fields.weight, "Weight");
+  if (!h.ok || !w.ok || h.value == null || w.value == null) return null;
+  const m = heightInMetres(h.value, h.unit);
+  const kg = weightInKg(w.value, w.unit);
   if (m === null || kg === null) return null;
   return computeBmi(m, kg);
 }
@@ -443,6 +472,11 @@ export function draftBmi(draft: VitalsDraft): number | null {
 export interface VitalEditDraft {
   value: string;
   unit: string;
+  /** Heights switched to feet + inches (unit "ft_in"). */
+  feet?: string;
+  inches?: string;
+  /** Kept by the unit toggle so flipping straight back restores what was typed. */
+  previous?: MeasureEntry;
   systolic: string;
   diastolic: string;
 }
@@ -475,10 +509,19 @@ export function buildVitalUpdate(obs: ObservationRow, draft: VitalEditDraft): Bu
     if (cur.systolic === sys.value && cur.diastolic === dia.value) return { ok: true, value: null };
     return { ok: true, value: { components: bloodPressureComponents(sys.value, dia.value) } };
   }
-  const n = readPositive(obs.text, draft.value);
+  // Heights, weights and temperatures: saved in the unit the toggle shows (Q74).
+  let n: Built<number | null>;
+  let unit: string | null = draft.unit || obs.unit || null;
+  if (isMeasureVital(key)) {
+    const read = readMeasureEntry({ ...draft, unit: unit ?? "" }, obs.text);
+    if (!read.ok) return read;
+    n = { ok: true, value: read.value };
+    unit = read.unit || unit;
+  } else {
+    n = readPositive(obs.text, draft.value);
+  }
   if (!n.ok) return n;
   if (n.value === null) return { ok: false, error: `${obs.text}: enter a value, or remove it instead` };
-  const unit = draft.unit || obs.unit || null;
   if (n.value === obs.valueNum && unit === obs.unit) return { ok: true, value: null };
   return { ok: true, value: { valueNum: n.value, unit } };
 }
@@ -580,6 +623,8 @@ function labUnitFor(obs: Pick<ObservationRow, "code">): string | null {
 export interface ExportVisitLine {
   label: string;
   value: string;
+  /** The value as entered when `value` is converted to the exporter's units (Q74). */
+  entered?: string | null;
   range?: string | null;
   flag?: boolean;
 }
@@ -609,6 +654,7 @@ export function visitsForExport(
   encounters: readonly EncounterRow[],
   observations: readonly ObservationRow[],
   mode: "full" | "anon",
+  system: UnitSystem = DEFAULT_UNIT_SYSTEM,
 ): ExportVisit[] {
   const anon = mode === "anon";
   return encounters
@@ -623,11 +669,15 @@ export function visitsForExport(
         reason: anon ? null : e.reasonText,
         recordedBy: anon ? null : e.recordedByName,
         note: anon ? null : e.note,
-        vitals: sortVitals(rows).map((o) => ({
-          label: o.text,
-          value: formatObservationValue(o),
-          flag: isObservationOutsideRange(o),
-        })),
+        vitals: sortVitals(rows).map((o) => {
+          const m = observationMeasure(o, system);
+          return {
+            label: o.text,
+            value: m ? m.text : formatObservationValue(o),
+            entered: m?.converted ? m.original : null,
+            flag: isObservationOutsideRange(o),
+          };
+        }),
         bmi: visitBmi(e.id, rows),
         labs: sortLabs(rows).map((o) => ({
           label: o.text,
