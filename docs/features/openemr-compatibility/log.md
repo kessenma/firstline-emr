@@ -833,3 +833,17 @@ State:      branch openemr-p7-docs pushed; DB oe_p7f, bucket oe-p7f, dev server,
 Next:       lead merges; flip the status row to Available at the phase check; Kyle reviews Q138.
 Watch out:  records name staff as text (author, recorder, prescriber) even with Staff unticked
             (Q151); the docs say so. API exports don't show under Past runs.
+
+## 2026-12-14 · Lead · Phase 7 check
+
+- Merged P7-A token, P7-B read/search, P7-C bulk, P7-D admin (through `openemr-p7-integrate`: wiring,
+  one key rule, revoke cancels exports, one usage counter, Organization without a profile), P7-E sample
+  client and phase-7.ts, and P7-F docs.
+- Merge checks: web types 1 (old), web 0 fail, mobile 4 old failing suites, DB suites IMPORT, JOBS,
+  SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN, FHIRAPI, DELETIONS, API_ADMIN all 0 fail;
+  phase-4 24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
+- phase-7.ts 19/19 twice on the lead server (after a restart: a dev server started before the merge
+  kept an old storage object), 19/19 on t2 at 12d18f1 over HTTPS.
+- t2 found that the test-install seed bundle lacked lib/fhir; it now carries all of lib (1c31ec5).
+- The FHIR API is marked Available on the OpenEMR overview. Q138 privacy row applied, Kyle reviews after.
+
