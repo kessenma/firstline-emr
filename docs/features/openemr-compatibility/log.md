@@ -742,3 +742,18 @@ Next:       merge into `openemr`; dispatch P7-A to P7-D (new DB test groups: FHI
 Watch out:  no 32+ character hex or base64 literals in tests (a secret scanner flags them);
             compute hashes at run time.
 
+
+## 2026-12-14 · P7-A token route, key sets, discovery · auth
+Did:        `lib/fhir/api/auth/`: key sets (`keys.ts`: pasted JWKS or one JWK, public members only,
+            `kid`s, RSA 2048+ / EC P-384, key by `kid` + `kty`), key set URLs (`jwks.ts`: D12 rules
+            via `createRemoteHttp`, 5 s, 64 KB, no redirects, Cache-Control cache up to 1 h, one
+            refetch on an unknown `kid` at most every 10 s), assertion checks (`assertion.ts`, RD5),
+            the token route (`token.ts`: `jti` rows, 30 tokens a minute per client with Retry-After,
+            hashed 5-minute tokens, no refresh token, usage counts, pruning), SMART discovery
+            (`discovery.ts`). Handlers exported from `auth/index.ts`; not wired (lead).
+Checked:    web types 1 (old); web 1433 pass / 0 fail / 143 skip; FHIRAPI suites (guard, filter,
+            token) on a fresh seeded DB 0 fail; live `next dev` with local-only wiring: 26/26 twice
+            (token, guard, replay, expiry, RS256, aud, scope, key set URL, 429, revoke, log clean).
+State:      branch openemr-p7-token pushed; scratch DBs, bucket and dev server cleaned up.
+Next:       lead wires `token`/`discovery` into `API_HANDLERS`.
+Watch out:  without P7-B's usage hook the token route counts usage itself (`auth/usage.ts`).
