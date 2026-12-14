@@ -79,12 +79,9 @@ describe("the bundled LOINC subset", () => {
     expect(off).toEqual([]);
   });
 
-  test("pre-op lab displays match LOINC's long common names, except the known one", () => {
-    // 4537-7: vitals.ts says "Erythrocyte sedimentation rate by Westergren method"; LOINC 2.83's
-    // long common name is "Erythrocyte [Sedimentation Rate] in Blood by Westergren method".
-    // Reported to the lead (vitals.ts belongs to P4-0); empty this list once it is fixed.
+  test("pre-op lab displays match LOINC's long common names", () => {
     const off = PRE_OP_LABS.filter((l) => byCode.get(l.code) !== l.display).map((l) => l.code);
-    expect(off).toEqual(["4537-7"]);
+    expect(off).toEqual([]);
   });
 });
 

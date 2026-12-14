@@ -196,7 +196,7 @@ export const PRE_OP_LABS: readonly LabDef[] = [
   lab("albumin", "1751-7", "Albumin", "Albumin [Mass/volume] in Serum or Plasma", "g/dL"),
   lab("total_protein", "2885-2", "Total protein", "Protein [Mass/volume] in Serum or Plasma", "g/dL"),
   lab("crp", "1988-5", "CRP", "C reactive protein [Mass/volume] in Serum or Plasma", "mg/L"),
-  lab("esr", "4537-7", "ESR", "Erythrocyte sedimentation rate by Westergren method", "mm/h"),
+  lab("esr", "4537-7", "ESR", "Erythrocyte [Sedimentation Rate] in Blood by Westergren method", "mm/h"),
   lab("hemoglobin", "718-7", "Hemoglobin", "Hemoglobin [Mass/volume] in Blood", "g/dL"),
   lab("hematocrit", "4544-3", "Hematocrit", "Hematocrit [Volume Fraction] of Blood by Automated count", "%"),
   lab("wbc", "6690-2", "WBC", "Leukocytes [#/volume] in Blood by Automated count", "10*3/uL"),
