@@ -5,6 +5,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db/connection";
 import { userSettings, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { isUnitSystem } from "@firstline/shared/visits";
 
 /** `user_settings` holds preferences only; these fields live on `users`. They
  *  are merged into settings responses so existing consumers (UserSettingsView,
@@ -196,6 +197,17 @@ export async function PATCH(
 
     // If we're updating a specific setting
     if (body.settings) {
+      // Units are 'metric' or 'us' (Q74); anything else would show every height, weight and
+      // temperature in the wrong units, so refuse it rather than store it.
+      if (
+        body.settings.unitSystem !== undefined &&
+        !isUnitSystem(body.settings.unitSystem)
+      ) {
+        return NextResponse.json(
+          { error: "unitSystem must be 'metric' or 'us'" },
+          { status: 400 },
+        );
+      }
       // Remove deprecated fields and internal timestamp fields to prevent DB
       // errors. The `users`-owned fields are pulled out too and routed there.
       const {
