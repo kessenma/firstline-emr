@@ -179,7 +179,8 @@ Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exac
   apps/mobile/src/components/patient-chart/CLAUDE.md apps/mobile/src/services/powersync/CLAUDE.md`. Also (Q61 follow-up, commit 347f39e): in `apps/mobile/src/services/powersync/CLAUDE.md` the bucket
   table should say `reference_data` and `medication_orders` go to approved users
   (`users.authorized = true`), the `global` row should no longer list med and rx orders, and
-  `user_care_team` and `medication_orders` get rows.
+  `user_care_team` and `medication_orders` get rows. Q63 (d9c3253): the same file's `staff_directory` row (line 39) should read "Approved users
+  (`authorized = true`)" instead of "Every authenticated user".
 - **`apps/mobile/src/services/powersync/CLAUDE.md`** (Phase 5, P5-A and P5-F). "**Synced tables**
   (27)" → "(30)", adding `telegram_link_codes`, `video_call_sessions`, `patient_list_items`, with:
   "`patient_list_items` is in its own `clinical_lists` bucket (same audience as `reference_data`);
