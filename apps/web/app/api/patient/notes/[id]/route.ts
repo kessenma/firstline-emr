@@ -5,6 +5,7 @@ import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patients, notes } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { deleteNoteRecorded } from "@/lib/fhir/api/deletions";
 
 export const dynamic = "force-dynamic";
 
@@ -273,8 +274,8 @@ export async function DELETE(
       );
     }
 
-    // Delete the note
-    await db.delete(notes).where(eq(notes.id, noteId));
+    // Delete the note, recording it for the FHIR API (deletion records, OpenEMR plan Phase 7)
+    await deleteNoteRecorded(patientId, noteId);
 
     return NextResponse.json({ message: "Note deleted successfully" });
   } catch (error: unknown) {

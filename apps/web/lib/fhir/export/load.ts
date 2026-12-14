@@ -2,7 +2,8 @@
 //
 // Reads what the FHIR export needs from the database, column by column: Telegram ids, access
 // hashes, patient links and pharmacy codes are never selected, so they can't reach a file even
-// by mistake. Used by the chart route (one patient) and by export-all's sources.
+// by mistake. Used by the chart route (one patient), by export-all's sources, and by the deletion
+// records (lib/fhir/api/deletions.ts), which read inside the deleting transaction: pass `reader`.
 
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -20,6 +21,9 @@ import {
   users,
 } from "@/db/schema";
 import type { PatientExportData, PrescriptionExportInput } from "./patientBundle";
+
+/** The app's database or an open transaction (anything with drizzle's `select`). */
+export type ExportReader = Pick<typeof db, "select">;
 import type { CareTeamMemberInput } from "../mappers/careTeam";
 import {
   itemsFromJson,
@@ -153,10 +157,13 @@ export const OBSERVATION_COLUMNS = {
 };
 
 /** Item rows of the given prescriptions, keyed by rx order id, in `position` order. */
-export async function loadRxItems(rxOrderIds: string[]): Promise<Map<string, RxOrderItemInput[]>> {
+export async function loadRxItems(
+  rxOrderIds: string[],
+  reader: ExportReader = db,
+): Promise<Map<string, RxOrderItemInput[]>> {
   const out = new Map<string, RxOrderItemInput[]>();
   for (let i = 0; i < rxOrderIds.length; i += 1000) {
-    const rows = await db
+    const rows = await reader
       .select(RX_ITEM_COLUMNS)
       .from(rxOrderItems)
       .where(inArray(rxOrderItems.rxOrderId, rxOrderIds.slice(i, i + 1000)))
@@ -177,8 +184,9 @@ export async function loadRxItems(rxOrderIds: string[]): Promise<Map<string, RxO
  */
 export async function withRxItems<T extends { id: string; prescriptions?: unknown }>(
   orders: T[],
+  reader: ExportReader = db,
 ): Promise<Array<T & { items: RxOrderItemInput[] }>> {
-  const items = await loadRxItems(orders.map((o) => o.id));
+  const items = await loadRxItems(orders.map((o) => o.id), reader);
   return orders.map((o) => ({
     ...o,
     items:
@@ -190,10 +198,11 @@ export async function withRxItems<T extends { id: string; prescriptions?: unknow
 /** Current care-team members of the given patients, with names, keyed by patient id. */
 export async function loadCareTeams(
   patientIds: string[],
+  reader: ExportReader = db,
 ): Promise<Map<string, CareTeamMemberInput[]>> {
   const out = new Map<string, CareTeamMemberInput[]>();
   if (patientIds.length === 0) return out;
-  const rows = await db
+  const rows = await reader
     .select({
       patientId: patientCareTeam.patientId,
       firstName: users.firstName,
@@ -218,8 +227,11 @@ export async function loadCareTeams(
 }
 
 /** Everything one patient's Bundle needs, or null when the patient doesn't exist. */
-export async function loadPatientExportData(patientId: string): Promise<PatientExportData | null> {
-  const [patient] = await db
+export async function loadPatientExportData(
+  patientId: string,
+  reader: ExportReader = db,
+): Promise<PatientExportData | null> {
+  const [patient] = await reader
     .select(PATIENT_COLUMNS)
     .from(patients)
     .where(eq(patients.id, patientId))
@@ -227,33 +239,33 @@ export async function loadPatientExportData(patientId: string): Promise<PatientE
   if (!patient) return null;
 
   const [listItems, noteRows, medOrderRows, rxRows, teams, encounterRows, observationRows] = await Promise.all([
-    db
+    reader
       .select(LIST_ITEM_COLUMNS)
       .from(patientListItems)
       .where(eq(patientListItems.patientId, patientId))
       .orderBy(asc(patientListItems.createdAt), asc(patientListItems.id)),
-    db
+    reader
       .select(NOTE_COLUMNS)
       .from(notes)
       .where(and(eq(notes.patientId, patientId), eq(notes.draft, false)))
       .orderBy(asc(notes.date), asc(notes.id)),
-    db
+    reader
       .select(MED_ORDER_COLUMNS)
       .from(medOrders)
       .where(eq(medOrders.patientId, patientId))
       .orderBy(asc(medOrders.orderDate), asc(medOrders.id)),
-    db
+    reader
       .select(RX_ORDER_COLUMNS)
       .from(rxOrders)
       .where(eq(rxOrders.patientId, patientId))
       .orderBy(asc(rxOrders.prescribedDate), asc(rxOrders.id)),
-    loadCareTeams([patientId]),
-    db
+    loadCareTeams([patientId], reader),
+    reader
       .select(ENCOUNTER_COLUMNS)
       .from(patientEncounters)
       .where(eq(patientEncounters.patientId, patientId))
       .orderBy(asc(patientEncounters.startAt), asc(patientEncounters.id)),
-    db
+    reader
       .select(OBSERVATION_COLUMNS)
       .from(patientObservations)
       .where(eq(patientObservations.patientId, patientId))
@@ -261,9 +273,9 @@ export async function loadPatientExportData(patientId: string): Promise<PatientE
   ]);
   const missionIds = [...new Set(encounterRows.map((e) => e.missionId).filter((m): m is string => !!m))];
   const locations = missionIds.length
-    ? await db.select().from(missions).where(inArray(missions.id, missionIds))
+    ? await reader.select().from(missions).where(inArray(missions.id, missionIds))
     : [];
-  const prescriptions: PrescriptionExportInput[] = await withRxItems(rxRows);
+  const prescriptions: PrescriptionExportInput[] = await withRxItems(rxRows, reader);
 
   return {
     patient,

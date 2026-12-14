@@ -8,6 +8,7 @@ import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { notes, noteEdits, patients } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
+import { deleteNoteRecorded } from "@/lib/fhir/api/deletions";
 import type { ListNotesResponse } from "@firstline/shared/patient";
 import {
   encounterIdForCall,
@@ -473,13 +474,11 @@ export async function DELETE(
       );
     }
 
-    // Delete the note (idempotent — if already gone, just return success)
-    const deleted = await db
-      .delete(notes)
-      .where(and(eq(notes.id, noteId), eq(notes.patientId, id)))
-      .returning({ id: notes.id });
+    // Delete the note (idempotent — if already gone, just return success), recording it for
+    // the FHIR API (deletion records, OpenEMR plan Phase 7)
+    const found = await deleteNoteRecorded(id, noteId);
 
-    console.log("[Debug] Note deleted:", noteId, deleted.length > 0 ? "(found)" : "(already gone)");
+    console.log("[Debug] Note deleted:", noteId, found ? "(found)" : "(already gone)");
 
     return NextResponse.json({ success: true, noteId }, { status: 200 });
   } catch (error) {

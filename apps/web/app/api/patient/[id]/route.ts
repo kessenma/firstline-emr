@@ -10,6 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { storageService } from "@/lib/storage";
+import { deletePatientRecorded } from "@/lib/fhir/api/deletions";
 import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
@@ -597,7 +598,7 @@ export async function DELETE(
       console.error("[Warning] Failed to delete patient media:", mediaError);
     }
 
-    await db.delete(patients).where(eq(patients.id, id));
+    await deletePatientRecorded(id);
     console.log("[Debug] Patient deleted:", patient.firstName, patient.lastName);
 
     return NextResponse.json({

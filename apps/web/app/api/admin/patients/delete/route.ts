@@ -7,6 +7,7 @@ import { patients, admins, patientMedia, telegramThreads } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { storageService } from "@/lib/storage";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
+import { deletePatientRecorded } from "@/lib/fhir/api/deletions";
 
 export const dynamic = "force-dynamic";
 
@@ -108,8 +109,9 @@ export async function DELETE(request: NextRequest) {
         deletedMediaCount += telegramPhotosCount + telegramAudioCount;
       }
 
-      // Delete patient (cascading will handle related data)
-      await db.delete(patients).where(eq(patients.id, patientId));
+      // Delete patient (cascading will handle related data), recording what the FHIR API
+      // served (deletion records, OpenEMR plan Phase 7).
+      await deletePatientRecorded(patientId);
 
       deletedPatientId = patientId;
     }

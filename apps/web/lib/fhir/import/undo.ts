@@ -21,6 +21,8 @@ import {
   patients,
 } from "@/db/schema";
 import { deleteImportedListItems, type ClinicalTx } from "@/lib/clinical/listItems";
+import { recordPatientDeletions } from "../api/deletions";
+import type { PatientRemoval } from "../api/types";
 import type { JobCounts, ReportReason } from "../jobs/types";
 import { FILE_REPORT_TYPE } from "./files";
 import { importedRowId } from "./ids";
@@ -413,7 +415,22 @@ export async function undoImportJob(
         ).map((r) => r.id)
       : [];
     // Visit-side rows: vitals and labs, then notes, then visits. Rows of removed patients go
-    // with the patient.
+    // with the patient. What the FHIR API served goes on record first (Phase 7, RD18).
+    const visitRemovals = new Map<string, { observationIds: string[]; noteIds: string[]; encounterIds: string[] }>();
+    for (const type of ["Observation", "DocumentReference", "Encounter"]) {
+      const byId = type === "Encounter" ? visitsToRemove : (removeVisitRecords.get(type) ?? new Map());
+      for (const [id, { patientId }] of byId) {
+        if (removePatients.has(patientId)) continue;
+        const r = visitRemovals.get(patientId) ?? { observationIds: [], noteIds: [], encounterIds: [] };
+        if (type === "Observation") r.observationIds.push(id);
+        else if (type === "DocumentReference") r.noteIds.push(id);
+        else r.encounterIds.push(id);
+        visitRemovals.set(patientId, r);
+      }
+    }
+    for (const [patientId, removal] of visitRemovals) {
+      await recordPatientDeletions(tx, patientId, removal satisfies PatientRemoval);
+    }
     for (const type of ["Observation", "DocumentReference", "Encounter"]) {
       const byId = type === "Encounter" ? visitsToRemove : (removeVisitRecords.get(type) ?? new Map());
       const ids: string[] = [];
@@ -437,6 +454,7 @@ export async function undoImportJob(
     );
 
     const removeIds = [...removePatients];
+    for (const patientId of removeIds) await recordPatientDeletions(tx, patientId, { patient: true });
     for (let i = 0; i < removeIds.length; i += 1000) {
       await tx
         .delete(patients)

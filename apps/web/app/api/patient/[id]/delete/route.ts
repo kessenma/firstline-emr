@@ -10,6 +10,7 @@ import { patients, telegramThreads } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { storageService } from "@/lib/storage";
+import { deletePatientRecorded } from "@/lib/fhir/api/deletions";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -141,8 +142,9 @@ export async function DELETE(
       console.error("[Warning] Failed to delete patient media:", mediaError);
     }
 
-    // Delete the patient (cascade delete will handle remaining related records)
-    await db.delete(patients).where(eq(patients.id, id));
+    // Delete the patient (cascade delete will handle remaining related records), recording what
+    // the FHIR API served (deletion records, OpenEMR plan Phase 7).
+    await deletePatientRecorded(id);
 
     console.log(
       "[Debug] Patient deleted successfully:",

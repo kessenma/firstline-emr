@@ -11,6 +11,7 @@ import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { db as appDb } from "@/db";
 import { rxOrderItems, type NewRxOrderItem } from "@/db/schema";
 import { rxLineId } from "@/lib/fhir/ids";
+import { recordPatientDeletions } from "@/lib/fhir/api/deletions";
 
 type AppDb = typeof appDb;
 /** A transaction handle from `db.transaction`. */
@@ -111,6 +112,16 @@ export function planRxItems(order: RxOrderForItems): PlannedRxItem[] {
 export async function writeRxItems(tx: RxTx, order: RxOrderForItems): Promise<PlannedRxItem[]> {
   const planned = planRxItems(order);
   const ids = planned.map((p) => p.id);
+  // Lines that are gone were served by the FHIR API: record them first (Phase 7, RD18).
+  const gone = await tx
+    .select({ id: rxOrderItems.id })
+    .from(rxOrderItems)
+    .where(
+      ids.length
+        ? and(eq(rxOrderItems.rxOrderId, order.id), notInArray(rxOrderItems.id, ids))
+        : eq(rxOrderItems.rxOrderId, order.id),
+    );
+  if (gone.length) await recordPatientDeletions(tx, order.patientId, { rxItemIds: gone.map((g) => g.id) });
   await tx
     .delete(rxOrderItems)
     .where(
