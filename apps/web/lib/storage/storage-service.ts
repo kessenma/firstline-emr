@@ -611,6 +611,34 @@ export class StorageService {
     }
   }
 
+  /**
+   * Open an object for streaming to a browser (the proxied media route).
+   * Returns null when the key doesn't exist; other storage errors throw.
+   */
+  async getObjectStream(key: string): Promise<{
+    body: ReadableStream<Uint8Array>;
+    contentType: string | undefined;
+    contentLength: number | undefined;
+  } | null> {
+    try {
+      const response = await this.s3Client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (!response.Body) return null;
+      return {
+        body: response.Body.transformToWebStream() as ReadableStream<Uint8Array>,
+        contentType: response.ContentType,
+        contentLength: response.ContentLength,
+      };
+    } catch (error) {
+      const name = (error as { name?: string })?.name;
+      const status = (error as { $metadata?: { httpStatusCode?: number } })?.$metadata
+        ?.httpStatusCode;
+      if (name === "NoSuchKey" || name === "NotFound" || status === 404) return null;
+      throw error;
+    }
+  }
+
   /** Download an object into memory. Only for size-capped internal use. */
   private async getObjectBuffer(key: string): Promise<Buffer> {
     const response = await this.s3Client.send(
