@@ -3,8 +3,12 @@
 // Export-all's sources over the database, in file order and grouped by resource type. Each reads
 // by keyset on its row id and maps rows with the same mappers as the chart download, so the two
 // exports can't disagree.
+//
+// The read-only API (Phase 7, RD7) reads the same sources with a filter: patients in the client's
+// scope, given patients, rows changed in a time window (lib/fhir/api/filter.ts). Export-all passes
+// none, and then every query is what it was before.
 
-import { and, asc, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   medOrders,
@@ -50,6 +54,15 @@ import {
 } from "./load";
 import { visitBmiObservations } from "./visits";
 import type { ExportSource, SourceRow } from "./exportAll";
+import type { ApiFilter } from "../api/types";
+import {
+  hasTimeWindow,
+  missionCondition,
+  patientCondition,
+  patientRowCondition,
+  timeCondition,
+  timeConditionRaw,
+} from "../api/filter";
 
 const after = (column: Parameters<typeof gt>[0], value: string | null): SQL | undefined =>
   value ? gt(column, value) : undefined;
@@ -64,11 +77,11 @@ function rowsOf<T extends { id: string }>(
   });
 }
 
-async function patientRows(afterId: string | null, limit: number) {
+async function patientRows(afterId: string | null, limit: number, filter?: ApiFilter) {
   return db
     .select(PATIENT_COLUMNS)
     .from(patients)
-    .where(after(patients.id, afterId))
+    .where(and(after(patients.id, afterId), patientRowCondition(filter), timeCondition(patients.updatedAt, filter)))
     .orderBy(asc(patients.id))
     .limit(limit);
 }
@@ -77,16 +90,31 @@ function listItemSource(kind: ListItemKind): ExportSource {
   return {
     name: `list-items:${kind}`,
     resourceType: listItem.LIST_ITEM_RESOURCE_TYPE[kind],
-    async fetch(afterId, limit, ctx) {
+    async fetch(afterId, limit, ctx, filter) {
       const rows = await db
         .select(LIST_ITEM_COLUMNS)
         .from(patientListItems)
-        .where(and(eq(patientListItems.kind, kind), after(patientListItems.id, afterId)))
+        .where(
+          and(
+            eq(patientListItems.kind, kind),
+            after(patientListItems.id, afterId),
+            patientCondition(patientListItems.patientId, filter),
+            timeCondition(patientListItems.updatedAt, filter),
+          ),
+        )
         .orderBy(asc(patientListItems.id))
         .limit(limit);
       return rowsOf(rows, (r) => listItem.toFhir(r, ctx));
     },
   };
+}
+
+function inWindow(at: Date | null, filter: ApiFilter | undefined): boolean {
+  if (!filter) return true;
+  if (!at) return false;
+  if (filter.since && at.getTime() <= filter.since.getTime()) return false;
+  if (filter.until && at.getTime() > filter.until.getTime()) return false;
+  return true;
 }
 
 /** Every source, in the order their files are written. */
@@ -95,9 +123,10 @@ export function databaseSources(): ExportSource[] {
     {
       name: "organization",
       resourceType: "Organization",
-      async fetch(afterId, _limit, ctx: MapperContext) {
+      async fetch(afterId, _limit, ctx: MapperContext, filter) {
         if (afterId) return [];
         const [profile] = await db.select().from(organizationProfile).limit(1);
+        if (hasTimeWindow(filter) && !inWindow(profile?.updatedAt ?? null, filter)) return [];
         const fallbackName = await getOrgDisplayName();
         return [
           { key: "organization", resources: [organizationToFhir(profile ?? {}, ctx, { fallbackName })] },
@@ -107,11 +136,17 @@ export function databaseSources(): ExportSource[] {
     {
       name: "missions",
       resourceType: "Location",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
         const rows = await db
           .select()
           .from(missions)
-          .where(after(missions.id, afterId))
+          .where(
+            and(
+              after(missions.id, afterId),
+              missionCondition(missions.id, filter),
+              timeCondition(missions.updatedAt, filter),
+            ),
+          )
           .orderBy(asc(missions.id))
           .limit(limit);
         return rowsOf(rows, (r) => locationToFhir(r, ctx));
@@ -120,7 +155,7 @@ export function databaseSources(): ExportSource[] {
     {
       name: "staff",
       resourceType: "Practitioner",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
         const rows = await db
           .select({
             id: users.id,
@@ -129,7 +164,7 @@ export function databaseSources(): ExportSource[] {
             updatedAt: users.updatedAt,
           })
           .from(users)
-          .where(and(eq(users.authorized, true), after(users.id, afterId)))
+          .where(and(eq(users.authorized, true), after(users.id, afterId), timeCondition(users.updatedAt, filter)))
           .orderBy(asc(users.id))
           .limit(limit);
         return rowsOf(rows, (r) => practitionerToFhir(r, ctx));
@@ -138,15 +173,15 @@ export function databaseSources(): ExportSource[] {
     {
       name: "patients",
       resourceType: "Patient",
-      async fetch(afterId, limit, ctx) {
-        return rowsOf(await patientRows(afterId, limit), (r) => patientToFhir(r, ctx));
+      async fetch(afterId, limit, ctx, filter) {
+        return rowsOf(await patientRows(afterId, limit, filter), (r) => patientToFhir(r, ctx));
       },
     },
     {
       name: "patient-row-conditions",
       resourceType: "Condition",
-      async fetch(afterId, limit, ctx) {
-        return rowsOf(await patientRows(afterId, limit), (r) => patientConditions.toFhir(r, ctx));
+      async fetch(afterId, limit, ctx, filter) {
+        return rowsOf(await patientRows(afterId, limit, filter), (r) => patientConditions.toFhir(r, ctx));
       },
     },
     listItemSource("problem"),
@@ -155,11 +190,17 @@ export function databaseSources(): ExportSource[] {
     {
       name: "med-orders",
       resourceType: "MedicationRequest",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
         const rows = await db
           .select(MED_ORDER_COLUMNS)
           .from(medOrders)
-          .where(after(medOrders.id, afterId))
+          .where(
+            and(
+              after(medOrders.id, afterId),
+              patientCondition(medOrders.patientId, filter),
+              timeCondition(medOrders.updatedAt, filter),
+            ),
+          )
           .orderBy(asc(medOrders.id))
           .limit(limit);
         return rowsOf(rows, (r) => medOrder.toFhir(r, ctx));
@@ -168,11 +209,24 @@ export function databaseSources(): ExportSource[] {
     {
       name: "rx-orders",
       resourceType: "MedicationRequest",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
+        // A prescription changes when its row or one of its item rows does.
+        const items = timeConditionRaw("i", "updated_at", filter);
         const rows = await db
           .select(RX_ORDER_COLUMNS)
           .from(rxOrders)
-          .where(after(rxOrders.id, afterId))
+          .where(
+            and(
+              after(rxOrders.id, afterId),
+              patientCondition(rxOrders.patientId, filter),
+              hasTimeWindow(filter)
+                ? or(
+                    timeCondition(rxOrders.updatedAt, filter),
+                    sql`EXISTS (SELECT 1 FROM rx_order_items i WHERE i.rx_order_id = ${rxOrders.id} AND ${items})`,
+                  )
+                : undefined,
+            ),
+          )
           .orderBy(asc(rxOrders.id))
           .limit(limit);
         return rowsOf(await withRxItems(rows), (r) => prescription.toFhirItems(r, ctx));
@@ -183,11 +237,17 @@ export function databaseSources(): ExportSource[] {
     {
       name: "encounters",
       resourceType: "Encounter",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
         const rows = await db
           .select(ENCOUNTER_COLUMNS)
           .from(patientEncounters)
-          .where(after(patientEncounters.id, afterId))
+          .where(
+            and(
+              after(patientEncounters.id, afterId),
+              patientCondition(patientEncounters.patientId, filter),
+              timeCondition(patientEncounters.updatedAt, filter),
+            ),
+          )
           .orderBy(asc(patientEncounters.id))
           .limit(limit);
         return rowsOf(rows, (r) => encounter.toFhir(r, ctx));
@@ -196,18 +256,24 @@ export function databaseSources(): ExportSource[] {
     {
       name: "social-history",
       resourceType: "Observation",
-      async fetch(afterId, limit, ctx) {
-        return rowsOf(await patientRows(afterId, limit), (r) => socialHistory.toFhir(r, ctx));
+      async fetch(afterId, limit, ctx, filter) {
+        return rowsOf(await patientRows(afterId, limit, filter), (r) => socialHistory.toFhir(r, ctx));
       },
     },
     {
       name: "observations",
       resourceType: "Observation",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
         const rows = await db
           .select(OBSERVATION_COLUMNS)
           .from(patientObservations)
-          .where(after(patientObservations.id, afterId))
+          .where(
+            and(
+              after(patientObservations.id, afterId),
+              patientCondition(patientObservations.patientId, filter),
+              timeCondition(patientObservations.updatedAt, filter),
+            ),
+          )
           .orderBy(asc(patientObservations.id))
           .limit(limit);
         return rowsOf(rows, (r) => observation.toFhir(r, ctx));
@@ -217,7 +283,9 @@ export function databaseSources(): ExportSource[] {
       // Each visit's BMI from its height and weight (files only, E2).
       name: "visit-bmi",
       resourceType: "Observation",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
+        // A visit's BMI changes when the visit or one of its readings does.
+        const readings = timeConditionRaw("o", "updated_at", filter);
         const visits = await db
           .select({
             id: patientEncounters.id,
@@ -225,7 +293,18 @@ export function databaseSources(): ExportSource[] {
             status: patientEncounters.status,
           })
           .from(patientEncounters)
-          .where(after(patientEncounters.id, afterId))
+          .where(
+            and(
+              after(patientEncounters.id, afterId),
+              patientCondition(patientEncounters.patientId, filter),
+              hasTimeWindow(filter)
+                ? or(
+                    timeCondition(patientEncounters.updatedAt, filter),
+                    sql`EXISTS (SELECT 1 FROM patient_observations o WHERE o.encounter_id = ${patientEncounters.id} AND ${readings})`,
+                  )
+                : undefined,
+            ),
+          )
           .orderBy(asc(patientEncounters.id))
           .limit(limit);
         if (!visits.length) return [];
@@ -252,11 +331,18 @@ export function databaseSources(): ExportSource[] {
     {
       name: "notes",
       resourceType: "DocumentReference",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
         const rows = await db
           .select(NOTE_COLUMNS)
           .from(notes)
-          .where(and(eq(notes.draft, false), after(notes.id, afterId)))
+          .where(
+            and(
+              eq(notes.draft, false),
+              after(notes.id, afterId),
+              patientCondition(notes.patientId, filter),
+              timeCondition(notes.updatedAt, filter),
+            ),
+          )
           .orderBy(asc(notes.id))
           .limit(limit);
         return rowsOf(rows, (r) => note.toFhir(r, ctx));
@@ -265,11 +351,19 @@ export function databaseSources(): ExportSource[] {
     {
       name: "care-teams",
       resourceType: "CareTeam",
-      async fetch(afterId, limit, ctx) {
+      async fetch(afterId, limit, ctx, filter) {
+        // With a time window a removal counts as a change too (the removed row's updated_at); the
+        // team is then read as it is now, and a team with nobody left has no resource.
         const ids = await db
           .selectDistinct({ id: patientCareTeam.patientId })
           .from(patientCareTeam)
-          .where(and(isNull(patientCareTeam.removedAt), after(patientCareTeam.patientId, afterId)))
+          .where(
+            and(
+              hasTimeWindow(filter) ? timeCondition(patientCareTeam.updatedAt, filter) : isNull(patientCareTeam.removedAt),
+              after(patientCareTeam.patientId, afterId),
+              patientCondition(patientCareTeam.patientId, filter),
+            ),
+          )
           .orderBy(asc(patientCareTeam.patientId))
           .limit(limit);
         const teams = await loadCareTeams(ids.map((r) => r.id));
