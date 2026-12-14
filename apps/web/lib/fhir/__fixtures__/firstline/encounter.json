@@ -1,0 +1,17 @@
+{
+  "id": "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+  "patientId": "0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+  "class": "AMB",
+  "status": "finished",
+  "startAt": "2026-12-08T09:15:00.000Z",
+  "endAt": "2026-12-08T09:45:00.000Z",
+  "reasonText": "Pre-op check before tibia surgery",
+  "missionId": null,
+  "videoCallSessionId": null,
+  "source": "clinician",
+  "recordedById": null,
+  "recordedByName": "Dr. Sami Test",
+  "note": null,
+  "createdAt": "2026-12-08T09:15:00.000Z",
+  "updatedAt": "2026-12-08T09:50:00.000Z"
+}

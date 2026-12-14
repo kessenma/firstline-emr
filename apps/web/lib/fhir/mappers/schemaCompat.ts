@@ -13,7 +13,10 @@ import type { PatientConditionsInput } from "./patientConditions";
 import type { SocialHistoryInput } from "./socialHistory";
 import type { NoteRowInput } from "./note";
 import type { MedOrderInput } from "./medOrder";
-import type { PrescriptionInput } from "./prescription";
+import type { PrescriptionInput, RxOrderItemInput } from "./prescription";
+import type { PatientEncounter, PatientObservation, RxOrderItem } from "@/db/schema/encounters";
+import type { EncounterRowInput } from "./encounter";
+import type { ObservationRowInput } from "./observation";
 
 type Assert<T extends true> = T;
 type Fits<Row, Input> = Row extends Input ? true : false;
@@ -25,4 +28,7 @@ export type MapperSchemaCompat = [
   Assert<Fits<Note, NoteRowInput>>,
   Assert<Fits<MedOrder, MedOrderInput>>,
   Assert<Fits<RxOrder, PrescriptionInput>>,
+  Assert<Fits<PatientEncounter, EncounterRowInput>>,
+  Assert<Fits<PatientObservation, ObservationRowInput>>,
+  Assert<Fits<RxOrderItem, RxOrderItemInput>>,
 ];

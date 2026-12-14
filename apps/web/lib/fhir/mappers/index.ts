@@ -16,4 +16,6 @@ export * as note from "./note";
 export * as careTeam from "./careTeam";
 export * as medOrder from "./medOrder";
 export * as prescription from "./prescription";
+export * as encounter from "./encounter";
+export * as observation from "./observation";
 export type { ListItemRowInput } from "./common";

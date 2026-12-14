@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { rxLineId } from "@/lib/fhir/ids";
 import { planRxItems, rxItemId } from "./items";
 
@@ -54,5 +56,14 @@ describe("planRxItems", () => {
   test("not an array → no rows", () => {
     expect(planRxItems({ id: ORDER, patientId: PATIENT, prescriptions: null })).toEqual([]);
     expect(planRxItems({ id: ORDER, patientId: PATIENT, prescriptions: { medication: "x" } })).toEqual([]);
+  });
+
+  test("the contract fixture's items are what the planner makes from its JSON", () => {
+    const fixture = JSON.parse(
+      readFileSync(join(import.meta.dir, "../fhir/__fixtures__/firstline/prescription-items.json"), "utf8"),
+    );
+    const planned = planRxItems({ id: fixture.id, patientId: fixture.patientId, prescriptions: fixture.prescriptions });
+    expect(fixture.items).toEqual(planned.map(({ patientId: _p, ...rest }) => rest));
+    expect(fixture.items.map((i: { id: string }) => i.id)).toEqual([0, 1, 2].map((n) => rxLineId(fixture.id, n)));
   });
 });
