@@ -19,6 +19,13 @@ import {
  * long ago, and its secrets are encrypted with this install's key. So are `fhir_auto_send` and
  * `fhir_outbox` (automatic sending, Phase 6): a restore must not turn sending on, and the queue
  * is rebuilt by the change scan. A restore pauses automatic sending instead (Q117).
+ *
+ * The read-only FHIR API's tables (Phase 7) are left out too: `fhir_api_clients` (a restore must
+ * not bring back a client revoked since; on a new server the admin registers clients again with
+ * the same keys), `fhir_api_tokens` and `fhir_api_assertions` (short-lived), `fhir_api_usage`
+ * (counts only) and `fhir_deleted_resources` (deletion records; a `_since` export from before a
+ * restore sends everything anyway). For the same reason `api_client_id` on `fhir_jobs` and
+ * `data_exchange_log` is not in their column maps: a restored row has no client.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",
