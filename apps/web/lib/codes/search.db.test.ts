@@ -7,7 +7,8 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Pool } from "pg";
 import { bundledPath, loadConcepts, readCodeFile } from "./load";
 import { searchCodes } from "./search";
-import { CODE_LISTS, ICD10CM_SYSTEM } from "./systems";
+import { LOINC_SUBSET } from "./loinc";
+import { CODE_LISTS, ICD10CM_SYSTEM, LOINC_SYSTEM, RXNORM_SYSTEM } from "./systems";
 
 const url = process.env.CODES_TEST_DATABASE_URL;
 const SYSTEM = ICD10CM_SYSTEM;
@@ -95,6 +96,110 @@ describe.skipIf(!url)("code search on a scratch database", () => {
       timings[q] = Math.round(runs[2] * 10) / 10;
     }
     console.log(`[codes timing] ${rowCount} rows, median ms per query:`, JSON.stringify(timings));
+    for (const ms of Object.values(timings)) expect(ms).toBeLessThan(250);
+  });
+});
+
+describe.skipIf(!url)("LOINC and RxNorm search on a scratch database", () => {
+  let pool: Pool;
+  const counts: Record<string, number> = {};
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: url, max: 2 });
+    for (const list of [CODE_LISTS.loinc, CODE_LISTS.rxnorm]) {
+      const parsed = readCodeFile(bundledPath(list), list.name);
+      await loadConcepts(pool, list.system, parsed.concepts, "missing-only");
+      const { rows } = await pool.query(
+        "SELECT count(*)::int AS n FROM code_concepts WHERE system = $1",
+        [list.system],
+      );
+      counts[list.name] = rows[0].n;
+    }
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  const search = (system: string, q: string, limit?: number) => searchCodes(pool, q, { system, limit });
+
+  test("both lists are loaded", () => {
+    expect(counts.loinc).toBeGreaterThanOrEqual(LOINC_SUBSET.length);
+    expect(counts.rxnorm).toBeGreaterThan(20_000);
+  });
+
+  test("a second start-up load adds nothing", async () => {
+    for (const list of [CODE_LISTS.loinc, CODE_LISTS.rxnorm]) {
+      const parsed = readCodeFile(bundledPath(list), list.name);
+      const r = await loadConcepts(pool, list.system, parsed.concepts, "missing-only");
+      expect(r.inserted).toBe(0);
+      expect(r.updated).toBe(0);
+    }
+  });
+
+  test('"hemoglobin a1c" finds LOINC 4548-4 first', async () => {
+    const results = await search(LOINC_SYSTEM, "hemoglobin a1c");
+    expect(results[0]).toEqual({ code: "4548-4", display: "Hemoglobin A1c/Hemoglobin.total in Blood" });
+  });
+
+  test("LOINC by code and code prefix: the exact code first", async () => {
+    expect((await search(LOINC_SYSTEM, "4548-4"))[0].code).toBe("4548-4");
+    expect((await search(LOINC_SYSTEM, "4548"))[0].code).toBe("4548-4");
+    expect((await search(LOINC_SYSTEM, "8480"))[0].code).toBe("8480-6");
+  });
+
+  test("LOINC words out of order, shortest names first", async () => {
+    const results = await search(LOINC_SYSTEM, "blood pressure");
+    expect(results.length).toBeGreaterThan(2);
+    const lengths = results.map((r) => r.display.length);
+    expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
+    expect(results.map((r) => r.code)).toContain("8480-6");
+    expect((await search(LOINC_SYSTEM, "plasma albumin")).map((r) => r.code)).toContain("1751-7");
+  });
+
+  test('"metformin" finds RxNorm codes, the ingredient first', async () => {
+    const results = await search(RXNORM_SYSTEM, "metformin");
+    expect(results.length).toBeGreaterThan(10);
+    expect(results[0]).toEqual({ code: "6809", display: "metformin" });
+    expect(results.every((r) => /metformin/i.test(r.display))).toBe(true);
+  });
+
+  test("RxNorm two words out of order, and an RxCUI", async () => {
+    const results = await search(RXNORM_SYSTEM, "tablet metformin 500");
+    expect(results.length).toBeGreaterThan(0);
+    for (const r of results) expect(r.display.toLowerCase()).toMatch(/metformin.*500.*tablet/);
+    expect((await search(RXNORM_SYSTEM, "6809"))[0].code).toBe("6809");
+  });
+
+  test("lists don't leak into each other", async () => {
+    expect(await search(LOINC_SYSTEM, "metformin")).toEqual([]);
+    expect(await search(RXNORM_SYSTEM, "hemoglobin a1c")).toEqual([]);
+    expect(await search(ICD10CM_SYSTEM, "4548-4")).toEqual([]);
+  });
+
+  test("searches finish well under a second", async () => {
+    const queries: [string, string][] = [
+      [RXNORM_SYSTEM, "metformin"],
+      [RXNORM_SYSTEM, "am"],
+      [RXNORM_SYSTEM, "oral tablet"],
+      [RXNORM_SYSTEM, "6809"],
+      [RXNORM_SYSTEM, "amoxicillin 500 mg capsule"],
+      [LOINC_SYSTEM, "hemoglobin a1c"],
+      [LOINC_SYSTEM, "4548"],
+    ];
+    for (const [s, q] of queries) await search(s, q);
+    const timings: Record<string, number> = {};
+    for (const [s, q] of queries) {
+      const runs: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        const t0 = performance.now();
+        await search(s, q);
+        runs.push(performance.now() - t0);
+      }
+      runs.sort((a, b) => a - b);
+      timings[q] = Math.round(runs[2] * 10) / 10;
+    }
+    console.log(`[codes timing] loinc ${counts.loinc}, rxnorm ${counts.rxnorm} rows, median ms:`, JSON.stringify(timings));
     for (const ms of Object.values(timings)) expect(ms).toBeLessThan(250);
   });
 });
