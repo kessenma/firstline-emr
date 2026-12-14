@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOidcProvider } from '@/lib/oidc-provider';
 import { OidcConfigError } from '@/lib/oidc-config';
+import { constantTimeEqual } from '@/lib/constantTimeEqual';
 import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
@@ -198,18 +199,26 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       // Check Authorization header for Basic auth
       const authHeader = req.headers.get('authorization');
       if (authHeader?.startsWith('Basic ')) {
-        const base64Credentials = authHeader.slice(6);
-        const credentials = atob(base64Credentials);
-        const [id, secret] = credentials.split(':');
-        clientId = decodeURIComponent(id);
-        clientSecret = decodeURIComponent(secret);
+        // client_secret_basic: "id:secret", each form-encoded; the secret may contain ':'
+        try {
+          const credentials = atob(authHeader.slice(6));
+          const sep = credentials.indexOf(':');
+          clientId = sep >= 0 ? decodeURIComponent(credentials.slice(0, sep)) : null;
+          clientSecret = sep >= 0 ? decodeURIComponent(credentials.slice(sep + 1)) : null;
+        } catch {
+          clientId = null;
+          clientSecret = null;
+        }
       }
 
       // Validate client credentials
       const expectedClientId = process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc';
       const expectedClientSecret = process.env.OIDC_ZITADEL_CLIENT_SECRET;
 
-      if (clientId !== expectedClientId || clientSecret !== expectedClientSecret) {
+      // Both checks always run; the secret is compared in constant time.
+      const clientIdOk = clientId === expectedClientId;
+      const clientSecretOk = constantTimeEqual(clientSecret, expectedClientSecret);
+      if (!clientIdOk || !clientSecretOk || !clientId) {
         return NextResponse.json(
           { error: 'invalid_client', error_description: 'Invalid client credentials' },
           { status: 401 }

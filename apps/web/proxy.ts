@@ -1,5 +1,6 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
+import { constantTimeEqual } from "@/lib/constantTimeEqual";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
@@ -92,7 +93,7 @@ export async function proxy(req: NextRequest) {
     const authHeader = req.headers.get("authorization");
     if (authHeader?.startsWith("Bearer ")) {
       const providedKey = authHeader.substring(7);
-      if (providedKey === process.env.FIRSTLINE_SERVICE_KEY) {
+      if (constantTimeEqual(providedKey, process.env.FIRSTLINE_SERVICE_KEY)) {
         return NextResponse.next();
       }
     }
