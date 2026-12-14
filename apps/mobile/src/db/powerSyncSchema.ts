@@ -89,6 +89,12 @@ const patients = new Table(
     created_by_id: column.text, // UUID foreign key to users.id — audit: who created this record
     mission_id: column.text, // UUID foreign key to missions.id
     mrn: column.integer, // Record number (server-assigned; shown formatted, e.g. 000042)
+    // Typed height and weight, stored as entered with their UCUM unit (Q74); shown in each
+    // viewer's units. PowerSync streams numeric as text; the mapper accepts both.
+    height_value: column.real,
+    height_unit: column.text, // 'cm' | '[in_i]'
+    weight_value: column.real,
+    weight_unit: column.text, // 'kg' | '[lb_av]'
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
   },
@@ -748,6 +754,7 @@ const user_settings = new Table(
 
     // Mobile UI preferences
     patient_chart_view: column.text, // 'tabs' | 'dashboard'
+    unit_system: column.text, // 'metric' | 'us' (Q74): units heights, weights and temperatures show in
 
     // Notification preferences
     push_notifications_enabled: column.integer, // boolean as 0/1, default 1 (true)
