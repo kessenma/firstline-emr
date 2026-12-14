@@ -32,6 +32,8 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useMissionAttachments } from '../../../hooks/useMissionAttachments';
 import { useMissionMedia } from '../../../hooks/useMissionMedia';
+import { getSignedUrl } from '../../../services/MediaService';
+import { openMissionFile } from '../../../utils/missionFiles';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
@@ -150,7 +152,15 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     ]);
   };
 
+  const openFile = (filePath: string) =>
+    openMissionFile(filePath, {
+      getSignedUrl: (key) => getSignedUrl(key),
+      openUrl: (url) => Linking.openURL(url),
+      isOutsider,
+    });
+
   const handleViewAttachment = async (filePath: string, contentType: string) => {
+    // Keeps a copy on the phone for offline use (MediaService cache).
     const dataUri = await viewAttachment(filePath);
     if (!dataUri) {
       if (isOutsider) {
@@ -160,21 +170,12 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
       Alert.alert('Error', 'Could not load attachment. Check your connection.');
       return;
     }
-    // For images, we could show in a modal; for now open the signed URL in browser
+    // PDFs and images open in the browser from a fresh signed address.
     if (contentType === 'application/pdf' || contentType.startsWith('image/')) {
-      // Get a fresh signed URL to open in browser
-      try {
-        const token = await getStoredToken();
-        const res = await fetch(
-          getApiUrl(`/missions/get-media?filePath=${encodeURIComponent(filePath)}`),
-          { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
-        );
-        if (res.ok) {
-          const data = await res.json();
-          if (data.signedUrl) Linking.openURL(data.signedUrl);
-        }
-      } catch {
-        // Fallback — data is cached at least
+      const outcome = await openFile(filePath);
+      if (outcome === 'ask-to-join') offerToJoin();
+      else if (outcome === 'failed') {
+        Alert.alert('Error', 'Could not open this file. Check your connection.');
       }
     }
   };
@@ -224,23 +225,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   const handleDownloadImage = async (filePath: string) => {
     setDownloadingImage(filePath);
     try {
-      const token = await getStoredToken();
-      const res = await fetch(
-        getApiUrl(`/missions/get-media?filePath=${encodeURIComponent(filePath)}`),
-        { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data.signedUrl) {
-          Linking.openURL(data.signedUrl);
-        }
-      } else if (isOutsider) {
-        offerToJoin();
-      } else {
-        Alert.alert('Error', 'Could not get download link.');
+      const outcome = await openFile(filePath);
+      if (outcome === 'ask-to-join') offerToJoin();
+      else if (outcome === 'failed') {
+        Alert.alert('Error', 'Could not get download link. Check your connection.');
       }
-    } catch {
-      Alert.alert('Error', 'Could not download image. Check your connection.');
     } finally {
       setDownloadingImage(null);
     }
