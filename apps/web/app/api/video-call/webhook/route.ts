@@ -20,6 +20,24 @@ import { db } from "@/db";
 import { videoCallSessions } from "@/db/schema";
 import { isPatientIdentity } from "@firstline/shared/video-call";
 import { getLiveKitConfig } from "@/lib/server/videoCall";
+import { syncVisitWithCall } from "@/lib/visits/service";
+
+type CallUpdate = Partial<typeof videoCallSessions.$inferInsert>;
+
+/**
+ * Writes a call's change and moves its visit along (in progress, then finished or cancelled)
+ * in the same transaction, so the log and the visit never disagree.
+ */
+async function updateCallAndVisit(callId: string, updates: CallUpdate) {
+  await db.transaction(async (tx) => {
+    const [call] = await tx
+      .update(videoCallSessions)
+      .set(updates)
+      .where(eq(videoCallSessions.id, callId))
+      .returning();
+    if (call) await syncVisitWithCall(tx, call);
+  });
+}
 
 export async function POST(request: NextRequest) {
   let event;
@@ -79,20 +97,17 @@ export async function POST(request: NextRequest) {
           updates.patientJoinedAt = now;
         }
 
-        await db
-          .update(videoCallSessions)
-          .set(updates)
-          .where(eq(videoCallSessions.id, callSession.id));
+        await updateCallAndVisit(callSession.id, updates);
         break;
       }
 
       case "participant_left": {
         // Track the most recent departure so room_finished can use it as the
         // end time instead of its own delayed timestamp.
-        await db
-          .update(videoCallSessions)
-          .set({ endedAt: now, updatedAt: now })
-          .where(eq(videoCallSessions.id, callSession.id));
+        await updateCallAndVisit(callSession.id, {
+          endedAt: now,
+          updatedAt: now,
+        });
         break;
       }
 
@@ -107,20 +122,17 @@ export async function POST(request: NextRequest) {
             )
           : 0;
 
-        await db
-          .update(videoCallSessions)
-          .set({
-            endedAt,
-            durationSeconds,
-            status: callSession.patientJoinedAt ? "completed" : "missed",
-            endedReason: callSession.patientJoinedAt
-              ? "room_finished"
-              : "patient_no_show",
-            // The room is gone; the link should not resurrect it.
-            isRevoked: true,
-            updatedAt: now,
-          })
-          .where(eq(videoCallSessions.id, callSession.id));
+        await updateCallAndVisit(callSession.id, {
+          endedAt,
+          durationSeconds,
+          status: callSession.patientJoinedAt ? "completed" : "missed",
+          endedReason: callSession.patientJoinedAt
+            ? "room_finished"
+            : "patient_no_show",
+          // The room is gone; the link should not resurrect it.
+          isRevoked: true,
+          updatedAt: now,
+        });
         break;
       }
 
