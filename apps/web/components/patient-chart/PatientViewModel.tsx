@@ -15,6 +15,7 @@ import { CircleLoader } from 'react-spinners';
 import { CareTeamSection } from './care-team/CareTeamSection';
 import { CareTeamModal } from './care-team/CareTeamModal';
 import { RequestChartAccessModal } from './care-team/RequestChartAccessModal';
+import { joinPromptFor } from './care-team/joinPrompt';
 import { useSession } from 'next-auth/react';
 import { evaluateChartAccess } from '@firstline/shared/care-team';
 
@@ -57,6 +58,13 @@ const PatientDashboardContent: React.FC = () => {
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard']);
     const printRef = useRef<HTMLDivElement>(null);
     const prevStateRef = useRef<{ open: string[]; expanded: boolean } | null>(null);
+    // Set once the join prompt's join succeeds: closing the prompt then
+    // reloads the chart instead of leaving for the dashboard.
+    const joinedRef = useRef(false);
+    useEffect(() => {
+        // Refused again after a join (the chart reloaded with a 403): Cancel leaves again.
+        if (chartAccessDenied) joinedRef.current = false;
+    }, [chartAccessDenied]);
     const [isExporting, setIsExporting] = useState(false);
     const [exportData, setExportData] = useState<any | null>(null);
     const [exportError, setExportError] = useState<string | null>(null);
@@ -460,26 +468,26 @@ const PatientDashboardContent: React.FC = () => {
         (!!chartAccessDenied || (!!patientViewModel && !chartAccess.allowed));
 
     if (chartBlocked) {
+        const prompt = joinPromptFor({
+            refused: chartAccessDenied,
+            loadedPatientId: patientId || '',
+            loadedPatient: patientViewModel?.patient,
+            ruleMessage: chartAccess.message,
+        });
         return (
             <div className="container mx-auto px-4 py-8 pt-24">
                 <RequestChartAccessModal
                     open={true}
                     onOpenChange={(open) => {
-                        if (!open) router.push('/patient-dashboard');
+                        if (!open && !joinedRef.current) router.push('/patient-dashboard');
                     }}
-                    patientId={patientId || ''}
-                    patientName={
-                        chartAccessDenied
-                            ? chartAccessDenied.patientName
-                            : patientViewModel?.patient
-                            ? getAnonymizedName(
-                                  patientViewModel.patient.firstName,
-                                  patientViewModel.patient.lastName,
-                              )
-                            : undefined
-                    }
-                    message={chartAccessDenied ? chartAccessDenied.message : chartAccess.message}
-                    onGranted={() => fetchPatientData?.()}
+                    patientId={prompt.patientId}
+                    patientName={prompt.patientName}
+                    message={prompt.message}
+                    onGranted={() => {
+                        joinedRef.current = true;
+                        fetchPatientData?.();
+                    }}
                 />
             </div>
         );
