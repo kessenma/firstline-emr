@@ -798,3 +798,23 @@ Next:       lead wires `bulkHandlers` into API_HANDLERS and `apiExportStep` into
             P7-D calls `cancelClientExports` on revoke.
 Watch out:  transactionTime is kick-off minus 10 min: a live `_since` check of a deletion has to
             wait 10 minutes after the delete.
+
+## 2026-12-14 · P7 integration and P7-E · worker openemr-p7-integrate
+Did:        wired API_HANDLERS (token, discovery, metadata, read, search, export, status, cancel,
+            file), the guard's rate and usage hooks (set in handlers.ts) and `apiExport` in
+            stepModules. One key rule: the admin save uses `parseKeySet` and the key set fetcher of
+            `auth/` (stricter rule kept: 10 keys, kid up to 200, private key named first, only
+            checked members stored; fetched sets read as at token time). Revoke calls
+            `cancelClientExports`. One usage counter (`usage.ts`; `auth/usage.ts` removed) and one
+            usage sweep; a token also sets `last_used_at`. Organization in API exports without a
+            profile row. P7-E: `scripts/fhir-api-client/` (client, CLI, README), `phase-7.ts`,
+            `phase-7-test-install.sh` (not run).
+Checked:    web types 1 (old); web 1541 pass / 0 fail (baseline 1535); shared 220/0; DB suites
+            each on its own seeded DB, 0 fail: FHIRAPI, DELETIONS, API_ADMIN, IMPORT (S3), JOBS,
+            SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN. phase-7.ts 20/20 twice in a row
+            (HL7 validator 0 errors on metadata, a search Bundle and every export file), once
+            more with E2E_KEY_URL=0 (19/19); phase-4 24/24; phase-3 24/24.
+State:      branch openemr-p7-integrate pushed; scratch DBs, bucket and dev server removed.
+Next:       lead: merge checks with the API_ADMIN group; testing.md and README edge rows.
+Watch out:  phase-7.ts moves its made-up records 15 minutes back by SQL instead of waiting out
+            the 10-minute export overlap (E2E_WAIT_OVERLAP=1 waits instead).
