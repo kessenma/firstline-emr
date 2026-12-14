@@ -4,7 +4,6 @@ import {
   parseRecentServers,
   parseStoredServices,
   planUpgrade,
-  removeRecentServer,
   resolveServiceUrls,
   type RecentServer,
 } from '../serverRegistry';
@@ -54,13 +53,6 @@ describe('recent servers', () => {
     expect(parseRecentServers('not json')).toEqual([]);
     expect(parseRecentServers(undefined)).toEqual([]);
     expect(parseRecentServers('{}')).toEqual([]);
-  });
-
-  it('removes one server', () => {
-    const list = [entry('https://a.example.org', 2), entry('https://b.example.org', 1)];
-    expect(removeRecentServer(list, 'a.example.org').map((s) => s.baseUrl)).toEqual([
-      'https://b.example.org',
-    ]);
   });
 });
 

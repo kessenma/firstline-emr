@@ -174,24 +174,3 @@ export const darkColors = {
   divider: '#262626',
 } as const;
 
-// Export type for colors
-export type ColorTheme = typeof lightColors;
-export type PaletteColor = typeof palette;
-
-// Helper function to get document type color
-export const getDocumentTypeColor = (type: string): string => {
-  const lowerType = type.toLowerCase();
-  return (
-    documentTypeColors[lowerType as keyof typeof documentTypeColors] ||
-    documentTypeColors.default
-  );
-};
-
-// Helper function to get medical status color
-export const getMedicalStatusColor = (status: string): string => {
-  const lowerStatus = status.toLowerCase();
-  return (
-    medicalStatusColors[lowerStatus as keyof typeof medicalStatusColors] ||
-    medicalStatusColors.pending
-  );
-};

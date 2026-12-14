@@ -134,9 +134,6 @@ export const usePatientChart = () => {
   return context;
 };
 
-// Alias for compatibility
-export const usePatientDashboard = usePatientChart;
-
 // Provider props
 interface PatientChartProviderProps {
   children: ReactNode;
@@ -540,8 +537,5 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
     </PatientChartContext.Provider>
   );
 };
-
-// Alias for compatibility with existing code
-export const PatientDashboardProvider = PatientChartProvider;
 
 export default PatientChartContext;

@@ -92,8 +92,6 @@ export interface SendPasswordResetEmailRequest {
   userId: string;
 }
 
-export type NotificationType = 'message' | 'alert' | 'all';
-
 export interface UserNotificationsResponse {
   notifications: import('@firstline/shared/admin').AdminNotification[];
   totalCount: number;
@@ -127,10 +125,6 @@ export interface SpecialtyBreakdownResponse {
   specialtyBreakdown: import('@firstline/shared/admin').SpecialtyBreakdownItem[];
 }
 
-export interface StatisticsResponse {
-  statistics: import('@firstline/shared/admin').StatisticsData;
-}
-
 export interface ImageStorageListResponse {
   images: import('@firstline/shared/admin').StorageImage[];
   totalCount: number;
@@ -159,11 +153,3 @@ export interface DeleteImageResponse {
   deletedCount?: number;
 }
 
-export interface ProfileUpdateRequestsResponse {
-  requests: import('@firstline/shared/admin').ProfileUpdateRequest[];
-}
-
-export interface ReviewProfileUpdateRequest {
-  action: 'approve' | 'deny';
-  reviewNotes?: string;
-}

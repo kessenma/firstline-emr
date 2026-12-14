@@ -94,11 +94,6 @@ export function loadStaffDocuments(options: { force?: boolean } = {}): Promise<S
   return promise;
 }
 
-/** The bundled documents, for showing something before the server answers. */
-export function bundledStaffDocuments(): ShownStaffDocument[] {
-  return STAFF_DOCUMENT_KINDS.map((kind) => BUNDLED[kind]);
-}
-
 // Version ids this device recorded agreement to in this app session (signup or the
 // prompt). The server records signup agreements in the background, so a check right
 // after signup could otherwise ask again for what was just agreed to.

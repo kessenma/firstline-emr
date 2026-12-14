@@ -7,7 +7,6 @@ import {
   parseRecentServers,
   parseStoredServices,
   planUpgrade,
-  removeRecentServer,
   resolveServiceUrls,
   type RecentServer,
   type ServerServices,
@@ -250,10 +249,6 @@ export const rememberRecentServer = (baseUrl: string, displayName: string | null
     lastUsedAt: Date.now(),
   });
   storage.set(RECENT_SERVERS_KEY, JSON.stringify(next));
-};
-
-export const forgetRecentServer = (baseUrl: string): void => {
-  storage.set(RECENT_SERVERS_KEY, JSON.stringify(removeRecentServer(getRecentServers(), baseUrl)));
 };
 
 /** The service addresses a server advertised (null when it never said). */

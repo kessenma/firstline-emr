@@ -23,38 +23,3 @@ export function generateUUID(): string {
   });
 }
 
-/**
- * Validates UUID and throws error if invalid
- */
-export function validateUUID(uuid: string, fieldName: string = 'UUID'): void {
-  if (!isValidUUID(uuid)) {
-    throw new Error(`Invalid ${fieldName}: ${uuid}. Must be a valid UUID v4.`);
-  }
-}
-
-/**
- * Type guard to check if a string is a valid UUID
- */
-export function isUUID(value: any): value is string {
-  return typeof value === 'string' && isValidUUID(value);
-}
-
-/**
- * Converts various ID formats to UUID string
- * Useful for handling API responses during transition
- */
-export function normalizeToUUID(id: any): string {
-  if (typeof id === 'string') {
-    // If it's already a valid UUID, return it
-    if (isValidUUID(id)) {
-      return id;
-    }
-    // If it's a different format, try to convert or generate new UUID
-    console.warn(`Converting non-UUID id to new UUID: ${id}`);
-    return generateUUID();
-  }
-
-  // For other types, generate new UUID
-  console.warn(`Converting ${typeof id} to new UUID:`, id);
-  return generateUUID();
-}
