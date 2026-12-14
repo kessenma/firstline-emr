@@ -11,26 +11,6 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q70 | Visits get new tables (one for visits, one for measurements like vitals and labs). The old `visits` table holds one column per lab, so it can't hold codes, units or a blood pressure as one reading. New tables, or reuse the old one? | New tables. | P4-0 |
-| Q71 | Each prescription line gets its own row on the server so it can be sent to OpenEMR. Should phones sync those rows too? Both apps already write prescriptions through the server and read the existing list. | Server only. | P4-0 |
-| Q72 | A video call makes a visit. When should it appear? | When the call starts (planned); it finishes or is cancelled when the call ends. Only finished visits are sent. | P4-A |
-| Q73 | A clinician enters vitals without choosing a visit. Where do they go? | Into the patient's open visit that day, else a new in-person visit. | P4-A |
-| Q74 | Which units should the vitals form use? | Metric first (°C, kg, cm), with a switch per field; stored as entered. | P4-D |
-| Q75 | Patients have a typed BMI field today. With height and weight as vitals, BMI can be worked out. What happens to the typed field? | Keep it; show the worked-out BMI beside it. | P4-D |
-| Q76 | OpenEMR refuses lab results as records over its API. How should they go? | One text document per visit listing its labs, tied to the visit. | P4-C |
-| Q77 | Notes go to OpenEMR as documents tied to the visit. Should SOAP notes also go as OpenEMR SOAP forms? That needs a new permission, so every connection would sign in again, and the note would show twice. | No, documents only. | P4-C |
-| Q78 | OpenEMR prescriptions on import or pull: a Firstline prescription needs a prescribing doctor and pharmacy details. What should they become? | Medicine list rows, as today. | P4-B |
-| Q79 | On import or pull, which OpenEMR documents become Firstline notes? | Clinical notes and plain-text documents become finished notes; PDFs and images are counted, not imported. | P4-B |
-| Q80 | What should the phone do with visits? | Show visits, vitals and labs; add vitals offline; no lab entry. | P4-E |
-| Q81 | Notes sent in Phase 3 are in OpenEMR but not tied to a visit, and OpenEMR can't move a document. Upload a second, tied copy? | No, leave them. | P4-C |
-| Q82 | A clinician removes a vital that was already sent to OpenEMR. If OpenEMR has no way to mark it removed, what then? | Report it as "can't be removed in OpenEMR" on the send results. | P4-C |
-| Q83 | Video calls aren't in backups, so a restored visit loses its link to the call (the visit itself stays). Accept, or add calls to backups? | Accept; adding calls to backups is separate work. | P4-0 |
-| Q84 | The old visits table has a column for uploaded lab report files. It has no rows anywhere we can see. Carry it over? | No; photos stay in the patient's media. | P4-0 |
-| Q85 | The privacy page row "What leaves your server" needs visits, vitals, lab results and prescriptions added. I draft the wording in questions.md and the page waits for your approval. | Draft it; page unchanged until approved. | P4-H |
-| Q86 | OpenEMR makes the person who signed in for sending the visit's provider. Firstline's clinician name can travel as text in the visit reason. OK? | Yes; the Firstline name travels as text. | P4-C |
-| Q87 | Drop the old `visits` table in the Phase 4 migration, after copying any rows? | Yes. | P4-0 |
-| Q88 | Visits and measurements sync to phones. Put them in the existing lists bucket (phones download it again once) or a new one? | The existing lists bucket; there is no real data yet. | P4-0 |
-| Q89 | On the phone, Admin → Patient Intake and Admin → Clear Test Data call server routes that never existed, so they fail on every server (found on the older-bugs branch off main). The web has working versions under other routes. Point the phone at the web's routes, or hide the two sections on the phone? | Point them at the web's routes. | Older bugs branch |
 | Q90 | The web create-patient form has no gender field, so a patient made there can't be sent to OpenEMR until someone sets gender on the chart ("Not ready: No gender"). Add a gender field to the form? | Add it as optional, with "Prefer not to say". | Phase 3 follow-up |
 | Q91 | When the certificate you chose to trust (Q35) expires, should Firstline refuse to connect until an admin checks and trusts the new one, or keep connecting and only warn? The status already warns 14 days before. | Refuse until it is trusted again. | Phase 3 follow-up |
 | Q92 | On the web, many "dark" styles follow the computer's theme instead of the theme picked in Firstline, so with Firstline dark and the computer light some text becomes unreadable (found on the older-bugs branch). Make every dark style follow the Firstline theme? Screens look different only when the two themes differ. | Yes, follow the Firstline theme. | Older bugs branch |
@@ -44,6 +24,40 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q100 | On the web chart, anyone who can open a patient's chart can add, edit and remove visits, vitals and labs, the same as the medical history lists. Limit that to Doctor and Triage accounts? | No; same as the lists. | P4-D |
 
 ## Answered
+
+Kyle's answers on 2026-12-13 (fifth round):
+
+From the survey page.
+
+- **Q70** (Where visits are stored): Kyle, 2026-12-14: New tables.
+- **Q71** (Prescription lines on phones): Kyle, 2026-12-14: My instinct is to say sync it on the phone as well, but if that’s not needed that’s fine as long as the schema for the powersync phone db is the same as the one for the web app.
+- **Q72** (When a call becomes a visit): Kyle, 2026-12-14: When the call starts; only finished visits are sent.
+- **Q73** (Vitals saved without picking a visit): Kyle, 2026-12-14: Today's open visit, else a new in-person visit.
+- **Q74** (Units on the vitals form): Kyle, 2026-12-14: Oh I didn’t think of this. But I think it should be a toggle on all the sections that require a height or weight.  Then … also a built in “converter” to the app would make sense. We can also make a new user setting table to set their default metrics then we can let them pick what they see and how they enter but then others that don’t use their prefs could see their own personal prefs. If that all makes sense. If you need more clarification I can give it. For patients it could just be a toggle on the sheet in their intake form.
+- **Q75** (The typed BMI field): Kyle, 2026-12-14: Keep it; show the worked-out BMI beside it.
+- **Q76** (Lab results to OpenEMR): Kyle, 2026-12-14: One document per visit, tied to it.
+- **Q77** (SOAP notes as OpenEMR forms): Kyle, 2026-12-14: Eh as long as the soap notes show up in open emr idc how you get them over.
+- **Q78** (Prescriptions coming from OpenEMR): Kyle, 2026-12-14: Medicine list rows, as today.
+- **Q79** (Which OpenEMR documents become notes): Kyle, 2026-12-14: Also import PDFs and images as patient files (note: It would be ideal to get pdf’s and images over to firstline. I have the rust fs object storage we can use.).
+- **Q80** (Visits on the phone): Kyle, 2026-12-14: Show all; add vitals offline; no lab entry.
+- **Q81** (Notes already sent before visits existed): Kyle, 2026-12-14: I’m not sure at this question since I haven’t used open emr. But as long as notes can make their way from open emr to firstline it’s ok.
+- **Q82** (A removed vital that was already sent): Kyle, 2026-12-14: Report "can't be removed in OpenEMR".
+- **Q83** (Backups and call links): Kyle, 2026-12-14: Add calls to backups in Phase 4.
+- **Q84** (Lab report scans on the old visits table): Kyle, 2026-12-14: No.
+- **Q85** ("What leaves your server" for visits): Kyle, 2026-12-14: Draft it and publish; I'll review after.
+- **Q86** (Who a visit belongs to in OpenEMR): Kyle, 2026-12-14: Yes, name as text.
+- **Q87** (Drop the old visits table): Kyle, 2026-12-14: Yes.
+- **Q88** (Which sync bucket for visits): Kyle, 2026-12-14: Do you think a new one makes sense? I’m ok with either honestly.
+- **Q89** (Two phone admin sections with no server): Kyle, 2026-12-14: Point them at the web's routes.
+
+What changed because of them (lead): Q71 prescription rows also sync to phones (read-only; same
+schema on phone and web). Q74 a per-user units setting (metric or US units), each viewer sees
+values in their own units, a units toggle on every height/weight field, and one on the patient
+intake form; values stay stored as entered. Q77/Q81 notes travel as documents tied to the visit,
+which meets "they show up in OpenEMR"; OpenEMR notes come back as Firstline notes. Q79 PDFs and
+images from OpenEMR come over as patient files in the object storage. Q83 video calls go into
+backups. Q85 the "What leaves your server" row is drafted and published; Kyle reviews after.
+Q88 the existing lists bucket stays (already built; a new bucket only changes what phones download).
 
 Kyle's answers on 2026-12-13 (fourth round):
 
