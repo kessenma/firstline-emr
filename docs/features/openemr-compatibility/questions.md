@@ -39,6 +39,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q95 | A clinician removes a visit by mistake (its vitals go with it). Should it be possible to bring it back? | No; add it again. Removed rows stay on the server for the record. | P4-A |
 | Q96 | Vitals saved without picking a visit go into an automatic visit for that day, so later vitals the same day join it. Should that visit ever close by itself? | No; it stays open and clinicians can finish it. | P4-A |
 | Q97 | Phase 4 bundles a small LOINC list (vitals and common labs) and NLM's RxNorm prescribable list. LOINC's licence requires its notice, word for word, on the page Firstline is downloaded from (the repo README) and in the app's licence or terms page; NLM asks for a similar statement. The exact texts are in questions.md under "Wording waiting for approval". Add them there, as written? | Not applied until you approve. | Before merging openemr to main |
+| Q98 | Lab results go to OpenEMR as one text document per visit. Put it in OpenEMR's "Lab Report" document folder, or with the other Firstline documents under "Medical Record"? | Medical Record, with the other Firstline documents. | P4-C |
+| Q99 | OpenEMR drops a prescription's diagnosis, date and prescriber when it is sent. Add "for <diagnosis>" to the dosage text so the reason isn't lost? | No; the dosage text stays as written. | P4-C |
 
 ## Answered
 
