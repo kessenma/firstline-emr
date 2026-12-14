@@ -323,3 +323,6 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   (`visits.db.test.ts`). The row needs rewording.
 - The phone's prescription and note forms have no visit picker (web has both): a prescription or
   note written on the phone is tied to no visit.
+- OpenEMR 8.6.0's Prescriptions card shows no dose or frequency for a sent prescription, and its
+  Filled column shows the time the page was opened (V28). Sending through OpenEMR's own
+  prescription API would fill Details, but needs one more scope on the send sign-in.
