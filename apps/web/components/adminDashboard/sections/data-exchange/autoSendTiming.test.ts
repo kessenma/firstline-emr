@@ -128,6 +128,8 @@ describe("send existing patients run", () => {
     const live = { id: "j1", status: "running" as const, done: 20, total: 40, finishedAt: null };
     expect(startRunView(run, live, NOW)!.progress.done).toBe(20);
     expect(startRunView(run, { ...live, id: "other" }, NOW)!.progress.done).toBe(12);
+    // Not stepped yet: the page's copy has no counts, the server's total stays.
+    expect(startRunView(run, { ...live, status: "queued", done: 0, total: 0 }, NOW)!.progress).toMatchObject({ done: 12, total: 40 });
     // A live copy that finished.
     const done = startRunView(run, { ...live, status: "done", done: 40, finishedAt: at(-1) }, NOW)!;
     expect(done.running).toBe(false);

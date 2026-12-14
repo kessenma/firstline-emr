@@ -318,11 +318,15 @@ async function catchUpFacts(d: JobsDb, connectionId: string, now: Date): Promise
   return { due: n, done: Number(done?.n ?? 0), since };
 }
 
-/** A send job row → `StartRun`: patients found not ready are left out, done never above total. */
+/**
+ * A send job row → `StartRun`: patients found not ready are left out, done never above total.
+ * Before its first step a job has no counts: the total is then the patients it was given.
+ */
 export function startRunFrom(job: {
   id: string;
   status: StartRun["status"];
   counts: Record<string, number> | null;
+  options?: unknown;
   createdAt: Date;
   startedAt: Date | null;
   finishedAt: Date | null;
@@ -331,7 +335,8 @@ export function startRunFrom(job: {
     const v = Number(job.counts?.[k] ?? 0);
     return Number.isFinite(v) && v > 0 ? v : 0;
   };
-  const all = n("patients");
+  const given = (job.options as { patientIds?: unknown } | null | undefined)?.patientIds;
+  const all = n("patients") || (Array.isArray(given) ? given.length : 0);
   const notReady = Math.min(n("notReady"), all);
   const total = all - notReady;
   const done = Math.min(total, Math.max(0, Math.min(n("patientsDone"), all) - notReady));
@@ -351,6 +356,7 @@ async function loadStartRun(d: JobsDb, jobId: string): Promise<StartRun | null> 
       id: fhirJobs.id,
       status: fhirJobs.status,
       counts: fhirJobs.counts,
+      options: fhirJobs.options,
       createdAt: fhirJobs.createdAt,
       startedAt: fhirJobs.startedAt,
       finishedAt: fhirJobs.finishedAt,

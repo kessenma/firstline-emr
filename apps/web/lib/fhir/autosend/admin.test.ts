@@ -197,7 +197,9 @@ describe("startRunFrom", () => {
     expect(job({ patients: 2, patientsDone: 2, notReady: 7 })).toMatchObject({ done: 0, total: 0 });
   });
 
-  test("a queued run counts from its creation", () => {
+  test("a queued run counts from its creation; before its first step the total is the patients it was given", () => {
     expect(job({ patients: 3 }, { status: "queued", startedAt: null }).startedAt).toBe("2026-12-14T10:00:00.000Z");
+    expect(job(null, { status: "queued", startedAt: null, options: { patientIds: ["a", "b"] } })).toMatchObject({ done: 0, total: 2 });
+    expect(job(null, { options: { patientIds: "junk" } })).toMatchObject({ done: 0, total: 0 });
   });
 });

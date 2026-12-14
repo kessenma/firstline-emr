@@ -207,7 +207,7 @@ function CatchUpBlock({ avm }: { avm: AutoSendViewModel }) {
   if (!p) return null;
   return (
     <ProgressRow label="Sending the patients due now" progress={p} testId="auto-send-catch-up">
-      <p className="text-xs text-muted-foreground">Patients whose wait is over. New changes join the waiting count.</p>
+      <p className="text-xs text-muted-foreground">Counts only the patients whose wait is over.</p>
     </ProgressRow>
   );
 }
@@ -229,13 +229,20 @@ function StartRunBlock({ avm }: { avm: AutoSendViewModel }) {
       </p>
     );
   }
+  // The background sender steps this run too (Q127): "Paused, open this page" is true only
+  // without it; a stopped run always says why.
   const st = avm.startRunStatus;
+  const stopped = !!st?.paused && (st.tone === "bad" || !!avm.status?.tickerSilent);
   const so = msSince(run.startedAt, avm.now);
   return (
     <ProgressRow label="Sending existing patients" progress={run.progress} testId="auto-send-start-run">
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums text-muted-foreground">
         {so !== null && <span>{`${elapsedText(so)} so far`}</span>}
-        {st?.paused && <span className="text-amber-700 dark:text-amber-300">{st.detail ? `${st.label}. ${st.detail}` : st.label}</span>}
+        {stopped && st && (
+          <span className={st.tone === "bad" ? "text-destructive" : "text-amber-700 dark:text-amber-300"}>
+            {st.detail ? `${st.label}. ${st.detail}` : st.label}
+          </span>
+        )}
         {details}
       </p>
     </ProgressRow>

@@ -156,7 +156,8 @@ export function startRunView(
     const ago = msSince(finishedAt, now);
     if (ago === null || ago > START_RUN_SHOWN_MS) return null;
   }
-  const progress = fresh ? progressOf(fresh.done, fresh.total) : progressOf(run.done, run.total);
+  // A job not stepped yet has no counts in the page's copy; the server's knows its patients.
+  const progress = fresh && fresh.total > 0 ? progressOf(fresh.done, fresh.total) : progressOf(run.done, run.total);
   return { jobId: run.jobId, progress, running, status, startedAt: run.startedAt, finishedAt };
 }
 
