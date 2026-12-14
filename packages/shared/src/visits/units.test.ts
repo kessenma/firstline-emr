@@ -20,6 +20,7 @@ import {
   measureKindOf,
   parseMeasureNumber,
   readMeasureEntry,
+  readTypedMeasures,
   roundTo,
   splitFeetInches,
   switchEntryUnit,
@@ -204,5 +205,33 @@ describe("entry toggles", () => {
   test("edit forms start from the stored value in its own unit", () => {
     expect(measureEntryOf(179.7, "[lb_av]")).toEqual({ unit: "[lb_av]", value: "179.7" });
     expect(measureEntryOf(null, null)).toEqual({ unit: "", value: "" });
+  });
+});
+
+describe("readTypedMeasures (patient height and weight)", () => {
+  test("pairs left out are left alone; empty clears", () => {
+    expect(readTypedMeasures({ city: "x" })).toEqual({ ok: true, value: {} });
+    expect(readTypedMeasures({ heightValue: "", heightUnit: "cm" })).toEqual({
+      ok: true,
+      value: { heightValue: null, heightUnit: null },
+    });
+    expect(readTypedMeasures({ weightValue: null })).toEqual({ ok: true, value: { weightValue: null, weightUnit: null } });
+  });
+
+  test("stored as entered, numbers or numeric text", () => {
+    expect(readTypedMeasures({ heightValue: 67.25, heightUnit: "[in_i]", weightValue: "81,5", weightUnit: "kg" })).toEqual({
+      ok: true,
+      value: { heightValue: 67.25, heightUnit: "[in_i]", weightValue: 81.5, weightUnit: "kg" },
+    });
+  });
+
+  test("refuses bad numbers and units", () => {
+    expect(readTypedMeasures({ heightValue: 0, heightUnit: "cm" }).ok).toBe(false);
+    expect(readTypedMeasures({ heightValue: "tall", heightUnit: "cm" }).ok).toBe(false);
+    expect(readTypedMeasures({ heightValue: 170 }).ok).toBe(false);
+    expect(readTypedMeasures({ weightValue: 80, weightUnit: "stone" })).toEqual({
+      ok: false,
+      error: "weightUnit must be one of kg, [lb_av]",
+    });
   });
 });

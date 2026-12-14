@@ -333,3 +333,56 @@ export function switchEntryUnit(entry: MeasureEntry, to: string): MeasureEntry {
 export function measureEntryOf(value: number | null, ucum: string | null): MeasureEntry {
   return { unit: ucum ?? "", value: value == null ? "" : formatMeasureNumber(value) };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Typed height and weight on the patient (Patient Info, intake form)
+// ---------------------------------------------------------------------------------------------
+
+/** Units a typed patient height or weight may be stored in. */
+export const TYPED_MEASURE_UNITS = {
+  height: [UCUM_UNITS.cm, UCUM_UNITS.inch],
+  weight: [UCUM_UNITS.kg, UCUM_UNITS.lb],
+} as const;
+
+export interface TypedMeasures {
+  heightValue: number | null;
+  heightUnit: string | null;
+  weightValue: number | null;
+  weightUnit: string | null;
+}
+
+export type TypedMeasuresRead =
+  | { ok: true; value: Partial<TypedMeasures> }
+  | { ok: false; error: string };
+
+/**
+ * The patient's typed height and weight from a request body (`heightValue` + `heightUnit`,
+ * `weightValue` + `weightUnit`). A pair left out isn't changed; a null or empty value clears
+ * it. A value needs a unit from `TYPED_MEASURE_UNITS` and must be a number above zero.
+ */
+export function readTypedMeasures(body: Record<string, unknown>): TypedMeasuresRead {
+  const out: Partial<TypedMeasures> = {};
+  for (const kind of ["height", "weight"] as const) {
+    const vKey = `${kind}Value` as const;
+    const uKey = `${kind}Unit` as const;
+    if (!(vKey in body) && !(uKey in body)) continue;
+    const raw = body[vKey];
+    if (raw === null || raw === undefined || raw === "") {
+      out[vKey] = null;
+      out[uKey] = null;
+      continue;
+    }
+    const n = typeof raw === "number" ? raw : typeof raw === "string" ? parseMeasureNumber(raw) : NaN;
+    if (n === null || !Number.isFinite(n) || n <= 0 || n >= 10000) {
+      return { ok: false, error: `${vKey} must be a number above zero` };
+    }
+    const unit = body[uKey];
+    const allowed: readonly string[] = TYPED_MEASURE_UNITS[kind];
+    if (typeof unit !== "string" || !allowed.includes(unit)) {
+      return { ok: false, error: `${uKey} must be one of ${allowed.join(", ")}` };
+    }
+    out[vKey] = roundTo(n, 2);
+    out[uKey] = unit;
+  }
+  return { ok: true, value: out };
+}
