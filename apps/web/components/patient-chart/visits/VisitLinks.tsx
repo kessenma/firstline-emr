@@ -1,8 +1,8 @@
 // apps/web/components/patient-chart/visits/VisitLinks.tsx
 "use client";
-// Small pieces other chart sections use to point at visits: the visit picker on the note form,
-// the visit tag on a note, and a call's visit in the call history. Clicking a visit opens it in
-// the Visits section.
+// Small pieces other chart sections use to point at visits: the visit picker on the note and
+// prescription forms, the visit tag on a note, and a call's visit in the call history. Clicking
+// a visit opens it in the Visits section.
 import React from "react";
 import { CalendarCheck } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,7 @@ import { STATUS_LABELS, linkableVisits, visitLabel } from "./visitsHelpers";
 
 const NO_VISIT = "none";
 
-/** Visit picker for the note form. `value` null = no visit. */
+/** Visit picker for the note and prescription forms. `value` null = no visit. */
 export function NoteVisitPicker({
   value,
   onChange,

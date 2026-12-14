@@ -12,6 +12,7 @@ import { DatePickerFormField } from "@/components/form/DatePickerFormField";
 import { toDate, type RxOrder } from "@firstline/shared/medications";
 import { ToastComponent } from "@/components/hooks/useToast";
 import { ToastProvider } from "@/components/ui/toast";
+import { NoteVisitPicker } from "../../visits/VisitLinks";
 
 interface User {
   firstName: string;
@@ -45,6 +46,9 @@ export default function RXOrderView({
     handlePrescriptionChange,
     addPrescription,
     removePrescription,
+    rxVisitId,
+    setRxVisitId,
+    canPickVisit,
   } = useRXOrderViewModel(patientId, patientInfo.city, patientInfo.patientName);
 
   const orange300 = "#ffa270";
@@ -83,6 +87,9 @@ export default function RXOrderView({
               value={patientInfo.city}
               readOnly={true}
             />
+            {canPickVisit && (
+              <NoteVisitPicker id="rx-visit" value={rxVisitId} onChange={setRxVisitId} />
+            )}
           </div>
           <hr className="my-6 border-border" />
           {/* This block used to be bg-primary inside a bg-card fieldset, which
