@@ -159,6 +159,7 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     gap: spacing.xs,
     minHeight: 44,
     paddingHorizontal: spacing.md,
@@ -166,6 +167,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   buttonText: {
+    flexShrink: 1,
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
   },
