@@ -98,6 +98,8 @@ export interface NoteBase {
   attendingPhysicianName: string | null;
   content: NoteContent | null;
   draft: boolean;
+  /** The visit the note belongs to (OpenEMR plan, Phase 4). Absent from older servers. */
+  encounterId?: string | null;
   createdAt: NoteTimestamp;
   updatedAt: NoteTimestamp;
 }
