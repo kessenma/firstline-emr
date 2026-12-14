@@ -56,7 +56,7 @@ export const PAUSE_HELP: Record<PauseReason, string> = {
 
 /** The one line of state ("On: 3 waiting, oldest 4 min"). */
 export function stateLine(
-  status: Pick<AutoSendStatus, "state" | "pausedReason" | "retryAt" | "counts" | "oldestWaitingSince" | "connected">,
+  status: Pick<AutoSendStatus, "state" | "pausedReason" | "retryAt" | "counts" | "oldestWaitingSince" | "connected" | "stuckSince">,
   now: Date,
 ): { text: string; tone: CardTone } {
   switch (status.state) {
@@ -69,11 +69,14 @@ export function stateLine(
       };
     case "paused":
       return { text: PAUSE_WORDS[status.pausedReason ?? "admin"], tone: "attention" };
-    case "backing_off":
+    case "backing_off": {
+      const since = status.stuckSince ? Date.parse(status.stuckSince) : Number.NaN;
+      const waited = Number.isNaN(since) ? "" : ` for ${shortDuration(now.getTime() - since)}`;
       return {
-        text: status.retryAt ? `Waiting for OpenEMR, next try ${clock(status.retryAt)}` : "Waiting for OpenEMR",
+        text: `Waiting for OpenEMR${waited}${status.retryAt ? `, next try ${clock(status.retryAt)}` : ""}`,
         tone: "attention",
       };
+    }
     case "on": {
       const n = status.counts.waiting;
       if (!n) return { text: "On: nothing waiting", tone: "good" };

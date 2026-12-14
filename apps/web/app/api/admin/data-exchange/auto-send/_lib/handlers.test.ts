@@ -137,6 +137,16 @@ describe("auto-send admin routes", () => {
     expect(calls).toEqual([["retry", {}]]);
   });
 
+  test("GET carries how long sending has been stuck (stuckSince) for the card", async () => {
+    const stuck = { ...STATUS, state: "backing_off", stuckSince: "2026-12-14T10:00:00.000Z" } as AutoSendStatus;
+    const { h } = setup(undefined, { status: async () => stuck });
+    const res = await h.status(json("GET", ""));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as AutoSendStatus;
+    expect(body.state).toBe("backing_off");
+    expect(body.stuckSince).toBe("2026-12-14T10:00:00.000Z");
+  });
+
   test("the work's own refusals keep their status and words (409, 404)", async () => {
     const { h } = setup(undefined, {
       update: async () => {

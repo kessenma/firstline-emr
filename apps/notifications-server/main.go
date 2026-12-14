@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/go-telegram/bot"
@@ -86,8 +87,8 @@ func main() {
 	log.Printf("🔗 Backend API: %s", config.APIBaseURL)
 	log.Printf("🌍 Environment: %s", config.Environment)
 
-	// Create context with interrupt signal
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	// Stop on Ctrl-C and on SIGTERM (docker stop, a redeploy).
+	ctx, cancel := signal.NotifyContext(context.Background(), shutdownSignals...)
 	defer cancel()
 
 	// The automatic-sending ticker (Phase 6) runs whatever bot tokens are set.
@@ -97,7 +98,13 @@ func main() {
 	// Start health check and push API server in background
 	go startHealthServer()
 
-	go autoSender.Run(ctx)
+	tickerDone := make(chan struct{})
+	go func() {
+		defer close(tickerDone)
+		autoSender.Run(ctx)
+	}()
+	// On the way out, let the ticker finish its current call (it is cancelled with ctx).
+	defer waitStopped(cancel, tickerDone, shutdownWait)
 
 	// The staff bot is optional and independent of the patient bot.
 	startStaffBot(ctx)
@@ -123,6 +130,26 @@ func main() {
 
 	patientBotRunning.Store(false)
 	log.Println("🛑 Telegram bot shutting down gracefully")
+}
+
+// shutdownSignals stop the server gracefully: Ctrl-C locally, SIGTERM from docker stop and
+// redeploys (without it SIGTERM ended the process at once, cutting a tick off mid-call).
+var shutdownSignals = []os.Signal{os.Interrupt, syscall.SIGTERM}
+
+// shutdownWait bounds how long the exit waits for the background loops; docker's own stop
+// timeout (10 s) is longer.
+const shutdownWait = 5 * time.Second
+
+// waitStopped cancels the shared context and waits for done, at most max.
+func waitStopped(cancel context.CancelFunc, done <-chan struct{}, max time.Duration) bool {
+	cancel()
+	select {
+	case <-done:
+		return true
+	case <-time.After(max):
+		log.Printf("⚠️ Background loops still running after %s; exiting anyway", max)
+		return false
+	}
 }
 
 // startStaffBot runs the staff bot in the background when it's configured.
