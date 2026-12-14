@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatDob } from '@firstline/shared/patient-utils';
+import { noteTypeLabel } from '@firstline/shared/patient';
 import { OrgLogo } from '@/components/org/OrgLogo';
 import { useOrg } from '@/components/org/OrgProvider';
 
@@ -128,7 +129,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
             {(patient.notes || []).map((n: any) => (
               <div key={n._id || `${n.title}-${n.createdAt}`} className="border border-border rounded p-2">
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{n.title || 'Note'}</span>
+                  <span>{noteTypeLabel(n.noteType, n.title || 'Note')}</span>
                   <span>{n.createdAt ? new Date(n.createdAt).toLocaleString() : ''}</span>
                 </div>
                 <div className="text-sm text-foreground whitespace-pre-wrap">{n.note}</div>

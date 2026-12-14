@@ -20,6 +20,7 @@ import {
   isPatientCallNote,
   isProcedureNote,
   isSubjectiveNote,
+  noteTypeLabel,
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "./TranscriptBlock";
 
@@ -177,7 +178,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                       Latest:
                     </div>
                     <div className="text-center bg-primary border-2 p-2 text-primary-foreground font-medium">
-                      {latestNote.noteType || "Note"}
+                      {noteTypeLabel(latestNote.noteType)}
                     </div>
                   </div>
                 </div>
