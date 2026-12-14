@@ -589,7 +589,8 @@ export function buildSendPlan(
     }));
   }
   for (const id of data.prescriptionIds) {
-    steps.push(report("prescription", id, { outcome: "not_sent", reason: supportReason("prescription") }));
+    // Prescription items are sent from P4-C on; support.ts already says "yes" (P4-0 contract).
+    steps.push(report("prescription", id, { outcome: "not_sent", reason: PLAN_REASONS.laterPhase }));
   }
 
   const fills: PlanFills = { noStartDate: counters.noStart, cutTitles: counters.cut };

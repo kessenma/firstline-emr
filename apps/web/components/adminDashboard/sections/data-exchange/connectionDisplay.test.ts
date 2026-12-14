@@ -256,7 +256,8 @@ describe("not sent to OpenEMR (support.ts)", () => {
     expect(keys).not.toContain("chief_complaint"); // in the Firstline summary too (Q17 follow-up)
     expect(keys).toContain("staff");
     expect(keys).toContain("messaging");
-    expect(keys).toContain("visit");
+    expect(keys).not.toContain("visit"); // sent from Phase 4 on
+    expect(keys).not.toContain("labs"); // one text document per visit (Q76)
     expect(keys).not.toContain("problem");
     for (const r of rows) {
       expect(r.why.length).toBeGreaterThan(0);
