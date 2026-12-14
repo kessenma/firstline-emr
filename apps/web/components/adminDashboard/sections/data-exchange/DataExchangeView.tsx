@@ -13,6 +13,7 @@ import { useConnectionViewModel } from "./useConnectionViewModel";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { SendPanel } from "./SendPanel";
 import { AutoSendCard } from "./AutoSendCard";
+import { ApiClientsPanel } from "./ApiClientsPanel";
 import { ExportAllPanel } from "./ExportAllPanel";
 import { ImportPanel } from "./ImportPanel";
 import { PastRunsPanel } from "./PastRunsPanel";
@@ -49,6 +50,7 @@ function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
           <SendPanel vm={vm} cvm={cvm} />
         </div>
       )}
+      <ApiClientsPanel vm={vm} />
       <ExportAllPanel vm={vm} />
       <div id="dx-import" className="scroll-mt-16">
         <ImportPanel vm={vm} />
