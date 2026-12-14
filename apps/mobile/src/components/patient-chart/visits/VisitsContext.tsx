@@ -7,6 +7,7 @@ import React, { createContext, useContext, useMemo, type ReactNode } from 'react
 import { usePatientChart } from '../PatientChartContext';
 import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
 import { usePatientObservations } from '../../../hooks/usePatientObservations';
+import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import type { Note } from '../../../types/notes';
 import { useVisitsViewModel, type VisitsViewModel } from './useVisitsViewModel';
 
@@ -22,6 +23,8 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const patientId = patientInfo?.id ?? '';
   const enc = usePatientEncounters(patientId);
   const obs = usePatientObservations(patientId);
+  // The viewer's units (Q74): readings show in them; the vitals form starts in them.
+  const { unitSystem } = useUnitSystem();
   const refreshEnc = enc.refresh;
   const refreshObs = obs.refresh;
   const refresh = useMemo(
@@ -38,6 +41,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
     loading: enc.loading || obs.loading,
     error: enc.error ?? obs.error,
     refresh,
+    unitSystem,
   });
   const notesById = useMemo(() => {
     const out: Record<string, Note> = {};

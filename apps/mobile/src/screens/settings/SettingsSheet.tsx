@@ -13,7 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText } from 'lucide-react-native';
+import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -30,6 +30,8 @@ import { ToggleSwitch } from '../../components/ui/ToggleSwitch';
 import { RadioCardField } from '../../components/form/RadioCardField';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 import { useCallTranscriptionMode } from '../../hooks/useCallTranscriptionMode';
+import { useUnitSystem } from '../../hooks/useUnitSystem';
+import type { UnitSystem } from '@firstline/shared/visits';
 import { CallTranscription } from '../../native/NativeCallTranscription';
 import {
   CALL_TRANSCRIPTION_MODE_DESCRIPTIONS,
@@ -156,6 +158,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     chartView,
     setChartView,
   } = usePatientChartViewPreference();
+  // Q74: metric or US units for heights, weights and temperatures (synced, offline-friendly).
+  const { unitSystem, setUnitSystem } = useUnitSystem();
 
   const { mode: transcriptionMode, setMode: setTranscriptionMode } =
     useCallTranscriptionMode();
@@ -273,6 +277,28 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   value: 'dashboard',
                   description: 'Summary cards with sheets',
                   icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
+                },
+              ]}
+            />
+            <RadioCardField
+              label="Units"
+              helperText="How heights, weights and temperatures show to you. Others see their own units. Values stay saved as entered."
+              value={unitSystem}
+              onChange={(value) => void setUnitSystem(value as UnitSystem)}
+              direction="horizontal"
+              size="small"
+              options={[
+                {
+                  label: 'Metric',
+                  value: 'metric',
+                  description: 'kg, cm, °C',
+                  icon: <Ruler size={20} color={colors.primary} strokeWidth={2} />,
+                },
+                {
+                  label: 'US',
+                  value: 'us',
+                  description: 'lb, ft/in, °F',
+                  icon: <Ruler size={20} color={colors.primary} strokeWidth={2} />,
                 },
               ]}
             />

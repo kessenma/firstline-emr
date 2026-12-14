@@ -5,7 +5,7 @@
 // PowerSync tables (works offline; the connector uploads it, Q80).
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import type { EncounterRow, ObservationRow, VitalSignKey } from '@firstline/shared/visits';
+import type { EncounterRow, ObservationRow, UnitSystem, VitalSignKey } from '@firstline/shared/visits';
 import { VITAL_SIGNS } from '@firstline/shared/visits';
 import {
   VISIT_NOUNS,
@@ -81,6 +81,8 @@ export interface VisitsInput {
   loading: boolean;
   error: string | null;
   refresh?: () => Promise<void>;
+  /** The viewer's units (Q74): how readings show and what the form's fields start in. */
+  unitSystem?: UnitSystem;
 }
 
 function formatDay(iso: string): string {
@@ -97,6 +99,9 @@ function formatTime(iso: string): string {
 
 export function useVisitsViewModel(input: VisitsInput, overrides: Partial<VisitsDeps> = {}) {
   const { patientId, encounters, observations, noteIdsByEncounter, loading, error, refresh } = input;
+  const unitSystem: UnitSystem = input.unitSystem ?? 'metric';
+  const unitSystemRef = useRef(unitSystem);
+  unitSystemRef.current = unitSystem;
   const depsRef = useRef<VisitsDeps>({ ...defaultDeps, ...overrides });
   depsRef.current = { ...defaultDeps, ...overrides };
 
@@ -113,7 +118,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
     () => buildVisits(encounters, observations, noteIdsByEncounter),
     [encounters, observations, noteIdsByEncounter],
   );
-  const summary = useMemo(() => summarizeVisits(data), [data]);
+  const summary = useMemo(() => summarizeVisits(data, unitSystem), [data, unitSystem]);
 
   const run = useCallback(async (statements: LocalStatement[]): Promise<string | null> => {
     try {
@@ -127,7 +132,13 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
   }, []);
 
   const startAdd = useCallback((encounterId?: string | null) => {
-    setForm({ ...closedForm, visible: true, mode: 'add', targetEncounterId: encounterId ?? null, draft: emptyVitalsDraft() });
+    setForm({
+      ...closedForm,
+      visible: true,
+      mode: 'add',
+      targetEncounterId: encounterId ?? null,
+      draft: emptyVitalsDraft(unitSystemRef.current),
+    });
   }, []);
 
   const startEdit = useCallback((observation: ObservationRow) => {
@@ -241,6 +252,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
 
   return {
     patientId,
+    unitSystem,
     loading,
     error,
     refresh,

@@ -100,6 +100,7 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
               visit={v}
               expanded={isOpen(v.encounter.id, i)}
               onToggle={() => setToggled((t) => ({ ...t, [v.encounter.id]: !isOpen(v.encounter.id, i) }))}
+              unitSystem={vm.unitSystem}
               notesById={vm.notesById}
               busyId={vm.busyId}
               onAddVitals={vm.startAdd}
@@ -120,7 +121,7 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
               <Text style={[styles.unlinkedLabel, { color: colors.textSecondary }]}>
                 {`${o.text} · ${formatDay(o.effectiveAt)}`}
               </Text>
-              <Text style={[styles.unlinkedValue, { color: colors.text }]}>{formatObservationValue(o)}</Text>
+              <Text style={[styles.unlinkedValue, { color: colors.text }]}>{formatObservationValue(o, vm.unitSystem)}</Text>
             </View>
           ))}
         </View>

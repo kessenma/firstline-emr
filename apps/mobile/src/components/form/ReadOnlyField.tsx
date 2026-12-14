@@ -11,6 +11,8 @@ interface ReadOnlyFieldProps {
   fieldName: string;
   fieldLabel: string;
   value: string;
+  /** Rendered in place of `value` (e.g. a tappable converted measure); `value` is the fallback. */
+  valueNode?: React.ReactNode;
   className?: string;
   style?: any;
 }
@@ -19,6 +21,7 @@ export default function ReadOnlyField({
   fieldName: _fieldName,
   fieldLabel,
   value,
+  valueNode,
   className: _className,
   style
 }: ReadOnlyFieldProps) {
@@ -45,9 +48,11 @@ export default function ReadOnlyField({
           }]}
           testID="read-only-field-value"
         >
-          <Text style={[styles.value, { color: colors.text }]}>
-            {value}
-          </Text>
+          {valueNode ?? (
+            <Text style={[styles.value, { color: colors.text }]}>
+              {value}
+            </Text>
+          )}
         </View>
       </View>
     </View>

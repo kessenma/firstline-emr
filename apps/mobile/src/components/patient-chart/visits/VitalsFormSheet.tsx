@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/visits/VitalsFormSheet.tsx
 // Add vitals (any of temperature, pulse, respiration, blood pressure, SpO2, height, weight) or
-// edit one reading, in a bottom sheet. Metric units first with a switch per field (Q74); values
+// edit one reading, in a bottom sheet. Heights, weights and temperatures start in the viewer's
+// units with a unit toggle per field that converts what was typed (Q74); values
 // outside the usual range are warned about, never blocked; BMI shows once height and weight are
 // in. Says where the vitals go: the chosen visit, today's open visit, or a new one (Q73).
 //
@@ -13,12 +14,14 @@ import { VITAL_SIGNS, type VitalSignKey } from '@firstline/shared/visits';
 import { BottomSheet, BottomSheetTextInput } from '../../BottomSheet';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { MeasureEntryField } from '../../units/MeasureEntryField';
 import { useVisits } from './VisitsContext';
 import {
   SCALAR_VITALS,
   VITAL_ORDER,
   cleanDecimalTyping,
   formatNumber,
+  isMeasureVital,
   type ScalarVitalKey,
   type VitalsDraft,
 } from './visitsLogic';
@@ -45,41 +48,6 @@ const NumberInput: React.FC<{
     testID={testID}
   />
 );
-
-const UnitChoice: React.FC<{
-  vital: ScalarVitalKey;
-  index: number;
-  onPick: (i: number) => void;
-  colors: Colors;
-}> = ({ vital, index, onPick, colors }) => {
-  const units = VITAL_SIGNS[vital].units;
-  if (units.length < 2) {
-    return <Text style={[styles.unit, { color: colors.textSecondary }]}>{units[0].label}</Text>;
-  }
-  return (
-    <View style={styles.units} accessibilityRole="radiogroup" accessibilityLabel={`${VITAL_SIGNS[vital].label} unit`}>
-      {units.map((u, i) => {
-        const selected = i === index;
-        return (
-          <TouchableOpacity
-            key={u.ucum}
-            style={[
-              styles.unitChip,
-              { borderColor: selected ? colors.primary : colors.border },
-              selected && { backgroundColor: colors.primary },
-            ]}
-            onPress={() => onPick(i)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={u.label}
-          >
-            <Text style={[styles.unitChipText, { color: selected ? colors.textInverse : colors.text }]}>{u.label}</Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-};
 
 export const VitalsFormSheet: React.FC = () => {
   const colors = useThemeColors();
@@ -146,6 +114,22 @@ export const VitalsFormSheet: React.FC = () => {
           if (!(SCALAR_VITALS as readonly string[]).includes(key)) return null;
           const k = key as ScalarVitalKey;
           const def = VITAL_SIGNS[k];
+          if (isMeasureVital(k)) {
+            // Starts in the viewer's units; the toggle converts what was typed (Q74).
+            return (
+              <View key={k} style={styles.field}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{def.label}</Text>
+                <MeasureEntryField
+                  label={def.label}
+                  kind={k}
+                  entry={draft[k]}
+                  onChange={(next) => vm.setDraft({ ...draft, [k]: next })}
+                  testID={`vital-${k}`}
+                  InputComponent={BottomSheetTextInput}
+                />
+              </View>
+            );
+          }
           return (
             <View key={k} style={styles.field}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>{def.label}</Text>
@@ -159,7 +143,7 @@ export const VitalsFormSheet: React.FC = () => {
                     testID={`vital-${k}`}
                   />
                 </View>
-                <UnitChoice vital={k} index={draft[k].unitIndex} onPick={(i) => setScalar(k, { unitIndex: i })} colors={colors} />
+                <Text style={[styles.unit, { color: colors.textSecondary }]}>{def.units[0].label}</Text>
               </View>
             </View>
           );
@@ -259,22 +243,6 @@ const styles = StyleSheet.create({
   unit: {
     fontSize: typography.fontSize.base,
     minWidth: 40,
-  },
-  units: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  unitChip: {
-    borderWidth: 1,
-    borderRadius: borderRadius.pill,
-    minHeight: 44,
-    minWidth: 48,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unitChipText: {
-    fontSize: typography.fontSize.base,
   },
   help: {
     fontSize: typography.fontSize.sm,

@@ -36,6 +36,16 @@ import {
   ListItemFormSheet,
 } from '../clinical-lists';
 import { VisitsProvider, VisitsView, VitalsFormSheet } from '../visits';
+import type { MeasureEntry } from '@firstline/shared/visits';
+import { useUnitSystem } from '../../../hooks/useUnitSystem';
+import { MeasureEntryField } from '../../units/MeasureEntryField';
+import { MeasureValue } from '../../units/MeasureValue';
+import {
+  TYPED_ENTRY_UNITS,
+  typedMeasureEntry,
+  typedMeasuresPatch,
+  type TypedKind,
+} from '../../../utils/typedMeasures';
 
 interface EditableFields {
   bmi: string;
@@ -78,6 +88,12 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // Typed height and weight (Q74): shown in the viewer's units, edited with a unit toggle.
+  const { unitSystem } = useUnitSystem();
+  const [measureEntries, setMeasureEntries] = useState<Record<TypedKind, MeasureEntry>>({
+    height: { unit: 'cm', value: '' },
+    weight: { unit: 'kg', value: '' },
+  });
 
   const expandedDetails = patientViewModel?.getExpandedDetails();
 
@@ -118,8 +134,12 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       missionId: patientInfo?.missionId || '',
       hospital: patientInfo?.hospital || '',
     });
+    setMeasureEntries({
+      height: typedMeasureEntry('height', patientInfo?.heightValue, patientInfo?.heightUnit, unitSystem),
+      weight: typedMeasureEntry('weight', patientInfo?.weightValue, patientInfo?.weightUnit, unitSystem),
+    });
     setIsEditing(true);
-  }, [patientInfo, expandedDetails]);
+  }, [patientInfo, expandedDetails, unitSystem]);
 
   const cancelEditing = useCallback(() => {
     setIsEditing(false);
@@ -127,6 +147,21 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
   const saveChanges = useCallback(async () => {
     if (!patientInfo?.patientID) return;
+
+    // Only a changed height or weight is sent, value and unit together.
+    const measures = typedMeasuresPatch(
+      {
+        heightValue: patientInfo.heightValue,
+        heightUnit: patientInfo.heightUnit,
+        weightValue: patientInfo.weightValue,
+        weightUnit: patientInfo.weightUnit,
+      },
+      measureEntries,
+    );
+    if (!measures.ok) {
+      Alert.alert('Check the form', measures.error);
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -153,6 +188,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             otherDrugs: formValues.otherDrugs || undefined,
             missionId: formValues.missionId || null,
             hospital: formValues.hospital || null,
+            ...measures.patch,
           }),
         },
       );
@@ -175,7 +211,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     } finally {
       setIsSaving(false);
     }
-  }, [patientInfo, formValues, fetchPatientData]);
+  }, [patientInfo, formValues, measureEntries, fetchPatientData]);
 
   // Build mission options for dropdown
   const missionOptions: SelectOption[] = missions.map((m) => ({
@@ -320,6 +356,21 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
         {isEditing ? (
           <>
+            {(['height', 'weight'] as const).map((kind) => (
+              <View key={kind} style={styles.fieldSpacing}>
+                <Text style={[styles.measureLabel, { color: colors.text }]}>
+                  {kind === 'height' ? 'Height' : 'Weight'}
+                </Text>
+                <MeasureEntryField
+                  label={kind === 'height' ? 'Height' : 'Weight'}
+                  kind={kind}
+                  units={TYPED_ENTRY_UNITS[kind]}
+                  entry={measureEntries[kind]}
+                  onChange={(next) => setMeasureEntries((m) => ({ ...m, [kind]: next }))}
+                  testID={`patient-${kind}`}
+                />
+              </View>
+            ))}
             <TextInputField
               label="BMI"
               value={formValues.bmi}
@@ -377,6 +428,38 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
           </>
         ) : (
           <>
+            <ReadOnlyField
+              fieldName="height"
+              fieldLabel="Height"
+              value="N/A"
+              valueNode={
+                patientInfo.heightValue != null ? (
+                  <MeasureValue
+                    value={patientInfo.heightValue}
+                    unit={patientInfo.heightUnit}
+                    system={unitSystem}
+                    style={[styles.measureValue, { color: colors.text }]}
+                    testID="patient-height-value"
+                  />
+                ) : undefined
+              }
+            />
+            <ReadOnlyField
+              fieldName="weight"
+              fieldLabel="Weight"
+              value="N/A"
+              valueNode={
+                patientInfo.weightValue != null ? (
+                  <MeasureValue
+                    value={patientInfo.weightValue}
+                    unit={patientInfo.weightUnit}
+                    system={unitSystem}
+                    style={[styles.measureValue, { color: colors.text }]}
+                    testID="patient-weight-value"
+                  />
+                ) : undefined
+              }
+            />
             <ReadOnlyField
               fieldName="bmi"
               fieldLabel="BMI"
@@ -580,5 +663,13 @@ const styles = StyleSheet.create({
   },
   fieldSpacing: {
     marginTop: spacing.sm,
+  },
+  measureLabel: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.medium,
+    marginBottom: spacing.xs,
+  },
+  measureValue: {
+    fontSize: typography.fontSize.sm,
   },
 });
