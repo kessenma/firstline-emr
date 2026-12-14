@@ -9,7 +9,7 @@ doesn't copy media files and it doesn't run on a schedule, so plan your own back
 <Shot id="backup-01-database-backups" where="web" alt="The Database Backups section of the admin dashboard, with the Create Server Backup card"
   marks={[
     { title: 'Passphrase', text: 'Optional, but use one: importing on another server takes encrypted files.' },
-    { title: 'Clinical Backup', text: 'Patients, notes, medications, messages and missions.' },
+    { title: 'Clinical Backup', text: 'Patients, visits, notes, medications, messages and missions.' },
     { title: 'Full Migration', text: 'Adds staff accounts and settings, for moving to a new server.' },
   ]}>
   Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard → System
@@ -31,6 +31,8 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   later import or send recognise patients and records, the staff named in imported files, past
   export, import, pull and send runs, and their log:
   <RepoValues path="apps/web/lib/backup/tables.ts" name="SERVER_ONLY_BACKUP_TABLES" inline />.
+  (`rx_order_items` is the one row per prescribed drug, not a data exchange table; restoring a
+  backup made before it existed rebuilds it from the prescriptions.)
   Server backups only: a backup made on the iPhone app doesn't have them. The
   [OpenEMR connection](/openemr/connect/) itself is left out: after a restore, connect again.
 - **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)
@@ -45,9 +47,10 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   backup has their records, not the files.
 - **Data exchange files.** Uploaded import files and the files of an export of all charts are not
   in a backup. Both are deleted after 7 days anyway; upload or export again if you need them.
-- **Some tables.** Neither mode includes visits, intake-form submissions, patient drafts, video-call
-  and staff-call records, prescription-link access codes, push-device registrations, per-user
-  notification state, or security questions.
+- **Some tables.** Neither mode includes intake-form submissions, patient drafts, video-call and
+  staff-call records, prescription-link access codes, push-device registrations, per-user
+  notification state, or security questions. Visits are included, but a restored video-call visit
+  loses its link to the call record.
 - **A schedule.** Backups run when an admin selects the button.
 - **A second location.** Backups are saved in the **same object-storage bucket** as everything else
   (under `prod/backups/`), so they're on the same server unless your storage is external.

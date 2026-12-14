@@ -4,7 +4,7 @@ description: Pick patients, check they are ready, send them to the connected Ope
 ---
 
 An admin can send chosen patients to the [connected OpenEMR](/openemr/connect/), with their lists,
-mission medicine orders and finished notes. Sending is something you start; nothing goes on its
+visits, vitals, lab results, prescriptions, mission medicine orders and finished notes. Sending is something you start; nothing goes on its
 own. Tested against OpenEMR 8.6.0 with made-up patients, December 2026. Record by record:
 [What moves](/openemr/what-moves/).
 
@@ -50,15 +50,25 @@ closing it pauses the send until you come back.
 | Allergies | Allergies. Reaction and severity go in OpenEMR's comments: it has no field for them |
 | Medicines the patient takes | The medication list. (Sent as a prescription, OpenEMR would show them as filled) |
 | Mission medicine orders | Prescriptions, one per line, marked as given at the clinic |
+| Visits, finished or in progress | Visits (encounters). The reason gets "(recorded in Firstline by *name*)" added: OpenEMR makes the person who signed in to OpenEMR for sending the visit's provider |
+| Vitals | The visit's vitals, one reading per value, blood pressure as one reading. No BMI: OpenEMR works it out from height and weight. OpenEMR stores °F, lb and in, so a reading entered in °C, kg or cm shows converted there |
+| Lab results | One text document per visit, `Firstline labs <date> <short id> v1.txt`, inside the visit: OpenEMR refuses lab results as records |
+| Prescriptions | Prescriptions, one per drug, inside their visit when it was sent. OpenEMR doesn't keep the diagnosis, the date or the prescriber |
 | Surgeries | The surgery list |
 | Finished notes and call transcripts | Text documents in the patient's **Documents** |
 | The chief complaint, family history, and smoking, drinking and other drugs | One text document, **Firstline summary**, in the same Documents category as the notes |
 
-Notes arrive as documents, not as typed OpenEMR notes. Each file is named
+Notes arrive as documents, not as typed OpenEMR notes. A note tied to a sent visit sits inside that
+visit in OpenEMR; notes sent before visits existed stay outside and aren't sent again. Each file is named
 `Firstline <type> <date> <short id> v1.txt` (no patient name; OpenEMR adds the upload date in
 front) and starts with the patient's name, record number, note type, date and author. A call
 transcript has "transcript" in the name and starts with "Machine transcript of a video call. Not
 reviewed by a clinician." Drafts never go.
+
+<Shot id="oemrsend-04-visit" where="web" alt="A sent visit in OpenEMR with its vitals, a note document and the labs document inside it">
+  Test OpenEMR 8.6.0, a made-up patient sent with a finished visit that has vitals, lab results
+  and a note. Open the patient from search, Visit History, click the visit.
+</Shot>
 
 <Shot id="oemrsend-02-documents" where="web" alt="A sent patient's Documents in OpenEMR: five Firstline files under Medical Record, including a call transcript and a second version of an edited note">
   Test OpenEMR 8.6.0, a made-up patient after sending three notes and a call transcript, then one
@@ -82,9 +92,10 @@ and the smoking, drinking and other-drug answers as typed.
 
 ## What doesn't go
 
-The care team (staff never cross automatically), prescriptions (not yet), photos and
-messages. The status panel lists them under
-**What isn't sent to OpenEMR**.
+The care team (staff never cross automatically), planned and cancelled visits, BMI, photos and
+messages. The status panel lists them under **What isn't sent to OpenEMR**. A reading OpenEMR
+can't store (zero, negative, or higher than it accepts) is left out with the reason; the rest of
+the visit still goes.
 
 ## Results
 
@@ -124,6 +135,12 @@ names its patients:
 - A removed medicine gets an end date. A removed surgery is renamed "Removed in Firstline (entered
   in error): …". OpenEMR's medication and surgery lists keep no comments, so there is no other way
   to say it. For the same reason, a surgery name longer than 255 characters is cut there.
+- A visit removed in Firstline after it was sent is renamed "Removed in Firstline (entered in
+  error): …" there; a cancelled one "Cancelled in Firstline: …". A visit brought back with
+  [Undo](/clinicians/patient-chart/#removing-a-visit) gets its old name back at the next send.
+- A removed vital stays in the visit in OpenEMR, which can't remove or mark one. The results say
+  so: remove it in OpenEMR if needed.
+- A drug removed from a sent prescription is set to cancelled (OpenEMR shows "stopped").
 - A patient deleted in Firstline stays in OpenEMR.
 
 ## When a send stops

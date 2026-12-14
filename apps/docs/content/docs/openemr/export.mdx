@@ -45,8 +45,15 @@ Click **Download**. The browser saves `firstline-patient-<record number>-fhir.js
 </Shot>
 
 The file is one FHIR R4 Bundle with the patient, their problems, surgeries, family history,
-allergies, medicines, the diagnosis and chief complaint, smoking, drinking and other drugs, finished notes,
-the care team, mission medicine orders and prescriptions. There's no anonymous version: use the
+allergies, medicines, the diagnosis and chief complaint, smoking, drinking and other drugs, finished
+notes, the care team, mission medicine orders and prescriptions (one order per drug), and their
+visits with vitals and lab results.
+
+- Notes and prescriptions name their visit.
+- Vitals keep the unit they were entered in. Each visit with a height and weight also gets the BMI
+  worked out from them.
+
+There's no anonymous version: use the
 [anonymous PDF](/clinicians/exporting/#what-the-anonymous-pdf-leaves-out) for that, with its limits.
 
 ## All charts
@@ -58,6 +65,8 @@ For admins: **Admin dashboard → System Tools → Data Exchange → Export all 
 2. Keep the page open while it works. Closing the page pauses the run; the run shows **Paused ·
    Open this page to continue** and goes on when you come back.
 3. When it shows **Done**, each record type has a **Download** button with its record count.
+   Visits come as their own file; vitals and lab results are in **Observations**, beside smoking
+   and drinking.
 
 <Shot id="fhirexport-02-export-all" where="web" alt="The Export all charts panel after a finished export, with one download per record type">
   Local demo as amira@demo.firstline.local (admin). Admin dashboard → System Tools → Data Exchange.

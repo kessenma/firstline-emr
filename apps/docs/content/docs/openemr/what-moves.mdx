@@ -24,28 +24,30 @@ each direction. Other pages link here instead of repeating it.
 | Surgeries | Yes | Yes | Yes, to OpenEMR's surgery list |
 | Family history | Yes | Yes, from systems that have it. OpenEMR has none | Yes, in the [Firstline summary](/openemr/send/#the-firstline-summary) document: OpenEMR has no place for it as a record |
 | Smoking, drinking, other drugs | Yes, as text | No | Yes, in the [Firstline summary](/openemr/send/#the-firstline-summary) document: OpenEMR refuses them as records |
-| Finished notes | Yes, as plain-text documents | Not yet | Yes, as text documents in the patient's Documents |
+| Visits, including each video call's visit | Yes | Yes | Yes, finished and in-progress ones. OpenEMR doesn't keep who recorded a visit, so the name goes in its reason |
+| Vitals | Yes, with the BMI worked out from the visit's height and weight | Yes, one per measured value, in their visit (without one when the file has none, counted in the report). Empty readings and BMI are left out | Yes, inside their visit, without BMI (OpenEMR works it out). OpenEMR stores them in °F, lb and in |
+| Lab results | Yes | Yes, in their visit (without one when the file has none) | Yes, as one text document per visit: OpenEMR refuses them as records |
+| Finished notes | Yes, as plain-text documents, with their visit | Yes: OpenEMR's clinical notes become finished notes, in their visit. A [pull](/openemr/import/#pull-from-openemr) also reads its plain-text documents. PDFs and images are counted, not taken | Yes, as text documents in the patient's Documents, inside their visit once the visit was sent |
 | Call transcripts | Yes, marked as an unreviewed machine transcript | No | Yes, as a document labelled as an unreviewed machine transcript |
 | Care team | Yes, names and roles as text | No | No: staff never move automatically |
-| Prescriptions | Yes | Not yet | Not yet |
+| Prescriptions | Yes, one order per drug, with its visit | No: incoming prescriptions become medicines | Yes, one prescription per drug, inside its visit when the visit was sent. OpenEMR doesn't keep the diagnosis, the date or the prescriber |
 | Mission medicine orders | Yes | No: incoming orders become medicines | Yes, as prescriptions given at the clinic |
 | Organization and missions | Yes, in an export of all charts | No | No: each server keeps its own |
 | Staff | Names only, in an export of all charts | Listed under [People from OpenEMR](/openemr/import/#people-from-openemr), never as accounts | Never |
-| Visits and vitals | Not yet | Not yet | Not yet |
-| Labs | Not yet | Not yet | No: OpenEMR refuses them |
 | Photos and other media | No | No | No |
 | Telegram, video calls, staff chat | Never | Never | Never |
 | Draft notes | Never | — | Never |
 | Status, priority, specialties, hospital, ambulation | No: these exist only in Firstline | No: the admin can pick a mission; the rest take the usual defaults for a new patient | No |
 
-"Not yet" rows are on the [status table](/openemr/#status). Records an import doesn't take are
-counted in its report, and records a send leaves out are listed in its results with the reason,
-so nothing is dropped without being listed.
+Records an import doesn't take are counted in its report, and records a send leaves out are
+listed in its results with the reason, so nothing is dropped without being listed.
 
 ## Codes
 
-- Codes travel as they were stored: ICD-10-CM on problems, and any other code system a file brings
-  in is kept as sent (shown as text).
+- Codes travel as they were stored: ICD-10-CM on problems, LOINC on vitals and lab results, and
+  any other code system a file brings in is kept as sent (shown as text).
+- Units travel as entered (UCUM, the standard unit codes). OpenEMR converts vitals to °F, lb and
+  in when it stores them, and a pull brings them back in those units.
 - A problem sent with an ICD-10 code is stored with that code in OpenEMR, which names the problem
   after the code's title, not the text typed in Firstline.
 - On import, ICD-10 arrives under several names (including the identifier OpenEMR 7.0 uses). All
