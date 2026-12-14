@@ -99,6 +99,15 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
       setError(null);
       try {
         const res = await fetch(`/api/patient/${patientId}`, { credentials: "include" });
+        if (res.status === 403) {
+          // The chart rule refused this chart: say why instead of a generic error.
+          const body = await res.json().catch(() => null);
+          setError(
+            body?.chartAccess?.message ||
+              "Join this patient's care team to see their details.",
+          );
+          return;
+        }
         if (!res.ok) throw new Error("Failed to fetch patient");
         const data = await res.json();
         setPatient(data.patient || data);

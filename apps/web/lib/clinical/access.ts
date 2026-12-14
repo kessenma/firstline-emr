@@ -1,11 +1,12 @@
 // lib/clinical/access.ts
-// The access check for the list-item routes: the same one GET /api/patient/{id} uses (a signed-in,
-// approved account through NextAuth or a mobile token, a uuid patient id, an existing patient).
+// The access check for the chart's own routes (list items, visits, vitals and labs, restore,
+// exports): a signed-in, approved account through NextAuth or a mobile token, a uuid patient id,
+// an existing patient, and the chart access rule (lib/patient/chartAccess.ts, the rule the web and
+// phone chart screens apply). A chart the user can't open answers 404, the same as a missing
+// patient.
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { patients } from "@/db/schema";
 import { verifySessionFromRequest, type UserSession } from "@/lib/dal";
+import { checkChartAccess, PATIENT_NOT_FOUND } from "@/lib/patient/chartAccessDb";
 import type { ListItemUser } from "./listItems";
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,13 +35,9 @@ export async function checkPatientAccess(
       response: NextResponse.json({ error: "Invalid patient ID format" }, { status: 400 }),
     };
   }
-  const [patient] = await db
-    .select({ id: patients.id })
-    .from(patients)
-    .where(eq(patients.id, patientId))
-    .limit(1);
-  if (!patient) {
-    return { ok: false, response: NextResponse.json({ error: "Patient Not Found" }, { status: 404 }) };
+  const check = await checkChartAccess(session, patientId);
+  if (check.status !== "allowed") {
+    return { ok: false, response: NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 }) };
   }
   return { ok: true, session, user: listItemUser(session) };
 }

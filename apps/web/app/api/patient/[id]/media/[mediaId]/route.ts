@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patientMedia } from "@/db/schema";
 import { storageService } from "@/lib/storage";
@@ -37,6 +38,9 @@ export async function DELETE(
     if (!UUID_REGEX.test(patientId) || !UUID_REGEX.test(mediaId)) {
       return NextResponse.json({ error: "Invalid identifier" }, { status: 400 });
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Scoped to the patient in the path, not just the media id. Without the
     // second predicate this route would delete any media row in the database

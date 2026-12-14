@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -43,6 +44,9 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Parse optional language override from body
     let languageOverride: string | null = null;
@@ -125,6 +129,9 @@ export async function GET(req: NextRequest) {
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const existing = await getActiveLinkCode(patientId);
 
