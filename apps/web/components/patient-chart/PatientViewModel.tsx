@@ -528,7 +528,10 @@ const PatientDashboardContent: React.FC = () => {
 
     return (
         <div ref={printRef} className="container mx-auto px-4 py-8 overflow-hidden pt-24">
-            <div className="flex justify-end gap-2 mb-4 print:hidden">
+            {/* Left out while the export view is up: react-to-print copies this element, and
+                print:hidden alone didn't keep the buttons out of every browser's PDF. */}
+            {!isExporting && (
+            <div className="flex justify-end gap-2 mb-4 print:hidden" data-chart-header-actions>
                 <button
                     type="button"
                     onClick={() => setIsCareTeamModalOpen(true)}
@@ -560,6 +563,7 @@ const PatientDashboardContent: React.FC = () => {
                     Export
                 </button>
             </div>
+            )}
 
             {/* Care Team Modal */}
             <CareTeamModal
