@@ -1,10 +1,11 @@
 // lib/fhir/mappers/prescription.ts
 //
-// One prescription (`rx_orders`) → one MedicationRequest per line of its `prescriptions` JSON
-// array: `intent` order, category community (filled at a pharmacy). Lines have no id until
-// Phase 4 (D15), so each uses uuid v5 of `<rx_orders.id>:<index>` (`rxLineId`): files only,
-// never sent, and it moves if the array is edited (fhir-mapping.md → Ids and identifiers).
-// Patient links, pharmacy QR codes and access codes are never read here.
+// A prescription (`rx_orders`) → one MedicationRequest per prescribed drug: `intent` order,
+// category community (filled at a pharmacy). Since Phase 4 each drug is a row (`rx_order_items`,
+// D15) whose id is uuid v5 of `<rx order id>:<index>` (`rxLineId`), the id files exported from
+// the JSON array before Phase 4 already used, so those files keep matching (fhir-mapping.md →
+// Ids and identifiers, Prescriptions). Patient links, pharmacy QR codes and access codes are
+// never read here.
 
 import type { MapperContext } from "../jobs/types";
 import type { MedicationRequest, Timestamp } from "./fhirTypes";
@@ -12,7 +13,8 @@ import { CATEGORY, normalizeServerUrl } from "../systems";
 import { rxLineId } from "../ids";
 import { toFhirInstant } from "../dates";
 import { clean } from "../text";
-import { conceptOf, displayReference, patientReference, resourceMeta } from "./common";
+import { codingOf, conceptOf, displayReference, patientReference, resourceMeta } from "./common";
+import { encounterReference } from "./encounter";
 import { UNNAMED_MEDICINE } from "./medOrder";
 
 export interface PrescriptionLineInput {
@@ -47,48 +49,6 @@ export function prescriptionStatus(row: Pick<PrescriptionInput, "rxStatus" | "ca
   return "active";
 }
 
-export function toFhir(row: PrescriptionInput, ctx: MapperContext): MedicationRequest[] {
-  const lines = Array.isArray(row.prescriptions) ? row.prescriptions : [];
-  const authoredOn = toFhirInstant(row.prescribedDate);
-  const validTill = toFhirInstant(row.validTill);
-  const requester = displayReference(row.prescribingDr);
-  const group = clean(row.rxOrderId) ?? row.id;
-
-  return lines.map((line, index) => {
-    const request: MedicationRequest = {
-      resourceType: "MedicationRequest",
-      id: rxLineId(row.id, index),
-      meta: resourceMeta(ctx, row.updatedAt),
-      groupIdentifier: { system: rxOrderGroupSystem(ctx.serverUrl), value: group },
-      status: prescriptionStatus(row),
-      intent: "order",
-      category: [conceptOf(CATEGORY.community)],
-      medicationCodeableConcept: { text: clean(line?.medication) ?? UNNAMED_MEDICINE },
-      subject: patientReference(row.patientId),
-    };
-    if (authoredOn) request.authoredOn = authoredOn;
-    if (requester) request.requester = requester;
-    const reason = clean(line?.diagnosis);
-    if (reason) request.reasonCode = [{ text: reason }];
-    const text = [clean(line?.dosage), clean(line?.frequency)].filter(Boolean).join(", ");
-    if (text) request.dosageInstruction = [{ text }];
-    if (authoredOn || validTill) {
-      request.dispenseRequest = {
-        validityPeriod: {
-          ...(authoredOn ? { start: authoredOn } : {}),
-          ...(validTill ? { end: validTill } : {}),
-        },
-      };
-    }
-    return request;
-  });
-}
-
-// ── Phase 4 input: one MedicationRequest per `rx_order_items` row (P4-0 contract) ──
-// P4-B replaces `toFhir` above with a version that reads these rows (ids unchanged: each row's
-// id is the `rxLineId` the JSON line had) and adds `encounter` when the order has a visit.
-// Input fixture: `__fixtures__/firstline/prescription-items.json`.
-
 /** One `rx_order_items` row as the mapper reads it. */
 export interface RxOrderItemInput {
   id: string;
@@ -109,9 +69,96 @@ export interface PrescriptionWithItemsInput extends Omit<PrescriptionInput, "pre
   items: RxOrderItemInput[];
 }
 
-/** One MedicationRequest per item, in `position` order. */
+/**
+ * One MedicationRequest per item, in `position` order, with the item's id. `encounter` when the
+ * order has a visit; the drug's coding when the item is coded (text as typed always kept).
+ */
 export function toFhirItems(row: PrescriptionWithItemsInput, ctx: MapperContext): MedicationRequest[] {
-  void row;
-  void ctx;
-  throw new Error("prescription item mapper: not built yet (P4-B)");
+  const authoredOn = toFhirInstant(row.prescribedDate);
+  const validTill = toFhirInstant(row.validTill);
+  const requester = displayReference(row.prescribingDr);
+  const group = clean(row.rxOrderId) ?? row.id;
+  const encounterId = clean(row.encounterId);
+
+  return row.items
+    .slice()
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+    .map((item) => {
+      const coding = codingOf(item.codeSystem, item.code, item.codeDisplay);
+      const request: MedicationRequest = {
+        resourceType: "MedicationRequest",
+        id: item.id,
+        meta: resourceMeta(ctx, row.updatedAt),
+        groupIdentifier: { system: rxOrderGroupSystem(ctx.serverUrl), value: group },
+        status: prescriptionStatus(row),
+        intent: "order",
+        category: [conceptOf(CATEGORY.community)],
+        medicationCodeableConcept: {
+          ...(coding ? { coding: [coding] } : {}),
+          text: clean(item.medicationText) ?? UNNAMED_MEDICINE,
+        },
+        subject: patientReference(row.patientId),
+      };
+      if (encounterId) request.encounter = encounterReference(encounterId);
+      if (authoredOn) request.authoredOn = authoredOn;
+      if (requester) request.requester = requester;
+      const reason = clean(item.diagnosisText);
+      if (reason) request.reasonCode = [{ text: reason }];
+      const text = [clean(item.dosage), clean(item.frequency)].filter(Boolean).join(", ");
+      if (text) request.dosageInstruction = [{ text }];
+      if (authoredOn || validTill) {
+        request.dispenseRequest = {
+          validityPeriod: {
+            ...(authoredOn ? { start: authoredOn } : {}),
+            ...(validTill ? { end: validTill } : {}),
+          },
+        };
+      }
+      return request;
+    });
+}
+
+// ASCII whitespace only, as planRxItems trims (and the Phase 4 migration's SQL).
+const EDGE_SPACE = /^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g;
+
+function jsonField(line: Record<string, unknown>, key: string): string | null {
+  const v = line[key];
+  if (typeof v !== "string") return null;
+  const t = v.replace(EDGE_SPACE, "");
+  return t === "" ? null : t;
+}
+
+/**
+ * Item inputs read straight from the order's JSON, for callers without the rows (tests, a
+ * restore of an old backup before its rows are rebuilt). Same rule as `planRxItems` in
+ * lib/rx/items.ts: each line keeps its index (and so its id); a line with nothing in it gets no
+ * item.
+ */
+export function itemsFromJson(row: Pick<PrescriptionInput, "id" | "prescriptions">): RxOrderItemInput[] {
+  const lines: unknown[] = Array.isArray(row.prescriptions) ? row.prescriptions : [];
+  const out: RxOrderItemInput[] = [];
+  lines.forEach((raw, index) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    const line = raw as Record<string, unknown>;
+    const medication = jsonField(line, "medication");
+    const dosage = jsonField(line, "dosage");
+    const frequency = jsonField(line, "frequency");
+    const diagnosis = jsonField(line, "diagnosis");
+    if (medication === null && dosage === null && frequency === null && diagnosis === null) return;
+    out.push({
+      id: rxLineId(row.id, index),
+      rxOrderId: row.id,
+      position: index,
+      medicationText: medication ?? "",
+      dosage,
+      frequency,
+      diagnosisText: diagnosis,
+    });
+  });
+  return out;
+}
+
+/** The order from its JSON lines (no rows at hand): `toFhirItems` over `itemsFromJson`. */
+export function toFhir(row: PrescriptionInput & { encounterId?: string | null }, ctx: MapperContext): MedicationRequest[] {
+  return toFhirItems({ ...row, items: itemsFromJson(row) }, ctx);
 }

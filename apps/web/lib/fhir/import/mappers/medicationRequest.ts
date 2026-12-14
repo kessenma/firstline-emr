@@ -2,7 +2,8 @@
 //
 // Incoming MedicationRequest or MedicationStatement → list item `medication` (fhir-mapping.md →
 // Import rules: `active` → active, anything else → inactive). Orders and prescriptions from
-// another system become medicines too; prescriptions as rows arrive in Phase 4.
+// another system become medicines too (Q78); this server's own order lines coming back are
+// matched to their rows instead.
 
 import type {
   CodeableConcept,
@@ -56,7 +57,7 @@ export function medicationRequestFromFhir(
   if (isPartialDate(validity?.start) || isPartialDate(validity?.end))
     notes.push(PARTIAL_DATE_NOTE);
 
-  return listItemIntent({
+  const intent = listItemIntent({
     resource,
     ctx,
     patientExternalId: checked,
@@ -76,6 +77,10 @@ export function medicationRequestFromFhir(
     author: authorRef(resource.requester, resource.recorder),
     notes,
   });
+  // A prescription or medicine order line this server exported, coming back (Q78: other
+  // systems' orders become medicines; our own stay what they are).
+  if (intent.ownId && resource.intent === "order") intent.ownOrderLine = true;
+  return intent;
 }
 
 export function medicationStatementFromFhir(

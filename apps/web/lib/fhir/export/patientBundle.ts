@@ -18,7 +18,17 @@ import * as note from "../mappers/note";
 import * as careTeam from "../mappers/careTeam";
 import * as medOrder from "../mappers/medOrder";
 import * as prescription from "../mappers/prescription";
+import * as encounter from "../mappers/encounter";
+import * as observation from "../mappers/observation";
+import { locationToFhir, type MissionInput } from "../location";
 import { parseTimestamp } from "../dates";
+import { visitBmiObservations } from "./visits";
+
+/** A prescription with its item rows (Phase 4); without `items` its JSON lines are read. */
+export type PrescriptionExportInput = prescription.PrescriptionInput & {
+  encounterId?: string | null;
+  items?: prescription.RxOrderItemInput[];
+};
 
 export interface PatientExportData {
   patient: PatientRowInput &
@@ -30,7 +40,13 @@ export interface PatientExportData {
   /** Current care-team members (removed ones left out by the loader). */
   careTeam: careTeam.CareTeamMemberInput[];
   medOrders: medOrder.MedOrderInput[];
-  prescriptions: prescription.PrescriptionInput[];
+  prescriptions: PrescriptionExportInput[];
+  /** Visits (Phase 4), removed ones included (status entered-in-error). */
+  encounters?: encounter.EncounterRowInput[];
+  /** Vital signs and lab results of the patient. */
+  observations?: observation.ObservationRowInput[];
+  /** Missions the visits name, so their `location` resolves inside the file. */
+  locations?: MissionInput[];
 }
 
 /** Record types a FHIR download never holds, in the words the export dialog uses. */
@@ -63,7 +79,8 @@ function byCreated<T extends { id: string; createdAt?: Date | string | null }>(a
 /**
  * Every resource of one patient, grouped by type: Patient, Condition, AllergyIntolerance,
  * MedicationRequest (medicines taken, then medicine-order lines, then prescription lines),
- * Procedure, FamilyMemberHistory, Observation, DocumentReference, CareTeam.
+ * Procedure, FamilyMemberHistory, Location (missions of visits), Encounter, Observation (social
+ * history, then vitals and labs, then each visit's computed BMI), DocumentReference, CareTeam.
  */
 export function patientResources(data: PatientExportData, ctx: MapperContext): FhirResource[] {
   const items = data.listItems
@@ -85,6 +102,25 @@ export function patientResources(data: PatientExportData, ctx: MapperContext): F
 
   const team = careTeam.toFhir({ patientId: data.patient.id, members: data.careTeam }, ctx);
 
+  const encounters = (data.encounters ?? [])
+    .filter((e) => e.patientId === data.patient.id)
+    .slice()
+    .sort((a, b) => byTime(a.startAt, b.startAt) || a.id.localeCompare(b.id));
+  const observations = (data.observations ?? [])
+    .filter((o) => o.patientId === data.patient.id)
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(a.category !== "vital_signs") - Number(b.category !== "vital_signs") ||
+        byTime(a.effectiveAt, b.effectiveAt) ||
+        a.id.localeCompare(b.id),
+    );
+  const missionIds = new Set(encounters.map((e) => e.missionId).filter(Boolean));
+  const locations = (data.locations ?? [])
+    .filter((m) => missionIds.has(m.id))
+    .slice()
+    .sort((a, b) => a.id.localeCompare(b.id));
+
   return [
     patientToFhir(data.patient, ctx),
     ...patientConditions.toFhir(data.patient, ctx),
@@ -95,13 +131,31 @@ export function patientResources(data: PatientExportData, ctx: MapperContext): F
     ...data.prescriptions
       .slice()
       .sort(byPrescribed)
-      .flatMap((r) => prescription.toFhir(r, ctx)),
+      .flatMap((r) => (r.items ? prescription.toFhirItems({ ...r, items: r.items }, ctx) : prescription.toFhir(r, ctx))),
     ...of("surgery"),
     ...of("family_history"),
+    ...locations.map((m) => visitLocation(m, ctx)),
+    ...encounters.map((e) => encounter.toFhir(e, ctx)),
     ...socialHistory.toFhir(data.patient, ctx),
+    ...observations.map((o) => observation.toFhir(o, ctx)),
+    ...visitBmiObservations(encounters, observations, ctx),
     ...notes,
     ...(team ? [team] : []),
   ] as FhirResource[];
+}
+
+/**
+ * A mission as the chart download carries it: its Location without `managingOrganization` (the
+ * Organization is in export-all, not in one chart's file, and every reference must resolve).
+ */
+function visitLocation(mission: MissionInput, ctx: MapperContext) {
+  const { managingOrganization: _org, ...location } = locationToFhir(mission, ctx);
+  void _org;
+  return location;
+}
+
+function byTime(a: Date | string | null | undefined, b: Date | string | null | undefined): number {
+  return (parseTimestamp(a ?? null)?.getTime() ?? 0) - (parseTimestamp(b ?? null)?.getTime() ?? 0);
 }
 
 function byCreatedOrder(a: medOrder.MedOrderInput, b: medOrder.MedOrderInput): number {

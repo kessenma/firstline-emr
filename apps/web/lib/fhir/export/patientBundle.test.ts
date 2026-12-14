@@ -5,10 +5,15 @@ import {
   DRAFT_NOTE_TEXT,
   FIXTURE_CTX,
   FIXTURE_NOW,
+  REMOVED_VISIT_ID,
   TELEGRAM_VALUES,
+  VISIT_ID,
   chartFixture,
 } from "./__fixtures__/chart";
 import type { FhirResource } from "../types";
+import { rxLineId } from "../ids";
+
+const RX_ID = "bbbbbbbb-0000-4000-8000-000000000001";
 
 const bundle = buildPatientBundle(chartFixture, FIXTURE_CTX);
 const resources = bundle.entry!.map((e) => e.resource!) as FhirResource[];
@@ -49,7 +54,10 @@ describe("patient Bundle of a chart with every kind of record", () => {
       MedicationRequest: 8, // 3 reported, 2 order lines, 3 prescription lines
       Procedure: 2,
       FamilyMemberHistory: 2,
-      Observation: 2, // smoking, drinking ("None"); other drugs empty
+      Location: 1, // the mission the video visit names
+      Encounter: 3, // in person, video, removed
+      // smoking, drinking ("None"; other drugs empty), 4 vitals, 2 labs, the visit's BMI
+      Observation: 9,
       DocumentReference: 5, // draft left out
       CareTeam: 1,
     });
@@ -61,10 +69,32 @@ describe("patient Bundle of a chart with every kind of record", () => {
       "MedicationRequest",
       "Procedure",
       "FamilyMemberHistory",
+      "Location",
+      "Encounter",
       "Observation",
       "DocumentReference",
       "CareTeam",
     ]);
+  });
+
+  test("visits: prescription lines and the note point at their visit; one BMI, none for removed", () => {
+    const of = <T extends FhirResource["resourceType"]>(type: T) =>
+      resources.filter((r) => r.resourceType === type) as Extract<FhirResource, { resourceType: T }>[];
+    const rx = of("MedicationRequest").filter((r) => r.encounter);
+    expect(rx.map((r) => r.id)).toEqual([rxLineId(RX_ID, 0), rxLineId(RX_ID, 1)]);
+    expect(rx.every((r) => r.encounter?.reference === `Encounter/${VISIT_ID}`)).toBe(true);
+    const doc = of("DocumentReference").find((d) => d.id === "77777777-0000-4000-8000-000000000001");
+    expect(doc?.context?.encounter?.[0].reference).toBe(`Encounter/${VISIT_ID}`);
+    const bmi = of("Observation").filter((o) => o.code.coding?.[0]?.code === "39156-5");
+    expect(bmi.map((o) => o.encounter?.reference)).toEqual([`Encounter/${VISIT_ID}`]);
+    expect(of("Encounter").find((e) => e.id === REMOVED_VISIT_ID)?.status).toBe("entered-in-error");
+    // The JSON-only prescription still exports its line with the same id rule.
+    expect(of("MedicationRequest").some((r) => r.id === rxLineId("bbbbbbbb-0000-4000-8000-000000000002", 0))).toBe(true);
+  });
+
+  test("ids are stable across exports", () => {
+    const again = buildPatientBundle(chartFixture, FIXTURE_CTX);
+    expect(again.entry!.map((e) => e.resource!.id)).toEqual(bundle.entry!.map((e) => e.resource!.id));
   });
 
   test("nothing Telegram-related in any output", () => {

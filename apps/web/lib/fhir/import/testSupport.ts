@@ -106,6 +106,11 @@ export const FIXTURE_EXPECT: Record<
     patients: number;
     items: number;
     byType: Record<string, number>;
+    /** Visits (Encounter) and vitals (Observation, one per measured value), Phase 4. */
+    visits: number;
+    observations: number;
+    /** Observation lines skipped, by reason (no value, panel, BMI/average BP, BP parts). */
+    observationsSkipped: Record<string, number>;
     notTaken: Record<string, number>;
   }
 > = {
@@ -113,7 +118,11 @@ export const FIXTURE_EXPECT: Record<
     patients: 10,
     items: 33,
     byType: { Condition: 20, AllergyIntolerance: 11, Procedure: 2 },
-    notTaken: { Encounter: 2, Observation: 32, Organization: 1 },
+    // 2 readings × (pulse, temperature, height, weight, blood pressure as one reading).
+    visits: 2,
+    observations: 10,
+    observationsSkipped: { no_value: 16, panel: 2, computed: 4 },
+    notTaken: { Organization: 1 },
   },
   "openemr-7.0.x": {
     patients: 10,
@@ -125,7 +134,11 @@ export const FIXTURE_EXPECT: Record<
       MedicationRequest: 20,
       Procedure: 2,
     },
-    notTaken: { Encounter: 2, Observation: 38, Organization: 1 },
+    // Its vitals name no visit; systolic and diastolic also come alone (skipped as bp_part).
+    visits: 2,
+    observations: 10,
+    observationsSkipped: { no_value: 20, panel: 2, computed: 2, bp_part: 4 },
+    notTaken: { Organization: 1 },
   },
 };
 

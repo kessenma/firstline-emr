@@ -2,7 +2,8 @@
 //
 // Carries out planned writes for one batch inside one transaction (D8): practitioners, then
 // patients (through the quiet insert in patients.ts), then list items through
-// lib/clinical/listItems.ts with source "import" and the author's name. Every created row gets
+// lib/clinical/listItems.ts with source "import" and the author's name, then visits, vitals and
+// labs, and notes (visits.ts; Phase 4). Every created row gets
 // an external_identifiers link with the job id, in the same transaction, so a crash leaves
 // either the whole batch or none of it, and a replay finds the links and writes nothing twice
 // (ids are derived from the job, see ids.ts).
@@ -11,7 +12,7 @@
 
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { db as appDb } from "@/db";
-import { externalIdentifiers, importedPractitioners } from "@/db/schema";
+import { externalIdentifiers, importedPractitioners, patients } from "@/db/schema";
 import {
   createListItems,
   type ClinicalTx,
@@ -20,7 +21,8 @@ import {
 import type { ListItemInput } from "@firstline/shared/clinical";
 import { identifierSystem } from "./ids";
 import { insertImportedPatient, type ImportPlacement } from "./patients";
-import type { PlannedWrite } from "./plan";
+import { isRecordWrite, type PlannedWrite, type RecordWrite } from "./plan";
+import { insertVisitRecords, type VisitRecordWrite } from "./visits";
 
 type AppDb = typeof appDb;
 
@@ -40,6 +42,8 @@ export interface ApplyBatchResult {
   practitioners: number;
   patients: number;
   items: number;
+  /** Visits, vitals and labs, and notes. */
+  visitRecords: number;
   links: number;
   failed: FailedWrite[];
 }
@@ -76,22 +80,37 @@ function failureCode(error: unknown): string {
 }
 
 /**
- * Links (any job) on the given patients and their items whose rows are unchanged since they
+ * The local row of a link: `p` (patients), `i` (list items), `v` (visits), `o` (vitals and labs),
+ * `n` (notes), joined on `e` (external_identifiers) by resource type. `localRowUpdatedAt` and
+ * `localRowPatientId` read whichever matched.
+ */
+export const LOCAL_ROW_JOINS = sql`
+    LEFT JOIN patients p ON e.resource_type = 'Patient' AND p.id = e.local_id
+    LEFT JOIN patient_list_items i
+      ON e.resource_type NOT IN ('Patient', 'Encounter', 'Observation', 'DocumentReference')
+      AND i.id = e.local_id
+    LEFT JOIN patient_encounters v ON e.resource_type = 'Encounter' AND v.id = e.local_id
+    LEFT JOIN patient_observations o ON e.resource_type = 'Observation' AND o.id = e.local_id
+    LEFT JOIN notes n ON e.resource_type = 'DocumentReference' AND n.id = e.local_id`;
+export const LOCAL_ROW_UPDATED_AT = sql`COALESCE(p.updated_at, i.updated_at, v.updated_at, o.updated_at, n.updated_at)`;
+export const LOCAL_ROW_PATIENT_ID = sql`COALESCE(p.id, i.patient_id, v.patient_id, o.patient_id, n.patient_id)`;
+
+/**
+ * Links (any job) on the given patients and their records whose rows are unchanged since they
  * were linked. Their `last_synced_at` is moved forward after this batch's own writes, so the
  * import's own side effects (summary columns rewritten, "no known allergies" retired) don't read
  * as edits made in Firstline.
  */
-async function unchangedLinks(
+export async function unchangedLinks(
   tx: ClinicalTx,
   patientIds: string[],
 ): Promise<string[]> {
   if (!patientIds.length) return [];
   const result = await tx.execute(sql`
     SELECT e.id FROM external_identifiers e
-    LEFT JOIN patients p ON e.resource_type = 'Patient' AND p.id = e.local_id
-    LEFT JOIN patient_list_items i ON e.resource_type <> 'Patient' AND i.id = e.local_id
-    WHERE (p.id = ANY(${uuidArray(patientIds)}) OR i.patient_id = ANY(${uuidArray(patientIds)}))
-      AND COALESCE(p.updated_at, i.updated_at) = e.last_synced_at`);
+    ${LOCAL_ROW_JOINS}
+    WHERE ${LOCAL_ROW_PATIENT_ID} = ANY(${uuidArray(patientIds)})
+      AND ${LOCAL_ROW_UPDATED_AT} = e.last_synced_at`);
   return (result.rows as Array<{ id: string }>).map((r) => r.id);
 }
 
@@ -102,18 +121,21 @@ export async function syncLinks(
 ): Promise<void> {
   if (!linkIds.length) return;
   await tx.execute(sql`
-    UPDATE external_identifiers e
-    SET last_synced_at = COALESCE(p.updated_at, i.updated_at), updated_at = now()
-    FROM external_identifiers e2
-    LEFT JOIN patients p ON e2.resource_type = 'Patient' AND p.id = e2.local_id
-    LEFT JOIN patient_list_items i ON e2.resource_type <> 'Patient' AND i.id = e2.local_id
-    WHERE e.id = e2.id AND e.id = ANY(${uuidArray(linkIds)})
-      AND COALESCE(p.updated_at, i.updated_at) IS NOT NULL`);
+    UPDATE external_identifiers x
+    SET last_synced_at = r.updated_at, updated_at = now()
+    FROM (
+      SELECT e.id, ${LOCAL_ROW_UPDATED_AT} AS updated_at
+      FROM external_identifiers e
+      ${LOCAL_ROW_JOINS}
+      WHERE e.id = ANY(${uuidArray(linkIds)})
+    ) r
+    WHERE x.id = r.id AND r.updated_at IS NOT NULL`);
 }
 
 /**
- * Recounts `record_count` of the given practitioners: imported list items from the same source
- * system that carry the practitioner's name. Doesn't touch `updated_at` (undo reads it).
+ * Recounts `record_count` of the given practitioners: imported list items, visits, vitals and
+ * labs, and notes from the same source system that carry the practitioner's name. Doesn't touch
+ * `updated_at` (undo reads it).
  */
 export async function recountPractitioners(
   handle: DbOrTx,
@@ -136,6 +158,21 @@ export async function recountPractitioners(
       SELECT count(*)::int FROM patient_list_items i
       JOIN external_identifiers e ON e.local_id = i.id AND e.system = ip.source_system
       WHERE i.source = 'import' AND i.recorded_by_name = ip.name
+    ) + (
+      SELECT count(*)::int FROM patient_encounters v
+      JOIN external_identifiers e ON e.local_id = v.id AND e.system = ip.source_system
+        AND e.resource_type = 'Encounter'
+      WHERE v.source = 'import' AND v.recorded_by_name = ip.name
+    ) + (
+      SELECT count(*)::int FROM patient_observations o
+      JOIN external_identifiers e ON e.local_id = o.id AND e.system = ip.source_system
+        AND e.resource_type = 'Observation'
+      WHERE o.source = 'import' AND o.recorded_by_name = ip.name
+    ) + (
+      SELECT count(*)::int FROM notes n
+      JOIN external_identifiers e ON e.local_id = n.id AND e.system = ip.source_system
+        AND e.resource_type = 'DocumentReference'
+      WHERE n.author_name = ip.name
     )
     WHERE ip.source_system = ${sourceSystem} AND ${scope}`);
 }
@@ -177,6 +214,7 @@ export async function applyWrites(
     practitioners: 0,
     patients: 0,
     items: 0,
+    visitRecords: 0,
     links: 0,
     failed: [],
   };
@@ -196,6 +234,10 @@ export async function applyWrites(
     (w): w is Extract<PlannedWrite, { op: "create_item" }> =>
       w.op === "create_item",
   );
+  const visitWrites = writes.filter(
+    (w): w is VisitRecordWrite => isRecordWrite(w) && w.op !== "create_item",
+  );
+  const recordWrites: RecordWrite[] = [...itemWrites, ...visitWrites];
 
   await inTx(handle, async (tx) => {
     const touched = [
@@ -203,7 +245,7 @@ export async function applyWrites(
         ...patientWrites
           .filter((w) => w.op === "link_patient")
           .map((w) => w.localId),
-        ...itemWrites.map((w) => w.patientId),
+        ...recordWrites.map((w) => w.patientId),
       ]),
     ];
     const toSync = new Set(await unchangedLinks(tx, touched));
@@ -358,11 +400,71 @@ export async function applyWrites(
       }
     }
 
+    // Visits, vitals and labs, and notes, grouped by patient (one savepoint each).
+    const visitsByPatient = new Map<string, VisitRecordWrite[]>();
+    for (const w of visitWrites) {
+      const list = visitsByPatient.get(w.patientId) ?? [];
+      list.push(w);
+      visitsByPatient.set(w.patientId, list);
+    }
+    for (const [patientId, group] of visitsByPatient) {
+      const done = new Set(
+        (
+          await tx
+            .select({ localId: externalIdentifiers.localId })
+            .from(externalIdentifiers)
+            .where(
+              and(
+                eq(externalIdentifiers.createdByJobId, ctx.jobId),
+                inArray(
+                  externalIdentifiers.localId,
+                  group.map((w) => w.localId),
+                ),
+              ),
+            )
+        ).map((r) => r.localId),
+      );
+      const fresh = group.filter((w) => !done.has(w.localId));
+      if (!fresh.length) continue;
+      try {
+        await tx.transaction(async (sp) => {
+          const [patient] = await sp
+            .select({ email: patients.email })
+            .from(patients)
+            .where(eq(patients.id, patientId))
+            .limit(1);
+          if (!patient) {
+            throw Object.assign(new Error("patient missing"), { code: "patient_missing" });
+          }
+          result.visitRecords += await insertVisitRecords(sp, patientId, fresh, {
+            patientEmail: patient.email ?? "",
+          });
+          const ids = await insertLinks(
+            sp,
+            ctx,
+            fresh.map((w) => ({
+              resourceType: w.resourceType,
+              localId: w.localId,
+              externalId: w.externalId,
+            })),
+          );
+          for (const id of ids) {
+            toSync.add(id);
+            result.links++;
+          }
+        });
+      } catch (error) {
+        const code = failureCode(error);
+        for (const w of fresh)
+          result.failed.push({ write: w, code, message: WRITE_FAILED });
+      }
+    }
+
     await syncLinks(tx, [...toSync]);
 
     const authors = [
       ...new Set(
-        itemWrites.map((w) => w.authorSourceId).filter((s): s is string => !!s),
+        recordWrites.map((w) => w.authorSourceId).filter((s): s is string => !!s),
       ),
     ];
     await recountPractitioners(tx, ctx.sourceSystem, [

@@ -72,7 +72,6 @@ const DEFAULT_BATCH = 200;
 /** Content-free notes for the admin report once the export is done. */
 export const EXPORT_ALL_NOTES: readonly string[] = [
   `Left out: ${EXPORT_LEAVES_OUT.join(", ")}.`,
-  "Prescription lines have no id of their own yet: their ids change if a prescription is edited.",
 ];
 
 export function exportBasePath(jobId: string): string {

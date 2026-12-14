@@ -45,12 +45,15 @@ const FIXTURE = {
   patients: 10,
   byType: { Condition: 20, AllergyIntolerance: 11, Procedure: 2 } as Record<string, number>,
   byKind: { problem: 20, allergy: 11, surgery: 2 } as Record<string, number>,
-  notTaken: { Encounter: 2, Observation: 32, Organization: 1 },
+  // Phase 4: visits and vitals (2 readings × pulse, temperature, height, weight, blood pressure).
+  visits: 2,
+  vitals: 10,
+  notTaken: { Organization: 1 },
   sentFromFirstline: 2,
 };
 const FIXTURE_ITEMS = Object.values(FIXTURE.byType).reduce((a, b) => a + b, 0);
-/** One link per patient, one per record number, one per item. */
-const FIXTURE_LINKS = FIXTURE.patients * 2 + FIXTURE_ITEMS;
+/** One link per patient, one per record number, one per item, visit and vital. */
+const FIXTURE_LINKS = FIXTURE.patients * 2 + FIXTURE_ITEMS + FIXTURE.visits + FIXTURE.vitals;
 
 const sql = new SQL(DATABASE_URL);
 const out = mkdtempSync(join(tmpdir(), "phase2-e2e-"));
@@ -306,11 +309,24 @@ async function expectedExportLines(): Promise<Record<string, number>> {
       (SELECT count(*) FROM patient_list_items WHERE kind = 'allergy')::int AS "AllergyIntolerance",
       ((SELECT count(*) FROM patient_list_items WHERE kind = 'medication')
         + (SELECT coalesce(sum(json_array_length(medications)), 0) FROM med_orders)
-        + (SELECT coalesce(sum(json_array_length(prescriptions)), 0) FROM rx_orders))::int AS "MedicationRequest",
+        -- an order's item rows (Phase 4); an order without rows yet exports its JSON lines
+        + (SELECT coalesce(sum(CASE WHEN EXISTS (SELECT 1 FROM rx_order_items i WHERE i.rx_order_id = r.id)
+             THEN (SELECT count(*) FROM rx_order_items i WHERE i.rx_order_id = r.id)
+             ELSE json_array_length(r.prescriptions) END), 0) FROM rx_orders r))::int AS "MedicationRequest",
       (SELECT count(*) FROM patient_list_items WHERE kind = 'surgery')::int AS "Procedure",
       (SELECT count(*) FROM patient_list_items WHERE kind = 'family_history')::int AS "FamilyMemberHistory",
-      (SELECT coalesce(sum((coalesce(trim(smoke_count), '') <> '')::int + (coalesce(trim(drink_count), '') <> '')::int
-        + (coalesce(trim(other_drugs), '') <> '')::int), 0) FROM patients)::int AS "Observation",
+      (SELECT count(*) FROM patient_encounters)::int AS "Encounter",
+      ((SELECT coalesce(sum((coalesce(trim(smoke_count), '') <> '')::int + (coalesce(trim(drink_count), '') <> '')::int
+        + (coalesce(trim(other_drugs), '') <> '')::int), 0) FROM patients)
+        + (SELECT count(*) FROM patient_observations)
+        -- one BMI per visit (not removed) with a height and a weight it can convert
+        + (SELECT count(*) FROM patient_encounters e WHERE e.status <> 'entered_in_error'
+             AND EXISTS (SELECT 1 FROM patient_observations o WHERE o.encounter_id = e.id
+               AND o.code = '8302-2' AND o.status <> 'entered_in_error' AND o.value_num > 0
+               AND o.unit IN ('cm', 'm', '[in_i]'))
+             AND EXISTS (SELECT 1 FROM patient_observations o WHERE o.encounter_id = e.id
+               AND o.code = '29463-7' AND o.status <> 'entered_in_error' AND o.value_num > 0
+               AND o.unit IN ('kg', 'g', '[lb_av]'))))::int AS "Observation",
       (SELECT count(*) FROM notes WHERE draft = false)::int AS "DocumentReference",
       (SELECT count(DISTINCT patient_id) FROM patient_care_team WHERE removed_at IS NULL)::int AS "CareTeam"`;
   return Object.fromEntries(Object.entries(row as Record<string, number>).filter(([, n]) => Number(n) > 0));
@@ -423,6 +439,15 @@ await step("confirm and apply: patients, list items by kind, external_identifier
     SELECT count(*) FILTER (WHERE source <> 'import')::int AS other FROM patient_list_items
     WHERE patient_id IN ${sql(imported.map((p) => p.id))}`;
   eq(src.other, 0, "imported rows not marked source=import");
+  eq(newCount(done.report, "Encounter"), FIXTURE.visits, "report Encounter new");
+  eq(newCount(done.report, "Observation"), FIXTURE.vitals, "report Observation new");
+  const [visits] = await sql`
+    SELECT
+      (SELECT count(*)::int FROM patient_encounters WHERE patient_id IN ${sql(imported.map((p) => p.id))}) AS visits,
+      (SELECT count(*)::int FROM patient_observations WHERE patient_id IN ${sql(imported.map((p) => p.id))}) AS vitals,
+      (SELECT count(*)::int FROM patient_observations WHERE patient_id IN ${sql(imported.map((p) => p.id))}
+         AND encounter_id IS NOT NULL) AS in_visit`;
+  eq(visits, { visits: FIXTURE.visits, vitals: FIXTURE.vitals, in_visit: FIXTURE.vitals }, "visits and vitals");
 });
 
 await step("import sends one summary notification and none per patient", async () => {
@@ -469,9 +494,10 @@ await step("undo both imports: database back to before", async () => {
   const undo = u1.json.job.report?.undo;
   eq(undo?.removed?.Patient, FIXTURE.patients, "removed patients");
   const removedItems = Object.entries(undo?.removed ?? {})
-    .filter(([t]) => t !== "Patient" && t !== "Practitioner")
+    .filter(([t]) => !["Patient", "Practitioner", "Encounter", "Observation"].includes(t))
     .reduce((n, [, v]) => n + Number(v), 0);
   eq(removedItems, FIXTURE_ITEMS, "removed list items");
+  eq([undo?.removed?.Encounter, undo?.removed?.Observation], [FIXTURE.visits, FIXTURE.vitals], "removed visits, vitals");
   eq(undo?.kept, [], "kept");
   const now = await snapshot();
   eq(

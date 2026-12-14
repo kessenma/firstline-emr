@@ -4,21 +4,32 @@
 // what it kept and why. "Changed since" = the row's `updated_at` moved past the link's
 // `last_synced_at` (set when the job wrote it). A patient is also kept when it now holds
 // anything the job didn't create (a note, a photo, an item typed in Firstline), so nothing made
-// here is ever deleted along with it. Links to existing patients (a merged possible duplicate)
-// are removed; the patients themselves never are.
+// here is ever deleted along with it; a visit likewise when it holds vitals or notes the job
+// didn't create. Links to existing patients (a merged possible duplicate) are removed; the
+// patients themselves never are.
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { db as appDb } from "@/db";
 import {
   externalIdentifiers,
   importedPractitioners,
+  notes,
+  patientEncounters,
   patientListItems,
+  patientObservations,
   patients,
 } from "@/db/schema";
 import { deleteImportedListItems, type ClinicalTx } from "@/lib/clinical/listItems";
 import type { JobCounts, ReportReason } from "../jobs/types";
 import { importedRowId } from "./ids";
-import { recountPractitioners, syncLinks, uuidArray } from "./apply";
+import {
+  LOCAL_ROW_JOINS,
+  LOCAL_ROW_PATIENT_ID,
+  LOCAL_ROW_UPDATED_AT,
+  recountPractitioners,
+  syncLinks,
+  uuidArray,
+} from "./apply";
 
 type AppDb = typeof appDb;
 
@@ -45,7 +56,17 @@ const LABELS: Record<string, string> = {
   MedicationStatement: "Medicines",
   Procedure: "Surgeries",
   FamilyMemberHistory: "Family history",
+  Encounter: "Visits",
+  Observation: "Vitals and lab results",
+  DocumentReference: "Notes",
   Practitioner: "People from OpenEMR",
+};
+
+/** Tables of the visit-side records an import creates (Phase 4), by resource type. */
+const VISIT_RECORD_TABLES: Record<string, "patient_encounters" | "patient_observations" | "notes"> = {
+  Encounter: "patient_encounters",
+  Observation: "patient_observations",
+  DocumentReference: "notes",
 };
 
 /** Tables (and columns) that reference patients.id, read from the catalog. */
@@ -60,28 +81,70 @@ async function patientReferences(
   return result.rows as Array<{ table: string; column: string }>;
 }
 
-/** Patients (of `ids`) that some other table still points at, besides `ignoreItems`. */
+/**
+ * Patients (of `ids`) that some other table still points at, besides the rows being removed
+ * (`ignore`: table name → row ids; list items, visits, vitals and labs, notes).
+ */
 async function patientsWithOtherRecords(
   tx: ClinicalTx,
   ids: string[],
-  ignoreItems: Set<string>,
+  ignore: Map<string, Set<string>>,
 ): Promise<Set<string>> {
   const busy = new Set<string>();
   if (!ids.length) return busy;
   for (const ref of await patientReferences(tx)) {
-    if (ref.table === "patient_list_items") continue;
+    const skipRows = ignore.get(ref.table);
+    if (skipRows) {
+      const result = await tx.execute(
+        sql`SELECT id::text AS row_id, ${sql.identifier(ref.column)}::text AS id FROM ${sql.raw(ref.table)}
+            WHERE ${sql.identifier(ref.column)} = ANY(${uuidArray(ids)})`,
+      );
+      for (const r of result.rows as Array<{ row_id: string; id: string }>)
+        if (!skipRows.has(r.row_id)) busy.add(r.id);
+      continue;
+    }
     const result = await tx.execute(
       sql`SELECT DISTINCT ${sql.identifier(ref.column)}::text AS id FROM ${sql.raw(ref.table)}
           WHERE ${sql.identifier(ref.column)} = ANY(${uuidArray(ids)})`,
     );
     for (const r of result.rows as Array<{ id: string }>) busy.add(r.id);
   }
-  const items = await tx
-    .select({ id: patientListItems.id, patientId: patientListItems.patientId })
-    .from(patientListItems)
-    .where(inArray(patientListItems.patientId, ids));
-  for (const i of items) if (!ignoreItems.has(i.id)) busy.add(i.patientId);
   return busy;
+}
+
+/** State of the visit-side rows `ids` (of one table) the job linked: patient, edited since. */
+async function visitRecordState(
+  tx: ClinicalTx,
+  jobId: string,
+  resourceType: string,
+  ids: string[],
+): Promise<Map<string, { patientId: string; edited: boolean }>> {
+  const out = new Map<string, { patientId: string; edited: boolean }>();
+  const table = VISIT_RECORD_TABLES[resourceType];
+  for (let i = 0; i < ids.length; i += 1000) {
+    const result = await tx.execute(sql`
+      SELECT r.id::text AS id, r.patient_id::text AS patient_id,
+        COALESCE(r.updated_at > e.last_synced_at, true) AS edited
+      FROM ${sql.raw(table)} r
+      JOIN external_identifiers e ON e.local_id = r.id AND e.created_by_job_id = ${jobId}
+        AND e.resource_type = ${resourceType}
+      WHERE r.id = ANY(${uuidArray(ids.slice(i, i + 1000))})`);
+    for (const r of result.rows as Array<{ id: string; patient_id: string; edited: boolean }>)
+      out.set(r.id, { patientId: r.patient_id, edited: !!r.edited });
+  }
+  return out;
+}
+
+/** Removes visit-side rows by id (vitals and labs, notes or visits). */
+async function removeVisitRows(tx: ClinicalTx, resourceType: string, ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += 1000) {
+    const chunk = ids.slice(i, i + 1000);
+    if (resourceType === "Observation")
+      await tx.delete(patientObservations).where(inArray(patientObservations.id, chunk));
+    else if (resourceType === "DocumentReference")
+      await tx.delete(notes).where(inArray(notes.id, chunk));
+    else await tx.delete(patientEncounters).where(inArray(patientEncounters.id, chunk));
+  }
 }
 
 function isIdentifierLink(system: string): boolean {
@@ -125,11 +188,12 @@ export async function undoImportJob(
     );
     const deleteLinks = new Set<string>();
 
-    // ── List items ──
+    // ── List items, visits, vitals and labs, notes ──
     const itemLinks = links.filter((l) => l.resourceType !== "Patient");
+    const listLinks = itemLinks.filter((l) => !VISIT_RECORD_TABLES[l.resourceType]);
     const itemState = new Map<string, { patientId: string; edited: boolean }>();
-    for (let i = 0; i < itemLinks.length; i += 1000) {
-      const ids = itemLinks.slice(i, i + 1000).map((l) => l.localId);
+    for (let i = 0; i < listLinks.length; i += 1000) {
+      const ids = listLinks.slice(i, i + 1000).map((l) => l.localId);
       const rows = await tx
         .select({
           id: patientListItems.id,
@@ -148,10 +212,22 @@ export async function undoImportJob(
       for (const r of rows)
         itemState.set(r.id, { patientId: r.patientId, edited: !!r.edited });
     }
+    const visitState = new Map<string, { patientId: string; edited: boolean }>();
+    for (const type of Object.keys(VISIT_RECORD_TABLES)) {
+      const ids = itemLinks.filter((l) => l.resourceType === type).map((l) => l.localId);
+      if (!ids.length) continue;
+      for (const [id, st] of await visitRecordState(tx, jobId, type, ids))
+        visitState.set(`${type}|${id}`, st);
+    }
     const removeItems = new Map<string, { patientId: string; type: string }>();
+    /** Visit-side rows to remove: resource type → row id → patient and link. */
+    const removeVisitRecords = new Map<string, Map<string, { patientId: string; linkId: string }>>();
     const patientsWithKeptItems = new Set<string>();
     for (const l of itemLinks) {
-      const state = itemState.get(l.localId);
+      const visitSide = !!VISIT_RECORD_TABLES[l.resourceType];
+      const state = visitSide
+        ? visitState.get(`${l.resourceType}|${l.localId}`)
+        : itemState.get(l.localId);
       const created =
         l.localId === importedRowId(jobId, l.resourceType, l.externalId);
       if (!state || !created) {
@@ -163,12 +239,42 @@ export async function undoImportJob(
         patientsWithKeptItems.add(state.patientId);
         continue;
       }
+      if (visitSide) {
+        const byId = removeVisitRecords.get(l.resourceType) ?? new Map();
+        byId.set(l.localId, { patientId: state.patientId, linkId: l.id });
+        removeVisitRecords.set(l.resourceType, byId);
+        continue;
+      }
       removeItems.set(l.localId, {
         patientId: state.patientId,
         type: l.resourceType,
       });
       deleteLinks.add(l.id);
     }
+
+    // A visit stays while it holds vitals, labs or notes this job didn't create (or keeps).
+    const visitsToRemove = removeVisitRecords.get("Encounter") ?? new Map();
+    if (visitsToRemove.size) {
+      const leaving = (type: string) => [...(removeVisitRecords.get(type)?.keys() ?? [])];
+      const held = await tx.execute(sql`
+        SELECT encounter_id::text AS id FROM patient_observations
+        WHERE encounter_id = ANY(${uuidArray([...visitsToRemove.keys()])})
+          AND NOT (id = ANY(${uuidArray(leaving("Observation"))}))
+        UNION
+        SELECT encounter_id::text AS id FROM notes
+        WHERE encounter_id = ANY(${uuidArray([...visitsToRemove.keys()])})
+          AND NOT (id = ANY(${uuidArray(leaving("DocumentReference"))}))`);
+      for (const r of held.rows as Array<{ id: string }>) {
+        const visit = visitsToRemove.get(r.id);
+        if (!visit) continue;
+        visitsToRemove.delete(r.id);
+        keep("Encounter", "has_other_records");
+        patientsWithKeptItems.add(visit.patientId);
+      }
+    }
+    for (const [type, byId] of removeVisitRecords)
+      for (const [id, { linkId }] of byId)
+        if (type !== "Encounter" || visitsToRemove.has(id)) deleteLinks.add(linkId);
 
     // ── Patients ──
     const patientLinks = links.filter(
@@ -209,7 +315,12 @@ export async function undoImportJob(
     const busy = await patientsWithOtherRecords(
       tx,
       candidates.map((l) => l.localId),
-      new Set(removeItems.keys()),
+      new Map<string, Set<string>>([
+        ["patient_list_items", new Set(removeItems.keys())],
+        ["patient_encounters", new Set(visitsToRemove.keys())],
+        ["patient_observations", new Set(removeVisitRecords.get("Observation")?.keys() ?? [])],
+        ["notes", new Set(removeVisitRecords.get("DocumentReference")?.keys() ?? [])],
+      ]),
     );
     const removePatients = new Set<string>();
     const keptPatients = new Set<string>();
@@ -264,13 +375,23 @@ export async function undoImportJob(
           (
             await tx.execute(sql`
             SELECT e.id FROM external_identifiers e
-            LEFT JOIN patients p ON e.resource_type = 'Patient' AND p.id = e.local_id
-            LEFT JOIN patient_list_items i ON e.resource_type <> 'Patient' AND i.id = e.local_id
-            WHERE (p.id = ANY(${uuidArray(survivors)}) OR i.patient_id = ANY(${uuidArray(survivors)}))
-              AND COALESCE(p.updated_at, i.updated_at) = e.last_synced_at`)
+            ${LOCAL_ROW_JOINS}
+            WHERE ${LOCAL_ROW_PATIENT_ID} = ANY(${uuidArray(survivors)})
+              AND ${LOCAL_ROW_UPDATED_AT} = e.last_synced_at`)
           ).rows as Array<{ id: string }>
         ).map((r) => r.id)
       : [];
+    // Visit-side rows: vitals and labs, then notes, then visits. Rows of removed patients go
+    // with the patient.
+    for (const type of ["Observation", "DocumentReference", "Encounter"]) {
+      const byId = type === "Encounter" ? visitsToRemove : (removeVisitRecords.get(type) ?? new Map());
+      const ids: string[] = [];
+      for (const [id, { patientId }] of byId) {
+        bump(type);
+        if (!removePatients.has(patientId)) ids.push(id);
+      }
+      await removeVisitRows(tx, type, ids);
+    }
     for (const [patientId, itemIds] of itemsByPatient) {
       await deleteImportedListItems(tx, patientId, itemIds);
     }

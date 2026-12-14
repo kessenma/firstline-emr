@@ -15,10 +15,13 @@ import {
   type NoteTextInput,
 } from "../notes/renderText";
 import { displayReference, patientReference, resourceMeta } from "./common";
+import { encounterReference } from "./encounter";
 
 export interface NoteRowInput extends NoteTextInput {
   patientId: string;
   draft: boolean;
+  /** The visit the note belongs to (Phase 4): `context.encounter`. */
+  encounterId?: string | null;
   updatedAt?: Timestamp | null;
 }
 
@@ -67,5 +70,7 @@ export function toFhir(row: NoteRowInput, ctx: MapperContext): DocumentReference
   else if (clean(row.attendingPhysicianName) && clean(row.attendingPhysicianName) !== clean(row.authorName)) {
     doc.description = `Attending physician: ${clean(row.attendingPhysicianName)}`;
   }
+  const encounterId = clean(row.encounterId);
+  if (encounterId) doc.context = { encounter: [encounterReference(encounterId)] };
   return doc;
 }

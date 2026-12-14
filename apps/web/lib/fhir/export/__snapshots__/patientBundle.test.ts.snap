@@ -693,6 +693,9 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
             "text": "400 mg, Every 8 hours",
           },
         ],
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
         "groupIdentifier": {
           "system": "https://emr.example.org/ns/rx-order",
           "value": "RX-0B6F6",
@@ -747,6 +750,9 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
             "text": "50 mg, As needed",
           },
         ],
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
         "groupIdentifier": {
           "system": "https://emr.example.org/ns/rx-order",
           "value": "RX-0B6F6",
@@ -871,6 +877,137 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
       },
     },
     {
+      "fullUrl": "https://emr.example.org/api/fhir/Location/9c2b7e1a-4f3d-4e6b-a8c9-0d1e2f3a4b55",
+      "resource": {
+        "address": {
+          "city": "Amman",
+          "country": "Jordan",
+        },
+        "alias": [
+          "Example General Hospital",
+        ],
+        "description": "Two-week orthopaedic surgery mission.",
+        "id": "9c2b7e1a-4f3d-4e6b-a8c9-0d1e2f3a4b55",
+        "meta": {
+          "lastUpdated": "2026-12-05T09:30:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "mode": "instance",
+        "name": "Spring orthopaedic mission",
+        "resourceType": "Location",
+        "status": "active",
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f33",
+      "resource": {
+        "class": {
+          "code": "AMB",
+          "display": "ambulatory",
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        },
+        "id": "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f33",
+        "meta": {
+          "lastUpdated": "2026-12-02T10:00:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "participant": [
+          {
+            "individual": {
+              "display": "Huda Yasin",
+            },
+          },
+        ],
+        "period": {
+          "start": "2026-12-01T10:00:00.000Z",
+        },
+        "resourceType": "Encounter",
+        "status": "entered-in-error",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+      "resource": {
+        "class": {
+          "code": "AMB",
+          "display": "ambulatory",
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        },
+        "id": "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:50:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "participant": [
+          {
+            "individual": {
+              "display": "Dr. Sami Test",
+            },
+          },
+        ],
+        "period": {
+          "end": "2026-12-08T09:45:00.000Z",
+          "start": "2026-12-08T09:15:00.000Z",
+        },
+        "reasonCode": [
+          {
+            "text": "Pre-op check before tibia surgery",
+          },
+        ],
+        "resourceType": "Encounter",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f32",
+      "resource": {
+        "class": {
+          "code": "VR",
+          "display": "virtual",
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        },
+        "id": "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f32",
+        "location": [
+          {
+            "location": {
+              "reference": "Location/9c2b7e1a-4f3d-4e6b-a8c9-0d1e2f3a4b55",
+            },
+          },
+        ],
+        "meta": {
+          "lastUpdated": "2026-12-10T10:00:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "participant": [
+          {
+            "individual": {
+              "display": "Dr Omar Nasser",
+            },
+          },
+        ],
+        "period": {
+          "end": "2026-12-10T10:20:00.000Z",
+          "start": "2026-12-10T10:00:00.000Z",
+        },
+        "reasonCode": [
+          {
+            "text": "Follow-up call",
+          },
+        ],
+        "resourceType": "Encounter",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+      },
+    },
+    {
       "fullUrl": "https://emr.example.org/api/fhir/Observation/c0b4a34e-6444-52c7-a314-b2e943ef9147",
       "resource": {
         "category": [
@@ -928,6 +1065,395 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
           "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
         },
         "valueString": "None",
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/e1a2b3c4-0001-4a5b-8c6d-7e8f9a0b1c01",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "vital-signs",
+                "display": "Vital Signs",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "8310-5",
+              "display": "Body temperature",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "Temperature",
+        },
+        "effectiveDateTime": "2026-12-08T09:20:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "e1a2b3c4-0001-4a5b-8c6d-7e8f9a0b1c01",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:20:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "performer": [
+          {
+            "display": "Dr. Sami Test",
+          },
+        ],
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+        "valueQuantity": {
+          "code": "Cel",
+          "system": "http://unitsofmeasure.org",
+          "unit": "°C",
+          "value": 37.2,
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/e1a2b3c4-0002-4a5b-8c6d-7e8f9a0b1c02",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "vital-signs",
+                "display": "Vital Signs",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "85354-9",
+              "display": "Blood pressure panel with all children optional",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "Blood pressure",
+        },
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "code": "8480-6",
+                  "display": "Systolic blood pressure",
+                  "system": "http://loinc.org",
+                },
+              ],
+            },
+            "valueQuantity": {
+              "code": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "unit": "mmHg",
+              "value": 124,
+            },
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "code": "8462-4",
+                  "display": "Diastolic blood pressure",
+                  "system": "http://loinc.org",
+                },
+              ],
+            },
+            "valueQuantity": {
+              "code": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "unit": "mmHg",
+              "value": 82,
+            },
+          },
+        ],
+        "effectiveDateTime": "2026-12-08T09:20:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "e1a2b3c4-0002-4a5b-8c6d-7e8f9a0b1c02",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:20:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "performer": [
+          {
+            "display": "Dr. Sami Test",
+          },
+        ],
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/e1a2b3c4-0003-4a5b-8c6d-7e8f9a0b1c03",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "vital-signs",
+                "display": "Vital Signs",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "8302-2",
+              "display": "Body height",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "Height",
+        },
+        "effectiveDateTime": "2026-12-08T09:21:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "e1a2b3c4-0003-4a5b-8c6d-7e8f9a0b1c03",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:21:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "performer": [
+          {
+            "display": "Dr. Sami Test",
+          },
+        ],
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+        "valueQuantity": {
+          "code": "cm",
+          "system": "http://unitsofmeasure.org",
+          "unit": "cm",
+          "value": 168,
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/e1a2b3c4-0004-4a5b-8c6d-7e8f9a0b1c04",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "vital-signs",
+                "display": "Vital Signs",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "29463-7",
+              "display": "Body weight",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "Weight",
+        },
+        "effectiveDateTime": "2026-12-08T09:21:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "e1a2b3c4-0004-4a5b-8c6d-7e8f9a0b1c04",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:21:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "performer": [
+          {
+            "display": "Dr. Sami Test",
+          },
+        ],
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+        "valueQuantity": {
+          "code": "[lb_av]",
+          "system": "http://unitsofmeasure.org",
+          "unit": "lb",
+          "value": 154,
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/e1a2b3c4-0005-4a5b-8c6d-7e8f9a0b1c05",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "laboratory",
+                "display": "Laboratory",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "4548-4",
+              "display": "Hemoglobin A1c/Hemoglobin.total in Blood",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "HbA1c",
+        },
+        "effectiveDateTime": "2026-12-08T09:30:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "e1a2b3c4-0005-4a5b-8c6d-7e8f9a0b1c05",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:30:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "performer": [
+          {
+            "display": "Dr. Sami Test",
+          },
+        ],
+        "referenceRange": [
+          {
+            "text": "4.0-5.6 %",
+          },
+        ],
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+        "valueQuantity": {
+          "code": "%",
+          "system": "http://unitsofmeasure.org",
+          "unit": "%",
+          "value": 5.9,
+        },
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/e1a2b3c4-0006-4a5b-8c6d-7e8f9a0b1c06",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "laboratory",
+                "display": "Laboratory",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "882-1",
+              "display": "ABO and Rh group [Type] in Blood",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "Type and screen",
+        },
+        "effectiveDateTime": "2026-12-08T09:30:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "e1a2b3c4-0006-4a5b-8c6d-7e8f9a0b1c06",
+        "meta": {
+          "lastUpdated": "2026-12-08T09:30:00.000Z",
+          "source": "https://emr.example.org",
+        },
+        "performer": [
+          {
+            "display": "Dr. Sami Test",
+          },
+        ],
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+        "valueString": "O+",
+      },
+    },
+    {
+      "fullUrl": "https://emr.example.org/api/fhir/Observation/fdcf43e8-d6c1-573e-9ed7-6d6306f5d24f",
+      "resource": {
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "vital-signs",
+                "display": "Vital Signs",
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              },
+            ],
+          },
+        ],
+        "code": {
+          "coding": [
+            {
+              "code": "39156-5",
+              "display": "Body mass index (BMI) [Ratio]",
+              "system": "http://loinc.org",
+            },
+          ],
+          "text": "BMI",
+        },
+        "derivedFrom": [
+          {
+            "reference": "Observation/e1a2b3c4-0003-4a5b-8c6d-7e8f9a0b1c03",
+          },
+          {
+            "reference": "Observation/e1a2b3c4-0004-4a5b-8c6d-7e8f9a0b1c04",
+          },
+        ],
+        "effectiveDateTime": "2026-12-08T09:21:00.000Z",
+        "encounter": {
+          "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+        },
+        "id": "fdcf43e8-d6c1-573e-9ed7-6d6306f5d24f",
+        "meta": {
+          "source": "https://emr.example.org",
+        },
+        "resourceType": "Observation",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+        },
+        "valueQuantity": {
+          "code": "kg/m2",
+          "system": "http://unitsofmeasure.org",
+          "unit": "kg/m2",
+          "value": 24.7,
+        },
       },
     },
     {
@@ -995,6 +1521,13 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
             },
           },
         ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+            },
+          ],
+        },
         "date": "2026-12-09T10:00:00.000Z",
         "docStatus": "final",
         "id": "77777777-0000-4000-8000-000000000001",

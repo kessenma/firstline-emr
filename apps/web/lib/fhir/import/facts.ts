@@ -5,14 +5,18 @@
 // duplicates by name and date of birth, items already on charts, known practitioners and code
 // names. Read-only.
 
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import {
   codeConcepts,
   externalIdentifiers,
   fhirJobs,
   importedPractitioners,
+  notes,
+  patientEncounters,
   patientListItems,
+  patientObservations,
   patients,
+  rxOrderItems,
 } from "@/db/schema";
 import type { DbOrTx } from "@/lib/clinical/listItems";
 import { isUuid } from "../ids";
@@ -34,6 +38,12 @@ function unique<T>(values: Iterable<T>): T[] {
   return [...new Set(values)];
 }
 
+/**
+ * Resource types whose local rows aren't list items: the table each one's `local_id` points at.
+ * Every other type (Condition, AllergyIntolerance, MedicationRequest, …) is a list item.
+ */
+export const VISIT_RECORD_TYPES = ["Encounter", "Observation", "DocumentReference"] as const;
+
 /** Links of `system` for the given external ids, with the state of their local rows. */
 async function loadLinks(
   handle: DbOrTx,
@@ -49,8 +59,12 @@ async function loadLinks(
         externalId: externalIdentifiers.externalId,
         localId: externalIdentifiers.localId,
         createdByJobId: externalIdentifiers.createdByJobId,
-        localExists: sql<boolean>`(${patients.id} IS NOT NULL OR ${patientListItems.id} IS NOT NULL)`,
-        edited: sql<boolean>`COALESCE(COALESCE(${patients.updatedAt}, ${patientListItems.updatedAt}) > ${externalIdentifiers.lastSyncedAt}, false)`,
+        localExists: sql<boolean>`(${patients.id} IS NOT NULL OR ${patientListItems.id} IS NOT NULL
+          OR ${patientEncounters.id} IS NOT NULL OR ${patientObservations.id} IS NOT NULL
+          OR ${notes.id} IS NOT NULL)`,
+        edited: sql<boolean>`COALESCE(COALESCE(${patients.updatedAt}, ${patientListItems.updatedAt},
+          ${patientEncounters.updatedAt}, ${patientObservations.updatedAt}, ${notes.updatedAt})
+          > ${externalIdentifiers.lastSyncedAt}, false)`,
         sentHere: sql<boolean>`(${fhirJobs.kind} = 'send')`,
       })
       .from(externalIdentifiers)
@@ -65,8 +79,29 @@ async function loadLinks(
       .leftJoin(
         patientListItems,
         and(
-          ne(externalIdentifiers.resourceType, "Patient"),
+          notInArray(externalIdentifiers.resourceType, ["Patient", ...VISIT_RECORD_TYPES]),
           eq(patientListItems.id, externalIdentifiers.localId),
+        ),
+      )
+      .leftJoin(
+        patientEncounters,
+        and(
+          eq(externalIdentifiers.resourceType, "Encounter"),
+          eq(patientEncounters.id, externalIdentifiers.localId),
+        ),
+      )
+      .leftJoin(
+        patientObservations,
+        and(
+          eq(externalIdentifiers.resourceType, "Observation"),
+          eq(patientObservations.id, externalIdentifiers.localId),
+        ),
+      )
+      .leftJoin(
+        notes,
+        and(
+          eq(externalIdentifiers.resourceType, "DocumentReference"),
+          eq(notes.id, externalIdentifiers.localId),
         ),
       )
       .where(
@@ -137,6 +172,18 @@ export async function loadFacts(
         }
         break;
       }
+      case "encounter":
+      case "observation":
+      case "note":
+        externalIds.add(m.externalId);
+        externalIds.add(m.patientExternalId);
+        if (m.ownId && isUuid(m.ownId)) ownIds.add(m.ownId);
+        if (m.authorExternalId) practitionerIds.add(m.authorExternalId);
+        if (m.kind !== "encounter" && m.encounterExternalId) {
+          externalIds.add(m.encounterExternalId);
+          if (m.ownId && isUuid(m.encounterExternalId)) ownIds.add(m.encounterExternalId);
+        }
+        break;
       case "practitioner":
         practitionerIds.add(m.externalId);
         if (m.email) emails.add(m.email.toLowerCase());
@@ -147,6 +194,7 @@ export async function loadFacts(
       case "skip":
         break;
     }
+    if (m.kind === "list_item" && m.encounterExternalId) externalIds.add(m.encounterExternalId);
   }
 
   await loadLinks(
@@ -185,7 +233,36 @@ export async function loadFacts(
       .select({ id: patientListItems.id })
       .from(patientListItems)
       .where(inArray(patientListItems.id, ids));
-    for (const r of [...p, ...i]) facts.ownRowIds.add(r.id);
+    const v = await handle
+      .select({ id: patientEncounters.id, patientId: patientEncounters.patientId, startAt: patientEncounters.startAt })
+      .from(patientEncounters)
+      .where(inArray(patientEncounters.id, ids));
+    const o = await handle
+      .select({ id: patientObservations.id })
+      .from(patientObservations)
+      .where(inArray(patientObservations.id, ids));
+    const n = await handle.select({ id: notes.id }).from(notes).where(inArray(notes.id, ids));
+    // Prescription lines this server exported (their ids are the item rows' ids).
+    const rx = await handle
+      .select({ id: rxOrderItems.id })
+      .from(rxOrderItems)
+      .where(inArray(rxOrderItems.id, ids));
+    for (const r of [...p, ...i, ...v, ...o, ...n, ...rx]) facts.ownRowIds.add(r.id);
+    for (const r of v)
+      facts.encounterRows.set(r.id, { patientId: r.patientId, startAt: r.startAt.toISOString() });
+  }
+
+  // Visits earlier imports linked: their patient and date (vitals and notes go into them).
+  const linkedVisits = [...facts.links.entries()]
+    .filter(([key, link]) => key.startsWith("Encounter|") && link.localExists)
+    .map(([, link]) => link.localId);
+  for (const ids of chunks(unique(linkedVisits))) {
+    const rows = await handle
+      .select({ id: patientEncounters.id, patientId: patientEncounters.patientId, startAt: patientEncounters.startAt })
+      .from(patientEncounters)
+      .where(inArray(patientEncounters.id, ids));
+    for (const r of rows)
+      facts.encounterRows.set(r.id, { patientId: r.patientId, startAt: r.startAt.toISOString() });
   }
 
   // Possible duplicates: same date of birth (nearest UTC midnight, as exported), then names.

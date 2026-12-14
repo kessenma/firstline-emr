@@ -1,14 +1,16 @@
 // lib/fhir/mappers/encounter.ts
 //
-// A visit (`patient_encounters`) → Encounter (fhir-mapping.md → Visits, vitals and labs).
-// P4-0 contract: the input shape, the status and class rules, and the signature. P4-B writes
-// `toFhir`; until then it throws, and send (P4-C) codes against the signature and the input
-// fixture `__fixtures__/firstline/encounter.json`.
+// A visit (`patient_encounters`) → Encounter (fhir-mapping.md → Visits, vitals and labs). Pure.
+// Send (P4-C) adapts the output for OpenEMR; files carry it as built here. Input fixture:
+// `__fixtures__/firstline/encounter.json`.
 
 import type { Encounter } from "fhir/r4";
 import type { EncounterClass, EncounterStatus } from "@firstline/shared/visits";
 import type { MapperContext } from "../jobs/types";
 import type { Timestamp } from "./fhirTypes";
+import { toFhirInstant } from "../dates";
+import { clean } from "../text";
+import { displayReference, patientReference, resourceMeta } from "./common";
 
 /** FHIR v3 ActCode system for `Encounter.class`. */
 export const ENCOUNTER_CLASS_SYSTEM = "http://terminology.hl7.org/CodeSystem/v3-ActCode";
@@ -49,12 +51,39 @@ export function encounterStatusToFhir(status: EncounterStatus): Encounter["statu
   }
 }
 
+/** Relative reference to a visit inside the same Bundle (`Encounter/<id>`). */
+export function encounterReference(encounterId: string): { reference: string } {
+  return { reference: `Encounter/${encounterId}` };
+}
+
 /**
  * One visit → one Encounter. `participant[0].individual.display` = recorded-by name (no
- * Practitioner reference, D9); `location` = the mission's Location when `missionId` is set.
+ * Practitioner reference, D9); `location` = the mission's Location when `missionId` is set (the
+ * chart download carries that Location too, so the reference resolves inside the file).
  */
 export function toFhir(row: EncounterRowInput, ctx: MapperContext): Encounter {
-  void row;
-  void ctx;
-  throw new Error("encounter mapper: not built yet (P4-B)");
+  const encounter: Encounter = {
+    resourceType: "Encounter",
+    id: row.id,
+    meta: resourceMeta(ctx, row.updatedAt),
+    status: encounterStatusToFhir(row.status),
+    class: {
+      system: ENCOUNTER_CLASS_SYSTEM,
+      code: row.class,
+      display: ENCOUNTER_CLASS_DISPLAY[row.class] ?? row.class,
+    },
+    subject: patientReference(row.patientId),
+  };
+  const individual = displayReference(row.recordedByName);
+  if (individual) encounter.participant = [{ individual }];
+  const start = toFhirInstant(row.startAt);
+  const end = toFhirInstant(row.endAt);
+  if (start || end) {
+    encounter.period = { ...(start ? { start } : {}), ...(end ? { end } : {}) };
+  }
+  const reason = clean(row.reasonText);
+  if (reason) encounter.reasonCode = [{ text: reason }];
+  const mission = clean(row.missionId);
+  if (mission) encounter.location = [{ location: { reference: `Location/${mission}` } }];
+  return encounter;
 }

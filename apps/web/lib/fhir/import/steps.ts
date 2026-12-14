@@ -4,7 +4,7 @@
 //
 //   importPlanStep   reads the upload (job.fileKey), maps every resource, stages the result as
 //                    NDJSON next to the upload (`<fileKey>.plan.ndjson`: staff, then patients,
-//                    then the rest), plans it against the database and parks the job at
+//                    then visits, then the rest), plans it against the database and parks the job at
 //                    awaiting_confirmation with the preview report. One step: the file is read
 //                    once, as a stream.
 //   importApplyStep  reads the staged plan from the cursor's byte offset and writes it in batches
@@ -42,8 +42,10 @@ import { parseImportFile } from "./parse";
 import { importedPatientPlacement } from "./patients";
 import {
   emptyFacts,
+  IMPORT_PHASES,
   ImportPlanner,
   phaseOf,
+  writeResourceType,
   type PlannerSnapshot,
 } from "./plan";
 import {
@@ -157,9 +159,9 @@ export async function runImportPlan(
     const upload = join(dir, "upload");
     await store.download(job.fileKey, upload, IMPORT_LIMITS.maxFileBytes);
 
-    // Map while reading; staff, patients and the rest go to separate files so the plan can be
-    // replayed in dependency order whatever order the file had.
-    const phases = [0, 1, 2].map((p) =>
+    // Map while reading; staff, patients, visits and the rest go to separate files so the plan
+    // can be replayed in dependency order whatever order the file had.
+    const phases = Array.from({ length: IMPORT_PHASES }, (_, p) => p).map((p) =>
       createWriteStream(join(dir, `phase-${p}.ndjson`)),
     );
     const metaSources = new Set<string>();
@@ -208,7 +210,7 @@ export async function runImportPlan(
         resources: summary.resources,
       }) + "\n",
     );
-    for (let p = 0; p < 3; p++) {
+    for (let p = 0; p < IMPORT_PHASES; p++) {
       for await (const chunk of createReadStream(
         join(dir, `phase-${p}.ndjson`),
       ))
@@ -248,7 +250,7 @@ export async function runImportPlan(
       if (!line.trim()) continue;
       const entry = JSON.parse(line) as StagedLine;
       if (entry.kind === "header") continue;
-      // Keep phases apart so patients are decided before their records.
+      // Keep phases apart so patients (and visits) are decided before their records.
       if (chunk.length && phaseOf(chunk[chunk.length - 1]) !== phaseOf(entry))
         await flush();
       chunk.push(entry);
@@ -341,15 +343,11 @@ export async function runImportApply(
       placement,
     });
     for (const f of result.failed) {
-      const type =
-        f.write.op === "create_item"
-          ? f.write.resourceType
-          : f.write.op === "create_practitioner"
-            ? "Practitioner"
-            : "Patient";
+      const type = writeResourceType(f.write);
       if (f.write.op === "create_patient" || f.write.op === "link_patient") {
         planner.dropPatient(f.write.externalId);
       }
+      if (f.write.op === "create_encounter") planner.dropEncounter(f.write.externalId);
       planner.uncount(type, f.write.op === "link_patient" ? "matched" : "new");
       planner.uncountMerged(f.write);
       planner.failed(type, f.code, f.message);
@@ -368,7 +366,7 @@ export async function runImportApply(
         cursor.sourceSystem = entry.sourceSystem;
         planner ??= makePlanner(entry.sourceSystem);
       } else {
-        // A batch never mixes phases: patients are written before their records are planned.
+        // A batch never mixes phases: patients and visits are written before what points at them.
         if (batch.length && phaseOf(batch[batch.length - 1]) !== phaseOf(entry))
           await runBatch();
         batch.push(entry);
