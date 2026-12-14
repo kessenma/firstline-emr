@@ -303,6 +303,9 @@ export interface VisitUploadDeps {
   onVisitRemoved?: (encounterId: string, removedAt: string | null) => void;
   /** A visit removal the server refused for good: no undo; the visit comes back on sync. */
   onVisitRemovalRefused?: (encounterId: string) => void;
+  /** The same for a single vital or lab result removed on the phone (Q108). */
+  onReadingRemoved?: (observationId: string, removedAt: string | null) => void;
+  onReadingRemovalRefused?: (observationId: string) => void;
   now?: () => Date;
   log?: Pick<Console, 'log' | 'warn'>;
 }
@@ -395,18 +398,23 @@ export async function uploadVisitChange(
   if (outcome === 'drop') log.warn(`⚠️ ${label} refused by the server (${res.status}); dropped`);
   else log.log(`✅ ${label} synced (${request.method} ${res.status})`);
 
-  // A removed visit: tell the chart when the server has it, so it can offer the undo (Q95).
-  if (table === ENCOUNTERS_TABLE && op === 'PATCH' && change.opData?.status === 'entered_in_error') {
+  // A removed visit (Q95) or reading (Q108): tell the chart when the server has it, so it can
+  // offer the undo.
+  if (op === 'PATCH' && change.opData?.status === 'entered_in_error') {
+    const kind = table === ENCOUNTERS_TABLE ? 'visit' : 'reading';
     if (outcome === 'done') {
       let removedAt: string | null = null;
       try {
-        removedAt = res.json ? removedAtFromResponse(await res.json()) : null;
+        removedAt = res.json ? removedAtFromResponse(await res.json(), kind) : null;
       } catch {
         removedAt = null;
       }
-      deps.onVisitRemoved?.(id, removedAt);
-    } else {
+      if (kind === 'visit') deps.onVisitRemoved?.(id, removedAt);
+      else deps.onReadingRemoved?.(id, removedAt);
+    } else if (kind === 'visit') {
       deps.onVisitRemovalRefused?.(id);
+    } else {
+      deps.onReadingRemovalRefused?.(id);
     }
   }
   return outcome;

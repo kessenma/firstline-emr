@@ -10,7 +10,15 @@
 // Kept in memory: the window is short, and a restart while it runs only loses the button (the
 // web's chart offers the same undo). No React and no native modules; tested in
 // __tests__/visitUndo.test.ts.
-import { RESTORE_WINDOW_MINUTES, restoreDeadline } from '@firstline/shared/visits';
+//
+// A single vital or lab result removed on the phone gets the same undo (Q108): its removal is
+// the DELETE /api/patient/{id}/observations/{obsId} upload, whose `{ observation }` answer
+// carries `removedAt`, and POST .../observations/{obsId}/restore brings it back. One store per
+// kind: visitUndoStore and readingUndoStore.
+import { RESTORE_WINDOW_MINUTES, observationRestoreDeadline, restoreDeadline } from '@firstline/shared/visits';
+
+/** What was removed: a whole visit (Q95) or one reading (Q108). */
+export type UndoKind = 'visit' | 'reading';
 
 export type VisitUndoState =
   /** Removed on this phone; the removal hasn't reached the server yet. */
@@ -21,9 +29,11 @@ export type VisitUndoState =
   | 'restoring';
 
 export interface VisitUndoEntry {
-  encounterId: string;
+  /** The visit's or the reading's id. */
+  id: string;
+  kind: UndoKind;
   patientId: string;
-  /** "the visit of Dec 13, 2026" for the message. */
+  /** "the visit of Dec 13, 2026" / "the temperature reading of Dec 13, 2026" for the message. */
   label: string;
   state: VisitUndoState;
   /** ISO, from the server's answer; null while queued (or from a server that doesn't say). */
@@ -60,37 +70,76 @@ export function undoOffer(entry: VisitUndoEntry, now: Date, online: boolean): Un
   };
 }
 
-/** The restore route's answer in plain words (null = it worked). */
-export function restoreFailureMessage(status: number | 'network'): string | null {
+const NOUN: Record<UndoKind, string> = { visit: 'visit', reading: 'reading' };
+
+/**
+ * The restore route's answer in plain words (null = it worked). `code` is the server's error
+ * code, when it sent one: a reading whose visit was removed gets its own 409 message.
+ */
+export function restoreFailureMessage(
+  status: number | 'network',
+  kind: UndoKind = 'visit',
+  code: string | null = null,
+): string | null {
+  const noun = NOUN[kind];
   if (status === 'network') return "Couldn't reach the server. Try again when the phone is online.";
   if (status >= 200 && status < 300) return null;
-  if (status === 403) return 'Only the person who removed this visit, or an admin, can bring it back.';
-  // Same words as the web (apps/web/lib/visits/service.ts RESTORE_MESSAGES).
+  if (status === 403) return `Only the person who removed this ${noun}, or an admin, can bring it back.`;
+  // Same words as the web (apps/web/lib/visits/service.ts RESTORE_MESSAGES and
+  // OBSERVATION_RESTORE_MESSAGES).
   if (status === 409) {
-    return `This visit was removed more than ${RESTORE_WINDOW_MINUTES} minutes ago, so it can't be brought back. Add it again instead.`;
+    if (kind === 'reading' && code === 'encounter_removed') {
+      return "This reading's visit was removed, so the reading can't come back on its own.";
+    }
+    return `This ${noun} was removed more than ${RESTORE_WINDOW_MINUTES} minutes ago, so it can't be brought back. Add it again instead.`;
   }
-  if (status === 404) return 'This visit is no longer on the server.';
+  if (status === 404) return `This ${noun} is no longer on the server.`;
   if (status === 401) return 'Sign in again, then try once more.';
-  return `Couldn't bring the visit back (${status}). Try again.`;
+  return `Couldn't bring the ${noun} back (${status}). Try again.`;
 }
 
-/** `removedAt` from the remove PATCH's `{ encounter }` answer, or null. */
-export function removedAtFromResponse(body: unknown): string | null {
+/**
+ * `removedAt` from the remove upload's answer, or null: `{ encounter }` for a visit (PATCH),
+ * `{ observation }` for a reading (DELETE).
+ */
+export function removedAtFromResponse(body: unknown, kind: UndoKind = 'visit'): string | null {
   if (!body || typeof body !== 'object') return null;
-  const enc = (body as { encounter?: unknown }).encounter;
-  if (!enc || typeof enc !== 'object') return null;
-  const v = (enc as { removedAt?: unknown }).removedAt;
+  const row = (body as Record<string, unknown>)[kind === 'visit' ? 'encounter' : 'observation'];
+  if (!row || typeof row !== 'object') return null;
+  const v = (row as { removedAt?: unknown }).removedAt;
   return typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null;
 }
 
+/** The restore route of a removed visit or reading, under the server's `/api`. */
+export function restorePath(kind: UndoKind, patientId: string, id: string): string {
+  return kind === 'visit'
+    ? `/patient/${patientId}/encounters/${id}/restore`
+    : `/patient/${patientId}/observations/${id}/restore`;
+}
+
 export interface RestoreDeps {
-  fetchImpl: (url: string, init: { method: string; headers: Record<string, string> }) => Promise<{ status: number }>;
+  fetchImpl: (
+    url: string,
+    init: { method: string; headers: Record<string, string> },
+  ) => Promise<{ status: number; json?: () => Promise<unknown> }>;
   /** getApiUrl(): already ends in /api. */
   apiBase: string;
   token: string | null;
 }
 
+async function errorCode(res: { json?: () => Promise<unknown> }): Promise<string | null> {
+  if (!res.json) return null;
+  try {
+    const body = (await res.json()) as { code?: unknown } | null;
+    return body && typeof body.code === 'string' ? body.code : null;
+  } catch {
+    return null;
+  }
+}
+
 export class VisitUndoStore {
+  constructor(readonly kind: UndoKind = 'visit') {}
+
   private entries = new Map<string, VisitUndoEntry>();
   private snapshot: VisitUndoEntry[] = [];
   private listeners = new Set<() => void>();
@@ -111,71 +160,79 @@ export class VisitUndoStore {
     for (const l of this.listeners) l();
   }
 
-  get(encounterId: string): VisitUndoEntry | undefined {
-    return this.entries.get(encounterId);
+  get(id: string): VisitUndoEntry | undefined {
+    return this.entries.get(id);
   }
 
   /** The phone wrote the removal (queued for upload). */
-  removedLocally(encounterId: string, patientId: string, label: string): void {
+  removedLocally(id: string, patientId: string, label: string): void {
     this.set(
-      { encounterId, patientId, label, state: 'queued', removedAt: null, deadline: null, error: null },
-      encounterId,
+      { id, kind: this.kind, patientId, label, state: 'queued', removedAt: null, deadline: null, error: null },
+      id,
     );
   }
 
   /** The connector sent the removal and the server took it. Without `removedAt`, no undo. */
-  removalUploaded(encounterId: string, removedAt: string | null): void {
-    const cur = this.entries.get(encounterId);
+  removalUploaded(id: string, removedAt: string | null): void {
+    const cur = this.entries.get(id);
     if (!cur) return;
-    const deadline = removedAt ? restoreDeadline({ status: 'entered_in_error', removedAt }) : null;
+    const removed = removedAt ? { status: 'entered_in_error' as const, removedAt } : null;
+    const deadline = !removed
+      ? null
+      : this.kind === 'visit'
+        ? restoreDeadline(removed)
+        : observationRestoreDeadline(removed);
     if (!deadline) {
-      this.set(null, encounterId);
+      this.set(null, id);
       return;
     }
-    this.set({ ...cur, state: 'ready', removedAt, deadline }, encounterId);
+    this.set({ ...cur, state: 'ready', removedAt, deadline }, id);
   }
 
-  /** The server refused the removal: the visit comes back with the next sync. */
-  removalRefused(encounterId: string): void {
-    if (this.entries.has(encounterId)) this.set(null, encounterId);
+  /** The server refused the removal: the visit (or reading) comes back with the next sync. */
+  removalRefused(id: string): void {
+    if (this.entries.has(id)) this.set(null, id);
   }
 
-  dismiss(encounterId: string): void {
-    if (this.entries.has(encounterId)) this.set(null, encounterId);
+  dismiss(id: string): void {
+    if (this.entries.has(id)) this.set(null, id);
   }
 
-  /** Bring the visit back. Resolves null when it worked, else the message to show. */
-  async restore(encounterId: string, deps: RestoreDeps, now: Date = new Date()): Promise<string | null> {
-    const cur = this.entries.get(encounterId);
+  /** Bring the visit (or reading) back. Resolves null when it worked, else the message to show. */
+  async restore(id: string, deps: RestoreDeps, now: Date = new Date()): Promise<string | null> {
+    const cur = this.entries.get(id);
     if (!cur || cur.state !== 'ready') return null;
     if (!cur.deadline || Date.parse(cur.deadline) <= now.getTime()) {
-      const msg = restoreFailureMessage(409);
-      this.set({ ...cur, error: msg }, encounterId);
+      const msg = restoreFailureMessage(409, this.kind);
+      this.set({ ...cur, error: msg }, id);
       return msg;
     }
-    this.set({ ...cur, state: 'restoring', error: null }, encounterId);
+    this.set({ ...cur, state: 'restoring', error: null }, id);
     let status: number | 'network';
+    let code: string | null = null;
     try {
       const res = await deps.fetchImpl(
-        `${deps.apiBase.replace(/\/+$/, '')}/patient/${cur.patientId}/encounters/${encounterId}/restore`,
+        `${deps.apiBase.replace(/\/+$/, '')}${restorePath(this.kind, cur.patientId, id)}`,
         { method: 'POST', headers: { Authorization: `Bearer ${deps.token ?? ''}`, Accept: 'application/json' } },
       );
       status = res.status;
+      if (status === 409) code = await errorCode(res);
     } catch {
       status = 'network';
     }
-    const msg = restoreFailureMessage(status);
+    const msg = restoreFailureMessage(status, this.kind, code);
     if (msg === null) {
-      // Back on the server; the visit and its readings return with the next sync.
-      this.set(null, encounterId);
+      // Back on the server; the visit and its readings (or the reading) return with the next sync.
+      this.set(null, id);
       return null;
     }
     // A 403, 404 or 409 won't change on a retry: the offer goes (the caller shows the message).
     const final = status === 409 || status === 403 || status === 404;
-    this.set({ ...cur, state: 'ready', deadline: final ? null : cur.deadline, error: msg }, encounterId);
+    this.set({ ...cur, state: 'ready', deadline: final ? null : cur.deadline, error: msg }, id);
     return msg;
   }
 }
 
-/** The app's one store: the upload connector reports to it, the chart reads it. */
-export const visitUndoStore = new VisitUndoStore();
+/** The app's stores: the upload connector reports to them, the chart reads them. */
+export const visitUndoStore = new VisitUndoStore('visit');
+export const readingUndoStore = new VisitUndoStore('reading');

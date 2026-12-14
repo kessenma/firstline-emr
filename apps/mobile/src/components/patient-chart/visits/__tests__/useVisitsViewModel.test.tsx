@@ -42,13 +42,15 @@ function setup(encounters: EncounterRow[], observations: ObservationRow[], deps:
   const run = jest.fn<Promise<void>, [LocalStatement[]]>().mockResolvedValue(undefined);
   const confirm = jest.fn().mockResolvedValue(true);
   const notify = jest.fn();
+  const undo = { removedLocally: jest.fn() };
+  const readingUndo = { removedLocally: jest.fn() };
   const hook = renderHook(() =>
     useVisitsViewModel(
       { patientId: PATIENT, encounters, observations, noteIdsByEncounter: {}, loading: false, error: null },
-      { run, confirm, notify, now: () => NOW, ...deps },
+      { run, confirm, notify, now: () => NOW, undo, readingUndo, ...deps },
     ),
   );
-  return { ...hook, run, confirm, notify };
+  return { ...hook, run, confirm, notify, undo, readingUndo };
 }
 
 describe('useVisitsViewModel', () => {
@@ -111,13 +113,35 @@ describe('useVisitsViewModel', () => {
       await declined.result.current.askRemove(pulse);
     });
     expect(declined.run).not.toHaveBeenCalled();
+    expect(declined.readingUndo.removedLocally).not.toHaveBeenCalled();
 
-    const { result, run, confirm } = setup([todayVisit], [pulse]);
+    const { result, run, confirm, readingUndo } = setup([todayVisit], [pulse]);
     await act(async () => {
       await result.current.askRemove(pulse);
     });
-    expect(confirm).toHaveBeenCalledWith('Remove this pulse reading?', expect.any(String), 'Remove');
+    expect(confirm).toHaveBeenCalledWith(
+      'Remove this pulse reading?',
+      'It will be marked as entered in error and leave the chart. You can undo this for 20 minutes once the phone has sent it.',
+      'Remove',
+    );
     expect(run.mock.calls[0][0][0].params[0]).toBe('entered_in_error');
+    // Q108: the removal waits for its upload, then the chart offers the undo.
+    expect(readingUndo.removedLocally).toHaveBeenCalledWith(
+      'o1',
+      PATIENT,
+      `the pulse reading of ${NOW.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+    );
+  });
+
+  it('offers no reading undo when the local write failed', async () => {
+    const { result, readingUndo, notify } = setup([todayVisit], [pulse], {
+      run: jest.fn().mockRejectedValue(new Error('disk full')),
+    });
+    await act(async () => {
+      await result.current.askRemove(pulse);
+    });
+    expect(notify).toHaveBeenCalledWith("Couldn't remove the reading", expect.stringMatching(/disk full/));
+    expect(readingUndo.removedLocally).not.toHaveBeenCalled();
   });
 
   it('reports a failed local write in the sheet', async () => {
