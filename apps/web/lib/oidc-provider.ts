@@ -13,6 +13,7 @@ import Provider, {
 import { createOidcAdapter } from './oidc-adapter';
 import { getOidcCookieKeys } from './oidc-config';
 import { logOidcError } from './oidc-log';
+import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -311,24 +312,7 @@ export function createOidcConfiguration(): Configuration {
     ) => {
       logOidcError('error page', error);
       ctx.type = 'html';
-      ctx.body = `<!DOCTYPE html>
-<html>
-<head>
-  <title>Authentication Error</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 100px auto; padding: 20px; }
-    .error { background: #fee; border: 1px solid #fcc; padding: 20px; border-radius: 8px; }
-    h1 { color: #c00; }
-  </style>
-</head>
-<body>
-  <div class="error">
-    <h1>Authentication Error</h1>
-    <p>${out.error_description || out.error || 'An error occurred during authentication'}</p>
-    <p><a href="/">Return to home</a></p>
-  </div>
-</body>
-</html>`;
+      ctx.body = renderOidcErrorPage(out);
     },
 
     // Custom routes configuration
