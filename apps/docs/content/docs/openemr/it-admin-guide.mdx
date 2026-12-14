@@ -1,6 +1,6 @@
 ---
 title: "Setting up OpenEMR exchange: an IT admin's guide"
-description: For whoever runs both servers. What to set up in OpenEMR and in Firstline, one test round trip, where sent records show up in OpenEMR, and what to do when a step fails.
+description: For whoever runs both servers. What to set up in OpenEMR and in Firstline, one test round trip, where sent records show up in OpenEMR, what to do when a step fails, and letting another system read from Firstline.
 ---
 
 For whoever runs both Firstline and OpenEMR: each step with both screens, details on the linked
@@ -252,11 +252,34 @@ Optional, once sending works by hand. It needs the
 | Sign in again to send prescriptions | Add `user/prescription.crds` to **Firstline (send)**, then sign in again |
 | Can't reach OpenEMR; check the connection settings | Check OpenEMR is up and reachable from Firstline's server |
 
+## Letting another system read from Firstline
+
+Other systems, such as a district reporting server or a research warehouse, can read Firstline
+over its read-only [FHIR API](/openemr/api/). (OpenEMR can't load from another FHIR server, so
+this isn't for OpenEMR.)
+
+| Step | Who | What |
+| --- | --- | --- |
+| 1 | The other system's people | Make a key pair (`ES384` or `RS384`) and send you the public key set, or an HTTPS address serving it. Never the private key |
+| 2 | A Firstline admin | **Data Exchange → API clients → Register a system**: record types, chosen missions or all patients, bulk export on or off ([screenshots](/openemr/api/#register-a-system)) |
+| 3 | You | Send them the client id, FHIR base URL and token URL from **Connection details** |
+| 4 | They | Get a token and read. The list shows last use and requests in the last 24 hours |
+
+- **Nothing to set on the server**: no new setting or port. `/api/fhir` answers 404 until the
+  first system is registered, and again once every one is revoked.
+- **The addresses come from `NEXTAUTH_URL`.** If the server's address changes, the systems need
+  the new URLs: their token requests fail with "aud must be …".
+- **Bulk export** uses the same object storage as **Export all charts**.
+- **Not in backups.** After a restore or a move, register the systems again (same keys, new
+  client ids). A restore stops their running exports.
+- To cut one off, **Revoke** it.
+
 ## Related
 
 - [Connect an OpenEMR server](/openemr/connect/)
 - [Send patients to OpenEMR](/openemr/send/)
 - [Import patients](/openemr/import/)
 - [What moves and what doesn't](/openemr/what-moves/)
+- [FHIR API: let another system read Firstline](/openemr/api/)
 - [OpenEMR's API authorization guide](https://github.com/openemr/openemr/blob/master/Documentation/api/AUTHORIZATION.md)
   (upstream)

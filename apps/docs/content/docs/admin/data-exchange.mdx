@@ -1,11 +1,12 @@
 ---
 title: Data exchange
-description: The Data Exchange section moves charts in and out of Firstline as FHIR files and connects an OpenEMR server. What each part is for, and where it's explained.
+description: The Data Exchange section moves charts in and out of Firstline as FHIR files, connects an OpenEMR server, and lets other systems read over FHIR. What each part is for, and where it's explained.
 ---
 
 **Data Exchange**, under **System Tools**, moves charts in and out as FHIR files, the format
 OpenEMR and many other systems read, and connects one OpenEMR server to pull patients from and
-send patients to. It's for admins, on the web app. The phone app's admin screen doesn't show it.
+send patients to. Other systems can also be let in to read over FHIR. It's for admins, on the web
+app. The phone app's admin screen doesn't show it.
 
 <Shot id="dataex-01-past-runs" where="web" alt="Past runs: an export of all charts and three imports, one cancelled, with their results">
   Local demo as amira@demo.firstline.local after one Export all, a cancelled import, an import of
@@ -18,6 +19,7 @@ send patients to. It's for admins, on the web app. The phone app's admin screen 
 | **Connect to OpenEMR** | Three steps: the server address, pulling, and signing in to OpenEMR for sending | [Connect an OpenEMR server](/openemr/connect/) |
 | **OpenEMR status** | The server and its version, last pull, last send, how many records are linked, the last problem, the document category for notes, **Pull from OpenEMR**, **Disconnect**, and what isn't sent | [Connect an OpenEMR server](/openemr/connect/#disconnect) |
 | **Automatic sending** | Off, all patients or chosen missions; what is waiting, sent, or needs a person (**Send by hand**, **Retry**); **Pause** and **Resume** | [Send patients to OpenEMR → Automatic sending](/openemr/send/#automatic-sending) |
+| **API clients** | Other systems that may read records over FHIR: **Register a system**, **Connection details** (what to give them), **Edit**, **Revoke**, and each one's use in the last 24 hours | [FHIR API](/openemr/api/) |
 | **Send to OpenEMR** | Pick patients or a mission, check they are ready, send, and read the results per patient | [Send patients to OpenEMR](/openemr/send/) |
 | **Export all charts** | Every chart as FHIR files, one per record type. Download links last one hour; the files are deleted after 7 days | [Export charts as FHIR](/openemr/export/#all-charts) |
 | **Import a file** | Bring patients in from a FHIR file, with a preview, possible-duplicate choices, a report and an undo. A pull shows here too | [Import patients](/openemr/import/) |
@@ -26,6 +28,22 @@ send patients to. It's for admins, on the web app. The phone app's admin screen 
 
 Without the server setting `FHIR_CONNECTION_KEY`, the OpenEMR part only says what to set; the rest
 works. See [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-server).
+
+## API clients
+
+<Shot id="dataex-02-api-clients-empty" where="web" alt="The API clients panel with no clients: None yet. Until you register one, the FHIR API stays off on this server.">
+  Local demo, no client registered. Admin dashboard → System Tools → Data Exchange → API clients.
+</Shot>
+
+- **Register a system** lets another system read records over FHIR: the record types you tick,
+  for chosen missions or all patients. Its people give you a public key; you give them the
+  three values under **Connection details**. Step by step, with screenshots:
+  [FHIR API](/openemr/api/#register-a-system).
+- With no client, or every client revoked, the API is off on this server.
+- **Edit** and **Revoke** apply from that system's next request. A revoked client stays in the
+  list, greyed; register it again to give it access.
+- Its exports don't show under **Past runs**; the list shows each client's last use and its
+  requests and refusals in the last 24 hours, never which patients it read.
 
 ## Good to know
 
@@ -40,9 +58,9 @@ works. See [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-se
   stuck**, after a day paused or unable to reach OpenEMR.
 - **Files hold patient data.** Treat downloads like paper charts.
 - **Backups** include the import history and the links that let a later import or send recognise
-  patients; uploaded files, the OpenEMR connection and automatic sending's settings are not
-  included. A restore pauses automatic sending until an admin resumes it. See
-  [Backups and restore](/self-hosting/backups/).
+  patients; uploaded files, the OpenEMR connection, automatic sending's settings and API clients
+  are not included. A restore pauses automatic sending until an admin resumes it, and stops API
+  clients' running exports. See [Backups and restore](/self-hosting/backups/).
 - What moves in each direction: [What moves and what doesn't](/openemr/what-moves/).
 
 ## Related

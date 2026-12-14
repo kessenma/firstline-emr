@@ -66,6 +66,14 @@ Encourage staff to add a passkey or authenticator app in their profile even befo
   sign-in. Then disable the two Firstline clients in OpenEMR (**Admin → System → API Clients**).
   See [Connect an OpenEMR server](/openemr/connect/#disconnect).
 
+## FHIR API
+
+- **Nothing to set.** The [FHIR API](/openemr/api/) needs no setting, port or service of its own,
+  and it is off until an admin registers a system: every address under `/api/fhir` answers 404.
+- **Only admins** register, edit or revoke a system, and each of these is logged with who and
+  when. Systems can only read, and only the record types and patients chosen for them.
+- Revoke a system you no longer use; its access ends with its next request.
+
 ## Network
 
 - At your provider's firewall, open only `22`, `80` and `443`, plus the LiveKit ports if you use
