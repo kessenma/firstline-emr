@@ -1,0 +1,67 @@
+---
+title: Visits and vitals on the iPhone
+description: See a patient's visits, vitals and lab results in the iPhone app, and add vitals, also offline.
+---
+
+The iPhone app shows the same visits as the
+[web chart](/clinicians/patient-chart/#visits-vitals-and-labs), and you can add vitals without a
+connection. Getting the app and what works offline: [The iPhone app and working
+offline](/clinicians/mobile-app/).
+
+## Where they are
+
+- **Visits** is on the chart's **Info** tab, newest first. Tap a visit to open it: its vitals,
+  the BMI worked out from height and weight, its lab results and its notes.
+- In the **Dashboard** chart layout (**Settings** → **Patient Chart Layout**), a **Visits** card
+  shows the last visit and its latest reading.
+
+<Shots>
+  <Shot id="mobile-12-visit-vitals" where="ios-sim" alt="An open visit on the Info tab with temperature, pulse, respiration, blood pressure, SpO2, height, weight, the worked-out BMI and a note">
+    iOS app in the simulator, local demo with its own sync service, signed in as a doctor.
+    Mahmoud Qasem's chart, Info tab, the seeded clinic visit with height and weight open.
+  </Shot>
+  <Shot id="mobile-15-visits-card" where="ios-sim" alt="The Visits card in the Dashboard chart layout, dark theme, with the last visit date and its latest reading">
+    Same app, dark mode, Dashboard chart layout, a patient with a home visit and a cancelled video
+    call.
+  </Shot>
+</Shots>
+
+## Add vitals
+
+Tap **Add vitals** at the top of **Visits**, or **Add vitals to this visit** inside one. The
+sheet takes temperature, pulse, respiration, blood pressure, SpO2, height and weight; fill in
+only what you measured.
+
+- Without a chosen visit, the vitals go into the patient's open visit of that day, or start a
+  new in-person visit for today. The sheet says which.
+- A value outside the usual range gets a warning; it still saves.
+- **Edit** and **Remove** work on each reading. Lab results are read-only on the phone: add them
+  on the web.
+
+<Shots>
+  <Shot id="mobile-13-add-vitals" where="ios-sim" alt="The Add vitals sheet with SpO2 and a weight in pounds filled in, the unit switches and the line Saved on this phone first">
+    Same app, airplane mode on. Add vitals on Mahmoud Qasem's chart, SpO2 97 and weight 176 with
+    lb picked.
+  </Shot>
+  <Shot id="mobile-14-waiting-to-sync" where="ios-sim" alt="The visit after saving offline, with two new readings marked Waiting to sync">
+    Same session after Save vitals, still offline: the two new readings show Waiting to sync.
+  </Shot>
+</Shots>
+
+## Offline
+
+Vitals are saved on the phone first and show **Waiting to sync** until the phone is back online.
+Then the visit goes to the server first, then its readings. If the server refuses a reading, it
+is undone on the phone at the next sync.
+
+## Units
+
+Temperature, height and weight each have a unit switch (°C or °F, cm or in, kg or lb). It sets the
+unit of what you type; it doesn't convert. Readings show in the unit they were entered in. The
+**Units** setting on your profile applies on the web for now.
+
+## Related
+
+- [The patient chart](/clinicians/patient-chart/#visits-vitals-and-labs) (visits on the web)
+- [Lists and adding patients on the iPhone](/clinicians/mobile-app/lists-and-adding-patients/)
+- [The iPhone app and working offline](/clinicians/mobile-app/)

@@ -1,4 +1,9 @@
 {
   "title": "The iPhone app",
-  "pages": ["index", "lists-and-adding-patients", "notifications-calls-dictation"]
+  "pages": [
+    "index",
+    "lists-and-adding-patients",
+    "visits-and-vitals",
+    "notifications-calls-dictation"
+  ]
 }
