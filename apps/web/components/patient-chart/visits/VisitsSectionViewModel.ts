@@ -10,6 +10,7 @@ import type {
   EncounterSummary,
   ObservationRow,
 } from "@firstline/shared/visits";
+import { restoreDeadline } from "@firstline/shared/visits";
 import { useToast } from "@/components/hooks/useToast";
 import { useVisits } from "./VisitsContext";
 import {
@@ -95,6 +96,8 @@ export function useVisitsSection() {
   const [editing, setEditing] = useState<{ obs: ObservationRow; draft: VitalEditDraft } | null>(null);
   const [pendingRemoveObs, setPendingRemoveObs] = useState<ObservationRow | null>(null);
   const [pendingRemoveVisit, setPendingRemoveVisit] = useState<EncounterSummary | null>(null);
+  /** A visit this person just removed, while it can still be brought back (Q95). */
+  const [undo, setUndo] = useState<{ id: string; startAt: string; deadline: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -201,16 +204,49 @@ export function useVisitsSection() {
     if (!v) return;
     setBusyId(v.id);
     try {
-      await visits.removeEncounter(v.id);
+      const removed = await visits.removeEncounter(v.id);
       if (openVisitId === v.id) setOpenVisitId(null);
       if (visitForm?.id === v.id) setVisitForm(null);
       setPendingRemoveVisit(null);
+      // Offer Undo until the server's window closes (Q95); an older server sends no removedAt.
+      const deadline = restoreDeadline(removed);
+      if (deadline) setUndo({ id: v.id, startAt: v.startAt, deadline: Date.parse(deadline) });
     } catch (err) {
       fail("Couldn't remove the visit", err);
     } finally {
       setBusyId(null);
     }
   }, [fail, openVisitId, pendingRemoveVisit, visitForm?.id, visits]);
+
+  // The Undo offer disappears when its window closes.
+  useEffect(() => {
+    if (!undo) return;
+    const ms = undo.deadline - Date.now();
+    if (ms <= 0) {
+      setUndo(null);
+      return;
+    }
+    const t = setTimeout(() => setUndo((u) => (u?.id === undo.id ? null : u)), Math.min(ms, 2_147_000_000));
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  const undoRemoveVisit = useCallback(async () => {
+    const u = undo;
+    if (!u) return;
+    setBusyId(u.id);
+    try {
+      await visits.restoreEncounter(u.id);
+      setUndo(null);
+      setOpenVisitId(u.id);
+      setToast({ title: "Visit brought back", variant: "success" });
+    } catch (err) {
+      // 403/409: the server says why (someone else removed it, or the window has passed).
+      setUndo(null);
+      fail("Couldn't bring the visit back", err);
+    } finally {
+      setBusyId(null);
+    }
+  }, [fail, setToast, undo, visits]);
 
   // --- vitals and labs ------------------------------------------------------------------------
 
@@ -364,6 +400,9 @@ export function useVisitsSection() {
     askRemoveVisit,
     cancelRemoveVisit,
     confirmRemoveVisit,
+    undo,
+    undoRemoveVisit,
+    dismissUndo: () => setUndo(null),
     vitalsForm,
     setVitalsForm,
     labsForm,
