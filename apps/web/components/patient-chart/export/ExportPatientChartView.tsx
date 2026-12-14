@@ -11,7 +11,7 @@ import {
   sourceLabel,
 } from '../clinical-lists/clinicalListsHelpers';
 import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
-import { formatNumber, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
+import { bmiLineForExport, formatNumber, noteVisitForExport, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
 import type { ExportNote } from '@/lib/export/chartPdf';
 import type { UnitSystem } from '@firstline/shared/visits';
 
@@ -283,13 +283,25 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
             <div className="text-sm text-muted-foreground">Not loaded.</div>
           ) : (() => {
             const visits = visitsForExport(data.visits.encounters, data.visits.observations, anon ? 'anon' : 'full', unitSystem);
-            return visits.length === 0 ? (
-              <div className="text-sm text-muted-foreground">No visits recorded.</div>
-            ) : (
+            // Patient Info's typed BMI beside the worked-out one, as on the chart (Q75).
+            const bmi = bmiLineForExport(patient.bmi, data.visits.encounters, data.visits.observations);
+            return (
               <div className="flex flex-col gap-2">
-                {visits.map((v) => (
-                  <VisitBlock key={v.id} visit={v} />
-                ))}
+                <div className="flex flex-wrap gap-x-4 text-sm">
+                  <span>
+                    <span className="text-muted-foreground">BMI (typed): </span>
+                    <span className="font-medium">{bmi.typed}</span>
+                  </span>
+                  <span>
+                    <span className="text-muted-foreground">BMI (worked out): </span>
+                    <span className="font-medium">{bmi.workedOut}</span>
+                  </span>
+                </div>
+                {visits.length === 0 ? (
+                  <div className="text-sm text-muted-foreground">No visits recorded.</div>
+                ) : (
+                  visits.map((v) => <VisitBlock key={v.id} visit={v} />)
+                )}
               </div>
             );
           })()}
@@ -304,12 +316,15 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
             {(data.notes ?? []).length === 0 && (
               <div className="text-sm text-muted-foreground">No notes.</div>
             )}
-            {(data.notes ?? []).map((n) => (
+            {(data.notes ?? []).map((n) => {
+              const visitTag = data.visits ? noteVisitForExport(data.visits.encounters, n.encounterId) : null;
+              return (
               <div key={n.id} className="flex flex-col gap-1 border border-border rounded p-2 break-inside-avoid">
                 <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{[n.title, anon ? null : n.author].filter(Boolean).join(' · ')}</span>
                   <span>{n.date ? (anon ? new Date(n.date).toLocaleDateString() : new Date(n.date).toLocaleString()) : ''}</span>
                 </div>
+                {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
                 {!anon && n.attending && <div className="text-xs text-muted-foreground">{`Attending physician: ${n.attending}`}</div>}
                 {n.notice && <div className="text-xs italic text-muted-foreground">{n.notice}</div>}
                 {n.sections.length === 0 ? (
@@ -323,7 +338,8 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
                   ))
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

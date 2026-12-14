@@ -177,6 +177,8 @@ export type ExportNote = {
   attending: string | null;
   /** The "machine transcript, not reviewed" line of a call transcript. */
   notice: string | null;
+  /** The visit the note belongs to (the PDF prints its date and kind), or null. */
+  encounterId: string | null;
   sections: Array<{ heading: string; text: string }>;
 };
 
@@ -205,6 +207,7 @@ export function serializeNotes(rows: readonly Row[], mode: ExportMode): ExportNo
         author,
         attending: attending && attending !== author ? attending : null,
         notice: note.noteType === "patient_call" ? TRANSCRIPT_NOTICE : null,
+        encounterId: typeof note.encounterId === "string" ? note.encounterId : null,
         sections: noteSections({ id: String(note.id), noteType: note.noteType, date: note.date, content }),
       };
     });

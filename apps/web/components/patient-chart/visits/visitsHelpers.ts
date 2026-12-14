@@ -314,6 +314,22 @@ export function visitBmi(encounterId: string, rows: readonly ObservationRow[]): 
   return bmiForVisit(encounterId, rows)?.value ?? null;
 }
 
+/**
+ * The newest visit (encounters newest first) whose own height and weight give a BMI: the
+ * worked-out BMI shown beside Patient Info's typed one (Q75), on the chart and in the PDF.
+ */
+export function latestVisitBmi<T extends Pick<EncounterRow, "id" | "startAt" | "status">>(
+  encounters: readonly T[],
+  rows: readonly ObservationRow[],
+): { visit: T; bmi: number } | null {
+  for (const visit of encounters) {
+    if (visit.status === "entered_in_error") continue;
+    const bmi = visitBmi(visit.id, rows);
+    if (bmi != null) return { visit, bmi };
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Vitals form
 // ---------------------------------------------------------------------------------------------
@@ -686,4 +702,36 @@ export function visitsForExport(
         })),
       };
     });
+}
+
+/**
+ * "Visit: Dec 14, 2026 · In person" under a note in the PDF: the date and kind only (no time,
+ * no reason), so Full and Anonymous print the same. Null when the note has no visit or its
+ * visit isn't printed (removed).
+ */
+export function noteVisitForExport(
+  encounters: readonly Pick<EncounterRow, "id" | "startAt" | "class" | "status">[],
+  encounterId: string | null | undefined,
+): string | null {
+  if (!encounterId) return null;
+  const visit = encounters.find((e) => e.id === encounterId && e.status !== "entered_in_error");
+  return visit ? `Visit: ${visitLabel({ ...visit, reasonText: null }, false)}` : null;
+}
+
+/**
+ * The BMI line at the top of the PDF's visits part, as the chart's Latest vitals card shows it:
+ * Patient Info's typed BMI beside the one worked out from the newest visit with a height and
+ * weight (Q75).
+ */
+export function bmiLineForExport(
+  typedBmi: string | null | undefined,
+  encounters: readonly EncounterRow[],
+  observations: readonly ObservationRow[],
+): { typed: string; workedOut: string } {
+  const typed = typeof typedBmi === "string" && typedBmi.trim() ? typedBmi.trim() : "not entered";
+  const latest = latestVisitBmi(encounters, observations);
+  const workedOut = latest
+    ? `${formatNumber(latest.bmi)} kg/m² · visit of ${formatVisitDate(latest.visit.startAt, false)}`
+    : "needs height and weight in one visit";
+  return { typed, workedOut };
 }
