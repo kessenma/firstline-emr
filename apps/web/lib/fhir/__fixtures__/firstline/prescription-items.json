@@ -1,0 +1,70 @@
+{
+  "id": "3e8d1f20-6b4a-4c9e-9d17-8a2b5c6e0f42",
+  "patientId": "0b6f8d2e-6a4c-4c3e-9a51-2f7d1c9e4a10",
+  "rxOrderId": "RX-2026-0042",
+  "prescribingDr": "Dr. Sami Test",
+  "prescribedDate": "2026-12-08T10:00:00.000Z",
+  "validTill": "2027-01-07T10:00:00.000Z",
+  "rxStatus": null,
+  "cancelledAt": null,
+  "encounterId": "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f31",
+  "updatedAt": "2026-12-08T10:00:00.000Z",
+  "prescriptions": [
+    {
+      "medication": "Amoxicillin 500 mg",
+      "dosage": "1 capsule",
+      "frequency": "3 times a day for 7 days",
+      "diagnosis": "Wound infection"
+    },
+    {
+      "medication": "Paracetamol 500 mg",
+      "dosage": "1-2 tablets",
+      "frequency": "every 6 hours as needed",
+      "diagnosis": "Pain"
+    },
+    {
+      "medication": "Omeprazole 20 mg",
+      "dosage": "1 capsule",
+      "frequency": "once a day",
+      "diagnosis": ""
+    }
+  ],
+  "items": [
+    {
+      "id": "7d02ec43-3dba-56dd-8e4c-6c7b0740d0de",
+      "rxOrderId": "3e8d1f20-6b4a-4c9e-9d17-8a2b5c6e0f42",
+      "position": 0,
+      "medicationText": "Amoxicillin 500 mg",
+      "codeSystem": null,
+      "code": null,
+      "codeDisplay": null,
+      "dosage": "1 capsule",
+      "frequency": "3 times a day for 7 days",
+      "diagnosisText": "Wound infection"
+    },
+    {
+      "id": "6d991ce8-be75-5546-96c7-c8778d8347e6",
+      "rxOrderId": "3e8d1f20-6b4a-4c9e-9d17-8a2b5c6e0f42",
+      "position": 1,
+      "medicationText": "Paracetamol 500 mg",
+      "codeSystem": null,
+      "code": null,
+      "codeDisplay": null,
+      "dosage": "1-2 tablets",
+      "frequency": "every 6 hours as needed",
+      "diagnosisText": "Pain"
+    },
+    {
+      "id": "76642a1a-2b13-53a3-b76a-ebca475024e6",
+      "rxOrderId": "3e8d1f20-6b4a-4c9e-9d17-8a2b5c6e0f42",
+      "position": 2,
+      "medicationText": "Omeprazole 20 mg",
+      "codeSystem": null,
+      "code": null,
+      "codeDisplay": null,
+      "dosage": "1 capsule",
+      "frequency": "once a day",
+      "diagnosisText": null
+    }
+  ]
+}

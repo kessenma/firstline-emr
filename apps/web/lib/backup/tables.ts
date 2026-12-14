@@ -23,6 +23,9 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   "imported_practitioners",
   "fhir_jobs",
   "data_exchange_log",
+  // One row per prescribed drug (OpenEMR plan, Phase 4; server-only, Q71). Restore is to rebuild
+  // it from rx_orders.prescriptions when a backup lacks it (P4-A).
+  "rx_order_items",
 ] as const;
 
 /** Tables a server backup of this mode holds, and a restore of this mode accepts. */

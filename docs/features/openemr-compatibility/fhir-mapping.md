@@ -23,13 +23,13 @@ Marks used below:
 | Surgery | Procedure | yes | yes | yes, through OpenEMR's own API (O11) | 2, 3 |
 | Family history | FamilyMemberHistory | yes | from other systems; OpenEMR has none | yes, in the "Firstline summary" document (O5: no family history record there; Q17) | 2, 3 |
 | Smoking, drinking, other drugs | Observation (social-history, text value) | yes | no | yes, in the "Firstline summary" document (O6: refused as records; Q17) | 2, 3 |
-| Note (finished) | DocumentReference (text) | yes | Phase 4 | yes, as a document through OpenEMR's own API (O11, D6) | 2, 3 |
+| Note (finished) | DocumentReference (text) | yes | yes, clinical notes; documents on pull only | yes, as a document through OpenEMR's own API (O11, D6) | 2, 3, 4 |
 | Call transcript | DocumentReference (text), marked as a transcript | yes | no | yes, as a document labelled "machine transcript, not reviewed" (D6) | 2, 3 |
 | Care team | CareTeam (names and roles as text) | yes | no | no | 2 |
-| Prescription | MedicationRequest (order) | yes, from the JSON | Phase 4 | Phase 4 | 2, 4 |
-| Visit | Encounter | Phase 4 | Phase 4 | Phase 4 | 4 |
-| Vitals | Observation (vital-signs) | Phase 4 | Phase 4 | Phase 4, needs a visit (O6) | 4 |
-| Labs | Observation (laboratory) | Phase 4 | Phase 4 | no (O6) | 4 |
+| Prescription | MedicationRequest (order), one per drug | yes, one order per drug | no (imported prescriptions become medicines; Q78) | yes, one order per drug, tied to its visit when the visit was sent | 2, 4 |
+| Visit | Encounter | yes | yes | yes, finished and in-progress visits | 4 |
+| Vitals | Observation (vital-signs) | yes | yes | yes, inside their visit, no BMI (O6) | 4 |
+| Labs | Observation (laboratory) | yes | yes | yes, as one text document per visit (O6: refused as records; Q76) | 4 |
 | Organization, missions | Organization, Location | yes | no | no | 2 |
 | Staff | Practitioner | yes (name only) | to `imported_practitioners` | never (D9) | 2 |
 | Mission medicine order line (`med_orders`) | MedicationRequest (order, given at the clinic) | yes | no (imported orders become medicines) | yes | 2, 3 |
@@ -44,9 +44,13 @@ Marks used below:
   `:smoking`).
 - Medicine-order lines use the line's `id` or `_id` when it is a uuid; otherwise uuid v5 of
   `<med_orders.id>:line:<index>` (the web writes `id`, the demo seed writes `_id` "1", "2", which
-  repeat across orders). Care team: uuid v5 of `<patient id>:care-team`. Prescriptions exported from the
-  JSON array before Phase 4 have none and use uuid v5 of `<rx order id>:<index>`. These ids change if the array is edited; say so in the export notes
-  and don't send them anywhere.
+  repeat across orders). Care team: uuid v5 of `<patient id>:care-team`. Prescription lines
+  have been rows since Phase 4 (`rx_order_items`); each row's id is uuid v5 of
+  `<rx order id>:<index>`, the id files exported from the JSON array before Phase 4 already used,
+  so those files keep matching. An edited prescription rewrites its rows: a removed line's id
+  disappears (a sent one is cancelled at the next send).
+- Visits and observations use their row uuid. Observations copied from the old `visits` table
+  use uuid v5 of `<visit id>:legacy-visit:<column>`, and the visit keeps the old row's id.
 - `Patient.identifier`: the record number, type `MR`, system `<server URL>/ns/mrn`. On import,
   OpenEMR's public id (`pubpid`) arrives the same way and is kept in `external_identifiers`.
 - `meta.source` = the Firstline server URL. `meta.lastUpdated` = `updated_at`.
@@ -91,7 +95,7 @@ reference is required anywhere.
 | `diagnosis`, `icd10` | Condition, problem-list-item | `code.text` = diagnosis; coding with system `http://hl7.org/fhir/sid/icd-10-cm` when `icd10` is set (O12) |
 | `chief_complaint` | Condition, category health-concern | In files as a Condition. Sent as text in the Firstline summary, not as a Condition: OpenEMR stores a health-concern Condition as a medical problem (V10) |
 | `smoke_count`, `drink_count`, `other_drugs` | Observation, category social-history | `code.text` names the field; `valueString` = the text. No LOINC code: the values aren't coded |
-| `bmi` | — | Left out until Phase 4 (it is text today) |
+| `bmi` | — | The typed field stays out of exports (D3, Q75); a BMI computed from a visit's height and weight is exported (see Visits, vitals and labs) |
 
 ### Notes
 
@@ -136,6 +140,30 @@ family history (O5) and `smoke_count`, `drink_count`, `other_drugs` (O6). Code:
   Nothing for a patient with no such history; one last copy saying so when it was all removed.
 - A pending link with the planned file name and hash is written before the upload; a later try
   that finds the file listed links it instead of uploading again.
+
+### Visits, vitals and labs (Phase 4)
+
+Rows: `patient_encounters`, `patient_observations` (README → Data model). Codes and units:
+`packages/shared/src/visits/vitals.ts`. Mappers: `lib/fhir/mappers/encounter.ts`,
+`observation.ts` (P4-B; stubs and input fixtures from P4-0).
+
+| Firstline | FHIR | Notes |
+|---|---|---|
+| Visit | Encounter | `class` v3 ActCode (`AMB`, `VR`, `HH`, `FLD`); `status` planned / in-progress / finished / cancelled / entered-in-error; `period` from `start_at`, `end_at`; `reasonCode[0].text` = reason; `participant[0].individual.display` = recorded-by name (no Practitioner reference, D9); `location` = the mission's Location when set |
+| Vital sign | Observation, category `vital-signs` | LOINC coding plus `code.text` = label; `valueQuantity` with the stored UCUM unit and system `http://unitsofmeasure.org`; `encounter`; `effectiveDateTime`; `status` final / amended / entered-in-error |
+| Blood pressure | Observation 85354-9 | Components 8480-6 (systolic) and 8462-4 (diastolic), `mm[Hg]`; no top-level value |
+| BMI | Observation 39156-5 | Computed from the visit's latest height and weight (`bmi.ts`); files only, never sent: OpenEMR computes its own and refuses it (E2) |
+| Lab result | Observation, category `laboratory` | LOINC coding when known (pre-op set marked **verify** until P4-F), else `code.text` only; `valueQuantity` or `valueString`; `referenceRange[0].text` when set. Sent to OpenEMR as one text document per visit (Q76) |
+
+Sending (P4-C): visits finished or in progress only; vitals one Observation per value inside a
+sent visit, never BMI, a changed value is a PUT (a second POST of the same vital is refused, E2).
+
+### Prescriptions (Phase 4)
+
+One MedicationRequest per `rx_order_items` row, as the JSON lines were before (intent order,
+category community, `groupIdentifier` = the printed order id), plus `encounter` when the order
+has a visit. Status from the order: cancelled, completed, else active. The patient link, pharmacy
+QR code and access code are never read.
 
 ### Medicine orders
 
@@ -205,7 +233,11 @@ scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhi
 | Procedure | list item `surgery` | OpenEMR sends surgeries without a title unless coded (V17): stored as "Surgery (name not in the file)" with the date. Phase 3 pull reads titles from OpenEMR's own surgery list |
 | FamilyMemberHistory | list item `family_history` | |
 | Practitioner | `imported_practitioners` | Never a user (D9) |
-| Encounter, Observation, DocumentReference, Immunization, everything else | skipped, counted in the report | Phase 4 widens this. A document whose name matches the Firstline note pattern is never imported back (V16) |
+| Encounter | visit (`source = import`) | Class kept, reason text, participant names to `recorded_by_name` (P4-B) |
+| Observation, vital-signs | one vitals row per measured value | `dataAbsentReason` rows, the 85353-1 panel, average BP and BMI skipped; UCUM units kept as sent (P4-B) |
+| Observation, laboratory | lab row | Without a visit in the file: kept without one and counted (P4-B) |
+| DocumentReference with inline text | finished `blank` note | OpenEMR clinical notes (Q79). With only a `url`: "not taken" from a file; a pull fetches `text/plain` (P4-C) |
+| Other Observation categories, Immunization, everything else | skipped, counted in the report | A document whose name matches the Firstline note pattern is never imported back (V16) |
 
 Every imported row: `source = import`, the original code system, code and display kept as sent,
 author name copied to `recorded_by_name`. Entered-in-error, refuted and not-done records are

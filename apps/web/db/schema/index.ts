@@ -5,7 +5,6 @@ export * from "./admins";
 export * from "./adminNotifications";
 export * from "./patients";
 export * from "./notes";
-export * from "./visits";
 export * from "./medOrders";
 export * from "./userSettings";
 export * from "./pushDevices";
@@ -37,6 +36,7 @@ export * from "./staffBot";
 export * from "./adminSetupChecklist";
 export * from "./dataExchange";
 export * from "./patientListItems";
+export * from "./encounters";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";
@@ -45,7 +45,7 @@ import { admins } from "./admins";
 import { adminNotifications } from "./adminNotifications";
 import { patients, patientMedia, rxOrders } from "./patients";
 import { notes, noteEdits } from "./notes";
-import { visits } from "./visits";
+import { patientEncounters, patientObservations, rxOrderItems } from "./encounters";
 import { medOrders } from "./medOrders";
 import { userSettings } from "./userSettings";
 import { pushDevices } from "./pushDevices";
@@ -174,7 +174,7 @@ export const patientsRelations = relations(patients, ({ one, many }) => ({
     relationName: "createdPatients",
   }),
   notes: many(notes),
-  visits: many(visits),
+  encounters: many(patientEncounters),
   rxOrders: many(rxOrders),
   medOrders: many(medOrders),
   media: many(patientMedia),
@@ -277,11 +277,34 @@ export const noteEditsRelations = relations(noteEdits, ({ one }) => ({
   }),
 }));
 
-// Visits Relations
-export const visitsRelations = relations(visits, ({ one }) => ({
+// Visits Relations (OpenEMR plan, Phase 4)
+export const patientEncountersRelations = relations(patientEncounters, ({ one, many }) => ({
   patient: one(patients, {
-    fields: [visits.patientId],
+    fields: [patientEncounters.patientId],
     references: [patients.id],
+  }),
+  videoCall: one(videoCallSessions, {
+    fields: [patientEncounters.videoCallSessionId],
+    references: [videoCallSessions.id],
+  }),
+  observations: many(patientObservations),
+}));
+
+export const patientObservationsRelations = relations(patientObservations, ({ one }) => ({
+  patient: one(patients, {
+    fields: [patientObservations.patientId],
+    references: [patients.id],
+  }),
+  encounter: one(patientEncounters, {
+    fields: [patientObservations.encounterId],
+    references: [patientEncounters.id],
+  }),
+}));
+
+export const rxOrderItemsRelations = relations(rxOrderItems, ({ one }) => ({
+  rxOrder: one(rxOrders, {
+    fields: [rxOrderItems.rxOrderId],
+    references: [rxOrders.id],
   }),
 }));
 

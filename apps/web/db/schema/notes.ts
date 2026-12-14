@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { patientEncounters } from "./encounters";
 import type { NoteContent as SharedNoteContent } from "@firstline/shared/patient";
 
 // Enums
@@ -111,6 +112,11 @@ export const notes = pgTable(
     >(),
 
     draft: boolean("draft").default(true).notNull(),
+
+    // The visit this note belongs to (OpenEMR plan, Phase 4). Optional; never guessed.
+    encounterId: uuid("encounter_id").references(() => patientEncounters.id, {
+      onDelete: "set null",
+    }),
 
     // Transient editor metadata — set on each save so PowerSync syncs editor identity to server
     lastEditorId: uuid("last_editor_id"),

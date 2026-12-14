@@ -83,3 +83,35 @@ export function toFhir(row: PrescriptionInput, ctx: MapperContext): MedicationRe
     return request;
   });
 }
+
+// ── Phase 4 input: one MedicationRequest per `rx_order_items` row (P4-0 contract) ──
+// P4-B replaces `toFhir` above with a version that reads these rows (ids unchanged: each row's
+// id is the `rxLineId` the JSON line had) and adds `encounter` when the order has a visit.
+// Input fixture: `__fixtures__/firstline/prescription-items.json`.
+
+/** One `rx_order_items` row as the mapper reads it. */
+export interface RxOrderItemInput {
+  id: string;
+  rxOrderId: string;
+  position: number;
+  medicationText: string;
+  codeSystem?: string | null;
+  code?: string | null;
+  codeDisplay?: string | null;
+  dosage?: string | null;
+  frequency?: string | null;
+  diagnosisText?: string | null;
+}
+
+/** The order with its item rows and optional visit. */
+export interface PrescriptionWithItemsInput extends Omit<PrescriptionInput, "prescriptions"> {
+  encounterId?: string | null;
+  items: RxOrderItemInput[];
+}
+
+/** One MedicationRequest per item, in `position` order. */
+export function toFhirItems(row: PrescriptionWithItemsInput, ctx: MapperContext): MedicationRequest[] {
+  void row;
+  void ctx;
+  throw new Error("prescription item mapper: not built yet (P4-B)");
+}

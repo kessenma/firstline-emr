@@ -65,6 +65,9 @@ export const UPLOAD_ROUTES = {
   notifications: readOnly('written by the server'),
   notification_recipients: readOnly('written by the server'),
   video_call_sessions: readOnly('written by the server from LiveKit webhooks'),
+  // Phase 4 contract: read-only until P4-E adds the offline vitals upload (then `special`).
+  patient_encounters: readOnly('visits are written through /api/patient/{id}/encounters'),
+  patient_observations: readOnly('vitals and labs are written through /api/patient/{id}/observations'),
   admins: readOnly(VIA_API),
   user_settings: readOnly('settings are saved with PATCH /api/user-settings/{userId}'),
   admin_notifications: readOnly(VIA_API),
