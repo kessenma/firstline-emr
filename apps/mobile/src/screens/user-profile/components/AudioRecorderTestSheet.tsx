@@ -160,7 +160,7 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
                   <Text
                     style={[
                       styles.sensitivityLabel,
-                      { color: isActive ? '#fff' : colors.text },
+                      { color: isActive ? colors.textInverse : colors.text },
                     ]}
                   >
                     {SENSITIVITY_LABELS[level]}
