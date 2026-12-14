@@ -68,6 +68,7 @@ export const dbMediaAccessLookups: MediaAccessLookups = {
     const patientId = linked?.id ?? thread?.patientId ?? null;
     if (!thread && !patientId) return null;
     return {
+      patientId,
       patient: patientId ? await patientFacts(patientId) : null,
       participantIds: thread?.participants ?? [],
     };

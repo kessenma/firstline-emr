@@ -12,8 +12,8 @@
 //                                      chart itself: evaluateChartAccess, plus
 //                                      care-team rows and admins)
 //   Telegram media                   → the linked patient's chart; thread
-//                                      participants; unlinked chats follow the
-//                                      chart rule for a patient with no team yet
+//                                      participants; a chat not linked to a
+//                                      patient: every signed-in staff member
 //   profile photos, feedback files   → the user themself or an admin
 //   medical licences                 → the licence holder or an admin
 //   staff message attachments        → the thread's participants or an admin
@@ -63,10 +63,16 @@ export interface PatientAccessFacts {
 
 export interface MediaAccessLookups {
   patient(patientId: string): Promise<PatientAccessFacts | null>;
-  /** Null when neither a thread nor a patient knows this chat. */
-  telegramChat(
-    chatId: string,
-  ): Promise<{ patient: PatientAccessFacts | null; participantIds: string[] } | null>;
+  /**
+   * Null when neither a thread nor a patient knows this chat. `patientId` is the
+   * linked patient (null for a chat not linked yet); `patient` is null when that
+   * patient's row is gone.
+   */
+  telegramChat(chatId: string): Promise<{
+    patientId: string | null;
+    patient: PatientAccessFacts | null;
+    participantIds: string[];
+  } | null>;
   /** Null when the thread doesn't exist. */
   internalThreadMembers(threadId: string): Promise<string[] | null>;
   /** Users whose missions list names this mission; null when the mission doesn't exist. */
@@ -206,6 +212,8 @@ export async function canViewMedia(
     case "telegram": {
       const chat = await lookups.telegramChat(owner.chatId);
       if (!chat) return false;
+      // A chat not linked to a patient yet: any signed-in staff member.
+      if (!chat.patientId) return true;
       if (chat.participantIds.includes(viewer.userId)) return true;
       return canViewChart(viewer, chat.patient ?? PATIENT_WITHOUT_TEAM);
     }

@@ -39,8 +39,11 @@ const lookups: MediaAccessLookups = {
     return null;
   },
   async telegramChat(chatId) {
-    if (chatId === "900000101") return { patient: patientFacts, participantIds: [] };
-    if (chatId === "900000202") return { patient: null, participantIds: [OUTSIDE_DOCTOR] };
+    if (chatId === "900000101") return { patientId: PATIENT, patient: patientFacts, participantIds: [] };
+    if (chatId === "900000202") return { patientId: null, patient: null, participantIds: [OUTSIDE_DOCTOR] };
+    if (chatId === "900000303") return { patientId: null, patient: null, participantIds: [] };
+    // linked to a patient whose row is gone: still the chart rule, never open to all
+    if (chatId === "900000404") return { patientId: GONE, patient: null, participantIds: [] };
     return null;
   },
   async internalThreadMembers(id) {
@@ -122,14 +125,19 @@ describe("canViewMedia", () => {
     expect(await allowed(adminDoctor, `prod/call-audio/${GONE}/a.webm`)).toBe(false);
   });
 
-  test("Telegram media follows the linked patient's chart", async () => {
+  test("Telegram media follows the linked patient's chart; unlinked chats: any staff member", async () => {
     expect(await allowed(lead, "prod/telegram/audio/900000101/a.ogg")).toBe(true);
     expect(await allowed(lead, "prod/images/900000101/x.jpg")).toBe(true);
     expect(await allowed(outsideDoctor, "prod/images/900000101/x.jpg")).toBe(false);
-    // unlinked chat: participants, non-doctors and admins
+    // unlinked chat (no patient yet): any signed-in staff member
     expect(await allowed(outsideDoctor, "prod/images/900000202/x.jpg")).toBe(true);
     expect(await allowed(triage, "prod/images/900000202/x.jpg")).toBe(true);
-    expect(await allowed(lead, "prod/images/900000202/x.jpg")).toBe(false);
+    expect(await allowed(lead, "prod/images/900000202/x.jpg")).toBe(true);
+    expect(await allowed(specialtyDoctor, "prod/telegram/photos/900000303/x.jpg")).toBe(true);
+    expect(await allowed(adminDoctor, "prod/audio/900000303/a.ogg")).toBe(true);
+    // linked patient's row gone: doctors outside any team stay out
+    expect(await allowed(outsideDoctor, "prod/images/900000404/x.jpg")).toBe(false);
+    expect(await allowed(adminDoctor, "prod/images/900000404/x.jpg")).toBe(true);
     // chat nobody knows
     expect(await allowed(adminDoctor, "prod/images/123/x.jpg")).toBe(false);
   });
