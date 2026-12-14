@@ -18,7 +18,7 @@ export class PatientInfoViewModel {
 
     getExpandedDetails() {
         return {
-            gender: this.patient?.genderPreference,
+            gender: this.patient?.gender ?? undefined,
             genderPreference: this.patient?.genderPreference,
             firstName: this.patient?.firstName,
             lastName: this.patient?.lastName,

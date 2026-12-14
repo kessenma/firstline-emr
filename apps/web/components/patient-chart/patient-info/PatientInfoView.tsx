@@ -15,6 +15,7 @@ import { CountriesList } from '@/data/countries.enum';
 import { LanguagesList } from '@/data/languages.enum';
 import { dobToLocalDate } from '@firstline/shared/patient-utils';
 import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
+import { chartSaveBody } from '@/lib/patients/patientGender';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
 import { PatientConsentLine } from './PatientConsentLine';
@@ -115,14 +116,9 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         if (isEditing) {
             const data = form.getValues();
 
-            const patientData = {
-                ...data,
-                // Calendar date, so the server stores that day (not this browser's local midnight).
-                dob: dobForApi(data.dob) ?? undefined,
-                city: data.city || '', // Ensure city is always a string
-                country: data.country || '', // Ensure country is always a string
-                gender: data.gender || 'Not specified', // Provide a default value for gender
-            };
+            // Calendar date of birth; gender only when it is Male/Female (the gender preference
+            // travels separately as genderPreference).
+            const patientData = chartSaveBody(data, dobForApi(data.dob) ?? undefined);
 
             // Send the updated data to your backend using PATCH request
             fetch(`/api/patient/${expandedDetails?.patientID}`, {

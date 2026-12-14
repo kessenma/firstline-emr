@@ -12,6 +12,7 @@ import { PatientStatusList } from "@/data/patientStatus.enum";
 import { getActiveIntakeMission } from "@/lib/missions/getActiveIntakeMission";
 import { notificationService } from "@/lib/NotificationService";
 import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
+import { parseGenderUpdate } from "@/lib/patients/patientGender";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
 // ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
@@ -364,7 +365,14 @@ export async function PATCH(request: NextRequest) {
     if (triagedBy !== undefined) updateData.triagedBy = triagedBy;
     if (dashboardNotes !== undefined)
       updateData.dashboardNotes = dashboardNotes;
-    if (gender !== undefined) updateData.gender = gender;
+    if (gender !== undefined) {
+      // patients.gender is an enum (Male/Female); a preference belongs in genderPreference.
+      const genderUpdate = parseGenderUpdate(gender);
+      if (!genderUpdate.ok) {
+        return NextResponse.json({ error: genderUpdate.error }, { status: 400 });
+      }
+      updateData.gender = genderUpdate.value;
+    }
     if (bmi !== undefined) updateData.bmi = bmi;
     if (occupation !== undefined) updateData.occupation = occupation;
     if (diagnosis !== undefined) updateData.diagnosis = diagnosis;
@@ -582,7 +590,13 @@ export async function POST(request: NextRequest) {
       patientData.telegramChatId = telegramChatId;
     if (telegramAccessHash !== undefined)
       patientData.telegramAccessHash = telegramAccessHash;
-    if (gender !== undefined) patientData.gender = gender;
+    if (gender !== undefined) {
+      const genderUpdate = parseGenderUpdate(gender);
+      if (!genderUpdate.ok) {
+        return NextResponse.json({ error: genderUpdate.error }, { status: 400 });
+      }
+      patientData.gender = genderUpdate.value;
+    }
     if (bmi !== undefined) patientData.bmi = bmi;
     if (occupation !== undefined) patientData.occupation = occupation;
     if (diagnosis !== undefined) patientData.diagnosis = diagnosis;

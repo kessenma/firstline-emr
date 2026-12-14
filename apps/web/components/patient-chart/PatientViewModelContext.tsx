@@ -129,7 +129,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
       city: patientData.city || "",
       country: patientData.country || "",
       language: patientData.language || "",
-      gender: patientData.genderPreference || "",
+      gender: patientData.gender || "",
       // Local midnight of the stored calendar date: new Date(dob) is the day before west of UTC.
       dob: dobToLocalDate(patientData.dob) ?? new Date(),
       phone: {
