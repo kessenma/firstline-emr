@@ -162,3 +162,42 @@ export async function createSendJob(actor: SendJobActor, request: SendRequest, d
   });
   return toJobView(job, actor.name, new Date());
 }
+
+/**
+ * Create a send job for patient ids chosen on the server (Phase 6: the "send the existing patients
+ * now" run, Q112/Q126). Overwrite is always off; the ids are sent in the order given. Writes the
+ * same "send started" log row as a manual send. Pass a transaction as `db` to create the job
+ * together with other writes.
+ */
+export async function createSendJobFor(
+  actor: SendJobActor,
+  patientIds: readonly string[],
+  selection: SendJobOptions["selection"],
+  db?: JobsDb,
+): Promise<JobView> {
+  const d = dbOf(db);
+  const ids = [...new Set(patientIds.map((id) => id.toLowerCase()))];
+  if (ids.length === 0) throw new JobApiError(400, "No patients to send");
+  if (!ids.every((id) => UUID_RE.test(id))) throw new JobApiError(400, "Unknown patient");
+  if (ids.length > MAX_SEND_PATIENTS) throw new JobApiError(400, `A send can hold at most ${MAX_SEND_PATIENTS} patients`);
+  const connection = await signedInConnection(d);
+  if (!connection.refreshTokenEnc) throw new JobApiError(409, "Sign in to OpenEMR first");
+
+  const options: SendJobOptions = { selection, patientIds: ids, overwrite: false };
+  const [job] = await d
+    .insert(fhirJobs)
+    .values({
+      kind: "send",
+      createdById: actor.userId,
+      connectionId: connection.id,
+      options: options as unknown as Record<string, unknown>,
+    })
+    .returning();
+  await logSend(d, (await actorOf(d, actor.userId)) ?? actor, {
+    outcome: "started",
+    jobId: job.id,
+    connectionId: connection.id,
+    counts: { patients: ids.length, overwrite: 0 },
+  });
+  return toJobView(job, actor.name, new Date());
+}

@@ -10,6 +10,7 @@ import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
 import { dataExchangeApi, DataExchangeError, type JobView } from "./dataExchangeApi";
 import { describeJob, isSteppable, pickCurrentImport, type StepState } from "./jobDisplay";
+import { usePageVisible } from "./usePageVisible";
 
 const JOBS_KEY = ["admin", "data-exchange", "jobs"] as const;
 const PEOPLE_KEY = ["admin", "data-exchange", "practitioners"] as const;
@@ -24,19 +25,6 @@ export interface MissionOption {
 }
 
 export type DuplicateDecision = "merge" | "new";
-
-/** True while the browser tab is in front. Steps pause while it is hidden. */
-function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() =>
-    typeof document === "undefined" ? true : document.visibilityState !== "hidden",
-  );
-  useEffect(() => {
-    const onChange = () => setVisible(document.visibilityState !== "hidden");
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, []);
-  return visible;
-}
 
 export function useDataExchangeViewModel() {
   const { data: session } = useSession();

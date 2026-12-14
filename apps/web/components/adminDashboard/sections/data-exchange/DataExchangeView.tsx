@@ -12,6 +12,7 @@ import { useDataExchangeViewModel } from "./DataExchangeViewModel";
 import { useConnectionViewModel } from "./useConnectionViewModel";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { SendPanel } from "./SendPanel";
+import { AutoSendCard } from "./AutoSendCard";
 import { ExportAllPanel } from "./ExportAllPanel";
 import { ImportPanel } from "./ImportPanel";
 import { PastRunsPanel } from "./PastRunsPanel";
@@ -42,7 +43,12 @@ function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
         {working ? " Keep this page open while a run is working; closing it pauses the run." : ""}
       </p>
       <ConnectionPanel vm={vm} cvm={cvm} />
-      {cvm.configured && cvm.connection && <SendPanel vm={vm} cvm={cvm} />}
+      {cvm.configured && cvm.connection && <AutoSendCard vm={vm} cvm={cvm} />}
+      {cvm.configured && cvm.connection && (
+        <div id="dx-send" className="scroll-mt-16">
+          <SendPanel vm={vm} cvm={cvm} />
+        </div>
+      )}
       <ExportAllPanel vm={vm} />
       <div id="dx-import" className="scroll-mt-16">
         <ImportPanel vm={vm} />
