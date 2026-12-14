@@ -29,7 +29,7 @@ describe("patient sheet for a user who can't open the chart", () => {
     expect(html).toContain("Specialties: Cardiology");
     expect(html).toContain("Join their care team to open the chart.");
     expect(html).toContain("Join care team");
-    // Anonymised name, never the full one.
+    // The name is the sheet title's (anonymised); never the full one here.
     expect(html).not.toContain("Testa");
     expect(html).not.toContain("Patientson");
   });
@@ -42,11 +42,10 @@ describe("patient sheet for a user who can't open the chart", () => {
     expect(html).not.toContain("Made-up diagnosis");
   });
 
-  test("without a card it shows the server's display name only", () => {
-    const html = renderToStaticMarkup(
-      React.createElement(PatientCardJoinPanel, { displayName: "T. P.", onJoin: () => {} }),
-    );
-    expect(html).toContain("T. P.");
+  test("without a card it shows the rule's message and the button only", () => {
+    const html = renderToStaticMarkup(React.createElement(PatientCardJoinPanel, { onJoin: () => {} }));
+    expect(html).toContain("Join this patient&#x27;s care team to see their details.");
+    expect(html).toContain("Join care team");
     expect(cardSummaryLines(null)).toEqual([]);
   });
 });

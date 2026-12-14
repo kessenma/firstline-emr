@@ -166,7 +166,6 @@ export function PatientDetailSheet({ open, onOpenChange, patientId, card }: Pati
         ) : refused ? (
           <PatientCardJoinPanel
             card={card}
-            displayName={refused.displayName}
             message={refused.message}
             onJoin={() => setJoinOpen(true)}
           />
