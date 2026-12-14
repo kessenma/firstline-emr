@@ -428,6 +428,13 @@
       "when": 1797204355304,
       "tag": "0060_pin_openemr_certificate",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797208942143,
+      "tag": "0061_visits_as_rows",
+      "breakpoints": true
     }
   ]
 }
