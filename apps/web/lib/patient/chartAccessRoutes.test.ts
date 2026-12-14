@@ -285,6 +285,7 @@ const cases: Case[] = [
   { name: "list item PATCH", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }), body: {} },
   { name: "list item DELETE", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }) },
   { name: "FHIR export GET", module: "@/app/api/patient/[id]/export/fhir/route", method: "GET", path: (p) => `/api/patient/${p}/export/fhir` },
+  { name: "care team GET", module: "@/app/api/patient/care-team/route", method: "GET", path: (p) => `/api/patient/care-team?patientId=${p}` },
 ];
 
 async function call(c: Case, patientId: string): Promise<{ status: number; body: any }> {
