@@ -158,6 +158,11 @@ Rows: `patient_encounters`, `patient_observations` (README → Data model). Code
 Sending (P4-C): visits finished or in progress only; vitals one Observation per value inside a
 sent visit, never BMI, a changed value is a PUT (a second POST of the same vital is refused, E2).
 
+P4-B: an oxygen saturation reading (59408-5) also carries 2708-6, as the R4 vital-signs profile
+requires. The chart download carries the visits' missions as Location resources, without
+`managingOrganization`, so every reference resolves. An order without item rows yet exports its
+JSON lines with the same ids.
+
 ### Prescriptions (Phase 4)
 
 One MedicationRequest per `rx_order_items` row, as the JSON lines were before (intent order,
@@ -227,16 +232,16 @@ scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhi
 | Incoming | Becomes | Notes |
 |---|---|---|
 | Patient | `patients` row + `external_identifiers` | Matching rules in the README flows. Mission chosen by the admin for the run (or none); default status and priority |
-| Condition (problem-list-item, or no category) | list item `problem` | Other categories (encounter-diagnosis, health-concern): kept as problems with the category in the note; revisit in Phase 4 |
+| Condition (problem-list-item, or no category) | list item `problem` | Other categories (encounter-diagnosis, health-concern): kept as problems with the category in the note; an encounter-diagnosis also gets "Visit: <date>" in the note (P4-B) |
 | AllergyIntolerance | list item `allergy` | Title from `code.text`, else the coding display, else the narrative (OpenEMR puts allergy titles only in `text.div`). The HL7 IPS code and SNOMED 716186003 both mean "no known allergies" |
-| MedicationRequest / MedicationStatement | list item `medication` | `active` → active; anything else → inactive. Both resource types are read |
+| MedicationRequest / MedicationStatement | list item `medication` | `active` → active; anything else → inactive. Both resource types are read. This server's own prescription and medicine-order lines coming back are matched to their rows, never turned into medicines (Q78) |
 | Procedure | list item `surgery` | OpenEMR sends surgeries without a title unless coded (V17): stored as "Surgery (name not in the file)" with the date. Phase 3 pull reads titles from OpenEMR's own surgery list |
 | FamilyMemberHistory | list item `family_history` | |
 | Practitioner | `imported_practitioners` | Never a user (D9) |
 | Encounter | visit (`source = import`) | Class kept, reason text, participant names to `recorded_by_name` (P4-B) |
-| Observation, vital-signs | one vitals row per measured value | `dataAbsentReason` rows, the 85353-1 panel, average BP and BMI skipped; UCUM units kept as sent (P4-B) |
+| Observation, vital-signs | one vitals row per measured value | `dataAbsentReason` rows, the 85353-1 panel, average BP and BMI skipped; systolic or diastolic sent alone (8480-6, 8462-4) skipped, as OpenEMR 7.0.0 sends both forms; UCUM units kept as sent (P4-B) |
 | Observation, laboratory | lab row | Without a visit in the file: kept without one and counted (P4-B) |
-| DocumentReference with inline text | finished `blank` note | OpenEMR clinical notes (Q79). With only a `url`: "not taken" from a file; a pull fetches `text/plain` (P4-C) |
+| DocumentReference with inline text | finished `blank` note | OpenEMR clinical notes (Q79). With only a `url`: "not taken" from a file; a pull fetches `text/plain` (P4-C). PDFs and images counted, not imported; call transcripts never imported |
 | Other Observation categories, Immunization, everything else | skipped, counted in the report | A document whose name matches the Firstline note pattern is never imported back (V16) |
 
 Every imported row: `source = import`, the original code system, code and display kept as sent,
