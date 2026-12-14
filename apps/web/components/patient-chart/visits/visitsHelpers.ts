@@ -475,6 +475,8 @@ export interface VitalEditDraft {
   /** Heights switched to feet + inches (unit "ft_in"). */
   feet?: string;
   inches?: string;
+  /** Kept by the unit toggle so flipping straight back restores what was typed. */
+  previous?: MeasureEntry;
   systolic: string;
   diastolic: string;
 }

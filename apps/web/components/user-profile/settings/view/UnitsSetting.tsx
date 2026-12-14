@@ -27,7 +27,7 @@ export default function UnitsSetting() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="units-setting-heading" className="flex items-center gap-2 text-lg font-medium">
-          <Ruler className="h-5 w-5 text-accent" aria-hidden />
+          <Ruler className="h-5 w-5 text-primary" aria-hidden />
           Units
         </h3>
         <UnitToggle

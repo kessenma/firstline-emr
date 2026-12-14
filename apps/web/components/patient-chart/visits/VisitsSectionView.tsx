@@ -100,7 +100,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
                 kind={key}
                 entry={d}
                 autoFocus
-                onChange={(next) => vm.setEditDraft({ ...d, ...next })}
+                onChange={(next) => vm.setEditDraft({ ...d, ...next, previous: next.previous })}
               />
             ) : (
               <>

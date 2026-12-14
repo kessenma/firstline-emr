@@ -179,20 +179,34 @@ describe("entry toggles", () => {
   });
 
   test("flipping the toggle converts what was typed (the converter)", () => {
-    expect(switchEntryUnit({ unit: "[lb_av]", value: "180" }, "kg")).toEqual({ unit: "kg", value: "81.6" });
-    expect(switchEntryUnit({ unit: "kg", value: "81.6" }, "[lb_av]")).toEqual({ unit: "[lb_av]", value: "179.9" });
-    expect(switchEntryUnit({ unit: "Cel", value: "37" }, "[degF]")).toEqual({ unit: "[degF]", value: "98.6" });
-    expect(switchEntryUnit({ unit: "cm", value: "170" }, FEET_INCHES)).toEqual({
+    expect(switchEntryUnit({ unit: "[lb_av]", value: "180" }, "kg")).toMatchObject({ unit: "kg", value: "81.6" });
+    expect(switchEntryUnit({ unit: "kg", value: "81.6" }, "[lb_av]")).toMatchObject({ unit: "[lb_av]", value: "179.9" });
+    expect(switchEntryUnit({ unit: "Cel", value: "37" }, "[degF]")).toMatchObject({ unit: "[degF]", value: "98.6" });
+    expect(switchEntryUnit({ unit: "cm", value: "170" }, FEET_INCHES)).toMatchObject({
       unit: FEET_INCHES,
       value: "",
       feet: "5",
       inches: "6.9",
     });
-    expect(switchEntryUnit({ unit: FEET_INCHES, value: "", feet: "5", inches: "7.25" }, "[in_i]")).toEqual({
+    expect(switchEntryUnit({ unit: FEET_INCHES, value: "", feet: "5", inches: "7.25" }, "[in_i]")).toMatchObject({
       unit: "[in_i]",
       value: "67.25",
     });
-    expect(switchEntryUnit({ unit: FEET_INCHES, value: "", feet: "5", inches: "7" }, "cm")).toEqual({ unit: "cm", value: "170.2" });
+    expect(switchEntryUnit({ unit: FEET_INCHES, value: "", feet: "5", inches: "7" }, "cm")).toMatchObject({
+      unit: "cm",
+      value: "170.2",
+    });
+  });
+
+  test("flipping straight back restores what was typed; typing in between converts again", () => {
+    const kg = switchEntryUnit({ unit: "[lb_av]", value: "150" }, "kg");
+    expect(kg.value).toBe("68");
+    expect(switchEntryUnit(kg, "[lb_av]")).toEqual({ unit: "[lb_av]", value: "150" });
+    expect(switchEntryUnit({ ...kg, value: "70" }, "[lb_av]")).toMatchObject({ unit: "[lb_av]", value: "154.3" });
+    const cm = switchEntryUnit({ unit: FEET_INCHES, value: "", feet: "5", inches: "7" }, "cm");
+    const inches = switchEntryUnit(cm, "[in_i]");
+    expect(inches).toMatchObject({ unit: "[in_i]", value: "67" });
+    expect(switchEntryUnit(inches, "cm")).toEqual({ unit: "cm", value: "170.2", previous: undefined } as never);
   });
 
   test("flipping keeps empty fields empty and text that isn't a number", () => {

@@ -259,6 +259,8 @@ export interface MeasureEntry {
   value: string;
   feet?: string;
   inches?: string;
+  /** What was typed before the last flip, so flipping straight back restores it exactly. */
+  previous?: MeasureEntry;
 }
 
 export function emptyMeasureEntry(kind: MeasureKind, system: UnitSystem): MeasureEntry {
@@ -305,10 +307,28 @@ export function readMeasureEntry(entry: MeasureEntry, label: string): EntryRead 
 /**
  * The entry after flipping its unit toggle to `to`: a number typed so far is converted (one
  * decimal; feet and inches split as on display), so the field works as a converter. Text that
- * isn't a number is kept as typed.
+ * isn't a number is kept as typed. Flipping straight back, without typing in between, restores
+ * what was typed (180 lb → 81.6 kg → 180 lb, not 179.9).
  */
 export function switchEntryUnit(entry: MeasureEntry, to: string): MeasureEntry {
   if (entry.unit === to) return entry;
+  const prev = entry.previous;
+  if (prev && prev.unit === to && sameTyped(convertEntry(prev, entry.unit), entry)) {
+    const { previous: _drop, ...restored } = prev;
+    return restored;
+  }
+  const next = convertEntry(entry, to);
+  const read = readMeasureEntry(entry, "");
+  if (!read.ok || read.value === null) return next;
+  const { previous: _old, ...typed } = entry;
+  return { ...next, previous: typed };
+}
+
+function sameTyped(a: MeasureEntry, b: MeasureEntry): boolean {
+  return a.unit === b.unit && a.value === b.value && (a.feet ?? "") === (b.feet ?? "") && (a.inches ?? "") === (b.inches ?? "");
+}
+
+function convertEntry(entry: MeasureEntry, to: string): MeasureEntry {
   const read = readMeasureEntry(entry, "");
   const blank: MeasureEntry = to === FEET_INCHES ? { unit: to, value: "", feet: "", inches: "" } : { unit: to, value: "" };
   if (!read.ok) {
