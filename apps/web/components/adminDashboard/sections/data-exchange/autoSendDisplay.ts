@@ -4,6 +4,7 @@
 
 import type { AutoSendStatus, StartPrompt } from "@/lib/fhir/autosend/api";
 import type { AutoSendMode, OutboxState, PauseReason } from "@/lib/fhir/autosend/types";
+import { elapsedText, msSince, nextTryText, quietCountdownText } from "./autoSendTiming";
 
 export type CardTone = "good" | "working" | "attention" | "bad" | "muted";
 
@@ -30,11 +31,6 @@ export function minutesText(minutes: number): string {
 /** Q113, shown plainly on the card. */
 export function timingLine(status: Pick<AutoSendStatus, "quietMinutes" | "maxWaitMinutes">): string {
   return `A changed patient is sent once nobody has changed them for ${minutesText(status.quietMinutes)}, and at most ${minutesText(status.maxWaitMinutes)} after the first change.`;
-}
-
-function clock(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
 const PAUSE_WORDS: Record<PauseReason, string> = {
@@ -70,12 +66,10 @@ export function stateLine(
     case "paused":
       return { text: PAUSE_WORDS[status.pausedReason ?? "admin"], tone: "attention" };
     case "backing_off": {
-      const since = status.stuckSince ? Date.parse(status.stuckSince) : Number.NaN;
-      const waited = Number.isNaN(since) ? "" : ` for ${shortDuration(now.getTime() - since)}`;
-      return {
-        text: `Waiting for OpenEMR${waited}${status.retryAt ? `, next try ${clock(status.retryAt)}` : ""}`,
-        tone: "attention",
-      };
+      const since = msSince(status.stuckSince, now);
+      const waited = since === null ? "" : ` for ${elapsedText(since)}`;
+      const next = nextTryText(status.retryAt, now);
+      return { text: `Waiting for OpenEMR${waited}${next ? `, ${next}` : ""}`, tone: "attention" };
     }
     case "on": {
       const n = status.counts.waiting;
@@ -159,9 +153,7 @@ export function sinceText(iso: string, now: Date): string {
   return `${shortDuration(now.getTime() - new Date(iso).getTime())} ago`;
 }
 
-/** A waiting row's due time: "sends in about 13 min" or "due now". */
+/** A waiting row's due time, ticking: "sends in 12:47" or "due now". */
 export function dueText(iso: string | null, now: Date): string | null {
-  if (!iso) return null;
-  const ms = new Date(iso).getTime() - now.getTime();
-  return ms > 30_000 ? `sends in about ${shortDuration(ms)}` : "due now";
+  return quietCountdownText(iso, now);
 }

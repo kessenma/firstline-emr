@@ -12,6 +12,7 @@ import {
   parseStartChoice,
   belowSendVersion,
   rowReasons,
+  startRunFrom,
   widensScope,
 } from "./admin";
 
@@ -160,5 +161,46 @@ describe("belowSendVersion", () => {
     expect(belowSendVersion("8.6")).toBe(false);
     expect(belowSendVersion("10.0.0")).toBe(false);
     expect(belowSendVersion(null)).toBe(false);
+  });
+});
+
+describe("startRunFrom", () => {
+  const job = (counts: Record<string, number> | null, extra: Partial<Parameters<typeof startRunFrom>[0]> = {}) =>
+    startRunFrom({
+      id: "j1",
+      status: "running",
+      counts,
+      createdAt: new Date("2026-12-14T10:00:00Z"),
+      startedAt: new Date("2026-12-14T10:00:05Z"),
+      finishedAt: null,
+      ...extra,
+    });
+
+  test("done / total of the ready patients; started when the first step ran", () => {
+    expect(job({ patients: 40, patientsDone: 12 })).toEqual({
+      jobId: "j1",
+      status: "running",
+      done: 12,
+      total: 40,
+      startedAt: "2026-12-14T10:00:05.000Z",
+      finishedAt: null,
+      error: null,
+    });
+    // Patients found not ready are left out of both numbers (as the send panel shows them).
+    expect(job({ patients: 40, patientsDone: 12, notReady: 2 })).toMatchObject({ done: 10, total: 38 });
+  });
+
+  test("no counts, 0 total, done above total and negatives are held in range", () => {
+    expect(job(null)).toMatchObject({ done: 0, total: 0 });
+    expect(job({ patients: 0, patientsDone: 3 })).toMatchObject({ done: 0, total: 0 });
+    expect(job({ patients: 5, patientsDone: 9 })).toMatchObject({ done: 5, total: 5 });
+    expect(job({ patients: 5, patientsDone: -1, notReady: -3 })).toMatchObject({ done: 0, total: 5 });
+    expect(job({ patients: 2, patientsDone: 2, notReady: 7 })).toMatchObject({ done: 0, total: 0 });
+  });
+
+  test("a queued run counts from its creation; before its first step the total is the patients it was given", () => {
+    expect(job({ patients: 3 }, { status: "queued", startedAt: null }).startedAt).toBe("2026-12-14T10:00:00.000Z");
+    expect(job(null, { status: "queued", startedAt: null, options: { patientIds: ["a", "b"] } })).toMatchObject({ done: 0, total: 2 });
+    expect(job(null, { options: { patientIds: "junk" } })).toMatchObject({ done: 0, total: 0 });
   });
 });

@@ -1,8 +1,10 @@
 // apps/web/components/adminDashboard/sections/data-exchange/useAutoSendViewModel.ts
 // State for the automatic sending card (Phase 6, P6-C): status (polled while the page is in
-// front), the scope with its confirm step, the Q112 question, pause/resume, the lists with Retry
-// and Send by hand, and the page fallback: while the notifications server is silent and sending
-// is on, this page ticks the server itself (AD3) until the server is seen again.
+// front), the scope with its confirm step, the Q112 question and its run's progress,
+// pause/resume, the lists with Retry and Send by hand, the clock the card's timers tick on
+// (each second, only while the page is in front), and the page fallback: while the
+// notifications server is silent and sending is on, this page ticks the server itself (AD3)
+// until the server is seen again.
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +13,9 @@ import { useToast } from "@/components/hooks/useToast";
 import type { AutoSendStatus, QueueRow } from "@/lib/fhir/autosend/api";
 import { clampNextInMs } from "@/lib/fhir/autosend/rules";
 import type { AutoSendMode, OutboxState, StartChoice } from "@/lib/fhir/autosend/types";
+import { clockOffsetMs, startRunView } from "./autoSendTiming";
 import { autoSendApi, ConnectionError } from "./connectionApi";
+import { sendProgress } from "./connectionDisplay";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import type { ConnectionViewModel } from "./useConnectionViewModel";
 import { usePageVisible } from "./usePageVisible";
@@ -21,6 +25,10 @@ const LIST_KEY = ["admin", "data-exchange", "auto-send", "list"] as const;
 /** Status refresh while on and in front; slower while off. */
 const POLL_ON_MS = 15_000;
 const POLL_OFF_MS = 60_000;
+/** The card's timers tick each second. */
+const TICK_MS = 1_000;
+/** After a countdown runs out, look again this much later (the ticker sends meanwhile). */
+const EDGE_SETTLE_MS = 5_000;
 
 export interface ScopeDraft {
   mode: AutoSendMode;
@@ -62,13 +70,24 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
     retry: (count, err) => !(err instanceof ConnectionError && err.status < 500) && count < 2,
   });
   const status = statusQuery.data ?? null;
-  // Re-render each 15 s so "last seen" and "oldest" stay true between polls.
+
+  // ── Clock ──
+  // Timers count from the server's times: `serverTime` gives the browser clock's offset. `now`
+  // ticks each second while sending is on (or the Q112 run shows) and the page is in front, and
+  // stops while it is hidden; otherwise each 15 s so "last seen" stays true between polls.
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    if (status?.serverTime) setOffset(clockOffsetMs(status.serverTime, statusQuery.dataUpdatedAt || Date.now()));
+  }, [status, statusQuery.dataUpdatedAt]);
+  const ticking = !!status && (status.mode !== "off" || !!status.startRun);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15_000);
+    const read = () => setNow(new Date(Date.now() + offset));
+    read();
+    if (!visible) return;
+    const t = setInterval(read, ticking ? TICK_MS : POLL_ON_MS);
     return () => clearInterval(t);
-  }, []);
-  useEffect(() => setNow(new Date()), [status]);
+  }, [visible, ticking, offset, status]);
 
   useEffect(() => {
     if (statusQuery.error instanceof ConnectionError && statusQuery.error.status === 401) handleError(statusQuery.error, "");
@@ -84,6 +103,17 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
   const reload = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: AUTO_SEND_KEY });
   }, [queryClient]);
+
+  // When a countdown runs out (the next send, the next try), look again a few seconds later
+  // instead of waiting for the next poll.
+  const edge = status?.state === "backing_off" ? status.retryAt : status?.state === "on" ? status.nextDueAt : null;
+  useEffect(() => {
+    if (!visible || !edge) return;
+    const wait = Date.parse(edge) - (Date.now() + offset) + EDGE_SETTLE_MS;
+    if (Number.isNaN(wait) || wait < EDGE_SETTLE_MS || wait > POLL_ON_MS) return;
+    const t = setTimeout(reload, wait);
+    return () => clearTimeout(t);
+  }, [edge, visible, offset, reload]);
 
   // When a send ends (manual or the Q112 run) the counts may change.
   const sendJobsKey = vm.jobs
@@ -217,6 +247,12 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
   });
   const listRows: QueueRow[] = useMemo(() => (listQuery.data?.pages ?? []).flatMap((p) => p.rows), [listQuery.data]);
   const toggleList = (state: OutboxState) => setOpenList((cur) => (cur === state ? null : state));
+  // An open list follows the status poll (a new change restarts a patient's quiet time).
+  const listOpenRef = useRef(false);
+  listOpenRef.current = !!openList;
+  useEffect(() => {
+    if (listOpenRef.current && statusQuery.dataUpdatedAt) void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+  }, [statusQuery.dataUpdatedAt, queryClient]);
   // Show Needs attention by itself the first time there is something in it.
   const shownAttention = useRef(false);
   useEffect(() => {
@@ -233,6 +269,30 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
     for (const p of cvm.picked) if (p.id !== row.patientId) cvm.removePatient(p.id);
     cvm.addPatient({ id: row.patientId, name: row.name });
     cvm.checkReadiness.mutate({ patientIds: [row.patientId] });
+    setTimeout(() => document.getElementById("dx-send")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
+  // ── The Q112 run ──
+  // The page steps the run and holds a fresher copy of its job than the status poll: use it.
+  const startJobId = status?.startRun?.jobId ?? null;
+  const liveStartJob = startJobId ? (vm.jobs.find((j) => j.id === startJobId) ?? null) : null;
+  const liveStart = useMemo(() => {
+    if (!liveStartJob) return null;
+    const p = sendProgress(liveStartJob);
+    return {
+      id: liveStartJob.id,
+      status: liveStartJob.status,
+      done: p.done,
+      total: p.total,
+      finishedAt: liveStartJob.finishedAt,
+      error: liveStartJob.error,
+    };
+  }, [liveStartJob]);
+  const startRun = startRunView(status?.startRun, liveStart, now);
+  const startRunStatus = liveStartJob ? vm.statusFor(liveStartJob) : null;
+  const openStartRun = () => {
+    if (!startJobId) return;
+    vm.setOpenSendId(startJobId);
     setTimeout(() => document.getElementById("dx-send")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
@@ -278,7 +338,12 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
     loadError: statusQuery.error as Error | null,
     status,
     now,
+    visible,
     missions: vm.missions,
+    // progress
+    startRun,
+    startRunStatus,
+    openStartRun,
     // scope
     shown,
     dirty,
