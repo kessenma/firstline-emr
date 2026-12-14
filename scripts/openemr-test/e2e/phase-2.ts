@@ -309,11 +309,24 @@ async function expectedExportLines(): Promise<Record<string, number>> {
       (SELECT count(*) FROM patient_list_items WHERE kind = 'allergy')::int AS "AllergyIntolerance",
       ((SELECT count(*) FROM patient_list_items WHERE kind = 'medication')
         + (SELECT coalesce(sum(json_array_length(medications)), 0) FROM med_orders)
-        + (SELECT coalesce(sum(json_array_length(prescriptions)), 0) FROM rx_orders))::int AS "MedicationRequest",
+        -- an order's item rows (Phase 4); an order without rows yet exports its JSON lines
+        + (SELECT coalesce(sum(CASE WHEN EXISTS (SELECT 1 FROM rx_order_items i WHERE i.rx_order_id = r.id)
+             THEN (SELECT count(*) FROM rx_order_items i WHERE i.rx_order_id = r.id)
+             ELSE json_array_length(r.prescriptions) END), 0) FROM rx_orders r))::int AS "MedicationRequest",
       (SELECT count(*) FROM patient_list_items WHERE kind = 'surgery')::int AS "Procedure",
       (SELECT count(*) FROM patient_list_items WHERE kind = 'family_history')::int AS "FamilyMemberHistory",
-      (SELECT coalesce(sum((coalesce(trim(smoke_count), '') <> '')::int + (coalesce(trim(drink_count), '') <> '')::int
-        + (coalesce(trim(other_drugs), '') <> '')::int), 0) FROM patients)::int AS "Observation",
+      (SELECT count(*) FROM patient_encounters)::int AS "Encounter",
+      ((SELECT coalesce(sum((coalesce(trim(smoke_count), '') <> '')::int + (coalesce(trim(drink_count), '') <> '')::int
+        + (coalesce(trim(other_drugs), '') <> '')::int), 0) FROM patients)
+        + (SELECT count(*) FROM patient_observations)
+        -- one BMI per visit (not removed) with a height and a weight it can convert
+        + (SELECT count(*) FROM patient_encounters e WHERE e.status <> 'entered_in_error'
+             AND EXISTS (SELECT 1 FROM patient_observations o WHERE o.encounter_id = e.id
+               AND o.code = '8302-2' AND o.status <> 'entered_in_error' AND o.value_num > 0
+               AND o.unit IN ('cm', 'm', '[in_i]'))
+             AND EXISTS (SELECT 1 FROM patient_observations o WHERE o.encounter_id = e.id
+               AND o.code = '29463-7' AND o.status <> 'entered_in_error' AND o.value_num > 0
+               AND o.unit IN ('kg', 'g', '[lb_av]'))))::int AS "Observation",
       (SELECT count(*) FROM notes WHERE draft = false)::int AS "DocumentReference",
       (SELECT count(DISTINCT patient_id) FROM patient_care_team WHERE removed_at IS NULL)::int AS "CareTeam"`;
   return Object.fromEntries(Object.entries(row as Record<string, number>).filter(([, n]) => Number(n) > 0));
