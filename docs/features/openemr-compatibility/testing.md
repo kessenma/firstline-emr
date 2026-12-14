@@ -294,6 +294,48 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
 
 ## Phase 4
 
+### Checked automatically · 2026-12-14
+
+- P4-G: `phase-4.ts` 21/22 ×4 locally against OpenEMR 8.6.0 (the failure was the SpO2 duplicate on
+  pull, fixed below), then phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
+  `phase-4-test-install.sh` on t2 21/22 (same failure; no LiveKit on t2, so the video visit is made
+  through the visit route). Web types 1 (old), web tests 821/0.
+- P4-G simulator against t2: visits and vitals show; phone vitals reach web; a web vital shows on
+  the phone within about 10 s; light and dark. Old build (no visit tables) runs: charts, lists,
+  prescriptions, adding a problem.
+- P4-G t2 bucket for a doctor: `clinical_lists` has 4 visits / 2.1 KB, 17 observations / 11.5 KB,
+  29 list items / 15.7 KB.
+- `openemr-p4-spo2`: `phase-4.ts` 22/22 twice in a row (was 21/22: a pull re-added a sent SpO2);
+  phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13 (local OpenEMR 8.6.0, scratch stack).
+- `openemr-p4-spo2`: web 850/0/86 skip; DB IMPORT 860/0, SEND 859/0, PULL 852/0, VISITS 867/0;
+  mobile types 0, jest 456 pass / 4 old suites.
+
+### Phase check · 2026-12-14 (`openemr` 4c5fda1 on the test install)
+
+- Merge checks green at 4c5fda1: web types 1 (old), web tests, mobile 4 old failing suites, the six
+  DB suites 0 fail, `phase-4.ts` twice, then phase-1, 2, 3, 5.
+- `phase-4-test-install.sh` on t2 at 4c5fda1: 22/22 in 263 s; t2 reseeded.
+- Browser pass on t2, light and dark, 1440 px and 390 px: a doctor on the care team, a nurse, a
+  doctor outside the team, an admin and signed out. Checked: a call's visit and its note; vitals in
+  °F, ft/in and lb stored as entered and shown in each viewer's units; edit and remove a reading;
+  five lab results; a SOAP note tied to its visit; a prescription with three drugs (patient link
+  opens at its code gate, pharmacy page lists all three); remove a visit and Undo; the Units
+  setting; typed height, weight and BMI on Patient Info; PDF Full and Anonymous (no header buttons,
+  Anonymous free of names, phone, record number, city, hospital and staff names); the nurse's
+  restore of another person's removal answers 403; new routes answer 401 without a session.
+- Sent a patient to the remote test OpenEMR from Data Exchange: patient, problem, allergy, medicine,
+  note, summary, 3 visits, 8 vitals, 3 prescriptions and the labs added; 3 removed vitals "not
+  sent". Inside OpenEMR the visit shows its vitals, the labs document and the tied SOAP note.
+- Organization Profile → Phones → larger list: `/api/org/profile` answers `extended`.
+
+### For a person
+
+- [ ] Phone offline add: vitals added with no network reach web once back online (needs a real
+  phone or network control).
+- [ ] Phone pass of units, entry toggles, Patient Info height and weight, the larger code list on
+  the phone, visit Remove + Undo and the Add vitals sheet after a light/dark switch: queued for an
+  agent; listed here until it has run.
+
 ### For a person (docs package P4-H, 2026-12-14)
 
 - [ ] Code list notices (Q97): added in English to the root README and the staff terms of service
@@ -303,3 +345,20 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   `questions.md` → Wording waiting for approval).
 - [ ] Docs screenshot still owed: `oemrsend-04-visit` (a sent visit with its vitals, note and labs
   document inside it, shot in the test OpenEMR).
+
+### Found along the way (not fixed) · Phase 4 check
+
+- A web prescription can't be tied to a visit: the form has no visit picker, so a visit lists no
+  prescriptions made on web (`openemr-p4-followups-5`).
+- The Send panel and its confirm dialog don't mention visits, vitals, labs or prescriptions, which
+  are now sent (`openemr-p4-followups-5`).
+- The PDF doesn't say which visit a note belongs to, and leaves out the typed BMI
+  (`openemr-p4-followups-5`).
+- In OpenEMR's Prescriptions table the Details column is empty (dose and frequency) and sent rows
+  show as "Filled" (`openemr-p4-followups-5`).
+- Removing a single reading has no Undo (only a removed visit does).
+- Older, also on `main` (`fix-chart-display`): date of birth a day early for viewers west of UTC on
+  the chart and the share drawer; prescription share drawer values hard to read in light mode; the
+  patient and pharmacy prescription pages show only the first drug's diagnosis; SOAP note cards
+  titled "subjective"; drawer button labels run together; low-contrast date/time icons and
+  "Remove" text in dark mode.

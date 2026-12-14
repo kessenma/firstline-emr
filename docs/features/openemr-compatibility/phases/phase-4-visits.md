@@ -408,29 +408,31 @@ Starts after P4-A merges and the Phase 5 check has passed.
 
 ## Phase check (lead)
 
-- [ ] Web types at baseline (1 old error), web tests, shared tests, DB suites on a scratch DB,
+- [x] Web types at baseline (1 old error), web tests, shared tests, DB suites on a scratch DB,
   mobile types 0 and jest at baseline (4 old failures) plus new tests; `db:check`,
   `db:baseline:check`; commitlint.
-- [ ] Migration from `openemr` HEAD with seed and tricky rows: every prescription line has a row
+- [x] Migration from `openemr` HEAD with seed and tricky rows: every prescription line has a row
   with the same text in the same order; one visit per call; every transcript linked; `visits`
   gone. Old-backup restore gives the same items.
-- [ ] `phase-4.ts` twice in a row locally against OpenEMR 8.6.0, then `phase-1`, `phase-2`,
+- [x] `phase-4.ts` twice in a row locally against OpenEMR 8.6.0, then `phase-1`, `phase-2`,
   `phase-3`, `phase-5` in sequence.
-- [ ] Deploy the branch to the test install (`run.sh install --name t2 --keep -- --branch openemr;
+- [x] Deploy the branch to the test install (`run.sh install --name t2 --keep -- --branch openemr;
   session.sh end`), `SOURCE_COMMIT` equal to HEAD, seed it (`seed-test-install.sh t2`; add any
   new seed import to its tar list). `phase-4-test-install.sh` once against the remote OpenEMR
   over HTTPS.
-- [ ] Browser pass on the test install, light and dark, as a doctor, a nurse, a non-member, an
+- [x] Browser pass on the test install, light and dark, as a doctor, a nurse, a non-member, an
   admin and signed out: Visits, Vitals, Labs, a note with its visit, a call's visit, a
   prescription with three drugs (patient link and pharmacy page still open), PDF Full and
   Anonymous, send to the remote OpenEMR and the visit with vitals and the tied note inside it in
   OpenEMR (screenshots for Kyle), 401 on the new routes without a session.
 - [ ] Simulator and Pixel against the test install: visits and vitals show; vitals added offline
-  reach web; old build still runs.
-- [ ] No server log line holds a made-up patient name during a failing send (grep the dev log).
+  reach web; old build still runs. (Simulator visits, vitals and old build done in P4-G; offline
+  add needs a real phone; the phone pass of units, Undo and the larger code list is queued.)
+- [x] No server log line holds a made-up patient name during a failing send (grep the dev log).
 - [ ] Bucket size in the log; every Phase 4 edge case in the README has a test or a
-  `testing.md` line; status rows on the docs overview flipped.
-- [ ] Tell Kyle: the sync rules changed (phones download `clinical_lists` again once), and the
+  `testing.md` line; status rows on the docs overview flipped. (Bucket size and status row
+  done; the edge-case coverage audit is queued with the Phase 4 follow-ups.)
+- [x] Tell Kyle: the sync rules changed (phones download `clinical_lists` again once), and the
   privacy row draft waits for him.
 
 ## Done when

@@ -551,3 +551,12 @@ State:      branch openemr-p4-docs pushed; 9 new shots, 4 retaken; scratch stack
 Next:       lead: oemrsend-04-visit shot from the test OpenEMR; flip the status row.
 Watch out:  disk fell under 8 GB during the docs build (stopped there); p4-files not merged, so
             PDFs/images from OpenEMR and calls in backups are not documented.
+
+## 2026-12-14 · Phase 4 check · lead
+Did:        merged openemr-p4-e2e (064f763) and openemr-p4-spo2 (4c5fda1); merge checks green;
+            t2 deployed at 4c5fda1, `phase-4-test-install.sh` 22/22; browser pass on t2 for five
+            roles, light and dark, send to the remote test OpenEMR with screenshots inside it.
+State:      Phase 4 done except the phone pass of units, visit Undo and the larger code list (disk
+            was under 15 GB, so no Xcode build; a JS-bundle swap of the earlier build is ready).
+Next:       openemr-p4-followups-5; the phone pass; Phase 6 plan draft.
+Watch out:  the sync rules changed in Phase 4: phones download `clinical_lists` again once.

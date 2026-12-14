@@ -11,10 +11,26 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q103 | For your units answer (Q74), the patient intake form now asks for height and weight, with a units switch. Firstline had no place for a typed height or weight, so they are kept on the patient record (new fields on Patient Info, shown in each viewer's units). They are not visit vitals and don't go to OpenEMR. OK, or should they become vitals in a visit? | Keep them on the patient record. | Q74 follow-up |
-| Q104 | PDFs and images from OpenEMR now come over as patient files. iPhone photos in HEIC format are left out, because Firstline's patient files don't accept HEIC today (they are listed in the report as another type). Convert HEIC to JPEG when it comes in? | No; list it in the report. | Q79 follow-up |
+| Q108 | Removing a whole visit offers Undo for 20 minutes (Q95). Removing a single reading (one vital or lab result) asks to confirm but has no Undo. Add the same Undo for single readings? | No; confirm only, add it again if needed. | Phase 4 follow-up |
 
 ## Answered
+
+Kyle's answers on 2026-12-14 (seventh round):
+
+From the survey page.
+
+- **Q103** (Height and weight from the intake form): Kyle, 2026-12-14: Keep them on the patient record.
+- **Q104** (iPhone photos from OpenEMR): Kyle, 2026-12-14: iPhones usually convert to JPEG when uploading; if a HEIC file still comes in, convert it to JPEG with a library.
+- **Q105** (Phone Undo after restarting the app): Kyle, 2026-12-14: No, the web chart is enough.
+- **Q106** (Code list notices in patient documents): Kyle, 2026-12-14: Not sure what it would look like; lead's call. Showing code notices to patients seems odd.
+- **Q107** (Organizations with their own staff terms): Kyle, 2026-12-14: Show admins a one-time reminder in the app.
+
+What changed because of them (lead): Q104 an import converts HEIC photos to JPEG instead of listing
+them as another type (files uploaded from a computer can still be HEIC). Q106 decided: staff terms
+only; the question was only about the licence notice text, not codes, and patient documents don't
+name code lists. Q107 admins whose organization has its own staff terms see a one-time reminder to
+add the code list notices. Q105 was a survey-only question (P4-UNDO-RESTART), Q106 was
+P4H-PATIENT-NOTICES, Q107 was P4H-ORG-TERMS.
 
 Kyle's answers on 2026-12-13 (sixth round):
 
