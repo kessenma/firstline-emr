@@ -40,7 +40,7 @@ We use the MVVM pattern to separate concerns and improve testability:
 - Manages state transformations
 - Coordinates between Model and View
 - Can be unit tested independently
-- Implements the `ViewModel` interface
+- Is a hook named `use<Name>ViewModel` that returns state and actions
 
 **Model**
 - Data structures and types
@@ -48,14 +48,22 @@ We use the MVVM pattern to separate concerns and improve testability:
 - Business domain logic
 - Validation rules
 
-### ViewModel Interface
+### ViewModel Hooks
 
-All ViewModels must implement the base interface:
+ViewModels are plain React hooks (there is no base class or `useViewModel` wrapper). Examples:
+`screens/messages/useMessagesViewModel.ts`, `viewModels/admin/use<Name>ViewModel.ts` for the
+admin dashboard sections, `hooks/usePatientDraftViewModel.ts`. Each exports an interface for
+its return value:
 
 ```typescript
-interface ViewModel {
-  cleanup?: () => void;
+export interface MessagesViewModel {
+  groupThreads: Thread[];
+  loading: boolean;
+  handleThreadPress: (thread: Thread) => void;
+  // ...
 }
+
+export function useMessagesViewModel(): MessagesViewModel { /* ... */ }
 ```
 
 ## Theme System
@@ -180,7 +188,6 @@ src/
 │   ├── DatabaseContext.tsx
 │   └── ThemeContext.tsx
 ├── hooks/              # Custom React hooks
-│   ├── useViewModel.ts
 │   └── useMessages.ts
 ├── screens/            # Screen components (Views)
 │   ├── LoginScreen.tsx
@@ -188,8 +195,9 @@ src/
 │   ├── NotificationsScreen.tsx
 │   ├── PatientDashboardScreen.tsx
 │   └── ProfileScreen.tsx
-├── viewmodels/         # ViewModels (Business Logic)
-│   └── ProfileViewModel.ts
+├── viewModels/         # ViewModel hooks (Business Logic)
+│   ├── NotificationsViewModel.ts
+│   └── admin/          # use<Name>ViewModel.ts per admin section
 ├── services/           # API and external services
 │   └── DatabaseService.ts
 ├── types/              # TypeScript type definitions
@@ -212,24 +220,20 @@ src/
 **Example:**
 
 ```typescript
-// viewmodels/ProfileViewModel.ts
-export class ProfileViewModel implements ViewModel {
-  constructor(private user: User) {}
-
-  getFullName(): string {
-    return `${this.user.firstName} ${this.user.lastName}`;
-  }
-
-  cleanup(): void {
-    // Cleanup logic
-  }
+// viewModels/useProfileViewModel.ts
+export function useProfileViewModel(user: User) {
+  const fullName = useMemo(
+    () => `${user.firstName} ${user.lastName}`,
+    [user.firstName, user.lastName],
+  );
+  return { fullName };
 }
 
 // screens/ProfileScreen.tsx
 function ProfileScreen({ user }: Props) {
-  const viewModel = useViewModel(() => new ProfileViewModel(user));
+  const viewModel = useProfileViewModel(user);
 
-  return <Text>{viewModel.getFullName()}</Text>;
+  return <Text>{viewModel.fullName}</Text>;
 }
 ```
 
@@ -370,19 +374,20 @@ export function useMessages() {
 #### 1. Define the ViewModel
 
 ```typescript
-// viewmodels/DashboardViewModel.ts
-import { ViewModel } from '../hooks/useViewModel';
+// viewModels/useDashboardViewModel.ts
+export function useDashboardViewModel(userId: string) {
+  const [stats, setStats] = useState<Stats | null>(null);
 
-export class DashboardViewModel implements ViewModel {
-  constructor(private userId: string) {}
+  const fetchStats = useCallback(async () => {
+    // Fetch dashboard statistics, then setStats(...)
+  }, [userId]);
 
-  async fetchStats() {
-    // Fetch dashboard statistics
-  }
+  useEffect(() => {
+    fetchStats();
+    // Return a cleanup function here for subscriptions
+  }, [fetchStats]);
 
-  cleanup() {
-    // Cleanup subscriptions
-  }
+  return { stats, fetchStats };
 }
 ```
 
@@ -390,13 +395,12 @@ export class DashboardViewModel implements ViewModel {
 
 ```typescript
 // screens/DashboardScreen.tsx
-import { useViewModel } from '../hooks/useViewModel';
 import { useThemeColors } from '../contexts/ThemeContext';
-import { DashboardViewModel } from '../viewmodels/DashboardViewModel';
+import { useDashboardViewModel } from '../viewModels/useDashboardViewModel';
 
 export default function DashboardScreen({ userId }) {
   const colors = useThemeColors();
-  const viewModel = useViewModel(() => new DashboardViewModel(userId));
+  const viewModel = useDashboardViewModel(userId);
 
   return (
     <View style={{ backgroundColor: colors.background }}>
@@ -464,11 +468,13 @@ export const darkColors = {
 ### Testing ViewModels
 
 ```typescript
-describe('ProfileViewModel', () => {
+import { renderHook } from '@testing-library/react-native';
+
+describe('useProfileViewModel', () => {
   it('should return full name', () => {
     const user = { firstName: 'John', lastName: 'Doe' };
-    const viewModel = new ProfileViewModel(user);
-    expect(viewModel.getFullName()).toBe('John Doe');
+    const { result } = renderHook(() => useProfileViewModel(user));
+    expect(result.current.fullName).toBe('John Doe');
   });
 });
 ```
@@ -524,7 +530,7 @@ When adding new features:
 
 1. Follow the MVVM pattern
 2. Use the theme system for all colors and spacing
-3. Create ViewModels for business logic
+3. Create ViewModel hooks for business logic
 4. Write unit tests for ViewModels
 5. Document new patterns or utilities
 6. Keep components focused and simple

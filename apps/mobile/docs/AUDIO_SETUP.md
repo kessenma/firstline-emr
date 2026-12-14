@@ -92,12 +92,17 @@ npm run android
 
 ## Component Usage
 
-The `AudioPlayer` component is already integrated in `ThreadDetailScreen.tsx`:
+The thread view (`src/screens/messages/threads/ThreadDetailScreenView.tsx`) plays audio messages
+with `InlineAudioPlayer` (`src/components/patient-chart/messaging/components/InlineAudioPlayer.tsx`):
 
 ```tsx
-{message.type === 'audio' && message.signedUrl ? (
-  <AudioPlayer audioUrl={message.signedUrl} isSelf={message.isSelf} />
-) : null}
+message.type === 'audio' ? (
+  <InlineAudioPlayer
+    audioUrl={message.signedUrl}
+    mediaPath={message.mediaUrl}
+    isSelf={message.isSelf}
+  />
+) : ...
 ```
 
 ## Current Features (Without Installation)

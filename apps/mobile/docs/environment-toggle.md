@@ -50,7 +50,7 @@ export const getApiUrl = (endpoint: string): string => {
 This means:
 - `useMessages` hook ✅
 - `AuthService` ✅
-- `ThreadDetailScreen` ✅
+- `ThreadDetailScreenView` (message thread) ✅
 - All other API calls ✅
 
 ...all use the same environment!

@@ -221,7 +221,6 @@ const getUserRole = async (email: string) => {
 - ✅ `App.tsx` - Added authentication state and navigation
 - ✅ `src/screens/LoginScreen.tsx` - Created login UI and logic
 - ✅ `src/screens/HomeScreen.tsx` - Created main dashboard
-- ✅ `src/index.ts` - Added screen exports
 
 ## Resources
 

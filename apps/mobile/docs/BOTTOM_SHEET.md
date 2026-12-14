@@ -115,59 +115,6 @@ interface BottomSheetProps {
 </BottomSheet>
 ```
 
-### Preset Configurations
-
-Use preset configurations for common patterns:
-
-```tsx
-import { BottomSheetPresets } from '../../components/BottomSheet';
-
-// Settings sheet preset
-<BottomSheet
-  {...BottomSheetPresets.settings}
-  visible={isOpen}
-  onClose={() => setIsOpen(false)}
->
-  {/* Settings content */}
-</BottomSheet>
-
-// Menu preset
-<BottomSheet
-  {...BottomSheetPresets.menu}
-  visible={isOpen}
-  onClose={() => setIsOpen(false)}
->
-  {/* Menu items */}
-</BottomSheet>
-
-// Full screen preset
-<BottomSheet
-  {...BottomSheetPresets.full}
-  visible={isOpen}
-  onClose={() => setIsOpen(false)}
->
-  {/* Full screen content */}
-</BottomSheet>
-
-// Small preset
-<BottomSheet
-  {...BottomSheetPresets.small}
-  visible={isOpen}
-  onClose={() => setIsOpen(false)}
->
-  {/* Small content */}
-</BottomSheet>
-```
-
-### Available Presets
-
-| Preset | Snap Point | Handle | Close Button | Use Case |
-|--------|-----------|--------|--------------|----------|
-| `settings` | 60% | ✅ | ✅ | Settings menus |
-| `menu` | 40% | ✅ | ❌ | Action menus |
-| `full` | 90% | ❌ | ✅ | Full content |
-| `small` | 30% | ✅ | ✅ | Quick actions |
-
 ---
 
 ## SettingsSheet Component
@@ -563,7 +510,7 @@ Planned improvements:
    - Swipe down to close
    - Snap to multiple points
 
-2. **More Presets**
+2. **Presets**
    - Date picker preset
    - Time picker preset
    - Selection list preset
@@ -606,15 +553,6 @@ Planned improvements:
   visible={boolean}              // Required: Show/hide sheet
   onClose={() => void}           // Required: Close handler
 />
-```
-
-### BottomSheetPresets
-
-```typescript
-BottomSheetPresets.settings  // 60%, handle, close button
-BottomSheetPresets.menu      // 40%, handle, no close button
-BottomSheetPresets.full      // 90%, no handle, close button
-BottomSheetPresets.small     // 30%, handle, close button
 ```
 
 ---

@@ -29,17 +29,6 @@ A React error boundary that catches JavaScript errors anywhere in the component 
 - ✅ Reset functionality
 - ✅ Custom fallback support
 
-### 3. `useErrorHandler` Hook
-A custom hook for managing errors in functional components.
-
-**Location:** `src/hooks/useErrorHandler.ts`
-
-**Features:**
-- ✅ Error state management
-- ✅ Async function wrapper
-- ✅ Clear/reset errors
-- ✅ Type-safe error handling
-
 ## Usage Examples
 
 ### Using ErrorCard Directly
@@ -64,31 +53,6 @@ function MyScreen() {
         title="Failed to Load Data"
       />
     );
-  }
-
-  return <View>...</View>;
-}
-```
-
-### Using useErrorHandler Hook
-
-```tsx
-import { useErrorHandler } from '../hooks/useErrorHandler';
-import { ErrorCard } from '../components/ErrorCard';
-
-function MyScreen() {
-  const { error, hasError, handleError, clearError, wrapAsync } = useErrorHandler();
-
-  const loadData = async () => {
-    await wrapAsync(async () => {
-      const response = await fetch('/api/data');
-      if (!response.ok) throw new Error('Failed to fetch');
-      return await response.json();
-    });
-  };
-
-  if (hasError && error) {
-    return <ErrorCard error={error} onRetry={loadData} onDismiss={clearError} />;
   }
 
   return <View>...</View>;
@@ -338,14 +302,14 @@ The copied text includes:
 ### Already Integrated
 
 - ✅ `App.tsx` - Wrapped with ErrorBoundary
-- ✅ `MessagesScreen.tsx` - Uses ErrorCard for fetch errors
-- ✅ `ThreadDetailScreen.tsx` - Uses ErrorCard for message loading errors
+- ✅ `messages/MessagesScreenView.tsx` - Uses ErrorCard for fetch errors
+- ✅ `messages/threads/ThreadDetailScreenView.tsx` - Uses ErrorCard for message loading errors
 
 ### Recommended Integration
 
 1. **LoginScreen** - Add ErrorCard for login failures
 2. **HomeScreen** - Add ErrorBoundary around content
-3. **API calls** - Wrap with useErrorHandler
+3. **API calls** - Catch errors and show them with ErrorCard
 4. **Database operations** - Add error handling
 5. **Media loading** - Display ErrorCard on media fetch failures
 
@@ -374,7 +338,7 @@ ErrorBoundary only catches:
 
 It does NOT catch:
 - ❌ Event handler errors (use try/catch)
-- ❌ Async errors (use useErrorHandler)
+- ❌ Async errors (catch them and keep the error in state)
 - ❌ Server errors (handle in fetch)
 
 ## Future Enhancements
@@ -392,10 +356,9 @@ It does NOT catch:
 
 - `src/components/ErrorCard.tsx` - Error display component
 - `src/components/ErrorBoundary.tsx` - React error boundary
-- `src/hooks/useErrorHandler.ts` - Error handling hook
 - `App.tsx` - Root error boundary setup
-- `src/screens/MessagesScreen.tsx` - Example usage
-- `src/screens/ThreadDetailScreen.tsx` - Example usage
+- `src/screens/messages/MessagesScreenView.tsx` - Example usage
+- `src/screens/messages/threads/ThreadDetailScreenView.tsx` - Example usage
 
 ## Support
 
