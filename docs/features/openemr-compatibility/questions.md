@@ -12,6 +12,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
 | Q103 | For your units answer (Q74), the patient intake form now asks for height and weight, with a units switch. Firstline had no place for a typed height or weight, so they are kept on the patient record (new fields on Patient Info, shown in each viewer's units). They are not visit vitals and don't go to OpenEMR. OK, or should they become vitals in a visit? | Keep them on the patient record. | Q74 follow-up |
+| Q104 | PDFs and images from OpenEMR now come over as patient files. iPhone photos in HEIC format are left out, because Firstline's patient files don't accept HEIC today (they are listed in the report as another type). Convert HEIC to JPEG when it comes in? | No; list it in the report. | Q79 follow-up |
 
 ## Answered
 
