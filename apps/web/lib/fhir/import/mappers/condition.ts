@@ -2,7 +2,8 @@
 //
 // Incoming Condition → list item `problem` (fhir-mapping.md → Import rules). A problem-list item
 // or a Condition without a category becomes a problem; other categories (encounter-diagnosis,
-// health-concern) are kept as problems with the category in the note, until Phase 4.
+// health-concern) are kept as problems with the category in the note. A visit diagnosis also
+// gets its visit's date in the note (the planner adds it when the visit is known).
 //
 // OpenEMR 8.6.0 sends problems with `code.text` only (V18); 7.0.0 sends an ICD-10 coding with
 // the bare OID system and no text (V8). Both are normal and carry no per-row warning.
@@ -14,6 +15,7 @@ import {
   annotationText,
   authorRef,
   dateOnly,
+  encounterRef,
   isPartialDate,
   joinNotes,
   listItemIntent,
@@ -83,7 +85,7 @@ export function conditionFromFhir(
     annotationText(resource.note),
   );
 
-  return listItemIntent({
+  const intent = listItemIntent({
     resource,
     ctx,
     patientExternalId,
@@ -102,6 +104,15 @@ export function conditionFromFhir(
     author: authorRef(resource.recorder, resource.asserter),
     notes,
   });
+  const visit = encounterRef(resource.encounter);
+  if (visit && isEncounterDiagnosis(resource)) intent.encounterExternalId = visit;
+  return intent;
+}
+
+function isEncounterDiagnosis(resource: Condition): boolean {
+  return (resource.category ?? []).some((c) =>
+    (c.coding ?? []).some((x) => x.code === "encounter-diagnosis"),
+  );
 }
 
 /** The Mapper interface name (jobs/types.ts → Mapper.fromFhir). */

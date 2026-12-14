@@ -6,6 +6,13 @@
 import type { Annotation, Reference, Resource } from "fhir/r4";
 import type { ImportContext, WriteIntent } from "../../jobs/types";
 import type { ListItemInput, ListItemKind } from "@firstline/shared/clinical";
+import type {
+  EncounterClass,
+  EncounterStatus,
+  ObservationCategory,
+  ObservationComponent,
+  ObservationStatus,
+} from "@firstline/shared/visits";
 import { LIST_ITEM_LIMITS } from "@firstline/shared/clinical";
 import { parseFhirDate } from "../../dates";
 import { parseReference } from "../../ids";
@@ -21,7 +28,85 @@ export type ListItemIntent = Extract<WriteIntent, { kind: "list_item" }> & {
   notes?: string[];
   /** The resource id, when the resource says it came from this very server (own export). */
   ownId?: string;
+  /**
+   * A Condition recorded at a visit (encounter-diagnosis): the visit's external id, so the
+   * planner can put the visit date in the note (the problem itself has no visit link).
+   */
+  encounterExternalId?: string;
+  /**
+   * A medicine order or prescription line this very server exported (MedicationRequest intent
+   * order with our `meta.source`): matched when its row is still here, never made a medicine.
+   */
+  ownOrderLine?: boolean;
 };
+
+/** Fields shared by the visit-side intents (Phase 4). */
+interface VisitRecordBase {
+  externalId: string;
+  /** External id of the patient. */
+  patientExternalId: string;
+  /** Practitioner id of the author, when the resource names one. */
+  authorExternalId?: string;
+  authorDisplay?: string | null;
+  ownId?: string;
+  warnings: string[];
+  /** Content-free notes for the report (aggregated). */
+  notes?: string[];
+}
+
+/** An incoming Encounter → a visit (`patient_encounters`, source import). */
+export interface EncounterIntent extends VisitRecordBase {
+  kind: "encounter";
+  resourceType: "Encounter";
+  encounter: {
+    class: EncounterClass;
+    status: Exclude<EncounterStatus, "entered_in_error">;
+    /** ISO instant. */
+    startAt: string;
+    endAt: string | null;
+    reasonText: string | null;
+    note: string | null;
+  };
+}
+
+/** An incoming vital sign or lab result → one `patient_observations` row. */
+export interface ObservationIntent extends VisitRecordBase {
+  kind: "observation";
+  resourceType: "Observation";
+  /** The visit it was measured at, when the resource names one. */
+  encounterExternalId: string | null;
+  observation: {
+    category: ObservationCategory;
+    codeSystem: string | null;
+    code: string | null;
+    codeDisplay: string | null;
+    text: string;
+    valueNum: number | null;
+    unit: string | null;
+    valueText: string | null;
+    components: ObservationComponent[] | null;
+    referenceRangeText: string | null;
+    /** ISO instant. */
+    effectiveAt: string;
+    status: Exclude<ObservationStatus, "entered_in_error">;
+    note: string | null;
+  };
+}
+
+/** An incoming clinical note (inline text) → a finished `blank` note. */
+export interface NoteIntent extends VisitRecordBase {
+  kind: "note";
+  resourceType: "DocumentReference";
+  encounterExternalId: string | null;
+  note: {
+    /** ISO instant. */
+    date: string;
+    text: string;
+  };
+}
+
+export type VisitRecordIntent = EncounterIntent | ObservationIntent | NoteIntent;
+
 export type PatientIntent = Extract<WriteIntent, { kind: "patient" }> & {
   /** Business identifiers worth keeping for matching (record numbers). */
   identifiers?: Array<{ system: string | null; value: string }>;
@@ -40,6 +125,7 @@ export type ImportIntent =
   | PatientIntent
   | ListItemIntent
   | PractitionerIntent
+  | VisitRecordIntent
   | SkipIntent;
 
 /** Reason codes and their content-free messages. */
@@ -55,6 +141,15 @@ export const SKIP_REASONS = {
   already_on_chart: "Already on the patient's chart",
   sent_from_firstline: "Sent from Firstline earlier; not imported again",
   duplicate_in_file: "Appears twice in the file",
+  no_date: "Has no full date",
+  no_value: "Has no value in the file",
+  panel: "A panel that only groups other measurements",
+  computed: "Worked out from other measurements (BMI, average blood pressure); not imported",
+  bp_part: "A systolic or diastolic value alone; blood pressure is taken as one reading",
+  transcript: "A machine transcript of a video call; not imported",
+  text_not_in_file: "The file doesn't hold the document's text",
+  not_text: "Not a plain-text document (a PDF or an image); not imported",
+  own_order_line: "A prescription or medicine order line from this server; not made a medicine",
 } as const;
 export type SkipReason = keyof typeof SKIP_REASONS;
 
@@ -65,6 +160,11 @@ export const TEXT_FROM_CODE_NOTE =
   "Some records had only a code; the code's name was used as the text.";
 export const NO_NAME_NOTE =
   'Some surgeries had no name in the file; recorded as "Surgery (name not in the file)".';
+export const VISIT_NOT_IN_FILE_NOTE =
+  "Some measurements or notes named a visit that isn't in the file; kept without a visit.";
+export const OTHER_CLASS_NOTE =
+  "Some visits were of a kind Firstline doesn't list; recorded as in person, the kind in the visit's note.";
+export const CUT_TEXT_NOTE = "Some texts were longer than Firstline keeps; the rest was cut.";
 
 export function skip(
   resourceType: string,
@@ -235,6 +335,28 @@ export function listItemIntent(args: {
   const own = ownIdOf(args.resource, args.ctx);
   if (own) intent.ownId = own;
   return intent;
+}
+
+/**
+ * A full date or dateTime as an ISO instant; null when missing, invalid or coarser than a day.
+ * A date alone is read as UTC midnight; a time without a zone (not valid FHIR) as UTC.
+ */
+export function instantOf(value: string | null | undefined): string | null {
+  const parsed = parseFhirDate(value);
+  if (!parsed || parsed.precision !== "day") return null;
+  const v = value!.trim();
+  const text =
+    v.length === 10 ? `${v}T00:00:00Z` : /(Z|[+-]\d{2}:\d{2})$/.test(v) ? v : `${v}Z`;
+  const d = new Date(text);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** The id an `Encounter/<id>` (or `urn:uuid:`) reference points at; null for anything else. */
+export function encounterRef(ref: Reference | null | undefined): string | null {
+  const parsed = parseReference(ref ?? null);
+  if (!parsed) return null;
+  if (parsed.resourceType && parsed.resourceType !== "Encounter") return null;
+  return parsed.id;
 }
 
 /** Common first checks: an id and a patient. Returns a skip, or the patient id. */

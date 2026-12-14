@@ -4,7 +4,7 @@
 // by keyset on its row id and maps rows with the same mappers as the chart download, so the two
 // exports can't disagree.
 
-import { and, asc, eq, gt, isNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   medOrders,
@@ -12,7 +12,9 @@ import {
   notes,
   organizationProfile,
   patientCareTeam,
+  patientEncounters,
   patientListItems,
+  patientObservations,
   patients,
   rxOrders,
   users,
@@ -32,14 +34,21 @@ import * as note from "../mappers/note";
 import * as careTeam from "../mappers/careTeam";
 import * as medOrder from "../mappers/medOrder";
 import * as prescription from "../mappers/prescription";
+import * as encounter from "../mappers/encounter";
+import * as observation from "../mappers/observation";
+import { VITAL_SIGNS } from "@firstline/shared/visits";
 import {
+  ENCOUNTER_COLUMNS,
   LIST_ITEM_COLUMNS,
   MED_ORDER_COLUMNS,
   NOTE_COLUMNS,
+  OBSERVATION_COLUMNS,
   PATIENT_COLUMNS,
   RX_ORDER_COLUMNS,
   loadCareTeams,
+  withRxItems,
 } from "./load";
+import { visitBmiObservations } from "./visits";
 import type { ExportSource, SourceRow } from "./exportAll";
 
 const after = (column: Parameters<typeof gt>[0], value: string | null): SQL | undefined =>
@@ -166,16 +175,78 @@ export function databaseSources(): ExportSource[] {
           .where(after(rxOrders.id, afterId))
           .orderBy(asc(rxOrders.id))
           .limit(limit);
-        return rowsOf(rows, (r) => prescription.toFhir(r, ctx));
+        return rowsOf(await withRxItems(rows), (r) => prescription.toFhirItems(r, ctx));
       },
     },
     listItemSource("surgery"),
     listItemSource("family_history"),
     {
+      name: "encounters",
+      resourceType: "Encounter",
+      async fetch(afterId, limit, ctx) {
+        const rows = await db
+          .select(ENCOUNTER_COLUMNS)
+          .from(patientEncounters)
+          .where(after(patientEncounters.id, afterId))
+          .orderBy(asc(patientEncounters.id))
+          .limit(limit);
+        return rowsOf(rows, (r) => encounter.toFhir(r, ctx));
+      },
+    },
+    {
       name: "social-history",
       resourceType: "Observation",
       async fetch(afterId, limit, ctx) {
         return rowsOf(await patientRows(afterId, limit), (r) => socialHistory.toFhir(r, ctx));
+      },
+    },
+    {
+      name: "observations",
+      resourceType: "Observation",
+      async fetch(afterId, limit, ctx) {
+        const rows = await db
+          .select(OBSERVATION_COLUMNS)
+          .from(patientObservations)
+          .where(after(patientObservations.id, afterId))
+          .orderBy(asc(patientObservations.id))
+          .limit(limit);
+        return rowsOf(rows, (r) => observation.toFhir(r, ctx));
+      },
+    },
+    {
+      // Each visit's BMI from its height and weight (files only, E2).
+      name: "visit-bmi",
+      resourceType: "Observation",
+      async fetch(afterId, limit, ctx) {
+        const visits = await db
+          .select({
+            id: patientEncounters.id,
+            patientId: patientEncounters.patientId,
+            status: patientEncounters.status,
+          })
+          .from(patientEncounters)
+          .where(after(patientEncounters.id, afterId))
+          .orderBy(asc(patientEncounters.id))
+          .limit(limit);
+        if (!visits.length) return [];
+        const measured = await db
+          .select({
+            id: patientObservations.id,
+            encounterId: patientObservations.encounterId,
+            code: patientObservations.code,
+            valueNum: patientObservations.valueNum,
+            unit: patientObservations.unit,
+            status: patientObservations.status,
+            effectiveAt: patientObservations.effectiveAt,
+          })
+          .from(patientObservations)
+          .where(
+            and(
+              inArray(patientObservations.encounterId, visits.map((v) => v.id)),
+              inArray(patientObservations.code, [VITAL_SIGNS.height.code, VITAL_SIGNS.weight.code]),
+            ),
+          );
+        return rowsOf(visits, (v) => visitBmiObservations([v], measured, ctx));
       },
     },
     {

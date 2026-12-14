@@ -20,6 +20,7 @@ import {
   existingChartLabel,
   ImportPlanner,
   incomingPatientLabel,
+  isRecordWrite,
   nameDobKey,
   phaseOf,
   planImport,
@@ -74,13 +75,15 @@ function factsAfter(
         localExists: true,
         editedHere: edited.has(w.localId),
       });
-    } else if (w.op === "create_item") {
+    } else if (isRecordWrite(w)) {
       facts.links.set(linkKey(w.resourceType, w.externalId), {
         localId: w.localId,
         createdByJobId: jobId,
         localExists: true,
         editedHere: edited.has(w.localId),
       });
+      if (w.op === "create_encounter")
+        facts.encounterRows.set(w.localId, { patientId: w.patientId, startAt: w.encounter.startAt });
     } else if (w.op === "create_practitioner") {
       facts.practitioners.set(w.sourceId, {
         id: w.rowId,
@@ -411,9 +414,16 @@ describe("planImport", () => {
         expected.patients,
       );
       expect(items(writes).length).toBe(expected.items);
+      expect(writes.filter((w) => w.op === "create_encounter").length).toBe(expected.visits);
+      expect(writes.filter((w) => w.op === "create_observation").length).toBe(expected.observations);
       expect(report.byType.Patient.new).toBe(expected.patients);
       for (const [type, n] of Object.entries(expected.byType))
         expect(report.byType[type].new).toBe(n);
+      expect(report.byType.Encounter.new).toBe(expected.visits);
+      expect(report.byType.Observation.new).toBe(expected.observations);
+      expect(
+        Object.fromEntries(report.byType.Observation.skipped.map((r) => [r.code, r.count])),
+      ).toEqual(expected.observationsSkipped);
       expect(report.notTaken).toEqual(expected.notTaken);
       expect(report.byType.DocumentReference.skipped).toEqual([
         { code: "sent_from_firstline", message: expect.any(String), count: 2 },
@@ -424,8 +434,21 @@ describe("planImport", () => {
           .filter((w) => w.op === "create_patient")
           .map((w) => (w as { localId: string }).localId),
       );
-      expect(items(writes).every((w) => patientIds.has(w.patientId))).toBe(
-        true,
+      expect(
+        writes.filter(isRecordWrite).every((w) => patientIds.has(w.patientId)),
+      ).toBe(true);
+      // Visits come before what points at them; every visit link stays on its own patient.
+      const visits = new Map(
+        writes
+          .filter((w) => w.op === "create_encounter")
+          .map((w) => [w.localId, (w as { patientId: string }).patientId]),
+      );
+      for (const w of writes) {
+        if (w.op !== "create_observation" || !w.encounterId) continue;
+        expect(visits.get(w.encounterId)).toBe(w.patientId);
+      }
+      expect(writes.findIndex((w) => w.op === "create_observation")).toBeGreaterThan(
+        writes.findLastIndex((w) => w.op === "create_encounter"),
       );
       expect(writes.findIndex((w) => w.op === "create_item")).toBeGreaterThan(
         writes.findLastIndex((w) => w.op === "create_patient"),
@@ -450,6 +473,8 @@ describe("planImport", () => {
         0,
       );
       expect(matchedItems).toBe(expected.items);
+      expect(second.report.byType.Encounter.matched).toBe(expected.visits);
+      expect(second.report.byType.Observation.matched).toBe(expected.observations);
     });
 
     test(`${folder}: a replay by the same job writes nothing and reports the same numbers`, () => {
@@ -530,8 +555,8 @@ describe("planImport", () => {
       expect(
         merged.writes.filter((w) => w.op === "create_patient").length,
       ).toBe(expected.patients - 1);
-      const addedToChart = items(merged.writes).filter(
-        (w) => w.patientId === "00000000-0000-4000-8000-0000000000aa",
+      const addedToChart = merged.writes.filter(
+        (w) => isRecordWrite(w) && w.patientId === "00000000-0000-4000-8000-0000000000aa",
       ).length;
       expect(addedToChart).toBeGreaterThan(0);
       expect(merged.report.merged).toEqual({ patients: 1, records: addedToChart });
@@ -570,7 +595,7 @@ describe("planImport", () => {
           ],
         ]),
       });
-      for (const m of ordered.filter((m) => phaseOf(m) === 2)) second.add(m);
+      for (const m of ordered.filter((m) => phaseOf(m) >= 2)) second.add(m);
       expect(second.report().merged).toEqual({ patients: 1, records: addedToChart });
     });
 

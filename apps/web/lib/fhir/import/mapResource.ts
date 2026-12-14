@@ -1,17 +1,19 @@
 // lib/fhir/import/mapResource.ts
 //
 // One incoming resource → what the import does with it: a write intent (patient, list item,
-// practitioner), a skip with a reason, or "not taken" (types Firstline doesn't import yet,
-// counted in the report). Pure; the database decides nothing here.
+// practitioner, visit, vital or lab, note), a skip with a reason, or "not taken" (types
+// Firstline doesn't import, counted in the report). Pure; the database decides nothing here.
 
 import type {
   AllergyIntolerance,
   Condition,
   DocumentReference,
+  Encounter,
   FamilyMemberHistory,
   FhirResource,
   MedicationRequest,
   MedicationStatement,
+  Observation,
   Patient,
   Practitioner,
   Procedure,
@@ -29,6 +31,9 @@ import {
   medicationStatementFromFhir,
 } from "./mappers/medicationRequest";
 import { procedureFromFhir } from "./mappers/procedure";
+import { encounterFromFhir } from "./mappers/encounter";
+import { observationFromFhir } from "./mappers/observation";
+import { documentReferenceFromFhir } from "./mappers/documentReference";
 import {
   ownIdOf,
   skip,
@@ -154,17 +159,17 @@ export function mapResource(
         resource as FamilyMemberHistory,
         ctx,
       ) as ImportIntent;
+    case "Encounter":
+      return encounterFromFhir(resource as Encounter, ctx);
+    case "Observation":
+      return observationFromFhir(resource as Observation, ctx);
     case "DocumentReference": {
       const doc = resource as DocumentReference;
       if (isFirstlineNoteDocument(doc))
         return skip("DocumentReference", "sent_from_firstline", doc.id);
-      // Notes import arrives in Phase 4. The plan still checks external_identifiers, so a
-      // document Firstline sent is reported as such rather than "not taken".
-      return {
-        kind: "not_taken",
-        resourceType: "DocumentReference",
-        ...(doc.id ? { externalId: doc.id } : {}),
-      };
+      // Clinical notes with their text inline (Q79). The planner still checks
+      // external_identifiers, so a note Firstline sent comes back as matched, not new.
+      return documentReferenceFromFhir(doc, ctx);
     }
     default:
       return { kind: "not_taken", resourceType: resource.resourceType };

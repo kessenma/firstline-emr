@@ -9,7 +9,8 @@
 //   - A matched row edited in Firstline since its import is kept as it is ("changed here, kept").
 //   - Otherwise a patient with the same name and date of birth as an existing one is a possible
 //     duplicate: the admin decides (merge or new). Nothing merges by itself.
-//   - Practitioners and patients come first; a record whose patient isn't imported is skipped.
+//   - Practitioners and patients come first, then visits, then everything else (vitals, labs and
+//     notes name their visit); a record whose patient isn't imported is skipped.
 //   - A link the same job already wrote counts as done by this job (a replayed batch after a
 //     crash writes nothing twice and reports the same numbers).
 //
@@ -33,11 +34,18 @@ import {
 } from "./ids";
 import { mapResource, type MappedResource } from "./mapResource";
 import {
+  fitNote,
+  joinNotes,
   SKIP_REASONS,
+  VISIT_NOT_IN_FILE_NOTE,
+  type EncounterIntent,
   type ListItemIntent,
+  type NoteIntent,
+  type ObservationIntent,
   type PatientIntent,
   type PractitionerIntent,
   type SkipReason,
+  type VisitRecordIntent,
 } from "./mappers/shared";
 
 // ── Facts ────────────────────────────────────────────────────────────────────────────────────
@@ -79,6 +87,8 @@ export interface PlanFacts {
   practitionersByEmail: Map<string, KnownPractitioner>;
   /** Code names by `${system}|${code}`, for records that arrive with a bare code. */
   codeDisplays: Map<string, string>;
+  /** Visits that `links` (or own rows) point at: local id → patient and start (ISO). */
+  encounterRows: Map<string, { patientId: string; startAt: string }>;
 }
 
 export function emptyFacts(): PlanFacts {
@@ -92,6 +102,7 @@ export function emptyFacts(): PlanFacts {
     practitioners: new Map(),
     practitionersByEmail: new Map(),
     codeDisplays: new Map(),
+    encounterRows: new Map(),
   };
 }
 
@@ -107,6 +118,7 @@ export function mergeFacts(into: PlanFacts, more: PlanFacts): PlanFacts {
   for (const [k, v] of more.practitionersByEmail)
     into.practitionersByEmail.set(k, v);
   for (const [k, v] of more.codeDisplays) into.codeDisplays.set(k, v);
+  for (const [k, v] of more.encounterRows) into.encounterRows.set(k, v);
   return into;
 }
 
@@ -210,7 +222,61 @@ export type PlannedWrite =
       item: ListItemInput & { id: string };
       authorName: string | null;
       authorSourceId: string | null;
+    }
+  | {
+      op: "create_encounter";
+      localId: string;
+      externalId: string;
+      resourceType: "Encounter";
+      patientId: string;
+      encounter: EncounterIntent["encounter"];
+      authorName: string | null;
+      authorSourceId: string | null;
+    }
+  | {
+      op: "create_observation";
+      localId: string;
+      externalId: string;
+      resourceType: "Observation";
+      patientId: string;
+      /** Local visit id, or null (no visit named, or not in the file). */
+      encounterId: string | null;
+      observation: ObservationIntent["observation"];
+      authorName: string | null;
+      authorSourceId: string | null;
+    }
+  | {
+      op: "create_note";
+      localId: string;
+      externalId: string;
+      resourceType: "DocumentReference";
+      patientId: string;
+      encounterId: string | null;
+      note: NoteIntent["note"];
+      authorName: string | null;
+      authorSourceId: string | null;
     };
+
+/** Writes that create a record on a chart (everything but staff and patients). */
+export type RecordWrite = Extract<
+  PlannedWrite,
+  { op: "create_item" | "create_encounter" | "create_observation" | "create_note" }
+>;
+
+export function isRecordWrite(w: PlannedWrite): w is RecordWrite {
+  return (
+    w.op === "create_item" ||
+    w.op === "create_encounter" ||
+    w.op === "create_observation" ||
+    w.op === "create_note"
+  );
+}
+
+/** The resource type a planned write reports under. */
+export function writeResourceType(w: PlannedWrite): string {
+  if (isRecordWrite(w)) return w.resourceType;
+  return w.op === "create_practitioner" ? "Practitioner" : "Patient";
+}
 
 export interface PlanOptions {
   jobId: string;
@@ -237,12 +303,21 @@ export interface PlannerSnapshot {
   merged?: { patientIds: string[]; records: number };
 }
 
-/** Order resources are planned and applied in: staff, then patients, then everything else. */
-export function phaseOf(mapped: MappedResource): 0 | 1 | 2 {
+/** Number of phases `phaseOf` returns. */
+export const IMPORT_PHASES = 4;
+
+/**
+ * Order resources are planned and applied in: staff, then patients, then visits, then everything
+ * else (vitals, labs and notes point at their visit, so visits are written first).
+ */
+export function phaseOf(mapped: MappedResource): 0 | 1 | 2 | 3 {
   if (mapped.kind === "practitioner") return 0;
   if (mapped.kind === "patient") return 1;
-  return 2;
+  if (mapped.kind === "encounter") return 2;
+  return 3;
 }
+
+type EncounterResolution = { localId: string; patientId: string; startAt: string | null };
 
 export class ImportPlanner {
   private byType: Record<string, ResourceTypeReport> = {};
@@ -250,6 +325,7 @@ export class ImportPlanner {
   private notes = new Map<string, number>();
   private duplicates: PossibleDuplicate[] = [];
   private patients = new Map<string, PatientResolution>();
+  private encounters = new Map<string, EncounterResolution>();
   private practitionerNames = new Map<string, string>();
   private seen = new Set<string>();
   private patientsSeen = 0;
@@ -325,7 +401,7 @@ export class ImportPlanner {
   uncountMerged(write: PlannedWrite) {
     if (write.op === "link_patient") this.mergedPatientIds.delete(write.localId);
     else if (
-      write.op === "create_item" &&
+      isRecordWrite(write) &&
       this.mergedPatientIds.has(write.patientId) &&
       this.mergedRecords > 0
     )
@@ -375,6 +451,10 @@ export class ImportPlanner {
         return this.addPatient(mapped);
       case "list_item":
         return this.addItem(mapped);
+      case "encounter":
+      case "observation":
+      case "note":
+        return this.addVisitRecord(mapped);
     }
   }
 
@@ -555,6 +635,157 @@ export class ImportPlanner {
     this.patients.delete(externalId);
   }
 
+  /** Forgets a visit whose write failed, so its vitals and notes are kept without it. */
+  dropEncounter(externalId: string): void {
+    this.encounters.delete(externalId);
+  }
+
+  /** The local visit an incoming reference names: planned in this run, or linked before. */
+  private resolveEncounter(externalId: string | null | undefined): EncounterResolution | null {
+    if (!externalId) return null;
+    const planned = this.encounters.get(externalId);
+    if (planned) return planned;
+    const link = this.facts.links.get(linkKey("Encounter", externalId));
+    if (link?.localExists) {
+      const row = this.facts.encounterRows.get(link.localId);
+      if (row) {
+        const resolution = { localId: link.localId, patientId: row.patientId, startAt: row.startAt };
+        this.encounters.set(externalId, resolution);
+        return resolution;
+      }
+    }
+    // A visit of this very server (own export coming back): its row id is the reference.
+    if (this.facts.ownRowIds.has(externalId)) {
+      const row = this.facts.encounterRows.get(externalId);
+      if (row) return { localId: externalId, patientId: row.patientId, startAt: row.startAt };
+    }
+    return null;
+  }
+
+  /** Author name and practitioner writes for a record naming its author (D9). */
+  private author(i: {
+    authorExternalId?: string;
+    authorDisplay?: string | null;
+  }): { authorName: string | null; authorSourceId: string | null; writes: PlannedWrite[] } {
+    const writes: PlannedWrite[] = [];
+    let authorName: string | null = null;
+    let authorSourceId: string | null = null;
+    if (i.authorExternalId) {
+      authorSourceId = i.authorExternalId;
+      const known =
+        this.practitionerNames.get(i.authorExternalId) ??
+        this.facts.practitioners.get(i.authorExternalId)?.name;
+      if (known) {
+        authorName = known;
+      } else if (i.authorDisplay) {
+        // Named only in the reference: list them under People from OpenEMR too (D9).
+        authorName = i.authorDisplay;
+        writes.push(
+          ...this.addPractitioner({
+            kind: "practitioner",
+            externalId: i.authorExternalId,
+            name: i.authorDisplay,
+          }),
+        );
+      }
+    } else if (i.authorDisplay) {
+      authorName = i.authorDisplay;
+    }
+    return { authorName, authorSourceId, writes };
+  }
+
+  /**
+   * A visit, a vital or lab result, or a note: matched by an earlier link (or as this server's
+   * own row), else created on its patient's chart. Vitals and notes go into their visit when
+   * it is in the file or was imported before; otherwise they are kept without one, with a note.
+   */
+  private addVisitRecord(i: VisitRecordIntent): PlannedWrite[] {
+    if (!this.firstSeen(i.resourceType, i.externalId)) return [];
+    const t = this.type(i.resourceType);
+    const { jobId } = this.opts;
+    const createdId = importedRowId(jobId, i.resourceType, i.externalId);
+    const patientOf = () => this.resolvePatient(i.patientExternalId);
+
+    const remember = (localId: string) => {
+      if (i.kind !== "encounter") return;
+      const p = patientOf();
+      if (p)
+        this.encounters.set(i.externalId, {
+          localId,
+          // A possible duplicate still waiting for the admin (preview) has no local id yet.
+          patientId: p.state === "pending" ? "" : p.localId,
+          startAt: i.encounter.startAt,
+        });
+    };
+
+    const link = this.facts.links.get(linkKey(i.resourceType, i.externalId));
+    if (link) {
+      if (link.createdByJobId === jobId && link.localId === createdId) {
+        // Written by this job in a batch that is being replayed: same count, same notes.
+        t.new++;
+        if (this.isMergedPatient(i.patientExternalId)) this.mergedRecords++;
+        for (const n of i.notes ?? []) this.note(n);
+        for (const w of i.warnings) this.note(w);
+        if (i.kind !== "encounter" && i.encounterExternalId && !this.resolveEncounter(i.encounterExternalId))
+          this.note(VISIT_NOT_IN_FILE_NOTE);
+        remember(link.localId);
+      } else if (!link.localExists)
+        this.skipped(i.resourceType, link.sentHere ? "sent_from_firstline" : "removed_here");
+      else {
+        if (link.editedHere) t.changedHereKept++;
+        else t.matched++;
+        remember(link.localId);
+      }
+      return [];
+    }
+    if (i.ownId && this.facts.ownRowIds.has(i.ownId)) {
+      t.matched++;
+      remember(i.ownId);
+      return [];
+    }
+
+    const patient = patientOf();
+    if (!patient) {
+      this.skipped(i.resourceType, "patient_not_imported");
+      return [];
+    }
+    const patientId = patient.state === "pending" ? "" : patient.localId;
+
+    let encounterId: string | null = null;
+    if (i.kind !== "encounter" && i.encounterExternalId) {
+      const visit = this.resolveEncounter(i.encounterExternalId);
+      if (visit && visit.patientId === patientId) encounterId = visit.localId;
+      else this.note(VISIT_NOT_IN_FILE_NOTE);
+    }
+
+    const { authorName, authorSourceId, writes } = this.author(i);
+    for (const n of i.notes ?? []) this.note(n);
+    for (const w of i.warnings) this.note(w);
+    t.new++;
+    if (patient.state === "existing" && this.mergedPatientIds.has(patient.localId))
+      this.mergedRecords++;
+    const base = { localId: createdId, externalId: i.externalId, patientId, authorName, authorSourceId };
+    switch (i.kind) {
+      case "encounter":
+        remember(createdId);
+        writes.push({ op: "create_encounter", resourceType: "Encounter", ...base, encounter: i.encounter });
+        break;
+      case "observation":
+        writes.push({
+          op: "create_observation",
+          resourceType: "Observation",
+          ...base,
+          encounterId,
+          observation: i.observation,
+        });
+        break;
+      case "note":
+        writes.push({ op: "create_note", resourceType: "DocumentReference", ...base, encounterId, note: i.note });
+        break;
+    }
+    return writes;
+  }
+
   private resolvePatient(externalId: string): PatientResolution | null {
     const planned = this.patients.get(externalId);
     if (planned) return planned;
@@ -595,6 +826,11 @@ export class ImportPlanner {
       t.matched++;
       return [];
     }
+    if (i.ownOrderLine) {
+      // This server's own prescription or order line whose row is gone (or never was one).
+      this.skipped(i.resourceType, "own_order_line");
+      return [];
+    }
 
     const patient = this.resolvePatient(i.patientExternalId);
     if (!patient) {
@@ -603,6 +839,11 @@ export class ImportPlanner {
     }
 
     let { text, codeDisplay } = i.item;
+    let note = i.item.note ?? null;
+    if (i.encounterExternalId) {
+      const visitDate = this.resolveEncounter(i.encounterExternalId)?.startAt?.slice(0, 10);
+      if (visitDate) note = fitNote(joinNotes(`Visit: ${visitDate}`, note));
+    }
     if (i.textFromCode && i.item.codeSystem && i.item.code) {
       const display = this.facts.codeDisplays.get(
         `${i.item.codeSystem}|${i.item.code}`,
@@ -621,30 +862,7 @@ export class ImportPlanner {
       }
     }
 
-    const writes: PlannedWrite[] = [];
-    let authorName: string | null = null;
-    let authorSourceId: string | null = null;
-    if (i.authorExternalId) {
-      authorSourceId = i.authorExternalId;
-      const known =
-        this.practitionerNames.get(i.authorExternalId) ??
-        this.facts.practitioners.get(i.authorExternalId)?.name;
-      if (known) {
-        authorName = known;
-      } else if (i.authorDisplay) {
-        // Named only in the reference: list them under People from OpenEMR too (D9).
-        authorName = i.authorDisplay;
-        writes.push(
-          ...this.addPractitioner({
-            kind: "practitioner",
-            externalId: i.authorExternalId,
-            name: i.authorDisplay,
-          }),
-        );
-      }
-    } else if (i.authorDisplay) {
-      authorName = i.authorDisplay;
-    }
+    const { authorName, authorSourceId, writes } = this.author(i);
 
     for (const n of i.notes ?? []) this.note(n);
     for (const w of i.warnings) this.note(w);
@@ -662,6 +880,7 @@ export class ImportPlanner {
         id: createdId,
         text,
         codeDisplay: codeDisplay ?? null,
+        note,
       },
       authorName,
       authorSourceId,

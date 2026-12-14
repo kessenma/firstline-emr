@@ -8,15 +8,20 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   medOrders,
+  missions,
   notes,
   patientCareTeam,
+  patientEncounters,
   patientListItems,
+  patientObservations,
   patients,
+  rxOrderItems,
   rxOrders,
   users,
 } from "@/db/schema";
-import type { PatientExportData } from "./patientBundle";
+import type { PatientExportData, PrescriptionExportInput } from "./patientBundle";
 import type { CareTeamMemberInput } from "../mappers/careTeam";
+import type { RxOrderItemInput } from "../mappers/prescription";
 
 export const PATIENT_COLUMNS = {
   id: patients.id,
@@ -69,6 +74,7 @@ export const NOTE_COLUMNS = {
   attendingPhysicianName: notes.attendingPhysicianName,
   content: notes.content,
   draft: notes.draft,
+  encounterId: notes.encounterId,
   updatedAt: notes.updatedAt,
 };
 
@@ -91,8 +97,82 @@ export const RX_ORDER_COLUMNS = {
   prescriptions: rxOrders.prescriptions,
   rxStatus: rxOrders.rxStatus,
   cancelledAt: rxOrders.cancelledAt,
+  encounterId: rxOrders.encounterId,
   updatedAt: rxOrders.updatedAt,
 };
+
+export const RX_ITEM_COLUMNS = {
+  id: rxOrderItems.id,
+  rxOrderId: rxOrderItems.rxOrderId,
+  position: rxOrderItems.position,
+  medicationText: rxOrderItems.medicationText,
+  codeSystem: rxOrderItems.codeSystem,
+  code: rxOrderItems.code,
+  codeDisplay: rxOrderItems.codeDisplay,
+  dosage: rxOrderItems.dosage,
+  frequency: rxOrderItems.frequency,
+  diagnosisText: rxOrderItems.diagnosisText,
+};
+
+export const ENCOUNTER_COLUMNS = {
+  id: patientEncounters.id,
+  patientId: patientEncounters.patientId,
+  class: patientEncounters.class,
+  status: patientEncounters.status,
+  startAt: patientEncounters.startAt,
+  endAt: patientEncounters.endAt,
+  reasonText: patientEncounters.reasonText,
+  missionId: patientEncounters.missionId,
+  recordedByName: patientEncounters.recordedByName,
+  updatedAt: patientEncounters.updatedAt,
+};
+
+export const OBSERVATION_COLUMNS = {
+  id: patientObservations.id,
+  patientId: patientObservations.patientId,
+  encounterId: patientObservations.encounterId,
+  category: patientObservations.category,
+  codeSystem: patientObservations.codeSystem,
+  code: patientObservations.code,
+  codeDisplay: patientObservations.codeDisplay,
+  text: patientObservations.text,
+  valueNum: patientObservations.valueNum,
+  unit: patientObservations.unit,
+  valueText: patientObservations.valueText,
+  components: patientObservations.components,
+  referenceRangeText: patientObservations.referenceRangeText,
+  effectiveAt: patientObservations.effectiveAt,
+  status: patientObservations.status,
+  note: patientObservations.note,
+  recordedByName: patientObservations.recordedByName,
+  updatedAt: patientObservations.updatedAt,
+};
+
+/** Item rows of the given prescriptions, keyed by rx order id, in `position` order. */
+export async function loadRxItems(rxOrderIds: string[]): Promise<Map<string, RxOrderItemInput[]>> {
+  const out = new Map<string, RxOrderItemInput[]>();
+  for (let i = 0; i < rxOrderIds.length; i += 1000) {
+    const rows = await db
+      .select(RX_ITEM_COLUMNS)
+      .from(rxOrderItems)
+      .where(inArray(rxOrderItems.rxOrderId, rxOrderIds.slice(i, i + 1000)))
+      .orderBy(asc(rxOrderItems.rxOrderId), asc(rxOrderItems.position));
+    for (const r of rows) {
+      const list = out.get(r.rxOrderId) ?? [];
+      list.push(r);
+      out.set(r.rxOrderId, list);
+    }
+  }
+  return out;
+}
+
+/** Prescriptions with their item rows (an order with no rows exports no lines). */
+export async function withRxItems<T extends { id: string }>(
+  orders: T[],
+): Promise<Array<T & { items: RxOrderItemInput[] }>> {
+  const items = await loadRxItems(orders.map((o) => o.id));
+  return orders.map((o) => ({ ...o, items: items.get(o.id) ?? [] }));
+}
 
 /** Current care-team members of the given patients, with names, keyed by patient id. */
 export async function loadCareTeams(
@@ -133,7 +213,7 @@ export async function loadPatientExportData(patientId: string): Promise<PatientE
     .limit(1);
   if (!patient) return null;
 
-  const [listItems, noteRows, medOrderRows, rxRows, teams] = await Promise.all([
+  const [listItems, noteRows, medOrderRows, rxRows, teams, encounterRows, observationRows] = await Promise.all([
     db
       .select(LIST_ITEM_COLUMNS)
       .from(patientListItems)
@@ -155,7 +235,22 @@ export async function loadPatientExportData(patientId: string): Promise<PatientE
       .where(eq(rxOrders.patientId, patientId))
       .orderBy(asc(rxOrders.prescribedDate), asc(rxOrders.id)),
     loadCareTeams([patientId]),
+    db
+      .select(ENCOUNTER_COLUMNS)
+      .from(patientEncounters)
+      .where(eq(patientEncounters.patientId, patientId))
+      .orderBy(asc(patientEncounters.startAt), asc(patientEncounters.id)),
+    db
+      .select(OBSERVATION_COLUMNS)
+      .from(patientObservations)
+      .where(eq(patientObservations.patientId, patientId))
+      .orderBy(asc(patientObservations.effectiveAt), asc(patientObservations.id)),
   ]);
+  const missionIds = [...new Set(encounterRows.map((e) => e.missionId).filter((m): m is string => !!m))];
+  const locations = missionIds.length
+    ? await db.select().from(missions).where(inArray(missions.id, missionIds))
+    : [];
+  const prescriptions: PrescriptionExportInput[] = await withRxItems(rxRows);
 
   return {
     patient,
@@ -163,6 +258,9 @@ export async function loadPatientExportData(patientId: string): Promise<PatientE
     notes: noteRows,
     careTeam: teams.get(patientId) ?? [],
     medOrders: medOrderRows,
-    prescriptions: rxRows,
+    prescriptions,
+    encounters: encounterRows,
+    observations: observationRows,
+    locations,
   };
 }
