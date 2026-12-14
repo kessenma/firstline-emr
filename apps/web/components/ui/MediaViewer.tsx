@@ -296,12 +296,8 @@ function AudioBody({
 function PdfBody({ media }: { media: ViewerMedia }) {
   return (
     <div className="h-full w-[min(92vw,72rem)]">
-      <PdfViewer
-        src={media.url}
-        title={displayName(media)}
-        className="h-full"
-        onDownload={() => window.open(media.url, "_blank", "noopener,noreferrer")}
-      />
+      {/* PdfViewer loads the file from Firstline's own origin and downloads it from there too. */}
+      <PdfViewer src={media.url} title={displayName(media)} className="h-full" />
     </div>
   );
 }

@@ -1,25 +1,47 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Button } from "./button";
+// apps/web/components/ui/pdfViewer.tsx
+//
+// The web app's one PDF viewer: MediaViewer (patient chart, image storage,
+// messages), the admin license modal and the signup license preview all use it.
+//
+// The PDF is shown by the browser's own PDF viewer in a frame, loaded from
+// Firstline's own origin: stored files go through
+// /api/media/get-signed-url?proxy=true (see lib/media/pdfSource.ts), local
+// previews use their blob: URL. No outside viewer page is involved. The
+// browser's viewer brings page navigation, zoom, rotate, search and print, so
+// the toolbar here keeps only what it lacks: open in a new tab, download and
+// the larger view. Browsers without a built-in PDF viewer (Chrome on Android)
+// get Open and Download buttons instead of an empty frame.
+
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
-  ChevronLeft,
-  ChevronRight,
+  Download,
+  ExternalLink,
+  FileText,
+  Loader2,
   Maximize2,
   Minimize2,
-  ZoomIn,
-  ZoomOut,
-  RotateCw,
-  Download,
-  Loader2,
 } from "lucide-react";
-import { Dialog, DialogContent } from "./dialog";
+import { Button, buttonVariants } from "./button";
+import { cn } from "@/lib/utils";
+import { isProxiedPdfSource, pdfViewerSource } from "@/lib/media/pdfSource";
 
 interface PdfViewerProps {
+  /** Signed storage URL, storage key, same-origin path or local blob: URL. */
   src: string;
   title?: string;
   className?: string;
+  /** Overrides the built-in download (a same-origin link to the file). */
   onDownload?: () => void;
+}
+
+type LoadState = "checking" | "ready" | "missing" | "failed";
+
+function downloadName(title: string): string {
+  const base = title.trim() || "document";
+  return /\.pdf$/i.test(base) ? base : `${base}.pdf`;
 }
 
 export const PdfViewer: React.FC<PdfViewerProps> = ({
@@ -28,272 +50,207 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   className = "",
   onDownload,
 }) => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
+  const [origin, setOrigin] = useState<string | undefined>(undefined);
+  const [inlineSupported, setInlineSupported] = useState(true);
+  // Results are tied to the address they were for, so switching files never
+  // frames the next file before its check has answered.
+  const [check, setCheck] = useState<{ src: string; state: LoadState } | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // Generate PDF.js viewer URL with page parameter
-  const getPdfUrl = (page: number = 1) => {
-    const baseUrl = `https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(src)}`;
-    return `${baseUrl}#page=${page}&zoom=${Math.round(zoom * 100)}`;
-  };
-
-  // Handle iframe load
-  const handleIframeLoad = () => {
-    setIsLoading(false);
-    // Try to get total pages from PDF.js viewer
-    try {
-      const iframe = iframeRef.current;
-      if (iframe && iframe.contentWindow) {
-        // Listen for messages from PDF.js viewer
-        const handleMessage = (event: MessageEvent) => {
-          if (event.data && event.data.type === "documentloaded") {
-            setTotalPages(event.data.numPages || 0);
-          }
-        };
-        window.addEventListener("message", handleMessage);
-        return () => window.removeEventListener("message", handleMessage);
-      }
-    } catch (err) {
-      console.warn("Could not access PDF.js viewer for page count");
-    }
-  };
-
-  // Handle iframe error
-  const handleIframeError = () => {
-    setIsLoading(false);
-    setError("Failed to load PDF document");
-  };
-
-  // Navigation functions
-  const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage((prev) => prev + 1);
-    }
-  };
-
-  const goToPrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage((prev) => prev - 1);
-    }
-  };
-
-  const goToPage = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
-  };
-
-  // Zoom functions
-  const zoomIn = () => {
-    setZoom((prev) => Math.min(prev + 0.25, 3));
-  };
-
-  const zoomOut = () => {
-    setZoom((prev) => Math.max(prev - 0.25, 0.5));
-  };
-
-  const resetZoom = () => {
-    setZoom(1);
-  };
-
-  // Rotation function
-  const rotate = () => {
-    setRotation((prev) => (prev + 90) % 360);
-  };
-
-  // Update iframe src when page or zoom changes
   useEffect(() => {
-    if (iframeRef.current) {
-      iframeRef.current.src = getPdfUrl(currentPage);
+    setOrigin(window.location.origin);
+    // false only where the browser has no built-in viewer; older browsers
+    // without the property are assumed to have one.
+    setInlineSupported(
+      (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false,
+    );
+  }, []);
+
+  const viewerSrc = useMemo(() => pdfViewerSource(src, origin), [src, origin]);
+  const loadState: LoadState = check && check.src === viewerSrc ? check.state : "checking";
+  const frameLoaded = loadedSrc === viewerSrc;
+
+  // Escape leaves the larger view only; capture so a surrounding MediaViewer
+  // doesn't also close.
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [isFullscreen]);
+
+  // Ask the proxy whether the file exists before framing it, so a missing
+  // file shows a message rather than an error response inside the frame.
+  useEffect(() => {
+    if (!viewerSrc || !isProxiedPdfSource(viewerSrc)) {
+      setCheck({ src: viewerSrc, state: "ready" });
+      return;
     }
-  }, [currentPage, zoom, src]);
+    let cancelled = false;
+    const settle = (state: LoadState) => {
+      if (!cancelled) setCheck({ src: viewerSrc, state });
+    };
+    fetch(viewerSrc, { method: "HEAD", credentials: "same-origin" })
+      .then((res) => settle(res.ok ? "ready" : res.status === 404 ? "missing" : "failed"))
+      .catch(() => settle("failed"));
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerSrc]);
 
-  // Fallback: Use simple iframe if PDF.js is not available
-  const SimplePdfViewer = () => (
-    <div
-      className={`overflow-hidden relative bg-muted rounded-lg ${className}`}
+  const iconLink = cn(buttonVariants({ variant: "outline", size: "sm" }), "text-sm");
+
+  const downloadControl = onDownload ? (
+    <Button type="button" variant="outline" size="sm" onClick={onDownload} aria-label="Download">
+      <Download className="h-4 w-4" />
+    </Button>
+  ) : (
+    <a href={viewerSrc} download={downloadName(title)} className={iconLink} aria-label="Download">
+      <Download className="h-4 w-4" />
+    </a>
+  );
+
+  const openControl = (
+    <a
+      href={viewerSrc}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={iconLink}
+      aria-label="Open in a new tab"
+      title="Open in a new tab"
     >
-      {isLoading && (
-        <div className="flex absolute inset-0 z-10 justify-center items-center bg-background/75">
-          <Loader2 className="w-8 h-8 animate-spin" />
-          <span className="ml-2">Loading PDF...</span>
-        </div>
-      )}
+      <ExternalLink className="h-4 w-4" />
+    </a>
+  );
 
-      {error && (
-        <div className="flex absolute inset-0 z-10 justify-center items-center bg-background/75">
-          <div className="text-center text-destructive">
-            <p className="font-medium">Error loading PDF</p>
-            <p className="mt-1 text-sm">{error}</p>
-          </div>
-        </div>
-      )}
-
-      <iframe
-        ref={iframeRef}
-        src={src}
-        className="w-full h-full border-0"
-        title={title}
-        onLoad={handleIframeLoad}
-        onError={handleIframeError}
-        style={{
-          transform: `rotate(${rotation}deg)`,
-          minHeight: "400px",
-        }}
-      />
+  const errorMessage = (heading: string, detail: string) => (
+    <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="rounded-full bg-muted p-4">
+        <FileText className="h-8 w-8 text-destructive" />
+      </div>
+      <p className="font-medium text-destructive">{heading}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">{detail}</p>
     </div>
   );
 
-  const PdfViewerContent = () => (
-    <div
-      className={`flex overflow-hidden flex-col bg-card rounded-lg ${className}`}
-    >
-      {/* Toolbar */}
-      <div className="flex justify-between items-center p-3 bg-muted border-b">
-        <div className="flex items-center space-x-2">
-          {/* Page Navigation */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={goToPrevPage}
-            disabled={currentPage <= 1 || isLoading}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-
-          <div className="flex items-center space-x-2">
-            <input
-              type="number"
-              value={currentPage}
-              onChange={(e) => goToPage(parseInt(e.target.value) || 1)}
-              className="px-2 py-1 w-16 text-sm text-center rounded border"
-              min="1"
-              max={totalPages}
-              disabled={isLoading}
-            />
-            <span className="text-sm text-muted-foreground">
-              of {totalPages || "?"}
-            </span>
+  const body = () => {
+    if (loadState === "missing") {
+      return errorMessage("This file is no longer available", "It may have been removed from storage.");
+    }
+    if (loadState === "failed") {
+      return errorMessage("Could not load this PDF", "Try again, or open it in a new tab.");
+    }
+    if (!inlineSupported) {
+      return (
+        <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-4 p-6 text-center">
+          <div className="rounded-full bg-muted p-4">
+            <FileText className="h-8 w-8 text-muted-foreground" />
           </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={goToNextPage}
-            disabled={currentPage >= totalPages || isLoading}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Button>
+          <div className="flex flex-col gap-1">
+            <p className="break-all font-medium text-foreground">{title}</p>
+            <p className="text-sm text-muted-foreground">
+              This browser opens PDFs outside the page.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <a
+              href={viewerSrc}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: "default" }), "gap-2 text-sm")}
+            >
+              <ExternalLink className="h-4 w-4" />
+              Open PDF
+            </a>
+            <a
+              href={viewerSrc}
+              download={downloadName(title)}
+              className={cn(buttonVariants({ variant: "outline" }), "gap-2 text-sm")}
+            >
+              <Download className="h-4 w-4" />
+              Download
+            </a>
+          </div>
         </div>
+      );
+    }
+    return (
+      <>
+        {(loadState === "checking" || !frameLoaded) && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-background/75">
+            <Loader2 className="h-8 w-8 animate-spin" />
+            <span>Loading PDF...</span>
+          </div>
+        )}
+        {loadState === "ready" && viewerSrc && (
+          <iframe
+            key={viewerSrc}
+            src={viewerSrc}
+            title={title}
+            className="w-full flex-1 border-0 bg-muted"
+            onLoad={() => setLoadedSrc(viewerSrc)}
+            style={{ minHeight: isFullscreen ? 0 : "500px" }}
+          />
+        )}
+      </>
+    );
+  };
 
-        <div className="flex items-center space-x-2">
-          {/* Zoom Controls */}
+  const content = (
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden rounded-lg bg-card",
+        isFullscreen ? "h-full w-full" : className,
+      )}
+      data-pdf-viewer
+    >
+      <div className="flex items-center justify-between gap-3 border-b bg-muted p-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="truncate text-sm font-medium text-foreground" title={title}>
+            {title}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {openControl}
+          {downloadControl}
           <Button
-            variant="outline"
-            size="sm"
-            onClick={zoomOut}
-            disabled={zoom <= 0.5}
-          >
-            <ZoomOut className="w-4 h-4" />
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={resetZoom}
-            className="px-3"
-          >
-            {Math.round(zoom * 100)}%
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={zoomIn}
-            disabled={zoom >= 3}
-          >
-            <ZoomIn className="w-4 h-4" />
-          </Button>
-
-          {/* Rotate */}
-          <Button variant="outline" size="sm" onClick={rotate}>
-            <RotateCw className="w-4 h-4" />
-          </Button>
-
-          {/* Download */}
-          {onDownload && (
-            <Button variant="outline" size="sm" onClick={onDownload}>
-              <Download className="w-4 h-4" />
-            </Button>
-          )}
-
-          {/* Fullscreen Toggle */}
-          <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => setIsFullscreen(!isFullscreen)}
+            aria-label={isFullscreen ? "Smaller view" : "Larger view"}
           >
-            {isFullscreen ? (
-              <Minimize2 className="w-4 h-4" />
-            ) : (
-              <Maximize2 className="w-4 h-4" />
-            )}
+            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </Button>
         </div>
       </div>
-
-      {/* PDF Content */}
-      <div className="relative flex-1">
-        {isLoading && (
-          <div className="flex absolute inset-0 z-10 justify-center items-center bg-background/75">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <span className="ml-2">Loading PDF...</span>
-          </div>
-        )}
-
-        {error && (
-          <div className="flex absolute inset-0 z-10 justify-center items-center bg-background/75">
-            <div className="text-center text-destructive">
-              <p className="font-medium">Error loading PDF</p>
-              <p className="mt-1 text-sm">{error}</p>
-            </div>
-          </div>
-        )}
-
-        <iframe
-          ref={iframeRef}
-          src={getPdfUrl(currentPage)}
-          className="w-full h-full border-0"
-          title={title}
-          onLoad={handleIframeLoad}
-          onError={handleIframeError}
-          style={{
-            transform: `rotate(${rotation}deg)`,
-            minHeight: isFullscreen ? "80vh" : "500px",
-          }}
-        />
-      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">{body()}</div>
     </div>
   );
 
-  // Render fullscreen dialog or normal viewer
-  if (isFullscreen) {
-    return (
-      <Dialog open={isFullscreen} onOpenChange={setIsFullscreen}>
-        <DialogContent className="max-w-[95vw] max-h-[95vh] p-0">
-          <PdfViewerContent />
-        </DialogContent>
-      </Dialog>
+  if (isFullscreen && typeof document !== "undefined") {
+    // Portalled above everything, MediaViewer's own overlay included (a Dialog
+    // would open underneath it).
+    return createPortal(
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="fixed inset-0 z-[120] flex flex-col bg-background/95 p-2 backdrop-blur-sm sm:p-4"
+      >
+        {content}
+      </div>,
+      document.body,
     );
   }
 
-  return <PdfViewerContent />;
+  return content;
 };
 
 export default PdfViewer;
