@@ -7,10 +7,14 @@ import { NextResponse } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { patientCareTeam, patients } from "@/db/schema";
-import type { ChartAccessCareTeamMember } from "@firstline/shared/care-team";
+import {
+  canChangePatientSpecialties,
+  SPECIALTY_CHANGE_DENIED_MESSAGE,
+  type ChartAccessCareTeamMember,
+} from "@firstline/shared/care-team";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
 import type { UserSession } from "@/lib/dal";
-import { chartAccessFor, type ChartFacts } from "./chartAccess";
+import { chartAccessFor, isRefusedSpecialtyChange, type ChartFacts } from "./chartAccess";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -114,4 +118,22 @@ export async function denyWithJoinPrompt(
     },
     { status: 403 },
   );
+}
+
+/**
+ * 403 when the update would change the patient's specialties and the session
+ * may not (only triage, coordinators and admins do), else null. `next` is the
+ * update's specialties (undefined when it doesn't set them). A missing patient
+ * passes here; the route answers it.
+ */
+export async function denySpecialtyChange(
+  session: UserSession,
+  patientId: string,
+  next: unknown,
+): Promise<NextResponse | null> {
+  if (next === undefined || canChangePatientSpecialties(session)) return null;
+  const facts = await loadChartFacts(patientId);
+  if (!facts) return null;
+  if (!isRefusedSpecialtyChange(session, facts.specialties, next)) return null;
+  return NextResponse.json({ error: SPECIALTY_CHANGE_DENIED_MESSAGE }, { status: 403 });
 }

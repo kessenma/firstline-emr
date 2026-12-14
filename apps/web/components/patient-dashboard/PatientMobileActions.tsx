@@ -37,13 +37,19 @@ import { useToast } from "@/components/hooks/useToast";
 import { useMissions } from "@/hooks/useMissions";
 import axios from "axios";
 import {
-  canEditSpecialty,
   getFilteredStatusOptions,
   getFilteredPriorityOptions,
 } from "./utils/business-rules";
 import { ChatThreadModal } from "./ChatThreadModal";
 import { PatientStatusList } from "@/data/patientStatus.enum";
-import { getRolesForAccountType, ROLE_LABELS, ROLE_DESCRIPTIONS, type CareTeamRole } from "@firstline/shared/care-team";
+import {
+  getRolesForAccountType,
+  ROLE_LABELS,
+  ROLE_DESCRIPTIONS,
+  SPECIALTY_CHANGE_DENIED_MESSAGE,
+  type CareTeamRole,
+} from "@firstline/shared/care-team";
+import { hasStatusAndPriority } from "@firstline/shared/patient-dashboard";
 import { UserPlus } from "lucide-react";
 
 interface PatientMobileActionsProps {
@@ -67,6 +73,8 @@ interface PatientMobileActionsProps {
   onTakeCase: (index: number, role?: string) => void;
   isDoctor: boolean;
   isTriage: boolean;
+  /** Triage, coordinators and admins (canChangePatientSpecialties). */
+  canChangeSpecialty?: boolean;
   patientIndex: number;
   loadingStates?: Record<string, string | boolean>;
   isAnyDrawerOpen?: boolean;
@@ -87,6 +95,7 @@ export function PatientMobileActions({
   onTakeCase,
   isDoctor,
   isTriage,
+  canChangeSpecialty = isTriage,
   patientIndex,
   loadingStates = {},
   isAnyDrawerOpen = false,
@@ -135,11 +144,9 @@ export function PatientMobileActions({
   };
 
   // Business rules using centralized logic
-  const isSpecialtyDisabled = !canEditSpecialty(
-    session,
-    patient.status,
-    patient.priority,
-  );
+  const isSpecialtyDisabled =
+    !canChangeSpecialty ||
+    !hasStatusAndPriority(patient.status, patient.priority);
   const isPriorityDisabled = isTriage && patient.status === PatientStatusList.PRE_OP_NOT_CLEARED;
   const filteredStatusOptions = getFilteredStatusOptions(session);
   const filteredPriorityOptions = getFilteredPriorityOptions(session);
@@ -240,10 +247,10 @@ export function PatientMobileActions({
 
   const handleSpecialtyClick = () => {
     if (isSpecialtyDisabled) {
-      if (!isTriage) {
+      if (!canChangeSpecialty) {
         setToast({
           title: "Access Denied",
-          description: "Only triage users can change patient specialty.",
+          description: SPECIALTY_CHANGE_DENIED_MESSAGE,
           variant: "destructive",
         });
       } else {
@@ -495,8 +502,8 @@ export function PatientMobileActions({
               <MessageSquare className={`mr-1 w-8 h-8 ${!patient.telegramChatId ? "text-muted-foreground" : "text-primary"}`} />
             </Button>
 
-            {/* Specialty Button - Only show for triage users */}
-            {isTriage && (
+            {/* Specialty Button - triage, coordinators and admins */}
+            {canChangeSpecialty && (
               <Button
                 variant="orangeOutline"
                 size="sm"

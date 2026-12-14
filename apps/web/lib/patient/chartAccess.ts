@@ -19,7 +19,9 @@
 // chartAccessDb.ts supplies the lookups and the route helpers.
 
 import {
+  canChangePatientSpecialties,
   evaluateChartAccess,
+  specialtiesDiffer,
   type ChartAccessCareTeamMember,
   type ChartAccessResult,
 } from "@firstline/shared/care-team";
@@ -60,6 +62,21 @@ export function chartAccessFor(viewer: ChartViewer, facts: ChartFacts): ChartAcc
 
 export function canOpenChart(viewer: ChartViewer, facts: ChartFacts): boolean {
   return chartAccessFor(viewer, facts).allowed;
+}
+
+/**
+ * True when an update would change a patient's specialties and the viewer
+ * may not (only triage, coordinators and admins do: canChangePatientSpecialties).
+ * Sending the stored specialties back unchanged is not a change.
+ */
+export function isRefusedSpecialtyChange(
+  viewer: Pick<ChartViewer, "accountType" | "isAdmin">,
+  current: unknown,
+  next: unknown,
+): boolean {
+  if (next === undefined) return false;
+  if (canChangePatientSpecialties(viewer)) return false;
+  return specialtiesDiffer(current, next);
 }
 
 /**

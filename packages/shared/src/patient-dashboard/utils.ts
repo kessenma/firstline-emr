@@ -1,5 +1,9 @@
 import type { DashboardFilters, DashboardUserSession, MissionStatusGroup } from './types';
 import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../patient/enums';
+import {
+  canChangePatientSpecialties,
+  SPECIALTY_CHANGE_DENIED_MESSAGE,
+} from '../care-team/specialty-change';
 
 // ── Filter counting ──
 
@@ -29,15 +33,19 @@ export function classifyMissionStatus(status: string): MissionStatusGroup {
 
 // ── Business rules ──
 
+/** A specialty is chosen only after the patient has a status and a priority. */
+export function hasStatusAndPriority(status?: string | null, priority?: string | null): boolean {
+  const hasValidStatus = Boolean(status && status !== 'Pre-Op / Not Cleared');
+  const hasValidPriority = Boolean(priority && priority !== 'Not Selected');
+  return hasValidStatus && hasValidPriority;
+}
+
 export function canEditSpecialty(
   session: DashboardUserSession | null,
   status?: string,
   priority?: string,
 ): boolean {
-  const isTriage = session?.user?.accountType === 'Triage';
-  const hasValidStatus = Boolean(status && status !== 'Pre-Op / Not Cleared');
-  const hasValidPriority = Boolean(priority && priority !== 'Not Selected');
-  return Boolean(isTriage && hasValidStatus && hasValidPriority);
+  return canChangePatientSpecialties(session?.user) && hasStatusAndPriority(status, priority);
 }
 
 export function getSpecialtyTooltipMessage(
@@ -45,8 +53,8 @@ export function getSpecialtyTooltipMessage(
   status?: string,
   priority?: string,
 ): string | null {
-  if (session?.user?.accountType !== 'Triage') {
-    return 'Only triage account types can select doctor specialties.';
+  if (!canChangePatientSpecialties(session?.user)) {
+    return SPECIALTY_CHANGE_DENIED_MESSAGE;
   }
   if (!status || status === 'Pre-Op / Not Cleared' || !priority || priority === 'Not Selected') {
     return 'Select both Status and Priority before choosing a specialty.';

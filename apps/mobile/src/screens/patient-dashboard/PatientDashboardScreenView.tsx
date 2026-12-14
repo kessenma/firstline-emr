@@ -29,6 +29,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { palette } from '../../utils/colors';
 import type { PatientWithMessages } from '../../types/patient';
 import { useAuth } from '../../contexts/AuthContext';
+import { canChangePatientSpecialties } from '@firstline/shared/care-team';
 import { useSyncStatus } from '../../hooks/powersync';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
@@ -110,6 +111,9 @@ export const PatientDashboardScreenView: React.FC = () => {
       triage_note: 'notes',
     };
     const sheet = sheetMap[columnKey];
+    // Only triage, coordinators and admins change specialties: for anyone
+    // else the specialty cell is read-only.
+    if (sheet === 'specialty' && !canChangePatientSpecialties(user)) return;
     if (sheet) {
       setSelectedPatient(patient);
       setInitialSheet(sheet);
