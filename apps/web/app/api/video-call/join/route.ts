@@ -13,6 +13,7 @@ import { videoCallSessions, userSettings } from "@/db/schema";
 import { isInviteExpired, staffDisplayName } from "@firstline/shared/video-call";
 import { normalizeLanguage } from "@firstline/shared/constants/languages";
 import { getLiveKitConfig, mintPatientToken } from "@/lib/server/videoCall";
+import { syncVisitWithCall } from "@/lib/visits/service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,10 +49,15 @@ export async function POST(request: NextRequest) {
     if (isInviteExpired(callSession.expiresAt)) {
       // Reflect the lapse in the log so history doesn't show a stuck `pending`.
       if (callSession.status === "pending") {
-        await db
-          .update(videoCallSessions)
-          .set({ status: "expired", updatedAt: new Date() })
-          .where(eq(videoCallSessions.id, callSession.id));
+        // The call's visit follows it (planned → cancelled), in the same transaction.
+        await db.transaction(async (tx) => {
+          const [call] = await tx
+            .update(videoCallSessions)
+            .set({ status: "expired", updatedAt: new Date() })
+            .where(eq(videoCallSessions.id, callSession.id))
+            .returning();
+          if (call) await syncVisitWithCall(tx, call);
+        });
       }
       return NextResponse.json(
         { error: "This call link has expired" },
