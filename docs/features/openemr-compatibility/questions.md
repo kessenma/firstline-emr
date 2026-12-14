@@ -11,6 +11,15 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
+| Q142 | Phase 8: how admins get the `firstline` command | One JS file served by each Firstline server (`/cli/firstline.mjs`, runs with Node 20+ or Bun) and the same file inside the web container (`docker exec … firstline`); no npm package or binaries for now | P8-0 |
+| Q143 | Phase 8: how a machine gets access | A key made in Data exchange shows a one-time code; `firstline login` asks for it and keeps its private key on that machine; no passwords or pasted tokens | P8-A |
+| Q144 | Phase 8: how long a command-line key lasts | 90 days by default; 30, 90 or 365; no "never" | P8-A |
+| Q145 | Phase 8: what a new key may do | Export ticked; Import and OpenEMR unticked until chosen | P8-A |
+| Q146 | Phase 8: an unattended import or pull finds possible duplicates | Stop (exit 10) and leave the job for an admin in Data exchange; `--duplicates new` only when given; never merge without a person | P8-C |
+| Q147 | Phase 8: should the command line also disconnect OpenEMR, change automatic sending, manage API clients or the document category? | No, web only | P8-D |
+| Q148 | Phase 8: OpenEMR's side, ship a script that changes OpenEMR or document it? | Document it and print it (`firstline openemr recipe`): settings as Docker variables or SQL; enabling the two clients stays in OpenEMR's screen, so OpenEMR keeps its own audit entry | P8-D |
+| Q149 | Phase 8: show the address a key was last used from? | No: last used time and CLI version only | P8-A |
+| Q150 | Phase 8: write patient data to a terminal screen (`--out -` with no file or pipe)? | Refused unless `--force` | P8-C |
 
 ## Answered
 

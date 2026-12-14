@@ -21,6 +21,7 @@ self-hosting": folder `apps/docs/content/docs/openemr/`, added to the root `meta
 | Connect an OpenEMR server | `openemr/connect.mdx` | Phase 3 | IT | What to turn on in OpenEMR, the key, the sign-in, version needed, private networks |
 | Send patients to OpenEMR | `openemr/send.mdx` | Phase 3, extended in Phase 6 | Admins | Readiness list, what goes, what doesn't, reading the results; later: automatic sending |
 | FHIR API | `openemr/api.mdx` | Phase 7 | Developers | Registering a client, getting a token, what can be read |
+| Command line | `openemr/command-line.mdx` | Phase 8 | IT, admins | Making a key, `firstline login`, the commands, `--json` and exit codes, cron examples, the OpenEMR recipe |
 
 ## The status table (the agreed exception)
 
@@ -122,6 +123,9 @@ Rules for it:
 - Phase 5: `clinicians/mobile-app/lists-and-adding-patients.mdx`; remove the Phase 1 stopgap line.
 - Phase 6: the automatic part of `send.mdx`; `data-and-privacy` wording if "when" changes.
 - Phase 7: `api.mdx`; a card or link from `about/how-it-works`.
+- Phase 8: `command-line.mdx` (shots `fhircli-*`); a "From the command line" section in the IT
+  admin guide; lines in `admin/data-exchange`, `self-hosting/security-checklist` and
+  `self-hosting/backups` (`phases/phase-8-cli.md` → P8-G).
 
 ## Changes to agent guides
 
