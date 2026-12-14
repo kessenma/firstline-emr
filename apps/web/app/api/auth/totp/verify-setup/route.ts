@@ -6,6 +6,7 @@ import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import { verifySessionFromRequest } from "@/lib/dal";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     if (setupToken) {
       let decoded: any;
       try {
-        decoded = jwt.verify(setupToken, JWT_SECRET);
+        decoded = jwt.verify(setupToken, JWT_SECRET, { algorithms: ["HS256"] });
       } catch {
         return NextResponse.json(
           { error: "Setup token expired. Please start TOTP setup again." },
@@ -60,6 +61,32 @@ export async function POST(request: NextRequest) {
         });
 
         if (existingUser) {
+          // Replacing an authenticator the account already uses needs that
+          // account to be signed in. First-time setup (signup, the setup page
+          // after sign-in asks for one, the profile when none is set) works
+          // as before.
+          const current = await db.query.totpCredentials.findFirst({
+            where: and(
+              eq(totpCredentials.userId, existingUser.id),
+              eq(totpCredentials.isActive, true),
+              eq(totpCredentials.isVerified, true),
+            ),
+          });
+          if (current) {
+            const session = await verifySessionFromRequest(request, {
+              allowPending: true,
+            });
+            if (session?.userId !== existingUser.id) {
+              return NextResponse.json(
+                {
+                  error:
+                    "This account already has an authenticator. Sign in to change it.",
+                },
+                { status: 403 },
+              );
+            }
+          }
+
           // Deactivate any existing TOTP credentials for this user
           await db
             .update(totpCredentials)
