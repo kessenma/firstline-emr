@@ -19,6 +19,7 @@ import {
   patientMedia,
   patientObservations,
   patients,
+  rxOrders,
 } from "@/db/schema";
 import { deleteImportedListItems, type ClinicalTx } from "@/lib/clinical/listItems";
 import { recordPatientDeletions } from "../api/deletions";
@@ -153,8 +154,23 @@ async function removeVisitRows(tx: ClinicalTx, resourceType: string, ids: string
       await tx.delete(patientObservations).where(inArray(patientObservations.id, chunk));
     else if (resourceType === "DocumentReference")
       await tx.delete(notes).where(inArray(notes.id, chunk));
-    else await tx.delete(patientEncounters).where(inArray(patientEncounters.id, chunk));
+    else {
+      await detachFromVisits(tx, chunk);
+      await tx.delete(patientEncounters).where(inArray(patientEncounters.id, chunk));
+    }
   }
+}
+
+/**
+ * Notes and prescriptions that stay when their visit is deleted lose the link to it. The database
+ * would clear `encounter_id` by itself (ON DELETE SET NULL) without touching `updated_at`, so
+ * "changed since" readers (automatic sending, `_since` exports) would miss the change: clear it
+ * here, marking the rows as changed.
+ */
+export async function detachFromVisits(tx: ClinicalTx, visitIds: string[], now: Date = new Date()): Promise<void> {
+  if (!visitIds.length) return;
+  await tx.update(notes).set({ encounterId: null, updatedAt: now }).where(inArray(notes.encounterId, visitIds));
+  await tx.update(rxOrders).set({ encounterId: null, updatedAt: now }).where(inArray(rxOrders.encounterId, visitIds));
 }
 
 function isIdentifierLink(system: string): boolean {
