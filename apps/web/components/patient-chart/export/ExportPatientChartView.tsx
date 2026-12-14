@@ -327,13 +327,13 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
       {hasSection('medOrders') && (
         <>
           <SectionHeader title="Medication Orders" />
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {data.medOrders.length === 0 && <div className="text-sm text-muted-foreground">No medication orders.</div>}
             {data.medOrders.map((order: any) => (
               <div key={order.id || order._id} className="border border-border rounded p-2">
-                <div className="text-xs text-muted-foreground">
+                <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   {!anon && <span>Prescribing Dr: {order.prescribingDr}</span>}
-                  {order.orderDate && <span className={anon ? undefined : 'ml-2'}>Date: {new Date(order.orderDate).toLocaleDateString()}</span>}
+                  {order.orderDate && <span>Date: {new Date(order.orderDate).toLocaleDateString()}</span>}
                 </div>
                 <ul className="list-disc list-inside text-sm">
                   {(order.medications || []).map((m: any, idx: number) => (
@@ -355,14 +355,14 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
       {hasSection('rxOrders') && (
         <>
           <SectionHeader title="Rx Orders" />
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {data.rxOrders.length === 0 && <div className="text-sm text-muted-foreground">No Rx orders.</div>}
             {data.rxOrders.map((rx: any) => (
               <div key={rx._id || rx.rxOrderId} className="border border-border rounded p-2">
-                <div className="text-xs text-muted-foreground">
+                <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   {!anon && <span>Prescribing Dr: {rx.prescribingDr}</span>}
-                  {rx.prescribedDate && <span className={anon ? undefined : 'ml-2'}>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
-                  {rx.validTill && <span className="ml-2">Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
+                  {rx.prescribedDate && <span>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
+                  {rx.validTill && <span>Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
                 </div>
                 <ul className="list-disc list-inside text-sm">
                   {(rx.prescriptions || []).map((p: any, idx: number) => (
@@ -384,7 +384,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
       {hasSection('telegram') && (
         <>
           <SectionHeader title="Telegram Messages" />
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {!data.telegram && <div className="text-sm text-muted-foreground">No linked Telegram thread.</div>}
             {data.telegram && anon && (() => {
               // Anonymous: a count only. Messages and the chat ID can identify the patient.
@@ -398,7 +398,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
             {data.telegram && !anon && (
               <div>
                 <div className="text-xs text-muted-foreground mb-1">Chat ID: {data.telegram.chatId || 'N/A'}</div>
-                <div className="space-y-1">
+                <div className="flex flex-col gap-1">
                   {data.telegram.messages.length === 0 && (
                     <div className="text-sm text-muted-foreground">No messages.</div>
                   )}
