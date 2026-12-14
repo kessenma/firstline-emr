@@ -65,6 +65,7 @@ export const UPLOAD_ROUTES = {
   note_edits: readOnly('audit trail the server writes on each note save'),
   med_orders: readOnly(VIA_API),
   rx_orders: readOnly(VIA_API),
+  rx_order_items: readOnly('the server rewrites prescription lines from rx_orders.prescriptions (Q71)'),
   patient_media: readOnly('media uploads go through the offline queue and the media API'),
   missions: readOnly(VIA_API),
   mission_attachments: readOnly(VIA_API),

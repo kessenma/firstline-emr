@@ -286,6 +286,14 @@ bucket_definitions:
         FROM rx_orders
         WHERE bucket.global_id = 'global'
 
+      # One row per prescribed drug (OpenEMR Phase 4, Q71: synced read-only so the phone's
+      # schema matches the web's tables). The server rewrites them from rx_orders.prescriptions
+      # in the same transaction; phones still read prescriptions from rx_orders.
+      - SELECT id, rx_order_id, patient_id, position, medication_text, code_system, code,
+               code_display, dosage, frequency, diagnosis_text, created_at, updated_at
+        FROM rx_order_items
+        WHERE bucket.global_id = 'global'
+
       # Patient media (photos, PDFs, etc.)
       - SELECT *
         FROM patient_media
@@ -498,7 +506,8 @@ bucket_definitions:
   #
   # Visits and their vitals and labs (patient_encounters, patient_observations; OpenEMR Phase 4,
   # Q88) ride in the same bucket. Adding them makes phones download this bucket once more.
-  # rx_order_items stays server-only (Q71): phones read prescriptions from rx_orders.
+  # rx_order_items syncs read-only next to rx_orders in `global` (Q71); phones read
+  # prescriptions from rx_orders.
   clinical_lists:
     parameters:
       - SELECT 'lists' as list_id FROM users WHERE id = request.user_id()
