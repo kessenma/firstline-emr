@@ -34,6 +34,7 @@ import { useThemeColors } from '../contexts/ThemeContext';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import { useBottomSheetManager } from '../contexts/BottomSheetManagerContext';
 import { spacing, borderRadius, typography } from '../utils/theme';
+import { sheetHidesTabBar } from '../utils/sheetTabBar';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
@@ -128,6 +129,10 @@ interface BottomSheetProps {
    *  are minimized — the video call uses this to tear down the full-size
    *  video surface and render only the header thumbnail. */
   onIndexChange?: (index: number) => void;
+  /** Hide the tab bar whenever the sheet is open and not minimized, not only at full-screen.
+   *  For forms with their buttons at the bottom: the tab bar can otherwise draw over them
+   *  (seen after the light/dark switch remounts the screens). See utils/sheetTabBar.ts. */
+  hideTabBarWhileOpen?: boolean;
 }
 
 export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
@@ -144,6 +149,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
   startExpanded = false,
   titleAccessory,
   onIndexChange,
+  hideTabBarWhileOpen = false,
 }, ref) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -301,15 +307,16 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     console.log(`📋 [BottomSheet] onChange idx=${index} (title="${title}", locked=${locked})`);
     setCurrentIndex(index);
     onIndexChange?.(index);
-    // Hide tab bar when expanded to full-screen, restore when leaving
-    if (index === 2) {
+    // Hide tab bar when expanded to full-screen (or whenever open, for sheets that ask),
+    // restore when leaving
+    if (sheetHidesTabBar(index, hideTabBarWhileOpen)) {
       hideTabBar();
       didHideTabBar.current = true;
     } else if (didHideTabBar.current) {
       showTabBar();
       didHideTabBar.current = false;
     }
-  }, [hideTabBar, showTabBar, onIndexChange]);
+  }, [hideTabBar, showTabBar, onIndexChange, hideTabBarWhileOpen]);
 
   const handleDismiss = useCallback(() => {
     console.log(`📋 [BottomSheet] onDismiss fired (title="${title}")`);
