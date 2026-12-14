@@ -206,6 +206,9 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       patients,
       items,
       links: await count("external_identifiers"),
+      visits: await count("patient_encounters"),
+      observations: await count("patient_observations"),
+      notes: await count("notes"),
       practitioners: await count("imported_practitioners"),
       notifications: await count("notifications"),
       deliveries: await count("notification_deliveries").catch(() => 0),
@@ -270,6 +273,17 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
         created.every((p) => p.missionId === missionId && p.mrn !== null),
       ).toBe(true);
       expect(after1.items.length - before.items.length).toBe(expected.items);
+      // Phase 4: the fixture's visits and vitals (8.6.0: 2 visits, 10 vitals inside them).
+      expect(after1.visits - before.visits).toBe(expected.visits);
+      expect(after1.observations - before.observations).toBe(expected.observations);
+      expect(report1.byType.Encounter.new).toBe(expected.visits);
+      expect(report1.byType.Observation.new).toBe(expected.observations);
+      const importedObs = await db
+        .select({ encounterId: schema.patientObservations.encounterId, source: schema.patientObservations.source })
+        .from(schema.patientObservations)
+        .where(inArray(schema.patientObservations.patientId, created.map((p) => p.id)));
+      expect(importedObs.every((o) => o.source === "import")).toBe(true);
+      if (folder === "openemr-8.6.0") expect(importedObs.every((o) => o.encounterId !== null)).toBe(true);
       expect(after1.notifications).toBe(before.notifications);
       expect(after1.deliveries).toBe(before.deliveries);
       // Summary columns are written from the rows (D5).
@@ -315,6 +329,8 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       const after2 = await snapshot();
       expect(after2.patients.length).toBe(after1.patients.length);
       expect(after2.items.length).toBe(after1.items.length);
+      expect(after2.visits).toBe(after1.visits);
+      expect(after2.observations).toBe(after1.observations);
       expect(after2.links).toBe(after1.links);
 
       // ── A local edit, then a third run keeps it ──
@@ -348,7 +364,9 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
         Object.entries(undone.removed)
           .filter(([t]) => t !== "Patient")
           .reduce((n, [, v]) => n + v, 0),
-      ).toBe(expected.items - 1);
+      ).toBe(expected.items - 1 + expected.visits + expected.observations);
+      expect(undone.removed.Encounter).toBe(expected.visits);
+      expect(undone.removed.Observation).toBe(expected.observations);
       expect(undone.kept).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: "Condition:edited_here", count: 1 }),
@@ -372,6 +390,8 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
         "Edited in Firstline (made-up)",
       );
       expect(after.notifications).toBe(before.notifications);
+      expect(after.visits).toBe(before.visits);
+      expect(after.observations).toBe(before.observations);
       // The kept patient's summary now lists only the kept item.
       const keptPatient = after.patients.find((p) => p.id === amira.id)!;
       expect(keptPatient.pmhx?.split("\n").length).toBe(1);
@@ -445,9 +465,13 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
         .select({ n: sql<number>`count(*)::int` })
         .from(schema.externalIdentifiers)
         .where(eq(schema.externalIdentifiers.createdByJobId, row.id));
-      // One link per patient, per record number and per item (the source is the file's
-      // Organization, so OpenEMR's record numbers are kept).
-      expect(links[0].n).toBe(expected.patients * 2 + expected.items);
+      // One link per patient, per record number, per item, visit and vital (the source is the
+      // file's Organization, so OpenEMR's record numbers are kept).
+      expect(links[0].n).toBe(
+        expected.patients * 2 + expected.items + expected.visits + expected.observations,
+      );
+      expect(after.visits - before.visits).toBe(expected.visits);
+      expect(after.observations - before.observations).toBe(expected.observations);
 
       const undone = await undo.undoImportJob(db as never, row.id);
       expect(undone.kept).toEqual([]);
@@ -455,6 +479,8 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       expect(clean.patients).toEqual(before.patients);
       expect(clean.items).toEqual(before.items);
       expect(clean.links).toBe(before.links);
+      expect(clean.visits).toBe(before.visits);
+      expect(clean.observations).toBe(before.observations);
     }, 60_000);
   }
 
@@ -677,5 +703,140 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
     expect(clean.items).toEqual(before.items);
     expect(clean.practitioners).toBe(before.practitioners);
     expect(clean.notifications).toBe(before.notifications);
+  }, 60_000);
+
+  test("a visit with a vital and a clinical note: imported inside the visit; undo keeps a visit used since", async () => {
+    const before = await snapshot();
+    const pid = randomUUID();
+    const encId = randomUUID();
+    const bundle = {
+      resourceType: "Bundle",
+      type: "collection",
+      entry: [
+        { resourceType: "Organization", id: randomUUID(), name: "Made-up clinic" },
+        {
+          resourceType: "Patient",
+          id: pid,
+          name: [{ use: "official", family: "Zzvisit", given: ["Una"] }],
+          gender: "female",
+          birthDate: "1971-02-03",
+        },
+        {
+          resourceType: "Encounter",
+          id: encId,
+          status: "finished",
+          class: { system: "http://terminology.hl7.org/CodeSystem/v3-ActCode", code: "AMB" },
+          subject: { reference: `Patient/${pid}` },
+          participant: [{ individual: { display: "Dr. Made Up" } }],
+          period: { start: "2026-11-20T09:00:00Z", end: "2026-11-20T09:30:00Z" },
+          reasonCode: [{ text: "Check-up (made-up)" }],
+        },
+        {
+          resourceType: "Observation",
+          id: randomUUID(),
+          status: "final",
+          category: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/observation-category", code: "vital-signs" }] }],
+          code: { coding: [{ system: "http://loinc.org", code: "8867-4", display: "Heart rate" }] },
+          subject: { reference: `Patient/${pid}` },
+          encounter: { reference: `Encounter/${encId}` },
+          effectiveDateTime: "2026-11-20T09:05:00Z",
+          valueQuantity: { value: 71, unit: "/min", system: "http://unitsofmeasure.org", code: "/min" },
+        },
+        {
+          resourceType: "Observation",
+          id: randomUUID(),
+          status: "final",
+          category: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/observation-category", code: "laboratory" }] }],
+          code: { text: "Ferritin" },
+          subject: { reference: `Patient/${pid}` },
+          effectiveDateTime: "2026-11-19T08:00:00Z",
+          valueQuantity: { value: 40, unit: "ng/mL", system: "http://unitsofmeasure.org", code: "ng/mL" },
+        },
+        {
+          resourceType: "DocumentReference",
+          id: randomUUID(),
+          status: "current",
+          type: { text: "Progress note" },
+          subject: { reference: `Patient/${pid}` },
+          date: "2026-11-20T09:20:00Z",
+          author: [{ display: "Dr. Made Up" }],
+          context: { encounter: [{ reference: `Encounter/${encId}` }] },
+          content: [{ attachment: { contentType: "text/plain", data: Buffer.from("Doing well (made-up).").toString("base64") } }],
+        },
+      ].map((resource) => ({ resource })),
+    };
+    const job = await newJob(await upload("visit.json", JSON.stringify(bundle)));
+    const planned = await plan(job);
+    expect(planned.result.report!.byType.Encounter.new).toBe(1);
+    expect(planned.result.report!.byType.Observation.new).toBe(2);
+    expect(planned.result.report!.byType.DocumentReference.new).toBe(1);
+    const { job: done } = await applyAll(planned.job);
+    const patientId = importedRowId(done.id, "Patient", pid);
+    const visitId = importedRowId(done.id, "Encounter", encId);
+    const [visit] = await db.select().from(schema.patientEncounters).where(eq(schema.patientEncounters.id, visitId));
+    expect(visit).toMatchObject({
+      patientId,
+      class: "AMB",
+      status: "finished",
+      source: "import",
+      reasonText: "Check-up (made-up)",
+      recordedByName: "Dr. Made Up",
+    });
+    const obs = await db.select().from(schema.patientObservations).where(eq(schema.patientObservations.patientId, patientId));
+    expect(obs.find((o) => o.code === "8867-4")).toMatchObject({ encounterId: visitId, valueNum: 71, unit: "/min" });
+    // A lab without a visit in the file is kept without one.
+    expect(obs.find((o) => o.text === "Ferritin")).toMatchObject({ category: "laboratory", encounterId: null });
+    const [note] = await db.select().from(schema.notes).where(eq(schema.notes.patientId, patientId));
+    expect(note).toMatchObject({
+      noteType: "blank",
+      draft: false,
+      encounterId: visitId,
+      authorName: "Dr. Made Up",
+      content: { noteField: "Progress note\n\nDoing well (made-up)." },
+    });
+
+    // A re-import matches everything.
+    const again = await newJob(await upload("visit.json", JSON.stringify(bundle)));
+    const { result: applied2 } = await applyAll((await plan(again)).job);
+    expect(applied2.counts.new).toBe(0);
+    expect(applied2.report!.byType.Encounter.matched).toBe(1);
+    expect(applied2.report!.byType.DocumentReference.matched).toBe(1);
+
+    // A vital added in Firstline to the imported visit: undo keeps the visit and the patient.
+    const added = randomUUID();
+    await db.insert(schema.patientObservations).values({
+      id: added,
+      patientId,
+      encounterId: visitId,
+      category: "vital_signs",
+      codeSystem: "http://loinc.org",
+      code: "8310-5",
+      text: "Temperature",
+      valueNum: 37.1,
+      unit: "Cel",
+      effectiveAt: new Date("2026-11-20T09:10:00Z"),
+    });
+    const undone = await steps.undoImport(done.id);
+    expect(undone.removed).toMatchObject({ Observation: 2, DocumentReference: 1 });
+    expect(undone.removed.Encounter).toBeUndefined();
+    expect(undone.kept).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "Encounter:has_other_records", count: 1 }),
+        expect.objectContaining({ code: "Patient:has_other_records", count: 1 }),
+      ]),
+    );
+    const left = await db.select({ id: schema.patientObservations.id }).from(schema.patientObservations).where(eq(schema.patientObservations.patientId, patientId));
+    expect(left.map((r) => r.id)).toEqual([added]);
+    expect(await db.select().from(schema.notes).where(eq(schema.notes.patientId, patientId))).toEqual([]);
+
+    // Remove what the test kept, then everything is as before.
+    await db.delete(schema.externalIdentifiers).where(eq(schema.externalIdentifiers.createdByJobId, done.id));
+    await db.delete(schema.patients).where(eq(schema.patients.id, patientId));
+    const clean = await snapshot();
+    expect(clean.patients).toEqual(before.patients);
+    expect(clean.visits).toBe(before.visits);
+    expect(clean.observations).toBe(before.observations);
+    expect(clean.notes).toBe(before.notes);
+    expect(clean.links).toBe(before.links);
   }, 60_000);
 });

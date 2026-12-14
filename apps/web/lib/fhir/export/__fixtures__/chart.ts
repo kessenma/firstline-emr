@@ -5,7 +5,13 @@
 // status (entered-in-error items). Shared by the export tests and the snapshot.
 
 import patientFull from "../../__fixtures__/firstline/patient-full.json";
+import encounterFixture from "../../__fixtures__/firstline/encounter.json";
+import observationsFixture from "../../__fixtures__/firstline/observations.json";
+import mission from "../../__fixtures__/firstline/mission.json";
 import type { PatientExportData } from "../patientBundle";
+import type { EncounterRowInput } from "../../mappers/encounter";
+import type { ObservationRowInput } from "../../mappers/observation";
+import { rxLineId } from "../../ids";
 
 export const FIXTURE_SERVER = "https://emr.example.org";
 export const FIXTURE_NOW = new Date("2026-12-13T09:00:00.000Z");
@@ -43,6 +49,39 @@ const item = (
 
 /** Telegram values on the fixture row; none may appear in any output. */
 export const TELEGRAM_VALUES = [patientFull.telegramChatId, patientFull.telegramAccessHash];
+
+/** The in-person pre-op visit (fixture), a video visit at a mission, and a removed visit. */
+export const VISIT_ID = encounterFixture.id;
+export const VIDEO_VISIT_ID = "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f32";
+export const REMOVED_VISIT_ID = "7c1e9a52-3f0b-4d6e-8a21-5b9c0d4e7f33";
+
+const visits: EncounterRowInput[] = [
+  encounterFixture as EncounterRowInput,
+  {
+    id: VIDEO_VISIT_ID,
+    patientId: P,
+    class: "VR",
+    status: "finished",
+    startAt: at("12-10"),
+    endAt: "2026-12-10T10:20:00.000Z",
+    reasonText: "Follow-up call",
+    missionId: mission.id,
+    recordedByName: "Dr Omar Nasser",
+    updatedAt: at("12-10"),
+  },
+  {
+    id: REMOVED_VISIT_ID,
+    patientId: P,
+    class: "AMB",
+    status: "entered_in_error",
+    startAt: at("12-01"),
+    endAt: null,
+    reasonText: null,
+    missionId: null,
+    recordedByName: "Huda Yasin",
+    updatedAt: at("12-02"),
+  },
+];
 
 export const DRAFT_NOTE_ID = "6a3b1f0e-1d7e-4b8f-9c2a-0d1e2f3a4b5c";
 export const DRAFT_NOTE_TEXT = "Draft: discuss implant size before listing.";
@@ -120,6 +159,7 @@ export const chartFixture: PatientExportData = {
     {
       id: "77777777-0000-4000-8000-000000000001",
       patientId: P,
+      encounterId: VISIT_ID,
       noteType: "subjective",
       date: at("12-09"),
       authorName: "Dr Omar Nasser",
@@ -266,9 +306,31 @@ export const chartFixture: PatientExportData = {
       rxStatus: "partially filled",
       cancelledAt: null,
       updatedAt: at("12-11"),
+      encounterId: VISIT_ID,
       prescriptions: [
         { diagnosis: "Post-op pain", medication: "Ibuprofen", dosage: "400 mg", frequency: "Every 8 hours" },
         { diagnosis: "Post-op pain", medication: "Tramadol", dosage: "50 mg", frequency: "As needed" },
+      ],
+      // The rows written from the JSON (rxLineId ids); the second order has none (JSON read).
+      items: [
+        {
+          id: rxLineId("bbbbbbbb-0000-4000-8000-000000000001", 0),
+          rxOrderId: "bbbbbbbb-0000-4000-8000-000000000001",
+          position: 0,
+          medicationText: "Ibuprofen",
+          dosage: "400 mg",
+          frequency: "Every 8 hours",
+          diagnosisText: "Post-op pain",
+        },
+        {
+          id: rxLineId("bbbbbbbb-0000-4000-8000-000000000001", 1),
+          rxOrderId: "bbbbbbbb-0000-4000-8000-000000000001",
+          position: 1,
+          medicationText: "Tramadol",
+          dosage: "50 mg",
+          frequency: "As needed",
+          diagnosisText: "Post-op pain",
+        },
       ],
     },
     {
@@ -286,4 +348,7 @@ export const chartFixture: PatientExportData = {
       ],
     },
   ],
+  encounters: visits,
+  observations: observationsFixture as ObservationRowInput[],
+  locations: [mission],
 };

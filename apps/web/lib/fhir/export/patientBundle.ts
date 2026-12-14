@@ -134,7 +134,7 @@ export function patientResources(data: PatientExportData, ctx: MapperContext): F
       .flatMap((r) => (r.items ? prescription.toFhirItems({ ...r, items: r.items }, ctx) : prescription.toFhir(r, ctx))),
     ...of("surgery"),
     ...of("family_history"),
-    ...locations.map((m) => locationToFhir(m, ctx)),
+    ...locations.map((m) => visitLocation(m, ctx)),
     ...encounters.map((e) => encounter.toFhir(e, ctx)),
     ...socialHistory.toFhir(data.patient, ctx),
     ...observations.map((o) => observation.toFhir(o, ctx)),
@@ -142,6 +142,16 @@ export function patientResources(data: PatientExportData, ctx: MapperContext): F
     ...notes,
     ...(team ? [team] : []),
   ] as FhirResource[];
+}
+
+/**
+ * A mission as the chart download carries it: its Location without `managingOrganization` (the
+ * Organization is in export-all, not in one chart's file, and every reference must resolve).
+ */
+function visitLocation(mission: MissionInput, ctx: MapperContext) {
+  const { managingOrganization: _org, ...location } = locationToFhir(mission, ctx);
+  void _org;
+  return location;
 }
 
 function byTime(a: Date | string | null | undefined, b: Date | string | null | undefined): number {
