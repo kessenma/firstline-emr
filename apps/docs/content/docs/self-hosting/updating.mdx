@@ -77,8 +77,12 @@ Use a different bot from the patient-facing one.
 ## Other things that change on update
 
 - **Upstream images.** Some services build on images tagged `latest` (Gorush, RustFS, LiveKit,
-  PowerSync, Drizzle Gateway), so a rebuild can pull a newer upstream version. To control this, pin a
+  Drizzle Gateway), so a rebuild can pull a newer upstream version. To control this, pin a
   version in the `FROM` or `image:` line in your fork.
+- **PowerSync image.** The sync service is pinned to one PowerSync release, tag and digest, in the
+  `FROM` line of <Source path="apps/powersync-server/Dockerfile" />. To update it, replace both with
+  the new release's tag and its digest (`docker buildx imagetools inspect
+  journeyapps/powersync-service:TAG` prints it), then redeploy.
 - **Build-time settings.** Changing a `NEXT_PUBLIC_*` variable only takes effect after the web app is
   rebuilt.
 - **The Deploy workflow.** Your fork includes `.github/workflows/deploy.yml`, which deploys Firstline's

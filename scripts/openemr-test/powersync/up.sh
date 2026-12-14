@@ -17,7 +17,8 @@
 #   PS_PORT        PowerSync port on 127.0.0.1     default 6096
 #   PS_WEB_PORT    port the web dev server will use default 3418
 #   PS_CONTAINER   container name                  default fl-p5-powersync
-#   PS_IMAGE       image                           default journeyapps/powersync-service:latest
+#   PS_IMAGE       image                           default: the version pinned in
+#                                                  apps/powersync-server/Dockerfile
 #   PS_SEED        0 = don't run seed-demo.ts       default 1
 #   PS_LOAD_CODES  1 = load the ICD-10 code lists   default 0
 #   JWT_SECRET     the web's token secret. Unset: up.sh makes throwaway web secrets and
@@ -38,7 +39,8 @@ STORAGE_DB="${DB}_storage"
 PS_PORT="${PS_PORT:-6096}"
 WEB_PORT="${PS_WEB_PORT:-3418}"
 CONTAINER="${PS_CONTAINER:-fl-p5-powersync}"
-IMAGE="${PS_IMAGE:-journeyapps/powersync-service:latest}"
+# Same pin as the FROM line of apps/powersync-server/Dockerfile; change both together.
+IMAGE="${PS_IMAGE:-journeyapps/powersync-service:1.31.1@sha256:c08305a4f413291589de54b1b0ab08dcf41cac8eeb6bb07c81713271f65db62d}"
 REPL_ROLE="fl_ps_repl"
 FRESH=0
 if [[ "${1:-}" == "--fresh" ]]; then FRESH=1; fi
