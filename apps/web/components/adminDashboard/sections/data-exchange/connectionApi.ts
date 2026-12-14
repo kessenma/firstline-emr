@@ -1,7 +1,17 @@
 // apps/web/components/adminDashboard/sections/data-exchange/connectionApi.ts
-// Browser client for the OpenEMR connection routes (shapes in lib/fhir/remote/api.ts).
+// Browser client for the OpenEMR connection routes (shapes in lib/fhir/remote/api.ts) and the
+// automatic sending routes (lib/fhir/autosend/api.ts).
 
 import type { JobView } from "@/lib/fhir/jobs/api";
+import {
+  AUTO_SEND_ROUTES,
+  type AutoSendSettingsRequest,
+  type AutoSendStatus,
+  type QueueListResponse,
+  type StartChoiceResponse,
+  type TickAnswer,
+} from "@/lib/fhir/autosend/api";
+import type { OutboxState, StartChoice } from "@/lib/fhir/autosend/types";
 import type {
   CertificateCheckRequest,
   CertificateCheckResponse,
@@ -33,9 +43,13 @@ export class ConnectionError extends DataExchangeError {
 }
 
 async function request<T>(path: string, init: RequestInit, token?: string): Promise<T> {
+  return requestAt<T>(`${CONNECTION_BASE}${path}`, init, token);
+}
+
+async function requestAt<T>(url: string, init: RequestInit, token?: string): Promise<T> {
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${CONNECTION_BASE}${path}`, { ...init, headers, credentials: "same-origin" });
+  const res = await fetch(url, { ...init, headers, credentials: "same-origin" });
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     let body: { error?: string; details?: string[]; setting?: string } = {};
@@ -87,6 +101,26 @@ export const connectionApi = {
   readiness: (selection: SendSelection, token?: string) =>
     request<ReadinessResponse>("/readiness", json("POST", selection), token),
   send: (body: SendRequest, token?: string) => request<{ job: JobView }>("/send", json("POST", body), token).then((r) => r.job),
+};
+
+/** Automatic sending (Phase 6). Errors come back as ConnectionError with the route's words. */
+export const autoSendApi = {
+  status: (token?: string) => requestAt<AutoSendStatus>(AUTO_SEND_ROUTES.status, { method: "GET" }, token),
+  update: (body: AutoSendSettingsRequest, token?: string) =>
+    requestAt<AutoSendStatus>(AUTO_SEND_ROUTES.status, json("PUT", body), token),
+  start: (choice: StartChoice, token?: string) =>
+    requestAt<StartChoiceResponse>(AUTO_SEND_ROUTES.start, json("POST", { choice }), token),
+  pause: (token?: string) => requestAt<AutoSendStatus>(AUTO_SEND_ROUTES.pause, { method: "POST" }, token),
+  resume: (token?: string) => requestAt<AutoSendStatus>(AUTO_SEND_ROUTES.resume, { method: "POST" }, token),
+  retry: (patientId: string | null, token?: string) =>
+    requestAt<AutoSendStatus>(AUTO_SEND_ROUTES.retry, json("POST", patientId ? { patientId } : {}), token),
+  tick: (token?: string) => requestAt<TickAnswer>(AUTO_SEND_ROUTES.adminTick, { method: "POST" }, token),
+  list: (state: OutboxState, cursor: string | null, token?: string) =>
+    requestAt<QueueListResponse>(
+      `${AUTO_SEND_ROUTES.patients}?state=${encodeURIComponent(state)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      { method: "GET" },
+      token,
+    ),
 };
 
 export type { CertificateCheckResponse, ConnectionView, ReadinessResponse, ReadinessRow, SendSelection, TestResponse };
