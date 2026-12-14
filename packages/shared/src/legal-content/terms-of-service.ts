@@ -111,6 +111,19 @@ export const termsOfService: LegalDocument = {
         },
       ],
     },
+    {
+      title: 'Code lists: ICD-10-CM (CDC/NCHS), LOINC (Regenstrief), RxNorm (NLM)',
+      content: [
+        {
+          type: 'paragraph',
+          text: 'This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the license at http://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute, Inc.',
+        },
+        {
+          type: 'paragraph',
+          text: 'This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.',
+        },
+      ],
+    },
   ],
   contactEmail: CONTACT_EMAIL,
 };

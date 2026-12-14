@@ -153,6 +153,7 @@ const TYPE_ORDER = [
   "AllergyIntolerance",
   "MedicationStatement",
   "MedicationRequest",
+  "Encounter",
   "Observation",
   "DocumentReference",
   "PatientFile",

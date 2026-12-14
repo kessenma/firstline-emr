@@ -219,6 +219,31 @@ RxNorm (NLM)" with, word for word:
 > (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not
 > responsible for the product and does not endorse or recommend this or any other product.
 
+Applied 2026-12-14 (P4-H, English only): root `README.md` and the staff terms of service (the
+built-in `terms-of-service.ts` and the `staff.ts` template, `LEGAL_TEMPLATE_VERSION` 2026-12c), as
+a last section after Contact. Staff documents exist only in English; the patient documents (8
+languages) don't carry the notices. An organization that already published its own staff terms
+keeps them until an admin adds the section (the Organization docs page says so).
+
+**Q85, "What leaves your server" row for Phase 4: applied, Kyle reviews after** (Kyle: "Draft it
+and publish; I'll review after"). `apps/docs/content/docs/leadership/data-and-privacy.mdx`, the
+**Your own OpenEMR server** row, middle cell. Besides visits, vitals, lab results and
+prescriptions it now also names what the Firstline summary carries (chief complaint, family
+history, smoking, drinking, other drugs; sent since Phase 3 but missing from the row) and the
+staff names that travel with visits and prescriptions.
+
+Before:
+
+```md
+| **Your own OpenEMR server** | Patients an admin chooses to send: their details, problems, allergies, medicines, medicine orders, surgeries and finished notes, including call transcripts and the names of the staff who wrote the notes | Only when an admin sends patients, if you [connect an OpenEMR server](/openemr/connect/) |
+```
+
+After:
+
+```md
+| **Your own OpenEMR server** | Patients an admin chooses to send: their details, problems, allergies, medicines, medicine orders, prescriptions, surgeries, visits with their vitals and lab results, the chief complaint, family history, smoking, drinking and other drugs (in one summary document), and finished notes, including call transcripts. With them go the names of the staff who wrote the notes, recorded the visits, or wrote the prescriptions and medicine orders | Only when an admin sends patients, if you [connect an OpenEMR server](/openemr/connect/) |
+```
+
 
 ## Blocked edits
 

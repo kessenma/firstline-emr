@@ -9,7 +9,7 @@ doesn't copy media files and it doesn't run on a schedule, so plan your own back
 <Shot id="backup-01-database-backups" where="web" alt="The Database Backups section of the admin dashboard, with the Create Server Backup card"
   marks={[
     { title: 'Passphrase', text: 'Optional, but use one: importing on another server takes encrypted files.' },
-    { title: 'Clinical Backup', text: 'Patients, notes, medications, messages and missions.' },
+    { title: 'Clinical Backup', text: 'Patients, visits, notes, medications, messages and missions.' },
     { title: 'Full Migration', text: 'Adds staff accounts and settings, for moving to a new server.' },
   ]}>
   Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard → System
@@ -31,6 +31,8 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   later import or send recognise patients and records, the staff named in imported files, past
   export, import, pull and send runs, and their log:
   <RepoValues path="apps/web/lib/backup/tables.ts" name="SERVER_ONLY_BACKUP_TABLES" inline />.
+  (`rx_order_items` is the one row per prescribed drug, not a data exchange table; restoring a
+  backup made before it existed rebuilds it from the prescriptions.)
   Server backups only: a backup made on the iPhone app doesn't have them. The
   [OpenEMR connection](/openemr/connect/) itself is left out: after a restore, connect again.
 - **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)

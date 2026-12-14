@@ -102,6 +102,21 @@ Skipped records are counted with their reason: entered in error, refuted or not 
 no name or code; their patient isn't in the import; already on the chart; twice in the file; a note
 Firstline sent earlier.
 
+## Visits, vitals, labs and notes
+
+- **Visits** come in with their kind, date and reason, and the names of the staff the file gives.
+- **Vitals and lab results** come in one per measured value, in their visit. Readings with no
+  value, BMI and average blood pressure are left out (Firstline works out BMI itself). Units stay
+  as sent: OpenEMR's vitals arrive in °F, lb and in, and each person sees them in
+  [their own units](/clinicians/patient-chart/#units). A reading whose visit isn't in the file
+  comes in without a visit and is counted in the report.
+- **Notes**: OpenEMR's clinical notes become finished notes, in their visit. A document whose text
+  isn't in the file is counted as not taken (a [pull](#pull-from-openemr) reads plain-text ones).
+  PDFs and images are counted, not taken. Call transcripts and notes Firstline sent are never
+  imported back.
+- **Prescriptions** from another system become medicines on the list, as before. Firstline's own
+  prescription lines coming back are matched, not added again.
+
 ## Pull from OpenEMR
 
 With an OpenEMR server [connected](/openemr/connect/), choose a **Mission for new patients from
@@ -122,8 +137,10 @@ for a file, with the mission you chose. Nothing is saved until you click **Impor
 - **Medicines are read per patient**, because OpenEMR 8.6.0 leaves them out of its export. Later
   pulls keep only medicines changed since the last pull.
 - One pull at a time, and a pull sends no notification.
-- Notes Firstline sent to OpenEMR come back in the export and are skipped ("A note Firstline sent
-  earlier").
+- Notes Firstline sent to OpenEMR come back in the export and are skipped ("Sent from Firstline
+  earlier; not imported again"). Visits, vitals and prescriptions Firstline sent are matched to
+  their records here, not added again.
+- OpenEMR's plain-text documents are read one by one, so they can become notes.
 - **PDFs and images** in a patient's OpenEMR documents come over as files in the chart's
   [Patient Media](/clinicians/patient-chart/#media): PDF, JPEG, PNG, WebP and GIF, up to 10 MB each,
   judged by the file itself rather than the name OpenEMR gives its type. Larger files and other
@@ -158,10 +175,11 @@ Tested with exports from OpenEMR 8.6.0 and 7.0.0 holding made-up patients, Decem
   that way.
 - **7.0.0:** problems carry ICD-10 codes, named from Firstline's ICD-10 list. Some problems have
   neither a name nor a code; those are skipped.
-- **Documents** in a bulk export are only links to their files, so a file import can't take
-  them; a [pull](#pull-from-openemr) reads them. A file that holds a PDF or an image itself (as a
-  FHIR attachment) is taken on import too.
-- **Visits, vitals and other observations, and documents** are counted but not taken yet.
+- **8.6.0** visits come with their vitals (OpenEMR exports a row for every vital nobody measured;
+  those are skipped). Documents carry a link to the file, not the text: a file import counts them,
+  a pull reads them (plain text as notes, PDFs and images as files). A file that holds a PDF or an
+  image itself (as a FHIR attachment) is taken on import too.
+- Observations other than vitals and lab results (such as social history) are counted, not taken.
 
 ## Related
 

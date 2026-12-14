@@ -540,3 +540,14 @@ Did:        Units setting on the phone (synced user_settings + PATCH), readings 
 State:      pushed; mobile 454 pass / 4 old fails, types 0; web 822/0, types 1 old; shared 214/0.
 Next:       simulator pass (skipped: disk under 8 GB); lead merges.
 Watch out:  the undo state is in memory: an app restart inside the 20 minutes loses the button.
+
+## 2026-12-14 · P4-H docs · worker openemr-p4-docs
+Did:        what-moves, export, import, send (visits, vitals, labs document, prescription lines,
+            notes in their visit, what OpenEMR drops, °F/lb/in, removed vitals, restored visits);
+            patient-chart (Visits, Vitals & Labs, undo, latest vitals + BMI, units); new phone page
+            visits-and-vitals; notes, video calls, backups, admin system/organization lines; Q85
+            row applied (questions.md has before/after); Q97 notices in README + staff terms.
+State:      branch openemr-p4-docs pushed; 9 new shots, 4 retaken; scratch stack removed.
+Next:       lead: oemrsend-04-visit shot from the test OpenEMR; flip the status row.
+Watch out:  disk fell under 8 GB during the docs build (stopped there); p4-files not merged, so
+            PDFs/images from OpenEMR and calls in backups are not documented.

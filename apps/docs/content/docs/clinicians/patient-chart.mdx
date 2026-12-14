@@ -6,27 +6,29 @@ description: A tour of the patient chart, its history, allergy and medicine list
 The chart is one page of sections that you open and close. Open it from the
 [patient dashboard](/clinicians/triage/#the-patient-dashboard) by clicking the **Patient ID**.
 
-<Shot id="chart-01-overview" where="web" alt="A patient chart with its sections closed, the record number in the header, and the Care Team, Send to Chat and Export PDF buttons at the top"
+<Shot id="chart-01-overview" where="web" alt="A patient chart with its sections closed, the record number and latest vitals in the header, and the Care Team, Send to Chat and Export buttons at the top"
   marks={[
     { title: 'Care Team', text: 'Who is on the team and who leads. Join, yield the lead or leave.' },
     { title: 'Send to Chat', text: 'Send a patient card, with an optional message, to a colleague.' },
-    { title: 'Export PDF', text: 'Print the chart or save it as a PDF.' },
-    { title: 'Patient info', text: "The header shows the patient's initials and record number. Open it for their details and care team." },
+    { title: 'Export', text: 'Print the chart, save it as a PDF, or download it as a FHIR file.' },
+    { title: 'Patient info', text: "The header shows the patient's initials and record number, with the latest vitals under it. Open it for their details and care team." },
     { title: 'History, Allergies & Medicines', text: 'Problems, surgeries, family history, allergies and medicines, as lists.' },
+    { title: 'Visits, Vitals & Labs', text: 'Visits, each with its vitals, lab results, notes and prescriptions.' },
     { title: 'Messaging and Video', text: 'Only shown for patients who reached you through Telegram.' },
   ]}>
   Signed in as omar@demo.firstline.local. Open Mahmoud Qasem's chart (Omar is his lead surgeon) and
-  close every section so all seven headers (patient initials with Record no., History, Allergies &
-  Medicines, Notes, Medications, Media, Messaging, Video) and the three buttons at the top are
-  visible.
+  close every section so all eight headers (patient initials with Record no. and the Latest vitals
+  card, History, Allergies & Medicines, Visits, Vitals & Labs, Notes, Medications, Media,
+  Messaging, Video) and the three buttons at the top are visible. Dark theme.
 </Shot>
 
 ## Sections
 
 | Section | What's in it | Read more |
 | --- | --- | --- |
-| Patient info (shows the initials and record number) | Demographics, social history and the care team | Below |
+| Patient info (shows the initials and record number) | Demographics, social history, the latest vitals and the care team | Below |
 | **History, Allergies & Medicines** | Problems, surgeries, family history, allergies, and current and previous medicines | Below |
+| **Visits, Vitals & Labs** | Visits, each with its vitals, lab results, notes and prescriptions | Below |
 | **Notes** | Triage notes, the latest note, earlier notes and drafts | [Notes](/clinicians/notes/) |
 | **Medications** | Prescriptions, requests for unavailable medications, and their history | [Medications and prescriptions](/clinicians/prescriptions/) |
 | **Media** | **Telegram Media** (photos and videos the patient sent) and **Patient Media** (files staff uploaded) | Below |
@@ -81,6 +83,65 @@ part of a code or its words. Picking a code fills in the problem's name if you h
 Codes are optional. A note can also add its code to this list: see
 [Notes](/clinicians/notes/#icd-10-and-cpt-codes).
 
+## Visits, vitals and labs
+
+A visit holds what happened at one encounter: its vitals, lab results, notes and prescriptions.
+Every video call makes a visit of its own. Visits are listed newest first; click one to open it.
+
+<Shot id="chart-05-visits" where="web" alt="The Visits, Vitals & Labs section with two visits, one open with its vitals, the BMI worked out from height and weight, a note and no prescriptions">
+  Local demo as omar@demo.firstline.local, Mahmoud Qasem's chart, Visits, Vitals & Labs open, the
+  older seeded visit open. Light theme.
+</Shot>
+
+- **New visit**: the kind (In person, Video, Home, Field), status, date, time, reason and a note.
+- **Add vitals**: temperature, pulse, respiration, blood pressure, SpO2, height and weight. A value
+  outside the usual range gets a warning but still saves. BMI is worked out from height and weight.
+- **Add lab results**: the pre-op set (HbA1c, albumin, CRP, blood count, clotting, liver tests,
+  type and screen, COVID-19 test, urinalysis) with optional ranges, plus **Other tests** by name.
+- Vitals or labs saved without choosing a visit go into the patient's open visit of that day, or
+  start a new in-person visit for the day.
+- **Edit** and **Remove** work on each reading. A removed reading leaves the chart.
+- The note form has a visit picker (the day's visit by default), and the call history links each
+  call to its visit.
+
+<Shot id="chart-06-add-vitals" where="web" alt="The Add vitals form with a weight typed in kilograms and switched to pounds, and the BMI worked out from height and weight">
+  Same chart, dark theme. Add vitals at the top of the section, with made-up values typed in;
+  weight typed as 80 kg, then switched to lb.
+</Shot>
+
+### Removing a visit
+
+**Remove visit** asks first, then marks the visit, its vitals and its lab results as entered in
+error. Notes and prescriptions stay on the chart. Right after, an **Undo** bar shows until 20
+minutes have passed, while the page stays open.
+
+<Shot id="chart-07-undo" where="web" alt="The Undo bar after removing a visit, with the time until which it can be undone">
+  Same chart, dark theme, right after removing a visit made for the screenshot.
+</Shot>
+
+### Latest vitals and BMI
+
+Patient info shows the latest vitals and the last visit. BMI shows twice: the value typed in
+Patient info, and the one worked out from the latest visit with a height and weight. **All visits**
+opens the Visits section.
+
+<Shot id="chart-09-latest-vitals" where="web" alt="The Latest vitals card in US units, with the typed BMI beside the worked-out one">
+  Same chart, light theme, signed in with Units set to US. A made-up typed BMI of 26.
+</Shot>
+
+### Units
+
+- Each height, weight and temperature field has a switch (°C or °F; cm, ft/in or in; kg or lb).
+  Flipping it converts what you typed.
+- Values are kept as they were entered. Everyone sees them in their own units: choose **Metric**
+  or **US** under **Units** on your profile page. A converted value is underlined with dots; hover
+  over it or tap it to see what was entered.
+- The PDF uses the units of the person exporting it.
+
+<Shot id="chart-08-units" where="web" alt="The Units setting on the profile page, set to US">
+  Local demo as omar@demo.firstline.local, Profile, Settings, Units switched to US. Light theme.
+</Shot>
+
 ## Patient info
 
 <Shot id="chart-02-patient-info" where="web" alt="The patient info section open, showing the record number, Demographics and Social History">
@@ -91,8 +152,9 @@ Codes are optional. A note can also add its code to this list: see
 
 - **Record no.**: the patient's number on your server, shown as **Record no. 000123** in the
   header. Full PDF exports print it; anonymous ones leave it out.
-- **Demographics**: date of birth, BMI, phone, email, **Language Spoken**, **Country**, city,
-  mission and hospital.
+- **Demographics**: date of birth, BMI, height, weight, phone, email, **Language Spoken**,
+  **Country**, city, mission and hospital. Height and weight here are typed on the patient (or by
+  the patient on the intake form); vitals from a visit are separate.
 - **Social History**: occupation, alcohol, smoking and drug use.
 - **Edit Information**, then **Save Information**, changes anything. Saving replaces the old values
   with no change history.

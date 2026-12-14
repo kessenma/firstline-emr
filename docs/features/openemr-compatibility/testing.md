@@ -291,3 +291,15 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   private-network tick, saving the document category.
 - Intake form (Q74, openemr-p4-units): the five new "height and weight" strings in the 7
   non-English languages are machine translations; a person needs to check them.
+
+## Phase 4
+
+### For a person (docs package P4-H, 2026-12-14)
+
+- [ ] Code list notices (Q97): added in English to the root README and the staff terms of service
+  (built-in text and template). The other 7 languages need translating by a person who can check
+  them if the notices are also wanted in the patient documents, which today carry none.
+- [ ] Read the "What leaves your server" row on Data and privacy (Q85, published; before/after in
+  `questions.md` → Wording waiting for approval).
+- [ ] Docs screenshot still owed: `oemrsend-04-visit` (a sent visit with its vitals, note and labs
+  document inside it, shot in the test OpenEMR).
