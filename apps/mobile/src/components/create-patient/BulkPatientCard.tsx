@@ -468,7 +468,7 @@ export function BulkPatientCard({
             ]}
           >
             {isEditing ? (
-              <Check size={16} color="#fff" />
+              <Check size={16} color={colors.textInverse} />
             ) : (
               <Pencil size={16} color={colors.textSecondary} />
             )}
