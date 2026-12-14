@@ -1,17 +1,21 @@
 ---
 title: "Service: Telegram bot and push"
-description: The notifications server, which runs your patient Telegram bot and sends push notifications to the iPhone app.
+description: The notifications server, which runs your patient Telegram bot, sends push notifications to the iPhone app, and keeps automatic sending to OpenEMR going.
 ---
 
-The notifications server is a small Go program with two jobs:
+The notifications server is a small Go program with three jobs:
 
 - **The patient Telegram bot.** It receives patients' messages, photos and voice notes, saves them to
   the web app, and sends patients their intake-form link.
 - **Push notifications** to staff iPhones, through Apple's push service (via Gorush), including the
   ring for incoming calls.
+- **Automatic sending to OpenEMR.** It asks the web app every 15 seconds to send what changed, if an
+  admin turned [automatic sending](/openemr/send/#automatic-sending) on. See
+  [below](#automatic-sending-to-openemr).
 
 **Optional**, but without it patients can't reach you on Telegram (see [How patients reach
-you](/leadership/how-patients-reach-you/)).
+you](/leadership/how-patients-reach-you/)), and automatic sending moves only while an admin has the
+Data Exchange page open.
 
 <Shot id="bot-01-telegram-bot-settings" where="web" alt="The Telegram Bot Settings section of the admin dashboard with the Telegram preview">
   Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard →
@@ -69,6 +73,25 @@ hostname, and the bot doesn't need one). If your object storage is external, als
   the app can send push with its own key: see [Your own push server](/publishing/push/).
 - The notification text passes through Apple's push service.
 
+## Automatic sending to OpenEMR
+
+Nothing to set up beyond what the bots already use. The server calls the web app's
+`/api/data-exchange/internal/auto-send/tick` at `API_BASE_URL` (the compose files point it at the
+`web` service) with `FIRSTLINE_SERVICE_KEY`, whatever bot tokens are set. The web app does the work
+and says when to ask again (every 15 seconds, sooner while patients are due). The log shows
+`Automatic sending ticker started`. Code: <Source path="apps/notifications-server/autosend.go" />.
+
+- **No notifications server, or it's down:** the Automatic sending card in Data Exchange says
+  **The background sender (notifications server) isn't running** after 2 minutes. An admin page
+  left open on Data Exchange then does the asking, so sending goes on while it's open and stops
+  when it's closed. Nothing is lost: changes wait.
+- **A web app older than the notifications server** answers 404. The log says so once, and the
+  server asks again every 5 minutes.
+- **A log line saying `FIRSTLINE_SERVICE_KEY must match the web app's`** means the web app refused
+  the key: the two values differ.
+- When the web app can't be reached, the server waits 15 seconds, then 30, 60 and so on up to 5
+  minutes. It never logs answers or the key.
+
 ## Check it works
 
 - The container log shows `Telegram bot started successfully`.
@@ -79,7 +102,10 @@ hostname, and the bot doesn't need one). If your object storage is external, als
   ```
 
   `"status":"healthy"` means every part you've set up is working. `components` lists each part
-  (`database`, `patient_bot`, `staff_bot`, `apns`) as `ok`, `down` or `not_configured`. In the admin
+  (`database`, `patient_bot`, `staff_bot`, `apns`, `openemr_auto_send`) as `ok`, `down` or
+  `not_configured`. `openemr_auto_send` is `ok` when the web app answered in the last 5 minutes and
+  `not_configured` while automatic sending is off (or the web app is older); it never makes the server unhealthy, because
+  restarting this server can't fix the web app. In the admin
   dashboard, **Notifications → Push Notifications Monitoring** shows the same check.
 - Message your bot from a personal Telegram account. The conversation should appear in the web app,
   and links the bot sends should start with your own domain.

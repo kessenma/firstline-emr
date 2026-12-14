@@ -35,6 +35,7 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   backup made before it existed rebuilds it from the prescriptions.)
   Server backups only: a backup made on the iPhone app doesn't have them. The
   [OpenEMR connection](/openemr/connect/) itself is left out: after a restore, connect again.
+  Automatic sending's settings and queue are left out too.
 - **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)
   adds staff passkeys and authenticator-app secrets, plus a dump of the Zitadel database if you run
   [Admin SSO](/services/auth/).
@@ -71,6 +72,10 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
 3. Choose the tables and what to do with records that already exist: **Skip existing records**,
    **Overwrite all**, or **Newer wins (by updatedAt)**.
 4. Confirm the restore.
+
+If [automatic sending to OpenEMR](/openemr/send/#automatic-sending) is on, a restore pauses it. An
+admin checks the restored data and clicks **Resume** in Data Exchange; nothing goes automatically
+before that.
 
 For a **Full Migration** backup there's also **Destructive Restore Mode**, which empties the selected
 tables first. It asks you to type `DELETE ALL DATA`. Use it only on a new, empty server.

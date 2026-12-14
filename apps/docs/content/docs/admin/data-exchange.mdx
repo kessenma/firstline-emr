@@ -17,6 +17,7 @@ send patients to. It's for admins, on the web app. The phone app's admin screen 
 | --- | --- | --- |
 | **Connect to OpenEMR** | Three steps: the server address, pulling, and signing in to OpenEMR for sending | [Connect an OpenEMR server](/openemr/connect/) |
 | **OpenEMR status** | The server and its version, last pull, last send, how many records are linked, the last problem, the document category for notes, **Pull from OpenEMR**, **Disconnect**, and what isn't sent | [Connect an OpenEMR server](/openemr/connect/#disconnect) |
+| **Automatic sending** | Off, all patients or chosen missions; what is waiting, sent, or needs a person (**Send by hand**, **Retry**); **Pause** and **Resume** | [Send patients to OpenEMR → Automatic sending](/openemr/send/#automatic-sending) |
 | **Send to OpenEMR** | Pick patients or a mission, check they are ready, send, and read the results per patient | [Send patients to OpenEMR](/openemr/send/) |
 | **Export all charts** | Every chart as FHIR files, one per record type. Download links last one hour; the files are deleted after 7 days | [Export charts as FHIR](/openemr/export/#all-charts) |
 | **Import a file** | Bring patients in from a FHIR file, with a preview, possible-duplicate choices, a report and an undo. A pull shows here too | [Import patients](/openemr/import/) |
@@ -28,15 +29,19 @@ works. See [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-se
 
 ## Good to know
 
-- **Keep the page open while a run works.** Exports, imports, pulls and sends move forward only
-  while the page is open. A run you leave shows **Paused · Open this page to continue** and goes
-  on when you come back. Nothing is lost when it pauses.
+- **Keep the page open while a run works.** Exports, imports, pulls and sends you start move
+  forward only while the page is open. A run you leave shows **Paused · Open this page to
+  continue** and goes on when you come back. Nothing is lost when it pauses. Automatic sending,
+  and the send it offers when you turn it on, go on without the page while the notifications
+  server runs.
 - **Notifications:** one **Import finished** notification goes to admins after a file import that
   added patients or records, never one per patient. An import that added nothing sends none, and
-  neither does a pull or a send.
+  neither does a pull or a send. Automatic sending sends one, **Automatic sending to OpenEMR is
+  stuck**, after a day paused or unable to reach OpenEMR.
 - **Files hold patient data.** Treat downloads like paper charts.
 - **Backups** include the import history and the links that let a later import or send recognise
-  patients; uploaded files and the OpenEMR connection are not included. See
+  patients; uploaded files, the OpenEMR connection and automatic sending's settings are not
+  included. A restore pauses automatic sending until an admin resumes it. See
   [Backups and restore](/self-hosting/backups/).
 - What moves in each direction: [What moves and what doesn't](/openemr/what-moves/).
 
