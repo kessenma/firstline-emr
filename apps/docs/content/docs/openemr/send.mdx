@@ -165,8 +165,8 @@ Automatic sending**, under the connection. It needs the sign-in from step 3 and 
 newer.
 
 <Shot id="oemrsend-05-auto-off" where="web" alt="The Automatic sending card while it is off: who is sent (Off, All patients, Chosen missions) and the wait before a patient is sent">
-  Local demo as amira@demo.firstline.local, a made-up connection, light theme. Data Exchange →
-  Automatic sending, never turned on.
+  Local demo as amira@demo.firstline.local, a made-up connection (openemr.example.org), light
+  theme. Data Exchange → Automatic sending, never turned on.
 </Shot>
 
 ### Turn it on
@@ -210,7 +210,7 @@ opens **Send to OpenEMR** with that patient picked, where you can choose to over
 tries again with overwrite still off. When the whole send of a patient fails for another reason,
 it's tried again after 5 minutes, 15 minutes, an hour and an hour, then listed under **Failed**.
 
-<Shot id="oemrsend-08-auto-attention" where="web" alt="The Needs attention list: a patient whose allergy was changed in OpenEMR, with Send by hand and Retry">
+<Shot id="oemrsend-08-auto-attention" where="web" alt="The Needs attention list: a patient with a record changed in OpenEMR since Firstline sent it, with Send by hand and Retry">
   Same stack, dark theme. One demo patient under Needs attention with "Changed in OpenEMR since
   Firstline sent it", the list open.
 </Shot>
@@ -224,17 +224,17 @@ it's tried again after 5 minutes, 15 minutes, an hour and an hour, then listed u
 | **Paused: OpenEMR's certificate needs a check** | Check the certificate in the connection. Resumes by itself |
 | **Paused: OpenEMR needs version 8.5 or newer** | Resumes by itself once OpenEMR is updated |
 | **Paused after a backup was restored** | Check the restored data, then **Resume**. You're asked about existing patients again: restored records keep their old times, so they don't count as changes |
-| **Waiting for OpenEMR, next try 14:05** | OpenEMR can't be reached. Firstline keeps trying, waiting longer each time, up to an hour |
+| **Waiting for OpenEMR, next try** *(a time)* | OpenEMR can't be reached. Firstline keeps trying, waiting longer each time, up to an hour |
 
 Changes are still collected while paused or waiting. After 24 hours like this, admins get one
 notice, **Automatic sending to OpenEMR is stuck**. **Off** is different: patients waiting are
 dropped, and turning it on again starts from then. Disconnecting removes the settings too.
 
 <Shot id="oemrsend-09-auto-paused" where="web" alt="Automatic sending paused after a backup was restored, with Resume">
-  Same stack, light theme. paused_reason restore set by SQL, two patients waiting.
+  Same stack, light theme. paused_reason restore set by SQL; the lists closed.
 </Shot>
 
-<Shot id="oemrsend-10-auto-stuck" where="web" alt="Automatic sending stuck: waiting for OpenEMR for hours, and the notifications server not running, so only this page sends">
+<Shot id="oemrsend-10-auto-stuck" where="web" alt="Automatic sending waiting for OpenEMR with the time of the next try, and the notifications server not running, so only this page sends">
   Same stack, dark theme. Backoff set by SQL (retry_at, failures, stuck_since) and the ticker
   last seen 10 minutes ago.
 </Shot>
