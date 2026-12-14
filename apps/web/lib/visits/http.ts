@@ -13,6 +13,8 @@ export function visitsErrorResponse(error: unknown, label: string): NextResponse
       case "mission_not_found":
       case "invalid":
         return NextResponse.json({ error: "Invalid request", details: [error.message] }, { status: 400 });
+      case "restore_not_allowed":
+        return NextResponse.json({ error: error.message, code: error.code }, { status: 403 });
       default:
         return NextResponse.json({ error: error.message, code: error.code }, { status: 409 });
     }

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0063_publish_rx_order_items
+-- covers-journal-through: 0064_visit_removal_undo
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1245,6 +1245,9 @@ CREATE TABLE "patient_encounters" (
 	"recorded_by_id" uuid,
 	"recorded_by_name" text,
 	"note" text,
+	"removed_at" timestamp with time zone,
+	"removed_by_id" uuid,
+	"removed_from_status" "encounter_status",
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "patient_encounters_video_call_session_id_unique" UNIQUE("video_call_session_id")
@@ -1270,6 +1273,10 @@ CREATE TABLE "patient_observations" (
 	"source" "observation_source" DEFAULT 'clinician' NOT NULL,
 	"recorded_by_id" uuid,
 	"recorded_by_name" text,
+	"removed_at" timestamp with time zone,
+	"removed_by_id" uuid,
+	"removed_from_status" "observation_status",
+	"removed_with_visit" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -1394,9 +1401,11 @@ ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_patient_id_p
 ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_video_call_session_id_video_call_sessions_id_fk" FOREIGN KEY ("video_call_session_id") REFERENCES "public"."video_call_sessions"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_removed_by_id_users_id_fk" FOREIGN KEY ("removed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_observations" ADD CONSTRAINT "patient_observations_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_observations" ADD CONSTRAINT "patient_observations_encounter_id_patient_encounters_id_fk" FOREIGN KEY ("encounter_id") REFERENCES "public"."patient_encounters"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_observations" ADD CONSTRAINT "patient_observations_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_observations" ADD CONSTRAINT "patient_observations_removed_by_id_users_id_fk" FOREIGN KEY ("removed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "rx_order_items" ADD CONSTRAINT "rx_order_items_rx_order_id_rx_orders_id_fk" FOREIGN KEY ("rx_order_id") REFERENCES "public"."rx_orders"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "rx_order_items" ADD CONSTRAINT "rx_order_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");

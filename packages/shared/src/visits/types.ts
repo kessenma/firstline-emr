@@ -53,6 +53,10 @@ export interface EncounterRow {
   recordedById: string | null;
   recordedByName: string | null;
   note: string | null;
+  /** When it was removed (entered_in_error), for the undo window (Q95). Older servers omit it. */
+  removedAt?: string | null;
+  /** Who removed it. Older servers omit it. */
+  removedById?: string | null;
   createdAt: string;
   updatedAt: string;
 }

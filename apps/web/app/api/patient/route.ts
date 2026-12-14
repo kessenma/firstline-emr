@@ -15,6 +15,7 @@ import { validateCreateListItems, type ListItemInput } from "@firstline/shared/c
 import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
+import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -505,6 +506,13 @@ export async function POST(request: NextRequest) {
       dashboardNotes,
     } = payload;
 
+    // Gender (Q90): required when the web form or web CSV asks for it; older phone builds and
+    // the phone's CSV upload don't, and keep creating patients without one.
+    const genderCheck = checkCreateGender(gender, requiresGender(payload));
+    if (!genderCheck.ok) {
+      return NextResponse.json({ message: genderCheck.error, field: "gender" }, { status: 400 });
+    }
+
     // Build patient data
     const patientData: any = {
       firstName,
@@ -534,7 +542,7 @@ export async function POST(request: NextRequest) {
       patientData.telegramChatId = telegramChatId;
     if (telegramAccessHash !== undefined)
       patientData.telegramAccessHash = telegramAccessHash;
-    if (gender !== undefined) patientData.gender = gender;
+    if (genderCheck.gender !== undefined) patientData.gender = genderCheck.gender;
     if (bmi !== undefined) patientData.bmi = bmi;
     if (occupation !== undefined) patientData.occupation = occupation;
     if (diagnosis !== undefined) patientData.diagnosis = diagnosis;

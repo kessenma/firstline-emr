@@ -20,6 +20,7 @@ import type {
   EncounterSummary,
   ObservationInput,
   ObservationRow,
+  RestoreEncounterResponse,
   UpdateEncounterRequest,
   UpdateObservationRequest,
 } from "@firstline/shared/visits";
@@ -39,6 +40,8 @@ export interface VisitsValue {
   updateEncounter: (id: string, patch: UpdateEncounterRequest) => Promise<EncounterRow>;
   /** Marks the visit entered_in_error; the server removes its vitals and labs with it. */
   removeEncounter: (id: string) => Promise<EncounterRow>;
+  /** Undoes a removal within the window (Q95): the visit and the rows removed with it. */
+  restoreEncounter: (id: string) => Promise<RestoreEncounterResponse>;
   /**
    * Saves measurements. Items without `encounterId` go into the day's visit (Q73): the request
    * carries this device's local date and UTC offset.
@@ -100,6 +103,10 @@ export function VisitsProvider({ patientId, children }: { patientId: string; chi
     (id: string) => afterWrite(api.updateEncounter(patientId, id, { status: "entered_in_error" })),
     [afterWrite, patientId],
   );
+  const restoreEncounter = useCallback(
+    (id: string) => afterWrite(api.restoreEncounter(patientId, id)),
+    [afterWrite, patientId],
+  );
   const createObservations = useCallback(
     (items: ObservationInput[], at: Date = new Date()) =>
       afterWrite(
@@ -134,6 +141,7 @@ export function VisitsProvider({ patientId, children }: { patientId: string; chi
       createEncounter,
       updateEncounter,
       removeEncounter,
+      restoreEncounter,
       createObservations,
       updateObservation,
       removeObservation,
@@ -150,6 +158,7 @@ export function VisitsProvider({ patientId, children }: { patientId: string; chi
       createEncounter,
       updateEncounter,
       removeEncounter,
+      restoreEncounter,
       createObservations,
       updateObservation,
       removeObservation,
