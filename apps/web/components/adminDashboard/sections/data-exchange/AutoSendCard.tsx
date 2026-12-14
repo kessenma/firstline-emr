@@ -225,6 +225,7 @@ function StartRunBlock({ avm }: { avm: AutoSendViewModel }) {
     return (
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums text-muted-foreground" data-testid="auto-send-start-run">
         <span>{`Existing patients: ${startRunText(run, avm.now)}`}</span>
+        {run.status === "failed" && run.error && <span className="text-destructive">{run.error}</span>}
         {details}
       </p>
     );
@@ -238,11 +239,13 @@ function StartRunBlock({ avm }: { avm: AutoSendViewModel }) {
     <ProgressRow label="Sending existing patients" progress={run.progress} testId="auto-send-start-run">
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums text-muted-foreground">
         {so !== null && <span>{`${elapsedText(so)} so far`}</span>}
-        {stopped && st && (
+        {stopped && st ? (
           <span className={st.tone === "bad" ? "text-destructive" : "text-amber-700 dark:text-amber-300"}>
             {st.detail ? `${st.label}. ${st.detail}` : st.label}
           </span>
-        )}
+        ) : run.error ? (
+          <span className="text-amber-700 dark:text-amber-300">{run.error}</span>
+        ) : null}
         {details}
       </p>
     </ProgressRow>

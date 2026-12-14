@@ -189,6 +189,7 @@ describe.skipIf(!url)("automatic sending, admin side, on a scratch database", ()
       total: 1,
       startedAt: job.createdAt.toISOString(),
       finishedAt: null,
+      error: null,
     });
     // Nothing due in the queue yet: no catch-up bar.
     expect(r.status.catchUp).toBeNull();

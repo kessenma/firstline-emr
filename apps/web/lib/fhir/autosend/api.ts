@@ -154,6 +154,8 @@ export interface StartRun {
   total: number;
   startedAt: string;
   finishedAt: string | null;
+  /** Content-free: why it is retrying or stopped ("OpenEMR didn't answer…"). */
+  error?: string | null;
 }
 
 export interface AutoSendSettingsRequest {

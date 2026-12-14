@@ -327,6 +327,7 @@ export function startRunFrom(job: {
   status: StartRun["status"];
   counts: Record<string, number> | null;
   options?: unknown;
+  error?: string | null;
   createdAt: Date;
   startedAt: Date | null;
   finishedAt: Date | null;
@@ -347,6 +348,7 @@ export function startRunFrom(job: {
     total,
     startedAt: (job.startedAt ?? job.createdAt).toISOString(),
     finishedAt: job.finishedAt ? job.finishedAt.toISOString() : null,
+    error: job.error ?? null,
   };
 }
 
@@ -357,6 +359,7 @@ async function loadStartRun(d: JobsDb, jobId: string): Promise<StartRun | null> 
       status: fhirJobs.status,
       counts: fhirJobs.counts,
       options: fhirJobs.options,
+      error: fhirJobs.error,
       createdAt: fhirJobs.createdAt,
       startedAt: fhirJobs.startedAt,
       finishedAt: fhirJobs.finishedAt,

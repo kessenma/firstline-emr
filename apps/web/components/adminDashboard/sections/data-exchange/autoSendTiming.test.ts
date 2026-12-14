@@ -130,6 +130,10 @@ describe("send existing patients run", () => {
     expect(startRunView(run, { ...live, id: "other" }, NOW)!.progress.done).toBe(12);
     // Not stepped yet: the page's copy has no counts, the server's total stays.
     expect(startRunView(run, { ...live, status: "queued", done: 0, total: 0 }, NOW)!.progress).toMatchObject({ done: 12, total: 40 });
+    // Why it is retrying: the page's copy first, else the server's.
+    expect(startRunView({ ...run, error: "old" }, { ...live, error: "OpenEMR didn't answer" }, NOW)!.error).toBe("OpenEMR didn't answer");
+    expect(startRunView({ ...run, error: "From the server" }, null, NOW)!.error).toBe("From the server");
+    expect(startRunView(run, null, NOW)!.error).toBeNull();
     // A live copy that finished.
     const done = startRunView(run, { ...live, status: "done", done: 40, finishedAt: at(-1) }, NOW)!;
     expect(done.running).toBe(false);

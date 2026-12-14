@@ -136,6 +136,8 @@ export interface StartRunView {
   status: FhirJobStatus;
   startedAt: string;
   finishedAt: string | null;
+  /** Why it is retrying or stopped (content-free). */
+  error: string | null;
 }
 
 /**
@@ -144,7 +146,7 @@ export interface StartRunView {
  */
 export function startRunView(
   run: StartRun | null | undefined,
-  live: { id: string; status: FhirJobStatus; done: number; total: number; finishedAt: string | null } | null,
+  live: { id: string; status: FhirJobStatus; done: number; total: number; finishedAt: string | null; error?: string | null } | null,
   now: Date,
 ): StartRunView | null {
   if (!run) return null;
@@ -158,7 +160,8 @@ export function startRunView(
   }
   // A job not stepped yet has no counts in the page's copy; the server's knows its patients.
   const progress = fresh && fresh.total > 0 ? progressOf(fresh.done, fresh.total) : progressOf(run.done, run.total);
-  return { jobId: run.jobId, progress, running, status, startedAt: run.startedAt, finishedAt };
+  const error = (fresh ? fresh.error : run.error) ?? null;
+  return { jobId: run.jobId, progress, running, status, startedAt: run.startedAt, finishedAt, error };
 }
 
 /** The run's line: "12 of 40 · 30% · 1 min 23 s so far", "40 of 40 sent · took 3 min 12 s". */

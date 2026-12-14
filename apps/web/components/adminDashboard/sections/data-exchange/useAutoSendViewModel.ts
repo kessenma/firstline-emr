@@ -279,7 +279,14 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
   const liveStart = useMemo(() => {
     if (!liveStartJob) return null;
     const p = sendProgress(liveStartJob);
-    return { id: liveStartJob.id, status: liveStartJob.status, done: p.done, total: p.total, finishedAt: liveStartJob.finishedAt };
+    return {
+      id: liveStartJob.id,
+      status: liveStartJob.status,
+      done: p.done,
+      total: p.total,
+      finishedAt: liveStartJob.finishedAt,
+      error: liveStartJob.error,
+    };
   }, [liveStartJob]);
   const startRun = startRunView(status?.startRun, liveStart, now);
   const startRunStatus = liveStartJob ? vm.statusFor(liveStartJob) : null;

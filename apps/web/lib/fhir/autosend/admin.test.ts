@@ -184,6 +184,7 @@ describe("startRunFrom", () => {
       total: 40,
       startedAt: "2026-12-14T10:00:05.000Z",
       finishedAt: null,
+      error: null,
     });
     // Patients found not ready are left out of both numbers (as the send panel shows them).
     expect(job({ patients: 40, patientsDone: 12, notReady: 2 })).toMatchObject({ done: 10, total: 38 });
