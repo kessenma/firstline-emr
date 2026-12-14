@@ -1,7 +1,8 @@
 // apps/mobile/src/components/patient-chart/clinical-lists/ListItemFormSheet.tsx
 // Add / edit one clinical list item in a bottom sheet. Fields depend on the kind (dates,
-// relation, reaction and severity, dose). A code set on the web is shown read-only and kept:
-// the phone has no code search (Q42), and an edit writes only the fields that changed.
+// relation, reaction and severity, dose). Problems get an ICD-10 code search that works offline
+// (Q42, CodePickerField). Other codes (imported, or on other kinds) are shown read-only and
+// kept: an edit writes only the fields that changed.
 //
 // Hooks run in this component's body (outside the sheet's Portal) and plain values go into
 // the sheet's children: the Portal detaches React context (chart CLAUDE.md, BottomSheet).
@@ -20,7 +21,9 @@ import { BottomSheet, BottomSheetTextInput } from '../../BottomSheet';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useClinicalLists } from './ClinicalListsContext';
-import { formatDateTyping } from './clinicalListsLogic';
+import { canPickCode, draftWithCode, formatDateTyping } from './clinicalListsLogic';
+import { CodePickerField } from './CodePickerField';
+import { useProblemCodeSearch } from './useProblemCodeSearch';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -110,7 +113,10 @@ export const ListItemFormSheet: React.FC = () => {
   const draft = form.draft;
   const set = <K extends keyof ListItemDraft>(key: K, value: ListItemDraft[K]) =>
     vm.setDraft({ ...draft, [key]: value });
-  const code = form.mode === 'edit' && form.item ? displayCode(form.item) : null;
+  const pickCode = canPickCode(form.kind, form.mode === 'edit' ? form.item : null);
+  const codeSearch = useProblemCodeSearch(form.visible && pickCode);
+  // Read-only: a code the phone doesn't edit (imported, or on another kind).
+  const code = !pickCode && form.mode === 'edit' && form.item ? displayCode(form.item) : null;
   const showEnd =
     !!copy.endDateLabel && (form.mode === 'edit' || (form.kind === 'medication' && draft.inactive));
   const title = form.mode === 'add' ? `Add ${copy.noun}` : `Edit ${copy.noun}`;
@@ -147,9 +153,22 @@ export const ListItemFormSheet: React.FC = () => {
               </Text>
             </View>
             <Text style={[styles.help, { color: colors.textSecondary }]}>
-              Set on the web. It stays when you save here.
+              Not editable on the phone. It stays when you save here.
             </Text>
           </View>
+        )}
+
+        {pickCode && (
+          <CodePickerField
+            code={draft.code}
+            search={codeSearch}
+            onPick={(entry) => {
+              vm.setDraft(draftWithCode(draft, entry));
+              codeSearch.clear();
+            }}
+            onRemove={() => vm.setDraft(draftWithCode(draft, null))}
+            colors={colors}
+          />
         )}
 
         {form.kind === 'family_history' && (

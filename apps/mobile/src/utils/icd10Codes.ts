@@ -114,3 +114,25 @@ export async function fetchServerCodes(
     clearTimeout(timer);
   }
 }
+
+/** The line under the search box: where the results come from. */
+export function codeSourceLine(search: {
+  source: CodeResultSource;
+  checking: boolean;
+  offlineCount: number;
+  results: readonly CodeEntry[];
+}): string {
+  // Not toLocaleString: Intl support differs between Hermes builds.
+  const count = String(search.offlineCount).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (search.source === 'server') {
+    return search.results.length === 0 ? 'No ICD-10 code matches.' : 'From the full code list on the server.';
+  }
+  if (search.results.length === 0) {
+    return search.checking
+      ? `Not in the ${count} common codes on this phone. Checking the full list…`
+      : `Not in the ${count} common codes on this phone. Try other words, search again when online, or save without a code.`;
+  }
+  return search.checking
+    ? `From the ${count} common codes on this phone. Checking the full list…`
+    : `From the ${count} common codes on this phone.`;
+}

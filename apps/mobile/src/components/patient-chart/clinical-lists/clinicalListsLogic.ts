@@ -15,6 +15,7 @@ import {
   buildUpdate,
   groupForKind,
   isListItemSyncRow,
+  isIcd10System,
   isNoKnownAllergies,
   listItemFromSyncRow,
   noKnownAllergiesInput,
@@ -157,8 +158,8 @@ function planPatch(item: ListItemRow, patch: UpdateListItemRequest, nowIso: stri
 }
 
 /**
- * Edit from the form: only the changed columns are written (so a code set on the web, which the
- * phone shows but can't pick, stays as it is). `statement: null` means nothing changed.
+ * Edit from the form: only the changed columns are written (so a code the phone doesn't edit,
+ * such as an imported one, stays as it is). `statement: null` means nothing changed.
  */
 export function planEdit(item: ListItemRow, draft: ListItemDraft, nowIso: string): WritePlan {
   const dateError = draftDateError(item.kind, draft);
@@ -196,6 +197,27 @@ export function canToggleActive(item: ListItemRow, items: readonly ListItemRow[]
 /** The "no known allergies" row has nothing to edit. */
 export function canEdit(item: ListItemRow): boolean {
   return !isNoKnownAllergies(item);
+}
+
+/**
+ * Pick (or remove, with null) a problem's ICD-10 code in the form. Like the web form: the text
+ * follows the code while it is empty or still the previous code's title; text the clinician
+ * typed stays.
+ */
+export function draftWithCode(
+  draft: ListItemDraft,
+  picked: { code: string; display: string } | null,
+): ListItemDraft {
+  const text = draft.text.trim();
+  const textFromCode = text === '' || (draft.code !== null && text === draft.code.description);
+  const code = picked ? { code: picked.code, description: picked.display } : null;
+  return { ...draft, code, text: textFromCode ? code?.description ?? '' : draft.text };
+}
+
+/** Codes the phone can change: ICD-10 codes on problems (others are shown and kept). */
+export function canPickCode(kind: ListItemKind, item: ListItemRow | null): boolean {
+  if (kind !== 'problem') return false;
+  return !item || !item.code || isIcd10System(item.codeSystem);
 }
 
 export interface KindCount {

@@ -11,9 +11,11 @@ import {
 } from '@firstline/shared/clinical';
 import {
   canEdit,
+  canPickCode,
   canToggleActive,
   countsLine,
   draftDateError,
+  draftWithCode,
   formatDateTyping,
   insertStatement,
   itemsFromSyncRows,
@@ -220,6 +222,61 @@ describe('planEdit', () => {
     const plan = planEdit(med, { ...draftFromItem(med), doseText: '' }, NOW);
     if (!plan.ok || !plan.statement) throw new Error('expected a statement');
     expect(plan.statement.params).toEqual([null, NOW, med.id]);
+  });
+});
+
+describe('problem codes picked on the phone (Q42)', () => {
+  const E119 = { code: 'E11.9', display: 'Type 2 diabetes mellitus without complications' };
+  const E1165 = { code: 'E11.65', display: 'Type 2 diabetes mellitus with hyperglycemia' };
+
+  it('a picked code fills empty text and follows later picks, typed text stays', () => {
+    const picked = draftWithCode(emptyDraft(), E119);
+    expect(picked.code).toEqual({ code: 'E11.9', description: E119.display });
+    expect(picked.text).toBe(E119.display);
+    expect(draftWithCode(picked, E1165).text).toBe(E1165.display);
+    const typed = draftWithCode({ ...emptyDraft(), text: 'Diabetes' }, E119);
+    expect(typed.text).toBe('Diabetes');
+    expect(draftWithCode(typed, null)).toEqual({ ...typed, code: null });
+    expect(draftWithCode(picked, null)).toEqual({ ...picked, code: null, text: '' });
+  });
+
+  it('is stored in the same columns as a code picked on the web', () => {
+    const plan = planCreate('problem', draftWithCode(emptyDraft(), E119), [], PATIENT, NOW, fixedId);
+    if (!plan.ok || !plan.statement) throw new Error('expected a statement');
+    const cols = plan.statement.sql.match(/\(([^)]*)\)/)![1].split(', ');
+    const value = (c: string) => plan.statement!.params[cols.indexOf(c)];
+    expect(value('code_system')).toBe(CODE_SYSTEMS.icd10cm);
+    expect(value('code')).toBe('E11.9');
+    expect(value('code_display')).toBe(E119.display);
+    expect(value('text')).toBe(E119.display);
+  });
+
+  it('changing or removing a code on an edit writes the three code columns together', () => {
+    const coded = item({
+      kind: 'problem',
+      text: 'Diabetes',
+      code_system: CODE_SYSTEMS.icd10cm,
+      code: 'E11.9',
+      code_display: E119.display,
+    });
+    const changed = planEdit(coded, draftWithCode(draftFromItem(coded), E1165), NOW);
+    if (!changed.ok || !changed.statement) throw new Error('expected a statement');
+    expect(changed.statement.sql).toBe(
+      'UPDATE patient_list_items SET code_system = ?, code = ?, code_display = ?, updated_at = ? WHERE id = ?',
+    );
+    expect(changed.statement.params).toEqual([CODE_SYSTEMS.icd10cm, 'E11.65', E1165.display, NOW, coded.id]);
+    const removed = planEdit(coded, draftWithCode(draftFromItem(coded), null), NOW);
+    if (!removed.ok || !removed.statement) throw new Error('expected a statement');
+    expect(removed.statement.params).toEqual([null, null, null, NOW, coded.id]);
+  });
+
+  it('only problems with no code or an ICD-10 code get the picker', () => {
+    expect(canPickCode('problem', null)).toBe(true);
+    expect(canPickCode('problem', item({ kind: 'problem' }))).toBe(true);
+    expect(canPickCode('problem', item({ kind: 'problem', code_system: CODE_SYSTEMS.icd10, code: 'I10' }))).toBe(true);
+    expect(canPickCode('problem', item({ kind: 'problem', code_system: CODE_SYSTEMS.snomed, code: '44054006' }))).toBe(false);
+    expect(canPickCode('surgery', null)).toBe(false);
+    expect(canPickCode('allergy', null)).toBe(false);
   });
 });
 
