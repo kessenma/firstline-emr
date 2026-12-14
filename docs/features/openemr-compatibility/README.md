@@ -237,6 +237,13 @@ one client, share one sign-in (the token asks for both sets of scopes), and are 
 separately in `support.ts` so the status page can say which path a record took. When OpenEMR
 adds FHIR writes for these, the path changes in one place.
 
+**D21. A small command line for the same exchange work** (Phase 8): `firstline`, one JS file
+served by each server and shipped in the web image, calls the data-exchange routes with
+5-minute tokens from a key an admin pairs from the web (export, import or OpenEMR scopes). No
+database access, no new job logic; the preview, undo and log rows are the web's. OpenEMR's side is
+a printed recipe (settings as Docker variables or SQL), not a script that changes OpenEMR.
+Detail: `phases/phase-8-cli.md` → CD1–CD14.
+
 **D19. Every exchange action is logged** in `data_exchange_log`: who, what (export, import,
 undo, connect, send), which connection, counts, when. No patient content in the log.
 
@@ -319,6 +326,7 @@ The six old text columns stay until Phase 5b (D5).
 | `fhir_outbox` | 6 | One row per changed patient: state, first and last change, due time, patient lock, last result (content-free). Not backed up (D17) |
 | `fhir_api_clients` | 7 | `name`, key set (pasted `jwks` or `jwks_url`), `resource_types`, `patient_scope` and `mission_ids`, `bulk_allowed`, rate bucket, `revoked_at`. Not backed up (Phase 7 → RD14) |
 | `fhir_api_tokens`, `fhir_api_assertions`, `fhir_api_usage` | 7 | Hashed 5-minute tokens; used `jti`s; request counts per client and hour (no patient ids). Not backed up |
+| `cli_keys`, `cli_tokens`, `cli_assertions` | 8 | Command-line keys (admin, name, scopes, public key, expiry, pairing code hash, revoked); hashed 5-minute tokens; used `jti`s. Not backed up (`phases/phase-8-cli.md` → Data model) |
 
 ### Checklist for every new table
 
@@ -390,6 +398,7 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}/{id} | /api/fhir/{Resou
     "not sent" read from `support.ts`.
   - People from OpenEMR: read-only list (name, role, email, record count).
   - API clients (Phase 7).
+  - Command-line keys (Phase 8).
 - **Deliberately not there:** bulk code editing, choosing fields to send, automatic patient
   merging, adding imported people as users, deleting anything in OpenEMR.
 
@@ -545,11 +554,11 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}/{id} | /api/fhir/{Resou
 ## Phases
 
 Detail and work packages are in [`phases/`](phases/). Order for one agent working alone:
-0, 1, 2, 3, 5, 4, 6, 7. With several agents, lanes can overlap:
+0, 1, 2, 3, 5, 4, 6, 7, 8. With several agents, lanes can overlap:
 
 ```
 0 Groundwork ─► 1 Lists (server + web) ─► 2 File export/import ─► 3 Connect, pull, send ─► 6 Automatic sending
-                        │                         └──────────────► 7 Read-only API
+                        │                         └──────────────► 7 Read-only API ─► 8 Command line
                         ├─► 5 Phone app ─► 5b Drop old columns
                         └─► 4 Visits, vitals, labs, prescriptions as rows (phone part needs 5)
 ```
@@ -564,6 +573,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 5 | Lists on the phone; then the old columns are dropped | TestFlight build |
 | 6 | Changes sent to OpenEMR automatically | — |
 | 7 | Read-only FHIR API with registered clients | — |
+| 8 | `firstline` command line: export, import, jobs, OpenEMR pull and send; the OpenEMR setup recipe | Q142–Q150 (defaults set) |
 | Later | Inviting imported staff | Prototype with Kyle first |
 
 ## Coordinating with other work
@@ -632,6 +642,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
 | 6 Automatic sending | Done (2026-12-14): P6-0, A to E merged; phase-6.ts 20/20 twice locally, 18/18 on t2; checks green. Open: the person checks in testing.md (deploy overlap, card on t2) | `openemr` |
 | 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`, Q129–Q138 with defaults); P7-0 next | `openemr` |
+| 8 Command line (`firstline`) | Planned (`phases/phase-8-cli.md`, Q142–Q150 with defaults); after Phase 7 | `openemr-cli-plan` (plan only) |
 | Later: inviting imported staff | Prototype | |
 
 **Come back to** (parked on purpose; the lead raises each one at the point named):
@@ -643,4 +654,5 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 **Next task:** Phase 6: merge P6-E (`openemr-p6-docs`) and P6-D (end-to-end), then the phase check
 (`phases/phase-6-auto-send.md`); flip the status row on `openemr/index.mdx` to Available there.
 Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle. Then Phase 7: P7-0
-(`phases/phase-7-fhir-api.md`), after merging `openemr-p7-plan`.
+(`phases/phase-7-fhir-api.md`), after merging `openemr-p7-plan`. After the Phase 7 check and the
+IT admin guide: Phase 8, P8-0 (`phases/phase-8-cli.md`), after merging `openemr-cli-plan`.

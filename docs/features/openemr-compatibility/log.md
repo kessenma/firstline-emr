@@ -697,3 +697,15 @@ Watch out:  the cap counts from the last send's mark while the scan's 10-minute 
   failing suites, DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN 0 fail;
   phase-4 24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
 - Automatic sending is marked Available on the OpenEMR overview. Open person checks stay in testing.md.
+
+## 2026-12-14 · Phase 8 plan · planning session openemr-cli-plan
+Did:        phases/phase-8-cli.md: a `firstline` command line (one JS file, served by each server
+            and in the web image) over the data-exchange routes, keys paired from the web, 5-minute
+            tokens; findings CF1–CF15, OpenEMR command-line facts OF1–OF14, decisions CD1–CD14,
+            commands, exit codes, the OpenEMR recipe, packages P8-0…P8-G, Q142–Q150. README D21,
+            data model rows, phase table, Tracking, Next task; docs-section row.
+State:      branch openemr-cli-plan (docs only) pushed; nothing running.
+Next:       after the Phase 7 check and the IT admin guide: merge this branch, then P8-0 (lead).
+Watch out:  Q139–Q141 are taken on `openemr-p7-contract` (not merged here), so this plan starts at
+            Q142. OpenEMR's `bin/console` refuses root: `docker exec -u apache`. Its `install`
+            command (OF13) is in the 8.6.0 image but not in `bin/console list`.
