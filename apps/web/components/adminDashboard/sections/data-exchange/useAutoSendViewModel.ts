@@ -132,7 +132,7 @@ export function useAutoSendViewModel(vm: DataExchangeViewModel, cvm: ConnectionV
       setConfirmOpen(false);
       if (s.startPrompt) setPromptOpen(true);
       setToast({
-        title: body.draft.mode === "off" ? "Automatic sending is off" : "Automatic sending saved",
+        title: body.draft.mode === "off" ? "Automatic sending is off" : s.mode !== "off" && saved.mode === "off" ? "Automatic sending is on" : "Saved",
         variant: "success",
       });
     },

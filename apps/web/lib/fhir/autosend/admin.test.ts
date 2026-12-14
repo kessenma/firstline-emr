@@ -10,6 +10,7 @@ import {
   parseRetryRequest,
   parseSettingsRequest,
   parseStartChoice,
+  belowSendVersion,
   rowReasons,
   widensScope,
 } from "./admin";
@@ -148,5 +149,16 @@ describe("rowReasons", () => {
       "remote transient",
     ]);
     expect(rowReasons({ state: "sent", lastResult: report, lastError: null, liveReadinessReasons: [] })).toEqual([]);
+  });
+});
+
+describe("belowSendVersion", () => {
+  test("8.5.0 and newer, or unknown, may send; older may not", () => {
+    expect(belowSendVersion("8.4.9")).toBe(true);
+    expect(belowSendVersion("7.0.3")).toBe(true);
+    expect(belowSendVersion("8.5.0")).toBe(false);
+    expect(belowSendVersion("8.6")).toBe(false);
+    expect(belowSendVersion("10.0.0")).toBe(false);
+    expect(belowSendVersion(null)).toBe(false);
   });
 });

@@ -28,7 +28,7 @@ import { formatMrn } from "@firstline/shared/clinical";
 import { JobApiError } from "../jobs/confirm";
 import type { JobsDb } from "../jobs/runner";
 import type { SendPatientReport } from "../jobs/types";
-import { sendSupport } from "../remote/discovery";
+import { MIN_SEND_VERSION, versionParts } from "../remote/discovery";
 import { createSendJobFor, type SendJobActor } from "../send/job";
 import { displayName } from "../send/names";
 import { patientReadiness } from "../send/readiness";
@@ -165,6 +165,14 @@ export function widensScope(prev: Scope, next: Scope): boolean {
   if (next.mode === "all") return prev.mode !== "all";
   if (prev.mode === "all") return false;
   return next.missionIds.some((m) => !prev.missionIds.includes(m));
+}
+
+/** OpenEMR older than 8.5 takes no sends (the same rule manual sending shows). Unknown: allowed. */
+export function belowSendVersion(version: string | null | undefined): boolean {
+  const v = versionParts(version);
+  if (!v) return false;
+  for (let i = 0; i < 3; i++) if (v[i] !== MIN_SEND_VERSION[i]) return v[i] < MIN_SEND_VERSION[i];
+  return false;
 }
 
 function sameScope(prev: Scope, next: Scope): boolean {
@@ -398,12 +406,9 @@ export async function updateAutoSendSettings(
     const turningOn = s.mode === "off" && next.mode !== "off";
     if (widensScope(s, next)) {
       if (!connection.refreshTokenEnc) throw new JobApiError(409, "Sign in to OpenEMR first");
-      const support = sendSupport({
-        software: connection.serverSoftware,
-        version: connection.serverVersion,
-        resources: connection.capabilities ?? {},
-      });
-      if (!support.ok) throw new JobApiError(409, support.reason ?? "This server can't take what Firstline sends");
+      if (belowSendVersion(connection.serverVersion)) {
+        throw new JobApiError(409, `Automatic sending needs OpenEMR ${MIN_SEND_VERSION.join(".")} or newer`);
+      }
       const typed = request.confirmServer?.trim();
       if (!typed || normalizeServerUrl(typed) !== normalizeServerUrl(connection.baseUrl)) {
         throw new JobApiError(400, "Confirm the server's address to send to it");
@@ -529,6 +534,8 @@ const RETRY_ALL: readonly OutboxState[] = ["failed", "needs_attention"];
 export async function retryAutoSend(actor: SendJobActor, request: RetryRequest, ctx: AdminCtx = {}): Promise<AutoSendStatus> {
   const { d, now } = ctxOf(ctx);
   const connection = await mustConnection(d);
+  const { s } = await loadSettings(d, connection.id);
+  if (s.mode === "off") throw new JobApiError(409, "Automatic sending is off");
   const where = request.patientId
     ? and(eq(fhirOutbox.connectionId, connection.id), eq(fhirOutbox.patientId, request.patientId))
     : and(eq(fhirOutbox.connectionId, connection.id), inArray(fhirOutbox.state, [...RETRY_ALL]));

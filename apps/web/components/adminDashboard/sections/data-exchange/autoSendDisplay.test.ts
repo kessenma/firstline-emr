@@ -4,6 +4,7 @@ import type { AutoSendStatus } from "@/lib/fhir/autosend/api";
 import { widensScope } from "@/lib/fhir/autosend/admin";
 import {
   countFor,
+  dueText,
   minutesText,
   promptText,
   shortDuration,
@@ -66,6 +67,8 @@ describe("autoSendDisplay", () => {
     });
     expect(promptText({ neverSent: 0, notReady: 0, fromFile: 0 }).none).toBe(true);
     expect(countFor({ counts: { ...counts, sent: 40 }, sentLast24h: 3 }, "sent")).toBe(3);
+    expect(dueText("2026-12-14T12:13:00Z", NOW)).toBe("sends in about 13 min");
+    expect(dueText("2026-12-14T11:59:00Z", NOW)).toBe("due now");
   });
 
   test("the client's widens rule matches the server's", () => {

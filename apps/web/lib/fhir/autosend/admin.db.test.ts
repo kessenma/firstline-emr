@@ -311,6 +311,7 @@ describe.skipIf(!url)("automatic sending, admin side, on a scratch database", ()
     expect(s.counts.not_ready + s.counts.from_file).toBe(2);
     expect(s.startPrompt).toBeNull();
     await expectStatus(admin.pauseAutoSend(actor, ctx()), 409);
+    await expectStatus(admin.retryAutoSend(actor, {}, ctx()), 409);
     await expectStatus(admin.chooseStart(actor, { choice: "changes_only" }, ctx()), 409);
     clock = new Date(clock.getTime() + 60 * 60_000);
     s = await admin.updateAutoSendSettings(actor, { mode: "all", confirmServer: SERVER }, ctx());

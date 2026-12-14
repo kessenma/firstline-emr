@@ -26,6 +26,7 @@ import { hostOf } from "./connectionDisplay";
 import {
   COUNT_ITEMS,
   countFor,
+  minutesText,
   PAUSE_HELP,
   scopeLabel,
   stateLine,
@@ -123,7 +124,7 @@ function StateBlock({ avm }: { avm: AutoSendViewModel }) {
           {s.pausedAt ? ` Since ${formatWhen(s.pausedAt)}.` : ""}
         </p>
       )}
-      {s.mode !== "off" && <p className="text-sm text-muted-foreground">{timingLine(s)}</p>}
+      <p className="text-sm text-muted-foreground">{timingLine(s)}</p>
       {ticker && (
         <p
           className={cn(
@@ -275,7 +276,7 @@ function ConfirmDialog({ avm }: { avm: AutoSendViewModel }) {
             {turningOn ? `Send changes to ${hostOf(s.serverName)} automatically?` : `Also send ${who} automatically?`}
           </DialogTitle>
           <DialogDescription>
-            {`Changes to ${who} will go to ${s.serverName} by themselves. ${timingLine(s)} Firstline never deletes anything there, and never overwrites what someone changed in OpenEMR.`}
+            {`Changes to ${who} go to ${s.serverName} by themselves, about ${minutesText(s.quietMinutes)} after the last change. Firstline never deletes anything there or overwrites changes made in OpenEMR.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">

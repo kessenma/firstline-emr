@@ -9,7 +9,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { QueueRow } from "@/lib/fhir/autosend/api";
 import { reasonText } from "./connectionDisplay";
-import { COUNT_ITEMS, LIST_HELP, sinceText } from "./autoSendDisplay";
+import { COUNT_ITEMS, dueText, LIST_HELP, sinceText } from "./autoSendDisplay";
 import type { AutoSendViewModel } from "./useAutoSendViewModel";
 
 const RETRY_STATES = new Set(["needs_attention", "failed", "not_ready"]);
@@ -20,7 +20,9 @@ export function AutoSendList({ avm }: { avm: AutoSendViewModel }) {
   if (!state) return null;
   const label = COUNT_ITEMS.find((c) => c.state === state)?.label ?? state;
   const rows = avm.listRows;
-  const canRetryAll = (state === "needs_attention" || state === "failed") && rows.length > 1;
+  // Retry needs sending on; Send by hand always works.
+  const on = avm.status?.mode !== "off";
+  const canRetryAll = on && (state === "needs_attention" || state === "failed") && rows.length > 1;
   return (
     <div className="flex flex-col gap-2" data-testid={`auto-send-list-${state}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -60,6 +62,7 @@ export function AutoSendList({ avm }: { avm: AutoSendViewModel }) {
 }
 
 function Row({ row, avm }: { row: QueueRow; avm: AutoSendViewModel }) {
+  const canRetry = avm.status?.mode !== "off" && RETRY_STATES.has(row.state);
   const retrying = avm.retry.isPending && avm.retry.variables === row.patientId;
   return (
     <li className="flex flex-col gap-1.5 px-3 py-2 text-sm sm:flex-row sm:items-start sm:justify-between">
@@ -74,7 +77,13 @@ function Row({ row, avm }: { row: QueueRow; avm: AutoSendViewModel }) {
             {row.name}
           </a>
           {row.recordNumber && <span className="text-xs tabular-nums text-muted-foreground">{`No. ${row.recordNumber}`}</span>}
-          <span className="text-xs text-muted-foreground">{sinceText(row.since, avm.now)}</span>
+          <span className="text-xs text-muted-foreground">
+            {row.state === "waiting"
+              ? `changed ${sinceText(row.since, avm.now)} · ${dueText(row.dueAt, avm.now)}`
+              : row.state === "sent" && row.lastSentAt
+                ? `sent ${sinceText(row.lastSentAt, avm.now)}`
+                : sinceText(row.since, avm.now)}
+          </span>
         </div>
         {row.reasons.length > 0 && (
           <ul className="flex flex-col text-xs text-amber-700 dark:text-amber-300">
@@ -84,14 +93,14 @@ function Row({ row, avm }: { row: QueueRow; avm: AutoSendViewModel }) {
           </ul>
         )}
       </div>
-      {(BY_HAND_STATES.has(row.state) || RETRY_STATES.has(row.state)) && (
+      {(BY_HAND_STATES.has(row.state) || canRetry) && (
         <div className="flex shrink-0 flex-wrap gap-2">
           {BY_HAND_STATES.has(row.state) && (
             <Button type="button" size="sm" variant="outline" onClick={() => avm.sendByHand(row)}>
               Send by hand
             </Button>
           )}
-          {RETRY_STATES.has(row.state) && (
+          {canRetry && (
             <Button type="button" size="sm" variant="ghost" onClick={() => avm.retry.mutate(row.patientId)} disabled={retrying}>
               {retrying && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
               Retry

@@ -155,3 +155,10 @@ export function promptText(prompt: StartPrompt): { sendLabel: string; leftOut: s
 export function sinceText(iso: string, now: Date): string {
   return `${shortDuration(now.getTime() - new Date(iso).getTime())} ago`;
 }
+
+/** A waiting row's due time: "sends in about 13 min" or "due now". */
+export function dueText(iso: string | null, now: Date): string | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - now.getTime();
+  return ms > 30_000 ? `sends in about ${shortDuration(ms)}` : "due now";
+}
