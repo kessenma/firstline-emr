@@ -9,6 +9,7 @@ A Go-based microservice for handling push notifications (APNs/FCM) and Telegram 
 - 🔄 **Gorush Integration**: Uses Gorush as a reliable push notification proxy
 - 💾 **Database Integration**: Direct PostgreSQL access for device management
 - 🏥 **Health Checks**: Built-in health endpoints for monitoring
+- 🔁 **Automatic sending to OpenEMR**: Knocks on the web app every 15 seconds so changed patients are sent without an admin page open (see [Automatic sending](#automatic-sending-openemr))
 
 ## Local Development
 
@@ -42,7 +43,8 @@ Required environment variables in root `.env`:
 DATABASE_URL=postgresql://user:password@localhost:5432/firstline
 APNS_KEY_BASE64=<your_base64_encoded_apns_key>
 TELEGRAM_BOT_TOKEN=<optional>
-FIRSTLINE_SERVICE_KEY=<optional>
+FIRSTLINE_SERVICE_KEY=<required, same value as the web app's>
+API_BASE_URL=http://localhost:3000
 NOTIFICATIONS_PORT=8080
 ```
 
@@ -122,9 +124,39 @@ Returns server health status.
   "uptime": 123.45,
   "timestamp": "2024-01-01T12:00:00Z",
   "database_connected": true,
-  "gorush_connected": true
+  "gorush_connected": true,
+  "components": {
+    "database": "ok",
+    "patient_bot": "not_configured",
+    "staff_bot": "not_configured",
+    "apns": "ok",
+    "openemr_auto_send": "not_configured"
+  }
 }
 ```
+
+Each component is `ok`, `down` or `not_configured`. The server answers 503 `unhealthy` only when a
+configured component is down; `openemr_auto_send` never counts (restarting this server can't fix
+the web app, and would stop the bots).
+
+### Automatic sending (OpenEMR)
+
+The server calls the web app's tick route, `POST $API_BASE_URL/api/data-exchange/internal/auto-send/tick`
+with `Authorization: Bearer $FIRSTLINE_SERVICE_KEY` and an empty body, whatever bot tokens are set.
+The web app does all the work (finding changed patients, sending them) and answers with counts and
+`nextInMs`, when to knock again. The loop (`autosend.go`):
+
+- calls once at start, then every 15 s, or after `nextInMs` (at least 1 s, at most 5 minutes);
+- on 404 (a web app older than automatic sending) waits 5 minutes and logs it once;
+- when the web app can't be reached or answers another error (5xx, 401), waits 15 s, then 30 s,
+  60 s, … up to 5 minutes;
+- never logs answer bodies or the service key; a 401 means `FIRSTLINE_SERVICE_KEY` differs from
+  the web app's.
+
+`/health` → `components.openemr_auto_send`: `ok` after a 2xx within the last 5 minutes,
+`not_configured` while the web app answers that automatic sending is off (or has no tick route),
+`down` otherwise. Automatic sending is turned on in the web app (Admin → Data exchange); nothing
+here needs configuring beyond `API_BASE_URL` and `FIRSTLINE_SERVICE_KEY`.
 
 ## Architecture
 
@@ -158,8 +190,8 @@ Returns server health status.
 | `DATABASE_URL` | PostgreSQL connection string | Yes | - |
 | `GORUSH_URL` | Gorush service URL | Yes | `http://gorush:8088` |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token | No | - |
-| `FIRSTLINE_SERVICE_KEY` | API authentication key | No | - |
-| `API_BASE_URL` | Backend API URL | Yes | - |
+| `FIRSTLINE_SERVICE_KEY` | Shared with the web app: required on `/api/push/*`, and sent on this server's calls to the web app (Telegram, automatic-sending tick) | Yes | - |
+| `API_BASE_URL` | Web app URL (Telegram routes, automatic-sending tick) | Yes | - |
 | `NOTIFICATIONS_PORT` | Server port | No | `8080` |
 | `OBJECT_STORAGE_*` | S3-compatible storage config | No | - |
 | `NODE_ENV` | Environment mode | No | `development` |
