@@ -165,14 +165,15 @@ export function buildUpsertSQL(
     rowPlaceholders.push(`(${placeholders.join(", ")})`);
   }
 
+  const keep = new Set(KEEP_ON_UPDATE[tableName] ?? []);
+  const updatable = columns.filter((c) => c !== "id" && !keep.has(c));
   let onConflict: string;
   switch (conflictStrategy) {
     case "skip":
       onConflict = "ON CONFLICT (id) DO NOTHING";
       break;
     case "overwrite": {
-      const updateCols = columns
-        .filter((c) => c !== "id")
+      const updateCols = updatable
         .map((c) => `"${camelToSnake(c)}" = EXCLUDED."${camelToSnake(c)}"`)
         .join(", ");
       onConflict = updateCols
@@ -181,8 +182,7 @@ export function buildUpsertSQL(
       break;
     }
     case "newer_wins": {
-      const updateCols = columns
-        .filter((c) => c !== "id")
+      const updateCols = updatable
         .map((c) => `"${camelToSnake(c)}" = EXCLUDED."${camelToSnake(c)}"`)
         .join(", ");
       // Only update if backup record is newer (based on updated_at or created_at)
@@ -354,31 +354,32 @@ async function dropUnavailableCalls(records: Record<string, any>[]): Promise<voi
 }
 
 /**
- * Video calls (Q83). A backup never holds the join link (`invite_token`, a credential): a call
- * that is new on this server gets a fresh random one nobody knows, so the old link stays dead;
- * a call already here keeps its own (the column is left out of the update). A phone backup has
- * no `expires_at` either: the call's end, else its creation, stands in (long past either way).
- * The users a clinical backup doesn't carry are dropped from the row, as for other tables.
+ * Columns an upsert writes for a new row but never changes on an existing one. A call's join link
+ * (`invite_token`, a credential) is never in a backup: each restored call gets a fresh random one
+ * nobody knows, so the old link stays dead, while a call already on this server keeps its own.
+ * (Postgres checks NOT NULL on the proposed row before it sees the conflict, so the column has to
+ * be in the insert either way.)
+ */
+export const KEEP_ON_UPDATE: Record<string, string[]> = {
+  video_call_sessions: ["inviteToken"],
+};
+
+/**
+ * Video calls (Q83): a fresh join link for every record (kept out of updates, KEEP_ON_UPDATE),
+ * and an expiry for phone backups, which have none: the call's end, else its creation (long past
+ * either way). The users a clinical backup doesn't carry are dropped from the row, as for other
+ * tables.
  */
 export async function prepareCallRecords(records: Record<string, any>[]): Promise<void> {
   await dropUnknownLinks(records, "startedById", "users");
   await dropUnknownLinks(records, "photoConsentById", "users");
-  const ids = records.map((r) => r.id).filter((v) => typeof v === "string");
-  const { rows } = ids.length
-    ? await pg().query(`SELECT "id" FROM "video_call_sessions" WHERE "id" = ANY($1::uuid[])`, [ids])
-    : { rows: [] };
-  fillCallRecords(records, new Set(rows.map((r: { id: string }) => r.id)));
+  fillCallRecords(records);
 }
 
-/** The pure part of prepareCallRecords: `present` = ids of calls already on this server. */
-export function fillCallRecords(
-  records: Record<string, any>[],
-  present: Set<string>,
-  now: Date = new Date(),
-): void {
+/** The pure part of prepareCallRecords. */
+export function fillCallRecords(records: Record<string, any>[], now: Date = new Date()): void {
   for (const r of records) {
-    delete r.inviteToken;
-    if (!present.has(r.id)) r.inviteToken = randomBytes(24).toString("hex");
+    r.inviteToken = randomBytes(24).toString("hex");
     if (r.expiresAt === null || r.expiresAt === undefined || r.expiresAt === "") {
       r.expiresAt = r.endedAt || r.createdAt || now.toISOString();
     }

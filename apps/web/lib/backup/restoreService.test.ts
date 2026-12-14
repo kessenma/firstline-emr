@@ -176,23 +176,22 @@ describe("video calls in backups (Q83)", () => {
     const r = mapRecord(phoneRow, "video_call_sessions")!;
     expect(r).toMatchObject({ patientId: "p1", status: "completed", durationSeconds: 1 });
   });
-  test("a call new here gets a fresh join link and an expiry; one already here keeps its own", () => {
+  test("every call gets a fresh join link and an expiry; the upsert never overwrites a link here", () => {
     const now = new Date("2026-12-13T00:00:00Z");
     const fresh = mapRecord(phoneRow, "video_call_sessions")!;
-    const existing = mapRecord({ ...phoneRow, id: "c2", ended_at: null }, "video_call_sessions")!;
-    fillCallRecords([fresh, existing], new Set(["c2"]), now);
+    const noEnd = mapRecord({ ...phoneRow, id: "c2", ended_at: null }, "video_call_sessions")!;
+    fillCallRecords([fresh, noEnd], now);
     expect(fresh.inviteToken).toMatch(/^[0-9a-f]{48}$/);
     expect(fresh.expiresAt).toBe("2026-12-01T10:20:00.000Z");
-    expect("inviteToken" in existing).toBe(false);
-    expect(existing.expiresAt).toBe("2026-12-01T09:55:00.000Z");
-    const a = mapRecord(phoneRow, "video_call_sessions")!;
-    const b = mapRecord(phoneRow, "video_call_sessions")!;
-    fillCallRecords([a], new Set());
-    fillCallRecords([b], new Set());
-    expect(a.inviteToken).not.toBe(b.inviteToken);
-    // The upsert of a call already here leaves its join link alone.
-    const q = buildUpsertSQL("video_call_sessions", [existing], "overwrite")!;
-    expect(q.query).not.toContain("invite_token");
+    expect(noEnd.expiresAt).toBe("2026-12-01T09:55:00.000Z");
+    expect(fresh.inviteToken).not.toBe(noEnd.inviteToken);
+    // A call already on this server keeps its own link: inserted for a new row, never updated.
+    for (const strategy of ["overwrite", "newer_wins"] as const) {
+      const q = buildUpsertSQL("video_call_sessions", [fresh], strategy)!;
+      expect(q.query).toContain(`"invite_token"`);
+      expect(q.query).not.toContain(`"invite_token" = EXCLUDED`);
+      expect(q.query).toContain(`"status" = EXCLUDED."status"`);
+    }
   });
   test("calls restore after patients and before visits and photos", () => {
     const at = (t: string) => TABLE_RESTORE_ORDER.indexOf(t);
