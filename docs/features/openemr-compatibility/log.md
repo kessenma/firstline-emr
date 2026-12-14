@@ -461,3 +461,20 @@ Checked:    8.6.0 fixture → 2 visits, 10 vitals; export→import round trip on
 State:      branch openemr-p4-exchange pushed; scratch DBs, bucket and dev server removed.
 Watch out:  the demo seed writes rx_orders without rx_order_items: export reads the JSON lines
             for such orders until P4-A's seed calls writeRxItems.
+
+## 2026-12-13 · P4-D web chart: visits, vitals, labs, PDF · worker openemr-p4-web
+Did:        chart section "Visits, Vitals & Labs" (list, open a visit with vitals, labs, notes,
+            prescriptions; add/edit/remove visits and readings with confirmation); vitals form
+            (unit switch per field, BP as one reading, BMI worked out live, range warning only);
+            labs form (pre-op set + other); latest-vitals card with typed and worked-out BMI;
+            note visit picker (default the day's open visit) and visit tag; call history links
+            to the call's visit; PDF part for Full and Anonymous (date only, no staff names).
+Defaults:   Q73 (localDate + utcOffsetMinutes sent), Q74 (metric first, stored as entered),
+            Q75 (typed field kept, worked-out value beside it on the card).
+Checked:    web types 1 (old); web 725 / 0; shared 177 / 0; DB suites 0 fail; phase-1 19/19,
+            phase-2 11/11; browser pass light, dark and both app/OS mixes, doctor, triage,
+            non-member gate; Full/Anonymous captures; console errors 0.
+State:      branch openemr-p4-web pushed; scratch DB, bucket, dev server and browser removed.
+Watch out:  visits, vitals and labs are editable by any account that can open the chart (as the
+            routes allow); the Anonymous PDF's older parts still print staff names and
+            Telegram text.
