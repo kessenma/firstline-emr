@@ -6,11 +6,14 @@
 import React from "react";
 import { AlertTriangle, HeartPulse } from "lucide-react";
 import { useOptionalVisits } from "./VisitsContext";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
+import { MeasureValue } from "@/components/units/MeasureValue";
 import {
   CLASS_LABELS,
   formatNumber,
   formatObservationValue,
   formatVisitDate,
+  isMeasureVital,
   isObservationOutsideRange,
   latestVitals,
   visitBmi,
@@ -18,6 +21,7 @@ import {
 
 export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string | null; onOpenVisits?: () => void }) {
   const visits = useOptionalVisits();
+  const { unitSystem } = useUnitSystem();
   if (!visits) return null;
   const { encounters, observations, loading } = visits;
   const last = encounters[0] ?? null;
@@ -59,7 +63,11 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
                   title={formatVisitDate(obs.effectiveAt)}
                 >
                   {flag && <AlertTriangle className="h-3.5 w-3.5" aria-label="Outside the usual range" />}
-                  {formatObservationValue(obs)}
+                  {isMeasureVital(key) && obs.valueNum != null ? (
+                    <MeasureValue value={obs.valueNum} unit={obs.unit} system={unitSystem} fallback={formatObservationValue(obs)} />
+                  ) : (
+                    formatObservationValue(obs)
+                  )}
                 </dd>
               </div>
             );

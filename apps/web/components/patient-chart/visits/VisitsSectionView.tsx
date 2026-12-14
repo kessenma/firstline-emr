@@ -35,12 +35,15 @@ import { usePatientDashboard } from "../PatientViewModelContext";
 import { useVisitsSection, type VisitsSectionModel } from "./VisitsSectionViewModel";
 import { VisitFormView } from "./VisitFormView";
 import { LabsFormView, VitalsFormView } from "./MeasureFormView";
+import { MeasureValue } from "@/components/units/MeasureValue";
+import { MeasureEntryField } from "@/components/units/MeasureEntryField";
 import {
   CLASS_LABELS,
   STATUS_LABELS,
   formatNumber,
   formatObservationValue,
   formatVisitDate,
+  isMeasureVital,
   isObservationOutsideRange,
   sortLabs,
   sortVitals,
@@ -90,6 +93,15 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
                 </div>
                 <span className="text-sm text-muted-foreground">mmHg</span>
               </>
+            ) : isMeasureVital(key) ? (
+              <MeasureEntryField
+                id={`edit-${obs.id}`}
+                label={obs.text}
+                kind={key}
+                entry={d}
+                autoFocus
+                onChange={(next) => vm.setEditDraft({ ...d, ...next })}
+              />
             ) : (
               <>
                 <div className={obs.valueText != null && obs.valueNum == null ? "min-w-[12rem] flex-1" : "w-28"}>
@@ -139,7 +151,11 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="w-32 text-sm text-muted-foreground">{obs.text}</span>
         <span className={`font-medium ${flag ? "text-amber-600" : "text-foreground"}`}>
-          {formatObservationValue(obs)}
+          {isMeasureVital(vitalKeyOf(obs)) && obs.valueNum != null ? (
+            <MeasureValue value={obs.valueNum} unit={obs.unit} system={vm.unitSystem} fallback={formatObservationValue(obs)} />
+          ) : (
+            formatObservationValue(obs)
+          )}
         </span>
         {flag && (
           <span className="flex items-center gap-1 text-xs text-amber-600">
@@ -367,7 +383,7 @@ function VisitRow({
   noteCount: number;
 }) {
   const rows = vm.observationsBy.get(visit.id) ?? [];
-  const summary = vitalsSummary(rows);
+  const summary = vitalsSummary(rows, vm.unitSystem);
   const labCount = rows.filter((r) => r.category === "laboratory").length;
   const open = vm.openVisitId === visit.id;
   const headingId = `visit-${visit.id}`;
@@ -538,7 +554,7 @@ export function VisitsSectionView() {
             <DialogTitle>{`Remove ${vm.pendingRemoveObs?.text ?? "this result"}?`}</DialogTitle>
             <DialogDescription>
               {vm.pendingRemoveObs
-                ? `${formatObservationValue(vm.pendingRemoveObs)} will be marked as entered in error and leave the chart.`
+                ? `${formatObservationValue(vm.pendingRemoveObs, vm.unitSystem)} will be marked as entered in error and leave the chart.`
                 : ""}
             </DialogDescription>
           </DialogHeader>

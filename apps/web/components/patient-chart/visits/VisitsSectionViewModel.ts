@@ -11,6 +11,7 @@ import type {
   ObservationRow,
 } from "@firstline/shared/visits";
 import { useToast } from "@/components/hooks/useToast";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { useVisits } from "./VisitsContext";
 import {
   buildLabItems,
@@ -87,6 +88,8 @@ export function useVisitsSection() {
   const { setToast } = useToast();
   const { status } = useSession();
   const canEdit = canEditVisits(status === "authenticated");
+  // The viewer's units (Q74): values show in them and new vitals forms start in them.
+  const { unitSystem } = useUnitSystem();
 
   const [openVisitId, setOpenVisitId] = useState<string | null>(null);
   const [visitForm, setVisitForm] = useState<{ mode: "add" | "edit"; id?: string; draft: VisitDraft } | null>(null);
@@ -229,8 +232,8 @@ export function useVisitsSection() {
     closeForms();
     const now = whenFor(target);
     if (target !== DAY_VISIT) setOpenVisitId(target);
-    setVitalsForm({ kind: "vitals", target, anchor: target === DAY_VISIT ? "top" : target, date: localDateOf(now), time: localTimeOf(now), draft: emptyVitalsDraft() });
-  }, [whenFor]);
+    setVitalsForm({ kind: "vitals", target, anchor: target === DAY_VISIT ? "top" : target, date: localDateOf(now), time: localTimeOf(now), draft: emptyVitalsDraft(unitSystem) });
+  }, [whenFor, unitSystem]);
 
   const startLabs = useCallback((target: string = DAY_VISIT) => {
     closeForms();
@@ -345,6 +348,7 @@ export function useVisitsSection() {
   return {
     ...visits,
     canEdit,
+    unitSystem,
     observationsBy,
     unfiledObservations,
     choosable,
