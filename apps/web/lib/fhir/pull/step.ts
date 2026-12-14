@@ -13,6 +13,12 @@
 //              (and, on later pulls, every patient already linked to this server) it reads
 //              `MedicationRequest?patient=<id>` and stores the results as one more NDJSON file
 //              per step. Skipped when the export had medicine lines itself (7.0.x).
+//   documents  Phase 4 (Q79): DocumentReference lines whose text attachment is only a `url` to
+//              OpenEMR's Binary (uploaded `text/plain` documents) get the file read and put inline
+//              (`attachment.data`), so the import can make a note of it. Firstline's own files
+//              (names starting "Firstline ") are never read: the import skips them by name (V16).
+//              PDFs and images keep their `url` and are counted "not taken" by the import.
+//              One object per step, like the medicines; the original files are dropped at the end.
 //   plan       gzips the stored files into one NDJSON object (the parser reads gzip by its magic
 //              bytes) and runs the Phase 2 import plan on it unchanged, with the connection's base
 //              URL as the source system. The job then waits at awaiting_confirmation like a file
@@ -45,6 +51,24 @@ export const MAX_TRANSIENT = 5;
 export const MARGIN_MS = 500;
 /** Longest wait after a transient error. */
 const MAX_BACKOFF_MS = 5 * 60_000;
+/** Largest plain-text document read inline (bigger ones keep their link; the import counts them). */
+export const MAX_DOCUMENT_BYTES = 512 * 1024;
+
+type DocLine = {
+  resourceType?: unknown;
+  content?: Array<{ attachment?: { url?: string; data?: string; contentType?: string; title?: string; size?: number } }>;
+  description?: string;
+};
+
+/** A DocumentReference whose plain-text file is only linked (not inline), and not Firstline's own. */
+export function needsDocumentText(r: DocLine): boolean {
+  if (r?.resourceType !== "DocumentReference") return false;
+  const a = r.content?.[0]?.attachment;
+  if (!a || !a.url || a.data) return false;
+  if (!/^text\/plain\b/i.test(a.contentType ?? "")) return false;
+  const name = a.title ?? r.description ?? "";
+  return !/^Firstline /i.test(name);
+}
 
 export const PULL_MESSAGES = {
   noConnection: "No OpenEMR server is connected; connect one and start a new pull",
@@ -64,6 +88,7 @@ export const STAGE_NOTES = {
   poll: "Waiting for OpenEMR to finish the export",
   download: "Downloading the export",
   medicines: "Reading medicines per patient",
+  documents: "Reading plain-text documents",
   plan: "Preparing the preview",
 } as const;
 
@@ -155,6 +180,9 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
       }
       if (cursor.stage === "medicines" && cursor.patientCount) {
         return `${STAGE_NOTES.medicines} (${cursor.medIndex ?? 0} of ${cursor.patientCount} patients)`;
+      }
+      if (cursor.stage === "documents" && cursor.docTotal) {
+        return `${STAGE_NOTES.documents} (${cursor.docIndex ?? 0} of ${cursor.docTotal})`;
       }
       return STAGE_NOTES[cursor.stage];
     };
@@ -272,6 +300,24 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
             if (cursor.patientsKey) {
               await objects.remove(cursor.patientsKey).catch(() => undefined);
               cursor.patientsKey = null;
+            }
+            cursor.stage = "documents";
+            continue;
+          }
+
+          case "documents": {
+            if (cursor.docKeys === undefined) await listDocuments();
+            if (cursor.docKeys && (cursor.docIndex ?? 0) < (cursor.docTotal ?? 0)) {
+              if (left() <= MARGIN_MS) return progress();
+              if (!(await myTurn())) return progress();
+              await readDocuments();
+              if ((cursor.docIndex ?? 0) < (cursor.docTotal ?? 0)) return progress();
+            }
+            if (cursor.docKeys) {
+              // Every DocumentReference line now lives in the rewritten objects.
+              for (const key of cursor.docKeys) await objects.remove(key).catch(() => undefined);
+              cursor.stored = (cursor.stored ?? []).filter((f) => !cursor.docKeys!.includes(f.key));
+              cursor.docKeys = null;
             }
             cursor.stage = "plan";
             continue;
@@ -398,6 +444,95 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
       if (failure) throw failure;
     }
 
+    /**
+     * The DocumentReference files to rewrite and how many lines they hold. null when no line needs
+     * its text read (nothing to rewrite) or the client can't read files.
+     */
+    async function listDocuments(): Promise<void> {
+      const client = await remote();
+      const files = (cursor.stored ?? []).filter((f) => f.type === "DocumentReference");
+      let total = 0;
+      let needed = 0;
+      if (client.readBinary) {
+        for (const f of files) {
+          for await (const line of objectLines(objects, f.key)) {
+            total++;
+            try {
+              if (needsDocumentText(JSON.parse(line) as DocLine)) needed++;
+            } catch {
+              // Unreadable lines are reported by the import.
+            }
+          }
+        }
+      }
+      cursor.docKeys = needed > 0 ? files.map((f) => f.key) : null;
+      cursor.docTotal = needed > 0 ? total : 0;
+      cursor.docIndex = 0;
+      cursor.docRead = cursor.docRead ?? 0;
+      cursor.docFailures = cursor.docFailures ?? 0;
+    }
+
+    /** Rewrites DocumentReference lines from docIndex on, until the budget is used; one object per call. */
+    async function readDocuments(): Promise<void> {
+      const client = await remote();
+      const keysToRead = cursor.docKeys ?? [];
+      const from = cursor.docIndex ?? 0;
+      const out: string[] = [];
+      let index = 0;
+      let failure: unknown = null;
+      outer: for (const key of keysToRead) {
+        for await (const line of objectLines(objects, key)) {
+          if (index < from) {
+            index++;
+            continue;
+          }
+          if (left() <= MARGIN_MS) break outer;
+          let text = line;
+          try {
+            const r = JSON.parse(line) as DocLine;
+            if (needsDocumentText(r) && client.readBinary) {
+              const a = r.content![0].attachment!;
+              try {
+                const file = await client.readBinary(a.url!, MAX_DOCUMENT_BYTES);
+                if (file.tooLarge || !/^text\/plain\b/i.test(file.contentType ?? "text/plain")) {
+                  cursor.docFailures = (cursor.docFailures ?? 0) + 1;
+                } else {
+                  a.data = Buffer.from(file.bytes).toString("base64");
+                  a.size = file.bytes.byteLength;
+                  text = JSON.stringify(r);
+                  cursor.docRead = (cursor.docRead ?? 0) + 1;
+                }
+                cursor.transient = 0;
+              } catch (err) {
+                if (err instanceof RemoteError && (err.kind === "validation" || err.kind === "not_found")) {
+                  cursor.docFailures = (cursor.docFailures ?? 0) + 1;
+                } else {
+                  failure = err;
+                  break outer;
+                }
+              }
+            }
+          } catch {
+            // Not JSON: passed on as it is; the import reports it.
+          }
+          out.push(text);
+          index++;
+        }
+      }
+      cursor.docIndex = index;
+      if (out.length) {
+        const local = join(dir, `documents-${from}.ndjson`);
+        const stream = createWriteStream(local);
+        for (const l of out) await write(stream, l + "\n");
+        await close(stream);
+        const key = `${prefix}/documents-${String(from).padStart(6, "0")}.ndjson`;
+        await objects.upload(key, local, "application/fhir+ndjson");
+        cursor.stored = [...(cursor.stored ?? []).filter((f) => f.key !== key), { key, type: "DocumentReference", lines: out.length }];
+        await rm(local, { force: true });
+      }
+      if (failure) throw failure;
+    }
+
     async function plan(): Promise<StepResult<PullCursor | Record<string, unknown>>> {
       const stored: StoredFile[] = cursor.stored ?? [];
       const info = summary();
@@ -406,6 +541,9 @@ export function makePullStep(deps: PullStepDeps): StepFunction<PullCursor | Reco
       const notes: string[] = [];
       if (cursor.medicineFailures) {
         notes.push(`Medicines couldn't be read for some patients. (${cursor.medicineFailures})`);
+      }
+      if (cursor.docFailures) {
+        notes.push(`Some plain-text documents couldn't be read from OpenEMR (too large or refused). (${cursor.docFailures})`);
       }
       const total = stored.reduce((n, f) => n + f.lines, 0);
 

@@ -133,6 +133,11 @@ export interface FhirClient {
   downloadExportFile(url: string): Promise<ReadableStream<Uint8Array>>;
   /** Search one resource type for one patient (V16: medicines per patient). */
   searchByPatient(resourceType: string, patientId: string): Promise<Bundle>;
+  /**
+   * A document's file by its attachment URL (Binary), at most `maxBytes` (Phase 4 pull: plain-text
+   * documents become notes). Optional: stubs and older clients lack it.
+   */
+  readBinary?(url: string, maxBytes: number): Promise<{ contentType: string | null; bytes: Uint8Array; tooLarge: boolean }>;
 
   // Send (user scopes from the one sign-in)
   read<T extends FhirResource = FhirResource>(resourceType: string, id: string): Promise<T>;
@@ -144,8 +149,18 @@ export interface FhirClient {
 export interface OpenEmrApi {
   /** OpenEMR's numeric patient id for a FHIR patient uuid (kept as external_alt_id). */
   patientNumericId(patientUuid: string): Promise<string>;
-  /** Upload a document; answers `true` without an id (V13). */
-  uploadDocument(pid: string, category: string, fileName: string, body: Uint8Array, mimeType: string): Promise<void>;
+  /**
+   * Upload a document; answers `true` without an id (V13). `eid` (OpenEMR's visit number) ties it
+   * to that visit: it reads back with `context.encounter` and shows inside the visit (V23).
+   */
+  uploadDocument(
+    pid: string,
+    category: string,
+    fileName: string,
+    body: Uint8Array,
+    mimeType: string,
+    opts?: { eid?: string | null },
+  ): Promise<void>;
   /** File names in a category; an empty category answers 404 → []. */
   listDocuments(pid: string, category: string): Promise<Array<{ id: string; filename: string; docdate: string | null }>>;
   /** Surgery list entry; begdate as `Y-m-d H:i:s` or left out (V17). Returns its uuid / id. */
@@ -154,6 +169,11 @@ export interface OpenEmrApi {
   /** Medicine the patient reports, on OpenEMR's medication list (V3, Q19). */
   createMedication(pid: string, entry: { title: string; begdate?: string | null; enddate?: string | null; comments?: string | null }): Promise<CreateResult>;
   updateMedication(pid: string, id: string, entry: { title: string; begdate?: string | null; enddate?: string | null; comments?: string | null }): Promise<UpdateResult>;
+  /**
+   * OpenEMR's visit number (`eid`) for a visit's FHIR id, read with its own API (the FHIR
+   * Encounter carries none). null when the visit isn't there. Optional: older stubs lack it.
+   */
+  encounterNumber?(patientUuid: string, encounterUuid: string): Promise<string | null>;
 }
 
 /**

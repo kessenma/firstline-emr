@@ -16,6 +16,10 @@
 //   A category that doesn't exist still answers `true` but files the document nowhere, so the
 //   first upload of a run is checked by listing it. If it isn't listed, or OpenEMR refuses the
 //   file type, every remaining note of the run is "not sent" with one reason; no retry per note.
+// - Visits (Phase 4, D6): a note whose visit was sent is uploaded with the visit's `eid`, so it
+//   sits inside the visit in OpenEMR (V23). A note whose visit wasn't sent goes untied and says
+//   so. Notes sent before visits existed stay untied: nothing is uploaded again just to tie one
+//   (Q81), since OpenEMR can't move a document (O11).
 // - Call transcripts: "transcript" in the file name and the unreviewed-machine-transcript notice
 //   as the file's first line.
 // - Never logs note text or file contents. Report reasons are content-free.
@@ -43,6 +47,7 @@ export const NOTE_REASONS = {
     "so that category doesn't exist there. Pick an existing category in the OpenEMR connection settings",
   refused: (message: string) => `Not sent: ${message}. Check OpenEMR's document upload settings`,
   notListed: "OpenEMR accepted the file but doesn't list it; check the patient's Documents in OpenEMR",
+  visitNotSent: "Sent without its visit: the visit wasn't sent to OpenEMR",
 } as const;
 
 /** The category as OpenEMR's `path` takes it: lower case, spaces as underscores (V13). */
@@ -168,8 +173,9 @@ export const sendNotes: SendNotes = async (args) => {
       continue;
     }
     const body = new TextEncoder().encode(noteDocumentText(p.note, args.patient, now));
+    const visit = args.noteVisits?.[p.note.id];
     try {
-      await api.uploadDocument(args.pid, category, p.fileName, body, NOTE_MIME_TYPE);
+      await api.uploadDocument(args.pid, category, p.fileName, body, NOTE_MIME_TYPE, visit ? { eid: visit } : undefined);
     } catch (err) {
       // Refused (type not allowed, can't be stored): the same for every note of this run.
       if (err instanceof RemoteError && (err.kind === "validation" || err.kind === "version")) {
@@ -196,10 +202,13 @@ export const sendNotes: SendNotes = async (args) => {
     }
     categoryExists = true;
     await link(p, doc.id, p.fileName, p.version);
+    const untied = visit === null ? ` ${NOTE_REASONS.visitNotSent}` : "";
     report(
       p.version > 1
-        ? { localId: p.note.id, outcome: "updated", reason: NOTE_REASONS.newVersion(p.version) }
-        : { localId: p.note.id, outcome: "created" },
+        ? { localId: p.note.id, outcome: "updated", reason: `${NOTE_REASONS.newVersion(p.version)}${untied ? `.${untied}` : ""}` }
+        : untied
+          ? { localId: p.note.id, outcome: "created", reason: NOTE_REASONS.visitNotSent }
+          : { localId: p.note.id, outcome: "created" },
     );
   }
 

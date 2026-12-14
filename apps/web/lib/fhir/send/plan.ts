@@ -5,9 +5,12 @@
 //
 // Order: Patient → Conditions (patient-row diagnosis, then problems) → AllergyIntolerances →
 // reported medicines (OpenEMR's own medication list, O7/V3/Q19) → medicine-order lines
-// (MedicationRequest orders) → surgeries (P3-G's SendSurgery; Procedure has no FHIR write, V4) →
-// notes (P3-G's SendNotes) → the Firstline summary document (family and social history, Q17;
-// summary.ts) → kinds that are never sent, with the reason from support.ts.
+// (MedicationRequest orders) → visits (Encounter, finished and in progress; Phase 4) → their
+// vital signs (one Observation per value, never BMI) → prescription lines (one MedicationRequest
+// order each, tied to the visit when it was sent) → surgeries (P3-G's SendSurgery; Procedure has
+// no FHIR write, V4) → notes (P3-G's SendNotes; tied to their visit, D6) → lab results (one
+// document per visit, Q76; labs.ts) → the Firstline summary document (family and social
+// history, Q17; summary.ts) → kinds that are never sent, with the reason from support.ts.
 //
 // OpenEMR rules applied here:
 // - titles over 255 characters are cut, with the full text in the note (O4);
@@ -47,6 +50,21 @@ import type { Timestamp } from "../types";
 import { MAX_TITLE, patientReadiness, titleLongEnough, type ReadinessInput } from "./readiness";
 import { buildFirstlineSummary, decideSummary, summaryLocalId, type FirstlineSummary } from "./summary";
 import { SEND_RESOURCE_TYPE, type ExternalLink } from "./types";
+import { buildLabsDocument, decideLabs, LABS_KIND, LABS_REASONS, type LabsDocument } from "./labs";
+import {
+  encounterForSend,
+  labsLocalId,
+  prescriptionItemForSend,
+  removedLineIds,
+  visitIsSendable,
+  vitalForSend,
+  vitalKey,
+  vitalProblem,
+  VITAL_REASONS,
+  type SendEncounterRow,
+  type SendObservationRow,
+  type SendPrescriptionRow,
+} from "./visits";
 
 // ── Input ──
 
@@ -59,16 +77,25 @@ export interface SendPatientRow
   createdAt?: Timestamp | null;
 }
 
+/** A note as send reads it: the export's columns plus its visit (Phase 4, D6). */
+export type SendNoteRow = NoteRowInput & { encounterId?: string | null };
+
 export interface SendPatientData {
   patient: SendPatientRow;
   listItems: ListItemRowInput[];
   medOrders: MedOrderInput[];
   /** Drafts may be passed; they never go. */
-  notes: NoteRowInput[];
-  /** `rx_orders` ids: prescriptions are sent from Phase 4, listed as not sent until then. */
-  prescriptionIds: string[];
+  notes: SendNoteRow[];
+  /** `rx_orders` ids (kept for older callers; prescriptions go from `prescriptions`). */
+  prescriptionIds?: string[];
   /** Current care-team members (listed as not sent when there are any). */
   careTeamCount: number;
+  /** Visits of the patient, removed ones included (Phase 4). */
+  encounters?: SendEncounterRow[];
+  /** Vital signs and lab results of the patient, removed ones included. */
+  observations?: SendObservationRow[];
+  /** Prescriptions with their items. */
+  prescriptions?: SendPrescriptionRow[];
 }
 
 // ── Output ──
@@ -80,6 +107,9 @@ export type SendKind =
   | "allergy"
   | "medication"
   | "med_order"
+  | "visit"
+  | "vital_sign"
+  | "prescription"
   | "surgery"
   | "note"
   | "summary";
@@ -112,6 +142,40 @@ export interface FhirWrite extends WriteBase {
    * update it with this status and re-read the version.
    */
   statusAfterCreate?: string;
+  /**
+   * The Firstline visit this record belongs to (`encounter` names it until sent). Vital signs
+   * need it sent (`requiresVisit`); a prescription goes without it, reported so.
+   */
+  visitId?: string;
+  requiresVisit?: boolean;
+  /** How to recognise the record after an interrupted create when its title can't (visits, vitals). */
+  match?: { by: "visit"; start: string; reason: string } | { by: "vital"; key: string };
+}
+
+/** A prescription line removed in Firstline after it was sent: set it cancelled there. */
+export interface CancelWrite {
+  via: "fhir-cancel";
+  kind: "prescription";
+  localId: string;
+  resourceType: string;
+  link: ExternalLink;
+}
+
+/** After a visit's vitals were written, re-read their versions (they share one vitals form, V21). */
+export interface RefreshVitalsStep {
+  via: "refresh-vitals";
+  visitId: string;
+  localIds: string[];
+}
+
+/** A visit's lab results as one document inside the visit (Q76, labs.ts). */
+export interface LabsStep {
+  via: "labs";
+  kind: typeof LABS_KIND;
+  localId: string;
+  visitId: string;
+  doc: LabsDocument;
+  link: ExternalLink | null;
 }
 
 /** OpenEMR's medication list entry (OpenEmrApi.createMedication / updateMedication). */
@@ -138,7 +202,7 @@ export interface SurgeryStep {
 
 export interface NotesStep {
   via: "notes";
-  notes: NoteRowInput[];
+  notes: SendNoteRow[];
 }
 
 /** The Firstline summary document (summary.ts): a new dated copy when its content changed. */
@@ -157,7 +221,16 @@ export interface ReportStep {
   item: SendItemReport;
 }
 
-export type PlanStep = FhirWrite | MedicationWrite | SurgeryStep | NotesStep | SummaryStep | ReportStep;
+export type PlanStep =
+  | FhirWrite
+  | MedicationWrite
+  | CancelWrite
+  | RefreshVitalsStep
+  | SurgeryStep
+  | NotesStep
+  | LabsStep
+  | SummaryStep
+  | ReportStep;
 
 export interface SendPlan {
   ready: boolean;
@@ -200,6 +273,7 @@ export const PLAN_REASONS = {
   shortTitle: "Name is shorter than 2 characters; OpenEMR needs at least 2. Edit it in the chart",
   diagnosisCleared: "Diagnosis was cleared in Firstline; left as it is in OpenEMR",
   laterPhase: "Not sent yet; planned for a later version",
+  visitNotSendable: "Planned and cancelled visits aren't sent",
 } as const;
 
 /** Notes added to what is sent (they reach OpenEMR's comments; no patient content of ours). */
@@ -460,12 +534,13 @@ export function buildSendPlan(
   const steps: PlanStep[] = [];
   const counters: Counters = { noStart: 0, cut: 0 };
 
+  type Built = Pick<FhirWrite, "resource" | "title" | "statusAfterCreate" | "visitId" | "requiresVisit" | "match">;
   const write = (
     kind: SendKind,
     localId: string,
     resourceType: string,
     when: Date | null,
-    build: () => { resource: FhirResource; title: string; statusAfterCreate?: string } | null,
+    build: () => Built | null,
     enteredInError = false,
   ) => {
     const d = decide(linksOf(localId), { changedAt: when, enteredInError });
@@ -553,6 +628,127 @@ export function buildSendPlan(
     }
   }
 
+  // Visits (Phase 4): finished and in-progress ones; a sent one later removed or cancelled is
+  // renamed there (Q38), never deleted. Planned and cancelled visits never sent aren't sent.
+  const encounters = (data.encounters ?? []).filter((e) => e.patientId === patient.id).slice().sort((a, b) => {
+    const ta = parseTimestamp(a.startAt ?? null)?.getTime() ?? 0;
+    const tb = parseTimestamp(b.startAt ?? null)?.getTime() ?? 0;
+    return ta - tb || a.id.localeCompare(b.id);
+  });
+  const observations = (data.observations ?? []).filter((o) => o.patientId === patient.id);
+  for (const visit of encounters) {
+    const visitLinks = linksOf(visit.id);
+    if (!visitLinks.length && !visitIsSendable(visit.status)) {
+      steps.push(report("visit", visit.id, {
+        outcome: "not_sent",
+        reason: visit.status === "entered_in_error" ? PLAN_REASONS.removedBeforeSent : PLAN_REASONS.visitNotSendable,
+      }));
+      for (const v of observations) {
+        if (v.encounterId === visit.id && v.category === "vital_signs" && v.status !== "entered_in_error") {
+          steps.push(report("vital_sign", v.id, { outcome: "not_sent", reason: VITAL_REASONS.visitNotSent }));
+        }
+      }
+      continue;
+    }
+    write("visit", visit.id, SEND_RESOURCE_TYPE.visit, changedAt(visit.updatedAt), () => {
+      const resource = encounterForSend(visit);
+      return {
+        resource,
+        title: resource.reasonCode?.[0]?.text ?? "",
+        match: { by: "visit", start: resource.period?.start ?? "", reason: resource.reasonCode?.[0]?.text ?? "" },
+      };
+    });
+
+    // Its vital signs: one Observation per value, never BMI; a changed value is an update (E2).
+    const vitals = observations
+      .filter((o) => o.encounterId === visit.id && o.category === "vital_signs")
+      .slice()
+      .sort((a, b) => {
+        const ta = parseTimestamp(a.effectiveAt ?? null)?.getTime() ?? 0;
+        const tb = parseTimestamp(b.effectiveAt ?? null)?.getTime() ?? 0;
+        return ta - tb || a.id.localeCompare(b.id);
+      });
+    const vitalIds: string[] = [];
+    for (const v of vitals) {
+      const vLinks = linksOf(v.id);
+      const owned = vLinks.find((l) => l.owned && !l.pending);
+      if (v.status === "entered_in_error") {
+        steps.push(report("vital_sign", v.id, owned
+          ? { outcome: "not_sent", reason: VITAL_REASONS.removedThere }
+          : { outcome: "not_sent", reason: PLAN_REASONS.removedBeforeSent }));
+        continue;
+      }
+      const problem = vitalProblem(v);
+      if (problem && !vLinks.length) {
+        steps.push(report("vital_sign", v.id, { outcome: "not_sent", reason: problem }));
+        continue;
+      }
+      const d = decide(vLinks, { changedAt: changedAt(v.updatedAt) });
+      if ("report" in d) {
+        steps.push(report("vital_sign", v.id, d.report));
+        if (owned) vitalIds.push(v.id);
+        continue;
+      }
+      if (problem) {
+        steps.push(report("vital_sign", v.id, { outcome: "not_sent", reason: problem }));
+        continue;
+      }
+      const resource = vitalForSend(v);
+      vitalIds.push(v.id);
+      steps.push({
+        via: "fhir",
+        kind: "vital_sign",
+        localId: v.id,
+        resourceType: SEND_RESOURCE_TYPE.vital_sign,
+        action: d.action,
+        link: d.link,
+        resource,
+        title: v.text,
+        visitId: visit.id,
+        requiresVisit: true,
+        match: { by: "vital", key: vitalKey(resource) },
+      });
+    }
+    if (vitalIds.length) steps.push({ via: "refresh-vitals", visitId: visit.id, localIds: vitalIds });
+  }
+  // Vital signs without a visit (imported ones) can't go: OpenEMR stores them only in a visit.
+  for (const v of observations) {
+    if (v.category !== "vital_signs" || v.status === "entered_in_error") continue;
+    if (!v.encounterId || !encounters.some((e) => e.id === v.encounterId)) {
+      steps.push(report("vital_sign", v.id, { outcome: "not_sent", reason: VITAL_REASONS.noVisit }));
+    }
+  }
+
+  // Prescription lines: one MedicationRequest order per item (fhir-mapping.md → Prescriptions).
+  const prescriptions = (data.prescriptions ?? []).filter((r) => r.patientId === patient.id).slice().sort((a, b) => {
+    const ta = parseTimestamp(a.prescribedDate ?? null)?.getTime() ?? 0;
+    const tb = parseTimestamp(b.prescribedDate ?? null)?.getTime() ?? 0;
+    return ta - tb || a.id.localeCompare(b.id);
+  });
+  for (const order of prescriptions) {
+    for (const it of order.items) {
+      write("prescription", it.id, SEND_RESOURCE_TYPE.prescription, changedAt(order.updatedAt, it.updatedAt), () => {
+        const r = orderWrite(prescriptionItemForSend(order, it, ctx), counters);
+        return { ...r, ...(order.encounterId ? { visitId: order.encounterId } : {}) };
+      });
+    }
+    // A line removed since it was sent (3 lines → 2): cancelled there, not deleted (Q38).
+    for (const id of removedLineIds(order, order.items.length)) {
+      const link = linksOf(id).find((l) => l.resourceType === SEND_RESOURCE_TYPE.prescription);
+      if (!link) continue;
+      if (!link.owned) continue;
+      if (link.pending) {
+        steps.push(report("prescription", id, { outcome: "failed", reason: PRESCRIPTION_REASONS.removedPending }));
+        continue;
+      }
+      if (link.version === CANCELLED_VERSION_MARK) {
+        steps.push(report("prescription", id, { outcome: "unchanged", reason: PRESCRIPTION_REASONS.removedCancelled }));
+        continue;
+      }
+      steps.push({ via: "fhir-cancel", kind: "prescription", localId: id, resourceType: SEND_RESOURCE_TYPE.prescription, link });
+    }
+  }
+
   // Surgeries: OpenEMR's own surgery list through P3-G (Procedure has no FHIR write, V4).
   for (const row of ofKind("surgery")) {
     const d = decide(linksOf(row.id), {
@@ -570,9 +766,28 @@ export function buildSendPlan(
     steps.push({ via: "surgery", kind: "surgery", localId: row.id, item: row, link: d.link });
   }
 
-  // Finished notes as documents through P3-G (D6).
+  // Finished notes as documents through P3-G (D6), tied to their visit when it was sent.
   const finished = data.notes.filter((n) => n.patientId === patient.id && !n.draft);
   if (finished.length) steps.push({ via: "notes", notes: finished });
+
+  // Lab results: one text document per visit, inside the visit (Q76).
+  for (const visit of encounters) {
+    const doc = buildLabsDocument(visit, observations);
+    const localId = labsLocalId(visit.id);
+    const visitLinks = linksOf(visit.id);
+    const willSend = visitLinks.length > 0 || visitIsSendable(visit.status);
+    if (!willSend) {
+      if (!doc.empty) steps.push(report(LABS_KIND, localId, { outcome: "not_sent", reason: LABS_REASONS.visitNotSent }));
+      continue;
+    }
+    const decision = decideLabs(doc, linksOf(localId));
+    if (decision.step) steps.push({ via: "labs", kind: LABS_KIND, localId, visitId: visit.id, doc, link: decision.link });
+    else if (decision.report) steps.push({ via: "report", item: decision.report });
+  }
+  const labsWithoutVisit = observations.filter(
+    (o) => o.category === "laboratory" && o.status !== "entered_in_error" && (!o.encounterId || !encounters.some((e) => e.id === o.encounterId)),
+  );
+  for (const o of labsWithoutVisit) steps.push(report(LABS_KIND, o.id, { outcome: "not_sent", reason: LABS_REASONS.noVisit }));
 
   // The chief complaint, family history and smoking, alcohol and other drug use: OpenEMR can't
   // take them as records, so they go together in the Firstline summary document (Q17).
@@ -588,10 +803,6 @@ export function buildSendPlan(
       reason: supportReason("care_team"),
     }));
   }
-  for (const id of data.prescriptionIds) {
-    // Prescription items are sent from P4-C on; support.ts already says "yes" (P4-0 contract).
-    steps.push(report("prescription", id, { outcome: "not_sent", reason: PLAN_REASONS.laterPhase }));
-  }
 
   const fills: PlanFills = { noStartDate: counters.noStart, cutTitles: counters.cut };
   return { ready: true, reasons: [], steps, notes: fillNotes(fills), fills };
@@ -604,5 +815,27 @@ export function planLocalIds(data: SendPatientData, ctx: MapperContext): string[
   ids.add(summaryLocalId(data.patient.id));
   for (const i of data.listItems) ids.add(i.id);
   for (const o of data.medOrders) for (const line of medOrder.toFhir(o, ctx)) ids.add(line.id as string);
+  for (const e of data.encounters ?? []) {
+    ids.add(e.id);
+    ids.add(labsLocalId(e.id));
+  }
+  for (const o of data.observations ?? []) ids.add(o.id);
+  for (const r of data.prescriptions ?? []) {
+    for (const it of r.items) ids.add(it.id);
+    for (const id of removedLineIds(r, r.items.length)) ids.add(id);
+  }
   return [...ids];
 }
+
+// ── Prescriptions ──
+
+/** Stored as the link's version once a removed line was set cancelled there: nothing more to do. */
+export const CANCELLED_VERSION_MARK = "cancelled-in-firstline";
+
+export const PRESCRIPTION_REASONS = {
+  removed: "Removed from the prescription in Firstline: set to cancelled in OpenEMR (never deleted)",
+  removedCancelled: "Removed from the prescription in Firstline; already cancelled in OpenEMR",
+  removedPending:
+    "Removed from the prescription in Firstline while an earlier send was interrupted; check OpenEMR's prescriptions",
+  visitNotSent: "Sent without its visit: the visit wasn't sent to OpenEMR",
+} as const;

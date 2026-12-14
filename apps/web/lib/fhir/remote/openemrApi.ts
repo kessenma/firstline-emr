@@ -11,6 +11,9 @@
 //     A refused file (type not on the allow-list, empty) → 404 with no body. A category that
 //     doesn't exist → 200 `true` as well, but the file is stored with no category and never
 //     shows: only a listing afterwards tells (send/notes.ts checks).
+//   - POST …/document?path=&eid=          → the same, tied to that visit (V23: context.encounter);
+//     only the visit number OpenEMR gave for this patient's visit is passed.
+//   - GET  /patient/:puuid/encounter/:euuid → {data: {eid, euuid, …}}: the visit number (V19).
 //   - GET  /patient/:pid/document?path=   → a bare array of {id, filename, mimetype, docdate,
 //     hash}; an empty category AND a missing one → 404 with no body.
 //   - POST /patient/:pid/surgery|medication → 201 {id} (the row id only). The row's uuid, which
@@ -273,13 +276,18 @@ export function createOpenEmrApi(http: OpenEmrRequester): OpenEmrApiClient {
       return asText(data && typeof data === "object" ? data.last_updated : null);
     },
 
-    async uploadDocument(pid, category, fileName, body, mimeType) {
+    async uploadDocument(pid, category, fileName, body, mimeType, opts) {
       const what = "Document upload";
       const form = multipart("document", fileName, mimeType, body);
+      // `eid` ties the document to a visit (V23): always the number OpenEMR answered for this
+      // patient's visit (create answer or visit lookup).
+      const eidText = opts?.eid != null && opts.eid !== "" ? String(opts.eid) : null;
+      if (eidText && !NUMERIC.test(eidText)) throw new RemoteError("validation", "OpenEMR visit number isn't numeric");
+      const eid = eidText ? `&eid=${eidText}` : "";
       const { res, text } = await call(
         what,
         "POST",
-        `patient/${checkPid(pid)}/document?path=${encodeURIComponent(category)}`,
+        `patient/${checkPid(pid)}/document?path=${encodeURIComponent(category)}${eid}`,
         { headers: { Accept: "application/json", "Content-Type": form.contentType }, body: form.body, timeoutMs: 120_000 },
       );
       if (res.status === 404 && !text.trim()) {
@@ -315,6 +323,20 @@ export function createOpenEmrApi(http: OpenEmrRequester): OpenEmrApiClient {
           return id && filename ? { id, filename, docdate: asText(r.docdate) } : null;
         })
         .filter((d): d is { id: string; filename: string; docdate: string | null } => d !== null);
+    },
+
+    async encounterNumber(patientUuid, encounterUuid) {
+      if (!UUID.test(patientUuid) || !UUID.test(encounterUuid)) throw new RemoteError("validation", "Visit lookup: not a uuid");
+      const what = "Visit lookup";
+      const { res, text } = await call(what, "GET", `patient/${patientUuid}/encounter/${encounterUuid}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res.status === 404) return null;
+      if (res.status === 400 && /"uuid"|"euuid"|"puuid"/.test(text)) return null;
+      if (res.status < 200 || res.status >= 300) throw errorFromResponse(what, res.status, res.headers, text);
+      const data = unwrap(parseJson(text)) as Record<string, unknown> | null;
+      const eid = asText(data && typeof data === "object" ? (data.eid ?? data.encounter) : null);
+      return eid && NUMERIC.test(eid) ? eid : null;
     },
 
     createSurgery: (pid, entry) => createRow("surgery", pid, entry),

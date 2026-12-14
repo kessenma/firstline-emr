@@ -77,6 +77,11 @@ const patientBody = (family: string, extra: any = {}) => ({
 
 async function main() {
   const user = await userToken();
+  if (process.argv.includes('--phase4-only')) {
+    // Only V19–V25 (Phase 4); the fixture and the V1–V18 table are left alone.
+    await phase4Checks(user);
+    return finish(null, null, 'verify-results-phase4');
+  }
   const clients = readState<Clients>('clients')!;
   const seed = readState<any>('seed');
   const seededPid1 = seed?.seeded?.['FLT-0001'];
@@ -394,9 +399,16 @@ async function main() {
     `own API GET medical_problem returns diagnosis ${JSON.stringify(ownDiag ?? null).slice(0, 120)}`,
     okStatus(icd));
 
+  // ---------- V19–V25 (Phase 4: visits, vitals, prescriptions) ----------
+  await phase4Checks(user);
+
   // ---------- fixture ----------
   if (!process.argv.includes('--no-fixture') && exportInfo.ok) writeFixture(exportInfo, 'openemr-8.6.0', `openemr/openemr:${IMAGE_VERSION}`);
 
+  finish(v1ok, v8);
+}
+
+function finish(v1ok: boolean | null, v8: { version: string; date: string } | null = null, name = 'verify-results') {
   // ---------- output ----------
   const date = today();
   const md = [
@@ -404,12 +416,201 @@ async function main() {
     `|---|---|---|---|---|`,
     ...results.map((r) => `| ${r.id} | ${r.question} | ${r.id === 'V8' && v8 ? v8.version : IMAGE_VERSION} | ${r.result.replace(/\|/g, '\\|')} | ${r.id === 'V8' && v8 ? v8.date : date} |`),
   ].join('\n');
-  writeState('verify-results', { run, date, results });
-  writeFileSync(join(STATE_DIR, 'verify-results.md'), md + '\n');
+  writeState(name, { run, date, results });
+  writeFileSync(join(STATE_DIR, `${name}.md`), md + '\n');
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length} checks answered, ${failed.length} not as expected${failed.length ? `: ${failed.map((f) => f.id).join(', ')}` : ''}.`);
-  console.log(`Table: ${relative(process.cwd(), join(STATE_DIR, 'verify-results.md'))}. Test patient this run: FLV-${run}. V1 all-expected: ${v1ok}`);
+  console.log(`Table: ${relative(process.cwd(), join(STATE_DIR, `${name}.md`))}. Test patient this run: FLV-${run}.${v1ok === null ? '' : ` V1 all-expected: ${v1ok}`}`);
   if (failed.length) process.exit(1);
+}
+
+// ---------- V19–V25: visits, vitals, prescriptions (Phase 4, phase-4-visits.md → P4-C) ----------
+
+const LOINC = 'http://loinc.org';
+const UCUM = 'http://unitsofmeasure.org';
+const VITAL_CATEGORY = [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'vital-signs' }] }];
+
+/** A vitals Observation body (one value, or components for blood pressure). */
+function vital(subject: any, encounterId: string, at: string, code: string, value: number | null, unit: string, extra: any = {}) {
+  return {
+    status: 'final',
+    category: VITAL_CATEGORY,
+    code: { coding: [{ system: LOINC, code }] },
+    subject,
+    encounter: { reference: `Encounter/${encounterId}` },
+    effectiveDateTime: at,
+    ...(value === null ? {} : { valueQuantity: { value, unit, system: UCUM, code: unit } }),
+    ...extra,
+  };
+}
+
+function bp(systolic: number, diastolic: number) {
+  const part = (code: string, value: number) => ({
+    code: { coding: [{ system: LOINC, code }] },
+    valueQuantity: { value, unit: 'mm[Hg]', system: UCUM, code: 'mm[Hg]' },
+  });
+  return { component: [part('8480-6', systolic), part('8462-4', diastolic)] };
+}
+
+/** Value (or BP components) of a read-back vitals Observation, as `<value> <unit>`. */
+function readValue(o: any): string {
+  if (!o) return 'not readable';
+  if (o.valueQuantity) return `${o.valueQuantity.value} ${o.valueQuantity.unit ?? o.valueQuantity.code ?? ''}`.trim();
+  if (o.component) {
+    return o.component.map((c: any) => `${c.code?.coding?.[0]?.code}=${c.valueQuantity?.value ?? c.dataAbsentReason?.coding?.[0]?.code ?? '?'}`).join(' ');
+  }
+  return o.dataAbsentReason ? `absent (${o.dataAbsentReason.coding?.[0]?.code})` : 'no value';
+}
+
+async function phase4Checks(user: string) {
+  const family = 'Visitcheck';
+  const pat = await fhirPost(user, 'Patient', patientBody(family));
+  const pid = createdId(pat);
+  if (!pid) throw new Error(`V19–V25: patient create failed: ${short(pat)} ${message(pat)}`);
+  const subject = { reference: `Patient/${pid}` };
+  const numericPid = db(`SELECT pid FROM patient_data WHERE uuid = UNHEX(REPLACE(${sqlString(pid)}, '-', ''))`)[0]?.[0];
+  const start = '2026-12-02T09:00:00Z';
+  const at = '2026-12-02T09:10:00Z';
+
+  // ---------- V19 Encounter class VR with a display-only participant ----------
+  const encBody = (extra: any = {}) => ({
+    status: 'finished',
+    class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'VR', display: 'virtual' },
+    subject,
+    period: { start, end: '2026-12-02T09:30:00Z' },
+    reasonCode: [{ text: 'Made-up video follow-up' }],
+    participant: [{ individual: { display: 'Dr. Made-up Clinician' } }],
+    ...extra,
+  });
+  const enc = await fhirPost(user, 'Encounter', encBody());
+  const encId = createdId(enc);
+  const eid = enc.json?.eid ?? enc.json?.encounter;
+  if (!encId) {
+    record('V19', 'Encounter class VR, display-only participant', `create ${short(enc)} "${message(enc).slice(0, 160)}"`, false);
+    return;
+  }
+  const encRead = (await fhirGet(user, `Encounter/${encId}`)).json;
+  const encRow = db(`SELECT class_code, provider_id, reason, date, date_end, pc_catid FROM form_encounter WHERE uuid = UNHEX(REPLACE(${sqlString(encId)}, '-', ''))`)[0] ?? [];
+  const catTitle = encRow[5] ? db(`SELECT pc_catname FROM openemr_postcalendar_categories WHERE pc_catid = ${Number(encRow[5])}`)[0]?.[0] : null;
+  const encPut = await fhirPut(user, 'Encounter', encId, encBody({ reasonCode: [{ text: 'Removed in Firstline (entered in error): Made-up video follow-up' }] }));
+  const encAfter = (await fhirGet(user, `Encounter/${encId}`)).json;
+  const amb = await fhirPost(user, 'Encounter', encBody({ class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB' }, period: { start: '2026-12-03T09:00:00Z' }, participant: undefined }));
+  const withRef = await fhirPost(user, 'Encounter', encBody({ participant: [{ individual: { reference: 'Practitioner/00000000-0000-4000-8000-000000000000', display: 'x' } }] }));
+  record('V19', 'Encounter class VR with a display-only participant',
+    `create ${short(enc)} → ${bodyKind(enc)} (eid ${eid ?? '?'}); reads back class ${encRead?.class?.code ?? '?'}, status ${encRead?.status ?? '?'}, ` +
+    `period ${JSON.stringify(encRead?.period ?? null)}, reasonCode "${encRead?.reasonCode?.[0]?.text ?? ''}", ` +
+    `participant ${encRead?.participant?.map((p: any) => p.individual?.reference?.split('/')[0] ?? p.individual?.display ?? '?').join(',') || 'none'}` +
+    ` (display "${encRead?.participant?.[0]?.individual?.display ?? 'none'}"); ` +
+    `stored class_code ${encRow[0] ?? '?'}, provider_id ${encRow[1] ?? '?'} (the signed-in user), date ${encRow[3] ?? '?'}, date_end ${encRow[4] || 'empty'}, ` +
+    `category "${catTitle ?? '?'}"; PUT with a new reason ${short(encPut)} → reads back "${encAfter?.reasonCode?.[0]?.text?.slice(0, 40) ?? ''}…"; ` +
+    `class AMB without participant ${short(amb)}; participant with an unknown Practitioner reference ${short(withRef)}${okStatus(withRef) ? '' : ` ("${message(withRef).slice(0, 90)}")`}`,
+    okStatus(enc) && encRead?.class?.code === 'VR');
+
+  // ---------- V20 BP with components; temperature in Cel, weight kg, height cm ----------
+  const bpPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '85354-9', null, 'mm[Hg]', bp(128, 82)));
+  const tPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '8310-5', 37.2, 'Cel'));
+  const wPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '29463-7', 70, 'kg'));
+  const hPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '8302-2', 175, 'cm'));
+  const back = async (r: Res) => (createdId(r) ? (await fhirGet(user, `Observation/${createdId(r)}`)).json : null);
+  const [bpBack, tBack, wBack, hBack] = [await back(bpPost), await back(tPost), await back(wPost), await back(hPost)];
+  const vRow = db(`SELECT bps, bpd, temperature, weight, height, BMI FROM form_vitals v JOIN forms f ON f.form_id = v.id AND f.formdir = 'vitals' WHERE f.encounter = ${Number(eid)} AND v.pid = ${Number(numericPid)}`)[0] ?? [];
+  const bmiRead = ((await fhirGet(user, `Observation?patient=${pid}&code=39156-5`)).json?.entry ?? [])[0]?.resource;
+  const bpValueQ = await fhirPost(user, 'Observation', vital(subject, encId, '2026-12-02T09:11:00Z', '85354-9', 120, 'mm[Hg]'));
+  record('V20', 'BP with components; temperature in Cel read back converted',
+    `BP create ${short(bpPost)} → reads back ${readValue(bpBack)}; temperature 37.2 Cel ${short(tPost)} → ${readValue(tBack)}; ` +
+    `weight 70 kg ${short(wPost)} → ${readValue(wBack)}; height 175 cm ${short(hPost)} → ${readValue(hBack)}; ` +
+    `stored row bps ${vRow[0]}, bpd ${vRow[1]}, temperature ${vRow[2]}, weight ${vRow[3]}, height ${vRow[4]}, BMI ${vRow[5] || 'empty'}; ` +
+    `BMI read back over FHIR: ${bmiRead ? readValue(bmiRead) : 'none'}; BP as valueQuantity ${short(bpValueQ)}${okStatus(bpValueQ) ? '' : ` ("${message(bpValueQ).slice(0, 70)}")`}`,
+    [bpPost, tPost, wPost, hPost].every(okStatus));
+
+  // ---------- V21 one vitals form per visit and time; same vital twice ----------
+  const hrPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '8867-4', 72, '/min'));
+  const forms = Number(db(`SELECT COUNT(*) FROM forms WHERE formdir = 'vitals' AND encounter = ${Number(eid)} AND pid = ${Number(numericPid)} AND deleted = 0`)[0]?.[0] ?? 0);
+  const hrAgain = await fhirPost(user, 'Observation', vital(subject, encId, at, '8867-4', 75, '/min'));
+  const tAgain = await fhirPost(user, 'Observation', vital(subject, encId, at, '8310-5', 37.9, 'Cel'));
+  const hrLater = await fhirPost(user, 'Observation', vital(subject, encId, '2026-12-02T09:20:00Z', '8867-4', 80, '/min'));
+  const formsAfter = Number(db(`SELECT COUNT(*) FROM forms WHERE formdir = 'vitals' AND encounter = ${Number(eid)} AND pid = ${Number(numericPid)} AND deleted = 0`)[0]?.[0] ?? 0);
+  const namesExisting = /Observation\/([0-9a-f-]{36})/.exec(message(hrAgain))?.[1];
+  record('V21', 'Second vital at the same visit and time; the same vital twice',
+    `heart rate at the same encounter and time ${short(hrPost)}: ${forms} vitals form(s) on the encounter (BP, temperature, weight, height, pulse share one row); ` +
+    `the same heart rate POSTed again ${short(hrAgain)}${okStatus(hrAgain) ? '' : ` ("${message(hrAgain).replace(/[0-9a-f-]{36}/g, '<uuid>').slice(0, 170)}")`}; ` +
+    `the refusal names the stored Observation: ${namesExisting ? (namesExisting === createdId(hrPost) ? 'yes, the same id' : 'yes, a different id') : 'no'}; ` +
+    `temperature again ${short(tAgain)}; heart rate at a later time ${short(hrLater)} → ${formsAfter} vitals forms`,
+    okStatus(hrPost) && !okStatus(hrAgain));
+
+  // ---------- V22 BMI and the panel refused ----------
+  const bmiPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '39156-5', 22.9, 'kg/m2'));
+  const panelPost = await fhirPost(user, 'Observation', vital(subject, encId, at, '85353-1', null, '', { hasMember: [] }));
+  const zero = await fhirPost(user, 'Observation', vital(subject, encId, '2026-12-02T09:25:00Z', '8867-4', 0, '/min'));
+  const above = await fhirPost(user, 'Observation', vital(subject, encId, '2026-12-02T09:26:00Z', '8310-5', 60, 'Cel'));
+  record('V22', 'BMI (and the panel) refused',
+    `BMI 39156-5 ${short(bmiPost)}${okStatus(bmiPost) ? '' : ` ("${message(bmiPost).slice(0, 110)}")`}; panel 85353-1 ${short(panelPost)}` +
+    `${okStatus(panelPost) ? '' : ` ("${message(panelPost).slice(0, 110)}")`}; heart rate 0 ${short(zero)}; temperature 60 Cel (140 degF) ${short(above)}` +
+    `${okStatus(above) ? '' : ` ("${message(above).slice(0, 90)}")`}`,
+    !okStatus(bmiPost) && !okStatus(panelPost));
+
+  // ---------- V23 document uploaded with eid ----------
+  const docName = `Firstline labs 2026-12-02 ${run.slice(0, 8)} v1.txt`;
+  const form = new FormData();
+  form.append('document', new File(['Made-up lab results for V23.\nHbA1c: 5.4 %\n'], docName, { type: 'text/plain' }));
+  const up = await http('POST', `${API}/patient/${numericPid}/document?path=${NOTE_PATH}&eid=${eid}`, { token: user, multipart: form });
+  const docRow = db(`SELECT id, encounter_id FROM documents WHERE name = ${sqlString(docName)}`)[0] ?? [];
+  const docRefs = ((await fhirGet(user, `DocumentReference?patient=${pid}`)).json?.entry ?? []).map((e: any) => e.resource);
+  const docRef = docRefs.find((d: any) => d.content?.[0]?.attachment?.title === docName);
+  const ctxEnc = docRef?.context?.encounter?.[0]?.reference;
+  record('V23', 'Document uploaded with eid: tied to the visit?',
+    `upload with eid ${up.status} ${up.text.slice(0, 10)}; documents.encounter_id ${docRow[1] ?? '?'} (eid ${eid}); ` +
+    `GET DocumentReference reads back context.encounter ${ctxEnc ? (ctxEnc === `Encounter/${encId}` ? '= the visit' : ctxEnc) : 'absent'}. Shown in the visit: screenshot`,
+    okStatus(up) && String(docRow[1]) === String(eid));
+
+  // ---------- V24 vitals PUT with status entered-in-error ----------
+  const hrId = createdId(hrPost);
+  let v24 = 'no heart-rate id';
+  let v24ok = false;
+  if (hrId) {
+    const before = (await fhirGet(user, `Observation/${hrId}`)).json;
+    await Bun.sleep(1100);
+    const eie = await fhirPut(user, 'Observation', hrId, vital(subject, encId, at, '8867-4', 72, '/min', { status: 'entered-in-error' }));
+    const after = (await fhirGet(user, `Observation/${hrId}`)).json;
+    const listed = ((await fhirGet(user, `Observation?patient=${pid}&code=8867-4`)).json?.entry ?? []).some((e: any) => e.resource?.id === hrId);
+    const noValue = await fhirPut(user, 'Observation', hrId, vital(subject, encId, at, '8867-4', null, '/min'));
+    const moved = await fhirPut(user, 'Observation', hrId, vital(subject, encId, '2026-12-02T09:15:00Z', '8867-4', 72, '/min'));
+    const changed = await fhirPut(user, 'Observation', hrId, vital(subject, encId, at, '8867-4', 77, '/min'));
+    const changedBack = (await fhirGet(user, `Observation/${hrId}`)).json;
+    v24 = `PUT status entered-in-error ${short(eie)}; reads back status ${after?.status ?? '?'} (was ${before?.status ?? '?'}), value ${readValue(after)}, ` +
+      `meta.lastUpdated ${before?.meta?.lastUpdated === after?.meta?.lastUpdated ? 'unchanged' : 'changed'}, still listed in a search: ${listed ? 'yes' : 'no'} → the status is ignored; ` +
+      `PUT without a value ${short(noValue)}${okStatus(noValue) ? '' : ` ("${message(noValue).slice(0, 80)}")`}; ` +
+      `PUT with a different effectiveDateTime ${short(moved)}${okStatus(moved) ? '' : ` ("${message(moved).slice(0, 90)}")`}; ` +
+      `PUT with a new value ${short(changed)} → ${readValue(changedBack)}, meta.lastUpdated ${changedBack?.meta?.lastUpdated && changedBack.meta.lastUpdated !== after?.meta?.lastUpdated ? 'changed' : 'unchanged'}. Own API: no DELETE for vitals (only POST/PUT/GET …/encounter/:eid/vital)`;
+    v24ok = okStatus(changed);
+  }
+  record('V24', 'Vitals PUT with status entered-in-error', v24, v24ok);
+
+  // ---------- V25 MedicationRequest with encounter ----------
+  const mr = await fhirPost(user, 'MedicationRequest', {
+    status: 'active', intent: 'order', subject,
+    category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/medicationrequest-category', code: 'community' }] }],
+    medicationCodeableConcept: { text: `Made-up amoxicillin 500 mg ${run}` },
+    dosageInstruction: [{ text: '1 capsule, three times a day' }],
+    encounter: { reference: `Encounter/${encId}` },
+  });
+  const mrId = createdId(mr);
+  const mrBack = mrId ? (await fhirGet(user, `MedicationRequest/${mrId}`)).json : null;
+  const mrRow = mrId ? db(`SELECT encounter, usage_category, request_intent, active FROM prescriptions WHERE uuid = UNHEX(REPLACE(${sqlString(mrId)}, '-', ''))`)[0] ?? [] : [];
+  const mrBad = await fhirPost(user, 'MedicationRequest', {
+    status: 'active', intent: 'order', subject,
+    medicationCodeableConcept: { text: `Made-up ibuprofen ${run}` },
+    encounter: { reference: 'Encounter/00000000-0000-4000-8000-000000000000' },
+  });
+  const mrPut = mrId ? await fhirPut(user, 'MedicationRequest', mrId, { status: 'cancelled', intent: 'order', subject, medicationCodeableConcept: { text: `Made-up amoxicillin 500 mg ${run}` }, encounter: { reference: `Encounter/${encId}` } }) : null;
+  const mrAfter = mrId ? (await fhirGet(user, `MedicationRequest/${mrId}`)).json : null;
+  record('V25', 'MedicationRequest with encounter',
+    `create ${short(mr)} → ${bodyKind(mr)}; reads back encounter ${mrBack?.encounter?.reference === `Encounter/${encId}` ? '= the visit' : (mrBack?.encounter?.reference ?? 'absent')}, ` +
+    `category ${mrBack?.category?.[0]?.coding?.[0]?.code ?? '?'}, status ${mrBack?.status ?? '?'}; stored prescriptions.encounter ${mrRow[0] ?? '?'} (eid ${eid}), ` +
+    `usage_category ${mrRow[1] ?? '?'}; unknown encounter ${short(mrBad)}${okStatus(mrBad) ? '' : ` ("${message(mrBad).replace(/[0-9a-f-]{36}/g, '<uuid>').slice(0, 80)}")`}; ` +
+    `PUT status cancelled ${mrPut ? short(mrPut) : 'n/a'} → ${mrAfter?.status ?? '?'}, encounter ${mrAfter?.encounter?.reference === `Encounter/${encId}` ? 'kept' : 'lost'}. Shown under Prescriptions`,
+    okStatus(mr) && String(mrRow[0]) === String(eid));
+  writeState('verify-phase4', { patient: pid, pid: numericPid, encounter: encId, eid, family: `${family} FLV-${run}` });
 }
 
 /** Smallest valid one-page PDF with one line of ASCII text. */

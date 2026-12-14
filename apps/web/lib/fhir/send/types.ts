@@ -33,6 +33,14 @@ export const SEND_RESOURCE_TYPE = {
   note: "DocumentReference",
   /** The "Firstline summary" document (Q17, summary.ts); local id derived from the patient id. */
   summary: "DocumentReference",
+  /** Visits (Phase 4); the link's alt id is OpenEMR's visit number (`eid`), V19/V23. */
+  visit: "Encounter",
+  /** Vital signs, one Observation per value (Phase 4, E2). */
+  vital_sign: "Observation",
+  /** Prescription lines (`rx_order_items`), one MedicationRequest order each (Phase 4, V25). */
+  prescription: "MedicationRequest",
+  /** A visit's lab results as one document (Q76, labs.ts); local id derived from the visit id. */
+  lab_results: "DocumentReference",
 } as const;
 
 /** `external_id` prefix of a link written before a create whose answer hasn't been stored yet. */
@@ -111,6 +119,11 @@ export interface SendNotesArgs {
   patientExternalId: string;
   /** Finished notes of the patient (drafts are never passed). */
   notes: NoteRowInput[];
+  /**
+   * Notes that belong to a visit (Phase 4, D6): note id → OpenEMR's visit number (`eid`), or null
+   * when the visit wasn't sent (the note goes untied, reported so). Notes not listed have no visit.
+   */
+  noteVisits?: Readonly<Record<string, string | null>>;
   /** The connection's document category (`medical_record` by default, V13). */
   category: string;
   jobId: string;

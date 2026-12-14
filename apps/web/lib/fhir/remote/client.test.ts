@@ -348,6 +348,22 @@ describe("pull: signed JWT and bulk export", () => {
     const b = await c.searchByPatient("MedicationRequest", "p1");
     expect(b.entry?.map((e) => e.resource?.id)).toEqual(["m1", "m2"]);
   });
+
+  test("readBinary: the export's relative /fhir/Binary address, a size limit, other addresses refused", async () => {
+    await keysReady;
+    const { stub, state } = await fakeOpenEmr((req) => {
+      if (req.path === `${P}/Binary/doc-1`) return { status: 200, headers: { "content-type": "text/plain;charset=utf-8" }, body: "Made-up letter text" };
+      if (req.path === `${P}/Binary/doc-big`) return { status: 200, headers: { "content-type": "text/plain" }, body: "x".repeat(5000) };
+    });
+    const { c } = client(stub, state);
+    const rel = await c.readBinary!("/fhir/Binary/doc-1", 1000);
+    expect(new TextDecoder().decode(rel.bytes)).toBe("Made-up letter text");
+    expect(rel.contentType).toContain("text/plain");
+    expect((await c.readBinary!(`${stub.baseUrl}/Binary/doc-1`, 1000)).tooLarge).toBe(false);
+    expect((await c.readBinary!("/fhir/Binary/doc-big", 1000)).tooLarge).toBe(true);
+    expect((await caught(c.readBinary!("/fhir/Patient/p1", 1000))).kind).toBe("validation");
+    expect((await caught(c.readBinary!("https://elsewhere.example.org/fhir/Binary/doc-1", 1000))).kind).toBe("connection");
+  });
 });
 
 describe("create and update answer with OpenEMR's keys (V1, V7)", () => {

@@ -20,11 +20,16 @@ import { isUuid } from "../ids";
 import { clean } from "../text";
 import {
   buildSendPlan,
+  CANCELLED_VERSION_MARK,
   conceptTitle,
   planLocalIds,
+  PRESCRIPTION_REASONS,
+  type CancelWrite,
   type FhirWrite,
+  type LabsStep,
   type MedicationWrite,
   type NotesStep,
+  type RefreshVitalsStep,
   type SendPatientData,
   type PlanFills,
   type SendPlan,
@@ -33,6 +38,8 @@ import {
 } from "./plan";
 import { documentCategoryPath, NOTE_REASONS } from "./notes";
 import { sendSummary } from "./summary";
+import { LABS_REASONS, sendLabs } from "./labs";
+import { VITAL_REASONS, vitalKey } from "./visits";
 import type { ExternalLink, LinkStore, SendClients, SendNotes, SendSurgery } from "./types";
 import { SEND_RESOURCE_TYPE } from "./types";
 
@@ -184,6 +191,17 @@ export async function runPlan(
     : null;
   report.externalId = patientExt?.id ?? null;
   const linkedIds = new Set(known.filter((l) => !l.pending).map((l) => `${l.resourceType}|${l.externalId}`));
+  /** OpenEMR id per (resource type, local id), from the links and from this run's writes. */
+  const extOf = new Map(known.filter((l) => !l.pending).map((l) => [`${l.resourceType}|${l.localId}`, l.externalId]));
+  /** Sent visits: local visit id → OpenEMR's visit id and number (`eid`, null until read). */
+  const visits = new Map<string, { id: string; eid: string | null; owned: boolean }>();
+  for (const l of known) {
+    if (l.resourceType === SEND_RESOURCE_TYPE.visit && !l.pending) {
+      visits.set(l.localId, { id: l.externalId, eid: l.altId && /^\d+$/.test(l.altId) ? l.altId : null, owned: l.owned });
+    }
+  }
+  /** Visits whose vitals were written in this run (their versions are re-read afterwards). */
+  const vitalsWritten = new Set<string>();
 
   let wrote = false;
   const startWrite = () => {
@@ -302,7 +320,9 @@ export async function runPlan(
         syncedAt: link.createdAt,
       });
       linkedIds.add(`${resourceType}|${found.id}`);
+      extOf.set(`${resourceType}|${localId}`, found.id);
       if (kind === "patient") patientExt = { id: found.id, pid: null };
+      if (kind === "visit") visits.set(localId, { id: found.id, eid: null, owned: true });
       return { kind, localId, outcome: "created", reason: ITEM_REASONS.recovered };
     }
     if (found.status === "none") {
@@ -317,20 +337,81 @@ export async function runPlan(
     };
   }
 
+  /** OpenEMR's visit number for a sent visit, read once with its own API when not stored. */
+  async function eidOf(visitId: string): Promise<string | null> {
+    const v = visits.get(visitId);
+    if (!v) return null;
+    if (v.eid) return v.eid;
+    if (!api.encounterNumber || !patientExt) return null;
+    const lookup = api.encounterNumber.bind(api);
+    const ext = patientExt.id;
+    let eid: string | null = null;
+    try {
+      eid = await call(() => lookup(ext, v.id));
+    } catch (err) {
+      if (err instanceof RemoteError) return null;
+      throw err;
+    }
+    v.eid = eid;
+    if (eid && v.owned) await links.touch(SEND_RESOURCE_TYPE.visit, visitId, { altId: eid });
+    return eid;
+  }
+
+  /** Point `encounter` at the visit's OpenEMR id, or drop it when the visit isn't there. */
+  function withVisit(resource: FhirResource, visitId: string | undefined): { resource: FhirResource; missing: boolean } {
+    if (!visitId) return { resource, missing: false };
+    const v = visits.get(visitId);
+    const copy = structuredClone(resource) as unknown as { encounter?: { reference?: string } };
+    if (v) copy.encounter = { reference: `Encounter/${v.id}` };
+    else delete copy.encounter;
+    return { resource: copy as unknown as FhirResource, missing: !v };
+  }
+
+  /** How a record made by an interrupted create is recognised among the patient's records. */
+  function matcherFor(step: FhirWrite, resource: FhirResource): (found: FhirResource) => boolean {
+    if (step.kind === "patient") return (found) => matchesPatient(found as Patient, resource as Patient);
+    if (step.match?.by === "visit") {
+      const sent = resource as { period?: { start?: string }; reasonCode?: Array<{ text?: string }> };
+      return (found) => {
+        const f = found as { period?: { start?: string }; reasonCode?: Array<{ text?: string }> };
+        return !!sent.period?.start && sameInstant(f.period?.start ?? "", sent.period.start) &&
+          sameText(f.reasonCode?.[0]?.text, sent.reasonCode?.[0]?.text);
+      };
+    }
+    if (step.match?.by === "vital") {
+      const key = vitalKey(resource as never);
+      return (found) => vitalKey(found as never) === key;
+    }
+    const title = step.title;
+    return (found) => sameText(titleOf(found), title);
+  }
+
   async function fhirStep(step: FhirWrite): Promise<SendItemReport> {
     const { kind, localId, resourceType } = step;
-    const resource = withPatient(step.resource, patientId, patientExt?.id ?? null);
+    const placed = withVisit(withPatient(step.resource, patientId, patientExt?.id ?? null), step.visitId);
+    if (placed.missing && step.requiresVisit) {
+      return { kind, localId, outcome: "not_sent", reason: VITAL_REASONS.visitNotSent };
+    }
+    const resource = placed.resource;
+    const result = await fhirWrite(step, resource);
+    if ((result.outcome === "created" || result.outcome === "updated") && kind === "vital_sign" && step.visitId) {
+      vitalsWritten.add(step.visitId);
+    }
+    if ((result.outcome === "created" || result.outcome === "updated") && kind === "visit" && result.reason === ITEM_REASONS.recovered) {
+      await eidOf(localId);
+    }
+    if (placed.missing && !result.reason && (result.outcome === "created" || result.outcome === "updated")) {
+      return { ...result, reason: PRESCRIPTION_REASONS.visitNotSent };
+    }
+    return result;
+  }
+
+  async function fhirWrite(step: FhirWrite, resource: FhirResource): Promise<SendItemReport> {
+    const { kind, localId, resourceType } = step;
+    const match = matcherFor(step, resource);
 
     if (step.action === "recover" && step.link) {
-      const title = step.title;
-      const r = await recover(
-        kind,
-        resourceType,
-        localId,
-        step.link,
-        (found) => (kind === "patient" ? matchesPatient(found as Patient, resource as Patient) : sameText(titleOf(found), title)),
-        kind === "patient" ? (resource as Patient) : undefined,
-      );
+      const r = await recover(kind, resourceType, localId, step.link, match, kind === "patient" ? (resource as Patient) : undefined);
       if (r !== "create") return r;
     }
 
@@ -368,14 +449,13 @@ export async function runPlan(
         : { kind, localId, outcome: "updated" };
     }
 
-    const title = step.title;
     const status = step.statusAfterCreate;
     return createOnce(
       kind,
       resourceType,
       localId,
       () => fhir.create(resource),
-      (found) => (kind === "patient" ? matchesPatient(found as Patient, resource as Patient) : sameText(titleOf(found), title)),
+      match,
       kind === "patient" ? (resource as Patient) : undefined,
       status
         ? async (created) => {
@@ -458,7 +538,9 @@ export async function runPlan(
       syncedAt: deps.syncedAt,
     });
     linkedIds.add(`${resourceType}|${created.id}`);
+    extOf.set(`${resourceType}|${localId}`, created.id);
     if (kind === "patient") patientExt = { id: created.id, pid: created.altId };
+    if (kind === "visit") visits.set(localId, { id: created.id, eid: created.altId && /^\d+$/.test(created.altId) ? created.altId : null, owned: true });
     if (!created.lastUpdated && (kind !== "medication" || isUuid(created.id))) {
       const version = await readVersion(resourceType, created.id);
       if (version) await links.touch(resourceType, localId, { version });
@@ -557,6 +639,11 @@ export async function runPlan(
     const ext = patientExt!.id;
     try {
       const patientNumber = await pid();
+      // Notes of a sent visit go inside it (D6, V23); a note whose visit wasn't sent goes untied.
+      const noteVisits: Record<string, string | null> = {};
+      for (const n of step.notes) {
+        if (n.encounterId) noteVisits[n.id] = await eidOf(n.encounterId);
+      }
       return await call(() =>
         deps.sendNotes({
           api,
@@ -570,6 +657,7 @@ export async function runPlan(
           pid: patientNumber,
           patientExternalId: ext,
           notes: step.notes,
+          noteVisits,
           category: deps.documentCategory,
           jobId: deps.jobId,
           now: deps.now,
@@ -619,11 +707,96 @@ export async function runPlan(
     }
   }
 
+  /** A prescription line removed in Firstline after it was sent: cancelled there (Q38). */
+  async function cancelStep(step: CancelWrite): Promise<SendItemReport> {
+    const { kind, localId, resourceType, link } = step;
+    let current: FhirResource;
+    try {
+      current = await call(() => fhir.read(resourceType, link.externalId));
+    } catch (err) {
+      if (err instanceof RemoteError && err.kind === "not_found") return { kind, localId, outcome: "failed", reason: ITEM_REASONS.goneThere };
+      if (err instanceof RemoteError) return refusedItem(kind, localId, err);
+      throw err;
+    }
+    const serverVersion = current.meta?.lastUpdated ?? null;
+    const changedThere = !!link.version && !!serverVersion && !sameInstant(link.version, serverVersion);
+    if (changedThere && !deps.overwrite) return { kind, localId, outcome: "changed_there", reason: ITEM_REASONS.changedThere };
+    const c = current as unknown as Record<string, unknown>;
+    const body = {
+      resourceType,
+      id: link.externalId,
+      status: "cancelled",
+      intent: c.intent ?? "order",
+      subject: c.subject,
+      medicationCodeableConcept: c.medicationCodeableConcept,
+      ...(c.category ? { category: c.category } : {}),
+      ...(c.dosageInstruction ? { dosageInstruction: c.dosageInstruction } : {}),
+      ...(c.encounter ? { encounter: c.encounter } : {}),
+    } as unknown as FhirResource & { id: string };
+    try {
+      await call(() => fhir.update(body));
+    } catch (err) {
+      if (err instanceof RemoteError && err.kind === "not_found") return { kind, localId, outcome: "failed", reason: ITEM_REASONS.goneThere };
+      if (err instanceof RemoteError) return refusedItem(kind, localId, err);
+      throw err;
+    }
+    await links.touch(resourceType, localId, { version: CANCELLED_VERSION_MARK, syncedAt: deps.syncedAt });
+    return { kind, localId, outcome: "updated", reason: PRESCRIPTION_REASONS.removed };
+  }
+
+  /**
+   * Vitals of one visit and time share one vitals form in OpenEMR (V21), so writing one can move
+   * the others' `meta.lastUpdated`. Re-read them after this run's writes, so the next send doesn't
+   * mistake Firstline's own writes for a change made in OpenEMR.
+   */
+  async function refreshVitals(step: RefreshVitalsStep): Promise<void> {
+    if (!vitalsWritten.has(step.visitId)) return;
+    for (const localId of step.localIds) {
+      const id = extOf.get(`${SEND_RESOURCE_TYPE.vital_sign}|${localId}`);
+      if (!id) continue;
+      const version = await readVersion(SEND_RESOURCE_TYPE.vital_sign, id);
+      if (version) await links.touch(SEND_RESOURCE_TYPE.vital_sign, localId, { version });
+    }
+  }
+
+  async function labsStep(step: LabsStep): Promise<SendItemReport> {
+    if (documentsStopped) return { kind: step.kind, localId: step.localId, outcome: "not_sent", reason: documentsStopped };
+    const eid = await eidOf(step.visitId);
+    if (!eid) return { kind: step.kind, localId: step.localId, outcome: "not_sent", reason: LABS_REASONS.visitNotSent };
+    try {
+      const patientNumber = await pid();
+      return await call(() =>
+        sendLabs({
+          api,
+          links,
+          pid: patientNumber,
+          eid,
+          patient: {
+            firstName: data.patient.firstName ?? null,
+            lastName: data.patient.lastName ?? null,
+            mrn: data.patient.mrn ?? null,
+          },
+          doc: step.doc,
+          link: step.link,
+          category: deps.documentCategory,
+          now: deps.now,
+        }),
+      );
+    } catch (err) {
+      if (err instanceof RemoteError) return refusedItem(step.kind, step.localId, err);
+      throw err;
+    }
+  }
+
   let stopReason: string | null = null;
   try {
     for (const step of plan.steps) {
       if (step.via === "report") {
         report.items.push(step.item);
+        continue;
+      }
+      if (step.via === "refresh-vitals") {
+        await refreshVitals(step);
         continue;
       }
       if (stopReason) {
@@ -659,6 +832,12 @@ export async function runPlan(
         }
         case "summary":
           report.items.push(await summaryStep(step));
+          break;
+        case "fhir-cancel":
+          report.items.push(await cancelStep(step));
+          break;
+        case "labs":
+          report.items.push(await labsStep(step));
           break;
       }
     }

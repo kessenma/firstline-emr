@@ -362,6 +362,46 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
     return res.body;
   }
 
+  /**
+   * A document's file (`DocumentReference.content[].attachment.url`, OpenEMR's `/fhir/Binary/<id>`)
+   * with the pull sign-in (`system/Binary.read`). OpenEMR answers the raw bytes with the file's
+   * content type. The address must be on the connected server (http.url checks it), and reading
+   * stops past `maxBytes` (`tooLarge`). Contents are never logged.
+   */
+  async function readBinary(url: string, maxBytes: number): Promise<{ contentType: string | null; bytes: Uint8Array; tooLarge: boolean }> {
+    // The bulk export names the file relative to the server root (`/fhir/Binary/<id>`), unlike a
+    // search (absolute). A relative one is read as `Binary/<id>` under the FHIR base.
+    const relative = !/^[a-z][a-z0-9+.-]*:/i.test(url) ? /(?:^|\/)(Binary\/[A-Za-z0-9.-]{1,64})$/.exec(url) : null;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && !relative) throw new RemoteError("validation", "document file: not a Binary address");
+    const res = await authorizedRequest(pullOrSend, "GET", http.url(relative ? relative[1] : url, "document file"), {
+      headers: { Accept: "text/plain, application/octet-stream;q=0.5, */*;q=0.1" },
+    });
+    if (res.status < 200 || res.status >= 300) {
+      throw errorFromResponse("document file", res.status, res.headers, await res.text(), now());
+    }
+    const contentType = res.headers.get("content-type");
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { contentType, bytes: new Uint8Array(), tooLarge: true };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const c of chunks) {
+      bytes.set(c, at);
+      at += c.byteLength;
+    }
+    return { contentType, bytes, tooLarge: false };
+  }
+
   async function searchByPatient(resourceType: string, patientId: string): Promise<Bundle> {
     return search(resourceType, { patient: checkId(patientId) });
   }
@@ -398,6 +438,7 @@ export function createFhirClient(cfg: FhirClientConfig): OpenEmrFhirClient {
     startExport,
     pollExport,
     downloadExportFile,
+    readBinary,
     searchByPatient,
     search,
     read,

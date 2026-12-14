@@ -1,9 +1,12 @@
 // Seeds the local test OpenEMR with made-up patients through OpenEMR's own API (api:oemr).
 // Each patient gets problems, allergies and medicines; two get a visit with vitals. One extra
-// patient with a 1-letter last name is attempted and must be refused (V9).
+// patient with a 1-letter last name is attempted and must be refused (V9). One visit also gets an
+// OpenEMR clinical note (Phase 4: a pull imports it as a note, E5). OpenEMR's API has no write
+// for clinical notes or lab results, so the note is written in SQL the way its Clinical Notes
+// form saves one; no lab result is seeded.
 // Safe to run again: patients are found by their public id (pubpid FLT-00NN) and skipped.
 // Usage: bun scripts/openemr-test/seed.ts
-import { API, http, rows, userToken, writeState, type Res } from './lib';
+import { API, db, http, rows, sqlString, userToken, writeState, type Res } from './lib';
 
 type SeedPatient = {
   pubpid: string; fname: string; lname: string; sex: 'Male' | 'Female'; DOB: string; city: string; country_code: string;
@@ -63,6 +66,16 @@ export const SURGERIES = [
   { pubpid: 'FLT-0004', title: 'Appendectomy', begdate: '1989-06-15' },
   { pubpid: 'FLT-0007', title: 'Total knee replacement, right', begdate: '2021-10-04' },
 ];
+
+/** A made-up OpenEMR clinical note inside a seeded visit (E5: read back with the text inline). */
+export const CLINICAL_NOTE = {
+  pubpid: 'FLT-0002',
+  date: '2026-11-20',
+  type: 'progress_note',
+  code: 'LOINC:11506-3',
+  codetext: 'Progress note',
+  text: 'Made-up progress note: sugars better on metformin; feet checked, no ulcers. Review in 3 months.',
+};
 
 // The category path spelling that reaches "Medical Record" (V13).
 export const NOTE_PATH = 'medical_record';
@@ -170,11 +183,36 @@ async function main() {
     }
   }
 
+  // An OpenEMR clinical note in FLT-0002's visit, as the Clinical Notes form stores it (forms +
+  // form_clinical_notes). There is no API write for these; skipped when already there.
+  const noteVisit = seeded[CLINICAL_NOTE.pubpid];
+  let clinicalNote = false;
+  if (noteVisit) {
+    const pid = Number(noteVisit.pid);
+    const encounter = noteVisit.encounter
+      ? Number(noteVisit.encounter)
+      : Number(db(`SELECT encounter FROM form_encounter WHERE pid = ${pid} ORDER BY date LIMIT 1`)[0]?.[0] ?? 0);
+    const there = db(`SELECT COUNT(*) FROM form_clinical_notes WHERE pid = ${pid} AND description = ${sqlString(CLINICAL_NOTE.text)}`)[0]?.[0];
+    if (encounter && Number(there) === 0) {
+      const formId = Number(db('SELECT COALESCE(MAX(form_id), 0) + 1 FROM form_clinical_notes')[0]?.[0] ?? 1);
+      db(
+        `INSERT INTO form_clinical_notes (form_id, date, pid, encounter, user, groupname, authorized, activity, code, codetext, description, clinical_notes_type, clinical_notes_category, last_updated) ` +
+          `VALUES (${formId}, ${sqlString(CLINICAL_NOTE.date)}, ${pid}, ${sqlString(String(encounter))}, 'admin', 'Default', 1, 1, ${sqlString(CLINICAL_NOTE.code)}, ` +
+          `${sqlString(CLINICAL_NOTE.codetext)}, ${sqlString(CLINICAL_NOTE.text)}, ${sqlString(CLINICAL_NOTE.type)}, '', NOW())`,
+      );
+      db(
+        `INSERT INTO forms (date, encounter, form_name, form_id, pid, user, groupname, authorized, deleted, formdir) ` +
+          `VALUES (${sqlString(`${CLINICAL_NOTE.date} 10:00:00`)}, ${encounter}, 'Clinical Notes', ${formId}, ${pid}, 'admin', 'Default', 1, 0, 'clinical_notes')`,
+      );
+    }
+    clinicalNote = encounter > 0;
+  }
+
   // V9 groundwork: a 1-letter last name must be refused, so this patient never exists.
   const bad = await http('POST', `${API}/patient`, { token, body: { pubpid: 'FLT-0099', fname: 'Test', lname: 'X', sex: 'Female', DOB: '1990-01-01' } });
   const refused = bad.status >= 400 || (bad.json?.validationErrors && Object.keys(bad.json.validationErrors).length > 0);
-  writeState('seed', { seeded, oneLetterLastName: { status: bad.status, refused, body: bad.json } });
-  console.log(`Seed done: ${created} patients created, ${skipped} already there; 1-letter last name ${refused ? 'refused' : 'ACCEPTED'} (HTTP ${bad.status}).`);
+  writeState('seed', { seeded, clinicalNote, oneLetterLastName: { status: bad.status, refused, body: bad.json } });
+  console.log(`Seed done: ${created} patients created, ${skipped} already there; clinical note ${clinicalNote ? 'there' : 'MISSING'}; 1-letter last name ${refused ? 'refused' : 'ACCEPTED'} (HTTP ${bad.status}).`);
   if (!refused) process.exit(1);
 }
 

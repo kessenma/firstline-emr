@@ -35,7 +35,7 @@ function link(localId: string, resourceType: string, over: Partial<ExternalLink>
 }
 
 const label = (s: PlanStep) =>
-  s.via === "notes" ? "notes" : s.via === "report" ? `report:${s.item.kind}:${s.item.outcome}` : `${s.via}:${s.kind}`;
+  s.via === "notes" || s.via === "refresh-vitals" ? s.via : s.via === "report" ? `report:${s.item.kind}:${s.item.outcome}` : `${s.via}:${s.kind}`;
 const writes = (steps: PlanStep[]) => steps.filter((s): s is FhirWrite => s.via === "fhir");
 
 describe("readiness", () => {
@@ -68,8 +68,11 @@ function summaryStep0(plan: ReturnType<typeof buildSendPlan>) {
   return st && st.via === "summary" ? st.summary : null;
 }
 
+const VISIT_ID = "a1b2c3d4-0000-4000-8000-000000000001";
+const RX_ID = "a1b2c3d4-0000-4000-8000-000000000002";
+
 describe("send plan", () => {
-  test("order: patient, conditions, allergies, medicines, orders, surgeries, notes, summary, not sent", () => {
+  test("order: patient, conditions, allergies, medicines, orders, visits, vitals, prescriptions, surgeries, notes, labs, summary, not sent", () => {
     const p = patientRow({ diagnosis: "Made-up diagnosis", icd10: "S82.201A", smokeCount: "5 a day", chiefComplaint: "Knee pain" });
     const data = {
       ...patientData(),
@@ -83,8 +86,14 @@ describe("send plan", () => {
       ],
       medOrders: [order(p.id, [{ _id: "1", medication: "Made-up drug", dosage: "1 tab", frequency: "daily", quantity: "10" }])],
       notes: [note(p.id), note(p.id, { draft: true })],
-      prescriptionIds: ["rx-1"],
+      prescriptionIds: [RX_ID],
       careTeamCount: 2,
+      encounters: [{ id: VISIT_ID, patientId: p.id, class: "AMB" as const, status: "finished" as const, startAt: "2026-12-02T09:00:00Z", reasonText: "Made-up visit" }],
+      observations: [
+        { id: "a1b2c3d4-0000-4000-8000-0000000000a1", patientId: p.id, encounterId: VISIT_ID, category: "vital_signs" as const, codeSystem: "http://loinc.org", code: "8867-4", text: "Pulse", valueNum: 70, unit: "/min", effectiveAt: "2026-12-02T09:05:00Z", status: "final" as const },
+        { id: "a1b2c3d4-0000-4000-8000-0000000000a2", patientId: p.id, encounterId: VISIT_ID, category: "laboratory" as const, text: "HbA1c", valueNum: 5.4, unit: "%", effectiveAt: "2026-12-02T09:05:00Z", status: "final" as const },
+      ],
+      prescriptions: [{ id: RX_ID, patientId: p.id, encounterId: VISIT_ID, items: [{ id: "a1b2c3d4-0000-4000-8000-0000000000b1", position: 0, medicationText: "Made-up drug" }] }],
     };
     const plan = buildSendPlan(data, [], ctx);
     expect(plan.steps.map(label)).toEqual([
@@ -94,17 +103,20 @@ describe("send plan", () => {
       "fhir:allergy",
       "openemr-medication:medication",
       "fhir:med_order",
+      "fhir:visit",
+      "fhir:vital_sign",
+      "refresh-vitals",
+      "fhir:prescription",
       "surgery:surgery",
       "notes",
+      "labs:lab_results",
       "summary:summary",
       "report:care_team:not_sent",
-      "report:prescription:not_sent",
     ]);
     const notesStep = plan.steps.find((s) => s.via === "notes");
     expect(notesStep && notesStep.via === "notes" && notesStep.notes.length).toBe(1);
     const reasons = plan.steps.filter((s) => s.via === "report").map((s) => (s.via === "report" ? s.item.reason : ""));
     expect(reasons[0]).toBe(getSupport("care_team").reason!.split(/(?<=\.)\s+/)[0]);
-    expect(reasons[1]).toBe(PLAN_REASONS.laterPhase);
     // The chief complaint, family history and smoking go in the summary document (Q17), with the
     // hash of its content; the chief complaint has no item of its own any more.
     expect(plan.steps.some((s) => s.via === "report" && s.item.kind === "chief_complaint")).toBe(false);

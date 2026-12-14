@@ -9,6 +9,12 @@
 // - MedicationRequest create ignores status (stored active); update keeps it (P2-E);
 // - Procedure writes answer 405 (V4); the medication and surgery lists read back over FHIR as
 //   MedicationRequest / Procedure (V3, V17).
+// - Encounter needs a class and a full period.start; creates answer the visit number as altId
+//   (eid, V19). Vitals need an existing encounter and a LOINC code OpenEMR stores; BMI and the
+//   panel are refused; vitals of one encounter and time share one form (and its lastUpdated); a
+//   second POST of a code already on the form is refused naming the stored Observation; a PUT
+//   can't change the time and ignores `status` (V20–V24). A MedicationRequest's encounter must
+//   exist (V25). Documents keep the `eid` they were uploaded with (V23).
 // Faults can be injected per operation, and `afterCreate` can throw to simulate a crash after
 // the server answered. Never used by the app.
 
@@ -31,7 +37,8 @@ export type FakeOp =
   | "createSurgery"
   | "updateSurgery"
   | "uploadDocument"
-  | "listDocuments";
+  | "listDocuments"
+  | "encounterNumber";
 
 export interface FakeRecord {
   resourceType: string;
@@ -66,10 +73,23 @@ function patientRef(r: Record<string, unknown>): string | null {
   return null;
 }
 
+/** The vitals codes OpenEMR stores (E2). */
+const FAKE_VITAL_CODES = new Set(["8310-5", "8867-4", "9279-1", "8302-2", "29463-7", "59408-5", "2708-6", "85354-9", "9843-4"]);
+
+function vitalCode(r: FhirResource): string | undefined {
+  return ((r as { code?: CodeableConcept }).code?.coding ?? []).find((c) => c.system === "http://loinc.org")?.code;
+}
+function vitalForm(r: FhirResource): string {
+  const x = r as { encounter?: { reference?: string }; effectiveDateTime?: string };
+  return `${x.encounter?.reference ?? ""}|${Date.parse(x.effectiveDateTime ?? "")}`;
+}
+
 export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
   readonly records = new Map<string, FakeRecord>();
   readonly calls: Array<{ op: FakeOp; resourceType?: string }> = [];
   readonly documents = new Map<string, Array<{ id: string; filename: string; docdate: string | null }>>();
+  /** The visit number each uploaded document was tied to (V23), by document id. */
+  readonly documentEid = new Map<string, string | null>();
   /** Uploaded file text by document id. */
   readonly documentText = new Map<string, string>();
   /** Titles refused with a validation error (mixed success and refusal). */
@@ -183,6 +203,30 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
         const t = titleOf(r as never);
         if (!t) throw v(["drug"], "MedicationRequest: drug missing");
         if (this.refuseTitles.has(t)) throw v(["drug"], "MedicationRequest: refused");
+        const enc = (r.encounter as { reference?: string } | undefined)?.reference?.replace(/^Encounter\//, "");
+        if (enc && !this.get("Encounter", enc)) throw v(["encounter"], "MedicationRequest: encounter could not be resolved");
+        break;
+      }
+      case "Encounter": {
+        const cls = (r.class as { code?: string } | undefined)?.code;
+        if (!cls || !["AMB", "VR", "HH", "FLD", "EMER", "IMP"].includes(cls)) throw v(["class_code"], "Encounter: class");
+        const start = (r.period as { start?: string } | undefined)?.start;
+        if (!start || !/^\d{4}-\d{2}-\d{2}T/.test(start)) throw v(["date"], "Encounter: period.start");
+        break;
+      }
+      case "Observation": {
+        const code = ((r.code as CodeableConcept | undefined)?.coding ?? []).find((c) => c.system === "http://loinc.org")?.code;
+        if (code === "39156-5" || code === "85353-1") throw v(["code"], `Observation: ${code} cannot be written`);
+        if (!code || !FAKE_VITAL_CODES.has(code)) throw v(["code"], "Observation: not a vital sign OpenEMR can store");
+        const enc = (r.encounter as { reference?: string } | undefined)?.reference?.replace(/^Encounter\//, "");
+        if (!enc || !this.get("Encounter", enc)) throw v(["encounter"], "Observation: encounter required");
+        if (!r.effectiveDateTime) throw v(["effectiveDateTime"], "Observation: effectiveDateTime required");
+        const value = (r.valueQuantity as { value?: number } | undefined)?.value;
+        const parts = (r.component as Array<{ valueQuantity?: { value?: number } }> | undefined) ?? [];
+        if (value === undefined && !parts.length) throw v(["value"], "Observation: no value");
+        if ((value !== undefined && value <= 0) || parts.some((p) => (p.valueQuantity?.value ?? 1) <= 0)) {
+          throw v(["valueQuantity"], "Observation: must be greater than zero");
+        }
         break;
       }
       case "Procedure":
@@ -261,9 +305,27 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     return structuredClone(rec.resource) as unknown as T;
   }
 
+  /** Vitals sharing one vitals form (same encounter and time): one lastUpdated (V21). */
+  private formSiblings(resource: FhirResource): FakeRecord[] {
+    if (resource.resourceType !== "Observation") return [];
+    const form = vitalForm(resource);
+    return this.all("Observation").filter((o) => vitalForm(o.resource) === form);
+  }
+
   async create(resource: FhirResource): Promise<CreateResult> {
     const fault = this.enter("create", resource.resourceType);
     this.validate(resource, true);
+    if (resource.resourceType === "Observation") {
+      const code = vitalCode(resource);
+      const there = this.formSiblings(resource).find((o) => vitalCode(o.resource) === code);
+      if (there) {
+        throw new RemoteError("validation", "Observation create refused (400): fields code", {
+          status: 400,
+          fields: ["code"],
+          serverMessage: `A "${code}" reading already exists for this encounter at this effectiveDateTime (Observation/${there.id})`,
+        });
+      }
+    }
     const id = randomUUID();
     const altId = resource.resourceType === "Patient" ? String(this.nextPid++) : String(this.nextRow++);
     const rec: FakeRecord = {
@@ -275,6 +337,10 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
       lastUpdated: "",
     };
     this.bump(rec);
+    for (const sib of this.formSiblings(resource)) {
+      sib.lastUpdated = rec.lastUpdated;
+      sib.resource.meta = { ...(sib.resource.meta ?? {}), lastUpdated: rec.lastUpdated, versionId: "1" };
+    }
     this.records.set(`${rec.resourceType}/${id}`, rec);
     const result: CreateResult = { id, altId, lastUpdated: this.returnLastUpdated ? rec.lastUpdated : null };
     if (fault) throw fault.error();
@@ -287,8 +353,19 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     const rec = this.get(resource.resourceType, resource.id);
     if (!rec) throw new RemoteError("not_found", `${resource.resourceType} not found`, { status: 404 });
     this.validate(resource, false);
+    if (resource.resourceType === "Observation") {
+      if (vitalForm(resource) !== vitalForm(rec.resource)) {
+        throw v(["effectiveDateTime"], "Observation: effectiveDateTime is shared by every vital sign on this record");
+      }
+      // `status` is not stored (V24).
+      (resource as { status?: string }).status = (rec.resource as { status?: string }).status;
+    }
     rec.resource = { ...(this.stored(resource, false) as FhirResource), id: rec.id } as FhirResource & { id: string };
     this.bump(rec);
+    for (const sib of this.formSiblings(rec.resource)) {
+      sib.lastUpdated = rec.lastUpdated;
+      sib.resource.meta = { ...(sib.resource.meta ?? {}), lastUpdated: rec.lastUpdated, versionId: "1" };
+    }
     return { id: rec.id, lastUpdated: this.returnLastUpdated ? rec.lastUpdated : null };
   }
 
@@ -369,7 +446,20 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     return this.updateListEntry("updateSurgery", "Procedure", pid, id, entry);
   }
 
-  async uploadDocument(pid: string, category: string, fileName: string, body?: Uint8Array): Promise<void> {
+  async encounterNumber(patientUuid: string, encounterUuid: string): Promise<string | null> {
+    this.enter("encounterNumber", "Encounter");
+    const rec = this.get("Encounter", encounterUuid);
+    return rec && rec.patientUuid === patientUuid ? rec.altId : null;
+  }
+
+  async uploadDocument(
+    pid: string,
+    category: string,
+    fileName: string,
+    body?: Uint8Array,
+    _mimeType?: string,
+    opts?: { eid?: string | null },
+  ): Promise<void> {
     const fault = this.enter("uploadDocument");
     this.patientByPid(pid);
     const key = `${pid}|${category}`;
@@ -377,6 +467,7 @@ export class FakeOpenEmr implements SendFhirClient, OpenEmrApi {
     const id = String(this.nextRow++);
     list.push({ id, filename: fileName, docdate: null });
     this.documents.set(key, list);
+    this.documentEid.set(id, opts?.eid ?? null);
     if (body) this.documentText.set(id, new TextDecoder().decode(body));
     if (fault) throw fault.error();
   }

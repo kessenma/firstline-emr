@@ -41,7 +41,7 @@ export interface StoredFile {
   lines: number;
 }
 
-export type PullStage = "start" | "poll" | "download" | "medicines" | "plan";
+export type PullStage = "start" | "poll" | "download" | "medicines" | "documents" | "plan";
 
 /** `fhir_jobs.cursor` of a pull job until the import plan takes over. */
 export interface PullCursor {
@@ -73,6 +73,17 @@ export interface PullCursor {
   medicineFailures?: number;
   /** Lines downloaded so far (all files), checked against the import's unzipped limit. */
   bytes?: number;
+  /**
+   * Plain-text documents (Phase 4, Q79): the DocumentReference files whose `url`-only text
+   * attachments are read from OpenEMR (Binary) and put inline, so the import can make notes.
+   */
+  docKeys?: string[] | null;
+  /** DocumentReference lines (across docKeys) already rewritten. */
+  docIndex?: number;
+  docTotal?: number;
+  /** Documents whose text was read, and ones that couldn't be (too large, refused). */
+  docRead?: number;
+  docFailures?: number;
 }
 
 /** What the step reads and writes in the database. `dbPullStore` is the real one. */
@@ -89,7 +100,8 @@ export interface PullStore {
 }
 
 /** The part of the OpenEMR client a pull uses. */
-export type PullClient = Pick<FhirClient, "startExport" | "pollExport" | "downloadExportFile" | "searchByPatient">;
+export type PullClient = Pick<FhirClient, "startExport" | "pollExport" | "downloadExportFile" | "searchByPatient"> &
+  Partial<Pick<FhirClient, "readBinary">>;
 
 export interface PullStepDeps {
   store: PullStore;
