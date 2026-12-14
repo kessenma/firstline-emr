@@ -122,7 +122,7 @@ export async function updateRxOrder(
   try {
     const result = await db
       .update(rxOrders)
-      .set(updateData)
+      .set({ ...updateData, updatedAt: new Date() })
       .where(eq(rxOrders.id, rxOrderId))
       .returning();
 
