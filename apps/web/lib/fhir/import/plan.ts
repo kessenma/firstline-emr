@@ -34,6 +34,7 @@ import {
 } from "./ids";
 import { mapResource, type MappedResource } from "./mapResource";
 import { FILE_REPORT_TYPE, type ImportedFileType } from "./files";
+import { vitalSiblingKey } from "./vitalSiblings";
 import {
   fitNote,
   joinNotes,
@@ -91,6 +92,11 @@ export interface PlanFacts {
   codeDisplays: Map<string, string>;
   /** Visits that `links` (or own rows) point at: local id → patient and start (ISO). */
   encounterRows: Map<string, { patientId: string; startAt: string }>;
+  /**
+   * Vitals a send job linked whose value OpenEMR also shows under another Observation id
+   * (vitalSiblings.ts, V27), by vitalSiblingKey(visit external id, code, time).
+   */
+  sentVitalSiblings: Map<string, ExistingLink>;
 }
 
 export function emptyFacts(): PlanFacts {
@@ -105,6 +111,7 @@ export function emptyFacts(): PlanFacts {
     practitionersByEmail: new Map(),
     codeDisplays: new Map(),
     encounterRows: new Map(),
+    sentVitalSiblings: new Map(),
   };
 }
 
@@ -121,6 +128,7 @@ export function mergeFacts(into: PlanFacts, more: PlanFacts): PlanFacts {
     into.practitionersByEmail.set(k, v);
   for (const [k, v] of more.codeDisplays) into.codeDisplays.set(k, v);
   for (const [k, v] of more.encounterRows) into.encounterRows.set(k, v);
+  for (const [k, v] of more.sentVitalSiblings) into.sentVitalSiblings.set(k, v);
   return into;
 }
 
@@ -721,6 +729,16 @@ export class ImportPlanner {
   }
 
   /**
+   * The vital Firstline sent that this Observation is another id of (OpenEMR shows one oxygen
+   * saturation as 2708-6 and as 59408-5, V27), or undefined.
+   */
+  private sentSibling(i: VisitRecordIntent): ExistingLink | undefined {
+    if (i.kind !== "observation" || i.observation.category !== "vital_signs") return undefined;
+    const key = vitalSiblingKey(i.encounterExternalId, i.observation.code, i.observation.effectiveAt, i.observation.codeSystem);
+    return key ? this.facts.sentVitalSiblings.get(key) : undefined;
+  }
+
+  /**
    * A visit, a vital or lab result, or a note: matched by an earlier link (or as this server's
    * own row), else created on its patient's chart. Vitals and notes go into their visit when
    * it is in the file or was imported before; otherwise they are kept without one, with a note.
@@ -744,7 +762,7 @@ export class ImportPlanner {
         });
     };
 
-    const link = this.facts.links.get(linkKey(i.resourceType, i.externalId));
+    const link = this.facts.links.get(linkKey(i.resourceType, i.externalId)) ?? this.sentSibling(i);
     if (link) {
       if (link.createdByJobId === jobId && link.localId === createdId) {
         // Written by this job in a batch that is being replayed: same count, same notes.

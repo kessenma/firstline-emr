@@ -5,7 +5,9 @@
 // duplicates by name and date of birth, items already on charts, known practitioners and code
 // names. Read-only.
 
-import { and, asc, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { LOINC_SYSTEM } from "@firstline/shared/visits";
 import {
   codeConcepts,
   externalIdentifiers,
@@ -25,6 +27,7 @@ import { identifierSystem, linkKey } from "./ids";
 import type { MappedResource } from "./mapResource";
 import type { PatientFields, PlanFacts } from "./plan";
 import { emptyFacts, itemKey, nameDobKey } from "./plan";
+import { SIBLING_VITAL_CODES, vitalSiblingGroup, vitalSiblingKey } from "./vitalSiblings";
 
 const CHUNK = 1000;
 
@@ -132,6 +135,64 @@ async function loadLinks(
   }
 }
 
+/**
+ * Vitals a send job linked inside the given visits (by the visits' external ids) whose value
+ * OpenEMR also shows under a sibling Observation id (vitalSiblings.ts, V27), keyed by
+ * vitalSiblingKey. Firstline's own vitals rows only: the links are the send's.
+ */
+async function loadSentVitalSiblings(
+  handle: DbOrTx,
+  system: string,
+  encounterExternalIds: string[],
+  into: PlanFacts["sentVitalSiblings"],
+) {
+  const visitLink = alias(externalIdentifiers, "visit_link");
+  for (const ids of chunks(encounterExternalIds)) {
+    const rows = await handle
+      .select({
+        encounterExternalId: visitLink.externalId,
+        code: patientObservations.code,
+        codeSystem: patientObservations.codeSystem,
+        effectiveAt: patientObservations.effectiveAt,
+        localId: externalIdentifiers.localId,
+        createdByJobId: externalIdentifiers.createdByJobId,
+        edited: sql<boolean>`COALESCE(${patientObservations.updatedAt} > ${externalIdentifiers.lastSyncedAt}, false)`,
+      })
+      .from(visitLink)
+      .innerJoin(patientObservations, eq(patientObservations.encounterId, visitLink.localId))
+      .innerJoin(
+        externalIdentifiers,
+        and(
+          eq(externalIdentifiers.resourceType, "Observation"),
+          eq(externalIdentifiers.localId, patientObservations.id),
+          eq(externalIdentifiers.system, system),
+        ),
+      )
+      .innerJoin(fhirJobs, and(eq(fhirJobs.id, externalIdentifiers.createdByJobId), eq(fhirJobs.kind, "send")))
+      .where(
+        and(
+          eq(visitLink.system, system),
+          eq(visitLink.resourceType, "Encounter"),
+          inArray(visitLink.externalId, ids),
+          eq(patientObservations.category, "vital_signs"),
+          inArray(patientObservations.code, [...SIBLING_VITAL_CODES]),
+          or(isNull(patientObservations.codeSystem), eq(patientObservations.codeSystem, LOINC_SYSTEM)),
+        ),
+      );
+    for (const r of rows) {
+      const key = vitalSiblingKey(r.encounterExternalId, r.code, r.effectiveAt, r.codeSystem);
+      if (!key || into.has(key)) continue;
+      into.set(key, {
+        localId: r.localId,
+        createdByJobId: r.createdByJobId,
+        localExists: true,
+        editedHere: !!r.edited,
+        sentHere: true,
+      });
+    }
+  }
+}
+
 export interface LoadFactsOptions {
   sourceSystem: string;
 }
@@ -153,6 +214,7 @@ export async function loadFacts(
   const codes = new Map<string, Set<string>>();
   const identifierKeys: Array<{ system: string; value: string }> = [];
   const incomingPatients: PatientFields[] = [];
+  const siblingVisits = new Set<string>();
 
   for (const m of batch) {
     switch (m.kind) {
@@ -199,6 +261,12 @@ export async function loadFacts(
           externalIds.add(m.encounterExternalId);
           if (m.ownId && isUuid(m.encounterExternalId)) ownIds.add(m.encounterExternalId);
         }
+        if (
+          m.kind === "observation" &&
+          m.encounterExternalId &&
+          vitalSiblingGroup(m.observation.code, m.observation.codeSystem)
+        )
+          siblingVisits.add(m.encounterExternalId);
         break;
       case "practitioner":
         practitionerIds.add(m.externalId);
@@ -220,6 +288,9 @@ export async function loadFacts(
     facts.links,
     linkKey,
   );
+
+  if (siblingVisits.size)
+    await loadSentVitalSiblings(handle, sourceSystem, unique(siblingVisits), facts.sentVitalSiblings);
 
   // Record-number links (identifier rows), keyed by `${system}|${value}`.
   if (identifierKeys.length) {

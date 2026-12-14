@@ -71,6 +71,8 @@ export const VitalsFormSheet: React.FC = () => {
       snapPoint={90}
       showHandle
       showCloseButton
+      // Save sits at the bottom of the form: keep the tab bar from drawing over it.
+      hideTabBarWhileOpen
     >
       <View style={styles.body}>
         {vm.targetText ? (
