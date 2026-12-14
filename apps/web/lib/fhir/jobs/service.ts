@@ -65,7 +65,15 @@ export async function actorFor(userId: string): Promise<Actor> {
 
 // ── Log ──
 
-type LogAction = "export_all" | "import" | "undo_import" | "cancel" | "download" | "send" | "pull";
+type LogAction =
+  | "export_all"
+  | "import"
+  | "undo_import"
+  | "cancel"
+  | "download"
+  | "send"
+  | "pull"
+  | "api_export";
 type LogOutcome = "succeeded" | "failed" | "started" | "partial";
 
 export async function logExchange(
@@ -96,6 +104,7 @@ export async function logExchange(
 function logActionFor(kind: FhirJobKind): LogAction {
   if (kind === "send") return "send";
   if (kind === "pull") return "pull";
+  if (kind === "api_export") return "api_export";
   return kind === "export_all" ? "export_all" : "import";
 }
 
@@ -134,11 +143,14 @@ export async function listJobViews(limit: number): Promise<JobView[]> {
     console.error("[fhir-jobs] file retention sweep failed");
   }
   const n = Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 20, 1), 100);
-  // The job that automatic sending records its links under stays out of Past runs.
+  // The job that automatic sending records its links under stays out of Past runs, and so do
+  // API clients' bulk exports (the API clients panel shows those, Phase 7).
   const jobs = await db
     .select()
     .from(fhirJobs)
-    .where(sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false`)
+    .where(
+      sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false AND ${fhirJobs.kind} <> 'api_export'`,
+    )
     .orderBy(desc(fhirJobs.createdAt))
     .limit(n);
   return viewsFor(jobs);

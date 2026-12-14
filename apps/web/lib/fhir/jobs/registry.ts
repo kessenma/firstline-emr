@@ -16,6 +16,11 @@ export interface StepRegistry {
   pull?: StepFunction;
   /** Phase 3 (P3-C): queued/running send jobs, one patient per step. */
   send?: StepFunction;
+  /**
+   * Phase 7 (P7-C): queued/running `api_export` jobs (a client's bulk export), one step per status
+   * poll. Absent: the kick-off answers 501 and no such job can be created. Never created by admins.
+   */
+  apiExport?: StepFunction;
 }
 
 /** Job kinds that can be created now. `pull` and `send` arrive in Phase 3. */
@@ -28,6 +33,11 @@ export function availableKinds(steps: StepRegistry): FhirJobKind[] {
     ...(steps.pull ? (["pull"] as const) : []),
     ...(steps.send ? (["send"] as const) : []),
   ];
+}
+
+/** Whether API clients can start bulk exports with these step functions (P7-C wires the step). */
+export function canCreateApiExport(steps: StepRegistry): boolean {
+  return !!steps.apiExport;
 }
 
 export function stepFor(
@@ -48,6 +58,8 @@ export function stepFor(
       return null;
     case "send":
       return status === "queued" || status === "running" ? (steps.send ?? null) : null;
+    case "api_export":
+      return status === "queued" || status === "running" ? (steps.apiExport ?? null) : null;
     default:
       return null;
   }
