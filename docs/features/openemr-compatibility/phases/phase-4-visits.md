@@ -166,7 +166,8 @@ Schema decision: **new tables, as D14 says** (Q70 lists the alternatives).
   6. `DROP TABLE visits` and `DROP TYPE covid_test` with the gate marker (no release reads them);
   7. guarded `ALTER PUBLICATION powersync_publication ADD TABLE patient_encounters,
      patient_observations`, copied from `0057_publish_patient_list_items.sql`, run against the
-     three publication states. `rx_order_items` stays out (server-only, Q71).
+     three publication states. `rx_order_items` was left out here; Kyle's Q71 answer (sync it to
+     phones, read-only) added it in P4-E and migration 0063.
   Steps 2–5 use the same TypeScript planners restore uses (`lib/visits/legacy.ts`,
   `lib/rx/items.ts`); the migration test computes its expectations with them (skill
   `firstline-web-verify`). Test from a DB built by `openemr`'s HEAD with seed data plus tricky
@@ -467,7 +468,7 @@ Starts after P4-A merges and the Phase 5 check has passed.
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
 | Q70 | Visits as new tables (`patient_encounters`, `patient_observations`), or widen `visits` / derive visits from calls and notes? | New tables (D14). Widening `visits` keeps one column per lab, which can't hold codes, units or BP as one reading; deriving visits has no home for in-person vitals | P4-0 |
-| Q71 | `rx_order_items` synced to phones, or server-only? | Server-only. Both clients write prescriptions through the server route and read the JSON; syncing adds a table, bucket rows and an upload route for nothing the phone shows | P4-0 |
+| Q71 | `rx_order_items` synced to phones, or server-only? | Kyle: sync it too, read-only, so the phone schema matches the web (was: server-only). Both clients write prescriptions through the server route and read the JSON; syncing adds a table, bucket rows and an upload route for nothing the phone shows | P4-0 |
 | Q72 | When does a call's visit appear? | When the call is started (`planned`); finished or cancelled by the webhook. Only finished visits are sent | P4-A |
 | Q73 | Vitals saved without choosing a visit | Into the patient's open visit of that day, else a new in-person visit | P4-A |
 | Q74 | Units on the vitals form | Metric first (°C, kg, cm), a per-field switch; stored as entered | P4-D |
