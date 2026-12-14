@@ -148,8 +148,8 @@ and `scripts/fhir-validate/README.md`.
 - Backup column maps miss required columns of `med_orders` and `admin_notifications`, so those
   rows fail to restore; a few other columns aren't mapped (rx orders' timestamps and QR fields,
   thread messages, notification category).
-- PDF export: the "Notes" part is empty (it reads `patient.notes`; the route returns notes
-  separately).
+- PDF export: the "Notes" part was empty (it read `patient.notes`). Fixed 2026-12-13
+  (openemr-pdf-fixes, 85b390d): finished notes print, newest first; drafts left out.
 - CSV upload: "Try Again" re-uploads rows that already succeeded; the preview has no medicines
   column.
 - The intake form lays out left to right in Arabic, Farsi, Pashto and Urdu.

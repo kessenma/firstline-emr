@@ -11,6 +11,8 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
+| Q101 | The anonymous PDF now leaves out names of staff, Telegram text, visit reasons and list-row notes. It still prints the text of finished notes, because the docs list notes as included. A note, especially a call transcript, can name the patient or staff. What should the anonymous PDF do with note text? | Keep note text; leave out authors. | PDF fixes |
+| Q102 | The anonymous PDF keeps the chief complaint and diagnosis (the docs list them), though they are typed text that could name someone. Keep them? | Keep them. | PDF fixes |
 
 ## Answered
 
