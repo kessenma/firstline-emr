@@ -86,6 +86,8 @@ interface PatientContext {
 }
 
 export interface ChartAccessDenied {
+  /** The patient id from the page's URL (no chart is loaded after a 403). */
+  patientId: string;
   message: string | null;
   patientName?: string;
 }
@@ -254,6 +256,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
         // The chart rule refused this chart: the page shows the join prompt.
         const body = await response.json().catch(() => null);
         setChartAccessDenied({
+          patientId,
           message: body?.chartAccess?.message ?? null,
           patientName: body?.patient?.displayName ?? undefined,
         });
