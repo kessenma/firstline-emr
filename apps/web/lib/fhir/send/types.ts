@@ -12,6 +12,7 @@
 
 import type { FhirConnection } from "@/db/schema/dataExchange";
 import type { SendSelection } from "../remote/api";
+import type { AutoSendMode } from "../autosend/types";
 import type { FhirClient, OpenEmrApi } from "../remote/types";
 import type { SendItemReport } from "../jobs/types";
 import type { ListItemRowInput } from "../mappers/common";
@@ -162,9 +163,17 @@ export type SendSurgery = (args: SendSurgeryArgs) => Promise<SendItemReport>;
 
 // ── Job ──
 
+/**
+ * The run started by "send the existing patients now" after automatic sending was turned on
+ * (Phase 6, Q112): the scope it was chosen for. Its patients are in `patientIds` as usual.
+ */
+export interface AutoSendStartSelection {
+  autoSendStart: { mode: AutoSendMode; missionIds: string[] };
+}
+
 /** Stored in `fhir_jobs.options` when the job is created. */
 export interface SendJobOptions {
-  selection: SendSelection;
+  selection: SendSelection | AutoSendStartSelection;
   /** Resolved at creation, in the order they are sent. */
   patientIds: string[];
   overwrite: boolean;

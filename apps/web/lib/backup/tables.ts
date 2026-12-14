@@ -16,7 +16,9 @@ import {
  * `imported_practitioners` keep re-imports and sends matching after a restore; `fhir_jobs` and
  * `data_exchange_log` keep the history. Uploaded files are not in a backup (only their keys).
  * `fhir_connections` is left out on purpose: a restore must not reconnect to a server chosen
- * long ago, and its secrets are encrypted with this install's key.
+ * long ago, and its secrets are encrypted with this install's key. So are `fhir_auto_send` and
+ * `fhir_outbox` (automatic sending, Phase 6): a restore must not turn sending on, and the queue
+ * is rebuilt by the change scan. A restore pauses automatic sending instead (Q117).
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",
