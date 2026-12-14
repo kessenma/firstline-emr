@@ -30,6 +30,7 @@ import {
   type LegalDocumentVersionRow,
 } from "@/db/schema";
 import { getOrgProfile, type OrgProfile } from "./profile";
+import { codeListNoticesReminder, type CodeListNoticesReminder } from "./codeListNotices";
 
 /** Date shown on the built-in documents (when the boilerplate was written). */
 const BUILTIN_EFFECTIVE_AT = new Date("2026-12-01T00:00:00Z");
@@ -138,6 +139,15 @@ export async function getPublishedLegalDocument(
     console.error(`[org] Could not read ${kind} (${language}):`, error);
   }
   return builtinDocument(kind, language, profile);
+}
+
+/**
+ * Whether to remind admins that their own published staff terms lack the code list notices
+ * (Q107; codeListNotices.ts). Nothing to remind while the built-in terms are in use.
+ */
+export async function getCodeListNoticesReminder(): Promise<CodeListNoticesReminder> {
+  const own = await currentVersion("staff_terms", BASE_LANGUAGE);
+  return codeListNoticesReminder(own ? own.markdown : null);
 }
 
 /** Current version ids of the staff documents, for the public profile. */
