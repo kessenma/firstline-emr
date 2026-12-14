@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 interface Props {
     fieldName: string
     fieldLabel: string
-    value: string
+    value: ReactNode
     /** Optional leading icon rendered before the value. */
     icon?: ReactNode
     className?: string
