@@ -2,9 +2,10 @@
 // What the mission sheet does when someone taps a mission file (attachment or hospital photo).
 //
 // The phone asks the server's media route for the file's address (MediaService.getSignedUrl,
-// GET /api/media/get-signed-url). That route answers the mission's members and admins, and
-// everyone while the mission is planned or active (Available Missions); it answers 404 to
-// everyone else, the same as a missing file. So a refusal for someone the members
+// GET /api/media/get-signed-url). That route answers the mission's members and admins, and,
+// with the organization's default mission file setting, everyone while the mission is planned
+// or active (canOpenMissionFiles in @firstline/shared/media); it answers 404 to everyone
+// else, the same as a missing file. So a refusal for someone the members
 // list refused too (isOutsider) offers "Ask to join this mission"; for a member it is an error.
 
 export type MissionFileOutcome = 'opened' | 'ask-to-join' | 'failed';

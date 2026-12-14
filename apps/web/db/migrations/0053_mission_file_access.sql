@@ -1,0 +1,1 @@
+ALTER TABLE "organization_profile" ADD COLUMN "mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL;

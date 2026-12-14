@@ -18,10 +18,12 @@
 //   medical licences                 → the licence holder or an admin
 //   staff message attachments        → the thread's participants or an admin
 //   mission files                    → the mission's members (users.missions)
-//                                      or an admin; every staff member while
-//                                      the mission is planned or active (the
-//                                      Available Missions list); others can
-//                                      ask to join (POST /api/missions/request-join)
+//                                      or an admin; with the organization
+//                                      setting "open_missions" (default) also
+//                                      every staff member while the mission is
+//                                      planned or active (the Available
+//                                      Missions list); others can ask to join
+//                                      (POST /api/missions/request-join)
 //   admin broadcasts, branding       → every signed-in staff member
 //
 // Keys that match no known owner are refused. The route answers 404 for a
@@ -34,7 +36,7 @@ import {
   evaluateChartAccess,
   type ChartAccessCareTeamMember,
 } from "@firstline/shared/care-team";
-import { isMissionOpenToJoin } from "@firstline/shared/media";
+import { canOpenMissionFiles, type MissionFileAccess } from "@firstline/shared/media";
 
 export type MediaOwner =
   | { kind: "patient"; patientId: string }
@@ -83,6 +85,8 @@ export interface MediaAccessLookups {
    * when the mission doesn't exist.
    */
   mission(missionId: string): Promise<{ status: string; memberIds: string[] } | null>;
+  /** The organization setting for mission files (admin Organization Profile). */
+  missionFileAccess(): Promise<MissionFileAccess>;
   callPatientId(sessionId: string): Promise<string | null>;
   userExists(userId: string): Promise<boolean>;
   /** The user whose licence this is (new keys carry the id; legacy keys are looked up). */
@@ -249,10 +253,14 @@ export async function canViewMedia(
     case "mission": {
       const mission = await lookups.mission(owner.missionId);
       if (!mission) return false;
-      if (viewer.isAdmin || mission.memberIds.includes(viewer.userId)) return true;
-      // Missions listed under Available Missions: anyone browsing them may
-      // read their files before asking to join.
-      return isMissionOpenToJoin(mission.status);
+      const isMember = mission.memberIds.includes(viewer.userId);
+      if (viewer.isAdmin || isMember) return true;
+      return canOpenMissionFiles({
+        isAdmin: viewer.isAdmin,
+        isMember,
+        missionStatus: mission.status,
+        access: await lookups.missionFileAccess(),
+      });
     }
     case "staff":
       return true;

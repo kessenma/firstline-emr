@@ -17,6 +17,7 @@ import {
   videoCallSessions,
 } from "@/db/schema";
 import type { ChartAccessCareTeamMember } from "@firstline/shared/care-team";
+import { getOrgProfile } from "@/lib/org/profile";
 import {
   canViewMedia,
   type MediaAccessLookups,
@@ -103,6 +104,10 @@ export const dbMediaAccessLookups: MediaAccessLookups = {
       .from(users)
       .where(sql`${users.missions} @> ARRAY[${missionId}]`);
     return { status: String(row.status), memberIds: members.map((m) => m.id) };
+  },
+
+  async missionFileAccess() {
+    return (await getOrgProfile()).missionFileAccess;
   },
 
   async callPatientId(sessionId) {

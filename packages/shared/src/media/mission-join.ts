@@ -1,11 +1,14 @@
 // packages/shared/src/media/mission-join.ts
 //
 // Mission files (mission sheets, hospital photos) open for the mission's
-// members and admins, and for every staff member while the mission is open to
-// join (planned or active: the missions web and phone list under Available
-// Missions). Someone who can't open them (a finished mission they're not on)
-// can ask to join (POST /api/missions/request-join { missionIds: [id] }); web
-// and phone show the same words for the answer.
+// members and admins. The organization setting `missionFileAccess` (admin
+// Organization Profile) decides about everyone else: "open_missions" (the
+// default) opens them to every staff member while the mission is open to join
+// (planned or active: the missions web and phone list under Available
+// Missions); "members" keeps them to members and admins. Someone who can't open
+// them can ask to join (POST /api/missions/request-join { missionIds: [id] });
+// web and phone show the same words for the answer. canOpenMissionFiles is the
+// one test the media route uses.
 
 /** Mission statuses that take join requests and show under Available Missions. */
 export const MISSION_STATUSES_OPEN_TO_JOIN: readonly string[] = ['planned', 'active'];
@@ -13,6 +16,44 @@ export const MISSION_STATUSES_OPEN_TO_JOIN: readonly string[] = ['planned', 'act
 /** True for a mission listed under Available Missions (planned or active). */
 export function isMissionOpenToJoin(status: string | null | undefined): boolean {
   return !!status && MISSION_STATUSES_OPEN_TO_JOIN.includes(status);
+}
+
+/** Organization setting: who opens a mission's files besides its members and admins. */
+export const MISSION_FILE_ACCESS_VALUES = ['open_missions', 'members'] as const;
+export type MissionFileAccess = (typeof MISSION_FILE_ACCESS_VALUES)[number];
+export const DEFAULT_MISSION_FILE_ACCESS: MissionFileAccess = 'open_missions';
+
+/** Admin wording for each choice. */
+export const MISSION_FILE_ACCESS_LABELS: Record<MissionFileAccess, string> = {
+  open_missions: 'Anyone who can see the mission (planned or active)',
+  members: 'Mission members and admins only',
+};
+
+export function isMissionFileAccess(value: unknown): value is MissionFileAccess {
+  return typeof value === 'string' && (MISSION_FILE_ACCESS_VALUES as readonly string[]).includes(value);
+}
+
+/** The setting as stored, or the default for a missing or unknown value. */
+export function missionFileAccessOrDefault(value: unknown): MissionFileAccess {
+  return isMissionFileAccess(value) ? value : DEFAULT_MISSION_FILE_ACCESS;
+}
+
+/**
+ * Whether someone may open a mission's files: members and admins always;
+ * everyone else only with the "open_missions" setting while the mission is
+ * planned or active.
+ */
+export function canOpenMissionFiles(input: {
+  isAdmin?: boolean | null;
+  isMember: boolean;
+  missionStatus: string | null | undefined;
+  access: MissionFileAccess | null | undefined;
+}): boolean {
+  if (input.isAdmin || input.isMember) return true;
+  return (
+    missionFileAccessOrDefault(input.access) === 'open_missions' &&
+    isMissionOpenToJoin(input.missionStatus)
+  );
 }
 
 export const MISSION_FILES_MEMBERS_ONLY = "Only this mission's members can open its files.";

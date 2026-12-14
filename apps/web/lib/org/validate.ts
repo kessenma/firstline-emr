@@ -4,6 +4,7 @@
 // it is unit-tested without a database.
 
 import { normalizeHex } from "@firstline/shared/org";
+import { isMissionFileAccess } from "@firstline/shared/media";
 import type { OrgProfilePatch } from "./profile";
 
 export interface ValidationResult {
@@ -94,6 +95,11 @@ export function validateProfileInput(body: unknown): ValidationResult {
     if (!(key in input)) continue;
     if (typeof input[key] !== "boolean") errors[key] = "Must be on or off.";
     else patch[key] = input[key] as boolean;
+  }
+
+  if ("missionFileAccess" in input) {
+    if (isMissionFileAccess(input.missionFileAccess)) patch.missionFileAccess = input.missionFileAccess;
+    else errors.missionFileAccess = "Choose one of the options.";
   }
 
   return { patch, errors };

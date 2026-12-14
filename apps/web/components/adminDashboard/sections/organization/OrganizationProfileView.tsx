@@ -4,10 +4,16 @@
 import { useRef } from "react"
 import { AlertTriangle, Loader2, Trash2, Upload } from "lucide-react"
 import { brandVariables, contrastRatio, LIGHT_BACKGROUND } from "@firstline/shared/org"
+import {
+  MISSION_FILE_ACCESS_LABELS,
+  MISSION_FILE_ACCESS_VALUES,
+  isMissionFileAccess,
+} from "@firstline/shared/media"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OrgLogo } from "@/components/org/OrgLogo"
@@ -247,6 +253,45 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
           <Button onClick={vm.saveColors} disabled={vm.savingColors}>
             {vm.savingColors && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save patient page settings
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Mission files</CardTitle>
+          <CardDescription>
+            Who can open a mission&apos;s files (attachments and hospital photos). Members and admins always can;
+            others can ask to join the mission.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <RadioGroup
+            value={vm.missionFileAccess}
+            onValueChange={(v) => {
+              if (isMissionFileAccess(v)) vm.setMissionFileAccess(v)
+            }}
+            aria-label="Who can open a mission's files"
+            className="flex flex-col gap-3"
+          >
+            {MISSION_FILE_ACCESS_VALUES.map((value) => (
+              <label key={value} className="flex cursor-pointer items-center gap-3 text-sm">
+                <RadioGroupItem value={value} id={`mission-files-${value}`} />
+                <span>
+                  {MISSION_FILE_ACCESS_LABELS[value]}
+                  {value === "open_missions" ? " (default)" : ""}
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+          <Button
+            type="button"
+            onClick={vm.saveMissionFiles}
+            disabled={vm.savingMissionFiles || !vm.missionFileAccessChanged}
+            className="self-start"
+          >
+            {vm.savingMissionFiles && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save mission file setting
           </Button>
         </CardContent>
       </Card>

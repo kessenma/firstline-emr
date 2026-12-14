@@ -172,9 +172,10 @@ export function MissionInfoSheet({
     }
   };
 
-  // The media route answers for the mission's members and admins, and for
-  // everyone while the mission is planned or active (Available Missions), so
-  // a refusal here is what shows the members-only notice.
+  // The media route answers for the mission's members and admins, and (with
+  // the organization's default mission file setting) for everyone while the
+  // mission is planned or active, so a refusal here is what shows the
+  // members-only notice (canOpenMissionFiles in @firstline/shared/media).
   const handleViewAttachment = async (
     filePath: string,
     file: { fileName?: string; contentType?: string },

@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  canOpenMissionFiles,
+  DEFAULT_MISSION_FILE_ACCESS,
+  isMissionFileAccess,
+  missionFileAccessOrDefault,
   MISSION_FILES_MEMBERS_ONLY,
   missionJoinRequestResult,
   isMissionOpenToJoin,
@@ -54,5 +58,42 @@ describe("missionJoinRequestResult", () => {
     expect(isMissionOpenToJoin("completed")).toBe(false);
     expect(isMissionOpenToJoin("archived")).toBe(false);
     expect(isMissionOpenToJoin(null)).toBe(false);
+  });
+});
+
+describe("canOpenMissionFiles", () => {
+  const outsider = { isAdmin: false, isMember: false };
+
+  test("members and admins open every mission's files with either setting", () => {
+    for (const access of ["open_missions", "members"] as const) {
+      for (const missionStatus of ["planned", "active", "completed", "archived"]) {
+        expect(canOpenMissionFiles({ isAdmin: false, isMember: true, missionStatus, access })).toBe(true);
+        expect(canOpenMissionFiles({ isAdmin: true, isMember: false, missionStatus, access })).toBe(true);
+      }
+    }
+  });
+
+  test("\"open_missions\": others open planned and active missions' files only", () => {
+    const access = "open_missions" as const;
+    expect(canOpenMissionFiles({ ...outsider, missionStatus: "planned", access })).toBe(true);
+    expect(canOpenMissionFiles({ ...outsider, missionStatus: "active", access })).toBe(true);
+    expect(canOpenMissionFiles({ ...outsider, missionStatus: "completed", access })).toBe(false);
+  });
+
+  test("\"members\": others open no mission's files", () => {
+    const access = "members" as const;
+    for (const missionStatus of ["planned", "active", "completed"]) {
+      expect(canOpenMissionFiles({ ...outsider, missionStatus, access })).toBe(false);
+    }
+  });
+
+  test("a missing or unknown setting counts as the default", () => {
+    expect(DEFAULT_MISSION_FILE_ACCESS).toBe("open_missions");
+    expect(missionFileAccessOrDefault(null)).toBe("open_missions");
+    expect(missionFileAccessOrDefault("everyone")).toBe("open_missions");
+    expect(missionFileAccessOrDefault("members")).toBe("members");
+    expect(isMissionFileAccess("members")).toBe(true);
+    expect(isMissionFileAccess("")).toBe(false);
+    expect(canOpenMissionFiles({ ...outsider, missionStatus: "active", access: null })).toBe(true);
   });
 });

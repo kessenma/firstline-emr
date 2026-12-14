@@ -49,6 +49,9 @@ export const organizationProfile = pgTable(
     secondaryColor: varchar("secondary_color", { length: 7 }),
     brandPatientPages: boolean("brand_patient_pages").default(false).notNull(),
     showPoweredBy: boolean("show_powered_by").default(true).notNull(),
+    // Who opens a mission's files besides its members and admins
+    // (@firstline/shared/media canOpenMissionFiles): "open_missions" (default) or "members".
+    missionFileAccess: varchar("mission_file_access", { length: 16 }).default("open_missions").notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

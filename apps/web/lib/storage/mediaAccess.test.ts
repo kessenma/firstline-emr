@@ -7,6 +7,7 @@ import {
   type MediaViewer,
   type PatientAccessFacts,
 } from "./mediaAccess";
+import type { MissionFileAccess } from "@firstline/shared/media";
 
 // Made-up ids.
 const PATIENT = "11111111-1111-4111-8111-111111111111";
@@ -34,6 +35,9 @@ const patientFacts: PatientAccessFacts = {
   careTeamUserIds: [],
 };
 
+// The organization setting for mission files; tests that change it set it back.
+let fileAccess: MissionFileAccess = "open_missions";
+
 const lookups: MediaAccessLookups = {
   async patient(id) {
     if (id === PATIENT) return patientFacts;
@@ -56,6 +60,9 @@ const lookups: MediaAccessLookups = {
     if (id === OPEN_MISSION) return { status: "active", memberIds: [LEAD] };
     if (id === PLANNED_MISSION) return { status: "planned", memberIds: [] };
     return null;
+  },
+  async missionFileAccess() {
+    return fileAccess;
   },
   async callPatientId(id) {
     return id === CALL ? PATIENT : null;
@@ -176,7 +183,25 @@ describe("canViewMedia", () => {
     expect(await allowed(adminDoctor, `prod/internal-messages-photos/${GONE}/p.jpg`)).toBe(false);
   });
 
-  test("mission files of an Available Mission (planned or active): every staff member", async () => {
+  test("setting \"members\": an Available Mission's files only for its members and admins", async () => {
+    fileAccess = "members";
+    try {
+      const sheet = `prod/missions/${OPEN_MISSION}/attachments/sheet.pdf`;
+      expect(await allowed(lead, sheet)).toBe(true); // member
+      expect(await allowed(adminDoctor, sheet)).toBe(true); // admin, not a member
+      for (const viewer of [outsideDoctor, specialtyDoctor, triage]) {
+        expect(await allowed(viewer, sheet)).toBe(false);
+        expect(await allowed(viewer, `prod/missions/${PLANNED_MISSION}/hospitals/General/h.jpg`)).toBe(false);
+      }
+      // a finished mission stays members-only
+      expect(await allowed(triage, `prod/missions/${MISSION}/attachments/sheet.pdf`)).toBe(true);
+      expect(await allowed(outsideDoctor, `prod/missions/${MISSION}/attachments/sheet.pdf`)).toBe(false);
+    } finally {
+      fileAccess = "open_missions";
+    }
+  });
+
+  test("setting \"open_missions\" (default): an Available Mission's files for every staff member", async () => {
     for (const viewer of [outsideDoctor, specialtyDoctor, triage, lead, adminDoctor]) {
       expect(await allowed(viewer, `prod/missions/${OPEN_MISSION}/attachments/sheet.pdf`)).toBe(true);
       expect(await allowed(viewer, `prod/missions/${PLANNED_MISSION}/hospitals/General/h.jpg`)).toBe(true);
