@@ -8,6 +8,7 @@ import { Settings2 } from "lucide-react";
 import type { UserSettingsType } from "./view/types";
 import UserInfoSection from "./view/UserInfoSection";
 import SettingsLoadingSkeleton from "./view/SettingsLoadingSkeleton";
+import UnitsSetting from "./view/UnitsSetting";
 
 export default function UserSettingsView() {
   const { settings, isLoading } = useUserSettings();
@@ -60,15 +61,18 @@ export default function UserSettingsView() {
         {isLoading ? (
           <SettingsLoadingSkeleton userType={userType} />
         ) : (
-          <UserInfoSection
-            name={localSettings.name}
-            email={localSettings.email}
-            accountType={localSettings.accountType}
-            doctorSpecialty={localSettings.doctorSpecialty}
-            userType={userType}
-            countries={localSettings.countries}
-            languages={localSettings.languages}
-          />
+          <div className="flex flex-col gap-2">
+            <UnitsSetting />
+            <UserInfoSection
+              name={localSettings.name}
+              email={localSettings.email}
+              accountType={localSettings.accountType}
+              doctorSpecialty={localSettings.doctorSpecialty}
+              userType={userType}
+              countries={localSettings.countries}
+              languages={localSettings.languages}
+            />
+          </div>
         )}
       </CardContent>
     </Card>
