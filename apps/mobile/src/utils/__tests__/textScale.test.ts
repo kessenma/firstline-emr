@@ -1,4 +1,23 @@
-import { CHROME_MAX_FONT_SCALE, longestWord, wordFitFontScale } from '../textScale';
+import {
+  CHROME_MAX_FONT_SCALE,
+  STACK_FONT_SCALE,
+  longestWord,
+  stacksAtFontScale,
+  wordFitFontScale,
+} from '../textScale';
+
+describe('stacksAtFontScale', () => {
+  it('keeps rows side by side up to the largest standard size', () => {
+    expect(stacksAtFontScale(1)).toBe(false);
+    expect(stacksAtFontScale(1.353)).toBe(false); // Extra Extra Extra Large
+  });
+
+  it('stacks from the first accessibility size on', () => {
+    expect(stacksAtFontScale(STACK_FONT_SCALE)).toBe(true);
+    expect(stacksAtFontScale(1.786)).toBe(true); // Accessibility Medium
+    expect(stacksAtFontScale(3.571)).toBe(true); // Accessibility XXXL
+  });
+});
 
 describe('longestWord', () => {
   it('picks the longest word', () => {

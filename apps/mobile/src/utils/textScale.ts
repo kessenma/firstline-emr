@@ -11,6 +11,18 @@
 export const CHROME_MAX_FONT_SCALE = 2;
 
 /**
+ * From this text scale on, side-by-side layouts (a label next to its value, badges next to a
+ * name) stack instead. iOS reports 1.35 for the largest standard size and about 1.79 for the
+ * first accessibility size; on an iPhone SE those rows leave a few letters per line by then.
+ */
+export const STACK_FONT_SCALE = 1.5;
+
+/** Whether side-by-side rows should stack at this text scale (see STACK_FONT_SCALE). */
+export function stacksAtFontScale(fontScale: number): boolean {
+  return fontScale >= STACK_FONT_SCALE;
+}
+
+/**
  * Width of one character of a bold heading, as a share of its font size. Inter Bold averages
  * about 0.6 em per letter; the extra margin covers wide letters (m, w) and rounding.
  */
