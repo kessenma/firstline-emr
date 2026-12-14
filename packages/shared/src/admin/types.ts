@@ -511,6 +511,10 @@ export const CLINICAL_BACKUP_TABLES = [
   // History list rows (OpenEMR plan, Phase 1). Phones don't hold this table until Phase 5: their
   // backup reads each table in a try/catch and records a missing one as 0 rows.
   'patient_list_items',
+  // Visits and their vitals and labs (OpenEMR plan, Phase 4). Phones back them up once their
+  // schema has them; until then a missing table is recorded as 0 rows, as above.
+  'patient_encounters',
+  'patient_observations',
   'notes',
   'note_edits',
   'med_orders',
