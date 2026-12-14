@@ -7,6 +7,7 @@ import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
 import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
+import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -32,16 +33,19 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const cs = await cookies();
-  const themeMode = cs.get("themeMode")?.value;
-  const initialHtmlClass = themeMode === "dark" ? "dark" : undefined;
-  const initialDataTheme =
-    themeMode === "dark" || themeMode === "light" ? themeMode : undefined;
+  // Signed-out pages follow the system theme, not the last user's saved choice (lib/theme).
+  const bootMode = bootThemeMode(
+    hasSessionCookie((name) => cs.has(name)),
+    cs.get("themeMode")?.value,
+  );
+  const { className: initialHtmlClass, dataTheme: initialDataTheme } = initialHtmlTheme(bootMode);
   const org = toPublicProfile(await getOrgProfile());
 
   return (
     <ClientLayout
       initialHtmlClass={initialHtmlClass}
       initialDataTheme={initialDataTheme}
+      bootThemeMode={bootMode}
       org={org}
     >
       {children}

@@ -23,16 +23,20 @@ import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { OrgProvider } from "@/components/org/OrgProvider";
 import { StaffAgreementPrompt } from "@/components/org/StaffAgreementPrompt";
 import type { PublicOrgProfile } from "@firstline/shared/org";
+import type { ThemeMode } from "@/lib/theme/bootTheme";
 
 export default function ClientLayout({
   children,
   initialHtmlClass,
   initialDataTheme,
+  bootThemeMode = "system",
   org,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
   initialDataTheme?: string;
+  /** Decided by the root layout: the saved choice when signed in, else "system". */
+  bootThemeMode?: ThemeMode;
   org: PublicOrgProfile;
 }) {
   const toastState = useToastState();
@@ -62,13 +66,7 @@ export default function ClientLayout({
         <Script id="theme-boot" strategy="beforeInteractive">
           {`(function(){
   try {
-    var cookies = document.cookie ? document.cookie.split('; ') : [];
-    var map = {};
-    for (var i = 0; i < cookies.length; i++) {
-      var parts = cookies[i].split('=');
-      map[decodeURIComponent(parts[0])] = decodeURIComponent(parts.slice(1).join('='));
-    }
-    var mode = map['themeMode'] || 'system';
+    var mode = ${JSON.stringify(bootThemeMode)};
     var root = document.documentElement;
     var apply = function(m){
       if (m === 'dark') {
