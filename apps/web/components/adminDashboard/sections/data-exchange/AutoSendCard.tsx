@@ -1,14 +1,17 @@
 // apps/web/components/adminDashboard/sections/data-exchange/AutoSendCard.tsx
 // "Automatic sending" under the OpenEMR connection (Phase 6, phase file → Admin screen): who is
 // sent (off, all patients, chosen missions) with a confirm step naming the server, one line of
-// state, the quiet time, counts that open their lists, the background sender line, Pause/Resume,
-// and the question about existing patients right after turning it on (Q112).
+// state with live timers (next send, next try, how long it has been stuck), progress bars for
+// bounded work (patients due now, the "send existing patients" run), the quiet time, counts
+// that open their lists, the background sender line, Pause/Resume, and the question about
+// existing patients right after turning it on (Q112).
 "use client";
 
 import React from "react";
 import { Loader2, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Progress as UiProgress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -34,6 +37,16 @@ import {
   timingLine,
   type CardTone,
 } from "./autoSendDisplay";
+import {
+  catchUpProgress,
+  elapsedText,
+  msSince,
+  nextSendText,
+  progressText,
+  sentLastHourText,
+  startRunText,
+  type Progress,
+} from "./autoSendTiming";
 import { AutoSendList } from "./AutoSendList";
 import { AutoSendPrompt, AutoSendPromptDialog } from "./AutoSendPrompt";
 import { formatWhen, Panel } from "./parts";
@@ -96,6 +109,8 @@ export function AutoSendCardView({ avm }: { avm: AutoSendViewModel }) {
       ) : (
         <div className="flex flex-col gap-4">
           <StateBlock avm={avm} />
+          <CatchUpBlock avm={avm} />
+          <StartRunBlock avm={avm} />
           {s.startPrompt && !avm.promptOpen && <AutoSendPrompt avm={avm} inline />}
           <ScopeBlock avm={avm} />
           {s.mode !== "off" || Object.values(s.counts).some((n) => n > 0) ? <Counts avm={avm} /> : null}
@@ -112,16 +127,33 @@ function StateBlock({ avm }: { avm: AutoSendViewModel }) {
   const s = avm.status!;
   const line = stateLine(s, avm.now);
   const ticker = tickerLine(s, avm.now);
+  const pausedFor = msSince(s.pausedAt, avm.now);
+  // While on: the next send's countdown (patients waiting) and what went in the last hour.
+  const timer =
+    s.state === "on"
+      ? [s.counts.waiting > 0 ? nextSendText(s.nextDueAt, avm.now) : null, sentLastHourText(s.sentLastHour)]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2 text-sm font-medium">
         <span className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", TONE_DOT[line.tone])} aria-hidden />
-        <span data-testid="auto-send-state">{line.text}</span>
+        <span data-testid="auto-send-state" className="tabular-nums">
+          {line.text}
+        </span>
       </div>
+      {timer && (
+        <p className="text-sm tabular-nums text-muted-foreground" data-testid="auto-send-timer">
+          {timer}
+        </p>
+      )}
       {s.state === "paused" && s.pausedReason && (
         <p className="text-sm text-muted-foreground">
           {PAUSE_HELP[s.pausedReason]}
-          {s.pausedAt ? ` Since ${formatWhen(s.pausedAt)}.` : ""}
+          {s.pausedAt ? (
+            <span className="tabular-nums">{` Since ${formatWhen(s.pausedAt)}${pausedFor !== null ? ` (${elapsedText(pausedFor)})` : ""}.`}</span>
+          ) : null}
         </p>
       )}
       <p className="text-sm text-muted-foreground">{timingLine(s)}</p>
@@ -142,6 +174,71 @@ function StateBlock({ avm }: { avm: AutoSendViewModel }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** A label, "12 of 40 · 30%" and the app's progress bar. */
+function ProgressRow({
+  label,
+  progress,
+  testId,
+  children,
+}: {
+  label: string;
+  progress: Progress;
+  testId: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5" data-testid={testId}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="tabular-nums text-muted-foreground">{progressText(progress)}</span>
+      </div>
+      <UiProgress value={progress.percent} max={100} className="h-2" aria-label={`${label}: ${progress.percent}%`} />
+      {children}
+    </div>
+  );
+}
+
+/** Bounded sending work: the patients whose wait is over (none while paused or for one patient). */
+function CatchUpBlock({ avm }: { avm: AutoSendViewModel }) {
+  const p = catchUpProgress(avm.status!);
+  if (!p) return null;
+  return (
+    <ProgressRow label="Sending the patients due now" progress={p} testId="auto-send-catch-up">
+      <p className="text-xs text-muted-foreground">Patients whose wait is over. New changes join the waiting count.</p>
+    </ProgressRow>
+  );
+}
+
+/** The "send existing patients" run (Q112): a bar while it runs, one line for a day after. */
+function StartRunBlock({ avm }: { avm: AutoSendViewModel }) {
+  const run = avm.startRun;
+  if (!run) return null;
+  const details = (
+    <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={avm.openStartRun}>
+      Details
+    </Button>
+  );
+  if (!run.running) {
+    return (
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums text-muted-foreground" data-testid="auto-send-start-run">
+        <span>{`Existing patients: ${startRunText(run, avm.now)}`}</span>
+        {details}
+      </p>
+    );
+  }
+  const st = avm.startRunStatus;
+  const so = msSince(run.startedAt, avm.now);
+  return (
+    <ProgressRow label="Sending existing patients" progress={run.progress} testId="auto-send-start-run">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums text-muted-foreground">
+        {so !== null && <span>{`${elapsedText(so)} so far`}</span>}
+        {st?.paused && <span className="text-amber-700 dark:text-amber-300">{st.detail ? `${st.label}. ${st.detail}` : st.label}</span>}
+        {details}
+      </p>
+    </ProgressRow>
   );
 }
 

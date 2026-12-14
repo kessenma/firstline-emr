@@ -181,6 +181,17 @@ describe.skipIf(!url)("automatic sending, admin side, on a scratch database", ()
     expect(r.status.startChoice).toBe("send_existing");
     expect(r.status.startPrompt).toBeNull();
     expect(r.status.startJobId).toBe(r.jobId);
+    // The card's bar for this run: nobody sent yet, one to go.
+    expect(r.status.startRun).toEqual({
+      jobId: r.jobId!,
+      status: "queued",
+      done: 0,
+      total: 1,
+      startedAt: job.createdAt.toISOString(),
+      finishedAt: null,
+    });
+    // Nothing due in the queue yet: no catch-up bar.
+    expect(r.status.catchUp).toBeNull();
     // The same answer twice: the same run; the other answer: refused.
     expect((await admin.chooseStart(actor, { choice: "send_existing" }, ctx())).jobId).toBe(r.jobId);
     await expectStatus(admin.chooseStart(actor, { choice: "changes_only" }, ctx()), 409);
@@ -253,12 +264,13 @@ describe.skipIf(!url)("automatic sending, admin side, on a scratch database", ()
     await db.insert(schema.fhirOutbox).values([
       { ...base, patientId: ids.Ready, state: "waiting", firstChangedAt: t(-40) },
       { ...base, patientId: ids.Other, state: "waiting", dueAt: t(10) },
-      { ...base, patientId: ids.NoGender, state: "not_ready" },
-      { ...base, patientId: ids.File, state: "from_file" },
+      { ...base, patientId: ids.NoGender, state: "not_ready", updatedAt: t(-3) },
+      { ...base, patientId: ids.File, state: "from_file", updatedAt: t(-10) },
       {
         ...base,
         patientId: ids.Sent,
         state: "needs_attention",
+        updatedAt: t(-1),
         lastSentAt: t(-1),
         lastSource: "auto",
         lastResult: {
@@ -269,13 +281,17 @@ describe.skipIf(!url)("automatic sending, admin side, on a scratch database", ()
           items: [{ kind: "allergy", localId: ids.Sent, outcome: "changed_there", reason: "Changed in OpenEMR since Firstline sent it" }],
         },
       },
-      { ...base, patientId: ids.Pulled, state: "failed", attempts: 4, lastError: "TypeError" },
+      { ...base, patientId: ids.Pulled, state: "failed", attempts: 4, lastError: "TypeError", updatedAt: t(-20) },
     ]);
     const s = await admin.getAutoSendStatus(ctx());
     expect(s.counts).toEqual({ waiting: 2, sent: 0, needs_attention: 1, not_ready: 1, from_file: 1, failed: 1 });
     expect(s.sentLast24h).toBe(1);
+    expect(s.sentLastHour).toBe(1);
     expect(s.oldestWaitingSince).toBe(t(-40).toISOString());
     expect(s.nextDueAt).toBe(t(-5).toISOString());
+    expect(s.serverTime).toBe(clock.toISOString());
+    // Bounded work: one patient due (since t-5); two finished after that, two before it.
+    expect(s.catchUp).toEqual({ due: 1, done: 2, since: t(-5).toISOString() });
 
     const waiting = await admin.listQueue({ state: "waiting", offset: 0 }, ctx());
     expect(waiting.rows.map((r) => r.name)).toEqual(["Zz P6cReady", "Zz P6cOther"]);

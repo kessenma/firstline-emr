@@ -12,7 +12,7 @@
 // - Log rows (AD12): on, off, scope, pause, resume, retry and the Q112 answer as `auto_send` rows
 //   with counts only. Reads (status, lists) write none.
 
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { db as appDb } from "@/db";
 import { missions, patients, users } from "@/db/schema";
 import {
@@ -37,12 +37,14 @@ import { normalizeServerUrl } from "../systems";
 import type {
   AutoSendSettingsRequest,
   AutoSendStatus,
+  CatchUp,
   QueueListResponse,
   QueueRow,
   RetryRequest,
   StartChoiceRequest,
   StartChoiceResponse,
   StartPrompt,
+  StartRun,
 } from "./api";
 import { QUEUE_PAGE_SIZE } from "./api";
 import { attentionReasons, autoSendState, canAdminResume, isTickerSilent, patientSendKind, type PatientLinkFact } from "./rules";
@@ -60,6 +62,7 @@ import {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 60 * 60_000;
+const HOUR_MS = 60 * 60_000;
 /** Most missions one scope may name. */
 export const MAX_SCOPE_MISSIONS = 200;
 /** The reason a file-imported patient waits for a person (Q111). */
@@ -288,6 +291,76 @@ function emptyCounts(): Record<OutboxState, number> {
   return Object.fromEntries(OUTBOX_STATES.map((s) => [s, 0])) as Record<OutboxState, number>;
 }
 
+/**
+ * The bounded part of the queue (`CatchUp`): rows whose wait is over and still waiting, and rows
+ * finished since the oldest of those came due. Null when nothing is due.
+ */
+async function catchUpFacts(d: JobsDb, connectionId: string, now: Date): Promise<CatchUp | null> {
+  const [due] = await d
+    .select({ n: sql<number>`count(*)::int`, since: sql<unknown>`min(${fhirOutbox.dueAt})` })
+    .from(fhirOutbox)
+    .where(and(eq(fhirOutbox.connectionId, connectionId), eq(fhirOutbox.state, "waiting"), lte(fhirOutbox.dueAt, now)));
+  const since = iso(due?.since);
+  const n = Number(due?.n ?? 0);
+  if (!n || !since) return null;
+  const [done] = await d
+    .select({ n: sql<number>`count(*)::int` })
+    .from(fhirOutbox)
+    .where(
+      and(
+        eq(fhirOutbox.connectionId, connectionId),
+        ne(fhirOutbox.state, "waiting"),
+        gte(fhirOutbox.updatedAt, new Date(since)),
+        // Rows a manual send created (patients never queued) aren't part of it.
+        sql`not (coalesce(${fhirOutbox.lastSource}, '') = 'manual' and ${fhirOutbox.createdAt} >= ${since}::timestamptz)`,
+      ),
+    );
+  return { due: n, done: Number(done?.n ?? 0), since };
+}
+
+/** A send job row → `StartRun`: patients found not ready are left out, done never above total. */
+export function startRunFrom(job: {
+  id: string;
+  status: StartRun["status"];
+  counts: Record<string, number> | null;
+  createdAt: Date;
+  startedAt: Date | null;
+  finishedAt: Date | null;
+}): StartRun {
+  const n = (k: string) => {
+    const v = Number(job.counts?.[k] ?? 0);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  };
+  const all = n("patients");
+  const notReady = Math.min(n("notReady"), all);
+  const total = all - notReady;
+  const done = Math.min(total, Math.max(0, Math.min(n("patientsDone"), all) - notReady));
+  return {
+    jobId: job.id,
+    status: job.status,
+    done,
+    total,
+    startedAt: (job.startedAt ?? job.createdAt).toISOString(),
+    finishedAt: job.finishedAt ? job.finishedAt.toISOString() : null,
+  };
+}
+
+async function loadStartRun(d: JobsDb, jobId: string): Promise<StartRun | null> {
+  const [job] = await d
+    .select({
+      id: fhirJobs.id,
+      status: fhirJobs.status,
+      counts: fhirJobs.counts,
+      createdAt: fhirJobs.createdAt,
+      startedAt: fhirJobs.startedAt,
+      finishedAt: fhirJobs.finishedAt,
+    })
+    .from(fhirJobs)
+    .where(eq(fhirJobs.id, jobId))
+    .limit(1);
+  return job ? startRunFrom(job) : null;
+}
+
 /** GET /auto-send. */
 export async function getAutoSendStatus(ctx: AdminCtx = {}): Promise<AutoSendStatus> {
   const { d, now } = ctxOf(ctx);
@@ -296,6 +369,8 @@ export async function getAutoSendStatus(ctx: AdminCtx = {}): Promise<AutoSendSta
   const s = connection ? (await loadSettings(d, connection.id)).s : settingsFromRow(null, "");
   const counts = emptyCounts();
   let sentLast24h = 0;
+  let sentLastHour = 0;
+  let catchUp: CatchUp | null = null;
   let oldestWaitingSince: string | null = null;
   let nextDueAt: string | null = null;
   if (connection) {
@@ -312,11 +387,17 @@ export async function getAutoSendStatus(ctx: AdminCtx = {}): Promise<AutoSendSta
     oldestWaitingSince = iso(w?.oldest);
     nextDueAt = iso(w?.next);
     const [sent] = await d
-      .select({ n: sql<number>`count(*)::int` })
+      .select({
+        day: sql<number>`count(*)::int`,
+        hour: sql<number>`(count(*) filter (where ${fhirOutbox.lastSentAt} > ${new Date(now.getTime() - HOUR_MS).toISOString()}::timestamptz))::int`,
+      })
       .from(fhirOutbox)
       .where(and(eq(fhirOutbox.connectionId, connection.id), gt(fhirOutbox.lastSentAt, new Date(now.getTime() - DAY_MS))));
-    sentLast24h = Number(sent?.n ?? 0);
+    sentLast24h = Number(sent?.day ?? 0);
+    sentLastHour = Number(sent?.hour ?? 0);
+    catchUp = await catchUpFacts(d, connection.id, now);
   }
+  const startRun = s.mode !== "off" && s.startJobId ? await loadStartRun(d, s.startJobId) : null;
   let changedByName: string | null = null;
   if (s.changedById) {
     const [u] = await d
@@ -352,6 +433,10 @@ export async function getAutoSendStatus(ctx: AdminCtx = {}): Promise<AutoSendSta
     startJobId: s.startJobId,
     changedByName,
     changedAt: iso(s.changedAt),
+    serverTime: now.toISOString(),
+    sentLastHour,
+    catchUp: s.mode === "off" ? null : catchUp,
+    startRun,
   };
 }
 

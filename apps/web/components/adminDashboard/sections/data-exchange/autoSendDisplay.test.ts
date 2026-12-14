@@ -45,13 +45,18 @@ describe("autoSendDisplay", () => {
     ).toBe("On: 3 waiting, oldest 4 min");
     expect(stateLine({ ...base, state: "paused", pausedReason: "sign_in" }, NOW).text).toBe("Paused: sign in to OpenEMR again");
     expect(stateLine({ ...base, state: "paused", pausedReason: "restore" }, NOW).text).toBe("Paused after a backup was restored");
-    expect(stateLine({ ...base, state: "backing_off", retryAt: "2026-12-14T12:05:00Z" }, NOW).text).toMatch(/^Waiting for OpenEMR, next try /);
-    // How long it has been stuck, when the server says (older servers don't).
+    expect(stateLine({ ...base, state: "backing_off", retryAt: "2026-12-14T12:05:00Z" }, NOW).text).toBe(
+      "Waiting for OpenEMR, next try in 5:00",
+    );
+    // How long it has been stuck, ticking, when the server says (older servers don't).
     expect(
-      stateLine({ ...base, state: "backing_off", retryAt: "2026-12-14T12:05:00Z", stuckSince: "2026-12-14T10:00:00Z" }, NOW).text,
-    ).toMatch(/^Waiting for OpenEMR for 2 h, next try /);
+      stateLine({ ...base, state: "backing_off", retryAt: "2026-12-14T12:00:45Z", stuckSince: "2026-12-14T09:56:30Z" }, NOW).text,
+    ).toBe("Waiting for OpenEMR for 2 h 03 min, next try in 0:45");
+    expect(stateLine({ ...base, state: "backing_off", retryAt: "2026-12-14T11:59:00Z", stuckSince: null }, NOW).text).toBe(
+      "Waiting for OpenEMR, trying again now",
+    );
     expect(stateLine({ ...base, state: "backing_off", retryAt: null, stuckSince: "2026-12-14T11:56:00Z" }, NOW).text).toBe(
-      "Waiting for OpenEMR for 4 min",
+      "Waiting for OpenEMR for 4 min 00 s",
     );
     expect(stateLine({ ...base, state: "backing_off", retryAt: null, stuckSince: null }, NOW).text).toBe("Waiting for OpenEMR");
     expect(stateLine({ ...base, state: "not_signed_in" }, NOW).tone).toBe("attention");
@@ -75,8 +80,10 @@ describe("autoSendDisplay", () => {
     });
     expect(promptText({ neverSent: 0, notReady: 0, fromFile: 0 }).none).toBe(true);
     expect(countFor({ counts: { ...counts, sent: 40 }, sentLast24h: 3 }, "sent")).toBe(3);
-    expect(dueText("2026-12-14T12:13:00Z", NOW)).toBe("sends in about 13 min");
+    expect(dueText("2026-12-14T12:13:00Z", NOW)).toBe("sends in 13:00");
+    expect(dueText("2026-12-14T12:00:00.400Z", NOW)).toBe("sends in 0:01");
     expect(dueText("2026-12-14T11:59:00Z", NOW)).toBe("due now");
+    expect(dueText(null, NOW)).toBeNull();
   });
 
   test("the client's widens rule matches the server's", () => {

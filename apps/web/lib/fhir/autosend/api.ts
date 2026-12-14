@@ -29,6 +29,7 @@
 // Admin routes: 401 signed out, 403 not an admin. Errors: { error: string, details?: string[] }
 // with 400, 401/403, 404, 409, as the other data exchange routes.
 
+import type { FhirJobStatus } from "../jobs/types";
 import type {
   AutoSendMode,
   AutoSendState,
@@ -122,6 +123,37 @@ export interface AutoSendStatus {
   startJobId: string | null;
   changedByName: string | null;
   changedAt: string | null;
+  // Optional, added for the card's progress bars and timers; an older server leaves them out
+  // and the card shows what it did before.
+  /** The server's clock when this answer was made (ISO): the card's timers count from it. */
+  serverTime?: string;
+  /** Patients sent automatically or by hand in the last hour. */
+  sentLastHour?: number;
+  /** Patients due now and those finished since the oldest of them came due; null when none is due. */
+  catchUp?: CatchUp | null;
+  /** The "send the existing patients now" run (`startJobId`); null without one. */
+  startRun?: StartRun | null;
+}
+
+/**
+ * Bounded sending work: the patients whose wait is over. `due` are still waiting to go, `done`
+ * finished (sent, needs attention, not ready, failed) since `since`, the time the oldest of the
+ * due ones came due. Patients whose wait isn't over aren't in it: the queue itself has no end.
+ */
+export interface CatchUp {
+  due: number;
+  done: number;
+  since: string;
+}
+
+/** The Q112 send run, from its job row. Patients found not ready are left out of both numbers. */
+export interface StartRun {
+  jobId: string;
+  status: FhirJobStatus;
+  done: number;
+  total: number;
+  startedAt: string;
+  finishedAt: string | null;
 }
 
 export interface AutoSendSettingsRequest {

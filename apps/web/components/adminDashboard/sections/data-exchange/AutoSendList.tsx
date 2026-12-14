@@ -77,7 +77,7 @@ function Row({ row, avm }: { row: QueueRow; avm: AutoSendViewModel }) {
             {row.name}
           </a>
           {row.recordNumber && <span className="text-xs tabular-nums text-muted-foreground">{`No. ${row.recordNumber}`}</span>}
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs tabular-nums text-muted-foreground">
             {row.state === "waiting"
               ? `changed ${sinceText(row.since, avm.now)} · ${dueText(row.dueAt, avm.now)}`
               : row.state === "sent" && row.lastSentAt
