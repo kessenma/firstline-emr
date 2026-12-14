@@ -495,6 +495,10 @@ bucket_definitions:
   #
   # Columns are listed by name. Removed rows (status entered_in_error) are left out, so they
   # disappear from phones; the server keeps them.
+  #
+  # Visits and their vitals and labs (patient_encounters, patient_observations; OpenEMR Phase 4,
+  # Q88) ride in the same bucket. Adding them makes phones download this bucket once more.
+  # rx_order_items stays server-only (Q71): phones read prescriptions from rx_orders.
   clinical_lists:
     parameters:
       - SELECT 'lists' as list_id FROM users WHERE id = request.user_id()
@@ -503,4 +507,14 @@ bucket_definitions:
                start_date, end_date, reaction, severity, dose_text, relation, note,
                source, recorded_by_id, recorded_by_name, created_at, updated_at
         FROM patient_list_items
+        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'
+      - SELECT id, patient_id, class, status, start_at, end_at, reason_text, mission_id,
+               video_call_session_id, source, recorded_by_id, recorded_by_name, note,
+               created_at, updated_at
+        FROM patient_encounters
+        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'
+      - SELECT id, patient_id, encounter_id, category, code_system, code, code_display, text,
+               value_num, unit, value_text, components, reference_range_text, effective_at,
+               status, note, source, recorded_by_id, recorded_by_name, created_at, updated_at
+        FROM patient_observations
         WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'

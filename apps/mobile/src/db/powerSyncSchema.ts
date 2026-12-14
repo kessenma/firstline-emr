@@ -121,6 +121,7 @@ const notes = new Table(
     attending_physician_name: column.text, // denormalized for offline display
     content: column.text, // JSON object as text
     draft: column.integer, // boolean as 0/1
+    encounter_id: column.text, // UUID of the visit (patient_encounters.id), optional
     last_editor_id: column.text, // UUID — transient: who last edited
     last_editor_name: column.text, // transient: editor display name
     last_editor_account_type: column.text, // transient: 'Doctor' | 'Triage'
@@ -536,6 +537,65 @@ const patient_list_items = new Table(
     indexes: {
       patient_idx: ['patient_id'],
       patient_kind_idx: ['patient_id', 'kind'],
+    },
+  },
+);
+
+// Visits (OpenEMR plan, Phase 4). Synced by the `clinical_lists` bucket without removed rows. No
+// `id` column: PowerSync adds it. One video visit per call (video_call_session_id).
+const patient_encounters = new Table(
+  {
+    patient_id: column.text, // UUID foreign key to patients.id
+    class: column.text, // 'AMB' in person | 'VR' video | 'HH' home | 'FLD' field
+    status: column.text, // 'planned' | 'in_progress' | 'finished' | 'cancelled' | 'entered_in_error'
+    start_at: column.text, // ISO timestamp
+    end_at: column.text, // ISO timestamp
+    reason_text: column.text,
+    mission_id: column.text,
+    video_call_session_id: column.text,
+    source: column.text, // 'clinician' | 'video_call' | 'import' | 'legacy_visits'
+    recorded_by_id: column.text,
+    recorded_by_name: column.text,
+    note: column.text,
+    created_at: column.text, // ISO timestamp
+    updated_at: column.text, // ISO timestamp
+  },
+  {
+    indexes: {
+      patient_idx: ['patient_id'],
+      patient_start_idx: ['patient_id', 'start_at'],
+    },
+  },
+);
+
+// Vitals and lab results of a visit (OpenEMR plan, Phase 4). Same bucket and rules as above.
+const patient_observations = new Table(
+  {
+    patient_id: column.text, // UUID foreign key to patients.id
+    encounter_id: column.text, // UUID of the visit; null for imported labs without one
+    category: column.text, // 'vital_signs' | 'laboratory'
+    code_system: column.text, // e.g. http://loinc.org
+    code: column.text,
+    code_display: column.text,
+    text: column.text, // label as shown
+    value_num: column.real,
+    unit: column.text, // UCUM code as entered (Cel, [degF], kg, …)
+    value_text: column.text,
+    components: column.text, // JSON array as text: blood pressure [{code, value, unit}]
+    reference_range_text: column.text,
+    effective_at: column.text, // ISO timestamp
+    status: column.text, // 'final' | 'amended' | 'entered_in_error'
+    note: column.text,
+    source: column.text, // 'clinician' | 'import' | 'legacy_visits'
+    recorded_by_id: column.text,
+    recorded_by_name: column.text,
+    created_at: column.text, // ISO timestamp
+    updated_at: column.text, // ISO timestamp
+  },
+  {
+    indexes: {
+      patient_idx: ['patient_id'],
+      encounter_idx: ['encounter_id'],
     },
   },
 );
@@ -986,6 +1046,8 @@ export const powerSyncSchema = new Schema({
   // Video consult log
   video_call_sessions,
   patient_list_items,
+  patient_encounters,
+  patient_observations,
 
   // Mission tables
   missions,
@@ -1036,6 +1098,8 @@ export const TABLES = {
   NOTE_EDITS: 'note_edits',
   VIDEO_CALL_SESSIONS: 'video_call_sessions',
   PATIENT_LIST_ITEMS: 'patient_list_items',
+  PATIENT_ENCOUNTERS: 'patient_encounters',
+  PATIENT_OBSERVATIONS: 'patient_observations',
   MISSIONS: 'missions',
   MISSION_ATTACHMENTS: 'mission_attachments',
   ADMINS: 'admins',
