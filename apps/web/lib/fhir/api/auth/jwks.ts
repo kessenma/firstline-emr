@@ -73,8 +73,8 @@ export function cacheSeconds(cacheControl: string | null | undefined): number {
   return Math.min(DEFAULT_CACHE_S, JWKS_CACHE_MAX_S);
 }
 
-/** GET the URL under the D12 rules. Throws on any refusal or network failure. */
-async function fetchKeySetText(url: string, allowPrivate: boolean, nodeEnv?: string): Promise<FetchedKeySet> {
+/** GET the URL under the D12 rules (also the admin save check). Throws on any refusal or network failure. */
+export async function fetchKeySetText(url: string, allowPrivate: boolean, nodeEnv?: string): Promise<FetchedKeySet> {
   const http = createRemoteHttp({
     baseUrl: url,
     allowPrivate,

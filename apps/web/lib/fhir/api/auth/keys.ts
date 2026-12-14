@@ -5,8 +5,11 @@
 //
 //   - Public members only. A key holding a private member (`d`, RSA primes, a symmetric `k`) is
 //     refused with "Paste the public key only", in a pasted set and in a fetched one alike.
-//   - Every key has a `kid`; RSA keys have at least RSA_MIN_BITS; EC keys use P-384. A key whose
-//     `alg` or `use` says it isn't for RS384/ES384 signatures is refused.
+//   - Every key has a `kid` (at most MAX_KID_LENGTH characters); RSA keys have at least
+//     RSA_MIN_BITS; EC keys use P-384. A key whose `alg` or `use` says it isn't for RS384/ES384
+//     signatures is refused. At most MAX_KEYS keys in a set; only checked members are stored.
+//   - This is the one key-set rule: the token route and the admin routes (admin.ts, when a client
+//     is saved) both read sets with `parseKeySet`; the messages here are the panel's words.
 //   - Pasted sets (strict): any unusable key or a repeated `kid` refuses the whole set, so the
 //     admin sees the problem when saving. Fetched sets (lenient): keys this server can't use are
 //     skipped (a hosted set may carry encryption keys); a private member still refuses the set.
@@ -18,13 +21,15 @@ import { ALGS, JWKS_MAX_BYTES, RSA_MIN_BITS, type ApiAlg } from "../constants";
 
 /** Members that only a private (or symmetric) key has (RFC 7517/7518). */
 const PRIVATE_MEMBERS = ["d", "p", "q", "dp", "dq", "qi", "oth", "k"] as const;
-/** Public members kept when a set is stored. */
+/** Public members kept when a set is stored (only what is checked; certificates are not). */
 const PUBLIC_MEMBERS: Record<string, readonly string[]> = {
-  RSA: ["kty", "kid", "use", "alg", "key_ops", "n", "e", "x5c", "x5t", "x5t#S256"],
-  EC: ["kty", "kid", "use", "alg", "key_ops", "crv", "x", "y", "x5c", "x5t", "x5t#S256"],
+  RSA: ["kty", "kid", "use", "alg", "key_ops", "n", "e"],
+  EC: ["kty", "kid", "use", "alg", "key_ops", "crv", "x", "y"],
 };
-/** More keys than this in one set is refused (rotation needs two or three). */
-export const MAX_KEYS = 20;
+/** More keys than this in one set is refused (rotation needs two; a few more is plenty). */
+export const MAX_KEYS = 10;
+/** Longest `kid` accepted. */
+export const MAX_KID_LENGTH = 200;
 
 export type KeySetProblem =
   | "not_json"
@@ -36,25 +41,30 @@ export type KeySetProblem =
   | "missing_kid"
   | "duplicate_kid"
   | "unsupported_key"
+  | "wrong_curve"
   | "weak_key"
   | "wrong_alg"
   | "not_for_signing"
   | "bad_key";
 
+const NO_KEYS = 'No keys found. Paste a key set ({ "keys": [...] }) or one key.';
+
+/** Plain words for each problem; the admin panel shows them as they are. Never key material. */
 export const KEY_SET_MESSAGES: Record<KeySetProblem, string> = {
-  not_json: "The key set isn't valid JSON.",
-  too_large: `The key set is larger than ${JWKS_MAX_BYTES} bytes.`,
-  not_a_key_set: "This isn't a JWK Set or a JWK (expected {\"keys\": [...]} or one key with \"kty\").",
-  empty: "The key set holds no keys.",
-  too_many_keys: `The key set holds more than ${MAX_KEYS} keys.`,
-  private_key: "Paste the public key only: this key set holds a private key.",
-  missing_kid: "Every key needs a \"kid\".",
-  duplicate_kid: "Two keys have the same \"kid\".",
-  unsupported_key: "Only RSA keys and EC keys on the P-384 curve can be used.",
-  weak_key: `RSA keys need at least ${RSA_MIN_BITS} bits.`,
-  wrong_alg: "Keys must be for RS384 or ES384 signatures.",
-  not_for_signing: "A key marked for encryption (\"use\": \"enc\") can't sign.",
-  bad_key: "A key in the set couldn't be read.",
+  not_json: "The key isn't valid JSON. Paste the public key set (JWKS) or one public key (JWK).",
+  too_large: "The key set is too large.",
+  not_a_key_set: NO_KEYS,
+  empty: NO_KEYS,
+  too_many_keys: `A key set can hold at most ${MAX_KEYS} keys.`,
+  private_key: "Paste the public key only. This looks like a private key: keep it on the other system.",
+  missing_kid: "Each key needs a key id (kid).",
+  duplicate_kid: "Two keys have the same key id (kid).",
+  unsupported_key: `Use an RSA key (${RSA_MIN_BITS} bits or more) or an EC key on curve P-384.`,
+  wrong_curve: "EC keys must use curve P-384.",
+  weak_key: `RSA keys must be at least ${RSA_MIN_BITS} bits.`,
+  wrong_alg: `A key's alg must be ${ALGS.join(" or ")}.`,
+  not_for_signing: "A key's use must be sig.",
+  bad_key: "This key can't be read. Check that it was copied whole.",
 };
 
 /** One usable public key. */
@@ -102,11 +112,13 @@ function readKey(jwk: Record<string, unknown>): OneKey {
   if (hasPrivateMember(jwk)) return { ok: false, problem: "private_key" };
   const kty = jwk.kty;
   if (kty !== "RSA" && kty !== "EC") return { ok: false, problem: "unsupported_key" };
-  if (typeof jwk.kid !== "string" || !jwk.kid.trim()) return { ok: false, problem: "missing_kid" };
+  if (typeof jwk.kid !== "string" || !jwk.kid.trim() || jwk.kid.length > MAX_KID_LENGTH) {
+    return { ok: false, problem: "missing_kid" };
+  }
   if (jwk.use !== undefined && jwk.use !== "sig") return { ok: false, problem: "not_for_signing" };
   if (jwk.alg !== undefined && !(ALGS as readonly unknown[]).includes(jwk.alg)) return { ok: false, problem: "wrong_alg" };
   if (jwk.alg !== undefined && ktyForAlg(jwk.alg as string) !== kty) return { ok: false, problem: "wrong_alg" };
-  if (kty === "EC" && jwk.crv !== "P-384") return { ok: false, problem: "unsupported_key" };
+  if (kty === "EC" && jwk.crv !== "P-384") return { ok: false, problem: "wrong_curve" };
   const kept: Record<string, unknown> = {};
   for (const m of PUBLIC_MEMBERS[kty]) if (m in jwk) kept[m] = jwk[m];
   let key: KeyObject;
@@ -124,7 +136,8 @@ function readKey(jwk: Record<string, unknown>): OneKey {
     if (key.asymmetricKeyType !== "rsa") return { ok: false, problem: "unsupported_key" };
     if (bits < RSA_MIN_BITS) return { ok: false, problem: "weak_key" };
   } else {
-    if (key.asymmetricKeyType !== "ec" || details.namedCurve !== "secp384r1") return { ok: false, problem: "unsupported_key" };
+    if (key.asymmetricKeyType !== "ec") return { ok: false, problem: "unsupported_key" };
+    if (details.namedCurve !== "secp384r1") return { ok: false, problem: "wrong_curve" };
     bits = 384;
   }
   return {
@@ -165,17 +178,18 @@ export function parseKeySet(input: unknown, opts: { strict: boolean }): KeySetRe
   else return fail("not_a_key_set");
   if (!list.length) return fail("empty");
   if (list.length > MAX_KEYS) return fail("too_many_keys");
+  // A private member anywhere refuses the set first, in both modes: whoever holds it has leaked
+  // it, and the admin must hear that before any other problem with the set.
+  if (list.some((item) => isObject(item) && hasPrivateMember(item))) return fail("private_key");
 
   const keys: ClientKey[] = [];
   const stored: Array<Record<string, unknown>> = [];
   const kids = new Set<string>();
   for (const item of list) {
     if (!isObject(item)) {
-      if (opts.strict) return fail("not_a_key_set");
+      if (opts.strict) return fail("bad_key");
       continue;
     }
-    // A private member refuses the set in both modes: whoever holds it has leaked it.
-    if (hasPrivateMember(item)) return fail("private_key");
     const one = readKey(item);
     if (!one.ok) {
       if (opts.strict) return fail(one.problem);

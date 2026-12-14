@@ -10,6 +10,9 @@
 //   view shows key ids and short thumbprints, never the key. A key set URL is checked against the
 //   same address rules as the OpenEMR connection (D12, remote/urlRules.ts) and fetched once on
 //   save through remote/http.ts (which applies the rules to every resolved address too).
+// - One key rule: pasted sets and fetched sets are read with the token route's own parser
+//   (auth/keys.ts `parseKeySet`, strict for pasted sets, lenient for fetched ones as at token
+//   time) and fetched with its fetcher (auth/jwks.ts), so what saves is what signs in.
 // - Record types: Practitioner and CareTeam are offered unticked (Q132; the panel's default).
 // - Patients: chosen missions (at least one), or all patients, which needs `confirmAllPatients`
 //   (Q131). A patient with no mission is read only under All (RD6).
@@ -22,7 +25,7 @@
 //   admin as who, counts only. Reads write none.
 // - Usage in the list: fhir_api_usage of the last 24 hours, counts only (no patient ids, Q133).
 
-import { createHash, createPublicKey } from "node:crypto";
+import { createHash } from "node:crypto";
 import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db as appDb } from "@/db";
 import { missions } from "@/db/schema";
@@ -31,7 +34,8 @@ import { JobApiError } from "../jobs/confirm";
 import type { JobsDb } from "../jobs/runner";
 import { checkServerUrl } from "../remote/urlRules";
 import type { ApiClientListResponse, ApiClientRequest, ApiClientView } from "./api";
-import { ALGS, FHIR_API_PATH, JWKS_FETCH_MS, JWKS_MAX_BYTES, RSA_MIN_BITS, TOKEN_PATH } from "./constants";
+import { MAX_KEYS, MAX_KID_LENGTH, KEY_SET_MESSAGES, parseKeySet } from "./auth/keys";
+import { FHIR_API_PATH, TOKEN_PATH } from "./constants";
 import { API_RESOURCE_TYPES, PATIENT_SCOPES, type ApiResourceType, type PatientScope } from "./types";
 
 /** The exchange log action for every admin change to an API client (RD13). */
@@ -41,28 +45,26 @@ export type ApiClientLogDetail = "registered" | "edited" | "key_changed" | "revo
 export const MAX_NAME_LENGTH = 120;
 export const MAX_CONTACT_LENGTH = 300;
 export const MAX_CLIENT_MISSIONS = 200;
-/** Keys in one pasted set (rotation needs two; a few more is plenty). */
-export const MAX_KEYS = 10;
-export const MAX_KID_LENGTH = 200;
+export { MAX_KEYS, MAX_KID_LENGTH };
 export const MAX_URL_LENGTH = 2000;
 const DAY_MS = 24 * 60 * 60_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Words the panel and the routes share. */
+/** Words the panel and the routes share (the key rules' words come from auth/keys.ts). */
 export const KEY_MESSAGES = {
-  privateKey: "Paste the public key only. This looks like a private key: keep it on the other system.",
-  notJson: "The key isn't valid JSON. Paste the public key set (JWKS) or one public key (JWK).",
-  noKeys: "No keys found. Paste a key set ({ \"keys\": [...] }) or one key.",
-  tooMany: `A key set can hold at most ${MAX_KEYS} keys.`,
-  tooLarge: "The key set is too large.",
-  needKid: "Each key needs a key id (kid).",
-  duplicateKid: "Two keys have the same key id (kid).",
-  kty: "Use an RSA key (2048 bits or more) or an EC key on curve P-384.",
-  curve: "EC keys must use curve P-384.",
-  rsaSize: `RSA keys must be at least ${RSA_MIN_BITS} bits.`,
-  alg: `A key's alg must be ${ALGS.join(" or ")}.`,
-  use: "A key's use must be sig.",
-  unreadable: "This key can't be read. Check that it was copied whole.",
+  privateKey: KEY_SET_MESSAGES.private_key,
+  notJson: KEY_SET_MESSAGES.not_json,
+  noKeys: KEY_SET_MESSAGES.empty,
+  tooMany: KEY_SET_MESSAGES.too_many_keys,
+  tooLarge: KEY_SET_MESSAGES.too_large,
+  needKid: KEY_SET_MESSAGES.missing_kid,
+  duplicateKid: KEY_SET_MESSAGES.duplicate_kid,
+  kty: KEY_SET_MESSAGES.unsupported_key,
+  curve: KEY_SET_MESSAGES.wrong_curve,
+  rsaSize: KEY_SET_MESSAGES.weak_key,
+  alg: KEY_SET_MESSAGES.wrong_alg,
+  use: KEY_SET_MESSAGES.not_for_signing,
+  unreadable: KEY_SET_MESSAGES.bad_key,
   oneSource: "Paste the public key or give the key set URL, not both.",
   noSource: "Paste the public key or give the key set URL.",
 } as const;
@@ -108,73 +110,29 @@ export interface PublicJwk {
 
 export type KeySetCheck = { ok: true; jwks: { keys: PublicJwk[] } } | { ok: false; message: string };
 
-/** Members a private (or symmetric) key carries; a public key has none of them. */
-const PRIVATE_MEMBERS = ["d", "p", "q", "dp", "dq", "qi", "oth", "k"] as const;
-/** What is stored of each key: the public members and a few harmless labels. */
-const KEEP: Record<"RSA" | "EC", readonly string[]> = {
-  RSA: ["kty", "kid", "n", "e", "alg", "use", "key_ops"],
-  EC: ["kty", "kid", "crv", "x", "y", "alg", "use", "key_ops"],
-};
-
 /**
- * Checks a pasted key set (a JWKS, or one JWK): public keys only, each with a unique `kid`, RSA of
- * RSA_MIN_BITS or more or EC P-384, `alg` (if given) one of ALGS, `use` (if given) sig. Returns
- * the set with public members only. Never echoes key material in its messages.
+ * Checks a pasted key set (a JWKS, or one JWK) with the token route's parser in strict mode:
+ * public keys only, each with a unique `kid`, RSA of RSA_MIN_BITS or more or EC P-384, `alg` (if
+ * given) RS384/ES384 for its key type, `use` (if given) sig. Returns the set with public members
+ * only. Never echoes key material in its messages.
  */
 export function checkKeySet(input: unknown): KeySetCheck {
-  let value = input;
-  if (typeof value === "string") {
-    if (Buffer.byteLength(value, "utf8") > JWKS_MAX_BYTES) return { ok: false, message: KEY_MESSAGES.tooLarge };
-    try {
-      value = JSON.parse(value);
-    } catch {
-      return { ok: false, message: KEY_MESSAGES.notJson };
-    }
-  } else if (value && typeof value === "object") {
-    if (Buffer.byteLength(JSON.stringify(value), "utf8") > JWKS_MAX_BYTES) return { ok: false, message: KEY_MESSAGES.tooLarge };
-  }
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, message: KEY_MESSAGES.noKeys };
-  const obj = value as Record<string, unknown>;
-  const list: unknown[] = Array.isArray(obj.keys) ? obj.keys : typeof obj.kty === "string" ? [obj] : [];
-  if (list.length === 0) return { ok: false, message: KEY_MESSAGES.noKeys };
-  if (list.length > MAX_KEYS) return { ok: false, message: KEY_MESSAGES.tooMany };
+  const parsed = parseKeySet(input, { strict: true });
+  if (!parsed.ok) return { ok: false, message: parsed.message };
+  return { ok: true, jwks: parsed.set.jwks as { keys: PublicJwk[] } };
+}
 
-  // A private member anywhere wins over every other message: the admin must hear it first.
-  for (const k of list) {
-    if (k && typeof k === "object" && PRIVATE_MEMBERS.some((m) => m in (k as object))) {
-      return { ok: false, message: KEY_MESSAGES.privateKey };
-    }
-  }
-
-  const keys: PublicJwk[] = [];
-  const kids = new Set<string>();
-  for (const k of list) {
-    if (!k || typeof k !== "object" || Array.isArray(k)) return { ok: false, message: KEY_MESSAGES.unreadable };
-    const jwk = k as Record<string, unknown>;
-    if (typeof jwk.kid !== "string" || !jwk.kid.trim() || jwk.kid.length > MAX_KID_LENGTH) {
-      return { ok: false, message: KEY_MESSAGES.needKid };
-    }
-    if (kids.has(jwk.kid)) return { ok: false, message: KEY_MESSAGES.duplicateKid };
-    kids.add(jwk.kid);
-    if (jwk.kty !== "RSA" && jwk.kty !== "EC") return { ok: false, message: KEY_MESSAGES.kty };
-    if (jwk.kty === "EC" && jwk.crv !== "P-384") return { ok: false, message: KEY_MESSAGES.curve };
-    if (jwk.alg !== undefined && !(jwk.alg === (jwk.kty === "RSA" ? "RS384" : "ES384"))) {
-      return { ok: false, message: KEY_MESSAGES.alg };
-    }
-    if (jwk.use !== undefined && jwk.use !== "sig") return { ok: false, message: KEY_MESSAGES.use };
-    const kept: Record<string, unknown> = {};
-    for (const m of KEEP[jwk.kty]) if (jwk[m] !== undefined) kept[m] = jwk[m];
-    try {
-      const key = createPublicKey({ key: kept as never, format: "jwk" });
-      const details = key.asymmetricKeyDetails;
-      if (jwk.kty === "RSA" && (details?.modulusLength ?? 0) < RSA_MIN_BITS) return { ok: false, message: KEY_MESSAGES.rsaSize };
-      if (jwk.kty === "EC" && details?.namedCurve !== "secp384r1") return { ok: false, message: KEY_MESSAGES.curve };
-    } catch {
-      return { ok: false, message: KEY_MESSAGES.unreadable };
-    }
-    keys.push(kept as PublicJwk);
-  }
-  return { ok: true, jwks: { keys } };
+/**
+ * Checks a fetched key set the way the token route will read it (lenient: keys this server can't
+ * use are skipped, a private member refuses the set), plus at least one usable key and no `kid`
+ * used twice among the usable keys (an assertion naming it would be refused).
+ */
+export function checkFetchedKeySet(input: unknown): { ok: true } | { ok: false; message: string } {
+  const parsed = parseKeySet(input, { strict: false });
+  if (!parsed.ok) return { ok: false, message: parsed.message };
+  const kids = parsed.set.keys.map((k) => `${k.kty} ${k.kid}`);
+  if (new Set(kids).size !== kids.length) return { ok: false, message: KEY_SET_MESSAGES.duplicate_kid };
+  return { ok: true };
 }
 
 /** RFC 7638 thumbprint (SHA-256, base64url) of a public RSA or EC key. */
@@ -214,26 +172,19 @@ export function checkKeySetUrl(
   return { ok: true, url: url.toString() };
 }
 
-/** Fetches a key set URL once (save time): D12 rules on every resolved address, 5 s, 64 KB, no redirects. */
+/**
+ * Fetches a key set URL once (save time) with the token route's fetcher (auth/jwks.ts): D12 rules
+ * on every resolved address, JWKS_FETCH_MS, JWKS_MAX_BYTES, no redirects. Throws RemoteError on a
+ * refused or failed request, JobApiError(400) on another status or non-JSON.
+ */
 export async function fetchKeySetOnce(url: string, allowPrivateAddress: boolean): Promise<unknown> {
-  const { createRemoteHttp } = await import("../remote/http");
-  const u = new URL(url);
-  const http = createRemoteHttp({
-    baseUrl: u.origin,
-    allowPrivate: allowPrivateAddress,
-    timeoutMs: JWKS_FETCH_MS,
-    idleTimeoutMs: JWKS_FETCH_MS,
-    maxBodyBytes: JWKS_MAX_BYTES,
-  });
-  const res = await http.request("GET", u, { headers: { Accept: "application/jwk-set+json, application/json" } });
+  const { fetchKeySetText } = await import("./auth/jwks");
+  const res = await fetchKeySetText(url, allowPrivateAddress);
   if (res.status !== 200) {
-    // Drain quietly; a redirect is never followed.
-    await res.text().catch(() => "");
     throw new JobApiError(400, "Couldn't fetch the key set", [`The address answered ${res.status}.`]);
   }
-  const text = await res.text();
   try {
-    return JSON.parse(text);
+    return JSON.parse(res.body);
   } catch {
     throw new JobApiError(400, "Couldn't fetch the key set", ["The address didn't answer with JSON."]);
   }
@@ -448,7 +399,7 @@ async function checkUrlKeySet(c: Ctx, url: string, allowPrivateAddress: boolean)
     const msg = raw ? raw.replace(/^[^:]{1,80}:\s*/, "").replace(/^./, (ch) => ch.toUpperCase()) : null;
     throw new JobApiError(400, "Couldn't fetch the key set", msg ? [msg] : ["Check the address and that this server can reach it."]);
   }
-  const check = checkKeySet(fetched);
+  const check = checkFetchedKeySet(fetched);
   if (!check.ok) throw new JobApiError(400, "The key set at that address can't be used", [check.message]);
 }
 

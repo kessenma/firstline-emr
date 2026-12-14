@@ -1,7 +1,7 @@
 // Key set parsing (Phase 7 → RD4, S2). Keys are generated at run time.
 import { describe, expect, test } from "bun:test";
 import { JWKS_MAX_BYTES } from "../constants";
-import { hasPrivateMember, parseKeySet, selectKey } from "./keys";
+import { hasPrivateMember, MAX_KEYS, MAX_KID_LENGTH, parseKeySet, selectKey } from "./keys";
 import { makeTestKey, privateJwk } from "./testKeys";
 
 const ec = makeTestKey("ES384");
@@ -49,7 +49,7 @@ describe("parseKeySet (pasted, strict)", () => {
     expect(problem({ keys: [noKid] })).toBe("missing_kid");
     expect(problem({ keys: [ec.publicJwk, { ...rsa.publicJwk, kid: ec.kid }] })).toBe("duplicate_kid");
     expect(problem({ keys: [makeTestKey("RS384", { bits: 1024 }).publicJwk] })).toBe("weak_key");
-    expect(problem({ keys: [makeTestKey("ES384", { curve: "P-256", noAlg: true }).publicJwk] })).toBe("unsupported_key");
+    expect(problem({ keys: [makeTestKey("ES384", { curve: "P-256", noAlg: true }).publicJwk] })).toBe("wrong_curve");
     expect(problem({ keys: [{ ...ec.publicJwk, use: "enc" }] })).toBe("not_for_signing");
     expect(problem({ keys: [{ ...rsa.publicJwk, alg: "RS256" }] })).toBe("wrong_alg");
     expect(problem({ keys: [{ ...rsa.publicJwk, alg: "ES384" }] })).toBe("wrong_alg");
@@ -60,6 +60,29 @@ describe("parseKeySet (pasted, strict)", () => {
     expect(problem("{not json")).toBe("not_json");
     expect(problem("x".repeat(JWKS_MAX_BYTES + 1))).toBe("too_large");
     expect(problem({ keys: Array.from({ length: 21 }, () => ec.publicJwk) })).toBe("too_many_keys");
+  });
+});
+
+describe("parseKeySet (the rules the admin save shares)", () => {
+  test("at most MAX_KEYS keys, a kid of at most MAX_KID_LENGTH, a private key named first", () => {
+    const problem = (input: unknown) => {
+      const r = parseKeySet(input, { strict: true });
+      return r.ok ? "ok" : r.problem;
+    };
+    const ten = Array.from({ length: MAX_KEYS }, (_, i) => ({ ...ec.publicJwk, kid: `k${i}` }));
+    expect(problem({ keys: ten })).toBe("ok");
+    expect(problem({ keys: [...ten, { ...ec.publicJwk, kid: "one-more" }] })).toBe("too_many_keys");
+    expect(problem({ keys: [{ ...ec.publicJwk, kid: "k".repeat(MAX_KID_LENGTH) }] })).toBe("ok");
+    expect(problem({ keys: [{ ...ec.publicJwk, kid: "k".repeat(MAX_KID_LENGTH + 1) }] })).toBe("missing_kid");
+    // Whatever else is wrong, a private key is what the admin hears.
+    expect(problem({ keys: [{ kid: "same" }, { kid: "same" }, privateJwk(rsa)] })).toBe("private_key");
+    expect(problem({ keys: ["not a key", ec.publicJwk] })).toBe("bad_key");
+  });
+
+  test("certificate members are not stored (only what is checked)", () => {
+    const r = parseKeySet({ keys: [{ ...rsa.publicJwk, x5c: ["made-up"], x5t: "made-up" }] }, { strict: true });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(Object.keys(r.set.jwks.keys[0]).sort()).toEqual(["alg", "e", "kid", "kty", "n"]);
   });
 });
 

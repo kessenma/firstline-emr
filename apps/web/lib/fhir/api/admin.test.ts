@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash, generateKeyPairSync } from "node:crypto";
 import {
   apiUrls,
+  checkFetchedKeySet,
   checkKeySet,
   checkKeySetUrl,
   fetchKeySetOnce,
@@ -16,6 +17,7 @@ import {
   toApiClientView,
 } from "./admin";
 import { JobApiError } from "../jobs/confirm";
+import { parseKeySet } from "./auth/keys";
 import type { FhirApiClientRow } from "@/db/schema/dataExchange";
 
 const M1 = "00000000-0000-4000-8000-0000000000a1";
@@ -79,6 +81,37 @@ describe("checkKeySet", () => {
     const r = checkKeySet({ keys: [{ ...priv, kid: "p" }] });
     expect(r.ok).toBe(false);
     if (!r.ok) for (const v of [priv.d, priv.x, priv.y]) expect(r.message).not.toContain(v);
+  });
+});
+
+describe("one key rule with the token route (auth/keys.ts)", () => {
+  test("a pasted set is accepted here exactly when the token route's strict parser accepts it", () => {
+    const priv = { ...(ecPair().privateKey.export({ format: "jwk" }) as Record<string, unknown>), kid: "p" };
+    const inputs: unknown[] = [
+      { keys: [ecPublic("a"), rsaPublic("b")] },
+      { keys: [ecPublic("d"), ecPublic("d")] },
+      { keys: [priv] },
+      { keys: [{ ...ecPublic("a"), use: "enc" }] },
+      { keys: [{ ...ecPublic("x"), kid: "x".repeat(201) }] },
+      { keys: Array.from({ length: 11 }, (_, i) => ecPublic(`k${i}`)) },
+      rsaPublic("small", 1024),
+      "{nope",
+    ];
+    for (const input of inputs) {
+      const strict = parseKeySet(input, { strict: true });
+      const here = checkKeySet(input);
+      expect(here.ok).toBe(strict.ok);
+      if (!here.ok && !strict.ok) expect(here.message).toBe(strict.message);
+    }
+  });
+
+  test("a fetched set is read as at token time: unusable keys skipped, a private key or a repeated kid refused", () => {
+    const enc = { ...rsaPublic("enc"), use: "enc" };
+    expect(checkFetchedKeySet({ keys: [enc, ecPublic("sig")] })).toEqual({ ok: true });
+    expect(checkFetchedKeySet({ keys: [enc] })).toEqual({ ok: false, message: KEY_MESSAGES.kty });
+    const priv = { ...(ecPair().privateKey.export({ format: "jwk" }) as Record<string, unknown>), kid: "p" };
+    expect(checkFetchedKeySet({ keys: [ecPublic("sig"), priv] })).toEqual({ ok: false, message: KEY_MESSAGES.privateKey });
+    expect(checkFetchedKeySet({ keys: [ecPublic("same"), ecPublic("same")] })).toEqual({ ok: false, message: KEY_MESSAGES.duplicateKid });
   });
 });
 
