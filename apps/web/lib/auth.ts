@@ -13,13 +13,13 @@ import { db } from "@/db/connection";
 import { users, admins, userSettings, passkeyCredentials, totpCredentials } from "@/db/schema";
 import { FeatureFlags } from "@/lib/featureFlags";
 import { eq, and, count as drizzleCount } from "drizzle-orm";
-import { JWT_CONFIG } from "@/lib/jwt-config";
 import { Languages } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
+import { signSessionToken } from "@/lib/sessionToken";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
 
@@ -68,6 +68,7 @@ interface SessionUser extends NextAuthUser {
   gender?: "Male" | "Female";
   token?: string;
   userSettingsId?: string;
+  tokenVersion?: number;
 }
 
 interface Credentials {
@@ -112,6 +113,7 @@ async function createSessionUser(
         : undefined,
     token: undefined,
     userSettingsId: settings?.id,
+    tokenVersion: user.tokenVersion ?? 0,
   };
 }
 
@@ -337,20 +339,16 @@ export const authOptions: NextAuthOptions = {
         extendedToken.doctorSpecialty = sessionUser.doctorSpecialty || [];
         extendedToken.gender = sessionUser.gender;
         extendedToken.userSettingsId = sessionUser.userSettingsId;
-        extendedToken.accessToken = jwt.sign(
+        // Same kind of session token as the phone's (purpose and token
+        // version included), still signed with NEXTAUTH_SECRET as before.
+        extendedToken.accessToken = signSessionToken(
           {
             id: sessionUser.id,
             email: sessionUser.email,
             isAdmin: sessionUser.isAdmin,
           },
+          sessionUser.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
-          {
-            expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY,
-            header: {
-              kid: JWT_CONFIG.KID,
-              alg: JWT_CONFIG.ALG,
-            },
-          },
         );
 
         if (isDev) {

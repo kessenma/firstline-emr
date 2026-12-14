@@ -7,6 +7,7 @@ import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { signSessionToken } from "@/lib/sessionToken";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import {
   TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
@@ -143,7 +144,7 @@ export async function POST(request: NextRequest) {
         ? user.accountType
         : "Triage";
 
-    const authToken = jwt.sign(
+    const authToken = signSessionToken(
       {
         id: user.id,
         email: user.email,
@@ -153,8 +154,8 @@ export async function POST(request: NextRequest) {
         lastName: user.lastName,
         doctorSpecialty: user.doctorSpecialty || [],
       },
+      user.tokenVersion ?? 0,
       JWT_SECRET,
-      { expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY },
     );
 
     const powerSyncToken = user.authorized

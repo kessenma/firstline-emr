@@ -8,6 +8,7 @@ import { users, passkeyCredentials, totpCredentials } from "@/db/schema";
 import { eq, and, count } from "drizzle-orm";
 import { FeatureFlags } from "@/lib/featureFlags";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { signSessionToken } from "@/lib/sessionToken";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 
@@ -191,7 +192,7 @@ export async function POST(request: NextRequest) {
 
     // Create long-lived authentication token (30 days)
     // This token is used for API authentication and stays valid for 30 days
-    const authToken = jwt.sign(
+    const authToken = signSessionToken(
       {
         id: user.id,
         email: user.email,
@@ -201,10 +202,8 @@ export async function POST(request: NextRequest) {
         lastName: user.lastName,
         doctorSpecialty: user.doctorSpecialty || [],
       },
+      user.tokenVersion ?? 0,
       JWT_SECRET,
-      {
-        expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY,
-      },
     );
 
     // Create short-lived PowerSync token (24 hours) - only for authorized users

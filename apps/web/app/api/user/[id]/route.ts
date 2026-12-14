@@ -3,7 +3,6 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { getUserFromRequest } from "@/lib/mobileAuth";
 import { db } from "@/db/connection";
 import { users, userProfileLogs, userSettings } from "@/db/schema";
 import { eq } from "drizzle-orm";

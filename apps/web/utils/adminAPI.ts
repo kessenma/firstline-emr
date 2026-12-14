@@ -23,7 +23,7 @@ export async function verifyAdminToken(
     }
 
     // Fallback to mobile JWT token
-    const mobileToken = verifyMobileToken(req);
+    const mobileToken = await verifyMobileToken(req);
     if (mobileToken && mobileToken.isAdmin) {
       return mobileToken as unknown as JwtPayload;
     }

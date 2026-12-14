@@ -155,6 +155,9 @@ describe("phone sign-in without an authenticator", () => {
     expect(body.requires2FA).toBeUndefined();
     expect(typeof body.authToken).toBe("string");
     expect(body.token).toBe(body.authToken);
+    const claims = jwt.decode(body.authToken) as Record<string, unknown>;
+    expect(claims.purpose).toBe("api_session");
+    expect(claims.tv).toBe(0);
   });
 
   test("a wrong password is refused", async () => {
