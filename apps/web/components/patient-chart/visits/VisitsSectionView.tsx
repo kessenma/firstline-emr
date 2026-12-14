@@ -50,6 +50,7 @@ import {
   sortVitals,
   unitLabel,
   visitBmi,
+  visitSummaryLine,
   vitalKeyOf,
   vitalsSummary,
 } from "./visitsHelpers";
@@ -378,10 +379,12 @@ function VisitRow({
   visit,
   vm,
   noteCount,
+  rxCount,
 }: {
   visit: EncounterSummary;
   vm: VisitsSectionModel;
   noteCount: number;
+  rxCount: number;
 }) {
   const rows = vm.observationsBy.get(visit.id) ?? [];
   const summary = vitalsSummary(rows, vm.unitSystem);
@@ -416,14 +419,7 @@ function VisitRow({
             {visit.reasonText && <span className="break-words text-sm text-foreground">{visit.reasonText}</span>}
           </div>
           <span className="text-sm text-muted-foreground">
-            {[
-              visit.recordedByName,
-              summary || "No vitals",
-              `${labCount} ${labCount === 1 ? "lab result" : "lab results"}`,
-              `${noteCount} ${noteCount === 1 ? "note" : "notes"}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {visitSummaryLine({ recordedBy: visit.recordedByName, vitals: summary, labCount, noteCount, rxCount })}
           </span>
         </div>
       </button>
@@ -541,7 +537,12 @@ export function VisitsSectionView() {
         <ul className="flex flex-col gap-2">
           {vm.encounters.map((v) => (
             <React.Fragment key={v.id}>
-              <VisitRow visit={v} vm={vm} noteCount={noteCountFor(v)} />
+              <VisitRow
+                visit={v}
+                vm={vm}
+                noteCount={noteCountFor(v)}
+                rxCount={(rxOrders as RxWithVisit[]).filter((rx) => rx.encounterId === v.id).length}
+              />
               {vm.openVisitId === v.id && (
                 <li className="-mt-2 rounded-b-md border border-t-0 border-border bg-background">
                   <VisitDetail visit={v} vm={vm} notes={allNotes} rxOrders={rxOrders as RxWithVisit[]} />

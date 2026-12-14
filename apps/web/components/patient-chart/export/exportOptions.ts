@@ -33,7 +33,7 @@ export const EXPORT_SECTION_LABELS: Record<ExportSectionKey, string> = {
   visits: 'Visits, Vitals & Labs',
   notes: 'Notes',
   medOrders: 'Medication Orders',
-  rxOrders: 'Rx Orders',
+  rxOrders: 'Prescriptions',
   telegram: 'Telegram Messages',
   additional: 'Additional Details',
 };

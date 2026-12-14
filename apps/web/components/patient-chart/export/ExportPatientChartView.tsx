@@ -11,7 +11,14 @@ import {
   sourceLabel,
 } from '../clinical-lists/clinicalListsHelpers';
 import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
-import { bmiLineForExport, formatNumber, noteVisitForExport, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
+import {
+  bmiLineForExport,
+  formatNumber,
+  noteVisitForExport,
+  splitPrescriptionsForExport,
+  visitsForExport,
+  type ExportVisit,
+} from '../visits/visitsHelpers';
 import type { ExportNote } from '@/lib/export/chartPdf';
 import type { UnitSystem } from '@firstline/shared/visits';
 
@@ -115,7 +122,29 @@ const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefin
  * One visit in the PDF: date, kind, status, reason; its vitals (BP as one reading, BMI worked
  * out) and lab results. Anonymous prints the date only and no staff names, reason or visit note.
  */
-const VisitBlock: React.FC<{ visit: ExportVisit }> = ({ visit }) => (
+/** One prescription (an Rx order) in the PDF: date, prescriber (Full only), its drugs. */
+const RxOrderBlock: React.FC<{ rx: any; anon: boolean; visitTag?: string | null; nested?: boolean }> = ({ rx, anon, visitTag, nested }) => (
+  <div className={nested ? 'flex flex-col gap-0.5' : 'border border-border rounded p-2'}>
+    <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+      {!anon && rx.prescribingDr && <span>Prescribing Dr: {rx.prescribingDr}</span>}
+      {rx.prescribedDate && <span>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
+      {rx.validTill && <span>Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
+    </div>
+    {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
+    <ul className="list-disc list-inside text-sm">
+      {(rx.prescriptions || []).map((p: any, idx: number) => (
+        <li key={`${rx.id || rx._id || rx.rxOrderId}-${idx}`}>
+          <span className="font-medium">{p.medication}</span>
+          {p.dosage ? ` — ${p.dosage}` : ''}
+          {p.frequency ? ` — ${p.frequency}` : ''}
+          {p.diagnosis ? ` (${p.diagnosis})` : ''}
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
+const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = ({ visit, rx = [], anon }) => (
   <div className="flex flex-col gap-1 rounded border border-border p-2 break-inside-avoid">
     <div className="flex flex-wrap justify-between gap-2 text-sm">
       <span className="font-medium">
@@ -171,6 +200,16 @@ const VisitBlock: React.FC<{ visit: ExportVisit }> = ({ visit }) => (
         </div>
       </div>
     )}
+    {rx.length > 0 && (
+      <div>
+        <div className="text-xs font-semibold text-muted-foreground">Prescriptions</div>
+        <div className="flex flex-col gap-1">
+          {rx.map((r) => (
+            <RxOrderBlock key={r.id || r._id || r.rxOrderId} rx={r} anon={anon} nested />
+          ))}
+        </div>
+      </div>
+    )}
   </div>
 );
 
@@ -205,6 +244,13 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
   const includedFields = Array.isArray(data.included?.fields) && data.included!.fields.length > 0 ? data.included!.fields : DEFAULT_EXPORT_FIELDS;
   const hasSection = (key: string) => includedSections.includes(key);
   const hasField = (key: string) => includedFields.includes(key);
+  // Prescriptions print under their visit when that visit is printed, the rest under
+  // Prescriptions (Q125).
+  const printedVisits = hasSection('visits') && data.visits
+    ? visitsForExport(data.visits.encounters, data.visits.observations, anon ? 'anon' : 'full', unitSystem)
+    : null;
+  const rxOrders = hasSection('rxOrders') ? data.rxOrders ?? [] : [];
+  const rxSplit = splitPrescriptionsForExport(rxOrders, printedVisits ? new Set(printedVisits.map((v) => v.id)) : null);
 
   return (
     <div
@@ -282,7 +328,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
           {!data.visits ? (
             <div className="text-sm text-muted-foreground">Not loaded.</div>
           ) : (() => {
-            const visits = visitsForExport(data.visits.encounters, data.visits.observations, anon ? 'anon' : 'full', unitSystem);
+            const visits = printedVisits ?? [];
             // Patient Info's typed BMI beside the worked-out one, as on the chart (Q75).
             const bmi = bmiLineForExport(patient.bmi, data.visits.encounters, data.visits.observations);
             return (
@@ -300,7 +346,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
                 {visits.length === 0 ? (
                   <div className="text-sm text-muted-foreground">No visits recorded.</div>
                 ) : (
-                  visits.map((v) => <VisitBlock key={v.id} visit={v} />)
+                  visits.map((v) => <VisitBlock key={v.id} visit={v} rx={rxSplit.byVisit.get(v.id)} anon={anon} />)
                 )}
               </div>
             );
@@ -372,30 +418,22 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
         </>
       )}
 
-      {/* Rx Orders */}
+      {/* Prescriptions not printed under a visit (Q125) */}
       {hasSection('rxOrders') && (
         <>
-          <SectionHeader title="Rx Orders" />
+          <SectionHeader title={EXPORT_SECTION_LABELS.rxOrders} />
           <div className="flex flex-col gap-2">
-            {data.rxOrders.length === 0 && <div className="text-sm text-muted-foreground">No Rx orders.</div>}
-            {data.rxOrders.map((rx: any) => (
-              <div key={rx._id || rx.rxOrderId} className="border border-border rounded p-2">
-                <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-                  {!anon && <span>Prescribing Dr: {rx.prescribingDr}</span>}
-                  {rx.prescribedDate && <span>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
-                  {rx.validTill && <span>Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
-                </div>
-                <ul className="list-disc list-inside text-sm">
-                  {(rx.prescriptions || []).map((p: any, idx: number) => (
-                    <li key={`${rx._id || rx.rxOrderId}-${idx}`}>
-                      <span className="font-medium">{p.medication}</span>
-                      {p.dosage ? ` — ${p.dosage}` : ''}
-                      {p.frequency ? ` — ${p.frequency}` : ''}
-                      {p.diagnosis ? ` (${p.diagnosis})` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {rxOrders.length === 0 && <div className="text-sm text-muted-foreground">No prescriptions.</div>}
+            {rxOrders.length > 0 && rxSplit.rest.length === 0 && (
+              <div className="text-sm text-muted-foreground">All prescriptions are listed under their visits.</div>
+            )}
+            {rxSplit.rest.map((rx: any) => (
+              <RxOrderBlock
+                key={rx.id || rx._id || rx.rxOrderId}
+                rx={rx}
+                anon={anon}
+                visitTag={data.visits ? noteVisitForExport(data.visits.encounters, rx.encounterId) : null}
+              />
             ))}
           </div>
         </>

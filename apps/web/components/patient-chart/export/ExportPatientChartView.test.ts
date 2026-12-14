@@ -209,4 +209,50 @@ describe("printed chart", () => {
       expect(text).toContain(s);
     }
   });
+
+  test("a prescription tied to a printed visit prints inside it; others under Prescriptions (Q125)", () => {
+    const tied = {
+      id: "r2",
+      rxOrderId: "RX-2",
+      prescribingDr: "Selma Odeh",
+      prescribedDate: new Date("2026-11-05T09:40:00Z"),
+      encounterId: "e1",
+      prescriptions: [{ medication: "Made-up amoxicillin 500 mg", dosage: "1 capsule", frequency: "three times a day" }],
+    };
+    for (const mode of ["full", "anon"] as const) {
+      const data = {
+        ...buildExportPayload({ ...rows, rxOrders: [...rows.rxOrders, tied] }, mode),
+        listItems: [],
+        visits: { encounters: [encounter], observations: [observation] },
+        mode,
+      };
+      const html = renderToStaticMarkup(React.createElement(ExportPatientChartView, { data, exportDateISO: "2026-12-13T10:00:00Z" }));
+      const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+      const visitsPart = text.slice(text.indexOf("Visits, Vitals"), text.indexOf(" Notes "));
+      const rxPart = text.slice(text.lastIndexOf(" Prescriptions "));
+      expect(visitsPart).toContain("Made-up amoxicillin 500 mg — 1 capsule — three times a day");
+      expect(visitsPart).not.toContain("Paracetamol");
+      expect(rxPart).toContain("Paracetamol");
+      expect(rxPart).not.toContain("amoxicillin");
+      if (mode === "anon") {
+        for (const s of [...STAFF_NAMES, "Tamer", "Nassif", "RX-1", "RX-2"]) expect(text).not.toContain(s);
+      } else expect(visitsPart).toContain("Prescribing Dr: Selma Odeh");
+    }
+  });
+
+  test("without the visits part, a tied prescription prints under Prescriptions", () => {
+    const tied = { id: "r2", encounterId: "e1", prescriptions: [{ medication: "Made-up amoxicillin 500 mg" }] };
+    const data = {
+      ...buildExportPayload({ ...rows, rxOrders: [tied] }, "full"),
+      listItems: [],
+      visits: { encounters: [encounter], observations: [observation] },
+      included: { sections: ["patient", "rxOrders"], fields: ["name"] },
+      mode: "full" as const,
+    };
+    const text = renderToStaticMarkup(React.createElement(ExportPatientChartView, { data, exportDateISO: "2026-12-13T10:00:00Z" }))
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+    expect(text).toContain("Made-up amoxicillin 500 mg");
+    expect(text).toMatch(/Visit: Nov \d+, 2026 · In person/);
+  });
 });
