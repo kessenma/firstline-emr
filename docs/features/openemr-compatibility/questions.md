@@ -299,6 +299,28 @@ After:
 | **Your own OpenEMR server** | Patients an admin chooses to send: their details, problems, allergies, medicines, medicine orders, prescriptions, surgeries, visits with their vitals and lab results, the chief complaint, family history, smoking, drinking and other drugs (in one summary document), and finished notes, including call transcripts. With them go the names of the staff who wrote the notes, recorded the visits, or wrote the prescriptions and medicine orders | Only when an admin sends patients, if you [connect an OpenEMR server](/openemr/connect/) |
 ```
 
+**Q120, "What leaves your server" for automatic sending (Phase 6): applied, Kyle reviews after**
+(Kyle: "Add 'or automatically after each change'; publish with the Phase 6 docs, Kyle reviews
+after"). Applied on `openemr-p6-docs` (P6-E). `apps/docs/content/docs/leadership/data-and-privacy.mdx`,
+the **Your own OpenEMR server** row, last cell ("When") only; the other cells are unchanged.
+
+Before:
+
+```md
+| Only when an admin sends patients, if you [connect an OpenEMR server](/openemr/connect/) |
+```
+
+After:
+
+```md
+| Only when an admin sends patients, or automatically after each change, if you [connect an OpenEMR server](/openemr/connect/) |
+```
+
+Possible follow-up for Kyle (not applied): the middle cell still opens "Patients an admin chooses
+to send"; with automatic sending the admin chooses who is sent (all patients or chosen missions),
+so it still holds. The details of when (15 quiet minutes, at most an hour) live on
+`openemr/send/#automatic-sending`, not in the row.
+
 
 ## Blocked edits
 
@@ -351,3 +373,18 @@ Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exac
   `patient_observations` are `special` uploads through `visitUpload.ts`, sent visit first;
   `rx_order_items` syncs read-only in `global`. `apps/mobile/src/components/patient-chart/CLAUDE.md`:
   add a Visits row (`visits/`, local reads, vitals sheet as a sibling sheet).
+
+- P6-B (2026-12-14, proposed in P6-B's report; README side is in fbe31e4):
+  `apps/notifications-server/CLAUDE.md`.
+  - Key Files, new line: "`autosend.go` — automatic-sending ticker (Phase 6): POSTs
+    `$API_BASE_URL/api/data-exchange/internal/auto-send/tick` with the service key every 15 s or
+    after the answer's `nextInMs` (1 s–5 min); 404 → 5 min, logged once; errors → 15 s doubling
+    to 5 min; runs with no bot tokens; never logs bodies or the key."
+  - Endpoints, the `/health` sentence: "`/health` components: `database`, `patient_bot`,
+    `staff_bot`, `apns`, `openemr_auto_send`. `openemr_auto_send` (`ok` = 2xx within 5 min,
+    `not_configured` = off or no route, `down`) never makes the server unhealthy
+    (`advisoryComponents` in `main.go`)."
+  - Environment Variables: "`FIRSTLINE_SERVICE_KEY`, `API_BASE_URL` — required; the ticker uses
+    both."
+  - Also stale there today (P6-E): the Architecture block shows only the push path, and the
+    `/health` list misses `staff_bot` (added with the staff bot). The lines above fix the second.
