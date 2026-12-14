@@ -581,3 +581,14 @@ State:      Phase 4 done; Phase 6 waits for Kyle's answers.
 Watch out:  bun keeps mock.module for the whole run: a test that replaces "@/db" must keep its
             schema exports and hand back the real connection in afterAll, or the DB suites that run
             after it fail (fixed in the chart access route tests).
+
+## 2026-12-14 · P6-0 plan update · contract session
+Did:        applied Kyle's eighth-round answers (Q111–Q121) to `phases/phase-6-auto-send.md`:
+            decisions table, 15 min quiet / 1 h cap (Q113), the Q112 prompt (AD16), settings in
+            their own row `fhir_auto_send` (AD17), the change table per watched table, packages
+            P6-0…P6-E with owners. README: D17, data model, Phase 6 edge cases, decisions,
+            tracking. Q126–Q128 added with defaults.
+State:      branch openemr-p6-contract off origin/openemr 0593a3a, docs commit, pushed.
+Next:       P6-0 code (schema, migration, `lib/fhir/autosend/` contract, tests).
+Watch out:  scan, not triggers: a trigger on `updated_at` would make imported rows read as
+            "changed here" and restored rows lose their times.

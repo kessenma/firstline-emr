@@ -48,8 +48,8 @@ Outline:
 
 ## Phase 6: automatic sending
 
-Expanded into [`phase-6-auto-send.md`](phase-6-auto-send.md) (draft, 2026-12-14). The outline
-below is kept for history; where they differ, that file wins.
+Expanded into [`phase-6-auto-send.md`](phase-6-auto-send.md) (planned 2026-12-14 with Kyle's
+answers to Q111–Q121). The outline below is kept for history; where they differ, that file wins.
 
 - Depends on: Phase 3 (and Phase 4 for the record types it adds).
 - Read: README → F13, D10, D17, Edge cases (Connection and delivery);

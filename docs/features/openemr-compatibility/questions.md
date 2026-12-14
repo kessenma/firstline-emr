@@ -11,6 +11,9 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
+| Q126 | Automatic sending, "send the existing patients now" (Q112): which patients go in that run? | Patients in scope never sent to this server, ready, and not imported from a file. Patients sent before keep any older unsent changes until they change again or an admin sends them by hand | P6-C |
+| Q127 | That run when nobody has the admin page open | The background sender steps it too, after the waiting changes, so it finishes overnight | P6-A |
+| Q128 | Resuming automatic sending after a backup restore (Q117) | Asks the same question again (send existing patients now, or only changes from now on): restored records keep their old times, so they don't count as changes | P6-C |
 
 ## Answered
 
