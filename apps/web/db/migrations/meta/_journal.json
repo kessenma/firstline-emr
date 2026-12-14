@@ -435,6 +435,13 @@
       "when": 1797208942143,
       "tag": "0061_visits_as_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797223393257,
+      "tag": "0062_visit_removal_undo",
+      "breakpoints": true
     }
   ]
 }

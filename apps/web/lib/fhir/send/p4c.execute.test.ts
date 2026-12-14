@@ -242,6 +242,69 @@ describe("sending visits, vitals, labs, prescriptions and tied notes", () => {
     expect(emr.all("Encounter")).toHaveLength(2);
   });
 
+  test("a sent visit removed and then restored (Q95) gets its own name back on the next send", async () => {
+    const { emr, deps } = setup();
+    const c = chart();
+    await sendPatient(c.data, deps(), ctx);
+    const vrReason = () =>
+      (emr.all("Encounter").find((e) => (e.resource as { class?: { code?: string } }).class?.code === "VR")!.resource as {
+        reasonCode?: Array<{ text?: string }>;
+      }).reasonCode?.[0]?.text ?? "";
+    const sentName = vrReason();
+    expect(sentName.startsWith(VISIT_REMOVED_PREFIX)).toBe(false);
+
+    // Removed with its vital: the send renames the visit; the vital can't be marked (V24).
+    tick();
+    c.video.status = "entered_in_error";
+    c.video.updatedAt = now();
+    c.vitals.pulse.status = "entered_in_error";
+    c.vitals.pulse.updatedAt = now();
+    tick();
+    const removed = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(vrReason()).toBe(`${VISIT_REMOVED_PREFIX}${sentName}`);
+    expect(removed.report.items.find((i) => i.localId === c.vitals.pulse.id)).toMatchObject({ reason: VITAL_REASONS.removedThere });
+
+    // Restored within the window: visit and vital as they were, with a newer updated_at.
+    tick();
+    c.video.status = "finished";
+    c.video.updatedAt = now();
+    c.vitals.pulse.status = "final";
+    c.vitals.pulse.updatedAt = now();
+    tick();
+    const restored = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(restored.report.items.find((i) => i.localId === c.video.id)?.outcome).toBe("updated");
+    expect(vrReason()).toBe(sentName);
+    expect(["updated", "unchanged"]).toContain(restored.report.items.find((i) => i.localId === c.vitals.pulse.id)?.outcome);
+    // Nothing made twice: still two visits and five vitals there.
+    expect(emr.all("Encounter")).toHaveLength(2);
+    expect(emr.all("Observation")).toHaveLength(5);
+
+    tick();
+    const quiet = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(quiet.report.items.filter((i) => i.outcome !== "unchanged" && i.outcome !== "not_sent")).toEqual([]);
+  });
+
+  test("a visit removed before its first send and restored (Q95) is sent as new", async () => {
+    const { emr, deps } = setup();
+    const c = chart();
+    c.video.status = "entered_in_error";
+    c.vitals.pulse.status = "entered_in_error";
+    const first = await sendPatient(c.data, deps(), ctx);
+    expect(first.report.items.find((i) => i.localId === c.video.id)).toMatchObject({ reason: PLAN_REASONS.removedBeforeSent });
+    expect(emr.all("Encounter")).toHaveLength(1);
+
+    tick();
+    c.video.status = "finished";
+    c.video.updatedAt = now();
+    c.vitals.pulse.status = "final";
+    c.vitals.pulse.updatedAt = now();
+    tick();
+    const next = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(next.report.items.find((i) => i.localId === c.video.id)?.outcome).toBe("created");
+    expect(next.report.items.find((i) => i.localId === c.vitals.pulse.id)?.outcome).toBe("created");
+    expect(emr.all("Encounter")).toHaveLength(2);
+  });
+
   test("visit refused: its vitals and labs are skipped, the note goes untied and the prescription without it", async () => {
     const c = chart();
     const { emr: emr2, deps: deps2 } = setup();
