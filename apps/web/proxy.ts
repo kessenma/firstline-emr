@@ -22,7 +22,6 @@ export async function proxy(req: NextRequest) {
   // 1. Define public routes that don't require authentication
   const publicRoutes = [
     "/api/auth",
-    "/api/test-mobile-auth",
     "/auth",
     "/rx-order",
     "/create-med-evac-patient",
