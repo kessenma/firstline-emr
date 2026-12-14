@@ -19,8 +19,10 @@
 // - Editing: narrowing applies to the next request (the guard reads the client row each time,
 //   RD3). On PUT, leaving out both `jwks` and `jwksUrl` keeps the current key; a changed key
 //   removes the client's live tokens. Revoked clients can't be changed or re-enabled.
-// - Revoke: at once. Tokens deleted, unfinished API exports cancelled and their files deleted.
-//   The row stays (greyed in the list) so the exchange log still reads.
+// - Revoke: at once. Tokens deleted; then the bulk package's `cancelClientExports` cancels
+//   unfinished API exports and deletes the files of every export of the client (finished ones
+//   too), under `fhir-api-export/<job>/`. The row stays (greyed in the list) so the exchange log
+//   still reads.
 // - Log rows (RD13): `api_client` with detail registered / edited / key_changed / revoked, the
 //   admin as who, counts only. Reads write none.
 // - Usage in the list: fhir_api_usage of the last 24 hours, counts only (no patient ids, Q133).
@@ -76,8 +78,8 @@ export interface AdminCtx {
   serverUrl?: string;
   /** Fetches a key set URL once (tests pass a stand-in). */
   fetchKeySet?: (url: string, allowPrivateAddress: boolean) => Promise<unknown>;
-  /** Deletes an export job's files after a revoke (tests pass a stand-in). */
-  deleteJobFiles?: (db: JobsDb, jobIds: string[]) => Promise<void>;
+  /** Cancels a revoked client's exports and deletes their files (tests pass a stand-in). */
+  cancelExports?: (db: JobsDb, clientId: string, now: Date) => Promise<void>;
 }
 
 interface Ctx {
@@ -85,7 +87,7 @@ interface Ctx {
   now: Date;
   serverUrl: string;
   fetchKeySet: (url: string, allowPrivateAddress: boolean) => Promise<unknown>;
-  deleteJobFiles: (db: JobsDb, jobIds: string[]) => Promise<void>;
+  cancelExports: (db: JobsDb, clientId: string, now: Date) => Promise<void>;
 }
 
 async function ctxOf(ctx: AdminCtx = {}): Promise<Ctx> {
@@ -96,7 +98,7 @@ async function ctxOf(ctx: AdminCtx = {}): Promise<Ctx> {
     now: (ctx.now ?? (() => new Date()))(),
     serverUrl: serverUrl.replace(/\/+$/, ""),
     fetchKeySet: ctx.fetchKeySet ?? fetchKeySetOnce,
-    deleteJobFiles: ctx.deleteJobFiles ?? deleteApiExportFiles,
+    cancelExports: ctx.cancelExports ?? cancelRevokedClientExports,
   };
 }
 
@@ -514,21 +516,18 @@ export async function updateApiClient(actor: ApiClientActor, id: string, body: P
   return viewOf(c, row);
 }
 
-/** Deletes the files of these API export jobs (best effort; P7-C's sweep catches leftovers). */
-export async function deleteApiExportFiles(d: JobsDb, jobIds: string[]): Promise<void> {
-  if (!jobIds.length) return;
-  const files = await import("../jobs/files");
-  if (!files.storageConfigured()) return;
-  const jobs = await d
-    .select({ id: fhirJobs.id, report: fhirJobs.report, fileKey: fhirJobs.fileKey, cursor: fhirJobs.cursor })
-    .from(fhirJobs)
-    .where(inArray(fhirJobs.id, jobIds));
-  for (const j of jobs) {
-    try {
-      await files.deleteExportFiles(d, j, "Files deleted: the API client was revoked.");
-    } catch {
-      console.error("[fhir-api] could not delete a revoked client's export files");
-    }
+/**
+ * A revoked client's exports, through the bulk package (one place for export files): running
+ * ones cancelled, every one's files deleted. Without object storage only the jobs are cancelled.
+ * Best effort: the bulk sweep and the client's next (refused) poll catch anything left.
+ */
+export async function cancelRevokedClientExports(d: JobsDb, clientId: string, now: Date): Promise<void> {
+  try {
+    const [{ cancelClientExports }, { storageConfigured }] = await Promise.all([import("./bulk/jobs"), import("../jobs/files")]);
+    const storage = storageConfigured() ? await (await import("./bulk/storage")).storageServiceBulkStorage() : null;
+    await cancelClientExports(d, storage, clientId, now);
+  } catch {
+    console.error("[fhir-api] could not cancel a revoked client's exports");
   }
 }
 
@@ -545,20 +544,15 @@ export async function revokeApiClient(actor: ApiClientActor, id: string, ctx: Ad
       .returning();
     if (!row) return null;
     const tokens = await tx.delete(fhirApiTokens).where(eq(fhirApiTokens.clientId, id)).returning({ h: fhirApiTokens.tokenHash });
-    const cancelled = await tx
-      .update(fhirJobs)
-      .set({ status: "cancelled", finishedAt: c.now, updatedAt: c.now, lockedUntil: null, error: "The API client was revoked." })
-      .where(and(eq(fhirJobs.apiClientId, id), eq(fhirJobs.kind, "api_export"), inArray(fhirJobs.status, [...OPEN_EXPORT])))
-      .returning({ id: fhirJobs.id });
-    // Every export of this client, finished ones too: their files go now, not after 24 hours.
-    const all = await tx
+    const open = await tx
       .select({ id: fhirJobs.id })
       .from(fhirJobs)
-      .where(and(eq(fhirJobs.apiClientId, id), eq(fhirJobs.kind, "api_export")));
-    return { row, tokens: tokens.length, cancelled: cancelled.length, jobIds: all.map((j) => j.id) };
+      .where(and(eq(fhirJobs.apiClientId, id), eq(fhirJobs.kind, "api_export"), inArray(fhirJobs.status, [...OPEN_EXPORT])));
+    return { row, tokens: tokens.length, open: open.length };
   });
   if (!result) throw new JobApiError(409, "This client is already revoked.");
-  await c.deleteJobFiles(c.d, result.jobIds);
-  await logClient(c, actor, id, "revoked", { tokens: result.tokens, exportsCancelled: result.cancelled });
+  // After the commit: no new export can start (the client is revoked), so this catches them all.
+  await c.cancelExports(c.d, id, c.now);
+  await logClient(c, actor, id, "revoked", { tokens: result.tokens, exportsCancelled: result.open });
   return viewOf(c, result.row);
 }

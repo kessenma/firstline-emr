@@ -1,6 +1,7 @@
 // The admin side of FHIR API clients (admin.ts) against a real Postgres: register with a pasted
 // key and with a key set URL, the list with 24-hour usage counts, edit (no-op, narrowing, key
-// change), revoke (tokens gone, exports cancelled, files handed to the clean-up, log rows) and
+// change), revoke (tokens gone, exports cancelled and their files deleted by the bulk package's
+// cancelClientExports, on in-memory storage; log rows) and
 // that the API is off again (RD15) once the last client is revoked. Runs only when
 // API_ADMIN_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (the seed's admin is
@@ -16,6 +17,8 @@ import * as schema from "@/db/schema";
 import type { JobsDb } from "../jobs/runner";
 import { JobApiError } from "../jobs/confirm";
 import type { ParsedClientRequest } from "./admin";
+import { cancelClientExports } from "./bulk/jobs";
+import { jobBasePath, memoryBulkStorage } from "./bulk/storage";
 
 const url = process.env.API_ADMIN_TEST_DATABASE_URL;
 const SERVER = "https://fl.example.test";
@@ -35,7 +38,7 @@ describe.skipIf(!url)("API clients, admin side, on a scratch database", () => {
   const actor = { userId: "", name: "" as string | null };
   const clientIds: string[] = [];
   const jobIds: string[] = [];
-  const deletedFiles: string[][] = [];
+  const storage = memoryBulkStorage("test");
   let fetched: Array<{ url: string; allow: boolean }> = [];
   let hosted: unknown = null;
   const clock = new Date("2026-12-14T12:30:00Z");
@@ -48,8 +51,8 @@ describe.skipIf(!url)("API clients, admin side, on a scratch database", () => {
       if (hosted instanceof Error) throw hosted;
       return hosted;
     },
-    deleteJobFiles: async (_d: JobsDb, ids: string[]) => {
-      deletedFiles.push(ids);
+    cancelExports: async (d: JobsDb, clientId: string, now: Date) => {
+      await cancelClientExports(d, storage, clientId, now);
     },
   });
   const request = (over: Partial<ParsedClientRequest> = {}): ParsedClientRequest => ({
@@ -216,7 +219,7 @@ describe.skipIf(!url)("API clients, admin side, on a scratch database", () => {
     expect((await logRows(id)).map((r) => r.detail)).toEqual(["registered", "edited", "key_changed"]);
   });
 
-  test("revoke: at once; tokens gone, open exports cancelled, files handed over, logged; can't edit or revoke again", async () => {
+  test("revoke: at once; tokens gone, open exports cancelled, every export's files deleted, logged; can't edit or revoke again", async () => {
     const id = clientIds[0];
     const { insertTestToken } = await import("./testSupport");
     await insertTestToken(db as never, id, "system/Patient.rs");
@@ -228,6 +231,8 @@ describe.skipIf(!url)("API clients, admin side, on a scratch database", () => {
       ])
       .returning({ id: schema.fhirJobs.id });
     jobIds.push(...jobs.map((j) => j.id));
+    for (const j of jobs) await storage.put(jobBasePath(j.id), "Patient.ndjson", "{}\n");
+    expect(storage.objects.size).toBe(2);
 
     const v = await admin.revokeApiClient(actor, id, ctx());
     expect(v.state).toBe("revoked");
@@ -236,7 +241,10 @@ describe.skipIf(!url)("API clients, admin side, on a scratch database", () => {
     const after = await db.select({ id: schema.fhirJobs.id, status: schema.fhirJobs.status }).from(schema.fhirJobs).where(inArray(schema.fhirJobs.id, jobIds));
     expect(after.find((j) => j.id === jobs[0].id)?.status).toBe("cancelled");
     expect(after.find((j) => j.id === jobs[1].id)?.status).toBe("done");
-    expect(deletedFiles.at(-1)?.sort()).toEqual(jobs.map((j) => j.id).sort());
+    // The running and the finished export's files are gone at once (not after 24 hours).
+    expect(storage.objects.size).toBe(0);
+    const marks = await db.select({ options: schema.fhirJobs.options }).from(schema.fhirJobs).where(inArray(schema.fhirJobs.id, jobIds));
+    expect(marks.every((m) => typeof (m.options as Record<string, unknown> | null)?.filesDeletedAt === "string")).toBe(true);
     const log = (await logRows(id)).at(-1)!;
     expect(log).toEqual({ action: "api_client", detail: "revoked", userId: actor.userId, counts: { tokens: 1, exportsCancelled: 1 } });
     const [row] = await db.select().from(schema.fhirApiClients).where(eq(schema.fhirApiClients.id, id));
