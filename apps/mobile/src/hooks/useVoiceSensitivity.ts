@@ -55,14 +55,6 @@ export function getVoiceSensitivity(): VoiceSensitivity {
   return DEFAULT_SENSITIVITY;
 }
 
-export function getCalibrationMultiplier(): number {
-  return SENSITIVITY_MULTIPLIERS[getVoiceSensitivity()];
-}
-
-export function getVoiceRecorderTuning(): VoiceRecorderTuning {
-  return RECORDER_TUNING[getVoiceSensitivity()];
-}
-
 export function useVoiceSensitivity() {
   const [sensitivity, setSensitivityState] = useState<VoiceSensitivity>(
     () => getVoiceSensitivity(),
