@@ -491,12 +491,18 @@ bucket_definitions:
   #
   # `authorized = true`, never `IS NOT FALSE`: the column is nullable and NULL
   # rows exist for users who have never been reviewed. They must not be callable.
+  #
+  # The same rule gates who receives the bucket (parameter query), as on
+  # reference_data and medication_orders: staff names and emails go to approved
+  # accounts only, and PowerSync drops the bucket when an account is denied.
   staff_directory:
     # Small (~200KB) and needed for the Contacts tab of staff calling, so it is
     # cheap to pull ahead of the bulk corpus.
     priority: 2
     parameters:
-      - SELECT 'staff' as dir_id FROM users WHERE id = request.user_id()
+      # One shared bucket, for approved users only
+      - SELECT 'staff' as dir_id FROM users
+        WHERE id = request.user_id() AND authorized = true
     data:
       # No google_image — `users` has only `image`; the Google avatar was never
       # a column here.
