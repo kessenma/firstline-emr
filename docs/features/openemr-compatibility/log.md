@@ -742,3 +742,28 @@ Next:       merge into `openemr`; dispatch P7-A to P7-D (new DB test groups: FHI
 Watch out:  no 32+ character hex or base64 literals in tests (a secret scanner flags them);
             compute hashes at run time.
 
+## 2026-12-14 · P7-B read, search, rate, usage · worker openemr-p7-read
+Did:        `lib/fhir/api/` read.ts (by id, 404 out of scope, 410 for a recorded deletion in
+            scope, Last-Modified), resolve.ts (row owners, then the derived-id index; the patient's
+            resources built by the chart download's code), derivedIndex.ts (RD8; extended at most
+            once a minute on a miss), search.ts + paging.ts (capability table params, _lastUpdated
+            gt/ge/lt/le/eq by precision, keyset `_cursor` bound to client + query, lenient,
+            `_id` up to 100), group.ts (missions as Groups: read, `_id`, `name`, `_lastUpdated`),
+            metadata.ts, rate.ts (token bucket in one conditional UPDATE), usage.ts (hourly upsert,
+            `sweepUsage`), readWiring.ts (`READ_API_HANDLERS`, `READ_GUARD_HOOKS` for the lead).
+            Import undo now clears notes' and prescriptions' visit link itself and moves their
+            updated_at (the database's SET NULL didn't).
+Checked:    web types 1 (old); web 1427 pass / 0 fail; DB suites on fresh DBs 0 fail: FHIRAPI (18
+            new), DELETIONS (2 new), IMPORT, AUTOSEND, AUTOSEND_ADMIN, SEND, JOBS, PULL, CODES,
+            VISITS. Live `next dev` (handlers wired locally, not committed), seeded scratch DB,
+            tokens from insertTestToken: 13/13 (read, Condition?patient=, 6 Observation pages,
+            out of scope 404, deleted 410, Group read/search, 401, 400/lenient, 429 at request 62
+            with Retry-After 1). HL7 validator on metadata, Patient, two searchsets, Group, Group
+            search, the 410 OperationOutcome: 0 errors (warnings: narrative, offline UCUM/BCP-47).
+            Dev log: no seed patient name.
+State:      branch openemr-p7-read pushed; scratch DBs dropped; nothing running.
+Next:       lead wires READ_API_HANDLERS and READ_GUARD_HOOKS; guard.db.test then expects
+            metadata 200 instead of 501.
+Watch out:  the IMPORT group's import.db.test ends the app's pool, so DB tests that use the app
+            `db` after it must live in another group (the undo-visit test is in DELETIONS).
+
