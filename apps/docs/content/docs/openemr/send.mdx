@@ -184,6 +184,16 @@ newer.
   what is left out.
 </Shot>
 
+While that send runs, the card shows **Sending existing patients** with a bar, how many are done
+out of how many (**12 of 40 · 30%**) and the time so far; **Details** opens it under **Send to
+OpenEMR**. When it's done the card says **Existing patients: 40 of 40 sent** and how long it
+took, for a day.
+
+<Shot id="oemrsend-11-auto-existing-run" where="web" alt="Automatic sending on, sending the existing patients: a bar at 12 of 40, 30 percent, and the time so far">
+  Same stack, light theme. A made-up send run of 40 patients, 12 done, set by SQL and held by
+  another window so the page doesn't step it.
+</Shot>
+
 ### When a patient goes
 
 - Once nobody has changed the patient for 15 minutes, and at most an hour after the first
@@ -193,11 +203,17 @@ newer.
   isn't ready waits under **Not ready** until a change after it's fixed.
 - A patient who leaves a chosen mission is no longer sent; what went stays in OpenEMR.
 
-The card shows one line of state (**On: 3 waiting, oldest 4 min**) and counts: **Waiting**,
-**Sent, last 24 h**, **Needs attention**, **Not ready**, **Came from a file** and **Failed**.
-Click a count for its patients.
+The card shows one line of state (**On: 3 waiting, oldest 4 min**), a countdown to the next
+send with how many went in the last hour (**Next send in 4:32 · 2 sent in the last hour**), and
+counts: **Waiting**, **Sent, last 24 h**, **Needs attention**, **Not ready**, **Came from a file**
+and **Failed**. Click a count for its patients; in **Waiting** each patient counts down to their
+send (**sends in 12:47**), and a new change starts their wait again.
 
-<Shot id="oemrsend-07-auto-on" where="web" alt="Automatic sending on: three patients waiting, the counts, and the Waiting list with when each will be sent">
+The waiting list never ends (patients keep changing), so it has no percentage. When several
+patients are due at once, for example after a pause or while OpenEMR was away, the card shows
+**Sending the patients due now** with a bar: how many of them are done out of how many.
+
+<Shot id="oemrsend-07-auto-on" where="web" alt="Automatic sending on: three patients waiting, the next send counting down, the counts, and the Waiting list counting down to each patient's send">
   Same stack, light theme. On for all patients, three demo patients waiting, the Waiting list
   open. Queue rows set by SQL.
 </Shot>
@@ -224,7 +240,7 @@ it's tried again after 5 minutes, 15 minutes, an hour and an hour, then listed u
 | **Paused: OpenEMR's certificate needs a check** | Check the certificate in the connection. Resumes by itself |
 | **Paused: OpenEMR needs version 8.5 or newer** | Resumes by itself once OpenEMR is updated |
 | **Paused after a backup was restored** | Check the restored data, then **Resume**. You're asked about existing patients again: restored records keep their old times, so they don't count as changes |
-| **Waiting for OpenEMR, next try** *(a time)* | OpenEMR can't be reached. Firstline keeps trying, waiting longer each time, up to an hour |
+| **Waiting for OpenEMR for** *(how long)*, **next try in** *(a countdown)* | OpenEMR can't be reached. Firstline keeps trying, waiting longer each time, up to an hour |
 
 Changes are still collected while paused or waiting. After 24 hours like this, admins get one
 notice, **Automatic sending to OpenEMR is stuck**. **Off** is different: patients waiting are
@@ -234,9 +250,9 @@ dropped, and turning it on again starts from then. Disconnecting removes the set
   Same stack, light theme. paused_reason restore set by SQL; the lists closed.
 </Shot>
 
-<Shot id="oemrsend-10-auto-stuck" where="web" alt="Automatic sending waiting for OpenEMR with the time of the next try, and the notifications server not running, so only this page sends">
-  Same stack, dark theme. Backoff set by SQL (retry_at, failures, stuck_since) and the ticker
-  last seen 10 minutes ago.
+<Shot id="oemrsend-10-auto-stuck" where="web" alt="Automatic sending waiting for OpenEMR for 2 h 03 min with the next try counting down, the patients due now at 3 of 8, and the notifications server not running, so only this page sends">
+  Same stack, dark theme. Backoff set by SQL (retry_at, failures, stuck_since), five patients due
+  and three sent since, and the ticker last seen 10 minutes ago.
 </Shot>
 
 ### What it never does
