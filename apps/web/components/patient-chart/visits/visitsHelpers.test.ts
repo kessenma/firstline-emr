@@ -277,13 +277,22 @@ describe("PDF", () => {
     expect(v.labs).toEqual([{ label: "Hemoglobin", value: "13.1 g/dL", range: "12-16" }]);
   });
 
-  test("Anonymous: no staff names, no visit note, no time of day", () => {
+  test("Anonymous: no staff names, no visit reason or note, no time of day", () => {
     const [full] = visitsForExport(encounters, observations, "full");
     const [anon] = visitsForExport(encounters, observations, "anon");
+    expect(full.reason).toBe("Pre-op check");
+    expect(anon.reason).toBeNull();
     expect(anon.recordedBy).toBeNull();
     expect(anon.note).toBeNull();
     expect(anon.when.length).toBeLessThan(full.when.length);
     expect(JSON.stringify(anon)).not.toContain("Sample");
+    expect(JSON.stringify(anon)).not.toContain("Pre-op check");
+    expect(JSON.stringify(anon)).not.toContain("interpreter");
+    // Kind, status, vitals and labs stay.
+    expect(anon.classLabel).toBe(full.classLabel);
+    expect(anon.statusLabel).toBe(full.statusLabel);
     expect(anon.vitals).toEqual(full.vitals);
+    expect(anon.labs).toEqual(full.labs);
+    expect(anon.bmi).toBe(full.bmi);
   });
 });

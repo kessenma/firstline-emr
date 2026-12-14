@@ -23,7 +23,8 @@ In the chart, click **Export**. The **Export Patient Chart** dialog opens.
 ### Choose a format
 
 **Full PDF** includes name, phone and email. **Anonymous PDF** prints initials and the birth
-year, and leaves out phone, email, city and hospital. **FHIR file (.json)** is the whole chart for another system such as OpenEMR (see
+year, and leaves out phone, email, city, hospital, staff names and Telegram messages (see
+[below](#what-the-anonymous-pdf-leaves-out)). **FHIR file (.json)** is the whole chart for another system such as OpenEMR (see
 [below](#the-fhir-file)).
 </Step>
 <Step>
@@ -40,7 +41,7 @@ For a PDF, click **Continue**, then pick a printer or **Save as PDF**. For the F
 </Steps>
 
 <Shot id="export-01-export-dialog" where="web" alt="The Export Patient Chart dialog with Full PDF, Anonymous PDF and FHIR file (.json), and the advanced options open"
-  marks={[{ title: 'Anonymous PDF', text: 'Initials and birth year; no phone, email, city or hospital. The rest stays.' }, { title: 'Advanced options', text: 'Untick sections and fields you don’t need.' }]}>
+  marks={[{ title: 'Anonymous PDF', text: 'Initials and birth year; no phone, email, city, hospital, staff names or Telegram messages.' }, { title: 'Advanced options', text: 'Untick sections and fields you don’t need.' }]}>
   Local demo as omar@demo.firstline.local. Open Mahmoud Qasem's chart, click Export, select
   Anonymous PDF and open Advanced options with both accordions expanded. Show the whole
   dialog including Continue.
@@ -56,7 +57,10 @@ date, then:
 - **Problems**, **Surgeries**, **Family History**, **Allergies** and **Medicines**: the chart's
   lists, with codes, dates and where a row came from; resolved problems and previous medicines
   under their own heading
-- **Specialties** and **Notes**
+- **Specialties**
+- **Visits, Vitals & Labs**: each visit's date and time, kind, status, reason, note and who
+  recorded it, with its vitals and lab results
+- **Notes**: finished notes, newest first, with type, date, author and text. Drafts are left out
 - **Medication Orders** and **Rx Orders**: prescribing doctor, dates, and each medicine's dose,
   frequency and diagnosis
 - **Telegram Messages**: the Telegram chat ID and every message with sender, time and text (photos
@@ -65,17 +69,22 @@ date, then:
   occupation, smoking, drinking, other drugs, coordinator, who triaged the patient, and the lead
   surgeon
 
-<Callout type="warn" title="Notes don't print yet">
-  The **Notes** section of the PDF currently says "No notes available." even when the chart has
-  notes. Read notes in the chart until this is fixed.
-</Callout>
+## What the anonymous PDF leaves out
 
-## What the anonymous PDF keeps
+It prints initials (e.g. "M. Q.") instead of the name and the birth year instead of the date of
+birth. It leaves out:
 
-It swaps the name for initials (e.g. "M. Q.") and the date of birth for the birth year, and drops
-phone, email, the record number, city, hospital and the Telegram chat ID. Everything else stays,
-including country, language, the full text of Telegram messages (which often contain names), the
-history, allergy and medicine lists, and staff names.
+- phone, email, the record number, city and hospital
+- staff names: prescribing doctors, who triaged the patient, the coordinator, the lead doctor,
+  who recorded a visit, and who wrote or attended a note
+- Telegram: the chat ID and every message. It only says how many messages there are
+- for each visit: the time of day, the reason and the note. Date, kind, status, vitals and lab
+  results stay
+- the note on a problem, surgery, family history, allergy or medicine row
+
+Everything else stays, including country, language, chief complaint, diagnosis, occupation, the
+history, allergy and medicine lists, the medicines on each order, and the text of finished notes.
+Text someone typed (chief complaint, diagnosis, a list row, a note) can still name a person.
 
 Unticking fields doesn't make the PDF safe to share as anonymous data either. Ask your organization
 before sharing any export outside the care team.
