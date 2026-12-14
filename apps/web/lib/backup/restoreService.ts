@@ -1,10 +1,11 @@
 // apps/web/lib/backup/restoreService.ts
 // Core logic for restoring backup data into PostgreSQL.
 
+import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPool } from "@/db/connection";
-import { patientEncounters } from "@/db/schema";
+import { patientEncounters, videoCallSessions } from "@/db/schema";
 import { refreshSummaries } from "@/lib/clinical/listItems";
 import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
@@ -164,14 +165,15 @@ export function buildUpsertSQL(
     rowPlaceholders.push(`(${placeholders.join(", ")})`);
   }
 
+  const keep = new Set(KEEP_ON_UPDATE[tableName] ?? []);
+  const updatable = columns.filter((c) => c !== "id" && !keep.has(c));
   let onConflict: string;
   switch (conflictStrategy) {
     case "skip":
       onConflict = "ON CONFLICT (id) DO NOTHING";
       break;
     case "overwrite": {
-      const updateCols = columns
-        .filter((c) => c !== "id")
+      const updateCols = updatable
         .map((c) => `"${camelToSnake(c)}" = EXCLUDED."${camelToSnake(c)}"`)
         .join(", ");
       onConflict = updateCols
@@ -180,8 +182,7 @@ export function buildUpsertSQL(
       break;
     }
     case "newer_wins": {
-      const updateCols = columns
-        .filter((c) => c !== "id")
+      const updateCols = updatable
         .map((c) => `"${camelToSnake(c)}" = EXCLUDED."${camelToSnake(c)}"`)
         .join(", ");
       // Only update if backup record is newer (based on updated_at or created_at)
@@ -328,7 +329,8 @@ async function dropUnknownLinks(
 
 /**
  * A visit keeps its call link only when the call is on this server and no other visit holds it
- * (one visit per call). Calls aren't in backups (Q83), so a restored visit usually loses it.
+ * (one visit per call). Calls are restored before visits (Q83); a backup without them (older
+ * backups, or the table not selected) leaves the visit without its call.
  */
 async function dropUnavailableCalls(records: Record<string, any>[]): Promise<void> {
   await dropUnknownLinks(records, "videoCallSessionId", "video_call_sessions");
@@ -351,9 +353,49 @@ async function dropUnavailableCalls(records: Record<string, any>[]): Promise<voi
   }
 }
 
+/**
+ * Columns an upsert writes for a new row but never changes on an existing one. A call's join link
+ * (`invite_token`, a credential) is never in a backup: each restored call gets a fresh random one
+ * nobody knows, so the old link stays dead, while a call already on this server keeps its own.
+ * (Postgres checks NOT NULL on the proposed row before it sees the conflict, so the column has to
+ * be in the insert either way.)
+ */
+export const KEEP_ON_UPDATE: Record<string, string[]> = {
+  video_call_sessions: ["inviteToken"],
+};
+
+/**
+ * Video calls (Q83): a fresh join link for every record (kept out of updates, KEEP_ON_UPDATE),
+ * and an expiry for phone backups, which have none: the call's end, else its creation (long past
+ * either way). The users a clinical backup doesn't carry are dropped from the row, as for other
+ * tables.
+ */
+export async function prepareCallRecords(records: Record<string, any>[]): Promise<void> {
+  await dropUnknownLinks(records, "startedById", "users");
+  await dropUnknownLinks(records, "photoConsentById", "users");
+  fillCallRecords(records);
+}
+
+/** The pure part of prepareCallRecords. */
+export function fillCallRecords(records: Record<string, any>[], now: Date = new Date()): void {
+  for (const r of records) {
+    r.inviteToken = randomBytes(24).toString("hex");
+    if (r.expiresAt === null || r.expiresAt === undefined || r.expiresAt === "") {
+      r.expiresAt = r.endedAt || r.createdAt || now.toISOString();
+    }
+    if (r.isRevoked === null || r.isRevoked === undefined) delete r.isRevoked;
+  }
+}
+
 /** Links to visits, users, missions and calls checked before each table that carries them. */
 async function dropUnavailableLinks(tableName: string, records: Record<string, any>[]): Promise<void> {
   switch (tableName) {
+    case "video_call_sessions":
+      await prepareCallRecords(records);
+      break;
+    case "patient_media":
+      await dropUnknownLinks(records, "videoCallSessionId", "video_call_sessions");
+      break;
     case "patient_list_items":
       await dropUnknownRecorders(records);
       break;
@@ -654,10 +696,15 @@ export async function executeRestore(
 
     for (const tableName of reversedTables) {
       try {
-        // Visits are deleted row by row, not truncated: TRUNCATE … CASCADE would also empty
-        // notes and prescriptions, which only point at a visit (their link is cleared instead).
+        // Visits and calls are deleted row by row, not truncated: TRUNCATE … CASCADE would also
+        // empty every table pointing at them (notes and prescriptions point at a visit; visits
+        // and photos at a call), where the link is only cleared instead.
         if (tableName === "patient_encounters") {
           await db.delete(patientEncounters);
+          continue;
+        }
+        if (tableName === "video_call_sessions") {
+          await db.delete(videoCallSessions);
           continue;
         }
         await db.execute(sql.raw(`TRUNCATE TABLE "${tableName}" CASCADE`));

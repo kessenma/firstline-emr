@@ -16,7 +16,7 @@
 // Nothing here sends notifications: the runner sends the one summary (D8, F10).
 
 import { createReadStream, createWriteStream, type WriteStream } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -34,7 +34,10 @@ import type {
   StepResult,
 } from "../jobs/types";
 import { IMPORT_LIMITS } from "../jobs/api";
+import { storageService } from "@/lib/storage";
 import { applyWrites } from "./apply";
+import { patientFileStore } from "./fileStore";
+import { stagedFileKey } from "./files";
 import { loadFacts } from "./facts";
 import { chooseSourceSystem } from "./ids";
 import { mapResource, type MappedResource } from "./mapResource";
@@ -73,6 +76,8 @@ export type ImportCursor = {
 
 /** Intents per transaction while applying. */
 export const APPLY_BATCH_SIZE = 200;
+/** Patient-file bytes per apply batch: a batch is written once it holds this much. */
+export const APPLY_BATCH_FILE_BYTES = 32 * 1024 * 1024;
 /** Intents per facts query while planning. */
 const PLAN_CHUNK = 1000;
 
@@ -183,6 +188,16 @@ export async function runImportPlan(
         if (name) organizationNames.set(resource.id, name.slice(0, 200));
       }
       const mapped = mapResource(resource, mapCtx);
+      if (mapped.kind === "file" && mapped.file.data) {
+        // The bytes wait next to the upload; the staged plan keeps only their key (files.ts).
+        const key = stagedFileKey(job.fileKey!, mapped.externalId);
+        const local = join(dir, "staged-file");
+        await writeFile(local, Buffer.from(mapped.file.data, "base64"));
+        await store.upload(key, local, mapped.file.contentType ?? "application/octet-stream");
+        await rm(local, { force: true });
+        delete mapped.file.data;
+        mapped.file.stagedKey = key;
+      }
       await write(phases[phaseOf(mapped)], JSON.stringify(mapped) + "\n");
     });
     for (const s of phases) await close(s);
@@ -329,7 +344,9 @@ export async function runImportApply(
     }).restore(cursor.snapshot);
   if (cursor.sourceSystem) planner = makePlanner(cursor.sourceSystem);
 
+  const files = patientFileStore(store, () => storageService.getEnvironmentPrefix());
   let batch: MappedResource[] = [];
+  let batchFileBytes = 0;
   let batchEnd = cursor.offset;
   const runBatch = async () => {
     if (!batch.length || !planner) return;
@@ -341,7 +358,11 @@ export async function runImportApply(
       jobId: job.id,
       sourceSystem: cursor.sourceSystem,
       placement,
+      files,
     });
+    // The batch is committed: the bytes waiting for its files are no longer needed.
+    for (const w of writes)
+      if (w.op === "create_file" && w.file.stagedKey) await store.remove(w.file.stagedKey).catch(() => undefined);
     for (const f of result.failed) {
       const type = writeResourceType(f.write);
       if (f.write.op === "create_patient" || f.write.op === "link_patient") {
@@ -353,6 +374,7 @@ export async function runImportApply(
       planner.failed(type, f.code, f.message);
     }
     batch = [];
+    batchFileBytes = 0;
     cursor.offset = batchEnd;
     cursor.snapshot = planner.snapshot();
   };
@@ -370,11 +392,12 @@ export async function runImportApply(
         if (batch.length && phaseOf(batch[batch.length - 1]) !== phaseOf(entry))
           await runBatch();
         batch.push(entry);
+        if (entry.kind === "file" && entry.file.stagedKey) batchFileBytes += entry.file.size;
       }
     }
     batchEnd = end;
     if (!batch.length) cursor.offset = end;
-    if (batch.length >= batchSize) {
+    if (batch.length >= batchSize || batchFileBytes >= APPLY_BATCH_FILE_BYTES) {
       await runBatch();
       if (Date.now() - started > ctx.budgetMs) {
         finished = false;
@@ -425,6 +448,11 @@ export async function undoImport(
   jobId: string,
 ): Promise<{ removed: JobCounts; kept: ReportReason[] }> {
   const result: UndoResult = await undoImportJob(db, jobId);
+  // The rows are gone; now their files (Q79). Content-free: keys only, never logged.
+  if (result.removedFiles.length) {
+    const files = patientFileStore(getImportStore(), () => storageService.getEnvironmentPrefix());
+    for (const key of result.removedFiles) await files.remove(key);
+  }
   const [job] = await db
     .select({ id: fhirJobs.id, fileKey: fhirJobs.fileKey })
     .from(fhirJobs)
@@ -434,5 +462,5 @@ export async function undoImport(
     await getImportStore()
       .remove(stagedKeyFor(job))
       .catch(() => undefined);
-  return result;
+  return { removed: result.removed, kept: result.kept };
 }

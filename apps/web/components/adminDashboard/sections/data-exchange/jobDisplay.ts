@@ -132,6 +132,8 @@ const TYPE_LABELS: Record<string, string> = {
   MedicationRequest: "Medicine orders",
   Observation: "Observations",
   DocumentReference: "Notes",
+  // PDFs and images brought in as patient files (lib/fhir/import/files.ts → FILE_REPORT_TYPE).
+  PatientFile: "Patient files",
   CareTeam: "Care teams",
   Practitioner: "Staff",
   PractitionerRole: "Staff roles",
@@ -153,6 +155,7 @@ const TYPE_ORDER = [
   "MedicationRequest",
   "Observation",
   "DocumentReference",
+  "PatientFile",
   "CareTeam",
   "Practitioner",
   "PractitionerRole",

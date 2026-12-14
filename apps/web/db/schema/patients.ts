@@ -224,6 +224,8 @@ export const patientMedia = pgTable(
 export const PATIENT_MEDIA_SOURCE = {
   UPLOAD: "upload",
   VIDEO_CALL: "video_call",
+  /** A PDF or an image brought in from another system (OpenEMR import or pull, Q79). */
+  IMPORT: "import",
 } as const;
 
 export type PatientMediaSource =

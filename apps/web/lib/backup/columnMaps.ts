@@ -354,15 +354,44 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       url: "url",
       content_type: "contentType",
       source: "source",
+      // The consult a capture came from. Calls are restored first; a link to a
+      // call that isn't there (an older backup, the table not selected) is
+      // cleared on restore, so the photo is kept without it.
+      video_call_session_id: "videoCallSessionId",
       uploaded_at: "uploadedAt",
     },
-    // `video_call_session_id` is deliberately omitted. It carries a foreign key
-    // to `video_call_sessions`, which is not part of the backup set — that
-    // table holds `invite_token`, the patient's join credential. Mapping the
-    // column would make every video-call capture fail its INSERT on restore
-    // (restore runs plain INSERTs, in FK order, with no deferral), silently
-    // dropping patient photos. Restored rows keep `source = 'video_call'`, so
-    // the provenance survives; only the link to the specific consult does not.
+    jsonColumns: [],
+  },
+
+  // Video calls (Q83), so a video visit keeps its call after a restore.
+  // `invite_token` is left out on purpose: it is the patient's join link, a
+  // credential. Restore gives each new row a fresh random one (the old link is
+  // never valid again) and fills `expires_at` when a phone backup lacks it.
+  video_call_sessions: {
+    columns: {
+      id: "id",
+      patient_id: "patientId",
+      room_name: "roomName",
+      started_by_id: "startedById",
+      expires_at: "expiresAt",
+      is_revoked: "isRevoked",
+      started_at: "startedAt",
+      patient_joined_at: "patientJoinedAt",
+      ended_at: "endedAt",
+      duration_seconds: "durationSeconds",
+      status: "status",
+      ended_reason: "endedReason",
+      call_notes: "callNotes",
+      photo_consent_at: "photoConsentAt",
+      photo_consent_by_id: "photoConsentById",
+      photo_consent_denied_at: "photoConsentDeniedAt",
+      transcription_consent: "transcriptionConsent",
+      transcription_consent_at: "transcriptionConsentAt",
+      transcription_consent_locale: "transcriptionConsentLocale",
+      transcription_consent_prompt_version: "transcriptionConsentPromptVersion",
+      created_at: "createdAt",
+      updated_at: "updatedAt",
+    },
     jsonColumns: [],
   },
 
@@ -890,8 +919,9 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "notifications",
   "admin_notifications",
   "telegram_threads",
-  // Level 2: Depends on patients and/or threads. Visits first: notes, observations and
-  // prescriptions point at them.
+  // Level 2: Depends on patients and/or threads. Calls first (visits and photos point at
+  // them), then visits: notes, observations and prescriptions point at them.
+  "video_call_sessions",
   "patient_encounters",
   "notes",
   "patient_list_items",

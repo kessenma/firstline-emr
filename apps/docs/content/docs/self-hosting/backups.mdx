@@ -45,9 +45,11 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   backup has their records, not the files.
 - **Data exchange files.** Uploaded import files and the files of an export of all charts are not
   in a backup. Both are deleted after 7 days anyway; upload or export again if you need them.
-- **Some tables.** Neither mode includes visits, intake-form submissions, patient drafts, video-call
-  and staff-call records, prescription-link access codes, push-device registrations, per-user
-  notification state, or security questions.
+- **Some tables.** Neither mode includes intake-form submissions, patient drafts, staff-call
+  records, prescription-link access codes, push-device registrations, per-user notification
+  state, or security questions.
+- **Video-call links.** Video calls are in both modes so visits keep their call, but not the
+  patient's link to join one: a restored call gets a new link that nobody has.
 - **A schedule.** Backups run when an admin selects the button.
 - **A second location.** Backups are saved in the **same object-storage bucket** as everything else
   (under `prod/backups/`), so they're on the same server unless your storage is external.

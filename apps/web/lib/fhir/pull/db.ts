@@ -1,7 +1,7 @@
 // lib/fhir/pull/db.ts
 // The pull step's database access (PullStore in types.ts) and the connection's last pull time.
 
-import { and, eq, isNotNull, not, like, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, not, like, sql } from "drizzle-orm";
 import { externalIdentifiers, fhirConnections, fhirJobs } from "@/db/schema/dataExchange";
 import type { JobsDb } from "../jobs/runner";
 import type { PullJobOptions, PullStore } from "./types";
@@ -36,6 +36,24 @@ export function dbPullStore(db: JobsDb): PullStore {
           ),
         );
       return rows.map((r) => r.id);
+    },
+
+    async linkedIds(system, resourceType, externalIds) {
+      const out = new Set<string>();
+      for (let i = 0; i < externalIds.length; i += 1000) {
+        const rows = await db
+          .select({ id: externalIdentifiers.externalId })
+          .from(externalIdentifiers)
+          .where(
+            and(
+              eq(externalIdentifiers.system, system),
+              eq(externalIdentifiers.resourceType, resourceType),
+              inArray(externalIdentifiers.externalId, externalIds.slice(i, i + 1000)),
+            ),
+          );
+        for (const r of rows) if (r.id) out.add(r.id);
+      }
+      return out;
     },
 
     async markPulled(connectionId, transactionTime, at) {

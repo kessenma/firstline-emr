@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   buildUpsertSQL,
+  fillCallRecords,
   groupByColumns,
   mapRecord,
   normalizeMrn,
@@ -10,6 +11,8 @@ import {
   touchedRxOrderIds,
   withCompanionTables,
 } from "./restoreService";
+import { convertRowToSnakeCase } from "./backupGenerator";
+import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import { splitBackupTables } from "./tables";
 
 describe("normalizeMrn", () => {
@@ -144,6 +147,62 @@ describe("touchedRxOrderIds", () => {
     expect(touchedRxOrderIds(data, ["rx_orders"]).sort()).toEqual(["o1", "o2"]);
     expect(touchedRxOrderIds(data, ["rx_orders", "rx_order_items"]).sort()).toEqual(["o1", "o2", "o3"]);
     expect(touchedRxOrderIds(data, ["patients"])).toEqual([]);
+  });
+});
+
+describe("video calls in backups (Q83)", () => {
+  const phoneRow = {
+    id: "c1",
+    patient_id: "p1",
+    room_name: "patient-p1-abc",
+    started_by_id: "u1",
+    status: "completed",
+    started_at: "2026-12-01T10:00:00.000Z",
+    ended_at: "2026-12-01T10:20:00.000Z",
+    duration_seconds: 1,
+    created_at: "2026-12-01T09:55:00.000Z",
+    updated_at: "2026-12-01T10:20:00.000Z",
+  };
+  test("the join link is never in a backup, and is_revoked comes back as a boolean", () => {
+    expect(TABLE_COLUMN_MAPS.video_call_sessions.columns.invite_token).toBeUndefined();
+    const r = convertRowToSnakeCase(
+      { id: "c1", invite_token: "secret-link", is_revoked: true, room_name: "r" },
+      "video_call_sessions",
+    )!;
+    expect(r).toEqual({ id: "c1", is_revoked: 1, room_name: "r" });
+    expect(mapRecord(r, "video_call_sessions")).toEqual({ id: "c1", isRevoked: true, roomName: "r" });
+  });
+  test("a phone row maps; duration 1 stays a number", () => {
+    const r = mapRecord(phoneRow, "video_call_sessions")!;
+    expect(r).toMatchObject({ patientId: "p1", status: "completed", durationSeconds: 1 });
+  });
+  test("every call gets a fresh join link and an expiry; the upsert never overwrites a link here", () => {
+    const now = new Date("2026-12-13T00:00:00Z");
+    const fresh = mapRecord(phoneRow, "video_call_sessions")!;
+    const noEnd = mapRecord({ ...phoneRow, id: "c2", ended_at: null }, "video_call_sessions")!;
+    fillCallRecords([fresh, noEnd], now);
+    expect(fresh.inviteToken).toMatch(/^[0-9a-f]{48}$/);
+    expect(fresh.expiresAt).toBe("2026-12-01T10:20:00.000Z");
+    expect(noEnd.expiresAt).toBe("2026-12-01T09:55:00.000Z");
+    expect(fresh.inviteToken).not.toBe(noEnd.inviteToken);
+    // A call already on this server keeps its own link: inserted for a new row, never updated.
+    for (const strategy of ["overwrite", "newer_wins"] as const) {
+      const q = buildUpsertSQL("video_call_sessions", [fresh], strategy)!;
+      expect(q.query).toContain(`"invite_token"`);
+      expect(q.query).not.toContain(`"invite_token" = EXCLUDED`);
+      expect(q.query).toContain(`"status" = EXCLUDED."status"`);
+    }
+  });
+  test("calls restore after patients and before visits and photos", () => {
+    const at = (t: string) => TABLE_RESTORE_ORDER.indexOf(t);
+    expect(at("video_call_sessions")).toBeGreaterThan(at("patients"));
+    expect(at("video_call_sessions")).toBeLessThan(at("patient_encounters"));
+    expect(at("video_call_sessions")).toBeLessThan(at("patient_media"));
+    expect(TABLE_COLUMN_MAPS.patient_media.columns.video_call_session_id).toBe("videoCallSessionId");
+  });
+  test("in both backup modes; a phone manifest naming it is accepted", () => {
+    expect(splitBackupTables(["video_call_sessions"], "clinical").known).toEqual(["video_call_sessions"]);
+    expect(splitBackupTables(["video_call_sessions"], "full_migration").known).toEqual(["video_call_sessions"]);
   });
 });
 

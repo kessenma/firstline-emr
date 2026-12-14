@@ -839,4 +839,96 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
     expect(clean.notes).toBe(before.notes);
     expect(clean.links).toBe(before.links);
   }, 60_000);
+
+  test("PDFs and images inline: patient files with their objects; a re-import adds none; undo removes both", async () => {
+    const before = await snapshot();
+    const mediaBefore = Number(
+      ((await db.execute(sql`SELECT count(*)::int AS n FROM patient_media`)).rows[0] as { n: number }).n,
+    );
+    const pid = randomUUID();
+    const pdf = Buffer.from("%PDF-1.4\n% made-up test file\n");
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]);
+    const doc = (id: string, bytes: Buffer, contentType: string) => ({
+      resourceType: "DocumentReference",
+      id,
+      status: "current",
+      subject: { reference: `Patient/${pid}` },
+      date: "2026-11-21T08:00:00Z",
+      content: [{ attachment: { contentType, data: bytes.toString("base64"), title: "made-up" } }],
+    });
+    const [pdfId, jpgId, fakeId] = [randomUUID(), randomUUID(), randomUUID()];
+    const bundle = {
+      resourceType: "Bundle",
+      type: "collection",
+      entry: [
+        { resourceType: "Organization", id: randomUUID(), name: "Made-up clinic" },
+        { resourceType: "Patient", id: pid, name: [{ use: "official", family: "Zzfiles", given: ["Ida"] }], gender: "female", birthDate: "1980-04-05" },
+        doc(pdfId, pdf, "application/pdf"),
+        doc(jpgId, jpeg, "application/octet-stream"),
+        doc(fakeId, Buffer.from("<html>not a pdf</html>"), "application/pdf"),
+      ].map((resource) => ({ resource })),
+    };
+    const job = await newJob(await upload("files.json", JSON.stringify(bundle)));
+    const planned = await plan(job);
+    expect(planned.result.report!.byType.PatientFile).toMatchObject({ new: 2, matched: 0 });
+    expect(planned.result.report!.byType.PatientFile.skipped).toEqual([
+      expect.objectContaining({ code: "file_type", count: 1 }),
+    ]);
+    // The staged plan holds keys, not bytes.
+    const stagedText = await (async () => {
+      const chunks: Buffer[] = [];
+      for await (const c of await store.readFrom(`${job.fileKey}.plan.ndjson`, 0)) chunks.push(Buffer.from(c));
+      return Buffer.concat(chunks).toString("utf8");
+    })();
+    expect(stagedText).not.toContain(pdf.toString("base64"));
+    expect(stagedText).toContain(".files/");
+
+    const { job: done, result } = await applyAll(planned.job);
+    expect(result.report!.byType.PatientFile.new).toBe(2);
+    const patientId = importedRowId(done.id, "Patient", pid);
+    const media = await db.select().from(schema.patientMedia).where(eq(schema.patientMedia.patientId, patientId));
+    expect(media).toHaveLength(2);
+    const byId = new Map(media.map((m) => [m.id, m]));
+    const pdfRow = byId.get(importedRowId(done.id, "DocumentReference", pdfId))!;
+    const jpgRow = byId.get(importedRowId(done.id, "DocumentReference", jpgId))!;
+    expect(pdfRow).toMatchObject({ contentType: "application/pdf", source: "import" });
+    expect(jpgRow).toMatchObject({ contentType: "image/jpeg", source: "import" });
+    expect(pdfRow.url).toMatch(new RegExp(`/patient-media/${patientId}/openemr-${pdfRow.id}\\.pdf$`));
+    expect(jpgRow.url.endsWith(".jpg")).toBe(true);
+    for (const m of media) expect(await exists(m.url)).toBe(true);
+    const stored = Buffer.concat(
+      await (async () => {
+        const out: Buffer[] = [];
+        for await (const c of await store.readFrom(pdfRow.url, 0)) out.push(Buffer.from(c));
+        return out;
+      })(),
+    );
+    expect(stored.equals(pdf)).toBe(true);
+    const links = await db
+      .select()
+      .from(schema.externalIdentifiers)
+      .where(and(eq(schema.externalIdentifiers.createdByJobId, done.id), eq(schema.externalIdentifiers.resourceType, "DocumentReference")));
+    expect(links.map((l) => l.externalId).sort()).toEqual([pdfId, jpgId].sort());
+
+    // A re-import adds nothing: the same document ids are already here.
+    const again = await newJob(await upload("files.json", JSON.stringify(bundle)));
+    const { job: done2, result: applied2 } = await applyAll((await plan(again)).job);
+    expect(applied2.counts.new).toBe(0);
+    expect(applied2.report!.byType.PatientFile.matched).toBe(2);
+    expect(await db.select().from(schema.patientMedia).where(eq(schema.patientMedia.patientId, patientId))).toHaveLength(2);
+    await steps.undoImport(done2.id);
+
+    // Undo removes the files, their objects and the patient.
+    const undone = await steps.undoImport(done.id);
+    expect(undone.removed).toMatchObject({ PatientFile: 2, Patient: 1 });
+    expect(undone.kept).toEqual([]);
+    for (const m of media) expect(await exists(m.url)).toBe(false);
+    const after = await snapshot();
+    expect(after.patients).toEqual(before.patients);
+    expect(after.links).toBe(before.links);
+    const mediaAfter = Number(
+      ((await db.execute(sql`SELECT count(*)::int AS n FROM patient_media`)).rows[0] as { n: number }).n,
+    );
+    expect(mediaAfter).toBe(mediaBefore);
+  }, 60_000);
 });
