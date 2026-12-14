@@ -461,3 +461,12 @@ Checked:    8.6.0 fixture → 2 visits, 10 vitals; export→import round trip on
 State:      branch openemr-p4-exchange pushed; scratch DBs, bucket and dev server removed.
 Watch out:  the demo seed writes rx_orders without rx_order_items: export reads the JSON lines
             for such orders until P4-A's seed calls writeRxItems.
+
+## 2026-12-13 · Phase 5 done (waits for TestFlight)
+
+- Phase check ticked with results (phase-5-phone-lists.md). Follow-ups merged since: Q53 web form,
+  Q46 old builds and bridge, Q56, Q31, Q67, Q68, Q69 and polish (largest text, dark tabs), Q42
+  offline ICD-10 codes on the phone (3,922 codes, 38 KB compressed).
+- Waiting on Kyle: a TestFlight build from openemr; the docs status row stays "Being built" until
+  he confirms it. Deploying the new sync rules makes every phone download everything once.
+- Phase 4 under way: P4-0, A, B merged; C, D, F running; E (phone) starts now that this check is in.

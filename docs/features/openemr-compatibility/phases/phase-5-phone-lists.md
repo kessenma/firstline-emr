@@ -299,22 +299,22 @@ Sizes measured on the server's FY2027 file (`apps/web/data/codes/icd10cm-2027.ts
 
 ## Phase check (lead)
 
-- [ ] Mobile types: 0 errors (baseline 0 on `openemr` bdb7326). Mobile jest: 207 pass / 4 fail
+- [x] Mobile types: 0 errors (baseline 0 on `openemr` bdb7326). Mobile jest: 207 pass / 4 fail
   at baseline (App, adminApi, AdminContext, SharedComponents: old mocks); after the phase the
-  same 4 fail and passes go up by the new tests.
-- [ ] Web types at baseline (1 old error); web tests and shared tests pass; migration checks
-  (`db:check`, `db:baseline:check`).
-- [ ] `phase-1.ts`, `phase-2.ts`, `phase-3.ts` (if merged) and `phase-5.ts` pass.
-- [ ] Local stack with PowerSync: a list item added offline on the simulator appears on web
+  same 4 fail and passes go up by the new tests. Result (openemr 919e2be, 2026-12-13): types 0; jest 358 pass / 4 fail (the same 4).
+- [x] Web types at baseline (1 old error); web tests and shared tests pass; migration checks
+  (`db:check`, `db:baseline:check`). Result: web types 1 (old error); web 708 / 0; shared 190 / 0; `db:baseline:check` current.
+- [x] `phase-1.ts`, `phase-2.ts`, `phase-3.ts` (if merged) and `phase-5.ts` pass. Result: phase-5.ts 16/16 six runs in a row (P5-E); after later merges phase-1 19/19, phase-2 11/11, phase-3 24/24 twice (Q35).
+- [x] Local stack with PowerSync: a list item added offline on the simulator appears on web
   after reconnect, and one added on web appears on the simulator. The same on the Pixel with
-  the Android build branch and Kyle's phone rules.
-- [ ] Old phone build against this server (P5-E compat list) passes on the simulator and Pixel.
-- [ ] Browser pass on the web chart's lists in both themes (the helpers moved to shared), and
-  the Info tab and dashboard on the phone in both themes.
-- [ ] The test install: deploy the branch; the web chart is unchanged and the phone signs in
-  there (no sync service there, Q23, so no list check).
-- [ ] Bucket size measured and written in the log; the README edge cases for Phase 5 each have
-  a test or a `testing.md` line.
+  the Android build branch and Kyle's phone rules. Result: P5-E simulator and Pixel (openemr-p5-android build, Kyle's phone rules, Pixel left as found); the follow-ups were simulator-checked again (Q53, Q68, Q42).
+- [x] Old phone build against this server (P5-E compat list) passes on the simulator and Pixel. Result: P5-E, simulator and Pixel, pass; Q46 bridge rules tested with the old builds' exact payloads.
+- [x] Browser pass on the web chart's lists in both themes (the helpers moved to shared), and
+  the Info tab and dashboard on the phone in both themes. Result: t2 pass 2026-12-13 (A–F, light and dark); phone Info tab and dashboard in both themes (P5-E, p5-polish, iPhone SE at the largest text size).
+- [x] The test install: deploy the branch; the web chart is unchanged and the phone signs in
+  there (no sync service there, Q23, so no list check). Result: t2 runs openemr with a sync service since Q23; lists sync both ways there (16 patients, 29 items; phone add → web, web remove → phone).
+- [x] Bucket size measured and written in the log; the README edge cases for Phase 5 each have
+  a test or a `testing.md` line. Result: about 3 KB per patient (1,016 patients = 4.9 MB, 0.58 MB compressed), in log.md; edge cases have tests or testing.md lines.
 - [ ] Docs: status row "The same lists on the iPhone app" flipped only after Kyle confirms the
   TestFlight build; until then it stays "Being built".
 - [ ] Tell Kyle: a TestFlight build from this branch is ready to make; deploying the new sync
