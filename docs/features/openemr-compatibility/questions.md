@@ -33,6 +33,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q89 | On the phone, Admin → Patient Intake and Admin → Clear Test Data call server routes that never existed, so they fail on every server (found on the older-bugs branch off main). The web has working versions under other routes. Point the phone at the web's routes, or hide the two sections on the phone? | Point them at the web's routes. | Older bugs branch |
 | Q90 | The web create-patient form has no gender field, so a patient made there can't be sent to OpenEMR until someone sets gender on the chart ("Not ready: No gender"). Add a gender field to the form? | Add it as optional, with "Prefer not to say". | Phase 3 follow-up |
 | Q91 | When the certificate you chose to trust (Q35) expires, should Firstline refuse to connect until an admin checks and trusts the new one, or keep connecting and only warn? The status already warns 14 days before. | Refuse until it is trusted again. | Phase 3 follow-up |
+| Q92 | On the web, many "dark" styles follow the computer's theme instead of the theme picked in Firstline, so with Firstline dark and the computer light some text becomes unreadable (found on the older-bugs branch). Make every dark style follow the Firstline theme? Screens look different only when the two themes differ. | Yes, follow the Firstline theme. | Older bugs branch |
 
 ## Answered
 
