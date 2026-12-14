@@ -8,7 +8,7 @@ import { Alert } from 'react-native';
 import type { EncounterRow, ObservationRow, VitalSignKey } from '@firstline/shared/visits';
 import { VITAL_SIGNS } from '@firstline/shared/visits';
 import {
-  CLASS_LABELS,
+  VISIT_NOUNS,
   buildVisits,
   draftBmi,
   draftFromVital,
@@ -226,12 +226,12 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
     if (form.targetEncounterId) {
       const e = encounters.find((x) => x.id === form.targetEncounterId);
       return e
-        ? `Adds to the ${CLASS_LABELS[e.class].toLowerCase()} visit of ${formatDay(e.startAt)}.`
+        ? `Adds to the ${VISIT_NOUNS[e.class]} of ${formatDay(e.startAt)}.`
         : 'That visit is no longer on this phone.';
     }
     const day = findDayVisit(encounters, depsRef.current.now());
     return day
-      ? `Goes into today's ${CLASS_LABELS[day.class].toLowerCase()} visit (started ${formatTime(day.startAt)}).`
+      ? `Goes into today's ${VISIT_NOUNS[day.class]} (started ${formatTime(day.startAt)}).`
       : 'Starts a new in-person visit for today.';
   }, [form.mode, form.targetEncounterId, form.visible, encounters]);
 

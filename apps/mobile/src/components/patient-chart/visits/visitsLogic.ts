@@ -176,6 +176,14 @@ export const CLASS_LABELS: Record<EncounterClass, string> = {
   FLD: 'Field visit',
 };
 
+/** The visit in a sentence: "today's in-person visit". */
+export const VISIT_NOUNS: Record<EncounterClass, string> = {
+  AMB: 'in-person visit',
+  VR: 'video visit',
+  HH: 'home visit',
+  FLD: 'field visit',
+};
+
 export const STATUS_LABELS: Record<EncounterStatus, string> = {
   planned: 'Planned',
   in_progress: 'Open',
