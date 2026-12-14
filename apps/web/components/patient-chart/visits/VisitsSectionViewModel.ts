@@ -10,7 +10,7 @@ import type {
   EncounterSummary,
   ObservationRow,
 } from "@firstline/shared/visits";
-import { restoreDeadline } from "@firstline/shared/visits";
+import { observationRestoreDeadline, restoreDeadline } from "@firstline/shared/visits";
 import { useToast } from "@/components/hooks/useToast";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { useVisits } from "./VisitsContext";
@@ -99,8 +99,11 @@ export function useVisitsSection() {
   const [editing, setEditing] = useState<{ obs: ObservationRow; draft: VitalEditDraft } | null>(null);
   const [pendingRemoveObs, setPendingRemoveObs] = useState<ObservationRow | null>(null);
   const [pendingRemoveVisit, setPendingRemoveVisit] = useState<EncounterSummary | null>(null);
-  /** A visit this person just removed, while it can still be brought back (Q95). */
-  const [undo, setUndo] = useState<{ id: string; startAt: string; deadline: number } | null>(null);
+  /**
+   * A visit (Q95) or a single reading (Q108) this person just removed, while it can still be
+   * brought back. `when` is the visit's start or the reading's time; `label` names the reading.
+   */
+  const [undo, setUndo] = useState<{ kind: "visit" | "reading"; id: string; when: string; label: string; deadline: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -213,7 +216,7 @@ export function useVisitsSection() {
       setPendingRemoveVisit(null);
       // Offer Undo until the server's window closes (Q95); an older server sends no removedAt.
       const deadline = restoreDeadline(removed);
-      if (deadline) setUndo({ id: v.id, startAt: v.startAt, deadline: Date.parse(deadline) });
+      if (deadline) setUndo({ kind: "visit", id: v.id, when: v.startAt, label: "Visit", deadline: Date.parse(deadline) });
     } catch (err) {
       fail("Couldn't remove the visit", err);
     } finally {
@@ -233,19 +236,22 @@ export function useVisitsSection() {
     return () => clearTimeout(t);
   }, [undo]);
 
-  const undoRemoveVisit = useCallback(async () => {
+  const undoRemove = useCallback(async () => {
     const u = undo;
     if (!u) return;
+    const isVisit = u.kind === "visit";
     setBusyId(u.id);
     try {
-      await visits.restoreEncounter(u.id);
+      if (isVisit) await visits.restoreEncounter(u.id);
+      else await visits.restoreObservation(u.id);
       setUndo(null);
-      setOpenVisitId(u.id);
-      setToast({ title: "Visit brought back", variant: "success" });
+      if (isVisit) setOpenVisitId(u.id);
+      setToast({ title: isVisit ? "Visit brought back" : "Reading brought back", variant: "success" });
     } catch (err) {
-      // 403/409: the server says why (someone else removed it, or the window has passed).
+      // 403/409: the server says why (someone else removed it, the window has passed, or the
+      // reading's visit was removed).
       setUndo(null);
-      fail("Couldn't bring the visit back", err);
+      fail(isVisit ? "Couldn't bring the visit back" : "Couldn't bring the reading back", err);
     } finally {
       setBusyId(null);
     }
@@ -367,9 +373,12 @@ export function useVisitsSection() {
     if (!obs) return;
     setBusyId(obs.id);
     try {
-      await visits.removeObservation(obs.id);
+      const removed = await visits.removeObservation(obs.id);
       if (editing?.obs.id === obs.id) setEditing(null);
       setPendingRemoveObs(null);
+      // Offer Undo as for a visit (Q108); an older server sends no removedAt.
+      const deadline = observationRestoreDeadline(removed);
+      if (deadline) setUndo({ kind: "reading", id: obs.id, when: obs.effectiveAt, label: obs.text, deadline: Date.parse(deadline) });
     } catch (err) {
       fail("Couldn't remove it", err);
     } finally {
@@ -405,7 +414,7 @@ export function useVisitsSection() {
     cancelRemoveVisit,
     confirmRemoveVisit,
     undo,
-    undoRemoveVisit,
+    undoRemove,
     dismissUndo: () => setUndo(null),
     vitalsForm,
     setVitalsForm,

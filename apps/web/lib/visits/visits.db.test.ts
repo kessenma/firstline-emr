@@ -318,6 +318,73 @@ describe.skipIf(!url)("visits service on a scratch database", () => {
     });
   });
 
+  test("restore of a single reading (Q108): its status back, guard as for visits, 409 cases", async () => {
+    const p = await newPatient();
+    const omar = await otherUserId();
+    const v = await svc.createEncounter(db, p, { class: "AMB", startAt: "2026-12-10T09:00:00.000Z", status: "finished" }, user());
+    const made = await svc.createObservations(
+      db,
+      p,
+      { items: [temp("2026-12-10T09:05:00.000Z", 37, { encounterId: v.id }), temp("2026-12-10T09:06:00.000Z", 38, { encounterId: v.id })] },
+      user(),
+    );
+    const [one, two] = made.observations;
+    await svc.updateObservation(db, p, one.id, { valueNum: 37.4 }, user());
+
+    // Not removed: 409.
+    await expect(svc.restoreObservation(db, p, one.id, { id: adminId, isAdmin: false })).rejects.toMatchObject({
+      code: "observation_not_removed",
+    });
+
+    const removed = await svc.updateObservation(db, p, one.id, { status: "entered_in_error" }, user());
+    expect(removed?.removedAt).toBeTruthy();
+    expect(removed?.removedById).toBe(adminId);
+    const removedAt = new Date(removed!.removedAt!);
+
+    // Someone else: refused (403); the remover after 20 minutes: refused (409).
+    await expect(
+      svc.restoreObservation(db, p, one.id, { id: omar, isAdmin: false }, new Date(removedAt.getTime() + 60_000)),
+    ).rejects.toMatchObject({ code: "restore_not_allowed", message: svc.OBSERVATION_RESTORE_MESSAGES.notAllowed });
+    await expect(
+      svc.restoreObservation(db, p, one.id, { id: adminId, isAdmin: false }, new Date(removedAt.getTime() + 20 * 60_000 + 1)),
+    ).rejects.toMatchObject({ code: "restore_expired" });
+    // Another patient's id is not found.
+    expect(await svc.restoreObservation(db, await newPatient(), one.id, { id: adminId, isAdmin: true })).toBeNull();
+
+    const back = await svc.restoreObservation(db, p, one.id, { id: adminId, isAdmin: false }, new Date(removedAt.getTime() + 5 * 60_000));
+    expect(back).toMatchObject({ id: one.id, status: "amended", removedAt: null, removedById: null });
+    expect((await svc.listObservations(db, p)).map((o) => o.id).sort()).toEqual([one.id, two.id].sort());
+
+    // An admin may bring back someone else's removal within the window.
+    await svc.updateObservation(db, p, two.id, { status: "entered_in_error" }, { id: omar });
+    expect((await svc.restoreObservation(db, p, two.id, { id: adminId, isAdmin: true }))?.status).toBe("final");
+
+    // A reading in a removed visit: 409 with a plain reason, removed on its own first or with the visit.
+    await svc.updateObservation(db, p, two.id, { status: "entered_in_error" }, user());
+    await svc.updateEncounter(db, p, v.id, { status: "entered_in_error" }, user());
+    for (const id of [one.id, two.id]) {
+      await expect(svc.restoreObservation(db, p, id, { id: adminId, isAdmin: true })).rejects.toMatchObject({
+        code: "encounter_removed",
+        message: svc.OBSERVATION_RESTORE_MESSAGES.visitRemoved,
+      });
+    }
+    // Bringing the visit back returns the reading removed with it, not the one removed alone,
+    // which can then be brought back on its own.
+    const visitBack = await svc.restoreEncounter(db, p, v.id, { id: adminId, isAdmin: false });
+    expect(visitBack?.observations.map((o) => o.id)).toEqual([one.id]);
+    expect((await svc.restoreObservation(db, p, two.id, { id: adminId, isAdmin: false }))?.status).toBe("final");
+  });
+
+  test("restore of a reading removed before removals were recorded can't come back", async () => {
+    const p = await newPatient();
+    const made = await svc.createObservations(db, p, { items: [temp("2026-12-10T09:05:00.000Z")] }, user());
+    const id = made.observations[0].id;
+    await db.update(schema.patientObservations).set({ status: "entered_in_error" }).where(eq(schema.patientObservations.id, id));
+    await expect(svc.restoreObservation(db, p, id, { id: adminId, isAdmin: true })).rejects.toMatchObject({
+      code: "restore_unavailable",
+    });
+  });
+
   test("visit edits: fields, end before start refused, unknown mission refused", async () => {
     const p = await newPatient();
     const v = await svc.createEncounter(db, p, { class: "AMB", startAt: "2026-12-10T09:00:00.000Z" }, user());
