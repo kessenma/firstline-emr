@@ -1,40 +1,43 @@
 # Navigation Directory
 
-This directory contains all navigation-related components and utilities for the Firstline mobile app.
+This directory contains the navigators of the Firstline mobile app.
 
 ## Structure
 
 ```
 navigation/
-├── MainNavigator.tsx          # Main tab navigation with all app screens
-├── AdminStackNavigator.tsx    # Admin-specific stack navigator
-├── navigationUtils.ts         # Navigation helper functions and utilities
-├── index.ts                   # Central exports file
+├── MainNavigator.tsx          # Root tab navigation with all app screens, deep linking
+├── HomeStackNavigator.tsx     # Home tab stack (home screen, create patient)
+├── PatientStackNavigator.tsx  # Dashboard tab stack (patient dashboard, patient chart)
+├── AdminStackNavigator.tsx    # Admin tab stack (admin dashboard, PowerSync test)
+├── DEPENDENCIES.md            # Package notes
 └── README.md                  # This file
 ```
 
+There is no barrel file: import each navigator from its own file.
+
 ## Overview
 
-The app uses React Navigation v6 with the following structure:
+The app uses React Navigation with the following structure:
 - **Tab Navigator** (Main): Home, Messages, Notifications, Dashboard, Profile, Admin (conditional)
-- **Stack Navigator** (Admin): Admin Dashboard and related screens
+- **Stack Navigators**: Home, Dashboard (patients) and Admin each have their own stack
 
 ## Main Navigator
 
 The `MainNavigator` is the root tab navigation that contains all main app screens.
 
 ### Tabs
-1. **Home** - Main dashboard/home screen
+1. **Home** - Main dashboard/home screen (`HomeStackNavigator`)
 2. **Messages** - Patient messages and conversations
 3. **Notifications** - System notifications
-4. **Dashboard** - Patient dashboard view
+4. **Dashboard** - Patient dashboard and patient chart (`PatientStackNavigator`)
 5. **Profile** - User profile and settings
-6. **Admin** - Admin dashboard (only visible to admin users)
+6. **Admin** - Admin dashboard (only visible to admin users, `AdminStackNavigator`)
 
 ### Usage
 
 ```typescript
-import { MainNavigator } from './navigation';
+import { MainNavigator } from './navigation/MainNavigator';
 
 <MainNavigator user={currentUser} onLogout={handleLogout} />
 ```
@@ -43,18 +46,12 @@ import { MainNavigator } from './navigation';
 
 ### Admin Stack Navigator
 
-The `AdminStackNavigator` manages all admin-related screens with built-in role-based access control.
-
-#### Features
-- ✅ Role-based access control (checks `user.isAdmin`)
-- ✅ Access denied screen for non-admin users
-- ✅ Custom admin header with badge
-- ✅ Deep linking support
-- ✅ Consistent theming
+The `AdminStackNavigator` manages the admin screens. It reads the user from `useAuth()` and
+shows an "Access Denied" screen when `user.isAdmin` is not `true`.
 
 #### Screens
-- **AdminDashboard** - Main admin dashboard with all sections
-- More screens can be added as needed
+- **AdminDashboard** - Main admin dashboard with all sections (optional `initialSection` param)
+- **PowerSyncTest** - PowerSync diagnostics
 
 ### Admin Tab Visibility
 
@@ -74,153 +71,53 @@ The admin tab is **conditionally rendered** based on the user's admin status:
 )}
 ```
 
-## Navigation Utilities
-
-The `navigationUtils.ts` file provides helper functions for admin navigation and role checks.
-
-### Key Functions
-
-#### `isUserAdmin(user)`
-Check if a user has admin privileges.
-
-```typescript
-import { isUserAdmin } from './navigation';
-
-if (isUserAdmin(currentUser)) {
-  // User is an admin
-}
-```
-
-#### `canAccessAdmin(user)`
-Check if a user can access admin features.
-
-```typescript
-import { canAccessAdmin } from './navigation';
-
-if (canAccessAdmin(currentUser)) {
-  // Allow access to admin features
-}
-```
-
-#### `navigateToAdmin(navigation, user)`
-Navigate to admin dashboard with automatic role checking.
-
-```typescript
-import { navigateToAdmin } from './navigation';
-
-// In a component
-const handleAdminPress = () => {
-  navigateToAdmin(navigation, currentUser);
-  // Automatically shows access denied alert if user is not admin
-};
-```
-
-#### `shouldShowAdminTab(user)`
-Determine if admin tab should be visible.
-
-```typescript
-import { shouldShowAdminTab } from './navigation';
-
-const showAdminTab = shouldShowAdminTab(currentUser);
-```
-
-### Admin Routes Constants
-
-Use the `AdminRoutes` constant for type-safe route names:
-
-```typescript
-import { AdminRoutes } from './navigation';
-
-navigation.navigate(AdminRoutes.ADMIN_TAB, {
-  screen: AdminRoutes.ADMIN_DASHBOARD,
-});
-```
-
-Available routes:
-- `AdminRoutes.ADMIN_TAB` - 'Admin'
-- `AdminRoutes.ADMIN_DASHBOARD` - 'AdminDashboard'
-
 ## Deep Linking
 
-### Supported URLs
-
-The app supports deep linking for admin routes:
-
-**App Scheme:**
-- `firstlinemission://admin/dashboard`
-
-**HTTPS:**
-- `https://firstline.care/admin/dashboard`
-
-### Configuration
-
-Deep linking is configured in `MainNavigator.tsx`:
+Deep linking is configured on the `NavigationContainer` in `MainNavigator.tsx`:
 
 ```typescript
-<NavigationContainer
-  linking={{
-    prefixes: ['firstlinemission://', 'https://firstline.care'],
-    config: {
-      screens: {
-        Admin: {
-          path: 'admin',
-          screens: {
-            AdminDashboard: 'dashboard',
-          },
+linking={{
+  prefixes: ['firstline://', 'https://firstline.care'],
+  // firstline://go/<id> notice links are handled by GoLinkService and
+  // firstline://connect links by AppLinkHost (App.tsx).
+  filter: url => !isGoLink(url) && !isHandledAppLink(url),
+  config: {
+    screens: {
+      Home: 'home',
+      Messages: 'messages',
+      Notifications: 'notifications',
+      Dashboard: {
+        path: 'dashboard',
+        screens: {
+          PatientDashboard: 'patients',
+          PatientChart: 'patient/:patientId',
         },
       },
+      Profile: 'profile',
+      ...(user.isAdmin && { Admin: 'admin' }),
     },
-  }}
->
+  },
+}}
 ```
 
 ### Testing Deep Links
 
 #### iOS Simulator
 ```bash
-xcrun simctl openurl booted "firstlinemission://admin/dashboard"
+xcrun simctl openurl booted "firstline://dashboard/patients"
 ```
 
 #### Android Emulator
 ```bash
-adb shell am start -W -a android.intent.action.VIEW -d "firstlinemission://admin/dashboard"
-```
-
-### Parsing Deep Links
-
-Use `parseAdminDeepLink` to parse admin URLs:
-
-```typescript
-import { parseAdminDeepLink } from './navigation';
-
-const result = parseAdminDeepLink('firstlinemission://admin/dashboard');
-// { screen: 'AdminDashboard' }
+adb shell am start -W -a android.intent.action.VIEW -d "firstline://dashboard/patients"
 ```
 
 ## Role-Based Access Control
 
-### How It Works
-
 1. **User Object**: The `SessionUser` type includes an `isAdmin` boolean field
 2. **Tab Visibility**: Admin tab only renders if `user.isAdmin === true`
-3. **Navigator Check**: `AdminStackNavigator` verifies admin status
+3. **Navigator Check**: `AdminStackNavigator` checks `isAdmin` again
 4. **Access Denied**: Non-admin users see an access denied screen
-5. **Utilities**: Helper functions provide reusable role checks
-
-### Access Flow
-
-```
-User attempts to access admin features
-            ↓
-Check user.isAdmin === true?
-            ↓
-        ┌───┴───┐
-        ↓       ↓
-      Yes      No
-        ↓       ↓
-   Allow    Show Access
-   Access   Denied Screen
-```
 
 ### Adding New Admin Screens
 
@@ -235,7 +132,8 @@ Check user.isAdmin === true?
 2. **Add to AdminStackParamList type**
    ```typescript
    export type AdminStackParamList = {
-     AdminDashboard: undefined;
+     AdminDashboard: { initialSection?: string } | undefined;
+     PowerSyncTest: undefined;
      NewAdminScreen: { id: string }; // Add this
    };
    ```
@@ -249,36 +147,18 @@ Check user.isAdmin === true?
    />
    ```
 
-4. **Add to AdminRoutes constant**
-   ```typescript
-   export const AdminRoutes = {
-     ADMIN_TAB: 'Admin',
-     ADMIN_DASHBOARD: 'AdminDashboard',
-     NEW_ADMIN_SCREEN: 'NewAdminScreen', // Add this
-   } as const;
-   ```
-
-5. **Update deep linking config (optional)**
-   ```typescript
-   Admin: {
-     path: 'admin',
-     screens: {
-       AdminDashboard: 'dashboard',
-       NewAdminScreen: 'new-screen/:id', // Add this
-     },
-   }
-   ```
+Most admin features are sections of the admin dashboard rather than separate screens: see
+`src/components/admin/sections/`.
 
 ## Session User Type
 
-The `SessionUser` interface defines the user object structure:
+The `SessionUser` interface (exported from `MainNavigator.tsx`) defines the user object structure:
 
 ```typescript
 interface SessionUser {
   id: string;
-  _id: string;
   email: string;
-  accountType: 'Doctor' | 'Triage' | 'Evac';
+  accountType: 'Doctor' | 'Triage';
   firstName: string;
   lastName: string;
   city: string;
@@ -293,80 +173,8 @@ interface SessionUser {
   userSettings?: string;
   userNotifications?: string;
   userMessages?: string;
+  authorized?: boolean;       // Authorization status (WaitingRoom)
 }
-```
-
-## Best Practices
-
-### 1. Always Check Admin Status
-```typescript
-// ✅ Good
-if (canAccessAdmin(user)) {
-  // Admin logic
-}
-
-// ❌ Bad
-if (user.isAdmin) {
-  // Direct property check (use utility functions instead)
-}
-```
-
-### 2. Use Navigation Utilities
-```typescript
-// ✅ Good
-navigateToAdmin(navigation, user);
-
-// ❌ Bad
-navigation.navigate('Admin', { screen: 'AdminDashboard' });
-// Missing role check
-```
-
-### 3. Use Route Constants
-```typescript
-// ✅ Good
-navigation.navigate(AdminRoutes.ADMIN_DASHBOARD);
-
-// ❌ Bad
-navigation.navigate('AdminDashboard'); // String literal
-```
-
-### 4. Handle Errors
-```typescript
-import { handleAdminRouteError } from './navigation';
-
-try {
-  // Navigation logic
-} catch (error) {
-  handleAdminRouteError(error, 'AdminDashboard');
-}
-```
-
-## Testing
-
-### Unit Tests
-Test navigation utilities:
-```typescript
-import { isUserAdmin, canAccessAdmin } from './navigation';
-
-describe('Navigation Utilities', () => {
-  it('should identify admin users', () => {
-    const adminUser = { isAdmin: true, ... };
-    expect(isUserAdmin(adminUser)).toBe(true);
-  });
-});
-```
-
-### Integration Tests
-Test navigation flow:
-```typescript
-it('should navigate to admin dashboard for admin users', () => {
-  const adminUser = { isAdmin: true, ... };
-  const result = navigateToAdmin(navigation, adminUser);
-  expect(result).toBe(true);
-  expect(navigation.navigate).toHaveBeenCalledWith('Admin', {
-    screen: 'AdminDashboard',
-  });
-});
 ```
 
 ## Troubleshooting
@@ -378,18 +186,16 @@ it('should navigate to admin dashboard for admin users', () => {
 
 ### Access denied screen shows for admin
 - Check: `user.isAdmin` is boolean `true`, not string `"true"`
-- Check: User object is not null/undefined
-- Check: `AdminStackNavigator` receives `isAdmin` prop correctly
+- Check: `useAuth()` has a signed-in user when the Admin tab mounts
 
 ### Deep linking not working
 - Check: URL scheme registered in iOS Info.plist and Android AndroidManifest.xml
 - Check: Linking config matches URL structure
-- Check: Test with correct URL format
+- Check: The URL is not a go/connect link (those are filtered out and handled elsewhere)
 
 ### Navigation errors
 - Check: All screen names match in navigator and type definitions
 - Check: React Navigation packages are properly installed
-- Check: Stack navigator is properly initialized
 
 ## Dependencies
 
@@ -405,26 +211,4 @@ Required packages:
 ## Related Documentation
 
 - **Admin Dashboard Docs**: `docs/mobile/admin-dashboard/`
-- **Navigation Docs**: React Navigation v6 official docs
-- **Deep Linking**: `docs/mobile/deep-linking.md` (if exists)
-
-## Phase 1.4 Complete ✅
-
-This navigation setup completes Phase 1.4 of the admin dashboard implementation:
-- [x] Admin route added to navigation
-- [x] Admin tab with conditional rendering
-- [x] Admin role check implemented
-- [x] Deep linking support added
-- [x] Navigation utilities created
-
-## Next Steps
-
-Proceed to **Phase 2: Core Components**
-- Create AdminDashboardView
-- Create AdminAccordion
-- Create shared components
-
----
-
-**Last Updated**: 2024-01-01  
-**Status**: Phase 1.4 Complete ✅
+- **Navigation Docs**: React Navigation official docs
