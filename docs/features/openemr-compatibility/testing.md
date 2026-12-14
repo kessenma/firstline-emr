@@ -327,14 +327,33 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
   note, summary, 3 visits, 8 vitals, 3 prescriptions and the labs added; 3 removed vitals "not
   sent". Inside OpenEMR the visit shows its vitals, the labs document and the tied SOAP note.
 - Organization Profile → Phones → larger list: `/api/org/profile` answers `extended`.
+- Simulator pass on t2 (4c5fda1 JS in an earlier build; offline simulated by sending single requests to a
+  closed port): units setting, readings in the viewer's units, tap → as entered; entry toggles convert and
+  reach t2 as entered; Patient Info typed height and weight; the larger code list finds A59.9
+  "trichomon" offline only with Larger list; visit Remove + Undo online and the "queued" message;
+  Add vitals Save clear of the tab bar after light→dark and dark→light; phone backup as admin (140
+  records, listed as mobile/clinical); light and dark.
+- Browser pass of the follow-ups (`openemr-p4-followups-5`), light and dark: the prescription form's
+  visit picker (defaults to today's open visit; "No visit" stays untied); Send panel and confirm text;
+  PDF note visit line and typed BMI; Anonymous still free of names, phone and record number.
+- `openemr-p4-tabbar` on the simulator against t2, light and dark: the chart's bottom bar stays after
+  closing Add vitals (X, Cancel, Save) and Add problem with the keyboard up; the undo bar starts at 20
+  minutes; the tab bar comes back after leaving the chart or a message thread.
+- Q104 HEIC→JPEG (`openemr-followups-6`): `heic.test.ts` 9/0; IMPORT DB 1146/0 (with S3 1151/0) incl. a
+  converted and a broken HEIC; PULL DB 1138/0; conversion checked in the web image's base; `next build`
+  traces `libheif-js`.
+- Q107 reminder (`openemr-followups-6`): `codeListNotices.test.ts` 5/0; route 403 for no session and
+  non-admins; admin show false → true → false; browser light, dark and narrow; closing survives a
+  reload; a second admin still sees it.
 
 ### For a person
 
 - [ ] Phone offline add: vitals added with no network reach web once back online (needs a real
   phone or network control).
-- [ ] Phone pass of units, entry toggles, Patient Info height and weight, the larger code list on
-  the phone, visit Remove + Undo and the Add vitals sheet after a light/dark switch: queued for an
-  agent; listed here until it has run.
+- [ ] Other sheets with the keyboard up (surgery, allergy, family history) and sheets on ordinary tab
+  screens: the tab bar comes back as before (same code path as the checked ones; not tried).
+- [ ] A real iPhone photo (HEIC) from OpenEMR comes over as a JPEG; many in one pull (each takes about
+  0.3–1 s to convert).
 
 ### For a person (docs package P4-H, 2026-12-14)
 
@@ -372,6 +391,12 @@ Not fixed:
 - The phone's prescription and note forms have no visit picker (web has both): a prescription or
   note written on the phone is tied to no visit (Q110).
 - Removing a single reading has no Undo (only a removed visit does; Q108).
+- Fixed on `openemr-p4-tabbar` (merged): closing a sheet left the app's tab bar over the chart's own
+  bottom bar; the undo bar could say "21 more minutes" right after a removal.
+- Phone Patient Info: the number pad covers the Weight field and the screen doesn't scroll it up.
+- Phone Add vitals: switching a field's units back and forth rounds the typed number (170 cm became
+  169.9 cm after cm → ft/in → in → ft/in).
+- Phone, dark: the Profile "Logout" label is hard to read.
 - Older, also on `main` (fixed on `fix-chart-display`, off main): date of birth a day early for
   viewers west of UTC on the chart and the share drawer; prescription share drawer values hard to
   read in light mode; the patient and pharmacy prescription pages show only the first drug's

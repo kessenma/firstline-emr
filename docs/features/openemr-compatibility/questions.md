@@ -25,6 +25,10 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q119 | A note deleted in Firstline after it was sent stays in OpenEMR (OpenEMR can't remove documents). Upload a short "removed in Firstline" notice? | No, the same as manual sends; the docs say so. | Phase 6 |
 | Q120 | The "What leaves your server" row says patients go "only when an admin sends patients". | Add "or automatically after each change, if an admin turns on automatic sending". Draft in this file and publish with the Phase 6 docs; Kyle reviews after (as Q85). | Phase 6 |
 | Q121 | Call transcripts would reach OpenEMR automatically a few minutes after the call, before anyone reads them (labelled as unreviewed machine transcripts). | Yes, as chosen for manual sends. | Phase 6 |
+| Q122 | Add problem and other list sheets on the phone open at 90% height (a past fix for the tab bar covering them). With the tab bar fix now merged, they could open full screen again. Do that? | No; keep 90%. | Later |
+| Q123 | iPhone photos (HEIC) from OpenEMR are now converted with an open-source decoder (libheif, the one GIMP and Linux distributions ship). HEIC uses HEVC, which has patent licensing in some countries. Ship it? | Yes, ship it. | Before merging to main |
+| Q124 | The admin reminder about code list notices (Q107) is remembered per browser once closed, so an admin sees it once more on another device. Remember it per account instead (a small server-side setting)? | Per browser. | Later |
+| Q125 | A visit now lists the prescriptions tied to it. Its one-line summary counts lab results and notes but not prescriptions, and the PDF names a note's visit but not a prescription's. Add both? | No; leave as is. | Later |
 
 ## Answered
 

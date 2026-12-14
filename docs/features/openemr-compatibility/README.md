@@ -480,6 +480,7 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | The same OpenEMR's patients imported by file and then pulled | They don't match each other (a file has no server address), so they show as possible duplicates to merge (Q37) | 3 |
 | A sent medicine or surgery later marked entered in error | Medicine: given an end date (OpenEMR's list doesn't store comments). Surgery: its title starts "Removed in Firstline (entered in error):". Neither is deleted (Q38) | 3 |
 | A wrong document category | OpenEMR accepts the file but files it nowhere; the next send reports the category as missing | 3 |
+| iPhone photo (HEIC/HEIF) among OpenEMR documents | Converted to JPEG when the import or pull is planned; stored as a JPEG patient file and counted in a report note. One that can't be decoded (or is over 50 MP) is left out with "An iPhone photo (HEIC) that couldn't be converted to JPEG" (Q104) | 4 |
 | OpenEMR shows one SpO2 under two Observation ids (V27) | Import matches the valued one to the sent reading by visit, code pair and second, so a pull after a send doesn't add it again | 4 |
 | OpenEMR down for a day (automatic sending) | Backoff up to 1 h; order kept per patient | 6 |
 | Edited twice before a send | Outbox keeps the latest | 6 |
@@ -498,6 +499,7 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | Visits and observations reach phones | In the `clinical_lists` bucket (Q88): phones download that bucket once more; older builds are expected to ignore tables they don't know (Q50; P4-E checks an old build). Read-only on the phone until P4-E | 4 |
 | Visits in backups; video calls aren't (Q83) | Visits and observations are in clinical backups, item rows in server backups. A restored visit keeps class video; its call link is cleared when the call isn't there (P4-A) | 4 |
 | Phone backup before the phone has the visit tables | Recorded as 0 rows, as for list items before Phase 5 | 4 |
+| Organization published its own staff terms without the code list notices | The admin dashboard shows each admin a one-time reminder (closing it is kept in that browser); its text comes from the built-in terms (Q107) | 4 |
 
 ## Phases
 
@@ -581,9 +583,9 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 1 Clinical lists (server, web) | Done (2026-12-13); ready for Kyle to merge | `openemr` |
 | 2 File export and import | Done (2026-12-13); ready for Kyle to merge | `openemr` |
 | 3 Connect, pull, send | Done (2026-12-13), Q17 pending; ready for Kyle to merge | `openemr` |
-| 4 Visits, vitals, labs, prescriptions | Done (2026-12-14) except the phone pass of units, visit Undo and the larger code list, and the edge-case coverage audit (both queued); ready for Kyle to merge | `openemr` |
+| 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
-| 6 Automatic sending | Planned (2026-12-14): phases/phase-6-auto-send.md; Q111–Q121 open | `openemr-p6-plan` |
+| 6 Automatic sending | Plan drafted (2026-12-14): `phases/phase-6-auto-send.md`; Q111–Q121 open | `openemr` |
 | 7 Read-only FHIR API | Not started | |
 | Later: inviting imported staff | Prototype | |
 
@@ -593,7 +595,5 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
 
-**Next task:** Phase 4 follow-ups (`openemr-p4-followups-5`: a visit on web prescriptions, send
-wording, PDF note visit and typed BMI, prescription details in OpenEMR), the phone pass of
-units, visit Undo and the larger code list, then a Phase 6 plan draft
-(`phases/phase-4-to-7-outline.md`). Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle.
+**Next task:** Phase 6: Kyle answers Q111–Q121, then the lead builds the P6-0 contract package
+(`phases/phase-6-auto-send.md`). Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle.

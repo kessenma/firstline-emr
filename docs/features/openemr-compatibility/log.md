@@ -569,3 +569,15 @@ State:      branch openemr-p6-plan off origin/openemr fb302c4, docs only, pushed
 Next:       lead reads "Read first" (D17 and two outline lines change), then P6-0.
 Watch out:  every send step refreshes the OpenEMR token (rotated each time): fix the
             cross-process refresh (AD5) before two senders can run at once.
+
+## 2026-12-14 · Phase 4 follow-ups merged, Phase 6 plan drafted · lead
+Did:        merged openemr-p4-followups-5 (visit picker on web prescriptions, send wording, PDF note
+            visit and typed BMI, V28, edge-case audit), openemr-chart-access (patient routes apply
+            the chart rule), openemr-p4-tabbar (phone sheets give the tab bar back correctly, undo
+            bar 20 minutes), openemr-followups-6 (Q104 HEIC to JPEG, Q107 admin reminder) and
+            openemr-p6-plan (Phase 6 plan draft, Q111–Q121). Simulator pass of the Phase 4 phone
+            work finished. Merge checks green; the six DB suites pass.
+State:      Phase 4 done; Phase 6 waits for Kyle's answers.
+Watch out:  bun keeps mock.module for the whole run: a test that replaces "@/db" must keep its
+            schema exports and hand back the real connection in afterAll, or the DB suites that run
+            after it fail (fixed in the chart access route tests).
