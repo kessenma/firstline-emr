@@ -15,7 +15,7 @@ import * as schema from "@/db/schema";
 import type { FhirJob } from "@/db/schema/dataExchange";
 import type { StepContext } from "../jobs/types";
 import { ICD10_CM } from "../systems";
-import { importedRowId } from "./ids";
+import { FILE_SOURCE_SYSTEM, importedRowId } from "./ids";
 import {
   folderImportStore,
   s3ImportStore,
@@ -930,5 +930,132 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       ((await db.execute(sql`SELECT count(*)::int AS n FROM patient_media`)).rows[0] as { n: number }).n,
     );
     expect(mediaAfter).toBe(mediaBefore);
+  }, 60_000);
+
+  test("a pull after a send: OpenEMR's valued SpO2 twin is the reading Firstline sent (V27)", async () => {
+    const before = await snapshot();
+    const orgId = randomUUID();
+    const system = `${FILE_SOURCE_SYSTEM}:organization:${orgId}`;
+    const [sendJob] = await db.insert(schema.fhirJobs).values({ kind: "send", status: "done" }).returning();
+    const patientId = randomUUID();
+    const visitId = randomUUID();
+    const spo2Id = randomUUID();
+    const pulseId = randomUUID();
+    await db.insert(schema.patients).values({ id: patientId, firstName: "Ida", lastName: "Zzspotwin" });
+    await db.insert(schema.patientEncounters).values({
+      id: visitId,
+      patientId,
+      class: "AMB",
+      status: "finished",
+      startAt: new Date("2026-11-21T10:00:00Z"),
+    });
+    const vital = { patientId, encounterId: visitId, category: "vital_signs" as const, codeSystem: "http://loinc.org" };
+    // Firstline keeps milliseconds; OpenEMR answers whole seconds.
+    const takenAt = new Date("2026-11-21T10:05:30.640Z");
+    await db.insert(schema.patientObservations).values([
+      { ...vital, id: spo2Id, code: "59408-5", text: "SpO2", valueNum: 97, unit: "%", effectiveAt: takenAt },
+      { ...vital, id: pulseId, code: "8867-4", text: "Pulse", valueNum: 72, unit: "/min", effectiveAt: takenAt },
+    ]);
+    const ext = { patient: randomUUID(), visit: randomUUID(), bare: randomUUID(), valued: randomUUID(), pulse: randomUUID() };
+    const link = (resourceType: string, externalId: string, localId: string) => ({
+      system,
+      resourceType,
+      externalId,
+      localId,
+      createdByJobId: sendJob.id,
+      lastSyncedAt: new Date(Date.now() + 60_000),
+    });
+    // What the send links: the patient, the visit, the pulse and the SpO2 id OpenEMR answered
+    // the create with (the 59408-5 one, which reads back without a value).
+    await db.insert(schema.externalIdentifiers).values([
+      link("Patient", ext.patient, patientId),
+      link("Encounter", ext.visit, visitId),
+      link("Observation", ext.bare, spo2Id),
+      link("Observation", ext.pulse, pulseId),
+    ]);
+
+    const vitals = [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/observation-category", code: "vital-signs" }] }];
+    const spo2Code = {
+      text: "oxygen_saturation",
+      coding: [
+        { system: "http://loinc.org", code: "2708-6" },
+        { system: "http://loinc.org", code: "59408-5" },
+      ],
+    };
+    const common = {
+      resourceType: "Observation",
+      status: "final",
+      category: vitals,
+      subject: { reference: `Patient/${ext.patient}` },
+      encounter: { reference: `Encounter/${ext.visit}` },
+      effectiveDateTime: "2026-11-21T10:05:30+00:00",
+    };
+    const absent = { coding: [{ code: "unknown" }] };
+    const bundle = {
+      resourceType: "Bundle",
+      type: "collection",
+      entry: [
+        { resourceType: "Organization", id: orgId, name: "Made-up OpenEMR clinic" },
+        {
+          resourceType: "Patient",
+          id: ext.patient,
+          name: [{ use: "official", family: "Zzspotwin", given: ["Ida"] }],
+          gender: "female",
+          birthDate: "1980-04-05",
+        },
+        {
+          resourceType: "Encounter",
+          id: ext.visit,
+          status: "finished",
+          class: { system: "http://terminology.hl7.org/CodeSystem/v3-ActCode", code: "AMB" },
+          subject: { reference: `Patient/${ext.patient}` },
+          period: { start: "2026-11-21T10:00:00Z" },
+        },
+        // The 2708-6 twin: carries the value, has no link.
+        { ...common, id: ext.valued, code: spo2Code, valueQuantity: { value: 97, unit: "%", system: "http://unitsofmeasure.org", code: "%" } },
+        // The linked 59408-5 twin: no value.
+        { ...common, id: ext.bare, code: spo2Code, component: [{ code: { coding: [{ system: "http://loinc.org", code: "3151-8" }] }, dataAbsentReason: absent }] },
+        { ...common, id: ext.pulse, code: { coding: [{ system: "http://loinc.org", code: "8867-4" }] }, valueQuantity: { value: 72, unit: "/min" } },
+        // A reading taken in OpenEMR a minute later: really new.
+        { ...common, id: randomUUID(), code: spo2Code, effectiveDateTime: "2026-11-21T10:06:30+00:00", valueQuantity: { value: 95, unit: "%" } },
+      ].map((resource) => ({ resource })),
+    };
+
+    try {
+      const job = await newJob(await upload("pull.json", JSON.stringify(bundle)));
+      const planned = await plan(job);
+      const obsReport = planned.result.report!.byType.Observation;
+      expect(obsReport).toMatchObject({ new: 1, matched: 2 });
+      expect(obsReport.skipped).toEqual([expect.objectContaining({ code: "no_value", count: 1 })]);
+      expect(planned.result.report!.byType.Patient).toMatchObject({ new: 0, matched: 1 });
+      const { job: done } = await applyAll(planned.job);
+      const rows = await db
+        .select({
+          code: schema.patientObservations.code,
+          valueNum: schema.patientObservations.valueNum,
+          source: schema.patientObservations.source,
+        })
+        .from(schema.patientObservations)
+        .where(eq(schema.patientObservations.patientId, patientId));
+      // The sent 97 stays one row; only OpenEMR's own later 95 is added.
+      expect(rows.filter((r) => r.code === "59408-5" && Number(r.valueNum) === 97)).toHaveLength(1);
+      expect(rows.filter((r) => r.source === "import").map((r) => Number(r.valueNum))).toEqual([95]);
+      expect(rows).toHaveLength(3);
+      await steps.undoImport(done.id);
+      const left = await db
+        .select({ id: schema.patientObservations.id })
+        .from(schema.patientObservations)
+        .where(eq(schema.patientObservations.patientId, patientId));
+      expect(left.map((r) => r.id).sort()).toEqual([spo2Id, pulseId].sort());
+    } finally {
+      await db.delete(schema.externalIdentifiers).where(eq(schema.externalIdentifiers.createdByJobId, sendJob.id));
+      await db.delete(schema.patients).where(eq(schema.patients.id, patientId));
+      await db.delete(schema.fhirJobs).where(eq(schema.fhirJobs.id, sendJob.id));
+    }
+    const clean = await snapshot();
+    expect(clean.patients).toEqual(before.patients);
+    expect(clean.visits).toBe(before.visits);
+    expect(clean.observations).toBe(before.observations);
+    expect(clean.links).toBe(before.links);
   }, 60_000);
 });
