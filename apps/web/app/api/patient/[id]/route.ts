@@ -10,7 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { storageService } from "@/lib/storage";
-import { isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
+import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
 import {
   checkChartAccess,
   denyUnlessChartAccess,
@@ -186,10 +186,15 @@ export async function PATCH(
 
     // Dashboard row edits (priority, status, specialty, dashboard note) are
     // open to every staff member, as the list shows those fields to all of
-    // them; anything else is a chart edit and follows the chart rule.
+    // them; anything else is a chart edit and follows the chart rule. A
+    // dashboard edit by someone who can't open the chart answers with the
+    // row's fields only.
+    let rowOnly = false;
     if (!isDashboardOnlyUpdate(requestData)) {
       const denied = await denyUnlessChartAccess(session, patientId);
       if (denied) return denied;
+    } else {
+      rowOnly = (await checkChartAccess(session, patientId)).status === "denied";
     }
 
     // Destructure to check if it's an RX order update
@@ -461,7 +466,14 @@ export async function PATCH(
         accountType: session.accountType,
       });
 
-      return NextResponse.json({ patient: updatedPatient[0] }, { status: 200 });
+      return NextResponse.json(
+        {
+          patient: rowOnly
+            ? dashboardRowView(updatedPatient[0])
+            : updatedPatient[0],
+        },
+        { status: 200 },
+      );
     }
   } catch (error) {
     console.error("[Error] Unexpected error while updating patient:", error);

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   canOpenChart,
   chartAccessFor,
+  dashboardRowView,
   isDashboardOnlyUpdate,
   type ChartFacts,
   type ChartViewer,
@@ -82,5 +83,25 @@ describe("dashboard-only patient updates", () => {
     expect(isDashboardOnlyUpdate(null)).toBe(false);
     expect(isDashboardOnlyUpdate([{ priority: "High" }])).toBe(false);
     expect(isDashboardOnlyUpdate("priority")).toBe(false);
+  });
+
+  test("the row view keeps the dashboard row's fields and drops the rest", () => {
+    const view = dashboardRowView({
+      id: "p",
+      priority: "High",
+      status: "Pre-Op / Cleared",
+      specialties: ["Cardiology"],
+      hospital: "Made-up Hospital",
+      allergies: "Made-up allergy",
+      pmhx: "Made-up history",
+      phone: { countryCode: "+1", phoneNumber: "5550100" },
+    });
+    expect(view).toEqual({
+      id: "p",
+      priority: "High",
+      status: "Pre-Op / Cleared",
+      specialties: ["Cardiology"],
+      hospital: "Made-up Hospital",
+    });
   });
 });
