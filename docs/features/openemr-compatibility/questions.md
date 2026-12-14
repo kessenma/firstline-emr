@@ -265,3 +265,8 @@ Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exac
   (unit per field, BP one reading, BMI), latest-vitals card, note picker/tag, call link, PDF part |`
   and to Key API Routes: `GET/POST /api/patient/{id}/encounters`, `PATCH .../encounters/{encId}`,
   `GET/POST .../observations`, `PATCH/DELETE .../observations/{obsId}`.
+
+- P4-E (2026-12-14): `apps/mobile/src/services/powersync/CLAUDE.md`: `patient_encounters` and
+  `patient_observations` are `special` uploads through `visitUpload.ts`, sent visit first;
+  `rx_order_items` syncs read-only in `global`. `apps/mobile/src/components/patient-chart/CLAUDE.md`:
+  add a Visits row (`visits/`, local reads, vitals sheet as a sibling sheet).
