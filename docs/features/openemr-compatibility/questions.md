@@ -13,6 +13,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 |---|---|---|---|
 | Q101 | The anonymous PDF now leaves out names of staff, Telegram text, visit reasons and list-row notes. It still prints the text of finished notes, because the docs list notes as included. A note, especially a call transcript, can name the patient or staff. What should the anonymous PDF do with note text? | Keep note text; leave out authors. | PDF fixes |
 | Q102 | The anonymous PDF keeps the chief complaint and diagnosis (the docs list them), though they are typed text that could name someone. Keep them? | Keep them. | PDF fixes |
+| Q103 | For your units answer (Q74), the patient intake form now asks for height and weight, with a units switch. Firstline had no place for a typed height or weight, so they are kept on the patient record (new fields on Patient Info, shown in each viewer's units). They are not visit vitals and don't go to OpenEMR. OK, or should they become vitals in a visit? | Keep them on the patient record. | Q74 follow-up |
 
 ## Answered
 
