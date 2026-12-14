@@ -50,7 +50,9 @@ export function undoOffer(entry: VisitUndoEntry, now: Date, online: boolean): Un
   if (!Number.isFinite(left) || left <= 0) return { kind: 'gone' };
   if (entry.state === 'restoring') return { kind: 'restoring', text: `Bringing back ${entry.label}…` };
   if (!online) return { kind: 'offline', text: `Removed ${entry.label}. Undo needs a connection.` };
-  const minutesLeft = Math.max(1, Math.ceil(left / 60000));
+  // Capped at the window: a clock read a few seconds before the server's removedAt (or a phone
+  // clock behind the server's) would otherwise say one minute more than the window.
+  const minutesLeft = Math.min(RESTORE_WINDOW_MINUTES, Math.max(1, Math.ceil(left / 60000)));
   return {
     kind: 'undo',
     text: `Removed ${entry.label}. You can undo this for ${minutesLeft} more minute${minutesLeft === 1 ? '' : 's'}.`,
