@@ -517,3 +517,15 @@ Checked:    web types 1 (old); web 793 / 0; shared 213 / 0; DB suites 0 fail; ga
             on an existing DB; phase-1 19/19, phase-2 11/11; browser light and dark.
 State:      branch openemr-p4-units pushed; scratch DB, bucket, dev server and browser removed.
 Watch out:  sync-rules lists user_settings columns by name: a new setting needs adding there.
+
+## 2026-12-13 · P4-E phone visits and vitals · worker
+Did:        Visits block (Info tab) and dashboard card from local SQLite; add vitals offline into the
+            day's open visit or a new AMB visit (client uuid), edit, remove; labs read-only.
+            visitUpload.ts: visit before vitals, 400/409 dropped, 401/404/5xx retried, a vital whose
+            visit was refused is re-sent without encounterId (localDate + utcOffsetMinutes). Q71:
+            rx_order_items synced read-only in `global` next to rx_orders (own commit).
+State:      openemr-p4-phone pushed; local stack, sims and derived data removed; .app kept in
+            ~/.hermes/cache/scratch/p4e/FajrEMR.app (JS bundle rebuilt after the Xcode build).
+Next:       lead merges; migration line for rx_order_items in the publication (non-ALL setups).
+Watch out:  value_num arrives on the stream as text ("5.4") and components as JSON text; the
+            phone mappers accept both. The sheet's number pad has no Done key: tap a label.

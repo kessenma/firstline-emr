@@ -108,7 +108,14 @@ describe('upload registry (F9)', () => {
   it('routes the tables the phone writes', () => {
     expect(uploadRouteFor('patients')).toEqual({ kind: 'route', endpoint: '/patient' });
     expect(uploadRouteFor('users')).toEqual({ kind: 'route', endpoint: '/user' });
-    for (const t of ['notes', 'patient_care_team', 'telegram_link_codes', 'patient_list_items']) {
+    for (const t of [
+      'notes',
+      'patient_care_team',
+      'telegram_link_codes',
+      'patient_list_items',
+      'patient_encounters',
+      'patient_observations',
+    ]) {
       expect(uploadRouteFor(t)).toMatchObject({ kind: 'special', handler: t });
     }
     expect(uploadRouteFor('care_team_conflicts')?.kind).toBe('serverWrittenOnly');
@@ -184,6 +191,17 @@ describe('groupChangesByTable', () => {
       c('patient_list_items', 'i-new'),
     ]);
     expect([...grouped.keys()]).toEqual(['notes', 'patients', 'patient_list_items']);
+  });
+
+  it('puts a visit after its patient and its vitals after the visit (P4-E)', () => {
+    const grouped = groupChangesByTable([
+      c('patient_observations', 'o1'),
+      c('patient_encounters', 'v1'),
+      c('patients', PATIENT),
+      c('patient_observations', 'o2', 'PATCH'),
+    ]);
+    expect([...grouped.keys()]).toEqual(['patients', 'patient_encounters', 'patient_observations']);
+    expect(grouped.get('patient_observations')!.map(x => x.id)).toEqual(['o1', 'o2']);
   });
 
   it('leaves other tables in first-seen order', () => {

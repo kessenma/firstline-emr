@@ -17,7 +17,9 @@ export type SpecialUploadHandler =
   | 'notes'
   | 'patient_care_team'
   | 'telegram_link_codes'
-  | 'patient_list_items';
+  | 'patient_list_items'
+  | 'patient_encounters'
+  | 'patient_observations';
 
 const readOnly = (reason: string): UploadRoute => ({ kind: 'serverWrittenOnly', reason });
 const VIA_API = 'the phone only reads it; changes go through the API and sync back';
@@ -44,6 +46,18 @@ export const UPLOAD_ROUTES = {
     handler: 'patient_list_items',
     uploadsAfter: ['patients'],
   },
+  // Visits and vitals (Phase 4, Q80: vitals are added offline): visitUpload.ts. A visit made on
+  // the phone uploads after its patient, and its vitals after the visit.
+  patient_encounters: {
+    kind: 'special',
+    handler: 'patient_encounters',
+    uploadsAfter: ['patients'],
+  },
+  patient_observations: {
+    kind: 'special',
+    handler: 'patient_observations',
+    uploadsAfter: ['patients', 'patient_encounters'],
+  },
 
   // Read-only on the phone
   care_team_conflicts: readOnly('written by the server on care-team changes; admins resolve them through the API'),
@@ -51,6 +65,7 @@ export const UPLOAD_ROUTES = {
   note_edits: readOnly('audit trail the server writes on each note save'),
   med_orders: readOnly(VIA_API),
   rx_orders: readOnly(VIA_API),
+  rx_order_items: readOnly('the server rewrites prescription lines from rx_orders.prescriptions (Q71)'),
   patient_media: readOnly('media uploads go through the offline queue and the media API'),
   missions: readOnly(VIA_API),
   mission_attachments: readOnly(VIA_API),
@@ -65,9 +80,6 @@ export const UPLOAD_ROUTES = {
   notifications: readOnly('written by the server'),
   notification_recipients: readOnly('written by the server'),
   video_call_sessions: readOnly('written by the server from LiveKit webhooks'),
-  // Phase 4 contract: read-only until P4-E adds the offline vitals upload (then `special`).
-  patient_encounters: readOnly('visits are written through /api/patient/{id}/encounters'),
-  patient_observations: readOnly('vitals and labs are written through /api/patient/{id}/observations'),
   admins: readOnly(VIA_API),
   user_settings: readOnly('settings are saved with PATCH /api/user-settings/{userId}'),
   admin_notifications: readOnly(VIA_API),

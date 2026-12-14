@@ -423,6 +423,32 @@ const rx_orders = new Table(
   },
 );
 
+// One row per prescribed drug (OpenEMR plan Phase 4, Q71). Read-only on the phone: the server
+// rewrites the rows from rx_orders.prescriptions, which stays what the phone shows. Synced next
+// to rx_orders. No `id` column: PowerSync adds it.
+const rx_order_items = new Table(
+  {
+    rx_order_id: column.text, // UUID foreign key to rx_orders.id
+    patient_id: column.text, // UUID foreign key to patients.id
+    position: column.integer, // index of the line in rx_orders.prescriptions
+    medication_text: column.text,
+    code_system: column.text, // e.g. http://www.nlm.nih.gov/research/umls/rxnorm
+    code: column.text,
+    code_display: column.text,
+    dosage: column.text,
+    frequency: column.text,
+    diagnosis_text: column.text,
+    created_at: column.text, // ISO timestamp
+    updated_at: column.text, // ISO timestamp
+  },
+  {
+    indexes: {
+      rx_order_idx: ['rx_order_id'],
+      patient_idx: ['patient_id'],
+    },
+  },
+);
+
 // Patient media - Patient media attachments (photos, PDFs, etc.)
 const patient_media = new Table(
   {
@@ -1031,6 +1057,7 @@ export const powerSyncSchema = new Schema({
   notification_recipients,
   med_orders,
   rx_orders,
+  rx_order_items,
   patient_media,
 
   // Care team tables
@@ -1091,6 +1118,7 @@ export const TABLES = {
   NOTIFICATION_RECIPIENTS: 'notification_recipients',
   MED_ORDERS: 'med_orders',
   RX_ORDERS: 'rx_orders',
+  RX_ORDER_ITEMS: 'rx_order_items',
   PATIENT_MEDIA: 'patient_media',
   PATIENT_CARE_TEAM: 'patient_care_team',
   CARE_TEAM_CONFLICTS: 'care_team_conflicts',
