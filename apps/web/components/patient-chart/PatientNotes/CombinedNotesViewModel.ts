@@ -12,6 +12,8 @@ import {
   type NoteBase as Note,
 } from "@firstline/shared/patient";
 import { usePatientDashboard } from "../PatientViewModelContext";
+import { useOptionalVisits } from "../visits/VisitsContext";
+import { dayVisitFor } from "../visits/visitsHelpers";
 
 // Define the ProcedureNote interface
 export interface ProcedureNote {
@@ -74,6 +76,13 @@ export function CombinedNotesViewModel(patientId: string) {
   >("procedure");
   const [isLoading, setIsLoading] = useState(false);
   const [noteId, setNoteId] = useState<string | null>(null);
+
+  // The visit the note belongs to. Untouched (undefined), it is the day's open visit when there
+  // is one, else none; a draft opened for editing brings its own.
+  const visits = useOptionalVisits();
+  const [visitChoice, setVisitChoice] = useState<string | null | undefined>(undefined);
+  const defaultVisitId = visits ? dayVisitFor(visits.encounters, new Date())?.id ?? null : null;
+  const noteVisitId = visitChoice === undefined ? defaultVisitId : visitChoice;
 
   // Initialize state for each type of note
   const [procedureNote, setProcedureNote] = useState<ProcedureNote>({
@@ -165,6 +174,7 @@ export function CombinedNotesViewModel(patientId: string) {
     if (note.id) {
       setNoteId(note.id);
     }
+    setVisitChoice(note.encounterId ?? null);
 
     if (isProcedureNote(note)) {
       setNoteField("procedure", "procedureName", note.content.procedureName);
@@ -215,6 +225,8 @@ export function CombinedNotesViewModel(patientId: string) {
         noteId,
         attendingPhysicianId,
         attendingPhysicianName,
+        // Sent only by servers' clients that know visits; null unties the note.
+        ...(visits ? { encounterId: noteVisitId } : {}),
         ...(noteId ? { lastEditedById: authorID, lastEditedByName: authorName } : {}),
       };
 
@@ -282,6 +294,8 @@ export function CombinedNotesViewModel(patientId: string) {
       session,
       refreshPatientNotes,
       noteId,
+      visits,
+      noteVisitId,
     ],
   );
 
@@ -333,6 +347,8 @@ export function CombinedNotesViewModel(patientId: string) {
 
   // Helper function to reset form fields
   const resetNoteFields = () => {
+    setNoteId(null);
+    setVisitChoice(undefined);
     setProcedureNote({
       date: new Date().toISOString().split("T")[0],
       time: new Date().toTimeString().split(" ")[0],
@@ -383,5 +399,8 @@ export function CombinedNotesViewModel(patientId: string) {
     isLoading,
     dashboardNotes,
     attendingPhysicianName,
+    noteVisitId,
+    setNoteVisitId: (id: string | null) => setVisitChoice(id),
+    canPickVisit: visits !== null,
   };
 }

@@ -10,6 +10,7 @@ import {
 } from "@firstline/shared/video-call";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { CallVisitLink } from "../visits/VisitLinks";
 
 interface CallHistoryListProps {
   sessions: VideoCallSession[];
@@ -95,6 +96,7 @@ export const CallHistoryList: React.FC<CallHistoryListProps> = ({
                       ? VIDEO_CALL_STATUS_LABELS[session.status]
                       : formatCallDuration(session.durationSeconds)}
                   </p>
+                  <CallVisitLink callId={session.id} />
                 </div>
               </div>
 
@@ -114,7 +116,7 @@ export const CallHistoryList: React.FC<CallHistoryListProps> = ({
             </div>
 
             {editingId === session.id ? (
-              <div className="mt-2 space-y-2">
+              <div className="mt-2 flex flex-col gap-2">
                 <Textarea
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
