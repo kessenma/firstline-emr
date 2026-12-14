@@ -3,16 +3,6 @@
 Newest at the bottom. Format and rules are in `agents.md` → "`log.md` entries". Read the last
 three entries before starting.
 
-## 2026-12-14 · Lead · Phase 6 check
-
-- Merged P6-D (`openemr-p6-e2e`): phase-6.ts 20/20 twice in a row locally with the real notifications
-  server, 18/18 on t2 against the test OpenEMR (2 local-only steps skipped). Stuck time on the card;
-  the notifications server stops on SIGTERM.
-- Merge checks on the result: web types 1 (old), web 1307/0, mobile types 0, jest 519 with the 4 old
-  failing suites, DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN 0 fail;
-  phase-4 24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
-- Automatic sending is marked Available on the OpenEMR overview. Open person checks stay in testing.md.
-
 ## 2026-12-13 · planning · Hermes session with Kyle
 
 Did:        Wrote this plan from a read of both repos. No code changed. OpenEMR cloned to
@@ -698,3 +688,12 @@ Watch out:  the cap counts from the last send's mark while the scan's 10-minute 
             holds sent changes (rules.ts mergeChange), so with a 20 s test cap it can come
             early; phase-6.ts checks it against the row's `first_changed_at`.
 
+## 2026-12-14 · Lead · Phase 6 check
+
+- Merged P6-D (`openemr-p6-e2e`): phase-6.ts 20/20 twice in a row locally with the real notifications
+  server, 18/18 on t2 against the test OpenEMR (2 local-only steps skipped). Stuck time on the card;
+  the notifications server stops on SIGTERM.
+- Merge checks on the result: web types 1 (old), web 1307/0, mobile types 0, jest 519 with the 4 old
+  failing suites, DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN 0 fail;
+  phase-4 24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
+- Automatic sending is marked Available on the OpenEMR overview. Open person checks stay in testing.md.
