@@ -15,6 +15,11 @@
 //   connection "Sign in to OpenEMR again" and throws that content-free message (the runner marks
 //   the job failed with it).
 // - One data_exchange_log row per patient processed (D19).
+// - Patient lock (Phase 6, AD4): before sending a patient the step claims the patient's
+//   `fhir_outbox` row (created when missing) as `job:<id>`; while automatic sending holds it the
+//   step waits and tries again ("being sent automatically"). A finished patient's outcome is
+//   written to that row too (state, sent_through, last_result), so one place shows each
+//   patient's latest outcome, manual or automatic.
 
 import { eq } from "drizzle-orm";
 import { db as appDb } from "@/db";
@@ -30,6 +35,7 @@ import { actorOf, logSend } from "./log";
 import { fillNotes } from "./plan";
 import { buildReport, outcomeCounts, sendCounts, upsertPatient } from "./report";
 import { dbLinkStore } from "./store";
+import { claimPatient, jobHolder, recordResult, releasePatient } from "../autosend/store";
 import type { SendClientFactory, SendCursor, SendJobOptions, SendNotes, SendSurgery } from "./types";
 
 export interface SendStepDeps {
@@ -47,6 +53,9 @@ export const PAUSE_BASE_MS = 30_000;
 export const PAUSE_MAX_MS = 10 * 60_000;
 export const PAUSE_NOTE = "OpenEMR didn't answer after several tries; sending pauses and tries again by itself";
 export const PATIENT_GONE = "No longer in Firstline";
+/** A step that found the patient being sent by automatic sending (content-free, report notes). */
+export const PATIENT_BUSY = "This patient is being sent automatically right now; trying again";
+const BUSY_WAIT_MS = 2_000;
 export const CONNECTION_CHANGED =
   "The OpenEMR connection changed since this send was started; start a new send";
 export const NO_CONNECTION = "No OpenEMR server is connected; connect one and start a new send";
@@ -111,9 +120,22 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
     const system = connectionSystem(connection);
 
     const patientId = ids[cursor.next];
+    // The patient lock shared with automatic sending (Phase 6, AD4): one sender per patient.
+    const holder = jobHolder(job.id);
+    const claim = await claimPatient(db, connection.id, patientId, holder, ctx.now());
+    if (claim.kind === "busy") {
+      // Automatic sending (or another run) is sending this patient: wait a little, try again.
+      await sleep(Math.min(BUSY_WAIT_MS, Math.max(0, ctx.budgetMs - 1_000)));
+      return result(false, [PATIENT_BUSY]);
+    }
+    const lockToken = claim.kind === "claimed" ? claim.token : null;
+    const release = async () => {
+      if (lockToken) await releasePatient(db, connection.id, patientId, lockToken);
+    };
     const syncedAt = ctx.now();
-    const data = await loadSendData(db, patientId);
+    const data = claim.kind === "gone" ? null : await loadSendData(db, patientId);
     if (!data) {
+      await release();
       patients = upsertPatient(patients, { patientId, ready: false, reasons: [PATIENT_GONE], externalId: null, items: [] }, false);
       cursor.next++;
       cursor.resuming = false;
@@ -143,6 +165,7 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
         { serverUrl: ctx.serverUrl, now: ctx.now },
       );
     } catch (err) {
+      await release();
       const stop =
         err instanceof SendStopped
           ? err
@@ -173,10 +196,12 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
 
     patients = upsertPatient(patients, outcome.report, !!cursor.resuming);
     if (outcome.status === "out_of_time") {
+      await release();
       cursor.resuming = true;
       return result(false);
     }
     if (outcome.status === "paused") {
+      await release();
       cursor.resuming = true;
       cursor.pauses = (cursor.pauses ?? 0) + 1;
       cursor.pausedUntil = new Date(ctx.now().getTime() + pauseDelay(cursor.pauses)).toISOString();
@@ -187,6 +212,18 @@ export function makeSendStep(deps: SendStepDeps): StepFunction<SendCursor> {
     totals.noStartDate += outcome.fills.noStartDate;
     totals.cutTitles += outcome.fills.cutTitles;
     const merged = patients.find((p) => p.patientId === patientId) ?? outcome.report;
+    // One place shows each patient's latest outcome, manual or automatic (the queue row).
+    if (lockToken) {
+      await recordResult(db, {
+        connectionId: connection.id,
+        patientId,
+        token: lockToken,
+        report: merged,
+        loadedAt: syncedAt,
+        source: "manual",
+        now: ctx.now(),
+      });
+    }
     const counts = outcomeCounts(merged.items);
     const bad = counts.refused + counts.failed;
     await logSend(db, actor, {

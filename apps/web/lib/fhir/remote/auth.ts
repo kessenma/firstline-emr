@@ -122,27 +122,62 @@ export function pullTokenSource(opts: {
   };
 }
 
-/** Refresh-token grant with rotation (V6). One refresh at a time per client. */
+/** What one refresh produced: the access token, and the rotated refresh token to store (if any). */
+export interface RefreshOutcome {
+  accessToken: string;
+  /** Epoch ms. */
+  expiresAt: number;
+  rotated: { refreshToken: string; expiresAt: Date | null } | null;
+}
+
+/**
+ * One refresh at a time across processes (Phase 6, AD5). OpenEMR rotates the refresh token on
+ * every use and revokes the old one (V6), so two processes refreshing with the same stored token
+ * would leave one of them signed out. `run` holds a lock on the stored sign-in (the connection
+ * row), hands `refresh` the newest stored refresh token, and stores the rotated one before the
+ * lock is released. Returns a stamp of what is stored afterwards (for the shared token cache).
+ */
+export interface RefreshLock {
+  run(refresh: (storedRefreshToken: string | null) => Promise<RefreshOutcome>): Promise<{ outcome: RefreshOutcome; stamp: string | null }>;
+}
+
+/**
+ * Access tokens shared by every client of one sign-in in this process (AD5): a new client per
+ * send step reuses the token until shortly before it expires instead of refreshing again.
+ */
+export interface SharedSendTokens {
+  get(): { token: string; expiresAt: number } | null;
+  put(value: { token: string; expiresAt: number }, stamp: string | null): void;
+  clear(): void;
+}
+
+/** Refresh-token grant with rotation (V6). One refresh at a time per client; with `lock`, across processes. */
 export function sendTokenSource(opts: {
   http: RemoteHttp;
   tokenUrl: () => Promise<string>;
   credentials: SendCredentials;
   saveRefreshToken: SaveRefreshToken;
+  /** Refresh under the stored sign-in's lock with the newest stored token (AD5). */
+  lock?: RefreshLock;
+  /** Access tokens shared with other clients of the same sign-in in this process. */
+  shared?: SharedSendTokens;
   now?: Clock;
 }): TokenSource {
   const now = opts.now ?? (() => new Date());
   // Kept in memory too: if saving fails after OpenEMR rotated, a retry in this process still
   // holds the only valid token and saves it on the next refresh.
   let refreshToken = opts.credentials.refreshToken;
+  /** A rotation whose save failed: `from` is what the store still holds, `to` the valid one. */
+  let unsaved: { from: string; to: string } | null = null;
   let cached: { token: string; expiresAt: number } | null = null;
   let inFlight: Promise<string> | null = null;
 
-  async function refresh(): Promise<string> {
-    if (!refreshToken) throw new RemoteError("auth", "Not signed in to OpenEMR for sending: sign in first");
+  async function grant(token: string | null): Promise<RefreshOutcome> {
+    if (!token) throw new RemoteError("auth", "Not signed in to OpenEMR for sending: sign in first");
     const form: Record<string, string> = {
       grant_type: "refresh_token",
       client_id: opts.credentials.clientId,
-      refresh_token: refreshToken,
+      refresh_token: token,
     };
     if (opts.credentials.clientSecret) form.client_secret = opts.credentials.clientSecret;
     const answer = await postToken(
@@ -152,23 +187,60 @@ export function sendTokenSource(opts: {
       "send token refresh",
       "OpenEMR refused the stored sign-in (expired, replaced or revoked): sign in to OpenEMR again",
     );
-    if (answer.refresh_token && answer.refresh_token !== refreshToken) {
-      refreshToken = answer.refresh_token;
-      const expiresAt = answer.refresh_token_expires_in
-        ? new Date(now().getTime() + answer.refresh_token_expires_in * 1000)
+    const rotated =
+      answer.refresh_token && answer.refresh_token !== token
+        ? {
+            refreshToken: answer.refresh_token,
+            expiresAt: answer.refresh_token_expires_in
+              ? new Date(now().getTime() + answer.refresh_token_expires_in * 1000)
+              : null,
+          }
         : null;
-      await opts.saveRefreshToken(answer.refresh_token, expiresAt);
+    if (rotated) {
+      refreshToken = rotated.refreshToken;
+      unsaved = { from: token, to: rotated.refreshToken };
     }
-    cached = {
-      token: answer.access_token!,
+    return {
+      accessToken: answer.access_token!,
       expiresAt: now().getTime() + (answer.expires_in ?? DEFAULT_LIFETIME_S) * 1000,
+      rotated,
     };
+  }
+
+  async function refresh(): Promise<string> {
+    let outcome: RefreshOutcome;
+    let stamp: string | null = null;
+    if (opts.lock) {
+      const done = await opts.lock.run(async (stored) => {
+        // Another process may have rotated since this client was built: the stored token is the
+        // newest, unless this process rotated it and couldn't save it.
+        const use = stored && unsaved && stored === unsaved.from ? unsaved.to : (stored ?? refreshToken);
+        return grant(use);
+      });
+      outcome = done.outcome;
+      stamp = done.stamp;
+      unsaved = null;
+    } else {
+      outcome = await grant(refreshToken);
+      if (outcome.rotated) await opts.saveRefreshToken(outcome.rotated.refreshToken, outcome.rotated.expiresAt);
+      unsaved = null;
+    }
+    cached = { token: outcome.accessToken, expiresAt: outcome.expiresAt };
+    opts.shared?.put(cached, stamp);
     return cached.token;
   }
 
+  const fresh = (c: { token: string; expiresAt: number } | null) =>
+    !!c && c.expiresAt - EXPIRY_MARGIN_S * 1000 > now().getTime();
+
   return {
     async token() {
-      if (cached && cached.expiresAt - EXPIRY_MARGIN_S * 1000 > now().getTime()) return cached.token;
+      if (fresh(cached)) return cached!.token;
+      const shared = opts.shared?.get() ?? null;
+      if (fresh(shared)) {
+        cached = shared;
+        return shared!.token;
+      }
       inFlight ??= refresh().finally(() => {
         inFlight = null;
       });
@@ -176,6 +248,29 @@ export function sendTokenSource(opts: {
     },
     invalidate() {
       cached = null;
+      opts.shared?.clear();
+    },
+  };
+}
+
+/**
+ * A RefreshLock over a value in memory (tests, and one-process tools): a queue instead of a row
+ * lock. `store` is read and written only while the queue is held.
+ */
+export function memoryRefreshLock(store: { refreshToken: string | null; saves?: string[] }): RefreshLock {
+  let tail: Promise<unknown> = Promise.resolve();
+  return {
+    run(refresh) {
+      const next = tail.then(async () => {
+        const outcome = await refresh(store.refreshToken);
+        if (outcome.rotated) {
+          store.refreshToken = outcome.rotated.refreshToken;
+          store.saves?.push(outcome.rotated.refreshToken);
+        }
+        return { outcome, stamp: store.refreshToken };
+      });
+      tail = next.catch(() => undefined);
+      return next;
     },
   };
 }

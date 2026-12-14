@@ -7,11 +7,9 @@
 //   it with setSendClientFactory (null makes every step fail with a content-free message).
 // - Notes and surgeries: P3-G's senders (./notes, ./surgeries).
 
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { fhirConnections, type FhirConnection } from "@/db/schema/dataExchange";
+import type { FhirConnection } from "@/db/schema/dataExchange";
 import type { StepFunction } from "../jobs/types";
-import { clientFromConnection, openEmrHttpFor, type ConnectionPatch } from "../remote/connection";
+import { clientFromConnection, lockedClientFromConnection, openEmrHttpFor, type ConnectionPatch } from "../remote/connection";
 import { createOpenEmrApi } from "../remote/openemrApi";
 import { RemoteError } from "../remote/types";
 import { sendNotes } from "./notes";
@@ -32,20 +30,22 @@ export interface SendClientFactoryOptions {
 
 export const SIGN_IN_FIRST = "Sign in to OpenEMR first";
 
-/** The real factory: the stored sign-in → { fhir, api } for one connection row. */
+/**
+ * The real factory: the stored sign-in → { fhir, api } for one connection row. Without a `saveRow`
+ * override, refreshes run under the connection row's lock with the newest stored token and
+ * access tokens are shared within the process (Phase 6, AD5), so a manual run and automatic
+ * sending (or two web processes) never refresh with the same token.
+ */
 export function makeSendClientFactory(opts: SendClientFactoryOptions = {}): SendClientFactory {
   return async (connection: FhirConnection): Promise<SendClients> => {
     if (!connection.sendClientId || !connection.refreshTokenEnc) throw new RemoteError("auth", SIGN_IN_FIRST);
-    const saveRow =
-      opts.saveRow ??
-      (async (row: FhirConnection, patch: ConnectionPatch) => {
-        await db.update(fhirConnections).set(patch).where(eq(fhirConnections.id, row.id));
-      });
-    const client = clientFromConnection(connection, {
-      saveRow: (patch) => saveRow(connection, patch),
-      http: opts.http,
-      key: opts.key,
-    });
+    const client = opts.saveRow
+      ? clientFromConnection(connection, {
+          saveRow: (patch) => opts.saveRow!(connection, patch),
+          http: opts.http,
+          key: opts.key,
+        })
+      : lockedClientFromConnection(connection, { http: opts.http, key: opts.key });
     return { fhir: client, api: createOpenEmrApi(openEmrHttpFor(connection, client)) };
   };
 }
@@ -67,6 +67,12 @@ export const sendStep: StepFunction = makeSendStep({
   sendNotes,
   sendSurgery,
 }) as unknown as StepFunction;
+
+/** The factory in use (the one setSendClientFactory swapped in), for automatic sending. */
+export const currentSendClients: SendClientFactory = async (connection) => {
+  if (!currentFactory) throw new Error(SEND_NOT_AVAILABLE);
+  return currentFactory(connection);
+};
 
 export { sendNotes } from "./notes";
 export { sendSurgery } from "./surgeries";

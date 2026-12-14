@@ -616,3 +616,33 @@ Next:       lead merges; dispatch P6-A, P6-B, P6-C (phase file → Packages).
 Watch out:  a fresh worktree needs `pnpm install --frozen-lockfile --force` for sharp, or 62 web
             tests fail on "Could not load the sharp module".
 
+## 2026-12-14 · P6-A automatic sending, server side · worker session
+Did:        `lib/fhir/autosend/` scan.ts (one grouped query per watched table, mergeChange,
+            scope), drain.ts (oldest first, overwrite off, file rule, backoff / pause / row
+            retry), store.ts (lease, patient lock, results, log rows, the link holder job),
+            pauses.ts (sign-in, certificate, restore), tick.ts (replaces the stub; version and
+            certificate pauses clear themselves; Q112 run stepped; Q118 notice), serviceKey.ts;
+            route `POST /api/data-exchange/internal/auto-send/tick`. send/step.ts claims the
+            patient's queue row and records manual outcomes there. Send token refresh runs under
+            `SELECT … FOR UPDATE` on the connection row with the newest stored token; access
+            tokens shared per process (remote/auth.ts, connection.ts, client.ts config field).
+            Callback clears `sign_in`, certificate check clears `certificate`, restore pauses.
+Audit (AF4): updates of watched tables without `updated_at`: `lib/rx-order-helpers.ts`
+            `updateRxOrder` (no callers; fixed). Not sent columns, left as they are:
+            `delete-mission` route (patients.mission_id), `lib/rx-access-gate.ts` (rx_orders
+            patient-link open/lock counters). Every other update of the 8 tables sets it.
+Checked:    web types 1 (old); web 1256 pass / 105 skip / 0 fail; shared 220; DB suites SEND,
+            PULL, JOBS, AUTOSEND 0 fail; AUTOSEND suite 14 tests; live run on the local OpenEMR
+            8.6.0 with only the tick route called every 15 s (quiet 20 s / cap 60 s on the
+            settings row): change → sent after the quiet period; edited in OpenEMR then here →
+            needs_attention, OpenEMR's edit kept; access token expired in OpenEMR → refreshed,
+            stored token rotated, no pause; OpenEMR unreachable for this server only → backoff
+            30/60/120 s, stuck_since moved back 24 h → one notice to both admins, back → drained,
+            episode cleared; restore → paused `restore`, admin resume → sent. phase-4 24/0,
+            phase-3 24/0.
+State:      branch openemr-p6-server pushed. Nothing running.
+Next:       lead merges with P6-B/P6-C; see the report's "Needs from lead".
+Watch out:  links written by automatic sends carry the id of one `send` job per connection
+            (options.automatic = true, done, no patients): link ownership and pull facts key on
+            the job kind. It shows in Past runs until the list filters it.
+
