@@ -16,6 +16,8 @@ tmp="$(mktemp -d)"
 mkdir -p "$tmp/scripts" "$tmp/packages"
 cp apps/web/scripts/seed-demo.ts "$tmp/scripts/"
 mkdir -p "$tmp/lib" && cp -R apps/web/lib/clinical "$tmp/lib/"   # the seed writes history rows through it
+mkdir -p "$tmp/lib/fhir" && cp -R apps/web/lib/visits apps/web/lib/rx "$tmp/lib/" \
+  && cp apps/web/lib/fhir/ids.ts apps/web/lib/fhir/systems.ts apps/web/lib/fhir/types.ts "$tmp/lib/fhir/"   # visits and prescription rows
 cp -R apps/web/data "$tmp/"
 cp apps/web/tsconfig.json "$tmp/"
 rsync -a --exclude node_modules packages/shared "$tmp/packages/"
