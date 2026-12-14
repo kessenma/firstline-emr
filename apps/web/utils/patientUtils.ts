@@ -1,4 +1,5 @@
 // utils/patientUtils.ts
+import { ageFromDob } from '@firstline/shared/patient-utils';
 export const formatLocation = (city: string, country: string): string => {
     if (!city && !country) return '';
     if (!city) return country;
@@ -14,13 +15,8 @@ export const getInitials = (firstName?: string, lastName?: string): string => {
 };
 
 export const dobToAge = (dob: string): string => {
-    const today = new Date();
-    const birthDate = new Date(dob);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-    }
-    return age.toString();
+    // Calendar-date maths: new Date(dob) in local time is the day before west of UTC.
+    const age = ageFromDob(dob);
+    return age === null ? '' : age.toString();
 };
 

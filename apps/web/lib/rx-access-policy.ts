@@ -21,6 +21,7 @@
 // across replicas, which makes them decoration rather than defence.
 
 import { createHash, randomInt, timingSafeEqual, randomBytes } from "crypto";
+import { dobToDateOnly } from "@firstline/shared/patient-utils";
 
 /**
  * Consecutive-failure → cooldown. The first entries are free so a fat-fingered
@@ -209,15 +210,15 @@ export function normalizeNameForComparison(value: string | null | undefined): st
   return (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** Compares two dates by calendar day, ignoring time and zone drift. */
+/**
+ * Compares two dates of birth by calendar day, ignoring time and zone drift: a date stored as a
+ * browser's local midnight (1992-01-09T22:00Z from Amman) is still 10 January 1992.
+ */
 export function isSameCalendarDay(
   a: Date | null | undefined,
   b: Date | null | undefined,
 ): boolean {
   if (!a || !b) return false;
-  return (
-    a.getUTCFullYear() === b.getUTCFullYear() &&
-    a.getUTCMonth() === b.getUTCMonth() &&
-    a.getUTCDate() === b.getUTCDate()
-  );
+  const da = dobToDateOnly(a);
+  return da !== null && da === dobToDateOnly(b);
 }

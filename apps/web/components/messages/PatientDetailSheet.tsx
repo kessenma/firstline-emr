@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { formatPatientPhone, getAnonymizedName } from "@firstline/shared/patient-utils";
+import { formatDob, formatPatientPhone, getAnonymizedName } from "@firstline/shared/patient-utils";
 import {
   ExternalLink,
   Loader2,
@@ -118,9 +118,7 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
   // Also reads rows whose phone was stored as a JSON string by older phone uploads.
   const phoneDisplay = formatPatientPhone(patient?.phone) || null;
 
-  const dobDisplay = patient?.dob
-    ? new Date(patient.dob).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-    : null;
+  const dobDisplay = formatDob(patient?.dob) || null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

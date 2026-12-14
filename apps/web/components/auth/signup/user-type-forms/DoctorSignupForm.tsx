@@ -101,7 +101,7 @@ const DoctorSignupForm: React.FC = () => {
                 <form className="space-y-10">
                     <TextFormField fieldName="firstName" fieldLabel="First Name" autoComplete="given-name" />
                     <TextFormField fieldName="lastName" fieldLabel="Last Name" autoComplete="family-name" />
-                    <DatePickerFormField name="dob" label="Date of Birth" type="past" />
+                    <DatePickerFormField name="dob" label="Date of Birth" type="past" dateOnly />
                     <MultiChoiceFormField fieldName="languages" fieldLabel="Languages" choices={LanguagesList} />
                     <MultiChoiceFormField
                         fieldName="countries"

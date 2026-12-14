@@ -13,7 +13,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormField } from '@/components/form/PhoneFormField';
 import { CountriesList } from '@/data/countries.enum';
 import { LanguagesList } from '@/data/languages.enum';
-import { format } from 'date-fns';
+import { dobToLocalDate } from '@firstline/shared/patient-utils';
+import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
 import { PatientConsentLine } from './PatientConsentLine';
@@ -30,7 +31,8 @@ const patientFormSchema = z.object({
     patientName: z.string(),
     patientID: z.string(),
     language: z.string().optional(),
-    dob: z.date(),
+    // "YYYY-MM-DD" from the date field (dateOnly), or the chart's Date before it is edited.
+    dob: z.union([z.date(), z.string()]),
     bmi: z.string().optional(),
     country: z.string().optional(),
     city: z.string(),
@@ -59,7 +61,7 @@ type PatientFormValues = z.infer<typeof patientFormSchema> & {
     patientName: string;
     patientID: string;
     language?: string;
-    dob: Date;
+    dob: Date | string;
     bmi?: string;
     country?: string;
     city?: string;
@@ -92,7 +94,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         return expandedDetails
             ? {
                 ...expandedDetails,
-                dob: expandedDetails.dob ? new Date(expandedDetails.dob) : undefined,
+                dob: dobForApi(expandedDetails.dob) ?? undefined,
             }
             : {};
     }, [expandedDetails]);
@@ -115,6 +117,8 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
 
             const patientData = {
                 ...data,
+                // Calendar date, so the server stores that day (not this browser's local midnight).
+                dob: dobForApi(data.dob) ?? undefined,
                 city: data.city || '', // Ensure city is always a string
                 country: data.country || '', // Ensure country is always a string
                 gender: data.gender || 'Not specified', // Provide a default value for gender
@@ -131,7 +135,10 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                 .then((response) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
-                        setPatientInfo(patientData as PatientInfo); // Type assertion to ensure compatibility
+                        setPatientInfo({
+                            ...patientData,
+                            dob: dobToLocalDate(patientData.dob) ?? expandedDetails?.dob,
+                        } as PatientInfo); // Type assertion to ensure compatibility
                     } else {
                         console.error("Error updating patient:", response.statusText);
                         alert("Error: " + response.statusText);
@@ -149,7 +156,10 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
 
     useEffect(() => {
         if (expandedDetails && !form.formState.isDirty && !hasResetRef.current) {
-            form.reset(expandedDetails as unknown as PatientFormValues);
+            form.reset({
+                ...expandedDetails,
+                dob: dobForApi(expandedDetails.dob) ?? undefined,
+            } as unknown as PatientFormValues);
             hasResetRef.current = true;
         }
     }, [expandedDetails, form]);
@@ -172,11 +182,11 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     <FormProvider {...form}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing
-                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past'/>
+                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past' dateOnly/>
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"
-                                    value={expandedDetails?.dob ? format(new Date(expandedDetails.dob), 'PPP') : 'N/A'}
+                                    value={dobDisplay(expandedDetails?.dob)}
                                 />
                             }
                         </div>
