@@ -270,6 +270,7 @@ const cases: Case[] = [
   { name: "older notes DELETE", module: "@/app/api/patient/notes/[id]/route", method: "DELETE", path: (p) => `/api/patient/notes/${p}?noteId=${SUB}` },
   { name: "call history GET", module: "@/app/api/video-call/patient/[patientId]/route", method: "GET", path: (p) => `/api/video-call/patient/${p}`, params: (p) => ({ patientId: p }) },
   { name: "call start POST", module: "@/app/api/video-call/start/route", method: "POST", path: () => `/api/video-call/start`, body: { patientId: PATIENT } },
+  { name: "care team GET", module: "@/app/api/patient/care-team/route", method: "GET", path: (p) => `/api/patient/care-team?patientId=${p}` },
 ];
 
 async function call(c: Case, patientId: string): Promise<{ status: number; body: any }> {
