@@ -611,6 +611,30 @@ export class StorageService {
     }
   }
 
+  /**
+   * Read an object as a stream, without holding it in memory (FHIR API bulk files, which can be
+   * large). Returns null when it doesn't exist or can't be read.
+   */
+  async getObjectStream(key: string): Promise<{
+    body: ReadableStream<Uint8Array>;
+    contentLength: number | undefined;
+    contentType: string | undefined;
+  } | null> {
+    try {
+      const response = await this.s3Client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (!response.Body) return null;
+      return {
+        body: response.Body.transformToWebStream() as ReadableStream<Uint8Array>,
+        contentLength: response.ContentLength,
+        contentType: response.ContentType,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   /** Download an object into memory. Only for size-capped internal use. */
   private async getObjectBuffer(key: string): Promise<Buffer> {
     const response = await this.s3Client.send(

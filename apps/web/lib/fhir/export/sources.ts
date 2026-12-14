@@ -126,7 +126,12 @@ export function databaseSources(): ExportSource[] {
       async fetch(afterId, _limit, ctx: MapperContext, filter) {
         if (afterId) return [];
         const [profile] = await db.select().from(organizationProfile).limit(1);
-        if (hasTimeWindow(filter) && !inWindow(profile?.updatedAt ?? null, filter)) return [];
+        if (hasTimeWindow(filter)) {
+          // With a profile row, its updated_at decides. Without one, the Organization is built from
+          // the display name and has no time: it counts as unchanged for a `_since`, and is there
+          // for a window without one (an API export always sets an end time).
+          if (profile ? !inWindow(profile.updatedAt ?? null, filter) : !!filter?.since) return [];
+        }
         const fallbackName = await getOrgDisplayName();
         return [
           { key: "organization", resources: [organizationToFhir(profile ?? {}, ctx, { fallbackName })] },

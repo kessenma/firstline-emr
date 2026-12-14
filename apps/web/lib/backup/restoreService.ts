@@ -8,6 +8,7 @@ import { getPool } from "@/db/connection";
 import { patientEncounters, videoCallSessions } from "@/db/schema";
 import { refreshSummaries } from "@/lib/clinical/listItems";
 import { pauseAfterRestore } from "@/lib/fhir/autosend/pauses";
+import { afterRestoreApiExports, beforeRestoreApiExports } from "@/lib/fhir/api/bulk/restore";
 import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
@@ -686,6 +687,10 @@ export async function executeRestore(
   // Q117: automatic sending to OpenEMR pauses before anything is written, until an admin resumes
   // it (restored rows keep their old times, so the change scan wouldn't see them; Phase 6).
   await pauseAfterRestore();
+  // Phase 7 (RD10, RD14): FHIR API bulk exports running now are cancelled and their files deleted;
+  // after the restore a `restore` log row makes a later `_since` before it export everything.
+  const restoreStartedAt = new Date();
+  const apiExportsCancelled = await beforeRestoreApiExports();
 
   // If destructive mode, TRUNCATE selected tables in reverse FK order first
   if (destructive) {
@@ -785,6 +790,8 @@ export async function executeRestore(
     const rebuilt = await rebuildRxItems(rxOrderIds);
     if (rebuilt.inserted > 0 || rebuilt.failed > 0) results.push(rebuilt);
   }
+
+  await afterRestoreApiExports(restoreStartedAt, apiExportsCancelled);
 
   return results;
 }

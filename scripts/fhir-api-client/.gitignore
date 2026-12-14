@@ -1,0 +1,3 @@
+# Keys and downloaded export files stay on this machine.
+.keys/
+out/

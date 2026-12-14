@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { dispatchApiRequest, type ApiHandlers } from "./handlers";
-import { bearerToken, hashToken, permissionFor, scopeFilter } from "./guard";
+import { API_HANDLERS, dispatchApiRequest, type ApiHandlers } from "./handlers";
+import { bearerToken, guardHooks, hashToken, permissionFor, scopeFilter } from "./guard";
+import type { RouteKind } from "./router";
 
 const BASE = "https://emr.example.org/api/fhir";
 const ID = "4f1c2a9e-7d1b-4c55-9e0f-0a1b2c3d4e5f";
@@ -108,5 +109,19 @@ describe("guard helpers", () => {
   test("patient scope as a filter", () => {
     expect(scopeFilter({ patientScope: "all", missionIds: ["m1"] })).toEqual({ missionIds: null });
     expect(scopeFilter({ patientScope: "missions", missionIds: ["m1"] })).toEqual({ missionIds: ["m1"] });
+  });
+});
+
+describe("wiring", () => {
+  test("every route kind has a handler, and the guard counts and limits requests", () => {
+    const kinds: RouteKind[] = ["token", "discovery", "metadata", "read", "search", "export", "status", "cancel", "file"];
+    expect(kinds.filter((k) => typeof API_HANDLERS[k] !== "function")).toEqual([]);
+    expect(typeof guardHooks.rate).toBe("function");
+    expect(typeof guardHooks.usage).toBe("function");
+  });
+
+  test("the api_export step is registered", async () => {
+    const { defaultSteps } = await import("../jobs/stepModules");
+    expect(typeof defaultSteps.apiExport).toBe("function");
   });
 });

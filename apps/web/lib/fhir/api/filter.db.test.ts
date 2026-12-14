@@ -123,4 +123,20 @@ describe.skipIf(!url)("export sources with an API filter", () => {
     expect(await readAll({ missionIds: null, since, until: new Date(at.getTime() - 1) })).toEqual([]);
     expect((await readAll({ missionIds: null, since: at })).map(key)).toEqual([]);
   });
+
+  test("Organization without a profile row: there for an end time alone, unchanged for a _since", async () => {
+    const profiles = await db.select({ id: schema.organizationProfile.id }).from(schema.organizationProfile).limit(1);
+    if (profiles.length) {
+      console.warn("organization_profile has a row on this database; the no-row case isn't checked");
+      return;
+    }
+    const org = sources.databaseSources().find((s) => s.resourceType === "Organization")!;
+    const types = async (filter?: ApiFilter) => (await org.fetch(null, 10, CTX, filter)).flatMap((r) => r.resources).map((r) => r.resourceType);
+    const until = new Date(Date.now() - 10 * 60_000);
+    expect(await types()).toEqual(["Organization"]);
+    expect(await types({ missionIds: null, until })).toEqual(["Organization"]);
+    expect(await types({ missionIds: [missionB], until })).toEqual(["Organization"]);
+    expect(await types({ missionIds: null, since: new Date(0), until })).toEqual([]);
+    expect(await types({ missionIds: null, since: new Date(0) })).toEqual([]);
+  });
 });

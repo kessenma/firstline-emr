@@ -742,3 +742,79 @@ Next:       merge into `openemr`; dispatch P7-A to P7-D (new DB test groups: FHI
 Watch out:  no 32+ character hex or base64 literals in tests (a secret scanner flags them);
             compute hashes at run time.
 
+
+## 2026-12-14 · P7-A token route, key sets, discovery · auth
+Did:        `lib/fhir/api/auth/`: key sets (`keys.ts`: pasted JWKS or one JWK, public members only,
+            `kid`s, RSA 2048+ / EC P-384, key by `kid` + `kty`), key set URLs (`jwks.ts`: D12 rules
+            via `createRemoteHttp`, 5 s, 64 KB, no redirects, Cache-Control cache up to 1 h, one
+            refetch on an unknown `kid` at most every 10 s), assertion checks (`assertion.ts`, RD5),
+            the token route (`token.ts`: `jti` rows, 30 tokens a minute per client with Retry-After,
+            hashed 5-minute tokens, no refresh token, usage counts, pruning), SMART discovery
+            (`discovery.ts`). Handlers exported from `auth/index.ts`; not wired (lead).
+Checked:    web types 1 (old); web 1433 pass / 0 fail / 143 skip; FHIRAPI suites (guard, filter,
+            token) on a fresh seeded DB 0 fail; live `next dev` with local-only wiring: 26/26 twice
+            (token, guard, replay, expiry, RS256, aud, scope, key set URL, 429, revoke, log clean).
+State:      branch openemr-p7-token pushed; scratch DBs, bucket and dev server cleaned up.
+Next:       lead wires `token`/`discovery` into `API_HANDLERS`.
+Watch out:  without P7-B's usage hook the token route counts usage itself (`auth/usage.ts`).
+
+## 2026-12-14 · P7-B read, search, rate, usage · worker openemr-p7-read
+Did:        `lib/fhir/api/` read.ts (by id, 404 out of scope, 410 for a recorded deletion in
+            scope, Last-Modified), resolve.ts (row owners, then the derived-id index; the patient's
+            resources built by the chart download's code), derivedIndex.ts (RD8; extended at most
+            once a minute on a miss), search.ts + paging.ts (capability table params, _lastUpdated
+            gt/ge/lt/le/eq by precision, keyset `_cursor` bound to client + query, lenient,
+            `_id` up to 100), group.ts (missions as Groups: read, `_id`, `name`, `_lastUpdated`),
+            metadata.ts, rate.ts (token bucket in one conditional UPDATE), usage.ts (hourly upsert,
+            `sweepUsage`), readWiring.ts (`READ_API_HANDLERS`, `READ_GUARD_HOOKS` for the lead).
+            Import undo now clears notes' and prescriptions' visit link itself and moves their
+            updated_at (the database's SET NULL didn't).
+Checked:    web types 1 (old); web 1427 pass / 0 fail; DB suites on fresh DBs 0 fail: FHIRAPI (18
+            new), DELETIONS (2 new), IMPORT, AUTOSEND, AUTOSEND_ADMIN, SEND, JOBS, PULL, CODES,
+            VISITS. Live `next dev` (handlers wired locally, not committed), seeded scratch DB,
+            tokens from insertTestToken: 13/13 (read, Condition?patient=, 6 Observation pages,
+            out of scope 404, deleted 410, Group read/search, 401, 400/lenient, 429 at request 62
+            with Retry-After 1). HL7 validator on metadata, Patient, two searchsets, Group, Group
+            search, the 410 OperationOutcome: 0 errors (warnings: narrative, offline UCUM/BCP-47).
+            Dev log: no seed patient name.
+State:      branch openemr-p7-read pushed; scratch DBs dropped; nothing running.
+Next:       lead wires READ_API_HANDLERS and READ_GUARD_HOOKS; guard.db.test then expects
+            metadata 200 instead of 501.
+Watch out:  the IMPORT group's import.db.test ends the app's pool, so DB tests that use the app
+            `db` after it must live in another group (the undo-visit test is in DELETIONS).
+
+
+## 2026-12-14 · P7-C bulk export · worker
+Did:        `lib/fhir/api/bulk/`: kick-off (system, Patient, Group), status polls that step the
+            job, manifest with `deleted` for `_since`, files streamed with gzip to the starting
+            client only, DELETE, limits (1 per client, 2 per server, 2 s polls), 24 h files,
+            sweep (files, idle exports, revoked clients, deletion records, usage, leftover
+            folders), restore hook in `restoreService.ts`; `getObjectStream` in storage-service.
+Checked:    web types 1 (old); web 1415 pass / 0 fail (baseline 1401); FHIRAPI suite on a seeded
+            scratch DB 117/0 (bulk.db 11/0); live `next dev` with the wiring applied locally:
+            45/45 checks, HL7 validator 0 errors on 152 lines.
+State:      branch openemr-p7-bulk pushed; scratch DBs, bucket and dev server removed.
+Next:       lead wires `bulkHandlers` into API_HANDLERS and `apiExportStep` into stepModules;
+            P7-D calls `cancelClientExports` on revoke.
+Watch out:  transactionTime is kick-off minus 10 min: a live `_since` check of a deletion has to
+            wait 10 minutes after the delete.
+
+## 2026-12-14 · P7 integration and P7-E · worker openemr-p7-integrate
+Did:        wired API_HANDLERS (token, discovery, metadata, read, search, export, status, cancel,
+            file), the guard's rate and usage hooks (set in handlers.ts) and `apiExport` in
+            stepModules. One key rule: the admin save uses `parseKeySet` and the key set fetcher of
+            `auth/` (stricter rule kept: 10 keys, kid up to 200, private key named first, only
+            checked members stored; fetched sets read as at token time). Revoke calls
+            `cancelClientExports`. One usage counter (`usage.ts`; `auth/usage.ts` removed) and one
+            usage sweep; a token also sets `last_used_at`. Organization in API exports without a
+            profile row. P7-E: `scripts/fhir-api-client/` (client, CLI, README), `phase-7.ts`,
+            `phase-7-test-install.sh` (not run).
+Checked:    web types 1 (old); web 1541 pass / 0 fail (baseline 1535); shared 220/0; DB suites
+            each on its own seeded DB, 0 fail: FHIRAPI, DELETIONS, API_ADMIN, IMPORT (S3), JOBS,
+            SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN. phase-7.ts 20/20 twice in a row
+            (HL7 validator 0 errors on metadata, a search Bundle and every export file), once
+            more with E2E_KEY_URL=0 (19/19); phase-4 24/24; phase-3 24/24.
+State:      branch openemr-p7-integrate pushed; scratch DBs, bucket and dev server removed.
+Next:       lead: merge checks with the API_ADMIN group; testing.md and README edge rows.
+Watch out:  phase-7.ts moves its made-up records 15 minutes back by SQL instead of waiting out
+            the 10-minute export overlap (E2E_WAIT_OVERLAP=1 waits instead).
