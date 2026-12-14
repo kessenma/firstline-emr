@@ -14,6 +14,9 @@ import {
   pgEnum,
   boolean,
   check,
+  bigserial,
+  doublePrecision,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users";
@@ -25,6 +28,7 @@ import type {
   SendSource,
   StartChoice,
 } from "../../lib/fhir/autosend/types";
+import type { ApiInteraction, PatientScope } from "../../lib/fhir/api/types";
 
 /**
  * Links a Firstline row to its id on another server. Import uses it to recognise records it has
@@ -79,6 +83,8 @@ export const dataExchangeLog = pgTable(
     // Name snapshot so the log still reads after the user is removed.
     userName: text("user_name"),
     connectionId: uuid("connection_id"),
+    // The API client that acted (Phase 7), or whose registration an admin changed.
+    apiClientId: uuid("api_client_id").references(() => fhirApiClients.id, { onDelete: "set null" }),
     jobId: uuid("job_id"),
     // Counts only (e.g. { patients: 12, conditions: 40, failed: 1 }); no patient content.
     counts: jsonb("counts").$type<Record<string, number>>(),
@@ -97,6 +103,8 @@ export const fhirJobKindEnum = pgEnum("fhir_job_kind", [
   "import_file",
   "pull",
   "send",
+  // Phase 7: a bulk export started by an API client, stepped by its status polls.
+  "api_export",
 ]);
 
 export const fhirJobStatusEnum = pgEnum("fhir_job_status", [
@@ -138,6 +146,8 @@ export const fhirJobs = pgTable(
     fileName: text("file_name"),
     fileSize: integer("file_size"),
     connectionId: uuid("connection_id"),
+    // The API client that started an api_export job (Phase 7).
+    apiClientId: uuid("api_client_id").references(() => fhirApiClients.id, { onDelete: "set null" }),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
     // Short, content-free error class or message for the admin.
     error: text("error"),
@@ -152,6 +162,7 @@ export const fhirJobs = pgTable(
   (t) => [
     index("fhir_jobs_status_idx").on(t.status),
     index("fhir_jobs_created_idx").on(t.createdAt),
+    index("fhir_jobs_api_client_idx").on(t.apiClientId, t.status),
   ],
 );
 
@@ -343,6 +354,138 @@ export const fhirOutbox = pgTable(
   ],
 );
 
+// ── Read-only FHIR API (OpenEMR plan, Phase 7; shapes in lib/fhir/api/types.ts) ──
+// None of these is in backups (Phase 7 → RD14, RD22) or synced to phones.
+
+/**
+ * Another system allowed to read Firstline over the FHIR API (SMART Backend Services). Holds only
+ * its public key set (pasted, or the URL it is published at); never a secret. Revoked rows stay
+ * so the log still reads; they can't be re-enabled.
+ */
+export const fhirApiClients = pgTable(
+  "fhir_api_clients",
+  {
+    // Also the client_id the system uses.
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    // Who runs it (free text, shown to admins).
+    contact: text("contact"),
+    // The pasted public key set (JWKS), or null when jwks_url is used.
+    jwks: jsonb("jwks").$type<{ keys: Array<Record<string, unknown>> }>(),
+    jwksUrl: text("jwks_url"),
+    // The admin said the key set URL is on the organization's private network (D12).
+    allowPrivateAddress: boolean("allow_private_address").default(false).notNull(),
+    // FHIR resource types it may read (Q132).
+    resourceTypes: text("resource_types").array().default(sql`'{}'::text[]`).notNull(),
+    bulkAllowed: boolean("bulk_allowed").default(true).notNull(),
+    // all, missions (Q131)
+    patientScope: varchar("patient_scope", { length: 16 }).$type<PatientScope>().default("missions").notNull(),
+    missionIds: jsonb("mission_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
+    // Request budget (RD12): tokens left and when they were last counted.
+    rateTokens: doublePrecision("rate_tokens").default(60).notNull(),
+    rateAt: timestamp("rate_at", { withTimezone: true }),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedById: uuid("revoked_by_id").references(() => users.id, { onDelete: "set null" }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    lastTokenAt: timestamp("last_token_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("fhir_api_clients_one_key_source", sql`(${t.jwks} IS NULL) <> (${t.jwksUrl} IS NULL)`),
+    check("fhir_api_clients_patient_scope", sql`${t.patientScope} IN ('all', 'missions')`),
+  ],
+);
+
+/** Access tokens handed out by the token route: only their SHA-256 is kept (RD3). */
+export const fhirApiTokens = pgTable(
+  "fhir_api_tokens",
+  {
+    // SHA-256 of the token, hex.
+    tokenHash: text("token_hash").primaryKey(),
+    clientId: uuid("client_id")
+      .references(() => fhirApiClients.id, { onDelete: "cascade" })
+      .notNull(),
+    // Granted scopes, space-separated, in the words the client asked (RD16).
+    scopes: text("scopes").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("fhir_api_tokens_client_idx").on(t.clientId, t.createdAt),
+    index("fhir_api_tokens_expires_idx").on(t.expiresAt),
+  ],
+);
+
+/** Signed-assertion ids already used, so a replayed assertion is refused (RD5). */
+export const fhirApiAssertions = pgTable(
+  "fhir_api_assertions",
+  {
+    clientId: uuid("client_id")
+      .references(() => fhirApiClients.id, { onDelete: "cascade" })
+      .notNull(),
+    jti: text("jti").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.clientId, t.jti] }),
+    index("fhir_api_assertions_expires_idx").on(t.expiresAt),
+  ],
+);
+
+/** Requests per client, hour, interaction and resource type (RD13). No patient ids. */
+export const fhirApiUsage = pgTable(
+  "fhir_api_usage",
+  {
+    clientId: uuid("client_id")
+      .references(() => fhirApiClients.id, { onDelete: "cascade" })
+      .notNull(),
+    hour: timestamp("hour", { withTimezone: true }).notNull(),
+    interaction: varchar("interaction", { length: 16 }).$type<ApiInteraction>().notNull(),
+    // FHIR resource type, or "-" for interactions without one (token, status).
+    resourceType: varchar("resource_type", { length: 64 }).default("-").notNull(),
+    requests: integer("requests").default(0).notNull(),
+    resources: integer("resources").default(0).notNull(),
+    // Refused requests by reason (scope, rate, not_found, bad_request).
+    refused: jsonb("refused").$type<Record<string, number>>().default(sql`'{}'::jsonb`).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.clientId, t.hour, t.interaction, t.resourceType] }),
+    index("fhir_api_usage_hour_idx").on(t.hour),
+  ],
+);
+
+/**
+ * One row per resource the API served that was deleted outright (Q134; Phase 7 → RD18): what,
+ * whose, which mission, when. No content and no foreign keys (the rows are gone). Written in the
+ * deleting transaction by lib/fhir/api/deletions.ts; kept DELETION_KEEP_DAYS.
+ */
+export const fhirDeletedResources = pgTable(
+  "fhir_deleted_resources",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    resourceType: varchar("resource_type", { length: 64 }).notNull(),
+    resourceId: text("resource_id").notNull(),
+    // Null for resources that belong to no patient (Location).
+    patientId: uuid("patient_id"),
+    // The patient's mission when deleted, or the mission itself for its Location.
+    missionId: uuid("mission_id"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("fhir_deleted_resources_deleted_idx").on(t.deletedAt),
+    index("fhir_deleted_resources_mission_idx").on(t.missionId, t.deletedAt),
+    index("fhir_deleted_resources_resource_idx").on(t.resourceType, t.resourceId),
+  ],
+);
+
+export type FhirApiClientRow = typeof fhirApiClients.$inferSelect;
+export type NewFhirApiClientRow = typeof fhirApiClients.$inferInsert;
+export type FhirApiTokenRow = typeof fhirApiTokens.$inferSelect;
+export type FhirApiUsageRow = typeof fhirApiUsage.$inferSelect;
+export type FhirDeletedResourceRow = typeof fhirDeletedResources.$inferSelect;
+export type NewFhirDeletedResourceRow = typeof fhirDeletedResources.$inferInsert;
 export type FhirAutoSendRow = typeof fhirAutoSend.$inferSelect;
 export type NewFhirAutoSendRow = typeof fhirAutoSend.$inferInsert;
 export type FhirOutboxRow = typeof fhirOutbox.$inferSelect;

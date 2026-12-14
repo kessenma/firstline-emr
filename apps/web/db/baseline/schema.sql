@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0067_auto_send_queue
+-- covers-journal-through: 0068_fhir_api_clients
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -46,7 +46,7 @@ CREATE TYPE "public"."call_participant_role" AS ENUM('caller', 'callee');
 CREATE TYPE "public"."call_participant_status" AS ENUM('ringing', 'accepted', 'declined', 'missed', 'left', 'failed');
 CREATE TYPE "public"."call_status" AS ENUM('ringing', 'active', 'completed', 'missed', 'declined', 'canceled', 'failed');
 CREATE TYPE "public"."legal_document_kind" AS ENUM('staff_terms', 'staff_privacy', 'patient_agreement', 'patient_privacy');
-CREATE TYPE "public"."fhir_job_kind" AS ENUM('export_all', 'import_file', 'pull', 'send');
+CREATE TYPE "public"."fhir_job_kind" AS ENUM('export_all', 'import_file', 'pull', 'send', 'api_export');
 CREATE TYPE "public"."fhir_job_status" AS ENUM('queued', 'running', 'awaiting_confirmation', 'applying', 'done', 'failed', 'cancelled', 'undone');
 CREATE TYPE "public"."list_item_kind" AS ENUM('problem', 'surgery', 'family_history', 'allergy', 'medication');
 CREATE TYPE "public"."list_item_source" AS ENUM('clinician', 'patient', 'legacy_text', 'legacy_app', 'import');
@@ -1120,6 +1120,7 @@ CREATE TABLE "data_exchange_log" (
 	"user_id" uuid,
 	"user_name" text,
 	"connection_id" uuid,
+	"api_client_id" uuid,
 	"job_id" uuid,
 	"counts" jsonb,
 	"detail" text,
@@ -1138,6 +1139,56 @@ CREATE TABLE "external_identifiers" (
 	"last_synced_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "fhir_api_assertions" (
+	"client_id" uuid NOT NULL,
+	"jti" text NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "fhir_api_assertions_client_id_jti_pk" PRIMARY KEY("client_id","jti")
+);
+
+CREATE TABLE "fhir_api_clients" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"name" text NOT NULL,
+	"contact" text,
+	"jwks" jsonb,
+	"jwks_url" text,
+	"allow_private_address" boolean DEFAULT false NOT NULL,
+	"resource_types" text[] DEFAULT '{}'::text[] NOT NULL,
+	"bulk_allowed" boolean DEFAULT true NOT NULL,
+	"patient_scope" varchar(16) DEFAULT 'missions' NOT NULL,
+	"mission_ids" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"rate_tokens" double precision DEFAULT 60 NOT NULL,
+	"rate_at" timestamp with time zone,
+	"created_by_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"revoked_at" timestamp with time zone,
+	"revoked_by_id" uuid,
+	"last_used_at" timestamp with time zone,
+	"last_token_at" timestamp with time zone,
+	CONSTRAINT "fhir_api_clients_one_key_source" CHECK (("fhir_api_clients"."jwks" IS NULL) <> ("fhir_api_clients"."jwks_url" IS NULL)),
+	CONSTRAINT "fhir_api_clients_patient_scope" CHECK ("fhir_api_clients"."patient_scope" IN ('all', 'missions'))
+);
+
+CREATE TABLE "fhir_api_tokens" (
+	"token_hash" text PRIMARY KEY NOT NULL,
+	"client_id" uuid NOT NULL,
+	"scopes" text NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "fhir_api_usage" (
+	"client_id" uuid NOT NULL,
+	"hour" timestamp with time zone NOT NULL,
+	"interaction" varchar(16) NOT NULL,
+	"resource_type" varchar(64) DEFAULT '-' NOT NULL,
+	"requests" integer DEFAULT 0 NOT NULL,
+	"resources" integer DEFAULT 0 NOT NULL,
+	"refused" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	CONSTRAINT "fhir_api_usage_client_id_hour_interaction_resource_type_pk" PRIMARY KEY("client_id","hour","interaction","resource_type")
 );
 
 CREATE TABLE "fhir_auto_send" (
@@ -1198,6 +1249,15 @@ CREATE TABLE "fhir_connections" (
 	CONSTRAINT "fhir_connections_one_trust_choice" CHECK ("fhir_connections"."ca_certificate" IS NULL OR "fhir_connections"."pinned_certificate_sha256" IS NULL)
 );
 
+CREATE TABLE "fhir_deleted_resources" (
+	"id" bigserial PRIMARY KEY NOT NULL,
+	"resource_type" varchar(64) NOT NULL,
+	"resource_id" text NOT NULL,
+	"patient_id" uuid,
+	"mission_id" uuid,
+	"deleted_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "fhir_jobs" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"kind" "fhir_job_kind" NOT NULL,
@@ -1210,6 +1270,7 @@ CREATE TABLE "fhir_jobs" (
 	"file_name" text,
 	"file_size" integer,
 	"connection_id" uuid,
+	"api_client_id" uuid,
 	"created_by_id" uuid,
 	"error" text,
 	"steps" integer DEFAULT 0 NOT NULL,
@@ -1439,9 +1500,16 @@ ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_u
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_api_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("api_client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_api_assertions" ADD CONSTRAINT "fhir_api_assertions_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "fhir_api_clients" ADD CONSTRAINT "fhir_api_clients_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_api_clients" ADD CONSTRAINT "fhir_api_clients_revoked_by_id_users_id_fk" FOREIGN KEY ("revoked_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_api_tokens" ADD CONSTRAINT "fhir_api_tokens_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "fhir_api_usage" ADD CONSTRAINT "fhir_api_usage_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "fhir_auto_send" ADD CONSTRAINT "fhir_auto_send_connection_id_fhir_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."fhir_connections"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "fhir_auto_send" ADD CONSTRAINT "fhir_auto_send_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_connections" ADD CONSTRAINT "fhir_connections_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_api_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("api_client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_connection_id_fhir_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."fhir_connections"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
@@ -1653,9 +1721,17 @@ CREATE INDEX "data_exchange_log_action_idx" ON "data_exchange_log" USING btree (
 CREATE UNIQUE INDEX "external_identifiers_local_unique" ON "external_identifiers" USING btree ("resource_type","local_id","system");
 CREATE UNIQUE INDEX "external_identifiers_external_unique" ON "external_identifiers" USING btree ("system","resource_type","external_id");
 CREATE INDEX "external_identifiers_job_idx" ON "external_identifiers" USING btree ("created_by_job_id");
+CREATE INDEX "fhir_api_assertions_expires_idx" ON "fhir_api_assertions" USING btree ("expires_at");
+CREATE INDEX "fhir_api_tokens_client_idx" ON "fhir_api_tokens" USING btree ("client_id","created_at");
+CREATE INDEX "fhir_api_tokens_expires_idx" ON "fhir_api_tokens" USING btree ("expires_at");
+CREATE INDEX "fhir_api_usage_hour_idx" ON "fhir_api_usage" USING btree ("hour");
 CREATE UNIQUE INDEX "fhir_connections_singleton" ON "fhir_connections" USING btree ("singleton");
+CREATE INDEX "fhir_deleted_resources_deleted_idx" ON "fhir_deleted_resources" USING btree ("deleted_at");
+CREATE INDEX "fhir_deleted_resources_mission_idx" ON "fhir_deleted_resources" USING btree ("mission_id","deleted_at");
+CREATE INDEX "fhir_deleted_resources_resource_idx" ON "fhir_deleted_resources" USING btree ("resource_type","resource_id");
 CREATE INDEX "fhir_jobs_status_idx" ON "fhir_jobs" USING btree ("status");
 CREATE INDEX "fhir_jobs_created_idx" ON "fhir_jobs" USING btree ("created_at");
+CREATE INDEX "fhir_jobs_api_client_idx" ON "fhir_jobs" USING btree ("api_client_id","status");
 CREATE UNIQUE INDEX "fhir_outbox_connection_patient_unique" ON "fhir_outbox" USING btree ("connection_id","patient_id");
 CREATE INDEX "fhir_outbox_due_idx" ON "fhir_outbox" USING btree ("connection_id","state","due_at");
 CREATE INDEX "fhir_outbox_patient_idx" ON "fhir_outbox" USING btree ("patient_id");
