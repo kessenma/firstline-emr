@@ -4,7 +4,9 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPool } from "@/db/connection";
+import { patientEncounters } from "@/db/schema";
 import { refreshSummaries } from "@/lib/clinical/listItems";
+import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
 
@@ -12,6 +14,9 @@ const BATCH_SIZE = 100;
 
 /** Result row for list items made from old history text after the restore (OpenEMR plan, F12). */
 export const LIST_ITEMS_FROM_TEXT = "patient_list_items (from old history text)";
+
+/** Result row for prescription lines rebuilt from `rx_orders.prescriptions` after the restore. */
+export const RX_ITEMS_FROM_JSON = "rx_order_items (from prescriptions)";
 
 const MRN_UNIQUE_CONSTRAINT = "patients_mrn_unique";
 
@@ -303,6 +308,72 @@ async function dropUnknownRecorders(records: Record<string, any>[]): Promise<voi
 }
 
 /**
+ * Clears `field` on records whose value names no row of `table` (a link to something the backup
+ * doesn't carry, or that wasn't selected), so the row is kept without the link instead of
+ * failing on the foreign key.
+ */
+async function dropUnknownLinks(
+  records: Record<string, any>[],
+  field: string,
+  table: string,
+): Promise<void> {
+  const ids = [...new Set(records.map((r) => r[field]).filter((v) => typeof v === "string"))];
+  if (ids.length === 0) return;
+  const { rows } = await pg().query(`SELECT "id" FROM "${table}" WHERE "id" = ANY($1::uuid[])`, [ids]);
+  const known = new Set(rows.map((r: { id: string }) => r.id));
+  for (const r of records) {
+    if (typeof r[field] === "string" && !known.has(r[field])) r[field] = null;
+  }
+}
+
+/**
+ * A visit keeps its call link only when the call is on this server and no other visit holds it
+ * (one visit per call). Calls aren't in backups (Q83), so a restored visit usually loses it.
+ */
+async function dropUnavailableCalls(records: Record<string, any>[]): Promise<void> {
+  await dropUnknownLinks(records, "videoCallSessionId", "video_call_sessions");
+  const calls = [...new Set(records.map((r) => r.videoCallSessionId).filter((v) => typeof v === "string"))];
+  if (calls.length === 0) return;
+  const { rows } = await pg().query(
+    `SELECT "id", "video_call_session_id" FROM "patient_encounters" WHERE "video_call_session_id" = ANY($1::uuid[])`,
+    [calls],
+  );
+  const holder = new Map<string, string>(
+    rows.map((r: { id: string; video_call_session_id: string }) => [r.video_call_session_id, r.id]),
+  );
+  const claimed = new Set<string>();
+  for (const r of records) {
+    const call = r.videoCallSessionId;
+    if (typeof call !== "string") continue;
+    const held = holder.get(call);
+    if ((held && held !== r.id) || claimed.has(call)) r.videoCallSessionId = null;
+    else claimed.add(call);
+  }
+}
+
+/** Links to visits, users, missions and calls checked before each table that carries them. */
+async function dropUnavailableLinks(tableName: string, records: Record<string, any>[]): Promise<void> {
+  switch (tableName) {
+    case "patient_list_items":
+      await dropUnknownRecorders(records);
+      break;
+    case "patient_encounters":
+      await dropUnknownRecorders(records);
+      await dropUnknownLinks(records, "missionId", "missions");
+      await dropUnavailableCalls(records);
+      break;
+    case "patient_observations":
+      await dropUnknownRecorders(records);
+      await dropUnknownLinks(records, "encounterId", "patient_encounters");
+      break;
+    case "notes":
+    case "rx_orders":
+      await dropUnknownLinks(records, "encounterId", "patient_encounters");
+      break;
+  }
+}
+
+/**
  * Upserts records in batches; a failed batch is retried row by row. Patients whose record
  * number is already taken by another patient are returned (without the number) for a second
  * pass, so they get a new number instead of failing.
@@ -399,9 +470,7 @@ async function restoreTable(
     }
   }
 
-  if (tableName === "patient_list_items") {
-    await dropUnknownRecorders(mappedRecords);
-  }
+  await dropUnavailableLinks(tableName, mappedRecords);
 
   if (tableName === "patients") {
     // Patients with a record number go first, then the sequence moves past them, then patients
@@ -453,6 +522,67 @@ export function touchedPatientIds(backupData: BackupData, tables: string[]): str
     }
   }
   return [...ids];
+}
+
+/** Prescription ids a restore of these tables may have touched. */
+export function touchedRxOrderIds(backupData: BackupData, tables: string[]): string[] {
+  const ids = new Set<string>();
+  if (tables.includes("rx_orders")) {
+    for (const r of backupData.tables.rx_orders?.records ?? []) {
+      if (typeof r?.id === "string") ids.add(r.id);
+    }
+  }
+  if (tables.includes("rx_order_items")) {
+    for (const r of backupData.tables.rx_order_items?.records ?? []) {
+      const id = r?.rx_order_id ?? r?.rxOrderId;
+      if (typeof id === "string") ids.add(id);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * After the tables are in: each touched prescription's item rows are rewritten from its JSON as
+ * it now stands here. A backup from before Phase 4 has no item rows, so they are made here; a
+ * newer backup's rows already match and keep their codes; an order the restore skipped keeps
+ * rows that match its current JSON.
+ */
+async function rebuildRxItems(rxOrderIds: string[]): Promise<RestoreTableResult> {
+  const result: RestoreTableResult = {
+    tableName: RX_ITEMS_FROM_JSON,
+    inserted: 0,
+    updated: 0,
+    skipped: 0,
+    failed: 0,
+    errors: [],
+  };
+  if (rxOrderIds.length === 0) return result;
+  const { rows: orders } = await pg().query(
+    `SELECT "id", "patient_id", "prescriptions" FROM "rx_orders" WHERE "id" = ANY($1::uuid[])`,
+    [rxOrderIds],
+  );
+  const ids: string[] = orders.map((o: { id: string }) => o.id);
+  if (ids.length === 0) return result;
+  const countRows = async () => {
+    const { rows } = await pg().query(
+      `SELECT count(*)::int AS n FROM "rx_order_items" WHERE "rx_order_id" = ANY($1::uuid[])`,
+      [ids],
+    );
+    return Number(rows[0]?.n ?? 0);
+  };
+  const before = await countRows();
+  for (const o of orders as Array<{ id: string; patient_id: string; prescriptions: unknown }>) {
+    try {
+      await db.transaction((tx) =>
+        writeRxItems(tx, { id: o.id, patientId: o.patient_id, prescriptions: o.prescriptions }),
+      );
+    } catch (error: any) {
+      result.failed++;
+      result.errors!.push(`Prescription ${o.id}: ${error.message?.slice(0, 200)}`);
+    }
+  }
+  result.inserted = Math.max(0, (await countRows()) - before);
+  return result;
 }
 
 /**
@@ -524,6 +654,12 @@ export async function executeRestore(
 
     for (const tableName of reversedTables) {
       try {
+        // Visits are deleted row by row, not truncated: TRUNCATE … CASCADE would also empty
+        // notes and prescriptions, which only point at a visit (their link is cleared instead).
+        if (tableName === "patient_encounters") {
+          await db.delete(patientEncounters);
+          continue;
+        }
         await db.execute(sql.raw(`TRUNCATE TABLE "${tableName}" CASCADE`));
       } catch (err: any) {
         console.warn(`Failed to truncate ${tableName}:`, err.message);
@@ -590,6 +726,12 @@ export async function executeRestore(
   if (patientIds.length > 0) {
     const converted = await convertHistoryText(patientIds);
     if (converted.inserted > 0 || converted.failed > 0) results.push(converted);
+  }
+
+  const rxOrderIds = touchedRxOrderIds(backupData, restored);
+  if (rxOrderIds.length > 0) {
+    const rebuilt = await rebuildRxItems(rxOrderIds);
+    if (rebuilt.inserted > 0 || rebuilt.failed > 0) results.push(rebuilt);
   }
 
   return results;

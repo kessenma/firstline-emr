@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rxLineId } from "@/lib/fhir/ids";
-import { planRxItems, rxItemId } from "./items";
+import { isEmptyRxLine, planRxItems, rxItemId, storableRxLines } from "./items";
 
 const ORDER = "8d0e7a61-3b9c-4c1e-9a55-0f7b2f1e6c10";
 const PATIENT = "5f1c2d3e-4a5b-4c6d-8e7f-901234567890";
@@ -65,5 +65,27 @@ describe("planRxItems", () => {
     const planned = planRxItems({ id: fixture.id, patientId: fixture.patientId, prescriptions: fixture.prescriptions });
     expect(fixture.items).toEqual(planned.map(({ patientId: _p, ...rest }) => rest));
     expect(fixture.items.map((i: { id: string }) => i.id)).toEqual([0, 1, 2].map((n) => rxLineId(fixture.id, n)));
+  });
+});
+
+describe("isEmptyRxLine and storableRxLines (the routes' rule)", () => {
+  test("a line is empty when it has none of the four fields, or isn't an object", () => {
+    expect(isEmptyRxLine({ medication: "  ", dosage: "", frequency: null, diagnosis: undefined })).toBe(true);
+    expect(isEmptyRxLine({})).toBe(true);
+    expect(isEmptyRxLine("Paracetamol")).toBe(true);
+    expect(isEmptyRxLine(null)).toBe(true);
+    expect(isEmptyRxLine([{ medication: "x" }])).toBe(true);
+    expect(isEmptyRxLine({ diagnosis: "Pain" })).toBe(false);
+    expect(isEmptyRxLine({ medication: "Paracetamol" })).toBe(false);
+  });
+
+  test("stored lines are exactly the lines that get an item row, in order", () => {
+    const lines = [{ medication: "A" }, { medication: " " }, "x", { dosage: "5 mg" }, { medication: "C" }];
+    const stored = storableRxLines(lines);
+    expect(stored).toEqual([{ medication: "A" }, { dosage: "5 mg" }, { medication: "C" }]);
+    const rows = planRxItems({ id: ORDER, patientId: PATIENT, prescriptions: stored });
+    expect(rows.map((r) => r.position)).toEqual([0, 1, 2]);
+    expect(storableRxLines(null)).toEqual([]);
+    expect(storableRxLines("x")).toEqual([]);
   });
 });

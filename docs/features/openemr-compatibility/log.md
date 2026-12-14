@@ -432,3 +432,19 @@ Checked:    migration from openemr HEAD + seed + tricky rows: 344 fields, 0 mism
 State:      branch openemr-p4-contract, pushed; nothing left running.
 Watch out:  the migration needs uuid-ossp (CREATE EXTENSION IF NOT EXISTS) for uuid v5 ids;
             PowerSync sends numeric value_num as text ("36.9").
+
+## 2026-12-13 · P4-A visits service, routes, hooks · worker openemr-p4-visits
+Did:        lib/visits/service.ts + rules.ts; encounter/observation routes; rx-order writes items in
+            the same transaction (empty lines dropped, encounterId); notes keep encounterId,
+            transcripts get their call's visit; video-call start/webhook make and move a VR visit;
+            restore rebuilds rx items, clears links to missing calls/visits/users, ignores
+            unknown tables (upload + restore routes); seed visits, vitals, labs, call, 3-drug rx.
+Defaults:   Q72 (planned at start), Q73 (day's open visit, else new AMB in progress), Q83.
+            Own: a removed visit can't be edited (409); a note naming an unknown visit is saved
+            without a link; optional utcOffsetMinutes makes "the day" exact.
+Checked:    web types 1 (old); web 684 pass / 0 fail; DB suites on fresh seeded DBs 0 fail
+            (VISITS 16 new); route checks 89/89 twice; phase-1 19/19, phase-2 11/11; backup
+            round trip (new and pre-Phase 4 shape) equal.
+State:      branch openemr-p4-visits, pushed; scratch DB, bucket and dev server removed.
+Watch out:  join/route.ts marks a pending call expired without touching its visit (lead file);
+            seed-test-install.sh needs lib/visits, lib/rx, lib/fhir/{ids,systems,types}.ts.

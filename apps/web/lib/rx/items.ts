@@ -49,6 +49,29 @@ function field(line: Record<string, unknown>, key: string): string | null {
 }
 
 /**
+ * True for a line that gets no item row: not an object, or no medication, dosage, frequency or
+ * diagnosis (after trimming).
+ */
+export function isEmptyRxLine(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return true;
+  const line = raw as Record<string, unknown>;
+  return (
+    field(line, "medication") === null &&
+    field(line, "dosage") === null &&
+    field(line, "frequency") === null &&
+    field(line, "diagnosis") === null
+  );
+}
+
+/**
+ * The lines a route stores: empty lines (see `isEmptyRxLine`) are dropped, so every stored line
+ * has an item row at the same position. Not a list → [].
+ */
+export function storableRxLines<T>(lines: readonly T[] | unknown): T[] {
+  return Array.isArray(lines) ? (lines as T[]).filter((l) => !isEmptyRxLine(l)) : [];
+}
+
+/**
  * The item rows for an order's JSON. Each line keeps its index as `position` (and so its id).
  * A line that isn't an object, or has no medication, dosage, frequency or diagnosis, gets no
  * row. A line without a medication but with other fields gets `medicationText` "".
@@ -57,13 +80,12 @@ export function planRxItems(order: RxOrderForItems): PlannedRxItem[] {
   const lines = Array.isArray(order.prescriptions) ? (order.prescriptions as unknown[]) : [];
   const out: PlannedRxItem[] = [];
   lines.forEach((raw, index) => {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    if (isEmptyRxLine(raw)) return;
     const line = raw as Record<string, unknown>;
     const medication = field(line, "medication");
     const dosage = field(line, "dosage");
     const frequency = field(line, "frequency");
     const diagnosis = field(line, "diagnosis");
-    if (medication === null && dosage === null && frequency === null && diagnosis === null) return;
     out.push({
       id: rxItemId(order.id, index),
       rxOrderId: order.id,

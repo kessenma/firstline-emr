@@ -23,6 +23,7 @@ import {
   getLiveKitConfig,
   mintStaffToken,
 } from "@/lib/server/videoCall";
+import { createVisitForCall } from "@/lib/visits/service";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,19 +81,27 @@ export async function POST(request: NextRequest) {
       const roomName = buildRoomName(patientId, generateRoomSuffix());
       const expiresAt = new Date(now.getTime() + VIDEO_CALL_INVITE_TTL_MS);
 
-      const [created] = await db
-        .insert(videoCallSessions)
-        .values({
-          patientId,
-          roomName,
-          startedById: session.userId,
-          inviteToken: generateInviteToken(),
-          expiresAt,
-          status: "pending",
-        })
-        .returning();
-
-      sessionRow = created;
+      // The call and its video visit (planned until someone joins) are made together.
+      sessionRow = await db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(videoCallSessions)
+          .values({
+            patientId,
+            roomName,
+            startedById: session.userId,
+            inviteToken: generateInviteToken(),
+            expiresAt,
+            status: "pending",
+          })
+          .returning();
+        await createVisitForCall(tx, created);
+        return created;
+      });
+    } else {
+      // A call reused from before visits existed (or made while this release was rolling out)
+      // gets its visit now; one that has a visit keeps it unchanged.
+      const call = sessionRow;
+      await db.transaction((tx) => createVisitForCall(tx, call));
     }
 
     // TTL is bounded by the invite expiry so a token can never outlive the
