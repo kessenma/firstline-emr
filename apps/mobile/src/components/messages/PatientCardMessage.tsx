@@ -279,6 +279,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
         onClose={() => setDetailSheetVisible(false)}
         patientId={cardData.patientId}
         onViewChart={handleViewChart}
+        card={cardData}
       />
 
       <Dialog

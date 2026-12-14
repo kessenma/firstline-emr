@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
+import type { PatientCardPayload } from "@firstline/shared/patient-share";
+import { RequestChartAccessModal } from "@/components/patient-chart/care-team/RequestChartAccessModal";
+import { PatientCardJoinPanel } from "./PatientCardJoinPanel";
 import {
   ExternalLink,
   Loader2,
@@ -30,6 +33,8 @@ interface PatientDetailSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   patientId: string;
+  /** The patient card the sheet was opened from (shown when the chart is refused). */
+  card?: PatientCardPayload | null;
 }
 
 interface PatientDetail {
@@ -84,10 +89,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDetailSheetProps) {
+export function PatientDetailSheet({ open, onOpenChange, patientId, card }: PatientDetailSheetProps) {
   const [patient, setPatient] = useState<PatientDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The chart rule refused this chart: the sheet shows the card's own text and
+  // a join button instead of chart data.
+  const [refused, setRefused] = useState<{ message: string | null; displayName: string | null } | null>(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!open || !patientId) return;
@@ -95,15 +105,16 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
     const fetchPatient = async () => {
       setLoading(true);
       setError(null);
+      setRefused(null);
+      setPatient(null);
       try {
         const res = await fetch(`/api/patient/${patientId}`, { credentials: "include" });
         if (res.status === 403) {
-          // The chart rule refused this chart: say why instead of a generic error.
           const body = await res.json().catch(() => null);
-          setError(
-            body?.chartAccess?.message ||
-              "Join this patient's care team to see their details.",
-          );
+          setRefused({
+            message: body?.chartAccess?.message ?? null,
+            displayName: body?.patient?.displayName ?? null,
+          });
           return;
         }
         if (!res.ok) throw new Error("Failed to fetch patient");
@@ -118,11 +129,15 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
     };
 
     fetchPatient();
-  }, [open, patientId]);
+  }, [open, patientId, reloadKey]);
 
   const name = patient
     ? getAnonymizedName(patient.firstName, patient.lastName)
-    : "";
+    : refused
+      ? card
+        ? getAnonymizedName(card.firstName, card.lastName)
+        : refused.displayName || ""
+      : "";
 
   const phoneDisplay = patient?.phone
     ? `${patient.phone.countryCode || ""} ${patient.phone.phoneNumber || ""}`.trim()
@@ -148,6 +163,13 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
+        ) : refused ? (
+          <PatientCardJoinPanel
+            card={card}
+            displayName={refused.displayName}
+            message={refused.message}
+            onJoin={() => setJoinOpen(true)}
+          />
         ) : error ? (
           <div className="text-center py-12 text-sm text-destructive">{error}</div>
         ) : patient ? (
@@ -245,6 +267,14 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
           </ScrollArea>
         ) : null}
       </SheetContent>
+      <RequestChartAccessModal
+        open={joinOpen}
+        onOpenChange={setJoinOpen}
+        patientId={patientId}
+        patientName={name || undefined}
+        message={refused?.message}
+        onGranted={() => setReloadKey((k) => k + 1)}
+      />
     </Sheet>
   );
 }

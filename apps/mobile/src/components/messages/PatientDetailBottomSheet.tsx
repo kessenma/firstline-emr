@@ -1,6 +1,8 @@
 // apps/mobile/src/components/messages/PatientDetailBottomSheet.tsx
 // Bottom sheet that shows patient details when tapping a patient card in messages
 // Queries local PowerSync SQLite — works fully offline
+// Applies the chart rule: someone who can't open the chart sees the card's own
+// text and a join button, not chart data.
 
 import React, { useMemo } from 'react';
 import {
@@ -10,7 +12,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { ExternalLink } from 'lucide-react-native';
+import { ExternalLink, UserPlus } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge, BadgeVariant } from '../ui/Badge';
@@ -18,12 +20,32 @@ import { BottomSheet } from '../BottomSheet';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { TABLES } from '../../db';
+import { useChartAccess } from '../../hooks/useChartAccess';
+import {
+  cardSummaryLines,
+  JOIN_TO_SEE_DETAILS,
+  type PatientCardPayload,
+} from '@firstline/shared/patient-share';
+
+function parseJsonArray(value: unknown): any[] | null {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 interface PatientDetailBottomSheetProps {
   visible: boolean;
   onClose: () => void;
   patientId: string;
+  /** Opens the chart; for a chart the user can't open it shows the join prompt. */
   onViewChart?: (patientId: string) => void;
+  /** The patient card the sheet was opened from. */
+  card?: PatientCardPayload | null;
 }
 
 function getStatusVariant(status: string): BadgeVariant {
@@ -45,14 +67,29 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
   onClose,
   patientId,
   onViewChart,
+  card,
 }) => {
   const colors = useThemeColors();
+  const checkChartAccess = useChartAccess();
 
   const patientQuery = usePowerSyncQuery<any>(
     `SELECT * FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
     [patientId],
     { enabled: visible && !!patientId },
   );
+  const patientRow = patientQuery.data?.[0];
+  // The chart rule on the live row; the card's specialties when the row
+  // isn't on the device (same fallback as the card's own chart link).
+  const access = useMemo(() => {
+    if (!patientRow && !card) return null;
+    return checkChartAccess({
+      specialties: patientRow
+        ? parseJsonArray(patientRow.specialties)
+        : card?.specialties ?? null,
+      careTeam: patientRow ? parseJsonArray(patientRow.care_team) : null,
+    } as any);
+  }, [patientRow, card, checkChartAccess]);
+  const canOpenChart = access?.allowed === true;
   const notesQuery = usePowerSyncQuery<any>(
     `SELECT id, note_type, date, author_name, content, draft
      FROM ${TABLES.NOTES}
@@ -61,7 +98,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
      ORDER BY date DESC
      LIMIT 3`,
     [patientId],
-    { enabled: visible && !!patientId },
+    { enabled: visible && !!patientId && canOpenChart },
   );
 
   const patient = useMemo(() => {
@@ -204,6 +241,40 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
       {patientQuery.isLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : access && !access.allowed ? (
+        <View style={styles.content}>
+          <Text style={[styles.patientName, { color: colors.text }]}>
+            {card
+              ? getAnonymizedName(card.firstName, card.lastName)
+              : getAnonymizedName(patientRow?.first_name, patientRow?.last_name)}
+          </Text>
+          {cardSummaryLines(card).map((line) => (
+            <Text key={line} style={[styles.infoValue, { color: colors.textSecondary }]}>
+              {line}
+            </Text>
+          ))}
+          <Text style={[styles.infoValue, { color: colors.text }]}>
+            {access.message || JOIN_TO_SEE_DETAILS}
+          </Text>
+          {onViewChart && (
+            <TouchableOpacity
+              style={[styles.viewChartButton, { backgroundColor: colors.primary }]}
+              onPress={() => {
+                onClose();
+                setTimeout(() => {
+                  onViewChart(patientId);
+                }, 180);
+              }}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+            >
+              <UserPlus size={16} color={colors.textInverse} />
+              <Text style={[styles.viewChartButtonText, { color: colors.textInverse }]}>
+                Join care team
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : !patient ? (
         <View style={styles.loadingContainer}>
