@@ -3,6 +3,10 @@
 
 @plugin 'tailwindcss-animate';
 
+/* dark: follows the app theme (.dark on <html> from the themeMode cookie, or on #theme-root),
+   not the operating system's setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
