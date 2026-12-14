@@ -337,6 +337,7 @@ export async function getAutoSendStatus(ctx: AdminCtx = {}): Promise<AutoSendSta
     pausedReason: s.mode === "off" ? null : s.pausedReason,
     pausedAt: s.mode === "off" ? null : iso(s.pausedAt),
     retryAt: iso(s.retryAt),
+    stuckSince: s.mode === "off" ? null : iso(s.stuckSince),
     counts,
     sentLast24h,
     oldestWaitingSince,

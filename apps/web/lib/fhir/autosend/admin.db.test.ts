@@ -230,8 +230,11 @@ describe.skipIf(!url)("automatic sending, admin side, on a scratch database", ()
     s = await admin.getAutoSendStatus(ctx());
     expect(s.state).toBe("paused");
     expect(s.startPrompt).toBeNull();
+    // The card's "for 2 h" reads the stuck episode's start.
+    expect(s.stuckSince).toBe(clock.toISOString());
     s = await admin.resumeAutoSend(actor, ctx());
     expect(s.state).toBe("on");
+    expect(s.stuckSince).toBeNull();
     expect(s.startChoice).toBeNull();
     expect(s.startPrompt).toEqual({ neverSent: 1, notReady: 1, fromFile: 1 });
     const [row] = await db.select().from(schema.fhirAutoSend).where(eq(schema.fhirAutoSend.connectionId, connectionId));

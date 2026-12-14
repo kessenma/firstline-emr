@@ -93,6 +93,12 @@ export interface AutoSendStatus {
   pausedAt: string | null;
   /** Backing off: the next try (ISO). */
   retryAt: string | null;
+  /**
+   * Since when sending has been stuck (paused, OpenEMR unreachable, not signed in), ISO; null
+   * while it works or is off. Optional: an older server leaves it out. The card shows
+   * "Waiting for OpenEMR for 2 h".
+   */
+  stuckSince?: string | null;
   /** Rows per state. */
   counts: Record<OutboxState, number>;
   /** Patients sent automatically or by hand in the last 24 hours. */
