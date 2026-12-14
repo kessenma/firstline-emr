@@ -1,10 +1,11 @@
 // apps/web/lib/backup/restoreService.ts
 // Core logic for restoring backup data into PostgreSQL.
 
+import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPool } from "@/db/connection";
-import { patientEncounters } from "@/db/schema";
+import { patientEncounters, videoCallSessions } from "@/db/schema";
 import { refreshSummaries } from "@/lib/clinical/listItems";
 import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
@@ -328,7 +329,8 @@ async function dropUnknownLinks(
 
 /**
  * A visit keeps its call link only when the call is on this server and no other visit holds it
- * (one visit per call). Calls aren't in backups (Q83), so a restored visit usually loses it.
+ * (one visit per call). Calls are restored before visits (Q83); a backup without them (older
+ * backups, or the table not selected) leaves the visit without its call.
  */
 async function dropUnavailableCalls(records: Record<string, any>[]): Promise<void> {
   await dropUnknownLinks(records, "videoCallSessionId", "video_call_sessions");
@@ -351,9 +353,48 @@ async function dropUnavailableCalls(records: Record<string, any>[]): Promise<voi
   }
 }
 
+/**
+ * Video calls (Q83). A backup never holds the join link (`invite_token`, a credential): a call
+ * that is new on this server gets a fresh random one nobody knows, so the old link stays dead;
+ * a call already here keeps its own (the column is left out of the update). A phone backup has
+ * no `expires_at` either: the call's end, else its creation, stands in (long past either way).
+ * The users a clinical backup doesn't carry are dropped from the row, as for other tables.
+ */
+export async function prepareCallRecords(records: Record<string, any>[]): Promise<void> {
+  await dropUnknownLinks(records, "startedById", "users");
+  await dropUnknownLinks(records, "photoConsentById", "users");
+  const ids = records.map((r) => r.id).filter((v) => typeof v === "string");
+  const { rows } = ids.length
+    ? await pg().query(`SELECT "id" FROM "video_call_sessions" WHERE "id" = ANY($1::uuid[])`, [ids])
+    : { rows: [] };
+  fillCallRecords(records, new Set(rows.map((r: { id: string }) => r.id)));
+}
+
+/** The pure part of prepareCallRecords: `present` = ids of calls already on this server. */
+export function fillCallRecords(
+  records: Record<string, any>[],
+  present: Set<string>,
+  now: Date = new Date(),
+): void {
+  for (const r of records) {
+    delete r.inviteToken;
+    if (!present.has(r.id)) r.inviteToken = randomBytes(24).toString("hex");
+    if (r.expiresAt === null || r.expiresAt === undefined || r.expiresAt === "") {
+      r.expiresAt = r.endedAt || r.createdAt || now.toISOString();
+    }
+    if (r.isRevoked === null || r.isRevoked === undefined) delete r.isRevoked;
+  }
+}
+
 /** Links to visits, users, missions and calls checked before each table that carries them. */
 async function dropUnavailableLinks(tableName: string, records: Record<string, any>[]): Promise<void> {
   switch (tableName) {
+    case "video_call_sessions":
+      await prepareCallRecords(records);
+      break;
+    case "patient_media":
+      await dropUnknownLinks(records, "videoCallSessionId", "video_call_sessions");
+      break;
     case "patient_list_items":
       await dropUnknownRecorders(records);
       break;
@@ -654,10 +695,15 @@ export async function executeRestore(
 
     for (const tableName of reversedTables) {
       try {
-        // Visits are deleted row by row, not truncated: TRUNCATE … CASCADE would also empty
-        // notes and prescriptions, which only point at a visit (their link is cleared instead).
+        // Visits and calls are deleted row by row, not truncated: TRUNCATE … CASCADE would also
+        // empty every table pointing at them (notes and prescriptions point at a visit; visits
+        // and photos at a call), where the link is only cleared instead.
         if (tableName === "patient_encounters") {
           await db.delete(patientEncounters);
+          continue;
+        }
+        if (tableName === "video_call_sessions") {
+          await db.delete(videoCallSessions);
           continue;
         }
         await db.execute(sql.raw(`TRUNCATE TABLE "${tableName}" CASCADE`));

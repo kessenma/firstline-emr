@@ -515,6 +515,9 @@ export const CLINICAL_BACKUP_TABLES = [
   // schema has them; until then a missing table is recorded as 0 rows, as above.
   'patient_encounters',
   'patient_observations',
+  // Video calls (Q83): a video visit keeps its call after a restore. Phones hold the table
+  // without the join link (invite_token), which is never backed up; restore makes a new one.
+  'video_call_sessions',
   'notes',
   'note_edits',
   'med_orders',
