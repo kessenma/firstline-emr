@@ -13,9 +13,16 @@
 //   6. stuck bookkeeping and the one notice per episode after 24 hours (Q118); release the lease
 // The answer carries counts only, never patient ids or names.
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db as appDb } from "@/db";
-import { fhirAutoSend, fhirConnections, fhirJobs, type FhirConnection, type FhirJob } from "@/db/schema/dataExchange";
+import {
+  fhirAutoSend,
+  fhirConnections,
+  fhirJobs,
+  fhirOutbox,
+  type FhirConnection,
+  type FhirJob,
+} from "@/db/schema/dataExchange";
 import type { JobsDb } from "../jobs/runner";
 import type { SendCursor } from "../send/types";
 import type { SendClientFactory, SendNotes, SendSurgery } from "../send/types";
@@ -199,7 +206,20 @@ export async function runTick(deps: TickDeps): Promise<TickAnswer> {
   let startJobLeft = false;
   try {
     let settings = settingsFromRow(lease.row, connection.id);
-    if (settings.mode === "off") return off();
+    if (settings.mode === "off") {
+      // Off: nothing is found or sent, and waiting rows go (on again = changes from then, AD8).
+      // The settings write that turns it off drops them too (P6-C); this catches any left over.
+      await db
+        .delete(fhirOutbox)
+        .where(
+          and(
+            eq(fhirOutbox.connectionId, connection.id),
+            eq(fhirOutbox.state, "waiting"),
+            or(isNull(fhirOutbox.lockedUntil), lt(fhirOutbox.lockedUntil, start)),
+          ),
+        );
+      return off();
+    }
 
     // Pauses that clear themselves once their cause is gone (AD8).
     const tooOld = versionTooOld(connection);
