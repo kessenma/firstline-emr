@@ -23,6 +23,7 @@ export function usePatientTable(
       email?: string;
       id?: string;
       doctorSpecialty?: string[];
+      isAdmin?: boolean;
     };
   } | null,
   setLoadingStates?: Dispatch<SetStateAction<Record<string, string | boolean>>>,
@@ -103,6 +104,7 @@ export function usePatientTable(
   ) => {
     const access = evaluateChartAccess({
       accountType: session?.user?.accountType,
+      isAdmin: session?.user?.isAdmin,
       userId: session?.user?.id,
       userEmail: session?.user?.email,
       doctorSpecialties: session?.user?.doctorSpecialty,

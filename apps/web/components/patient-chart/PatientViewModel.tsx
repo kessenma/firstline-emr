@@ -503,6 +503,7 @@ const PatientDashboardContent: React.FC = () => {
     // dashboard's own gate.
     const chartAccess = evaluateChartAccess({
         accountType: (session?.user as any)?.accountType,
+        isAdmin: session?.user?.isAdmin,
         userId: (session?.user as any)?.id,
         userEmail: session?.user?.email,
         doctorSpecialties: (session?.user as any)?.doctorSpecialty,

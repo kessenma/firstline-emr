@@ -3,11 +3,11 @@
 // Who may read or write one patient's chart through the API.
 //
 // The rule is the one the web and phone chart screens apply
-// (evaluateChartAccess from @firstline/shared/care-team): every account type
-// except Doctor opens every chart; a Doctor opens charts in their specialty or
-// where they are on the care team. The API also counts active
+// (evaluateChartAccess from @firstline/shared/care-team): admins and every
+// account type except Doctor open every chart; a Doctor opens charts in their
+// specialty or where they are on the care team. The API also counts active
 // patient_care_team rows (the JSON copy on the patient can lag a join by a
-// moment) and lets admins through, as the media routes do.
+// moment).
 //
 // Routes answer 404 for a chart the user can't open, the same as for a
 // missing patient. GET /api/patient/{id} is the one exception: it answers 403
@@ -45,13 +45,13 @@ export interface ChartFacts {
 export function chartAccessFor(viewer: ChartViewer, facts: ChartFacts): ChartAccessResult {
   const rule = evaluateChartAccess({
     accountType: viewer.accountType,
+    isAdmin: viewer.isAdmin,
     userId: viewer.userId,
     userEmail: viewer.email,
     doctorSpecialties: viewer.doctorSpecialty,
     patient: { specialties: facts.specialties, careTeam: facts.careTeam },
   });
   if (rule.allowed) return rule;
-  if (viewer.isAdmin) return { allowed: true, reason: "allowed-non-doctor", message: null };
   if (facts.careTeamUserIds.includes(viewer.userId)) {
     return { allowed: true, reason: "allowed-care-team", message: null };
   }
