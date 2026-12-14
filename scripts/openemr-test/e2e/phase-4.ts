@@ -230,7 +230,7 @@ interface OeState {
   visits: Array<{ eid: string; cls: string; date: string; reason: string }>;
   vitals: Array<{ eid: string; bps: string; bpd: string; temp: number; height: number; weight: number; pulse: number; resp: number; spo2: number; bmi: number }>;
   documents: Array<{ name: string; eid: string }>;
-  prescriptions: Array<{ drug: string; eid: string; category: string; active: string }>;
+  prescriptions: Array<{ drug: string; eid: string; category: string; active: string; dosage: string }>;
 }
 function oeState(pid: number): OeState {
   const visits = oeDb(`SELECT encounter, class_code, date, reason FROM form_encounter WHERE pid = ${pid} ORDER BY date, encounter`).map((r) => ({
@@ -244,11 +244,12 @@ function oeState(pid: number): OeState {
      FROM form_vitals v JOIN forms f ON f.form_id = v.id AND f.formdir = 'vitals' AND f.deleted = 0 WHERE v.pid = ${pid} ORDER BY f.encounter, v.id`,
   ).map((r) => ({ eid: r[0], bps: r[1], bpd: r[2], temp: Number(r[3]), height: Number(r[4]), weight: Number(r[5]), pulse: Number(r[6]), resp: Number(r[7]), spo2: Number(r[8]), bmi: Number(r[9]) }));
   const documents = oeDb(`SELECT name, encounter_id FROM documents WHERE foreign_id = ${pid} AND deleted = 0 ORDER BY name`).map((r) => ({ name: r[0], eid: r[1] }));
-  const prescriptions = oeDb(`SELECT drug, encounter, usage_category, active FROM prescriptions WHERE patient_id = ${pid} ORDER BY drug`).map((r) => ({
+  const prescriptions = oeDb(`SELECT drug, encounter, usage_category, active, dosage FROM prescriptions WHERE patient_id = ${pid} ORDER BY drug, id`).map((r) => ({
     drug: r[0],
     eid: r[1],
     category: r[2],
     active: r[3],
+    dosage: r[4],
   }));
   return { visits, vitals, documents, prescriptions };
 }
@@ -741,6 +742,8 @@ await step("send: 3 visits, 8 vitals (no BMI), 2 prescription lines, 2 notes and
   expect(s.documents.some((d) => d.name.startsWith("Firstline transcript ") && d.eid === callEid), "the transcript in the call's visit");
   eq(s.documents.length, 3, "documents (note, transcript, labs)");
   eq(s.prescriptions.map((p) => [p.drug, p.eid, p.category]), [["Made-up amoxicillin 500 mg", amb.eid, "community"], ["Made-up paracetamol 500 mg", amb.eid, "community"]], "prescriptions in the in-person visit");
+  // Q109: through OpenEMR's prescription API, so its Prescriptions card shows the dose (V29).
+  eq(s.prescriptions.map((p) => [p.dosage, p.active]), [["1 capsule, three times a day", "1"], ["1 tablet, every 6 hours as needed", "1"]], "dose and frequency in OpenEMR's dose column");
   expect([...s.documents.map((d) => d.name)].every((n) => !n.includes(FIRST) && !n.includes("Zzp4g")), "file names carry no patient name");
 });
 
@@ -750,6 +753,37 @@ await step("send again: nothing created or updated, nothing new in OpenEMR", asy
   console.log(`      outcomes ${canon(tally(itemsOf(job)))}`);
   eq(changed(job).length, 0, "created or updated items");
   eq(oeCounts(oeState(oePid)), oeCounts(before), "OpenEMR counts");
+});
+
+await step("change a prescription's frequency (Q109): the old one stopped in OpenEMR, one new with the new dose; then quiet", async () => {
+  const before = need(afterFirstSend, "the first send");
+  const p = await call("PATCH", pt("/medications/rx-order"), {
+    auth: doctorToken,
+    body: {
+      uuid: need(rxLink, "the prescription's link"),
+      updatedRxOrder: {
+        prescriptions: [
+          { diagnosis: "Made-up bronchitis", medication: "Made-up amoxicillin 500 mg", dosage: "1 capsule", frequency: "twice a day" },
+          { diagnosis: "Made-up fever", medication: "Made-up paracetamol 500 mg", dosage: "1 tablet", frequency: "every 6 hours as needed" },
+        ],
+      },
+    },
+  });
+  eq(p.status, 200, "edit");
+  const job = await send();
+  console.log(`      outcomes ${canon(tally(itemsOf(job)))}`);
+  // The whole order is saved again, so both lines are sent; only the changed one is replaced.
+  const rxChanged = changed(job).filter((i) => i.kind === "prescription");
+  eq(rxChanged.map((i) => i.outcome), ["updated", "updated"], "prescription lines updated");
+  eq(rxChanged.filter((i) => /stopped/.test(i.reason ?? "")).length, 1, "lines replaced (old one stopped)");
+  const s = oeState(oePid);
+  eq(s.prescriptions.length, before.prescriptions.length + 1, "OpenEMR prescriptions (one stopped, one new)");
+  const amox = s.prescriptions.filter((x) => x.drug === "Made-up amoxicillin 500 mg");
+  eq(amox.map((x) => [x.active, x.dosage]), [["0", "1 capsule, three times a day"], ["1", "1 capsule, twice a day"]], "amoxicillin: old stopped, new active");
+  eq(s.prescriptions.filter((x) => x.active === "1").length, 2, "active prescriptions");
+  eq(changed(await send()).length, 0, "the next send");
+  eq(oeCounts(oeState(oePid)), oeCounts(s), "OpenEMR counts after the next send");
+  afterFirstSend = s;
 });
 
 await step("change the temperature (99.1 °F): updated in place in OpenEMR, no second form", async () => {
@@ -777,6 +811,25 @@ await step("remove the weight: reported \"can't be removed in OpenEMR\", it stay
   const s = oeState(oePid);
   const amb = s.visits.find((v) => v.date.startsWith(ambStart.toISOString().slice(0, 10)))!;
   eq(s.vitals.find((v) => v.eid === amb.eid)?.weight, 151, "weight still in OpenEMR");
+  eq(changed(await send()).length, 0, "the next send");
+});
+
+await step("remove the temperature, undo it (Q108): written over the same vital in OpenEMR, nothing new", async () => {
+  const before = oeState(oePid);
+  const d = await call("DELETE", pt(`/observations/${obs.temp}`), { auth: doctorToken });
+  eq([d.status, d.json?.observation?.status, typeof d.json?.observation?.removedAt], [200, "entered_in_error", "string"], "remove");
+  const removed = await send();
+  eq(itemsOf(removed).find((i) => i.localId === obs.temp)?.outcome, "not_sent", "while removed");
+  const back = await call("POST", pt(`/observations/${obs.temp}/restore`), { auth: doctorToken });
+  eq([back.status, back.json?.observation?.status], [200, "amended"], "undo");
+  eq((await call("POST", pt(`/observations/${obs.temp}/restore`), { auth: doctorToken })).status, 409, "undo again");
+  const job = await send();
+  console.log(`      after the undo: ${canon(tally(itemsOf(job)))}`);
+  eq(changed(job).map((i) => [i.kind, i.localId, i.outcome]), [["vital_sign", obs.temp, "updated"]], "only the temperature updated");
+  const s = oeState(oePid);
+  eq(oeCounts(s), oeCounts(before), "OpenEMR counts");
+  const amb = s.visits.find((v) => v.date.startsWith(ambStart.toISOString().slice(0, 10)))!;
+  eq(s.vitals.find((v) => v.eid === amb.eid)?.temp, 99.1, "temperature in OpenEMR");
   eq(changed(await send()).length, 0, "the next send");
 });
 

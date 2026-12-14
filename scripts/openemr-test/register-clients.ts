@@ -28,6 +28,7 @@ export const USER_SCOPE = [
   'user/DocumentReference.rs', 'user/Practitioner.rs',
   'user/patient.crus', 'user/document.crs', 'user/surgery.cruds', 'user/medical_problem.cruds',
   'user/allergy.cruds', 'user/medication.cruds', 'user/encounter.crus', 'user/vital.crus',
+  'user/prescription.crds',
 ].join(' ');
 
 /** SMART v1 spelling for servers without v2 scopes (7.0.x answers invalid_scope to `.rs`). */

@@ -174,6 +174,54 @@ export interface OpenEmrApi {
    * Encounter carries none). null when the visit isn't there. Optional: older stubs lack it.
    */
   encounterNumber?(patientUuid: string, encounterUuid: string): Promise<string | null>;
+  /**
+   * A prescription through OpenEMR's own `POST /api/prescription` (Q109, V29): unlike a FHIR
+   * create it fills the dose column OpenEMR's Prescriptions card shows. Created active; answers
+   * `{id: uuid (its FHIR MedicationRequest id), altId: row id}`. Needs `user/prescription.c`.
+   * Optional: stubs and older clients lack it.
+   */
+  createPrescription?(pid: string, entry: PrescriptionEntry): Promise<CreateResult>;
+  /** `GET /api/prescription/:uuid`: the dose column as stored, or null when not there. */
+  readPrescription?(uuid: string): Promise<{ uuid: string; dosage: string | null; active: boolean } | null>;
+  /**
+   * `DELETE /api/prescription/:uuid?patient_uuid=`: OpenEMR sets it inactive (reads back
+   * "stopped"); nothing is deleted. There is no update route.
+   */
+  stopPrescription?(uuid: string, patientUuid: string): Promise<void>;
+}
+
+/** One prescription line for OpenEMR's own prescription API (Q109). */
+export interface PrescriptionEntry {
+  /** Drug name, at most 150 characters (the column's size). */
+  drug: string;
+  /** RxNorm code when the line is coded with RxNorm. */
+  rxnormCode?: string | null;
+  /** Dose and frequency as written, at most 100 characters: the card's Details. */
+  dosage: string | null;
+  /** The whole dose text (no limit): what FHIR reads back as `dosageInstruction.text`. */
+  instructions: string | null;
+  /** `Y-m-d`: prescribed date (also OpenEMR's required `txDate`). */
+  startDate: string | null;
+  /** OpenEMR's visit number (`eid`) when the visit was sent. */
+  encounter?: string | null;
+  /** A note OpenEMR keeps with it (the full name when the drug name was cut). */
+  note?: string | null;
+}
+
+/** OpenEMR's own-API scope for prescriptions that sending asks for (Q109): create, read, stop, list. */
+export const PRESCRIPTION_SCOPE_V2 = "user/prescription.crds";
+
+/**
+ * True when a sign-in's granted scopes allow sending prescriptions through OpenEMR's own API:
+ * create, read and stop (v2 `user/prescription.c…r…d…`, or v1 `.read` + `.write`).
+ */
+export function grantsPrescriptionApi(grantedScopes: string | null | undefined): boolean {
+  const scopes = (grantedScopes ?? "").split(/\s+/).filter(Boolean);
+  const v2 = scopes.some((s) => {
+    const m = /^user\/prescription\.([cruds]+)$/.exec(s);
+    return !!m && [..."crd"].every((c) => m[1].includes(c));
+  });
+  return v2 || (scopes.includes("user/prescription.read") && scopes.includes("user/prescription.write"));
 }
 
 /**
@@ -198,6 +246,7 @@ export const SEND_SCOPES_V2: readonly string[] = [
   "user/medication.cruds",
   "user/encounter.crus",
   "user/vital.crus",
+  PRESCRIPTION_SCOPE_V2,
 ];
 
 /** Scopes pulling asks for: system/ read and bulk export, no user (O9). Same as the Phase 0 scripts. */

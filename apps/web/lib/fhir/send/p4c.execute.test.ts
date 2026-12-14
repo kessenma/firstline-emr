@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { RemoteError } from "../remote/types";
 import { FakeOpenEmr } from "./fakeOpenEmr";
 import { memoryLinkStore } from "./memoryStore";
-import { ITEM_REASONS, sendPatient, type ExecuteDeps } from "./execute";
+import { ITEM_REASONS, replacedPrescriptionLocalId, sendPatient, type ExecuteDeps } from "./execute";
 import { PRESCRIPTION_REASONS, PLAN_REASONS, type SendPatientData } from "./plan";
 import { sendNotes, NOTE_REASONS } from "./notes";
 import { LABS_REASONS } from "./labs";
@@ -39,6 +39,7 @@ function setup() {
     deadline: now().getTime() + 60_000,
     sleep: async () => undefined,
     retryDelaysMs: [1, 1, 1],
+    prescriptionApi: true,
     ...over,
   });
   return { emr, links, deps };
@@ -468,6 +469,101 @@ describe("sending visits, vitals, labs, prescriptions and tied notes", () => {
     tick();
     const after = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
     expect(after.report.items.find((i) => i.localId === rxLineId(c.rx.id, 2))?.outcome).toBe("unchanged");
+  });
+
+  test("prescriptions go through OpenEMR's prescription API with their dose (Q109); a re-send makes nothing", async () => {
+    const { emr, links, deps } = setup();
+    const c = chart();
+    const r = await sendPatient(c.data, deps(), ctx);
+    expect(byKind(r.report.items, "prescription")).toEqual(["created", "created"]);
+    expect(emr.count("createPrescription")).toBe(2);
+    expect(emr.count("create", "MedicationRequest")).toBe(0);
+    const line0 = links.rows.find((l) => l.localId === rxLineId(c.rx.id, 0))!;
+    expect(emr.rxDosage.get(line0.externalId)).toBe("1 capsule, three times a day");
+    // Filed under the in-person visit by its number.
+    const amb = emr.all("Encounter").find((e) => (e.resource as { class?: { code?: string } }).class?.code === "AMB")!;
+    expect(emr.rxEncounter.get(line0.externalId)).toBe(amb.altId);
+    // One PUT after each create gives a version that doesn't move on reads.
+    expect(line0.version).toBeTruthy();
+    expect(line0.altId).toBeTruthy();
+
+    tick();
+    const again = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(byKind(again.report.items, "prescription")).toEqual(["unchanged", "unchanged"]);
+    expect(emr.count("createPrescription")).toBe(2);
+    expect(emr.all("MedicationRequest")).toHaveLength(2);
+  });
+
+  test("a changed dose stops the old prescription there and adds one; other changes update in place (Q109)", async () => {
+    const { emr, links, deps } = setup();
+    const c = chart();
+    await sendPatient(c.data, deps(), ctx);
+    const lineId = rxLineId(c.rx.id, 0);
+    const first = links.rows.find((l) => l.localId === lineId)!.externalId;
+
+    // The name only: same record, updated over FHIR.
+    tick();
+    c.rx.items[0] = { ...c.rx.items[0], medicationText: "Made-up amoxicillin 250 mg", updatedAt: now() };
+    tick();
+    const renamed = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(renamed.report.items.find((i) => i.localId === lineId)).toMatchObject({ outcome: "updated" });
+    expect(links.rows.find((l) => l.localId === lineId)!.externalId).toBe(first);
+    expect(emr.count("createPrescription")).toBe(2);
+
+    // The frequency: OpenEMR can't change the dose column, so the old one is stopped, a new one added.
+    tick();
+    c.rx.items[0] = { ...c.rx.items[0], frequency: "twice a day", updatedAt: now() };
+    tick();
+    const changed = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(changed.report.items.find((i) => i.localId === lineId)).toMatchObject({ outcome: "updated", reason: PRESCRIPTION_REASONS.replaced });
+    const second = links.rows.find((l) => l.localId === lineId)!;
+    expect(second.externalId).not.toBe(first);
+    expect(second.pending).toBe(false);
+    expect(emr.rxDosage.get(second.externalId)).toBe("1 capsule, twice a day");
+    expect((emr.get("MedicationRequest", first)!.resource as { status?: string }).status).toBe("stopped");
+    // The stopped one stays linked as sent from Firstline.
+    expect(links.rows.find((l) => l.externalId === first)?.localId).toBe(replacedPrescriptionLocalId(lineId, first));
+    const active = emr.all("MedicationRequest").filter((m) => (m.resource as { status?: string }).status === "active");
+    expect(active).toHaveLength(2);
+
+    tick();
+    const quiet = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(byKind(quiet.report.items, "prescription")).toEqual(["unchanged", "unchanged"]);
+    expect(emr.count("createPrescription")).toBe(3);
+  });
+
+  test("without the prescription permission new lines wait for a new sign-in; the rest still goes (Q109)", async () => {
+    const { emr, deps } = setup();
+    const c = chart();
+    const r = await sendPatient(c.data, deps({ prescriptionApi: false }), ctx);
+    expect(r.report.items.filter((i) => i.kind === "prescription")).toEqual([
+      { kind: "prescription", localId: rxLineId(c.rx.id, 0), outcome: "not_sent", reason: PRESCRIPTION_REASONS.signInAgain },
+      { kind: "prescription", localId: rxLineId(c.rx.id, 1), outcome: "not_sent", reason: PRESCRIPTION_REASONS.signInAgain },
+    ]);
+    expect(emr.all("MedicationRequest")).toHaveLength(0);
+    expect(byKind(r.report.items, "visit")).toEqual(["created", "created", "not_sent"]);
+    // Signed in again: they go, once.
+    tick();
+    const later = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(byKind(later.report.items, "prescription")).toEqual(["created", "created"]);
+    expect(emr.all("MedicationRequest")).toHaveLength(2);
+  });
+
+  test("a prescription create interrupted after OpenEMR saved it is found, not made twice (Q109)", async () => {
+    const { emr, deps } = setup();
+    const c = chart();
+    let crash = true;
+    emr.afterCreate = (_res, resource) => {
+      if (crash && resource.resourceType === "MedicationRequest") {
+        crash = false;
+        throw new Error("made-up crash after the answer");
+      }
+    };
+    await expect(sendPatient(c.data, deps(), ctx)).rejects.toThrow("made-up crash");
+    tick();
+    const r = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(r.report.items.find((i) => i.localId === rxLineId(c.rx.id, 0))).toMatchObject({ outcome: "created", reason: ITEM_REASONS.recovered });
+    expect(emr.all("MedicationRequest")).toHaveLength(2);
   });
 
   test("changed labs send a new copy (v2) inside the visit; unchanged ones send nothing", async () => {

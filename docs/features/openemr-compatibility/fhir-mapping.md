@@ -26,7 +26,7 @@ Marks used below:
 | Note (finished) | DocumentReference (text) | yes | yes, clinical notes; documents on pull only | yes, as a document through OpenEMR's own API (O11, D6) | 2, 3, 4 |
 | Call transcript | DocumentReference (text), marked as a transcript | yes | no | yes, as a document labelled "machine transcript, not reviewed" (D6) | 2, 3 |
 | Care team | CareTeam (names and roles as text) | yes | no | no | 2 |
-| Prescription | MedicationRequest (order), one per drug | yes, one order per drug | no (imported prescriptions become medicines; Q78) | yes, one order per drug, tied to its visit when the visit was sent | 2, 4 |
+| Prescription | MedicationRequest (order), one per drug | yes, one order per drug | no (imported prescriptions become medicines; Q78) | yes, one per drug through OpenEMR's prescription API (Q109), tied to its visit when the visit was sent | 2, 4 |
 | Visit | Encounter | yes | yes | yes, finished and in-progress visits | 4 |
 | Vitals | Observation (vital-signs) | yes | yes | yes, inside their visit, no BMI (O6) | 4 |
 | Labs | Observation (laboratory) | yes | yes | yes, as one text document per visit (O6: refused as records; Q76) | 4 |
@@ -173,6 +173,18 @@ category community, `groupIdentifier` = the printed order id), plus `encounter` 
 has a visit. Status from the order: cancelled, completed, else active. The patient link, pharmacy
 QR code and access code are never read.
 
+Sending prescriptions (Q109, V29): a new line goes through OpenEMR's own `POST /api/prescription`
+with `drug` (cut at 150), `dosage` = dose and frequency as written (cut at 100; the card's
+Details), `drug_dosage_instructions` = the whole text, `start_date` and `txDate` = prescribed date,
+`encounter` = the visit number when the visit was sent, and `rxnorm_drugcode` when coded; then one
+FHIR PUT sets the status and gives a steady version. One OpenEMR id per line in
+`external_identifiers`, alt id = OpenEMR's row id. A changed line is a FHIR PUT on the same id,
+unless the dose or frequency changed: OpenEMR can't change `dosage`, so the old one is stopped
+(`DELETE`), stays linked under uuid v5 of `<line id>:replaced:<its id>` (a pull reads it as sent from
+Firstline), and a new one is created. Needs `user/prescription.crds` in the sign-in; without it new
+lines are "not sent: sign in again" and everything else still goes. FHIR MedicationRequest stays for
+reading, the status PUT and cancelling removed lines.
+
 Sending (P4-C): a visit's reason goes as `<reason> (recorded in Firstline by <name>)` (Q86); a
 sent visit later removed or cancelled is renamed there with "Removed in Firstline (entered in
 error): " or "Cancelled in Firstline: ", never deleted. Visit link: external id = OpenEMR's visit
@@ -223,11 +235,12 @@ patient id (`pid`), read once per patient with `GET /api/patient/:puuid` and kep
 | `GET /api/patient/:pid/document?path=<category>` | Finding what was already sent | Lists `id, filename, mimetype, docdate, hash`; an empty category answers 404 (V13) |
 | `POST` / `PUT /api/patient/:pid/surgery[/:sid]` | Surgeries | Title 2–255 chars; `begdate` optional (`Y-m-d H:i:s`) |
 | `POST /api/patient/:pid/encounter/:eid/soap_note` | Phase 4 option for SOAP notes | Four optional text fields; needs a visit |
+| `POST /api/prescription`, `GET` / `DELETE /api/prescription/:uuid` | Prescription lines (Q109) | JSON with numeric `patient_id`; answers `{id, uuid}`; no update route; DELETE sets inactive (V29) |
 
 Auth: pulling uses `client_credentials` with a signed JWT and `system/*.rs` plus the export
 scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhir` with
-`user/<Resource>` write scopes, and `api:oemr` with `user/patient.rs`, `user/document.crs` and
-`user/surgery.cruds` (O9, O11).
+`user/<Resource>` write scopes, and `api:oemr` with `user/patient.rs`, `user/document.crs`,
+`user/surgery.cruds` (O9, O11) and `user/prescription.crds` (Q109, V29).
 
 ## Readiness check before sending a patient
 
@@ -302,6 +315,7 @@ in that folder. Screenshots: `scripts/openemr-test/screenshots/`. Fixtures:
 | V26 | Can a pull read an uploaded PDF and image back? Is HEIC accepted on upload? | 8.6.0 | `GET /fhir/Binary/:id` returns an uploaded PDF and JPEG byte for byte. Upload with `image/heic`: 404 | 2026-12-14 |
 | V27 | A sent SpO2 read back by search and bulk export; does any other vital have two ids? | 8.6.0 | One stored oxygen saturation shows as two Observations of the same visit and time, one per COLUMN_MAPPINGS entry (2708-6 and 59408-5), both coded 2708-6 + 59408-5. Only the 2708-6 one carries the value; the other, whose id the 59408-5 create answers with, has none (flow rate and concentration components with dataAbsentReason). So a pull after a send found the value unlinked and added it again. Every other vital has one id per vitals form (15 Observations per form, panel included). Times read back in whole seconds. Import now matches the valued one to the sent reading by visit, the code pair and the second (`lib/fhir/import/vitalSiblings.ts`) | 2026-12-14 |
 | V28 | What a sent prescription shows on OpenEMR's Prescriptions card (Drug, Details, Qty, Refills, Filled) | 8.6.0 | Details is built from the `size`, `unit`, `dosage`, `form` and `interval` columns (`templates/prescription/general_fragment.html`, `library/classes/Prescription.class.php`). FHIR never writes those: `dosageInstruction[0].text` goes to `drug_dosage_instructions` (`FhirMedicationRequestService::parseFhirResource`), which the card doesn't show. So Details stays empty although the dose and frequency are stored and read back over FHIR as `dosageInstruction.text`. Filled is `date_added`, which neither FHIR nor OpenEMR's own API sets (`PrescriptionService`: left out on create, removed on update); for these rows the card prints the time the page was opened. The card lists active rows only; sent prescriptions read back `status: active`, `intent: order`. OpenEMR's own `POST /api/prescription` takes `dosage`, `size`, `unit`, `interval`, but needs a `user/prescription` write scope, which the send sign-in doesn't ask for, and has no update route. Seen on medicine-order lines sent by `phase-3.ts` | 2026-12-14 |
+| V29 | OpenEMR's own prescription API (Q109): what it stores and shows, and what can change later | 8.6.0 | `POST /api/prescription` (scope `user/prescription.c`; route needs `patients/rx` write, `PrescriptionRestController`, `PrescriptionService::INSERTABLE_FIELDS`) answers 201 `{data: {id, uuid}}`; the uuid is the FHIR MedicationRequest id. `dosage` ("1 capsule, three times a day") shows as Details on the Prescriptions card; `drug_dosage_instructions` is what FHIR reads back; `start_date`, `txDate` (required, no default) and `encounter` (the visit number) are kept; `date_added` (Filled) can't be set. Such a row has no change time until written once, so its FHIR `meta.lastUpdated` is the time of each read: Firstline PUTs it right after the create. There is no update route (`GET`, `POST`, `DELETE` only; v2 scope `user/prescription.crds`): a FHIR PUT changes status, name and the dose text FHIR reads, never `dosage`. `DELETE /api/prescription/:uuid?patient_uuid=` sets it inactive (reads back stopped). An existing client registered without the scope doesn't get it by signing in again (`ScopeRepository::finalizeScopes` keeps the registered scopes only); 8.6.0 lets an admin add it under API Clients → Edit | 2026-12-14 |
 
 ## Round trip out (Phase 3 preview)
 

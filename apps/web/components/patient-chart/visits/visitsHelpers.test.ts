@@ -19,7 +19,9 @@ import {
   parseDecimal,
   sortLabs,
   sortVitals,
+  splitPrescriptionsForExport,
   visitsForExport,
+  visitSummaryLine,
   vitalsSummary,
   vitalsWarnings,
   vitalEditDraftOf,
@@ -390,5 +392,26 @@ describe("units (Q74)", () => {
     expect(v.vitals.find((l) => l.label === "Height")).toMatchObject({ value: "176 cm", entered: null });
     const [us] = visitsForExport([enc()], rows, "full", "us");
     expect(us.vitals.find((l) => l.label === "Height")).toMatchObject({ value: "5 ft 9.3 in", entered: "176 cm" });
+  });
+});
+
+describe("prescriptions in the visit summary and the PDF (Q125)", () => {
+  test("the visit's line counts its prescriptions", () => {
+    expect(visitSummaryLine({ recordedBy: "Dr Made-up", vitals: "", labCount: 2, noteCount: 1, rxCount: 1 })).toBe(
+      "Dr Made-up · No vitals · 2 lab results · 1 note · 1 prescription",
+    );
+    expect(visitSummaryLine({ recordedBy: null, vitals: "BP 120/80", labCount: 0, noteCount: 0, rxCount: 3 })).toBe(
+      "BP 120/80 · 0 lab results · 0 notes · 3 prescriptions",
+    );
+  });
+
+  test("split: under a printed visit, else the rest; no visits printed: all the rest", () => {
+    const a = { id: "a", encounterId: "v1" };
+    const b = { id: "b", encounterId: null };
+    const c = { id: "c", encounterId: "v-removed" };
+    const split = splitPrescriptionsForExport([a, b, c], new Set(["v1"]));
+    expect(split.byVisit.get("v1")).toEqual([a]);
+    expect(split.rest).toEqual([b, c]);
+    expect(splitPrescriptionsForExport([a, b], null).rest).toEqual([a, b]);
   });
 });

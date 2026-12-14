@@ -1,26 +1,39 @@
 // components/adminDashboard/code-list-notices/useCodeListNoticesReminder.ts
 //
 // The one-time reminder to add the code list notices to the organization's own staff terms
-// (Q107). The server says whether it applies (GET /api/admin/GET/code-list-notices); dismissing
-// it is remembered in this browser's localStorage, per admin (no table change: user_settings
-// syncs to phones). Another browser shows it once more.
+// (Q107). The server says whether it applies and whether this admin closed it already
+// (GET /api/admin/GET/code-list-notices); closing it is stored with the account
+// (POST /api/admin/POST/code-list-notices), so it stays closed on every device (Q124).
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import type { CodeListNoticesReminder } from "@/lib/org/codeListNotices";
+import { reminderVisible, type CodeListNoticesReminder } from "@/lib/org/codeListNotices";
 
-/** localStorage key under which an admin's dismissal is kept. */
+const QUERY_KEY = ["codeListNoticesReminder"];
+
+/**
+ * localStorage key under which this browser kept a dismissal before it moved to the account.
+ * Read once: a dismissal found there is saved to the account and the key removed.
+ */
 export function dismissKey(userId: string): string {
   return `firstline:code-list-notices-reminder:dismissed:${userId}`;
 }
 
-function readDismissed(userId: string): boolean {
+function readLegacyDismissal(userId: string): boolean {
   try {
     return window.localStorage.getItem(dismissKey(userId)) !== null;
   } catch {
     return false;
+  }
+}
+
+function forgetLegacyDismissal(userId: string): void {
+  try {
+    window.localStorage.removeItem(dismissKey(userId));
+  } catch {
+    // Storage blocked: nothing kept there anyway.
   }
 }
 
@@ -29,36 +42,43 @@ export function useCodeListNoticesReminder() {
   const user = session?.user as { id?: string; token?: string } | undefined;
   const userId = user?.id;
   const token = user?.token;
-  // null until this browser's choice is read (after mount), so nothing flashes.
-  const [dismissed, setDismissed] = useState<boolean | null>(null);
+  const queryClient = useQueryClient();
+  const [closedHere, setClosedHere] = useState(false);
   const [showText, setShowText] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (userId) setDismissed(readDismissed(userId));
-  }, [userId]);
+  const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
 
   const query = useQuery({
-    queryKey: ["codeListNoticesReminder"],
+    queryKey: QUERY_KEY,
     queryFn: async () =>
-      (
-        await axios.get<CodeListNoticesReminder>("/api/admin/GET/code-list-notices", {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        })
-      ).data,
-    enabled: !!token && dismissed === false,
+      (await axios.get<CodeListNoticesReminder>("/api/admin/GET/code-list-notices", { headers })).data,
+    enabled: !!token,
     staleTime: 5 * 60_000,
   });
 
-  const dismiss = useCallback(() => {
-    if (!userId) return;
-    try {
-      window.localStorage.setItem(dismissKey(userId), new Date().toISOString());
-    } catch {
-      // Storage blocked: hidden for this visit only.
+  const save = useCallback(async () => {
+    await axios.post("/api/admin/POST/code-list-notices", {}, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    queryClient.setQueryData<CodeListNoticesReminder>(QUERY_KEY, (d) => (d ? { ...d, dismissed: true } : d));
+  }, [token, queryClient]);
+
+  // A dismissal this browser kept before (Q107) moves to the account once.
+  useEffect(() => {
+    if (!userId || !query.data || !readLegacyDismissal(userId)) return;
+    if (query.data.dismissed) {
+      forgetLegacyDismissal(userId);
+      return;
     }
-    setDismissed(true);
-  }, [userId]);
+    setClosedHere(true);
+    save().then(() => forgetLegacyDismissal(userId)).catch(() => {});
+  }, [userId, query.data, save]);
+
+  const dismiss = useCallback(() => {
+    setClosedHere(true);
+    // Hidden at once; if saving fails it shows again on the next visit.
+    save().catch(() => {});
+  }, [save]);
 
   const section = query.data?.section ?? null;
   const copy = useCallback(async () => {
@@ -74,7 +94,7 @@ export function useCodeListNoticesReminder() {
   }, [section]);
 
   return {
-    visible: dismissed === false && !!query.data?.show && !!section,
+    visible: reminderVisible(query.data, closedHere),
     section,
     showText,
     toggleText: () => setShowText((v) => !v),

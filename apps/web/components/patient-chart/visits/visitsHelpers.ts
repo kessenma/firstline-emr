@@ -735,3 +735,48 @@ export function bmiLineForExport(
     : "needs height and weight in one visit";
   return { typed, workedOut };
 }
+
+/**
+ * The one line under a visit in the list: who recorded it, its vitals, and how many lab results,
+ * notes and prescriptions belong to it (Q125).
+ */
+export function visitSummaryLine(parts: {
+  recordedBy: string | null;
+  vitals: string;
+  labCount: number;
+  noteCount: number;
+  rxCount: number;
+}): string {
+  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+  return [
+    parts.recordedBy,
+    parts.vitals || "No vitals",
+    n(parts.labCount, "lab result", "lab results"),
+    n(parts.noteCount, "note", "notes"),
+    n(parts.rxCount, "prescription", "prescriptions"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * Prescriptions in the PDF (Q125): under their visit when that visit is printed, the rest under
+ * Prescriptions. `printedVisitIds` is null when the visits part isn't printed (then every
+ * prescription goes under Prescriptions).
+ */
+export function splitPrescriptionsForExport<T extends { encounterId?: string | null }>(
+  orders: readonly T[],
+  printedVisitIds: ReadonlySet<string> | null,
+): { byVisit: Map<string, T[]>; rest: T[] } {
+  const byVisit = new Map<string, T[]>();
+  const rest: T[] = [];
+  for (const o of orders) {
+    const v = o.encounterId ?? null;
+    if (v && printedVisitIds?.has(v)) {
+      const list = byVisit.get(v) ?? [];
+      list.push(o);
+      byVisit.set(v, list);
+    } else rest.push(o);
+  }
+  return { byVisit, rest };
+}
