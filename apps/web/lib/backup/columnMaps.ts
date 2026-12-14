@@ -747,6 +747,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       secondary_color: "secondaryColor",
       brand_patient_pages: "brandPatientPages",
       show_powered_by: "showPoweredBy",
+      phone_code_list: "phoneCodeList",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },

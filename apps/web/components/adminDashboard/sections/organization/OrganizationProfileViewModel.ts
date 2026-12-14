@@ -3,7 +3,13 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { contrastWarnings, normalizeHex, type PublicOrgProfile } from "@firstline/shared/org"
+import {
+  contrastWarnings,
+  normalizeHex,
+  phoneCodeListOr,
+  type PhoneCodeList,
+  type PublicOrgProfile,
+} from "@firstline/shared/org"
 import { useToast } from "@/components/hooks/useToast"
 import { AdminApiError, useAdminApi } from "./useAdminApi"
 
@@ -22,6 +28,7 @@ export interface AdminOrgProfile {
   secondaryColor: string | null
   brandPatientPages: boolean
   showPoweredBy: boolean
+  phoneCodeList: PhoneCodeList
   updatedAt: string | null
   updatedByName: string | null
 }
@@ -197,6 +204,24 @@ export function useOrganizationProfileViewModel() {
     onError: toastError,
   })
 
+  // Phones' offline code list (Q93): saved as soon as it is picked.
+  const savePhoneCodeList = useMutation({
+    mutationFn: (phoneCodeList: PhoneCodeList) =>
+      call("/api/admin/POST/org-profile", {
+        method: "POST",
+        body: JSON.stringify({ phoneCodeList }),
+      }),
+    onSuccess: () => {
+      setToast({
+        title: "Saved",
+        description: "Phones pick up the code list the next time they reach the server.",
+        variant: "success",
+      })
+      refresh()
+    },
+    onError: toastError,
+  })
+
   const republish = useMutation({
     mutationFn: () =>
       call<{ count: number }>("/api/admin/POST/legal-documents", {
@@ -239,5 +264,10 @@ export function useOrganizationProfileViewModel() {
     removingLogo: removeLogo.isPending,
     republish: () => republish.mutate(),
     republishing: republish.isPending,
+    phoneCodeList: savePhoneCodeList.isPending
+      ? (savePhoneCodeList.variables as PhoneCodeList)
+      : phoneCodeListOr(data?.profile.phoneCodeList),
+    setPhoneCodeList: (list: PhoneCodeList) => savePhoneCodeList.mutate(list),
+    savingPhoneCodeList: savePhoneCodeList.isPending,
   }
 }

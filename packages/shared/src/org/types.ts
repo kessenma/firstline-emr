@@ -121,6 +121,38 @@ export interface PublicOrgProfile {
     powersync: string | null;
     livekit: string | null;
   };
+  /**
+   * Which offline ICD-10-CM list phones search (Q93): the common codes (default, about 3,900)
+   * or the larger list (about 6,000). Both ship in the app; an admin picks one. Absent on older
+   * servers: phones use the common list.
+   */
+  phoneCodeList?: PhoneCodeList;
+}
+
+/** The offline code lists the phone app carries (Q93). */
+export type PhoneCodeList = "common" | "extended";
+
+export const PHONE_CODE_LISTS: readonly PhoneCodeList[] = ["common", "extended"];
+
+/** Kyle, Q93: keep the 3,922 common codes by default. */
+export const DEFAULT_PHONE_CODE_LIST: PhoneCodeList = "common";
+
+/**
+ * Codes in each list as bundled in the app (scripts/phone-codes/build.ts; a jest test in
+ * apps/mobile checks these against the bundled files). Shown in the admin setting.
+ */
+export const PHONE_CODE_LIST_SIZES: Record<PhoneCodeList, number> = {
+  common: 3922,
+  extended: 5969,
+};
+
+export function isPhoneCodeList(value: unknown): value is PhoneCodeList {
+  return value === "common" || value === "extended";
+}
+
+/** `value` when it names a list, else the default (common). */
+export function phoneCodeListOr(value: unknown): PhoneCodeList {
+  return isPhoneCodeList(value) ? value : DEFAULT_PHONE_CODE_LIST;
 }
 
 /** A document as shown to a reader. */

@@ -3,15 +3,25 @@
 
 import { useRef } from "react"
 import { AlertTriangle, Loader2, Trash2, Upload } from "lucide-react"
-import { brandVariables, contrastRatio, LIGHT_BACKGROUND } from "@firstline/shared/org"
+import {
+  brandVariables,
+  contrastRatio,
+  isPhoneCodeList,
+  LIGHT_BACKGROUND,
+  PHONE_CODE_LIST_SIZES,
+} from "@firstline/shared/org"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OrgLogo } from "@/components/org/OrgLogo"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
+
+/** 5969 → "5,969". */
+const formatCount = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
 
 const FIELDS: { key: keyof DetailsForm; label: string; hint?: string; type?: string; multiline?: boolean }[] = [
   { key: "name", label: "Organization name", hint: "What patients and staff see, e.g. on the intake form and in Telegram messages." },
@@ -248,6 +258,52 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             {vm.savingColors && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save patient page settings
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Phones</CardTitle>
+          <CardDescription>
+            Which ICD-10 code list the iPhone and Android app search when they have no connection. Online, phones
+            search the full list on this server either way. Both lists are already in the app; nothing extra is
+            downloaded.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RadioGroup
+            value={vm.phoneCodeList}
+            onValueChange={(v) => {
+              if (isPhoneCodeList(v) && v !== vm.phoneCodeList) vm.setPhoneCodeList(v)
+            }}
+            disabled={vm.savingPhoneCodeList}
+            aria-label="Offline code list on phones"
+            className="gap-3"
+          >
+            <label className="flex items-start gap-3">
+              <RadioGroupItem value="common" id="phone-codes-common" className="mt-0.5" />
+              <span>
+                <span className="block text-sm font-medium">
+                  Common codes ({formatCount(PHONE_CODE_LIST_SIZES.common)}, default)
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Diagnoses seen often in clinics and emergency rooms, plus conditions common in humanitarian work.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3">
+              <RadioGroupItem value="extended" id="phone-codes-extended" className="mt-0.5" />
+              <span>
+                <span className="block text-sm font-medium">
+                  Larger list ({formatCount(PHONE_CODE_LIST_SIZES.extended)})
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Adds less frequent diagnoses. Searches stay fast; results can be longer.
+                </span>
+              </span>
+            </label>
+          </RadioGroup>
+          {vm.errors.phoneCodeList && <p className="mt-2 text-xs text-destructive">{vm.errors.phoneCodeList}</p>}
         </CardContent>
       </Card>
     </div>

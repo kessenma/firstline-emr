@@ -7,7 +7,7 @@
 // Hermes note: RN's URL polyfill lacks hostname/searchParams, so URLs are handled
 // with regexes.
 
-import type { PublicOrgProfile } from '@firstline/shared/org';
+import { isPhoneCodeList, type PublicOrgProfile } from '@firstline/shared/org';
 
 /** The product name, shown when no server is chosen or the server has no profile. */
 export const FIRSTLINE_NAME = 'Firstline';
@@ -121,6 +121,8 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
       staff_privacy: str(versions.staff_privacy),
     },
     ...(services ? { services } : {}),
+    // Offline code list for phones (Q93); absent on older servers (the common list then).
+    ...(isPhoneCodeList(o.phoneCodeList) ? { phoneCodeList: o.phoneCodeList } : {}),
   };
 }
 

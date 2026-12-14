@@ -41,4 +41,12 @@ describe("validateProfileInput", () => {
   test("non-object body", () => {
     expect(validateProfileInput(null).errors.body).toBeDefined();
   });
+
+  test("the phones' offline code list is one of the two lists (Q93)", () => {
+    expect(validateProfileInput({ phoneCodeList: "extended" }).patch).toEqual({ phoneCodeList: "extended" });
+    expect(validateProfileInput({ phoneCodeList: "common" }).patch).toEqual({ phoneCodeList: "common" });
+    expect(validateProfileInput({ phoneCodeList: "all" }).errors.phoneCodeList).toBeDefined();
+    expect(validateProfileInput({ phoneCodeList: null }).errors.phoneCodeList).toBeDefined();
+    expect(validateProfileInput({ name: "X" }).patch).not.toHaveProperty("phoneCodeList");
+  });
 });

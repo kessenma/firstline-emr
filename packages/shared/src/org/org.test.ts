@@ -12,8 +12,18 @@ import {
 import { fillOrDropLines, fillPlaceholders, findPlaceholders, findUnknownPlaceholders } from "./placeholders";
 import { formatEffectiveDate, publishProblems, renderLegalDraft } from "./legal";
 import { getLegalTemplate } from "../legal-content/templates";
-import { PATIENT_LANGUAGES, LEGAL_DOCUMENT_KINDS, toPatientLanguage } from "./types";
+import { PATIENT_LANGUAGES, LEGAL_DOCUMENT_KINDS, toPatientLanguage, isPhoneCodeList, phoneCodeListOr } from "./types";
 import { withOrg } from "./index";
+
+describe("phone code list (Q93)", () => {
+  test("common by default; only the two list names count", () => {
+    expect(phoneCodeListOr(undefined)).toBe("common");
+    expect(phoneCodeListOr("extended")).toBe("extended");
+    expect(phoneCodeListOr("full")).toBe("common");
+    expect(isPhoneCodeList("common")).toBe(true);
+    expect(isPhoneCodeList("")).toBe(false);
+  });
+});
 
 describe("placeholders", () => {
   test("find known and unknown", () => {

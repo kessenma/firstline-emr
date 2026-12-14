@@ -9,6 +9,8 @@ import { BRAND_NAME } from "@firstline/shared/constants";
 import {
   LOGO_SIZES,
   isHexColor,
+  phoneCodeListOr,
+  type PhoneCodeList,
   type PublicOrgProfile,
 } from "@firstline/shared/org";
 import { db } from "@/db";
@@ -34,6 +36,8 @@ export interface OrgProfile {
   secondaryColor: string | null;
   brandPatientPages: boolean;
   showPoweredBy: boolean;
+  /** Offline ICD-10-CM list phones search (Q93). */
+  phoneCodeList: PhoneCodeList;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -62,6 +66,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     secondaryColor: isHexColor(row?.secondaryColor) ? row!.secondaryColor : null,
     brandPatientPages: row?.brandPatientPages ?? false,
     showPoweredBy: row?.showPoweredBy ?? true,
+    phoneCodeList: phoneCodeListOr(row?.phoneCodeList),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -127,6 +132,7 @@ export function toPublicProfile(
     showPoweredBy: profile.showPoweredBy,
     staffDocumentVersions,
     services: publicServiceUrls(),
+    phoneCodeList: profile.phoneCodeList,
   };
 }
 
@@ -160,6 +166,7 @@ export type OrgProfilePatch = Partial<{
   secondaryColor: string | null;
   brandPatientPages: boolean;
   showPoweredBy: boolean;
+  phoneCodeList: PhoneCodeList;
 }>;
 
 /** Upsert the single profile row. Returns the fresh profile. */
