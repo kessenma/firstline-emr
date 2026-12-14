@@ -132,15 +132,15 @@ curl -i -H "Authorization: Bearer <token>" https://<your server>/api/fhir/bulk/<
 <Shot id="fhirapi-04-list-usage" where="web" notes="below" alt="Two API clients in dark theme: one reading all patients, one reading one mission with 31 requests and 9 refused in 24 hours" marks={[
   { title: 'Patients', text: 'All patients, or the chosen missions.', x: 269, y: 295, box: [274, 295, 222, 75] },
   { title: 'Use', text: 'Last use, requests in the last 24 hours, and how many were refused (over the limit, not allowed, not found or not valid).', x: 715, y: 622, box: [720, 622, 438, 67] },
-  { title: 'Keys', text: 'Key ids and a short hint only.', x: 502, y: 777, box: [504, 758, 230, 39] },
+  { title: 'Keys', text: 'Key ids and a short hint only.', x: 486, y: 777, box: [504, 758, 230, 39] },
   { title: 'Connection details', text: 'The three values to give the other system.', x: 975, y: 194, box: [979, 194, 178, 63] },
   { title: 'Revoke', text: 'Ends its access at once.', x: 1260, y: 194, box: [1264, 194, 118, 63] },
 ]}>
   Local demo, two made-up systems, after the sample client read and exported. Key ids shortened.
 </Shot>
 
-<Shot id="fhirapi-05-revoke-confirm" where="web" alt="Revoke Research warehouse? It stops reading at once: its sign-ins end and any export it is running is stopped and deleted">
-  Local demo, Revoke on the second made-up system.
+<Shot id="fhirapi-05-revoke-confirm" where="web" alt="Revoke District reporting server? It stops reading at once: its sign-ins end and any export it is running is stopped and deleted">
+  Local demo, Revoke on a made-up system (cancelled).
 </Shot>
 
 - After **Revoke**, the next request answers 401 and a running export is deleted. To allow it

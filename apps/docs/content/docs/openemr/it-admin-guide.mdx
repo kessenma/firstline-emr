@@ -270,7 +270,7 @@ this isn't for OpenEMR.)
 - **The addresses come from `NEXTAUTH_URL`.** If the server's address changes, the systems need
   the new URLs: their token requests fail with "aud must be …".
 - **Bulk export** uses the same object storage as **Export all charts**.
-- **Not in backups.** After a restore or a move, register the systems again (same keys, new
+- **Not in backups.** After a move to a new server, register the systems again (same keys, new
   client ids). A restore stops their running exports.
 - To cut one off, **Revoke** it.
 
