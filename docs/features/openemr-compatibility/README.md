@@ -218,9 +218,11 @@ Imported codes are kept whatever their system. "No known allergies" uses HL7's o
 Global Patient Set second (P2-A). Nothing here costs a licence
 fee; confirm each list's terms in the package that ships it, and bundle nothing that needs one.
 
-**D17. Automatic sending is an outbox** (Phase 6): a server-only table that gets a row when a
-mapped record changes, drained in order with retries. The Go notifications server already has a
-database listener and a service key, so it can call a "tick" route on the web app.
+**D17. Automatic sending is a queue of changed patients** (Phase 6): a server-only table with
+one row per changed patient, found by a scan of `updated_at` (not written by each write path),
+sent after a quiet period through the same per-patient send code, with retries. The Go
+notifications server calls a "tick" route on the web app every 15 seconds with its service key
+(`phases/phase-6-auto-send.md` → AD1–AD3).
 
 **D18. The FHIR API is read-only and server-to-server** (Phase 7): SMART backend services on the
 existing oidc-provider. Admins register a client by pasting its public key.
@@ -309,7 +311,8 @@ The six old text columns stay until Phase 5b (D5).
 | `fhir_connections` | 3 | `base_url`, `client_id`, encrypted key and refresh token, `server_version`, `last_ok_at`, `last_error` |
 | `code_concepts` | 1 | `system`, `code`, `display`, search index. Replaces `icd10_codes` (D16) |
 | `rx_order_items` | 4 | One row per prescribed drug (D15): `rx_order_id`, `patient_id`, `position` (index in the JSON), `medication_text`, optional code, `dosage`, `frequency`, `diagnosis_text`. No status column: it comes from the order. In server backups; restore rebuilds it from the JSON when a backup lacks it (Q71) |
-| `fhir_outbox` | 6 | D17 |
+| `fhir_auto_send` | 6 | Automatic sending settings and state, one row per connection (cascade; no row = off): mode, missions, pause reason, quiet period, scan mark, lease, ticker last seen (D17) |
+| `fhir_outbox` | 6 | One row per changed patient: state, first and last change, due time, patient lock, last result (content-free). Not backed up (D17) |
 | `fhir_api_clients` | 7 | `name`, `public_jwk`, `scopes`, `revoked_at` |
 
 ### Checklist for every new table
@@ -354,7 +357,7 @@ Admin → Data exchange → Send to OpenEMR → pick patients or a mission
   → notes: skip when a document with that note's file name is already there
   → 4xx: record the reason, move on   |   5xx / network: retry with backoff
   → per-patient result list
-Phase 6: the same path, started by the outbox instead of a click.
+Phase 6: the same path per patient, started by the queue of changed patients instead of a click.
 ```
 
 **FHIR API (C4)**
@@ -482,8 +485,38 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | A wrong document category | OpenEMR accepts the file but files it nowhere; the next send reports the category as missing | 3 |
 | iPhone photo (HEIC/HEIF) among OpenEMR documents | Converted to JPEG when the import or pull is planned; stored as a JPEG patient file and counted in a report note. One that can't be decoded (or is over 50 MP) is left out with "An iPhone photo (HEIC) that couldn't be converted to JPEG" (Q104) | 4 |
 | OpenEMR shows one SpO2 under two Observation ids (V27) | Import matches the valued one to the sent reading by visit, code pair and second, so a pull after a send doesn't add it again | 4 |
-| OpenEMR down for a day (automatic sending) | Backoff up to 1 h; order kept per patient | 6 |
-| Edited twice before a send | Outbox keeps the latest | 6 |
+
+**Automatic sending (Phase 6)**
+
+| Case | Handling | Phase |
+|---|---|---|
+| OpenEMR down for a day | Connection backoff 30 s doubling to 1 h; the scan keeps finding; on return the queue drains oldest first, each patient in its usual order | 6 (A) |
+| Edited twice before a send | One queue row per patient; the send reads the latest rows | 6 (A) |
+| Edited without a break for over an hour | Sent one hour after the first change anyway (Q113); later edits wait their own 15 minutes | 6 (A) |
+| Edited while being sent | Stays waiting with a new quiet period; sent again; what was already sent reads as unchanged | 6 (A) |
+| Note edited several times in a few minutes | One upload after the quiet period, not one per save | 6 (A) |
+| Changed in OpenEMR since the last send | Not overwritten; patient under "Needs attention"; an admin sends by hand, choosing overwrite there (Q114) | 6 (A, C) |
+| Patient imported from a file, never sent | Not created automatically: listed "came from a file; send by hand after checking" (Q111) | 6 (A) |
+| Patient pulled from this OpenEMR, then changed here | Only the Firstline-made records are sent; the patient and its OpenEMR records are never written (D10) | 6 (A) |
+| Patient not ready (no sex or full birth date) | Waits as "not ready"; sent at its next change once ready | 6 (A) |
+| Turned on with existing patients never sent | The admin is asked: send them now as a normal send run, or only changes from now on (Q112, Q126) | 6 (C) |
+| Patient leaves a chosen mission | No longer sent; what was sent stays in OpenEMR | 6 (A) |
+| Patient deleted in Firstline | Queue row goes with it; OpenEMR keeps the patient | 6 (A) |
+| Note deleted outright after it was sent | Nothing in OpenEMR (Q119) | 6 (A) |
+| Call transcript saved after a call | Sent after the quiet period like other notes, labelled unreviewed (Q121) | 6 (A) |
+| Sign-in revoked or expired | Paused "sign in to OpenEMR again"; signing in clears it; nothing lost | 6 (A) |
+| Trusted certificate changed or expired | Paused with the Q35 / Q91 reason; checking it again clears it | 6 (A) |
+| Manual send and automatic sending on the same patient | One waits for the other (patient lock); no duplicate | 6 (A) |
+| Two web containers during a deploy | One tick at a time (lease) | 6 (A) |
+| New web, old notifications server (or none) | No ticks: the card says the background sender isn't running; the open page sends | 6 (B, C) |
+| Old web, new notifications server | Tick route 404: the ticker waits 5 min, logs once | 6 (B) |
+| Backup restored while on | Paused "a backup was restored" until an admin resumes (Q117); resuming asks the Q112 question again, since restored rows keep their old times (Q128) | 6 (A, C) |
+| Paused or unable to reach OpenEMR for 24 hours | One in-app notice to admins per episode (Q118) | 6 (A) |
+| Disconnect | Settings and queue removed; reconnecting starts with automatic sending off | 6 (A) |
+| Turned off with patients waiting | Waiting rows dropped; on again means changes from then on | 6 (A, C) |
+| Pull or file import brings in 1,000 patients while on | Found by the scan; patients pulled from this OpenEMR send nothing back; file-imported ones aren't created | 6 (A, D) |
+| Phone edits made offline, uploaded hours later | Found when they reach the server; quiet period from then | 6 (A) |
+| A write that forgets to set `updated_at` | Missed, as by a manual send; P6-A audits the write paths and fixes them | 6 (A) |
 
 **Phone app and lifecycle**
 
@@ -574,6 +607,9 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | Call transcripts | Send them to OpenEMR too. The aim is to send as much data as possible | 2026-12-13 |
 | The test install's data | Nothing on it is real; redeploy and seed freely | 2026-12-13 |
 | Docs | Add an OpenEMR compatibility section to the docs app, including what is being built | 2026-12-13 |
+| Automatic sending: who and when | Never-sent patients are created when they change and are ready, never file-imported ones; sent after 15 quiet minutes, at most 1 hour after the first change; turning it on asks whether to send existing patients now or only changes (Q111–Q113) | 2026-12-14 |
+| Automatic sending: safety | Never overwrites a change made in OpenEMR (Needs attention instead); paused after a backup restore until an admin resumes; one notice after 24 hours stuck; one log row per patient; the notifications server keeps it going (Q114–Q118) | 2026-12-14 |
+| Automatic sending: what goes | Deleted notes leave nothing in OpenEMR; transcripts go labelled unreviewed; "What leaves your server" gains "or automatically after each change", published with the Phase 6 docs (Q119–Q121) | 2026-12-14 |
 
 ## Tracking
 
@@ -585,7 +621,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 3 Connect, pull, send | Done (2026-12-13), Q17 pending; ready for Kyle to merge | `openemr` |
 | 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
-| 6 Automatic sending | Plan drafted (2026-12-14): `phases/phase-6-auto-send.md`; Q111–Q121 open | `openemr` |
+| 6 Automatic sending | Planned with Kyle's answers (2026-12-14); P6-0 contract built on `openemr-p6-contract`, waiting to merge; Q126–Q128 open | `openemr` |
 | 7 Read-only FHIR API | Not started | |
 | Later: inviting imported staff | Prototype | |
 
@@ -595,5 +631,6 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
 
-**Next task:** Phase 6: Kyle answers Q111–Q121, then the lead builds the P6-0 contract package
-(`phases/phase-6-auto-send.md`). Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle.
+**Next task:** Phase 6: merge the P6-0 contract (`openemr-p6-contract`), then P6-A, P6-B and
+P6-C in parallel (`phases/phase-6-auto-send.md`). Phase 5 waits for Kyle's TestFlight build; 5b
+waits for Kyle.

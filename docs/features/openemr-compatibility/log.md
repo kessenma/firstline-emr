@@ -593,3 +593,26 @@ Watch out:  OpenEMR has no update route for prescriptions and FHIR never writes 
             dose is stop-and-recreate. An API-made row's FHIR lastUpdated moves on every read until
             written once. phase-3.ts resets the shared OpenEMR: export OPENEMR_RESET_LOG.
 
+## 2026-12-14 · P6-0 plan update · contract session
+Did:        applied Kyle's eighth-round answers (Q111–Q121) to `phases/phase-6-auto-send.md`:
+            decisions table, 15 min quiet / 1 h cap (Q113), the Q112 prompt (AD16), settings in
+            their own row `fhir_auto_send` (AD17), the change table per watched table, packages
+            P6-0…P6-E with owners. README: D17, data model, Phase 6 edge cases, decisions,
+            tracking. Q126–Q128 added with defaults.
+State:      branch openemr-p6-contract off origin/openemr 0593a3a, docs commit, pushed.
+Next:       P6-0 code (schema, migration, `lib/fhir/autosend/` contract, tests).
+Watch out:  scan, not triggers: a trigger on `updated_at` would make imported rows read as
+            "changed here" and restored rows lose their times.
+
+## 2026-12-14 · P6-0 contract · contract session
+Did:        schema + migration (`fhir_auto_send`, `fhir_outbox`, 5 `updated_at` indexes),
+            baseline; `apps/web/lib/fhir/autosend/` types, api shapes, rules, tables, settings,
+            tick stub, 44 tests; `SendJobOptions.selection` takes the Q112 run; backup comment.
+Checked:    web types 1 error (the old one); web 1192 pass / 86 skip / 0 fail (baseline 1148);
+            shared 214 pass; db:check, db:baseline:check; DB built by 0593a3a + seed, then this
+            gate: 2 tables, 0 rows, 5 indexes; fresh baseline the same; disconnect cascades.
+State:      branch openemr-p6-contract pushed. Nothing running.
+Next:       lead merges; dispatch P6-A, P6-B, P6-C (phase file → Packages).
+Watch out:  a fresh worktree needs `pnpm install --frozen-lockfile --force` for sharp, or 62 web
+            tests fail on "Could not load the sharp module".
+

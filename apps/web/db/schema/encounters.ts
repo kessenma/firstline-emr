@@ -176,6 +176,8 @@ export const rxOrderItems = pgTable(
   (table) => [
     uniqueIndex("rx_order_items_order_position_idx").on(table.rxOrderId, table.position),
     index("rx_order_items_patient_idx").on(table.patientId),
+    // Automatic sending's scan of changed patients (OpenEMR plan, Phase 6).
+    index("rx_order_items_updated_at_idx").on(table.updatedAt),
   ],
 );
 

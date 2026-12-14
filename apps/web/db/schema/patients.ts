@@ -179,6 +179,8 @@ export const patients = pgTable(
       table.createdAt,
     ),
     createdByIdIdx: index("patients_created_by_id_idx").on(table.createdById),
+    // Automatic sending's scan of changed patients (OpenEMR plan, Phase 6).
+    updatedAtIdx: index("patients_updated_at_idx").on(table.updatedAt),
   }),
 );
 
@@ -319,6 +321,8 @@ export const rxOrders = pgTable(
   (table) => ({
     patientIdIdx: index("rx_orders_patient_id_idx").on(table.patientId),
     rxOrderIdIdx: index("rx_orders_rx_order_id_idx").on(table.rxOrderId),
+    // Automatic sending's scan of changed patients (OpenEMR plan, Phase 6).
+    updatedAtIdx: index("rx_orders_updated_at_idx").on(table.updatedAt),
   }),
 );
 

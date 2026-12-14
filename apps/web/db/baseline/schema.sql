@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0066_code_list_notices_dismissed
+-- covers-journal-through: 0067_auto_send_queue
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1140,6 +1140,31 @@ CREATE TABLE "external_identifiers" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "fhir_auto_send" (
+	"connection_id" uuid PRIMARY KEY NOT NULL,
+	"mode" varchar(16) DEFAULT 'off' NOT NULL,
+	"mission_ids" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"on_since" timestamp with time zone,
+	"start_choice" varchar(16),
+	"start_job_id" uuid,
+	"paused_reason" varchar(16),
+	"paused_at" timestamp with time zone,
+	"quiet_seconds" integer DEFAULT 900 NOT NULL,
+	"max_wait_seconds" integer DEFAULT 3600 NOT NULL,
+	"changed_by_id" uuid,
+	"changed_at" timestamp with time zone,
+	"retry_at" timestamp with time zone,
+	"failures" integer DEFAULT 0 NOT NULL,
+	"stuck_since" timestamp with time zone,
+	"stuck_notified_at" timestamp with time zone,
+	"scanned_until" timestamp with time zone,
+	"lease_until" timestamp with time zone,
+	"last_tick_at" timestamp with time zone,
+	"ticker_seen_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "fhir_connections" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"singleton" boolean DEFAULT true NOT NULL,
@@ -1191,6 +1216,26 @@ CREATE TABLE "fhir_jobs" (
 	"locked_until" timestamp with time zone,
 	"started_at" timestamp with time zone,
 	"finished_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "fhir_outbox" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"connection_id" uuid NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"state" varchar(24) DEFAULT 'waiting' NOT NULL,
+	"first_changed_at" timestamp with time zone NOT NULL,
+	"changed_at" timestamp with time zone NOT NULL,
+	"due_at" timestamp with time zone NOT NULL,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"locked_until" timestamp with time zone,
+	"locked_by" varchar(48),
+	"sent_through" timestamp with time zone,
+	"last_sent_at" timestamp with time zone,
+	"last_source" varchar(16),
+	"last_result" jsonb,
+	"last_error" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -1394,8 +1439,12 @@ ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_u
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_auto_send" ADD CONSTRAINT "fhir_auto_send_connection_id_fhir_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."fhir_connections"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "fhir_auto_send" ADD CONSTRAINT "fhir_auto_send_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_connections" ADD CONSTRAINT "fhir_connections_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_connection_id_fhir_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."fhir_connections"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "imported_practitioners" ADD CONSTRAINT "imported_practitioners_linked_user_id_users_id_fk" FOREIGN KEY ("linked_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
@@ -1434,10 +1483,12 @@ CREATE INDEX "patients_status_coordinator_idx" ON "patients" USING btree ("statu
 CREATE INDEX "patients_created_at_idx" ON "patients" USING btree ("created_at");
 CREATE INDEX "patients_status_created_at_idx" ON "patients" USING btree ("status","created_at");
 CREATE INDEX "patients_created_by_id_idx" ON "patients" USING btree ("created_by_id");
+CREATE INDEX "patients_updated_at_idx" ON "patients" USING btree ("updated_at");
 CREATE INDEX "rx_order_access_attempts_order_time_idx" ON "rx_order_access_attempts" USING btree ("rx_order_id","created_at");
 CREATE INDEX "rx_order_access_attempts_ip_time_idx" ON "rx_order_access_attempts" USING btree ("ip_hash","created_at");
 CREATE INDEX "rx_orders_patient_id_idx" ON "rx_orders" USING btree ("patient_id");
 CREATE INDEX "rx_orders_rx_order_id_idx" ON "rx_orders" USING btree ("rx_order_id");
+CREATE INDEX "rx_orders_updated_at_idx" ON "rx_orders" USING btree ("updated_at");
 CREATE INDEX "note_edits_note_id_idx" ON "note_edits" USING btree ("note_id");
 CREATE INDEX "note_edits_editor_id_idx" ON "note_edits" USING btree ("editor_id");
 CREATE INDEX "note_edits_created_at_idx" ON "note_edits" USING btree ("created_at");
@@ -1446,10 +1497,12 @@ CREATE INDEX "notes_email_idx" ON "notes" USING btree ("email");
 CREATE INDEX "notes_note_type_idx" ON "notes" USING btree ("note_type");
 CREATE INDEX "notes_author_id_idx" ON "notes" USING btree ("author_id");
 CREATE INDEX "notes_draft_idx" ON "notes" USING btree ("draft");
+CREATE INDEX "notes_updated_at_idx" ON "notes" USING btree ("updated_at");
 CREATE INDEX "med_orders_patient_id_idx" ON "med_orders" USING btree ("patient_id");
 CREATE INDEX "med_orders_dr_id_idx" ON "med_orders" USING btree ("dr_id");
 CREATE INDEX "med_orders_validated_idx" ON "med_orders" USING btree ("validated");
 CREATE INDEX "med_orders_order_date_idx" ON "med_orders" USING btree ("order_date");
+CREATE INDEX "med_orders_updated_at_idx" ON "med_orders" USING btree ("updated_at");
 CREATE INDEX "user_settings_user_id_idx" ON "user_settings" USING btree ("user_id");
 CREATE INDEX "push_devices_user_id_active_idx" ON "push_devices" USING btree ("user_id","is_active");
 CREATE INDEX "push_devices_token_idx" ON "push_devices" USING btree ("token");
@@ -1603,6 +1656,9 @@ CREATE INDEX "external_identifiers_job_idx" ON "external_identifiers" USING btre
 CREATE UNIQUE INDEX "fhir_connections_singleton" ON "fhir_connections" USING btree ("singleton");
 CREATE INDEX "fhir_jobs_status_idx" ON "fhir_jobs" USING btree ("status");
 CREATE INDEX "fhir_jobs_created_idx" ON "fhir_jobs" USING btree ("created_at");
+CREATE UNIQUE INDEX "fhir_outbox_connection_patient_unique" ON "fhir_outbox" USING btree ("connection_id","patient_id");
+CREATE INDEX "fhir_outbox_due_idx" ON "fhir_outbox" USING btree ("connection_id","state","due_at");
+CREATE INDEX "fhir_outbox_patient_idx" ON "fhir_outbox" USING btree ("patient_id");
 CREATE UNIQUE INDEX "imported_practitioners_source_unique" ON "imported_practitioners" USING btree ("source_system","source_id");
 CREATE INDEX "imported_practitioners_job_idx" ON "imported_practitioners" USING btree ("created_by_job_id");
 CREATE INDEX "patient_list_items_patient_kind_idx" ON "patient_list_items" USING btree ("patient_id","kind");
@@ -1614,3 +1670,4 @@ CREATE INDEX "patient_observations_encounter_idx" ON "patient_observations" USIN
 CREATE INDEX "patient_observations_updated_at_idx" ON "patient_observations" USING btree ("updated_at");
 CREATE UNIQUE INDEX "rx_order_items_order_position_idx" ON "rx_order_items" USING btree ("rx_order_id","position");
 CREATE INDEX "rx_order_items_patient_idx" ON "rx_order_items" USING btree ("patient_id");
+CREATE INDEX "rx_order_items_updated_at_idx" ON "rx_order_items" USING btree ("updated_at");

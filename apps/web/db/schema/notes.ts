@@ -134,6 +134,8 @@ export const notes = pgTable(
     noteTypeIdx: index("notes_note_type_idx").on(table.noteType),
     authorIdIdx: index("notes_author_id_idx").on(table.authorId),
     draftIdx: index("notes_draft_idx").on(table.draft),
+    // Automatic sending's scan of changed patients (OpenEMR plan, Phase 6).
+    updatedAtIdx: index("notes_updated_at_idx").on(table.updatedAt),
   }),
 );
 
