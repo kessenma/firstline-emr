@@ -16,7 +16,6 @@ Your mobile patient chart is now set up with a similar structure to your web app
 - Includes loading states and error handling
 - **Key exports:**
   - `usePatientChart()` - Main hook to access patient data
-  - `usePatientDashboard()` - Alias for compatibility
   - `PatientChartProvider` - Wrap your components with this
 
 #### `PatientChartView.tsx`
@@ -68,7 +67,7 @@ Individual Section Components (Coming next)
 Any component inside the provider can access patient data:
 
 ```tsx
-import { usePatientChart } from '../components/patient-chart';
+import { usePatientChart } from '../components/patient-chart/PatientChartContext';
 
 function MyComponent() {
   const {
@@ -135,40 +134,18 @@ apps/mobile/src/
 ├── components/patient-chart/
 │   ├── PatientChartContext.tsx       # ✅ Context provider
 │   ├── PatientChartView.tsx          # ✅ Main UI
-│   ├── index.ts                      # ✅ Exports
 │   ├── README.md                     # ✅ Documentation
 │   └── [section folders]/            # 📁 Ready for components
 │
 ├── screens/
-│   └── PatientChartScreen.tsx        # ✅ Updated route handler
-│
-└── contexts/
-    └── PatientViewModelContext.tsx   # ⚠️  Can be deprecated
+    └── PatientChartScreen.tsx        # ✅ Updated route handler
 ```
 
 ## Regarding Your Existing Files
 
-### Can You Delete `PatientViewModelContext.tsx`?
-
-**Not yet!** First check if it's being used elsewhere:
-
-```bash
-cd apps/mobile
-grep -r "PatientViewModelContext" src/
-grep -r "usePatientDashboard" src/
-grep -r "PatientDashboardProvider" src/
-```
-
-If nothing else uses it, you can safely remove it. The new `PatientChartContext.tsx` is a drop-in replacement with better organization.
-
-### What About `patient-detail/` folder?
-
-The files in `src/screens/patient-detail/` can coexist for now:
-- `PatientDetailScreenView.tsx` - Different screen (not the chart)
-- `PatientChartScreenView.tsx` - Old implementation, can be deprecated
-- `usePatientDetailViewModel.ts` - Custom hook with different structure
-
-Once you fully migrate to the new structure, you can remove the old `PatientChartScreenView.tsx` from `patient-detail/`.
+The old `contexts/PatientViewModelContext.tsx` and the `src/screens/patient-detail/` screens
+(`PatientDetailScreenView`, `PatientChartScreenView`, `usePatientDetailViewModel`) have since been
+removed; `PatientChartContext.tsx` replaced them.
 
 ## Type Errors Status
 

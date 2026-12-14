@@ -22,9 +22,7 @@ Your mobile patient chart has been successfully set up with a structure similar 
 **Exports:**
 ```tsx
 - usePatientChart()           // Main hook
-- usePatientDashboard()       // Alias for compatibility
 - PatientChartProvider        // Context provider
-- PatientDashboardProvider    // Alias for compatibility
 - Types: PatientInfo, Note, RxOrder, MedOrder, MediaItem
 ```
 
@@ -280,19 +278,9 @@ case 'medications':
 
 ## ❓ FAQ
 
-### Can I delete the old PatientViewModelContext?
+### What happened to the old PatientViewModelContext?
 
-**Yes, but check first!** See `MIGRATION_GUIDE.md` for details.
-
-Run this to check:
-```bash
-cd apps/mobile/src
-grep -r "PatientViewModelContext" .
-```
-
-If nothing shows up, you can safely delete:
-- `contexts/PatientViewModelContext.tsx`
-- `screens/patient-detail/PatientChartScreenView.tsx` (old implementation)
+It has been removed, together with the old `screens/patient-detail/` screens.
 
 ### How do I test this?
 
@@ -349,7 +337,7 @@ The architecture matches your web app, uses your existing types and API setup, a
 
 ### Import Context
 ```tsx
-import { usePatientChart } from '../components/patient-chart';
+import { usePatientChart } from '../components/patient-chart/PatientChartContext';
 ```
 
 ### Use in Component
