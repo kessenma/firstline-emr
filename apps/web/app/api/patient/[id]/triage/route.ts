@@ -9,7 +9,7 @@ import { patients } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { dashboardRowView } from "@/lib/patient/chartAccess";
-import { checkChartAccess } from "@/lib/patient/chartAccessDb";
+import { checkChartAccess, denySpecialtyChange } from "@/lib/patient/chartAccessDb";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -75,6 +75,14 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
 
     const rowOnly = (await checkChartAccess(session, id)).status === "denied";
+
+    // Only triage, coordinators and admins change a patient's specialties.
+    const specialtyDenied = await denySpecialtyChange(
+      session,
+      id,
+      specialty ? [specialty] : specialties,
+    );
+    if (specialtyDenied) return specialtyDenied;
 
     // Build update data
     const updateData: any = {

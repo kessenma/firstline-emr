@@ -12,6 +12,7 @@ import { NoSpecialtyDoctorsModal } from "../modals/NoSpecialtyDoctorsModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useAvailableSpecialties } from "@/hooks/useAvailableSpecialties";
+import { SPECIALTY_CHANGE_DENIED_MESSAGE } from "@firstline/shared/care-team";
 
 interface SpecialtyCellProps {
   specialty: DoctorSpecialtyList | "Not Selected";
@@ -22,7 +23,8 @@ interface SpecialtyCellProps {
   isLoading: boolean;
   disabled?: boolean;
   loadingState?: string | boolean;
-  isTriageUser: boolean;
+  /** Only triage, coordinators and admins change specialties (canChangePatientSpecialties). */
+  canChangeSpecialty: boolean;
   patientName?: string;
   patientCountry?: string;
   patientLanguage?: string;
@@ -37,7 +39,7 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   isLoading,
   disabled = false,
   loadingState,
-  isTriageUser,
+  canChangeSpecialty,
   patientName = "Patient",
   patientCountry = "Unknown",
   patientLanguage = "English",
@@ -48,7 +50,7 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
     status === "Pre-Op / Not Cleared" ||
     !priority ||
     priority === "Not Selected";
-  const isDisabled = isStatusOrPriorityMissing || !isTriageUser || disabled;
+  const isDisabled = isStatusOrPriorityMissing || !canChangeSpecialty || disabled;
 
   // Track hover state & mouse position
   const [isHovered, setIsHovered] = useState(false);
@@ -81,8 +83,8 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
   };
 
   // Tooltip message logic
-  const tooltipMessage = !isTriageUser
-    ? "Only triage account types can select doctor specialties."
+  const tooltipMessage = !canChangeSpecialty
+    ? SPECIALTY_CHANGE_DENIED_MESSAGE
     : isStatusOrPriorityMissing
       ? "Select both Status and Priority before choosing a specialty."
       : disabled &&

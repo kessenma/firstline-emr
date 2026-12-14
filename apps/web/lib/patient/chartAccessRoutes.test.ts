@@ -483,3 +483,65 @@ describe("routes that stay open to a doctor outside the team", () => {
     expect(r.status).toBe(200);
   });
 });
+
+describe("only triage, coordinators and admins change a patient's specialties", () => {
+  // The fake patient's specialties are ["Cardiology"].
+  const edits: Case[] = [
+    {
+      name: "chart PATCH",
+      module: "@/app/api/patient/[id]/route",
+      method: "PATCH",
+      path: (p) => `/api/patient/${p}`,
+      body: { specialties: ["Orthopedics"] },
+    },
+    {
+      name: "triage PATCH (specialties)",
+      module: "@/app/api/patient/[id]/triage/route",
+      method: "PATCH",
+      path: (p) => `/api/patient/${p}/triage`,
+      body: { specialties: ["Orthopedics"] },
+    },
+    {
+      name: "triage PATCH (specialty)",
+      module: "@/app/api/patient/[id]/triage/route",
+      method: "PATCH",
+      path: (p) => `/api/patient/${p}/triage`,
+      body: { specialty: "Orthopedics" },
+    },
+  ];
+  for (const c of edits) {
+    for (const who of ["teamDoctor", "outsideDoctor"] as const) {
+      test(`${c.name}: ${who} is refused with 403 and nothing is written`, async () => {
+        currentUser = users[who];
+        touched = [];
+        const r = await call(c, PATIENT);
+        expect(r.status).toBe(403);
+        expect(r.body.error).toContain("Only triage, coordinators and admins");
+        expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+      });
+    }
+    for (const who of ["nurse", "adminDoctor"] as const) {
+      test(`${c.name}: ${who} changes them`, async () => {
+        currentUser = users[who];
+        touched = [];
+        const r = await call(c, PATIENT);
+        expect(r.status).toBe(200);
+        expect(touched).toContain("update:patients");
+      });
+    }
+  }
+
+  test("a coordinator changes them", async () => {
+    currentUser = { ...users.nurse, accountType: "Coordinator" };
+    touched = [];
+    const r = await call(edits[1], PATIENT);
+    expect(r.status).toBe(200);
+  });
+
+  test("a doctor sending the stored specialties back unchanged is not refused", async () => {
+    currentUser = users.teamDoctor;
+    touched = [];
+    const r = await call({ ...edits[0], body: { specialties: ["Cardiology"], diagnosis: "x" } }, PATIENT);
+    expect(r.status).toBe(200);
+  });
+});
