@@ -51,7 +51,7 @@ bucket_definitions:
       - SELECT id, user_id,
           media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
           voice_sensitivity, call_transcription_mode,
-          patient_chart_view,
+          patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
           notify_calls,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
