@@ -56,6 +56,16 @@ describe('the undo offer', () => {
     expect(undoOffer(entry, at(20), true)).toEqual({ kind: 'gone' });
   });
 
+  it('never says more than the window, even when the phone clock is behind removedAt', () => {
+    const store = removedStore();
+    store.removalUploaded(ENC, REMOVED_AT);
+    expect(undoOffer(store.get(ENC)!, at(-0.5), true)).toMatchObject({
+      kind: 'undo',
+      minutesLeft: RESTORE_WINDOW_MINUTES,
+      text: `Removed the visit of Dec 13, 2026. You can undo this for ${RESTORE_WINDOW_MINUTES} more minutes.`,
+    });
+  });
+
   it('needs a connection to offer the button', () => {
     const store = removedStore();
     store.removalUploaded(ENC, REMOVED_AT);

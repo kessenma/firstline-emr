@@ -130,8 +130,8 @@ export const ListItemFormSheet: React.FC = () => {
       visible={form.visible}
       onClose={vm.closeForm}
       title={title}
-      // Not startExpanded: a full-screen sheet shows the app's tab bar again when it closes,
-      // on top of the chart's own bottom bar (BottomSheet's index-2 tab bar handling).
+      // Opens at 90%, not startExpanded. (Closing a full-screen sheet used to show the app's tab
+      // bar over the chart's bottom bar; tab bar holds per key in TabBarVisibilityContext fix that.)
       snapPoint={90}
       showHandle
       showCloseButton

@@ -39,12 +39,17 @@ interface MessagesScreenViewProps {
   openThreadId?: string;
 }
 
+/** The open thread's hold on the tab bar (contexts/TabBarVisibilityContext). */
+const MESSAGES_THREAD_TAB_BAR_KEY = 'messages-thread';
+
 export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   userId,
   openThreadId,
 }) => {
   const colors = useThemeColors();
   const { hideTabBar, showTabBar } = useTabBarVisibility();
+  // Release this screen's hold if it unmounts with a thread open.
+  React.useEffect(() => () => showTabBar(MESSAGES_THREAD_TAB_BAR_KEY), [showTabBar]);
   const viewModel = useMessagesViewModel();
   const [activeTab, setActiveTab] = useState<MessageTab>('staff');
   const [composeModalVisible, setComposeModalVisible] = useState(false);
@@ -76,7 +81,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   // Custom thread press handler with animation
   const handleThreadPressWithAnimation = React.useCallback((thread: Thread) => {
     // Hide tab bar when entering thread detail
-    hideTabBar();
+    hideTabBar(MESSAGES_THREAD_TAB_BAR_KEY);
 
     // Animate list out to the left
     listTranslateX.value = withTiming(-SCREEN_WIDTH * 0.3, {
@@ -97,7 +102,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   // Custom back handler with animation
   const handleBackWithAnimation = () => {
     // Show tab bar when leaving thread detail
-    showTabBar();
+    showTabBar(MESSAGES_THREAD_TAB_BAR_KEY);
 
     // Animate detail out to the right
     detailTranslateX.value = withTiming(SCREEN_WIDTH, {
