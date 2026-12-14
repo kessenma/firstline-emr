@@ -307,6 +307,17 @@
     transition: color 180ms ease;
   }
 
+  /* Error text: the destructive background colour, or a lighter red where the theme sets
+     --destructive-text (dark). */
+  .text-destructive {
+    color: hsl(var(--destructive-text, var(--destructive)));
+  }
+
+  /* Same lighter red on hover ("Remove", "Cancel Rx" turn red on hover). */
+  .dark .hover\:text-destructive:hover {
+    color: hsl(var(--destructive-text, var(--destructive)));
+  }
+
   .text-white {
     color: #ffffff;
   }
@@ -565,6 +576,10 @@
   }
 
   .dark {
+    /* Native controls (date/time picker icons, scrollbars, autofill) draw for a dark page;
+       without this the calendar and clock icons were dark grey on the dark inputs. */
+    color-scheme: dark;
+
     --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
  
@@ -588,6 +603,8 @@
  
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
+    /* The dark red above is a background; as text on the dark page it was 2:1. */
+    --destructive-text: 0 84.2% 70%;
  
     --border: 0 0% 14.9%;
     --input: 0 0% 14.9%;
