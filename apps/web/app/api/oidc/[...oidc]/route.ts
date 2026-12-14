@@ -7,7 +7,8 @@ import { getOidcProvider } from '@/lib/oidc-provider';
 import { OidcConfigError } from '@/lib/oidc-config';
 import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
 import { db } from '@/db/connection';
-import { oidcInteractions, oidcAuthorizationCodes, oidcAccessTokens } from '@/db/schema/oidc';
+import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
+import { consumeAuthorizationCode } from '@/lib/oidc-codes';
 import { eq } from 'drizzle-orm';
 
 // RSA key pair for signing tokens - generated once per process
@@ -223,34 +224,13 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
           );
         }
 
-        // Look up the authorization code
-        const authCodeResult = await db
-          .select()
-          .from(oidcAuthorizationCodes)
-          .where(eq(oidcAuthorizationCodes.id, code))
-          .limit(1);
+        // Mark the code used in the same statement that checks it is unused
+        // and unexpired: a code is exchanged once.
+        const authCode = await consumeAuthorizationCode(code);
 
-        if (!authCodeResult.length) {
+        if (!authCode) {
           return NextResponse.json(
-            { error: 'invalid_grant', error_description: 'Invalid authorization code' },
-            { status: 400 }
-          );
-        }
-
-        const authCode = authCodeResult[0];
-
-        // Check if expired
-        if (new Date(authCode.expiresAt) < new Date()) {
-          return NextResponse.json(
-            { error: 'invalid_grant', error_description: 'Authorization code expired' },
-            { status: 400 }
-          );
-        }
-
-        // Check if already consumed
-        if (authCode.consumedAt) {
-          return NextResponse.json(
-            { error: 'invalid_grant', error_description: 'Authorization code already used' },
+            { error: 'invalid_grant', error_description: 'Invalid, expired or already used authorization code' },
             { status: 400 }
           );
         }
@@ -264,12 +244,6 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
             { status: 400 }
           );
         }
-
-        // Mark code as consumed
-        await db
-          .update(oidcAuthorizationCodes)
-          .set({ consumedAt: new Date() })
-          .where(eq(oidcAuthorizationCodes.id, code));
 
         // Generate tokens
         const accessToken = randomUUID();
