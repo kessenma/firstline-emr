@@ -486,7 +486,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Team Members</Text>
-            {!membersLoading && (
+            {!membersLoading && !isOutsider && (
               <Text style={[styles.memberCount, { color: colors.textSecondary }]}>
                 ({members.length})
               </Text>
@@ -494,6 +494,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
           </View>
           {membersLoading ? (
             <ActivityIndicator size="small" color={colors.primary} />
+          ) : isOutsider ? (
+            // The members list is for the mission's members and admins.
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              Join this mission to see its team.
+            </Text>
           ) : members.length === 0 ? (
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               Connect to internet to see team members.

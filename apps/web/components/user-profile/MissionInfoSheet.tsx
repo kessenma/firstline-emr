@@ -446,7 +446,7 @@ export function MissionInfoSheet({
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">
               Team Members
-              {!isLoadingMembers && (
+              {!isLoadingMembers && !isOutsider && (
                 <span className="text-xs font-normal text-muted-foreground ml-1">
                   ({members.length})
                 </span>
@@ -456,6 +456,9 @@ export function MissionInfoSheet({
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
               </div>
+            ) : isOutsider ? (
+              // The members list is for the mission's members and admins.
+              <p className="text-xs text-muted-foreground">Join this mission to see its team.</p>
             ) : members.length === 0 ? (
               <p className="text-xs text-muted-foreground">No members.</p>
             ) : (
