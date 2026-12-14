@@ -224,9 +224,12 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
   const renderContent = () => {
     if (children) return children;
     if (!label) return null;
+    // Pills fill the selected tab with colors.primary, so its label needs the inverse text
+    // color: colors.text matched primary in dark mode (cream on cream) and was invisible.
+    const selectedTextColor = variant === 'pills' ? colors.textInverse : colors.text;
     const textColor = variant === 'chip'
       ? (isSelected ? chipColor : colors.textSecondary)
-      : (isSelected ? colors.text : colors.textSecondary);
+      : (isSelected ? selectedTextColor : colors.textSecondary);
     return (
       <>
         {Icon && <Icon size={14} color={textColor} />}
