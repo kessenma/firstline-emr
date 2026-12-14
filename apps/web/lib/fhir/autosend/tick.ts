@@ -150,6 +150,7 @@ async function defaultNotify(notice: { title: string; message: string; sourceId:
   await notificationService.sendToAdmins({
     type: "system_notification",
     title: notice.title,
+    subject: notice.title,
     message: notice.message,
     redirectTo: "/admin",
     sourceId: notice.sourceId,

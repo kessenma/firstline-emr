@@ -184,11 +184,9 @@ export async function drain(connection: FhirConnection, deps: DrainDeps): Promis
       );
     } catch (err) {
       const stop = classifyStop(err);
-      const partial = err instanceof SendStopped ? err.report : null;
       if (stop) {
-        // The patient waits as it was; nothing about it changed.
+        // The patient waits as it was; its last finished report stays on the row.
         await releasePatient(db, connection.id, patientId, token, {
-          ...(partial ? { lastResult: partial as unknown as Record<string, unknown> } : {}),
           lastError: stop.kind === "pause" ? `paused: ${stop.reason}` : "OpenEMR unreachable",
         });
         return { finished, reachedServer, stop };
@@ -209,15 +207,14 @@ export async function drain(connection: FhirConnection, deps: DrainDeps): Promis
       continue;
     }
 
+    // Stopped part-way: what it sent is linked and reads as unchanged next time; the row keeps
+    // its last finished report.
     if (outcome.status === "out_of_time") {
-      await releasePatient(db, connection.id, patientId, token, { dueAt: deps.now(), lastResult: outcome.report as unknown as Record<string, unknown> });
+      await releasePatient(db, connection.id, patientId, token, { dueAt: deps.now() });
       return { finished, reachedServer, stop: { kind: "out_of_time" } };
     }
     if (outcome.status === "paused") {
-      await releasePatient(db, connection.id, patientId, token, {
-        lastResult: outcome.report as unknown as Record<string, unknown>,
-        lastError: "OpenEMR unreachable",
-      });
+      await releasePatient(db, connection.id, patientId, token, { lastError: "OpenEMR unreachable" });
       return { finished, reachedServer, stop: { kind: "unreachable", errorClass: "transient" } };
     }
 
