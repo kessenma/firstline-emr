@@ -38,6 +38,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q94 | When an imported or pulled file has vitals that don't point at a visit, should Firstline keep them without a visit, or make one visit per day to hold them? | Keep them without a visit; the import report counts them. | P4-B |
 | Q95 | A clinician removes a visit by mistake (its vitals go with it). Should it be possible to bring it back? | No; add it again. Removed rows stay on the server for the record. | P4-A |
 | Q96 | Vitals saved without picking a visit go into an automatic visit for that day, so later vitals the same day join it. Should that visit ever close by itself? | No; it stays open and clinicians can finish it. | P4-A |
+| Q97 | Phase 4 bundles a small LOINC list (vitals and common labs) and NLM's RxNorm prescribable list. LOINC's licence requires its notice, word for word, on the page Firstline is downloaded from (the repo README) and in the app's licence or terms page; NLM asks for a similar statement. The exact texts are in questions.md under "Wording waiting for approval". Add them there, as written? | Not applied until you approve. | Before merging openemr to main |
 
 ## Answered
 
@@ -170,6 +171,23 @@ privacy policy sentence). Nothing here is applied until Kyle says so.
   Default: add it, English first. The staff policy's "Sharing" sentence ("people at {{org.name}}
   who need it") already covers note authors' names reaching the organization's own OpenEMR; no
   change proposed there.
+
+**Waiting (P4-F, 2026-12-13): code list notices.** LOINC's licence (section 10) requires its notice
+word for word on the page the software is downloaded from and in the app's licence or terms page;
+NLM asks for its statement wherever RxNorm data is used. Today both sit only in
+`apps/web/data/codes/README.md` and the bundle headers. Proposed: a section in the root README and
+in the app's licence/terms page headed "Code lists: ICD-10-CM (CDC/NCHS), LOINC (Regenstrief),
+RxNorm (NLM)" with, word for word:
+
+> This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief
+> Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is
+> available at no cost under the license at http://loinc.org/license. LOINC® is a registered
+> United States trademark of Regenstrief Institute, Inc.
+
+> This product uses publicly available data courtesy of the U.S. National Library of Medicine
+> (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not
+> responsible for the product and does not endorse or recommend this or any other product.
+
 
 ## Blocked edits
 
