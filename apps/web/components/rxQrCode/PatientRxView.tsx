@@ -4,7 +4,8 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { usePatientViewModel, prescriptionColumns } from './PatientRxViewModel';
+import { usePatientViewModel } from './PatientRxViewModel';
+import { prescriptionColumns } from './prescriptionTable';
 import { AccessCodeGate, AccessLockedCard } from './AccessCodeGate';
 import PatientCancelSection from './PatientCancelSection';
 import {
@@ -221,18 +222,10 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                         </div>
 
                         <div className="space-y-4">
-                            {prescriptions.length > 0 && (
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-2">{t('diagnosis')}</h3>
-                                    <div className="border-border p-2 rounded-md border">
-                                        <p>{prescriptions[0].diagnosis}</p>
-                                    </div>
-                                </div>
-                            )}
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
                             <Table
-                                data={prescriptions.map(({diagnosis, ...rest}) => rest)}
-                                columns={prescriptionColumns}
+                                data={prescriptions}
+                                columns={prescriptionColumns(t('diagnosis'))}
                                 backgroundColor="bg-background"
                                 textColor="text-foreground"
                                 borderColor="border-border"

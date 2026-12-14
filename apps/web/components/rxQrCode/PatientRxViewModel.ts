@@ -157,9 +157,3 @@ export function usePatientViewModel(uuid: string) {
         cancelPrescription,
     };
 }
-
-export const prescriptionColumns = [
-    { key: 'medication', header: 'Medication' },
-    { key: 'dosage', header: 'Dosage' },
-    { key: 'frequency', header: 'Frequency' },
-];
