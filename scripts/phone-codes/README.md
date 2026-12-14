@@ -5,7 +5,11 @@ picked without a connection (OpenEMR plan, Q42). When the phone reaches the serv
 server's full list instead (`GET /api/icd10/search`). Both searches rank the same way (code
 prefix first, then shortest titles; `searchCodeIndex` in `packages/shared/src/clinical/codeSearch.ts`).
 
-Output: `apps/mobile/src/data/icd10cmCommon.ts` (generated; don't edit by hand).
+Output: `apps/mobile/src/data/icd10cmCommon.ts` (the default list) and
+`apps/mobile/src/data/icd10cmExtra.ts` (what the larger list adds, Q93), both generated; don't
+edit by hand. Both ship in the app; the organization setting **Phones** (Organization Profile in
+the admin dashboard, `organization_profile.phone_code_list`, sent to phones in
+`GET /api/org/profile` as `phoneCodeList`) picks which list phones search.
 
 ## What goes in
 
@@ -16,7 +20,7 @@ against that file. The codes picked:
 
 | Input | What it is |
 |---|---|
-| `survey-prefixes.tsv` | Diagnosis code prefixes recorded at least 20 times in two CDC/NCHS public-use surveys of US visits: NAMCS 2019 (office doctors) and NHAMCS 2022 (emergency departments). Unweighted counts of mentions, five diagnoses per visit. Written by `count-survey-codes.ts` |
+| `survey-prefixes.tsv` | Diagnosis code prefixes recorded at least 10 times in two CDC/NCHS public-use surveys of US visits: NAMCS 2019 (office doctors) and NHAMCS 2022 (emergency departments). Unweighted counts of mentions, five diagnoses per visit. Written by `count-survey-codes.ts`. The default list takes prefixes with 20 or more mentions, the larger list all of them |
 | `humanitarian.txt` | Categories common in humanitarian and low-resource settings that a US survey rarely records (cholera, malaria, measles, malnutrition, scabies, tetanus …). Picked by hand; edit freely |
 | demo data | Codes used in `apps/web/scripts/seed-demo.ts` and `scripts/openemr-test/size/gen-patients.ts` |
 
@@ -24,7 +28,8 @@ Every valid code under a picked prefix goes in, except injury and poisoning code
 later encounters and sequelae: of those only the initial encounter (7th character A) is kept.
 
 Result for FY2027: 3,922 codes, 268 KB as text in the app, 38 KB gzipped (the full list is
-74,879 codes, 6.2 MB, 540 KB gzipped).
+74,879 codes, 6.2 MB, 540 KB gzipped). The larger list adds 2,047 codes (5,969 together):
+155 KB more text in the app, 20 KB gzipped.
 
 ## Rebuilding
 

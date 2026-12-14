@@ -23,7 +23,11 @@ import os from "node:os";
 import path from "node:path";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-export const MIN_MENTIONS = 20;
+/**
+ * Prefixes mentioned at least this often are written out. The phone's default list takes those
+ * with COMMON_MIN_MENTIONS or more, the larger list (Q93) all of them (build.ts).
+ */
+export const MIN_MENTIONS = 10;
 
 interface Survey {
   name: string;
