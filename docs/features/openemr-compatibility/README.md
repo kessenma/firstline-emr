@@ -113,7 +113,7 @@ corrections are in `fhir-mapping.md` → "Checked against the test server" (V1�
 | O3 | Creating a Patient needs first name, last name of 2+ characters, sex and a full date of birth, in a name with `use` official (V1, V9). | `src/Validators/PatientValidator.php` | A "ready to send" check lists patients that can't go and why. |
 | O4 | Creating a problem needs a title of 2–255 characters and a full start date; year-only dates are rejected. Allergies need only the title. Uncoded entries are fine: the title comes from `code.text`. | `src/Validators/ConditionValidator.php`, `src/Services/FHIR/FhirConditionService.php`, `FhirAllergyIntoleranceService.php` | Firstline often has no start date: send the date recorded, with a note (Kyle). Long text is cut to 255 with the rest in the note. |
 | O5 | Notes and surgeries can't be written over FHIR (`DocumentReference` and `Procedure` answer "not yet supported"). There is no FamilyMemberHistory resource at all. | same routes file | Notes and surgeries go through OpenEMR's own API instead (O11, D20). Family history goes in the "Firstline summary" document (Q17). |
-| O6 | Vitals must reference a visit. Lab, social-history and several other Observation types are refused on write. | `src/Services/FHIR/Observation/FhirObservationVitalsService.php`, `src/Services/FHIR/FhirObservationService.php` (`WRITE_REJECTION_REASONS`) | Vitals wait for Phase 4. Labs are never sent; smoking/drinking go in the "Firstline summary" document (Q17). |
+| O6 | Vitals must reference a visit. Lab, social-history and several other Observation types are refused on write. BMI (39156-5, derived from height and weight) is refused too, and a second POST of a vital already stored for the same visit and time is refused (read from source, **verify** on 8.6.0: V21, V22). | `src/Services/FHIR/Observation/FhirObservationVitalsService.php` (`VITALS_UNWRITABLE_CODES`, `insertOpenEMRRecord`), `src/Services/FHIR/FhirObservationService.php` (`WRITE_REJECTION_REASONS`) | Vitals go inside their visit from Phase 4, without BMI; a changed value is sent as an update. Labs go as one text document per visit (Q76); smoking/drinking go in the "Firstline summary" document (Q17). |
 | O7 | A medicine written over FHIR becomes a row in OpenEMR's `prescriptions` table. Only `medicationCodeableConcept` is accepted; plain text is fine. | `src/Services/FHIR/FhirMedicationRequestService.php` | A medicine the patient merely reports would look like a prescription there. Checked (V3): it shows under Prescriptions with a "Filled" date and `reportedBoolean` is not kept; OpenEMR's own medication list (`POST /api/patient/:pid/medication`) shows it as a medicine. Don't send reported medicines over FHIR by default. |
 | O8 | Creating a Practitioner needs a 10–15 digit NPI (a US provider number). | `src/Validators/PractitionerValidator.php` | Firstline never creates staff in OpenEMR (D9). |
 | O9 | Tokens issued without a user (`client_credentials`, signed JWT) may only carry `system/` scopes, and those are read, search and export (plus Task). Writes use `user/` scopes. Bulk export is `GET /fhir/$export`, polled through `$bulkdata-status`; on 8.6.0 it carries no MedicationRequest lines (V16). System scopes need the "rest_system_scopes_api" setting. | `src/Common/Auth/OpenIDConnect/ClientGrantTypePolicy.php`, `.../Repositories/ScopeRepository.php`, `Documentation/api/AUTHORIZATION.md` | Pulling uses a key pair, no OpenEMR user. Sending needs an OpenEMR user to sign in once (authorization code with `offline_access`); the same sign-in asks for the scopes of OpenEMR's own API (D20). |
@@ -158,9 +158,10 @@ chart, though not a typed OpenEMR note. Drafts are never sent. An edited note is
 as a new version; the earlier one stays, because OpenEMR's API can't replace or remove a
 document. Call transcripts are sent too (Kyle), with a first line saying they are machine-written
 and not reviewed, and "transcript" in the file name. ICD-10 codes picked in a note can be
-added to the problem list by the clinician; nothing is copied automatically. Once visits exist
-(Phase 4) the document is tied to its visit, and SOAP notes may also be written as OpenEMR SOAP
-forms.
+added to the problem list by the clinician; nothing is copied automatically. Notes sent from
+Phase 4 on are tied to their visit (upload with the visit's `eid`). Notes sent before stay untied:
+OpenEMR can't move or replace a document (O11), and a second copy isn't uploaded just to tie it
+(Q81). SOAP notes go as documents only, not also as OpenEMR SOAP forms (Q77).
 
 **D7. Long work is a job row, advanced in steps.** Import, export-all, pull and send are rows in
 `fhir_jobs` with a cursor. The admin page calls a "do the next step" route until the job is done.
@@ -202,7 +203,10 @@ normal), and metadata/link-local addresses refused. Tokens and keys show as a hi
 Blood pressure is one row with two components. Each video call creates a virtual encounter
 (Kyle: one per call).
 
-**D15. One row per prescribed drug** in `rx_order_items`, hanging off `rx_orders`. The patient
+**D15. One row per prescribed drug** in `rx_order_items`, hanging off `rx_orders` and rewritten
+from its `prescriptions` JSON in the same transaction (`lib/rx/items.ts`). Server-only: web and
+phone both write prescriptions through the server route and read the JSON, so phones don't need
+the rows (Q71). Each row's id is the one files exported before Phase 4 gave the line. The patient
 link, QR code and pharmacy flow keep using `rx_orders` (Phase 4).
 
 **D16. One code table, starting with the ICD-10 OpenEMR uses.** Phase 1 replaces `icd10_codes`
@@ -254,7 +258,41 @@ undo, connect, send), which connection, counts, when. No patient content in the 
 
 "No known allergies" is a row (`kind = allergy`, a reserved internal code), not an empty list.
 
-Later synced tables: `patient_encounters`, `patient_observations`, `rx_order_items` (Phase 4).
+`patient_encounters` (visits; Phase 4, D14; synced in `clinical_lists`, Q88):
+
+| Column | Notes |
+|---|---|
+| `id`, `patient_id` | uuid; cascade on patient delete |
+| `class` | `AMB` in person, `VR` video, `HH` home, `FLD` field (FHIR v3 ActCode) |
+| `status` | `planned`, `in_progress`, `finished`, `cancelled`, `entered_in_error` |
+| `start_at`, `end_at` | timestamps; `end_at` optional |
+| `reason_text`, `note` | optional |
+| `mission_id` | optional; set null when the mission goes |
+| `video_call_session_id` | unique: one visit per call; set null when the call goes (calls aren't in backups, Q83) |
+| `source` | `clinician`, `video_call`, `import`, `legacy_visits` |
+| `recorded_by_id`, `recorded_by_name` | as on list items |
+| `created_at`, `updated_at` | |
+
+`patient_observations` (vitals and lab results; Phase 4; synced in `clinical_lists`):
+
+| Column | Notes |
+|---|---|
+| `id`, `patient_id` | uuid; cascade on patient delete |
+| `encounter_id` | the visit; cascade. Null only for imported labs without a visit |
+| `category` | `vital_signs`, `laboratory` |
+| `code_system`, `code`, `code_display` | LOINC when known (`packages/shared/src/visits/vitals.ts`) |
+| `text` | required; the label as shown |
+| `value_num`, `unit` | number and UCUM unit as entered (`Cel`, `[degF]`, `kg`, `[lb_av]`, …) |
+| `value_text` | qualitative results (type and screen, COVID, urinalysis) |
+| `components` | jsonb; blood pressure as `[{code, value, unit}]` (D14) |
+| `reference_range_text` | optional |
+| `effective_at` | when measured |
+| `status` | `final`, `amended`, `entered_in_error` |
+| `note`, `source` (`clinician`, `import`, `legacy_visits`), `recorded_by_id`, `recorded_by_name`, `created_at`, `updated_at` | |
+
+`notes.encounter_id` and `rx_orders.encounter_id` (optional, set null) point at a visit. The old
+`visits` table and its `covid_test` type are dropped by the Phase 4 migration after its rows (none
+expected) are copied (Q87).
 
 Changes to `patients`: `mrn` (unique, per-server sequence, filled for existing patients in
 creation order; adding it re-sends each patient row to phones once), gender values aligned (F6).
@@ -270,6 +308,7 @@ The six old text columns stay until Phase 5b (D5).
 | `imported_practitioners` | 2 | `source_system`, `source_id`, `name`, `role`, `email`, `phone`, `record_count`, `linked_user_id` |
 | `fhir_connections` | 3 | `base_url`, `client_id`, encrypted key and refresh token, `server_version`, `last_ok_at`, `last_error` |
 | `code_concepts` | 1 | `system`, `code`, `display`, search index. Replaces `icd10_codes` (D16) |
+| `rx_order_items` | 4 | One row per prescribed drug (D15): `rx_order_id`, `patient_id`, `position` (index in the JSON), `medication_text`, optional code, `dosage`, `frequency`, `diagnosis_text`. No status column: it comes from the order. In server backups; restore rebuilds it from the JSON when a backup lacks it (Q71) |
 | `fhir_outbox` | 6 | D17 |
 | `fhir_api_clients` | 7 | `name`, `public_jwk`, `scopes`, `revoked_at` |
 
@@ -392,6 +431,11 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | The document category is missing in OpenEMR, or text uploads are switched off there | Setup check names the OpenEMR setting; notes show "not sent" with that reason | 3 |
 | Note text in Arabic or another non-Latin script | Uploaded as UTF-8; check it reads correctly in OpenEMR (V14) | 3 |
 | A mission medicine order would look like a pharmacy prescription in OpenEMR | It is a doctor's order, so that is accurate; the category marks it as given at the clinic | 3 |
+| Rows in the old `visits` table (none expected) | The Phase 4 migration copies each into a finished in-person visit (same id) with one observation per filled column: blood pressure `120/80` becomes two components, other text stays text, no units (the old table stored none), the Hgb/Hct number stays uncoded, lab report file links aren't carried (Q84). Then the table is dropped (Q87). Tested with `lib/visits/legacy.ts` as the expectation | 4 |
+| Prescription lines in files exported before Phase 4 | Each `rx_order_items` row keeps the id the line had (uuid v5 of `<order>:<index>`), so those files still match | 4 |
+| Prescription line with every field empty, or not an object | No item row; the other lines keep their index and id | 4 |
+| Call transcript note at migration | Tied to its call's visit when the call belongs to the same patient; otherwise left without a visit (never guessed) | 4 |
+| Visit removed (`entered_in_error`) | Leaves phones with its row; the server keeps it. Its vitals and labs keep their own status | 4 |
 
 **Privacy and data leaving the server**
 
@@ -450,6 +494,9 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}?patient=… | /api/fhir
 | New synced table without an upload route | A test fails: every synced table must have one | 5 |
 | A draft holds a surgery date or a family relation | Kept in the draft text as a tag at the end of the line ("Appendectomy [date: 2019-04-01]", "Diabetes [relation: Mother]"); drafts without tags load as before. Publish uses the same shared conversion as a direct create on web and phone | 5 (Q68) |
 | An old phone build uploads "Unknown" allergies or "None" medicines | The server bridge applies the CSV rule: no row; "No allergies" stays the no-known-allergies row | 5 (Q46) |
+| Visits and observations reach phones | In the `clinical_lists` bucket (Q88): phones download that bucket once more; older builds are expected to ignore tables they don't know (Q50; P4-E checks an old build). Read-only on the phone until P4-E | 4 |
+| Visits in backups; video calls aren't (Q83) | Visits and observations are in clinical backups, item rows in server backups. A restored visit keeps class video; its call link is cleared when the call isn't there (P4-A) | 4 |
+| Phone backup before the phone has the visit tables | Recorded as 0 rows, as for list items before Phase 5 | 4 |
 
 ## Phases
 
