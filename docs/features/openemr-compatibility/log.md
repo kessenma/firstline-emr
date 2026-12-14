@@ -504,3 +504,16 @@ State:      branch openemr-p4-web pushed; scratch DB, bucket, dev server and bro
 Watch out:  visits, vitals and labs are editable by any account that can open the chart (as the
             routes allow); the Anonymous PDF's older parts still print staff names and
             Telegram text.
+
+## 2026-12-13 · Q74 units preference (web, server, shared, intake) · worker openemr-p4-units
+Did:        per-user units (user_settings.unit_system, metric default; migration 0062) with a
+            Metric / US switch on the profile page; shared helper visits/units.ts (exact factors,
+            one-decimal display, ft+in, the toggles' converter, flip-back restores); vitals,
+            latest-vitals card, PDF and Patient Info show the viewer's units (value as entered on
+            hover/tap, beside it in the PDF); a unit toggle on every height/weight/temperature
+            field; typed height and weight on the patient (new columns) on Patient Info and the
+            intake form, which has one metric/US switch for the sheet (8 languages, unchecked).
+Checked:    web types 1 (old); web 793 / 0; shared 213 / 0; DB suites 0 fail; gate applies 0062
+            on an existing DB; phase-1 19/19, phase-2 11/11; browser light and dark.
+State:      branch openemr-p4-units pushed; scratch DB, bucket, dev server and browser removed.
+Watch out:  sync-rules lists user_settings columns by name: a new setting needs adding there.
