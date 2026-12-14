@@ -57,6 +57,9 @@ Marks used below:
 - References inside a Bundle are relative (`Patient/<id>`). When sending, they are rewritten to
   the other server's ids from `external_identifiers`.
 
+A patient file from OpenEMR links through `external_identifiers` with resource type
+DocumentReference; its local id (`patient_media.id`) is a uuid v5 of (job, DocumentReference, OpenEMR id).
+
 ## Field rules
 
 ### Patient
@@ -249,7 +252,7 @@ scopes. Sending uses the authorization-code flow with `offline_access`, `api:fhi
 | Encounter | visit (`source = import`) | Class kept, reason text, participant names to `recorded_by_name` (P4-B) |
 | Observation, vital-signs | one vitals row per measured value | `dataAbsentReason` rows, the 85353-1 panel, average BP and BMI skipped; systolic or diastolic sent alone (8480-6, 8462-4) skipped, as OpenEMR 7.0.0 sends both forms; UCUM units kept as sent (P4-B) |
 | Observation, laboratory | lab row | Without a visit in the file: kept without one and counted (P4-B) |
-| DocumentReference with inline text | finished `blank` note | OpenEMR clinical notes (Q79). With only a `url`: "not taken" from a file; a pull fetches `text/plain` (P4-C). PDFs and images counted, not imported; call transcripts never imported |
+| DocumentReference with inline text | finished `blank` note | OpenEMR clinical notes (Q79). With only a `url`: "not taken" from a file; a pull fetches `text/plain` (P4-C). PDFs and images become patient files (Kyle, Q79): PDF/JPEG/PNG/WebP/GIF up to 10 MB, type read from the bytes, stored as `patient_media` with `source = import`, on pull and on file import when the file carries them inline; report row "Patient files", reasons `file_too_large`, `file_type`, `file_not_in_file`, `file_not_read`. Call transcripts never imported |
 | Other Observation categories, Immunization, everything else | skipped, counted in the report | A document whose name matches the Firstline note pattern is never imported back (V16) |
 
 Every imported row: `source = import`, the original code system, code and display kept as sent,
@@ -296,6 +299,7 @@ in that folder. Screenshots: `scripts/openemr-test/screenshots/`. Fixtures:
 | V23 | Document upload with a visit number (`eid`) | 8.6.0 | 200 `true`; the document's encounter is that visit, it reads back with `context.encounter`, and shows inside the visit (Visit History, encounter view) | 2026-12-13 |
 | V24 | Marking a sent vital entered-in-error | 8.6.0 | PUT with that status answers 200 but changes nothing (still final, still listed). No delete route for vitals. A PUT with a new value works. So a removed vital is reported "can't be removed in OpenEMR" (Q82) | 2026-12-13 |
 | V25 | Prescription tied to a visit; cancelling it | 8.6.0 | Created with the visit kept, category community. Unknown visit: 400. PUT status cancelled reads back "stopped", visit kept. Diagnosis, prescribed date and prescriber are not stored | 2026-12-13 |
+| V26 | Can a pull read an uploaded PDF and image back? Is HEIC accepted on upload? | 8.6.0 | `GET /fhir/Binary/:id` returns an uploaded PDF and JPEG byte for byte. Upload with `image/heic`: 404 | 2026-12-14 |
 
 ## Round trip out (Phase 3 preview)
 
