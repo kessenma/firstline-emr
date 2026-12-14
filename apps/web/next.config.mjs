@@ -24,6 +24,9 @@ const nextConfig = {
   serverExternalPackages: [
     "jsonwebtoken",
     "bcryptjs",
+    // HEIC decoder (lib/fhir/import/heic.ts): a large Emscripten build with its WebAssembly
+    // inlined; loaded from node_modules at run time instead of being bundled.
+    "libheif-js",
   ],
 
   // Experimental webpack memory optimizations

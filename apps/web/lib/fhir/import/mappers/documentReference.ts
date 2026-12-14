@@ -9,7 +9,8 @@
 //     "the file doesn't hold the document's text" (a pull fetches plain-text ones, P4-C);
 //   - PDFs and images (the type read from the bytes, files.ts) become patient files (Q79): with
 //     the bytes inline (`attachment.data`; a pull puts linked ones there), else skipped with the
-//     reason (too large, another type, only a link, not handed over by OpenEMR);
+//     reason (too large, another type, only a link, not handed over by OpenEMR); iPhone photos
+//     (HEIC) arrive here already converted to JPEG by the plan step (heic.ts, Q104);
 //   - documents Firstline sent (file-name pattern, V16) and call transcripts: never imported.
 //
 // The note starts with the document's title when it has one, so the kind of note (progress
@@ -28,10 +29,12 @@ import {
   sniffFileType,
   type ImportedFileType,
 } from "../files";
+import { CONVERTED_FROM_URL, isHeic } from "../heic";
 import {
   authorRef,
   CUT_TEXT_NOTE,
   encounterRef,
+  HEIC_CONVERTED_NOTE,
   instantOf,
   ownIdOf,
   precheck,
@@ -103,7 +106,8 @@ function fileIntent(
     size = bytes.byteLength;
     contentType = sniffFileType(bytes);
     if (size > IMPORTED_FILE_MAX_BYTES) problem = "file_too_large";
-    else if (!contentType) problem = "file_type";
+    // A HEIC photo still here is one the plan step couldn't convert (heic.ts).
+    else if (!contentType) problem = isHeic(bytes) ? "file_heic_not_converted" : "file_type";
     else data = withData.data!;
   } else {
     const linked = contents.filter((a) => clean(a.url));
@@ -122,6 +126,7 @@ function fileIntent(
   }
 
   const notes: string[] = [];
+  if (data && withData?.extension?.some((e) => e.url === CONVERTED_FROM_URL)) notes.push(HEIC_CONVERTED_NOTE);
   let date = instantOf(doc.date) ?? instantOf(attachment?.creation) ?? instantOf(doc.context?.period?.start);
   if (!date) {
     date = now().toISOString();
@@ -169,7 +174,9 @@ export function documentReferenceFromFhir(
     if (!clean(a.data)) return false;
     const type = clean(a.contentType)?.toLowerCase();
     // Without a declared type the bytes decide: a PDF or an image is a file, anything else text.
-    return type ? type.startsWith("text/") : !sniffFileType(bytesOf(a));
+    if (type) return type.startsWith("text/");
+    const bytes = bytesOf(a);
+    return !sniffFileType(bytes) && !isHeic(bytes);
   });
   if (!inline) return fileIntent(doc, ctx, checked, contents, bytesOf, now);
   const text = decode(inline.data!);

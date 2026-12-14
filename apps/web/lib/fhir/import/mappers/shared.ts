@@ -128,7 +128,12 @@ export interface FileIntent extends VisitRecordBase {
   };
 }
 
-export type FileProblem = "file_too_large" | "file_type" | "file_not_in_file" | "file_not_read";
+export type FileProblem =
+  | "file_too_large"
+  | "file_type"
+  | "file_heic_not_converted"
+  | "file_not_in_file"
+  | "file_not_read";
 
 export type VisitRecordIntent = EncounterIntent | ObservationIntent | NoteIntent;
 
@@ -176,6 +181,7 @@ export const SKIP_REASONS = {
   text_not_in_file: "The file doesn't hold the document's text",
   file_too_large: `Larger than the ${IMPORTED_FILE_MAX_BYTES / (1024 * 1024)} MB a patient file may be`,
   file_type: "Not a PDF or an image (JPEG, PNG, WebP, GIF); not imported",
+  file_heic_not_converted: "An iPhone photo (HEIC) that couldn't be converted to JPEG; not imported",
   file_not_in_file: "The file holds only a link to the document; a pull from OpenEMR reads it",
   file_not_read: "OpenEMR didn't hand over the file during the pull",
   own_order_line: "A prescription or medicine order line from this server; not made a medicine",
@@ -194,6 +200,7 @@ export const VISIT_NOT_IN_FILE_NOTE =
 export const OTHER_CLASS_NOTE =
   "Some visits were of a kind Firstline doesn't list; recorded as in person, the kind in the visit's note.";
 export const CUT_TEXT_NOTE = "Some texts were longer than Firstline keeps; the rest was cut.";
+export const HEIC_CONVERTED_NOTE = "Some iPhone photos (HEIC) were converted to JPEG.";
 
 export function skip(
   resourceType: string,

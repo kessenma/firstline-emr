@@ -28,6 +28,7 @@ import { Separator } from "@/components/ui/separator";
 import { AdminConfigProvider } from "@/components/adminDashboard/context/AdminConfigContext";
 import { useAdminSectionNav } from "./context/AdminSectionNavContext";
 import SetupChecklistView from "./setup-checklist/SetupChecklistView";
+import CodeListNoticesReminderView from "./code-list-notices/CodeListNoticesReminderView";
 import OpenCoolifyButton from "./coolify/OpenCoolifyButton";
 import { ExpandableSection } from "./shared/ExpandableSection";
 import { ToastContext, useToastState } from "@/components/hooks/useToast";
@@ -306,6 +307,7 @@ const AdminDashboardContent = () => {
         </div>
       </div>
 
+      {!searchTerm && <CodeListNoticesReminderView />}
       {!searchTerm && <SetupChecklistView />}
 
       {viewMode === "grid" ? (

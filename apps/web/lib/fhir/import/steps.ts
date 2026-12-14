@@ -2,7 +2,8 @@
 //
 // The step functions the job runner registers for `import_file` jobs (jobs/api.ts):
 //
-//   importPlanStep   reads the upload (job.fileKey), maps every resource, stages the result as
+//   importPlanStep   reads the upload (job.fileKey), maps every resource (iPhone photos are
+//                    converted to JPEG first, heic.ts), stages the result as
 //                    NDJSON next to the upload (`<fileKey>.plan.ndjson`: staff, then patients,
 //                    then visits, then the rest), plans it against the database and parks the job at
 //                    awaiting_confirmation with the preview report. One step: the file is read
@@ -38,6 +39,7 @@ import { storageService } from "@/lib/storage";
 import { applyWrites } from "./apply";
 import { patientFileStore } from "./fileStore";
 import { stagedFileKey } from "./files";
+import { convertHeicAttachments, createHeicConverter } from "./heic";
 import { loadFacts } from "./facts";
 import { chooseSourceSystem } from "./ids";
 import { mapResource, type MappedResource } from "./mapResource";
@@ -178,6 +180,7 @@ export async function runImportPlan(
       now: ctx.now,
       sourceSystem: "urn:pending",
     };
+    const heic = createHeicConverter();
     const summary = await parseImportFile(upload, async (resource) => {
       const source = resource.meta?.source?.trim();
       if (source) metaSources.add(source);
@@ -187,6 +190,8 @@ export async function runImportPlan(
         const name = resource.name?.trim();
         if (name) organizationNames.set(resource.id, name.slice(0, 200));
       }
+      // iPhone photos become JPEG before mapping (Q104); one that can't stays and is reported.
+      if (resource.resourceType === "DocumentReference") await convertHeicAttachments(resource, heic);
       const mapped = mapResource(resource, mapCtx);
       if (mapped.kind === "file" && mapped.file.data) {
         // The bytes wait next to the upload; the staged plan keeps only their key (files.ts).

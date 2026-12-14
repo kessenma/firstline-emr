@@ -82,11 +82,12 @@ describe("mapping", () => {
     expect(mapResource(inline("d2", PNG, "application/octet-stream"), CTX)).toMatchObject({ file: { contentType: "image/png" } });
     expect(mapResource(inline("d3", JPEG), CTX)).toMatchObject({ kind: "file", file: { contentType: "image/jpeg" } });
   });
-  test("a declared PDF that is really a web page, and HEIC: not taken, with the reason", () => {
+  test("a declared PDF that is really a web page, and a HEIC that wasn't converted: not taken, with the reason", () => {
     const fake = mapResource(inline("d4", HTML, "application/pdf"), CTX);
     expect(fake).toMatchObject({ kind: "file", file: { contentType: null, problem: "file_type" } });
     expect((fake as { file: { data?: string } }).file.data).toBeUndefined();
-    expect(mapResource(inline("d5", HEIC, "image/heic"), CTX)).toMatchObject({ file: { problem: "file_type" } });
+    // The plan step converts HEIC first (heic.ts); one still here couldn't be.
+    expect(mapResource(inline("d5", HEIC, "image/heic"), CTX)).toMatchObject({ file: { problem: "file_heic_not_converted" } });
   });
   test("larger than the limit: kept out, without its bytes", () => {
     const big = Buffer.concat([PDF, Buffer.alloc(IMPORTED_FILE_MAX_BYTES)]);
