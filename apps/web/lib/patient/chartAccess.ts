@@ -82,6 +82,34 @@ const BOOKKEEPING_FIELDS: ReadonlySet<string> = new Set([
   "updated_at",
 ]);
 
+/**
+ * Patient fields a dashboard edit answers with when the user can't open the
+ * chart: the row's own fields, which the list already shows to every staff
+ * member. The rest of the record stays behind the chart rule.
+ */
+export const DASHBOARD_ROW_FIELDS = [
+  "id",
+  "priority",
+  "status",
+  "specialties",
+  "dashboardNotes",
+  "triagedBy",
+  "hospital",
+  "hasSpecialtyWithoutDoctors",
+  "updatedAt",
+] as const;
+
+/** The dashboard row's fields of a patient record (see DASHBOARD_ROW_FIELDS). */
+export function dashboardRowView<T extends Record<string, unknown>>(
+  patient: T,
+): Partial<T> {
+  const view: Partial<T> = {};
+  for (const key of DASHBOARD_ROW_FIELDS) {
+    if (key in patient) (view as Record<string, unknown>)[key] = patient[key];
+  }
+  return view;
+}
+
 /** True when an update body only changes dashboard fields (see DASHBOARD_PATIENT_FIELDS). */
 export function isDashboardOnlyUpdate(body: unknown): boolean {
   if (!body || typeof body !== "object" || Array.isArray(body)) return false;

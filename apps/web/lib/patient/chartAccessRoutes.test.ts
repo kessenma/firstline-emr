@@ -137,9 +137,29 @@ function writeBuilder(kind: string, table: unknown) {
     b[m] = () => b;
   }
   b.then = (resolve: (v: unknown) => unknown) =>
-    Promise.resolve(tableName(table) === "patients" ? [{ id: PATIENT }] : []).then(resolve);
+    Promise.resolve(tableName(table) === "patients" ? [updatedPatientRow()] : []).then(resolve);
   return b;
 }
+
+/** What a patients update returns: a whole record, chart fields included. */
+function updatedPatientRow() {
+  return {
+    id: PATIENT,
+    firstName: "Testa",
+    lastName: "Patientson",
+    priority: "High",
+    status: "Pre-Op / Cleared",
+    specialties: ["Cardiology"],
+    hospital: "Made-up Hospital",
+    allergies: "Made-up allergy",
+    pmhx: "Made-up history",
+    diagnosis: "Made-up diagnosis",
+    currentMeds: "Made-up medicine",
+    updatedAt: new Date(0).toISOString(),
+  };
+}
+
+const CHART_ONLY_FIELDS = ["allergies", "pmhx", "diagnosis", "currentMeds", "firstName", "lastName"];
 
 const queryProxy = new Proxy(
   {},
@@ -389,6 +409,47 @@ describe("routes that stay open to a doctor outside the team", () => {
     );
     expect(r.body?.error).not.toBe("Patient Not Found");
   });
+
+  // A dashboard edit stays open, but its answer carries only the row's fields
+  // for a user who can't open the chart; the chart's team gets the record.
+  const dashboardEdits: Case[] = [
+    {
+      name: "chart PATCH (dashboard)",
+      module: "@/app/api/patient/[id]/route",
+      method: "PATCH",
+      path: (p) => `/api/patient/${p}`,
+      body: { priority: "High" },
+    },
+    {
+      name: "triage PATCH",
+      module: "@/app/api/patient/[id]/triage/route",
+      method: "PATCH",
+      path: (p) => `/api/patient/${p}/triage`,
+      body: { specialty: "Cardiology" },
+    },
+  ];
+  for (const c of dashboardEdits) {
+    test(`${c.name}: a doctor outside the team gets only the row's fields`, async () => {
+      currentUser = users.outsideDoctor;
+      touched = [];
+      const r = await call(c, PATIENT);
+      expect(r.status).toBe(200);
+      expect(touched).toContain("update:patients");
+      expect(r.body.patient.id).toBe(PATIENT);
+      expect(r.body.patient.priority).toBe("High");
+      for (const field of CHART_ONLY_FIELDS) expect(r.body.patient).not.toHaveProperty(field);
+    });
+
+    test(`${c.name}: the care-team doctor and the nurse get the record`, async () => {
+      for (const who of ["teamDoctor", "nurse"] as const) {
+        currentUser = users[who];
+        touched = [];
+        const r = await call(c, PATIENT);
+        expect(r.status).toBe(200);
+        expect(r.body.patient.allergies).toBe("Made-up allergy");
+      }
+    });
+  }
 
   test("the phone's DELETE of a patient the user can't open answers 404, not a delete", async () => {
     currentUser = users.outsideDoctor;
