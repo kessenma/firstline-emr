@@ -10,6 +10,7 @@ import { eq, and, count } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { FeatureFlags } from '@/lib/featureFlags';
+import { readSecondStepToken } from '@/lib/secondStepToken';
 
 // Use the same JWT_SECRET derivation as the passkey verify endpoint
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -115,32 +116,16 @@ export async function POST(req: NextRequest) {
 
     // Verify credentials
     if (passkeyToken) {
-      // Verify passkey token
-      try {
-        const decoded = jwt.verify(passkeyToken, JWT_SECRET) as {
-          userId: string;
-          email: string;
-          credentialId: string;
-          authMethod: string;
-          iat: number;
-        };
-
-        // Verify token is not too old (5 minutes max)
-        if (Date.now() / 1000 - decoded.iat > 300) {
-          return NextResponse.json(
-            { error: 'Passkey token expired. Please try again.' },
-            { status: 401 }
-          );
-        }
-
-        account = await verifyOidcPasskeyLogin(decoded.userId, decoded.email);
-      } catch (tokenError: any) {
-        console.error('Passkey token verification failed:', tokenError);
+      // A finished second step (passkey or authenticator code) issued in the
+      // last 5 minutes.
+      const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
+      if (!proof) {
         return NextResponse.json(
           { error: 'Invalid passkey authentication' },
           { status: 401 }
         );
       }
+      account = await verifyOidcPasskeyLogin(proof.userId, proof.email);
     } else if (email && password) {
       // Verify email/password
       account = await verifyOidcLogin(email, password);

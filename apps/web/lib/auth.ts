@@ -19,6 +19,7 @@ import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
+import { readSecondStepToken } from "@/lib/secondStepToken";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
 
@@ -155,33 +156,18 @@ export const authOptions: NextAuthOptions = {
 
         // Passkey authentication path
         if (passkeyToken) {
-          try {
-            if (isDev) console.log("🔑 Attempting passkey authentication");
-            const decoded = jwt.verify(passkeyToken, JWT_SECRET) as {
-              userId: string;
-              email: string;
-              credentialId: string;
-              authMethod: string;
-              iat: number;
-            };
-
-            // Verify token matches the user
-            if (decoded.userId !== user.id || decoded.email.toLowerCase() !== email.toLowerCase()) {
-              if (isDev) console.log("❌ Passkey token mismatch");
-              throw new Error("Invalid passkey authentication");
-            }
-
-            // Verify token is not too old (5 minutes max)
-            if (Date.now() / 1000 - decoded.iat > 300) {
-              if (isDev) console.log("❌ Passkey token expired");
-              throw new Error("Passkey token expired. Please try again.");
-            }
-
-            if (isDev) console.log("✅ Passkey authentication successful");
-          } catch (tokenError: any) {
-            if (isDev) console.log("❌ Passkey token verification failed:", tokenError.message);
+          // A finished second step (passkey, authenticator code or Telegram
+          // approval) for this account, issued in the last 5 minutes.
+          const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
+          if (
+            !proof ||
+            proof.userId !== user.id ||
+            proof.email.toLowerCase() !== email.toLowerCase()
+          ) {
+            if (isDev) console.log("❌ Second-step token refused");
             throw new Error("Invalid passkey authentication");
           }
+          if (isDev) console.log("✅ Second step accepted:", proof.authMethod);
         }
         // Password authentication path
         else if (password) {

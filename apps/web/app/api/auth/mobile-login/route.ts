@@ -9,6 +9,7 @@ import { eq, and, count } from "drizzle-orm";
 import { FeatureFlags } from "@/lib/featureFlags";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
+import { readSecondStepToken } from "@/lib/secondStepToken";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -51,42 +52,22 @@ export async function POST(request: NextRequest) {
 
     // Passkey authentication path
     if (passkeyToken) {
-      try {
-        console.log("🔑 [Mobile Auth] Attempting passkey authentication");
-        const decoded = jwt.verify(passkeyToken, JWT_SECRET) as {
-          userId: string;
-          email: string;
-          credentialId: string;
-          authMethod: string;
-          iat: number;
-        };
-
-        // Verify token matches the user
-        if (decoded.userId !== user.id || decoded.email.toLowerCase() !== email.toLowerCase()) {
-          console.log("❌ [Mobile Auth] Passkey token mismatch");
-          return NextResponse.json(
-            { success: false, error: "Invalid passkey authentication" },
-            { status: 401 },
-          );
-        }
-
-        // Verify token is not too old (5 minutes max)
-        if (Date.now() / 1000 - decoded.iat > 300) {
-          console.log("❌ [Mobile Auth] Passkey token expired");
-          return NextResponse.json(
-            { success: false, error: "Passkey token expired. Please try again." },
-            { status: 401 },
-          );
-        }
-
-        console.log("✅ [Mobile Auth] Passkey authentication successful");
-      } catch (tokenError: any) {
-        console.log("❌ [Mobile Auth] Passkey token verification failed:", tokenError.message);
+      // A finished second step (passkey, authenticator code or Telegram
+      // approval) for this account, issued in the last 5 minutes.
+      const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
+      if (
+        !proof ||
+        proof.userId !== user.id ||
+        proof.email.toLowerCase() !== email.toLowerCase()
+      ) {
+        console.log("❌ [Mobile Auth] Second-step token refused");
         return NextResponse.json(
           { success: false, error: "Invalid passkey authentication" },
           { status: 401 },
         );
       }
+
+      console.log("✅ [Mobile Auth] Second step accepted:", proof.authMethod);
     }
     // Password authentication path
     else if (password) {

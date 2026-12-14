@@ -6,6 +6,12 @@ import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import {
+  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
+  clearTotpFailures,
+  recordTotpFailure,
+  totpAttemptsBlocked,
+} from "@/lib/totpAttempts";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -28,7 +34,7 @@ export async function POST(request: NextRequest) {
     // Verify the login token (proves first factor was completed)
     let loginData: any;
     try {
-      loginData = jwt.verify(loginToken, JWT_SECRET);
+      loginData = jwt.verify(loginToken, JWT_SECRET, { algorithms: ["HS256"] });
     } catch {
       return NextResponse.json(
         { error: "Login session expired. Please sign in again." },
@@ -55,6 +61,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    if (totpAttemptsBlocked(user.id)) {
+      return NextResponse.json(
+        { error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
+        { status: 429 },
+      );
+    }
+
     const credential = await db.query.totpCredentials.findFirst({
       where: and(
         eq(totpCredentials.userId, user.id),
@@ -75,15 +88,17 @@ export async function POST(request: NextRequest) {
       credential.encryptedSecret,
       credential.encryptionIv,
       credential.encryptionTag,
-      code,
+      String(code),
     );
 
     if (!isValid) {
+      recordTotpFailure(user.id);
       return NextResponse.json(
         { error: "Invalid code. Please try again." },
         { status: 400 },
       );
     }
+    clearTotpFailures(user.id);
 
     // Update last used timestamp
     await db

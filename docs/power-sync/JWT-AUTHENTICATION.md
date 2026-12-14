@@ -97,9 +97,8 @@ This produces a JWT with:
 
 JWTs are generated in the following locations:
 
-1. **Mobile Login** - `apps/web/app/api/mobile-auth/login/route.ts`
+1. **Mobile Login** - `apps/web/app/api/auth/mobile-login/route.ts` (and its `verify-2fa` step)
 2. **Web Session** - `apps/web/lib/auth.ts` (NextAuth callbacks)
-3. **Legacy Mobile Login** - `apps/web/app/api/auth/mobile-login/route.ts`
 
 All locations use the same `JWT_CONFIG` constant to ensure consistency.
 
