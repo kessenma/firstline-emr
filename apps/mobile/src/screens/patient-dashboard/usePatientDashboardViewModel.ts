@@ -13,6 +13,9 @@ import { powerSyncService } from '../../services/powersync/PowerSyncService';
 import { TABLES } from '../../db/powerSyncSchema';
 import { generateUUID } from '../../utils/uuid';
 import { TokenStorage } from '../../services/TokenStorage';
+import { getApiUrl } from '../../config';
+import { storageUtils } from '../../utils/storage';
+import { savePatientSpecialties } from '../../utils/patientSpecialties';
 import type { PatientWithMessages, CareTeamRole } from '../../types/patient';
 import type { MissionOption } from '../../hooks/useMissions';
 import {
@@ -49,6 +52,8 @@ export interface UsePatientDashboardViewModelReturn {
   updatePatientHospital: (patientId: string, hospital: string | null) => Promise<void>;
   updatePatientPriority: (patientId: string, priority: string) => Promise<void>;
   updatePatientNotes: (patientId: string, notes: string) => Promise<void>;
+  /** Triage, coordinators and admins only (canChangePatientSpecialties); needs a connection. */
+  updatePatientSpecialties: (patientId: string, specialties: string[]) => Promise<void>;
   takeCaseOffline: (patientId: string, role?: CareTeamRole) => Promise<void>;
 }
 
@@ -218,6 +223,20 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
     [powerSyncRefresh],
   );
 
+  // Specialties go straight to PATCH /api/patient/{id} (not the offline
+  // queue): the server refuses the change for anyone but triage,
+  // coordinators and admins, and the phone should say so at once.
+  const updatePatientSpecialties = useCallback(
+    async (patientId: string, specialties: string[]) => {
+      await savePatientSpecialties(user, patientId, specialties, {
+        apiUrl: getApiUrl,
+        token: storageUtils.getToken(),
+      });
+      await powerSyncRefresh();
+    },
+    [user, powerSyncRefresh],
+  );
+
   const takeCaseOffline = useCallback(
     async (patientId: string, role: CareTeamRole = 'surgeon') => {
       try {
@@ -284,6 +303,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
     updatePatientHospital,
     updatePatientPriority,
     updatePatientNotes,
+    updatePatientSpecialties,
     takeCaseOffline,
   };
 }

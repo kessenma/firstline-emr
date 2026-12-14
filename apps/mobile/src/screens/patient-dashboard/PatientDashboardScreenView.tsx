@@ -73,8 +73,13 @@ export const PatientDashboardScreenView: React.FC = () => {
     updatePatientHospital,
     updatePatientPriority,
     updatePatientNotes,
+    updatePatientSpecialties,
     takeCaseOffline,
   } = viewModel;
+
+  // Only triage, coordinators and admins get the specialty picker; for
+  // everyone else no handler is passed and the button stays hidden.
+  const canChangeSpecialty = canChangePatientSpecialties(user);
 
   // Opening a chart is gated by specialty and care-team membership — the same
   // shared rule the web app uses. Mobile previously had no check at all.
@@ -113,7 +118,7 @@ export const PatientDashboardScreenView: React.FC = () => {
     const sheet = sheetMap[columnKey];
     // Only triage, coordinators and admins change specialties: for anyone
     // else the specialty cell is read-only.
-    if (sheet === 'specialty' && !canChangePatientSpecialties(user)) return;
+    if (sheet === 'specialty' && !canChangeSpecialty) return;
     if (sheet) {
       setSelectedPatient(patient);
       setInitialSheet(sheet);
@@ -325,6 +330,7 @@ export const PatientDashboardScreenView: React.FC = () => {
                 onHospitalChange={updatePatientHospital}
                 onPriorityChange={updatePatientPriority}
                 onNotesChange={updatePatientNotes}
+                onSpecialtyChange={canChangeSpecialty ? updatePatientSpecialties : undefined}
                 onOpenPatient={handlePatientPress}
                 onOpenChat={handleOpenChat}
                 onTakeCase={(patientId, role) =>
@@ -358,6 +364,10 @@ export const PatientDashboardScreenView: React.FC = () => {
               await updatePatientNotes(id, notes);
               setShowActions(false); setInitialSheet(null);
             }}
+            onSpecialtyChange={canChangeSpecialty ? async (id, specialties) => {
+              await updatePatientSpecialties(id, specialties);
+              setShowActions(false); setInitialSheet(null);
+            } : undefined}
             onOpenPatient={(patient) => {
               setShowActions(false); setInitialSheet(null);
               handlePatientPress(patient);
