@@ -177,7 +177,6 @@ const rows: PatientRow[] = await powerSync.execute('SELECT * FROM patients');
 ## 📖 Full Documentation
 
 - **Complete Guide:** `src/utils/FIELD_MAPPING_GUIDE.md`
-- **Examples:** `src/utils/examples/fieldMappingExample.ts`
 - **Tests:** `src/utils/__tests__/fieldMapping.test.ts`
 - **Implementation:** `src/utils/fieldMapping.ts`
 
