@@ -646,3 +646,18 @@ Watch out:  links written by automatic sends carry the id of one `send` job per 
             (options.automatic = true, done, no patients): link ownership and pull facts key on
             the job kind. It shows in Past runs until the list filters it.
 
+## 2026-12-14 · P6-D end-to-end · worker session
+Did:        `e2e/phase-6.ts` (real Go notifications server ticking the web app, local OpenEMR
+            8.6.0; quiet 5 s / cap 20 s on the settings row, put back to 900 / 3600) and
+            `phase-6-test-install.sh` (the install's own notifications server, remote OpenEMR).
+            Follow-ups: the card shows "Waiting for OpenEMR for 2 h" (`stuckSince`); the
+            notifications server stops gracefully on SIGTERM.
+Checked:    phase-6 20/0 twice in a row locally (runs 7, 8; earlier versions 20/0 four times);
+            t2 at 2825459: 18/0, 2 local-only steps skipped; phase-4 24/0, phase-3 24/0; web
+            1307 pass / 0 fail, types 1 (old); go 35 tests (also Go 1.23); AUTOSEND, AUTOSEND_ADMIN,
+            SEND suites 0 fail.
+State:      branch openemr-p6-e2e pushed. Nothing running; t2 reseeded, sending off.
+Watch out:  the cap counts from the last send's mark while the scan's 10-minute window still
+            holds sent changes (rules.ts mergeChange), so with a 20 s test cap it can come
+            early; phase-6.ts checks it against the row's `first_changed_at`.
+
