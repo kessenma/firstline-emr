@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { dispatchApiRequest, type ApiHandlers } from "./handlers";
 import { bearerToken, hashToken, permissionFor, scopeFilter } from "./guard";
 
@@ -93,7 +94,11 @@ describe("guard helpers", () => {
     expect(bearerToken(r())).toBeNull();
   });
   test("tokens are stored as SHA-256 hex", () => {
-    expect(hashToken("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    const h = hashToken("abc");
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(h).toBe(createHash("sha256").update("abc", "utf8").digest("hex"));
+    expect(hashToken("abc")).toBe(h);
+    expect(hashToken("abd")).not.toBe(h);
   });
   test("read needs r, search needs s, bulk checks its own types", () => {
     expect(permissionFor("read")).toBe("r");
