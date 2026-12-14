@@ -43,6 +43,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={onClose}
       title="New RX Prescription"

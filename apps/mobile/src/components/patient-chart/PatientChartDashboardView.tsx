@@ -495,6 +495,8 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         showCloseButton={true}
         rawContent={activeSection === 'messaging' || activeSection === 'images' || activeSection === 'medications'}
         startExpanded={activeSection === 'images'}
+        // Patient info is edited in this sheet: keep the tab bar off its Save button.
+        hideTabBarWhileOpen={activeSection === 'patient-info'}
       >
         <PatientChartContext.Provider value={chartContext}>
           <ClinicalListsContext.Provider value={clinicalLists}>

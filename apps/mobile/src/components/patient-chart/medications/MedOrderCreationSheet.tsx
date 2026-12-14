@@ -39,6 +39,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={onClose}
       title="Request Unavailable Medications"

@@ -234,6 +234,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={handleClose}
       title="Submit Feedback"

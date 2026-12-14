@@ -252,6 +252,7 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={handleCloseWithSave}
       title={title}

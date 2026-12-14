@@ -82,6 +82,7 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={onClose}
       title="Join this patient's care team"

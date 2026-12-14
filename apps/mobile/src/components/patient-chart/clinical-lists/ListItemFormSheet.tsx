@@ -127,6 +127,7 @@ export const ListItemFormSheet: React.FC = () => {
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={form.visible}
       onClose={vm.closeForm}
       title={title}
