@@ -192,7 +192,8 @@ inside the migration's transaction on the Postgres version in use.
 
 Checklist (README → "Checklist for every new table"): migration and journal, baseline: yes.
 `TABLE_COLUMN_MAPS` and restore: no for the five new tables (RD14, RD22; said in
-`lib/backup/tables.ts`), the two new columns ride along with their tables. Sync rules, phone
+`lib/backup/tables.ts`). The two new `api_client_id` columns stay out of the column maps
+(their key points at a table that isn't backed up): a restored job or log row has no client. Sync rules, phone
 schema, upload route: no. Patient delete cascade: nothing references patients (deletion records
 keep the id without a key, on purpose). Seed: one demo client in the scratch e2e only, never in
 `seed-demo.ts`. PDF: no. FHIR mapper: no (RD7). `support.ts`: no new column (RD7).
@@ -323,54 +324,68 @@ neither waits for A. E after all four merge; F with E.
 
 ### P7-0 · Contract (lead)
 
-- [ ] Schema in `db/schema/dataExchange.ts` and one migration (the API clients migration): the
+- [x] Schema in `db/schema/dataExchange.ts` and one migration (the API clients migration): the
   five tables, `api_export`, the two `api_client_id` columns. Baseline; `db:check`; journal.
-- [ ] `api/types.ts` (shared shapes: `ApiClient`, `ApiScope`, `GrantedScopes`, `ApiInteraction`,
+- [x] `api/types.ts` (shared shapes: `ApiClient`, `ApiScope`, `GrantedScopes`, `ApiInteraction`,
   `ApiFilter`, `PatientScope`, `ApiError` codes, `DeletedResource`, `ExportLevel`) and
   `api/api.ts` (route shapes: `TokenRequest`/`TokenResponse`, `SmartConfiguration`,
   `BulkManifest` with `deleted`, `DeletedBundle`, admin `ApiClientView`, `ApiClientRequest`,
   `GroupResource`). Shapes only.
-- [ ] `api/constants.ts`: `TOKEN_TTL_S` 300, `ASSERTION_MAX_S` 300, `CLOCK_LEEWAY_S` 60,
+- [x] `api/constants.ts`: `TOKEN_TTL_S` 300, `ASSERTION_MAX_S` 300, `CLOCK_LEEWAY_S` 60,
   `ALGS` [`RS384`, `ES384`], `RSA_MIN_BITS` 2048, `JWKS_FETCH_MS` 5 000, `JWKS_MAX_BYTES` 65 536,
   `JWKS_CACHE_MAX_S` 3 600, `PAGE_DEFAULT` 50, `PAGE_MAX` 200, `RATE_PER_MIN` 300,
   `RATE_BURST` 60, `TOKEN_RATE_PER_MIN` 30, `BULK_PER_CLIENT` 1, `BULK_PER_SERVER` 2,
   `BULK_STEP_MS` 5 000, `BULK_RETRY_AFTER_S` 5, `POLL_MIN_S` 2, `BULK_KEEP_H` 24,
   `TRANSACTION_OVERLAP_MS` 10 min, `USAGE_KEEP_DAYS` 90, `DELETION_KEEP_DAYS` 365,
   `DELETED_PER_BUNDLE` 500.
-- [ ] `api/scopes.ts` (pure, tested): parse v1 and v2, drop write and `?` scopes, intersect with
+- [x] `api/scopes.ts` (pure, tested): parse v1 and v2, drop write and `?` scopes, intersect with
   the client's types, answer in the words asked (S3, RD16).
-- [ ] `api/rules.ts` (pure, tested): rate bucket math (RD12), token expiry and assertion `exp`
+- [x] `api/rules.ts` (pure, tested): rate bucket math (RD12), token expiry and assertion `exp`
   window (RD5), `_since`/`_until` window and `transactionTime` (RD10, RD22), which deletion
   records a client may see (RD19), `deleted` Bundles and manifest items (S9).
-- [ ] `api/router.ts` (pure, tested): path + method → `{ kind: token | discovery | metadata | read
+- [x] `api/router.ts` (pure, tested): path + method → `{ kind: token | discovery | metadata | read
   | search | export | status | cancel | file, type?, id?, job?, file?, level? }`; unknown → 404.
-- [ ] `api/capability.ts` (pure, tested): the CapabilityStatement from `SUPPORT` rows with
+- [x] `api/capability.ts` (pure, tested): the CapabilityStatement from `SUPPORT` rows with
   `fileExport` `yes` plus Group, the search table above, `$export` at system, Patient and Group
   level, `instantiates` the Bulk Data server statement (canonical: **verify**), `security.service`
   SMART-on-FHIR, JSON only, a line on deletions (RD20) and on Group `_since` (RD21). Validated with
   `scripts/fhir-validate/validate.sh`.
-- [ ] `api/filter.ts` and `ExportSource.fetch(after, limit, ctx, filter?)`, with the queries:
+- [x] `api/filter.ts` and `ExportSource.fetch(after, limit, ctx, filter?)`, with the queries:
   patient ids, mission scope (join on `patients.mission_id`; Location by scoped missions), since
   and until on `updated_at`. Export-all passes no filter; its tests unchanged and passing; a DB
   test that filtered output is the matching subset of unfiltered output. B and C both build on it.
-- [ ] `app/api/fhir/[[...path]]/route.ts` and `api/handlers.ts`: the router's kinds mapped to
+- [x] `app/api/fhir/[[...path]]/route.ts` and `api/handlers.ts`: the router's kinds mapped to
   handler slots that answer 501 until a package's handler is wired in at its merge (the
   `StepRegistry` pattern), and 404 for everything while no client exists (RD15).
-- [ ] `api/guard.ts`: `requireApiClient(request, interaction, type)` with token lookup and scope
+- [x] `api/guard.ts`: `requireApiClient(request, interaction, type)` with token lookup and scope
   check; rate and usage as no-op hooks P7-B fills. Test helper `insertTestToken(db, client,
   scopes)`.
-- [ ] `jobs/types.ts` `FHIR_JOB_KINDS` + `registry.ts` `apiExport?` slot (absent = kind not
+- [x] `jobs/types.ts` `FHIR_JOB_KINDS` + `registry.ts` `apiExport?` slot (absent = kind not
   creatable).
-- [ ] `proxy.ts`: `/api/fhir` in `publicRoutes` with a comment ("server-to-server; each request
+- [x] `proxy.ts`: `/api/fhir` in `publicRoutes` with a comment ("server-to-server; each request
   checks its own bearer token, see app/api/fhir/").
-- [ ] `api/deletions.ts` (RD18): `recordPatientDeletions(tx, patientId, removal)`,
+- [x] `api/deletions.ts` (RD18): `recordPatientDeletions(tx, patientId, removal)`,
   `recordMissionDeletion(tx, missionId)`, the pure diff (`deletedResourceIds`) with unit tests;
   called inside the transaction of every RF16 path (Clear Test Data, both patient delete routes,
   both note delete routes, mission delete, `deleteImportedListItems`, `writeRxItems`, import
   undo). A DB test per path (env-gated, `DELETIONS_TEST_DATABASE_URL`) that the path writes the
   expected rows and nothing for drafts.
-- [ ] `lib/backup/tables.ts`: says the five tables stay out of backups, and why.
-- [ ] Derived-id index timing on 10 000 seeded patients (RD8), written in the log.
+- [x] `lib/backup/tables.ts`: says the five tables stay out of backups, and why.
+- [x] Derived-id index timing on 10 000 seeded patients (RD8), written in the log.
+- Done on `openemr-p7-contract` (2026-12-14). Notes for the packages:
+  - `ExportAllDeps.filterFor(job)` (read at every step) rather than a fixed filter, so a narrowed
+    client applies mid-export (P7-C).
+  - Deletion helpers: `recordPatientDeletions`, `snapshotPatient` + `recordFromSnapshot` (when the
+    deleted rows are known only after the delete), `deletePatientRecorded`, `deleteNoteRecorded`,
+    `deleteMissionRecorded`. A deleted mission is recorded as its Location only; P7-B answers 410
+    for `Group/<id>` from that record. `deletions.paths.test.ts` fails on any new hard delete of a
+    served table outside the helpers.
+  - Guard hooks `guardHooks.rate` / `guardHooks.usage` are empty until P7-B; handlers are wired
+    into `API_HANDLERS` by the lead at each merge.
+  - Derived-id index (RD8) on 10 000 made-up patients and 20 000 visits (80 000 entries): 54–60 ms
+    per build on this Mac (5 runs: read 4–8 ms, derive 49–53 ms), well under 300 ms: keep the
+    in-process index.
+  - CapabilityStatement: HL7 validator 0 errors, 1 warning (dom-6 narrative, expected).
 - **Done when:** merged; a scratch DB from baseline has the tables; a DB migrated from `openemr`
   HEAD has no client and every `/api/fhir/*` path answers 404; export-all output byte-identical
   to before on the seed; web types at baseline; tests pass.

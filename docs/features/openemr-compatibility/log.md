@@ -710,3 +710,23 @@ State:      branch openemr-p7-contract (docs commit) pushed; P7-0 code next on t
 Next:       P7-0 code.
 Watch out:  FHIR search can't say "deleted" (only `_history` can); `$export` with `_since` is the
             way to follow deletions. Bulk Data's `deleted` text is the same in STU 2 and 3.
+
+## 2026-12-14 · P7-0 contract · lead
+Did:        migration for the FHIR API (clients, hashed tokens, used assertion ids, usage, deletion
+            records, `api_export`, `api_client_id`); `lib/fhir/api/` types, route shapes, constants,
+            errors, scopes, rules, router, capability, filter, guard, handler slots, test helpers;
+            export sources take the filter (export-all byte-identical on the seed); deletion
+            records on all RF16 paths; `/api/fhir/*` 404 until a client exists (route + proxy).
+            Checklist: migration + baseline yes; backups no (said in `lib/backup/tables.ts`; the
+            `api_client_id` columns stay out of the column maps); sync rules, phone, seed, PDF,
+            mapper, `support.ts`: no; patient delete: records written first, no FK.
+Checked:    web types 1 (old), web 1401 pass / 0 fail / 135 skip, shared 220/0; DB suites, each on
+            its own fresh DB, 0 fail: FHIRAPI, DELETIONS, IMPORT, JOBS, SEND, PULL, CODES, VISITS,
+            AUTOSEND, AUTOSEND_ADMIN; live `next dev`: 15 paths 404 without a client, 501/404/405
+            with one, 404 after revoke. RD8 index: 54–60 ms for 10 000 patients + 20 000 visits.
+            CapabilityStatement: HL7 validator 0 errors.
+State:      branch openemr-p7-contract pushed; scratch DBs dropped; nothing running.
+Next:       merge into `openemr`; dispatch P7-A to P7-D (new DB test groups: FHIRAPI, DELETIONS).
+Watch out:  no 32+ character hex or base64 literals in tests (a secret scanner flags them);
+            compute hashes at run time.
+

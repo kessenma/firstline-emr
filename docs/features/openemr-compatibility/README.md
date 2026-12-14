@@ -637,7 +637,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
 | 6 Automatic sending | Done (2026-12-14): P6-0, A to E merged; phase-6.ts 20/20 twice locally, 18/18 on t2; checks green. Open: the person checks in testing.md (deploy overlap, card on t2) | `openemr` |
-| 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`); Kyle answered Q129–Q138 (deletion records and Group export added); Q139–Q141 with defaults; P7-0 on `openemr-p7-contract` | `openemr` |
+| 7 Read-only FHIR API | P7-0 built on `openemr-p7-contract` (2026-12-14): tables, contract, deletion records on every hard delete, `/api/fhir/*` 404 until a client exists; P7-A to P7-D next. Q139–Q141 with defaults | `openemr` |
 | Later: inviting imported staff | Prototype | |
 
 **Come back to** (parked on purpose; the lead raises each one at the point named):
