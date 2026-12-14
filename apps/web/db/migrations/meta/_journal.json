@@ -379,6 +379,13 @@
       "when": 1797276137933,
       "tag": "0053_hash_oidc_access_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797276414828,
+      "tag": "0054_oidc_signing_keys",
+      "breakpoints": true
     }
   ]
 }

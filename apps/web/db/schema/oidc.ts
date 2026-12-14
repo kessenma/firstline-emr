@@ -162,6 +162,17 @@ export const oidcBackchannelAuthRequests = pgTable(
   }),
 );
 
+// The RSA key that signs admin sign-in ID tokens, when OIDC_SIGNING_KEY isn't
+// set: generated once and shared by every web container. The private key is
+// stored encrypted with TOTP_ENCRYPTION_KEY (lib/totp.ts encryptSecret).
+export const oidcSigningKeys = pgTable('oidc_signing_keys', {
+  id: varchar('id', { length: 64 }).primaryKey(),
+  encryptedPrivateKey: text('encrypted_private_key').notNull(),
+  iv: text('iv').notNull(),
+  tag: text('tag').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 // Types for TypeScript
 export type OidcAuthorizationCode = typeof oidcAuthorizationCodes.$inferSelect;
 export type NewOidcAuthorizationCode = typeof oidcAuthorizationCodes.$inferInsert;

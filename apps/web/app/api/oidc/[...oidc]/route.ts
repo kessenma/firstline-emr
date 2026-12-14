@@ -7,53 +7,19 @@ import { getOidcProvider } from '@/lib/oidc-provider';
 import { OidcConfigError } from '@/lib/oidc-config';
 import { constantTimeEqual } from '@/lib/constantTimeEqual';
 import { logOidcError } from '@/lib/oidc-log';
-import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
+import { randomUUID } from 'crypto';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
 import { consumeAuthorizationCode } from '@/lib/oidc-codes';
 import { hashAccessToken } from '@/lib/oidc-tokens';
+import { getOidcSigningKey } from '@/lib/oidc-signing-key';
 import { eq } from 'drizzle-orm';
 
-// RSA key pair for signing tokens - generated once per process
-let rsaKeyPair: { privateKey: string; publicKey: string } | null = null;
-let jwksCache: { keys: any[] } | null = null;
-
-function getRsaKeyPair() {
-  if (!rsaKeyPair) {
-    // Generate RSA key pair
-    const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-      modulusLength: 2048,
-      publicKeyEncoding: { type: 'spki', format: 'pem' },
-      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    });
-    rsaKeyPair = { privateKey, publicKey };
-  }
-  return rsaKeyPair;
-}
-
-// Convert PEM public key to JWK format
-function publicKeyToJwk(publicKeyPem: string): any {
-  const crypto = require('crypto');
-  const publicKey = crypto.createPublicKey(publicKeyPem);
-  const jwk = publicKey.export({ format: 'jwk' });
-
-  // Add required OIDC fields
-  return {
-    ...jwk,
-    kid: createHash('sha256').update(publicKeyPem).digest('hex').substring(0, 16),
-    use: 'sig',
-    alg: 'RS256',
-  };
-}
-
-function getJwks() {
-  if (!jwksCache) {
-    const { publicKey } = getRsaKeyPair();
-    jwksCache = {
-      keys: [publicKeyToJwk(publicKey)],
-    };
-  }
-  return jwksCache;
+// ID tokens are signed with one persistent RSA key (lib/oidc-signing-key.ts):
+// OIDC_SIGNING_KEY, or a key generated once and stored in the database.
+async function getJwks() {
+  const { jwk } = await getOidcSigningKey();
+  return { keys: [jwk] };
 }
 
 // Main handler for OIDC requests
@@ -97,16 +63,10 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       return NextResponse.json(config);
     }
 
-    // Handle JWKS endpoint
+    // Handle JWKS endpoint. A key that can't be loaded answers 503/500 (outer
+    // catch) rather than an empty set a client might cache.
     if (oidcPath === '/jwks') {
-      try {
-        const jwks = getJwks();
-        return NextResponse.json(jwks);
-      } catch (error) {
-        logOidcError('jwks', error);
-        // Return empty keys if not available yet
-        return NextResponse.json({ keys: [] });
-      }
+      return NextResponse.json(await getJwks());
     }
 
     // Handle Authorization endpoint - redirect to login page
@@ -234,6 +194,9 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
             { status: 400 }
           );
         }
+
+        // Load the signing key first, so a configuration problem doesn't use up the code
+        await getOidcSigningKey();
 
         // Mark the code used in the same statement that checks it is unused
         // and unexpired: a code is exchanged once.
@@ -405,9 +368,8 @@ async function generateIdToken(
     || (process.env.NODE_ENV === 'production' ? 'https://firstline.care' : 'http://localhost:3000');
   const issuer = `${issuerBase}/api/oidc`;
 
-  // Get the key ID from JWKS
-  const jwks = getJwks();
-  const kid = jwks.keys[0]?.kid;
+  // The persistent signing key and its id (published at /jwks)
+  const { privateKeyPem, kid } = await getOidcSigningKey();
 
   const payload: any = {
     iss: issuer,
@@ -426,10 +388,8 @@ async function generateIdToken(
     payload.nonce = nonce;
   }
 
-  // Sign with RS256 using our RSA private key
-  const { privateKey } = getRsaKeyPair();
-
-  return jwt.default.sign(payload, privateKey, {
+  // Sign with RS256 using the persistent RSA private key
+  return jwt.default.sign(payload, privateKeyPem, {
     algorithm: 'RS256',
     header: { alg: 'RS256', typ: 'JWT', kid },
   });
