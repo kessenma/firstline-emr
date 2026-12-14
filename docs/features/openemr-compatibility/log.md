@@ -751,7 +751,7 @@ Did:        `lib/fhir/api/bulk/`: kick-off (system, Patient, Group), status poll
             folders), restore hook in `restoreService.ts`; `getObjectStream` in storage-service.
 Checked:    web types 1 (old); web 1415 pass / 0 fail (baseline 1401); FHIRAPI suite on a seeded
             scratch DB 117/0 (bulk.db 11/0); live `next dev` with the wiring applied locally:
-            44/44 checks, HL7 validator 0 errors on 152 lines.
+            45/45 checks, HL7 validator 0 errors on 152 lines.
 State:      branch openemr-p7-bulk pushed; scratch DBs, bucket and dev server removed.
 Next:       lead wires `bulkHandlers` into API_HANDLERS and `apiExportStep` into stepModules;
             P7-D calls `cancelClientExports` on revoke.
