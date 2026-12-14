@@ -10,6 +10,12 @@ import { eq, and } from "drizzle-orm";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { storageService } from "@/lib/storage";
+import { isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
+import {
+  checkChartAccess,
+  denyUnlessChartAccess,
+  denyWithJoinPrompt,
+} from "@/lib/patient/chartAccessDb";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -43,6 +49,11 @@ export async function GET(
         { status: 400 },
       );
     }
+
+    // The chart rule (lib/patient/chartAccess.ts). A chart the user can't
+    // open answers 403 with the join prompt's text.
+    const denied = await denyWithJoinPrompt(session, patientId);
+    if (denied) return denied;
 
     // Fetch patient with coordinator details
     const patient = await db
@@ -172,6 +183,14 @@ export async function PATCH(
       "[Debug] Request payload:",
       JSON.stringify(requestData, null, 2),
     );
+
+    // Dashboard row edits (priority, status, specialty, dashboard note) are
+    // open to every staff member, as the list shows those fields to all of
+    // them; anything else is a chart edit and follows the chart rule.
+    if (!isDashboardOnlyUpdate(requestData)) {
+      const denied = await denyUnlessChartAccess(session, patientId);
+      if (denied) return denied;
+    }
 
     // Destructure to check if it's an RX order update
     const { rxOrderId, updatedRxOrder, ...patientUpdateData } = requestData;
@@ -473,6 +492,13 @@ export async function DELETE(
     }
 
     console.log("[Debug] DELETE request for patient:", id);
+
+    // A patient that is already gone keeps the idempotent 200 below; one the
+    // user can't open answers 404.
+    const access = await checkChartAccess(session, id);
+    if (access.status === "denied") {
+      return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
+    }
 
     // Find the patient first
     const existing = await db

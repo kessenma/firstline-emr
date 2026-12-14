@@ -1,0 +1,381 @@
+// Route tests for the chart access rule (lib/patient/chartAccess.ts).
+//
+// Every route that reads or writes one patient's chart is called as four staff
+// members against a fake database: a doctor on the care team, a nurse (Triage),
+// a doctor outside the specialty and the team, and an admin who is a doctor.
+// A refused call must answer 404 (403 with the join prompt for the chart's own
+// GET) without reading or writing anything beyond the access check; an allowed
+// call must get past the check (it touches chart tables). A missing patient
+// answers 404 to everyone.
+//
+// No database: "@/db" is replaced by a recorder, "@/lib/dal" by a fixed session.
+
+import { beforeAll, describe, expect, mock, test } from "bun:test";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+
+const dialect = new PgDialect();
+
+const PATIENT = "11111111-1111-4111-8111-111111111111";
+const MISSING = "22222222-2222-4222-8222-222222222222";
+const SUB = "33333333-3333-4333-8333-333333333333";
+
+type Viewer = {
+  isAuth: true;
+  userId: string;
+  email: string;
+  accountType: string;
+  isAdmin: boolean;
+  doctorSpecialty: string[];
+};
+
+const users: Record<string, Viewer> = {
+  teamDoctor: {
+    isAuth: true,
+    userId: "aaaaaaaa-0000-4000-8000-000000000001",
+    email: "team.doctor@example.test",
+    accountType: "Doctor",
+    isAdmin: false,
+    doctorSpecialty: ["Orthopedics"],
+  },
+  nurse: {
+    isAuth: true,
+    userId: "aaaaaaaa-0000-4000-8000-000000000002",
+    email: "nurse@example.test",
+    accountType: "Triage",
+    isAdmin: false,
+    doctorSpecialty: [],
+  },
+  outsideDoctor: {
+    isAuth: true,
+    userId: "aaaaaaaa-0000-4000-8000-000000000003",
+    email: "outside.doctor@example.test",
+    accountType: "Doctor",
+    isAdmin: false,
+    doctorSpecialty: ["Orthopedics"],
+  },
+  adminDoctor: {
+    isAuth: true,
+    userId: "aaaaaaaa-0000-4000-8000-000000000004",
+    email: "admin.doctor@example.test",
+    accountType: "Doctor",
+    isAdmin: true,
+    doctorSpecialty: ["Orthopedics"],
+  },
+};
+
+let currentUser: Viewer | null = null;
+/** Tables other than the access check's own reads, plus every write. */
+let touched: string[] = [];
+
+// ---- fake database ---------------------------------------------------------
+
+function patientRow() {
+  return {
+    specialties: ["Cardiology"],
+    careTeam: [{ userId: users.teamDoctor.userId, email: users.teamDoctor.email, role: "surgeon" }],
+    firstName: "Testa",
+    lastName: "Patientson",
+  };
+}
+
+function rowsFor(table: unknown, where: unknown): unknown[] {
+  const text = where ? JSON.stringify(dialect.sqlToQuery(where as SQL).params) : "";
+  if (tableName(table) === "patients") {
+    return text.includes(PATIENT) || !text.includes(MISSING) ? [patientRow()] : [];
+  }
+  if (tableName(table) === "patient_care_team") {
+    return text.includes(PATIENT) ? [{ userId: users.teamDoctor.userId }] : [];
+  }
+  return [];
+}
+
+function tableName(table: unknown): string {
+  const sym = Object.getOwnPropertySymbols(table ?? {}).find((s) =>
+    String(s).includes("Name"),
+  );
+  return sym ? String((table as Record<symbol, unknown>)[sym]) : "?";
+}
+
+function selectBuilder() {
+  let table: unknown;
+  let where: unknown;
+  const b: Record<string, unknown> = {};
+  const chain = () => b;
+  b.from = (t: unknown) => {
+    table = t;
+    return b;
+  };
+  b.where = (w: unknown) => {
+    where = w;
+    return b;
+  };
+  for (const m of ["limit", "orderBy", "leftJoin", "innerJoin", "groupBy", "offset", "for"]) {
+    b[m] = chain;
+  }
+  b.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
+    try {
+      // The access check reads patients and patient_care_team with the patient
+      // id in the filter; anything else is the route's own work.
+      const own = ["patients", "patient_care_team"].includes(tableName(table));
+      const rows = own ? rowsFor(table, where) : [];
+      if (!own) touched.push(`select:${tableName(table)}`);
+      return Promise.resolve(rows).then(resolve, reject);
+    } catch (e) {
+      return Promise.reject(e).then(resolve, reject);
+    }
+  };
+  return b;
+}
+
+function writeBuilder(kind: string, table: unknown) {
+  touched.push(`${kind}:${tableName(table)}`);
+  const b: Record<string, unknown> = {};
+  for (const m of ["values", "set", "where", "returning", "onConflictDoUpdate", "onConflictDoNothing"]) {
+    b[m] = () => b;
+  }
+  b.then = (resolve: (v: unknown) => unknown) =>
+    Promise.resolve(tableName(table) === "patients" ? [{ id: PATIENT }] : []).then(resolve);
+  return b;
+}
+
+const queryProxy = new Proxy(
+  {},
+  {
+    get: (_t, name) => ({
+      findFirst: async () => {
+        touched.push(`query:${String(name)}`);
+        return undefined;
+      },
+      findMany: async () => {
+        touched.push(`query:${String(name)}`);
+        return [];
+      },
+    }),
+  },
+);
+
+const fakeDb = {
+  select: () => selectBuilder(),
+  selectDistinct: () => selectBuilder(),
+  insert: (t: unknown) => writeBuilder("insert", t),
+  update: (t: unknown) => writeBuilder("update", t),
+  delete: (t: unknown) => writeBuilder("delete", t),
+  execute: async () => {
+    touched.push("execute");
+    return { rows: [] };
+  },
+  transaction: async (fn: (tx: unknown) => unknown) => fn(fakeDb),
+  query: queryProxy,
+};
+
+// Patients and other tables are read through the real schema objects, so only
+// the db handle and the session are replaced.
+mock.module("@/db", () => ({
+  db: fakeDb,
+  pool: { query: async () => ({ rows: [] }) },
+  testConnection: async () => true,
+}));
+mock.module("@/db/connection", () => ({
+  db: fakeDb,
+  getDb: () => fakeDb,
+  getPool: () => ({ query: async () => ({ rows: [] }) }),
+  pool: { query: async () => ({ rows: [] }) },
+  testConnection: async () => true,
+}));
+mock.module("@/lib/dal", () => ({
+  verifySessionFromRequest: async () => currentUser,
+  verifySession: async () => currentUser,
+}));
+
+// ---- route table -----------------------------------------------------------
+
+type Case = {
+  name: string;
+  module: string;
+  method: string;
+  path: (patientId: string) => string;
+  params?: (patientId: string) => Record<string, string>;
+  body?: unknown;
+  /** Status the chart GET answers a refused user (default 404). */
+  refused?: number;
+};
+
+const base = "http://localhost:3456";
+
+const cases: Case[] = [
+  { name: "chart GET", module: "@/app/api/patient/[id]/route", method: "GET", path: (p) => `/api/patient/${p}`, refused: 403 },
+  { name: "chart PATCH (chart field)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { diagnosis: "Made-up diagnosis" } },
+  { name: "chart PATCH (rx order)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { rxOrderId: SUB, updatedRxOrder: { rxDispenserName: "X" } } },
+  { name: "consents GET", module: "@/app/api/patient/[id]/consents/route", method: "GET", path: (p) => `/api/patient/${p}/consents` },
+  { name: "delete DELETE", module: "@/app/api/patient/[id]/delete/route", method: "DELETE", path: (p) => `/api/patient/${p}/delete` },
+  { name: "export GET", module: "@/app/api/patient/[id]/export/route", method: "GET", path: (p) => `/api/patient/${p}/export?mode=full` },
+  { name: "link code GET", module: "@/app/api/patient/[id]/generate-telegram-link-code/route", method: "GET", path: (p) => `/api/patient/${p}/generate-telegram-link-code` },
+  { name: "link code POST", module: "@/app/api/patient/[id]/generate-telegram-link-code/route", method: "POST", path: (p) => `/api/patient/${p}/generate-telegram-link-code`, body: {} },
+  { name: "media DELETE", module: "@/app/api/patient/[id]/media/[mediaId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/media/${SUB}`, params: (p) => ({ id: p, mediaId: SUB }) },
+  { name: "med orders GET", module: "@/app/api/patient/[id]/medications/med-order/route", method: "GET", path: (p) => `/api/patient/${p}/medications/med-order` },
+  { name: "med orders POST", module: "@/app/api/patient/[id]/medications/med-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/med-order`, body: {} },
+  { name: "rx orders GET", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "GET", path: (p) => `/api/patient/${p}/medications/rx-order` },
+  { name: "rx orders POST", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order`, body: {} },
+  { name: "rx orders PATCH", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "PATCH", path: (p) => `/api/patient/${p}/medications/rx-order`, body: { uuid: SUB, updatedRxOrder: {} } },
+  { name: "rx access log GET", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/access-log/route", method: "GET", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/access-log`, params: (p) => ({ id: p, rxOrderId: SUB }) },
+  { name: "rx cancel POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/cancel/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/cancel`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {} },
+  { name: "rx send POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/send-to-patient`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {} },
+  { name: "notes GET", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "GET", path: (p) => `/api/patient/${p}/notes/doctor-notes` },
+  { name: "notes POST", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "POST", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { note: "Made-up note" } },
+  { name: "notes PATCH", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "PATCH", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { noteId: SUB, note: "Made-up note" } },
+  { name: "notes DELETE", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "DELETE", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { noteId: SUB } },
+  { name: "note edits GET", module: "@/app/api/patient/[id]/notes/[noteId]/edits/route", method: "GET", path: (p) => `/api/patient/${p}/notes/${SUB}/edits`, params: (p) => ({ id: p, noteId: SUB }) },
+  { name: "photo upload POST", module: "@/app/api/patient/[id]/upload-photo/route", method: "POST", path: (p) => `/api/patient/${p}/upload-photo`, body: {} },
+  { name: "older notes GET", module: "@/app/api/patient/notes/[id]/route", method: "GET", path: (p) => `/api/patient/notes/${p}` },
+  { name: "older notes POST", module: "@/app/api/patient/notes/[id]/route", method: "POST", path: (p) => `/api/patient/notes/${p}`, body: { noteType: "x" } },
+  { name: "older notes DELETE", module: "@/app/api/patient/notes/[id]/route", method: "DELETE", path: (p) => `/api/patient/notes/${p}?noteId=${SUB}` },
+  { name: "call history GET", module: "@/app/api/video-call/patient/[patientId]/route", method: "GET", path: (p) => `/api/video-call/patient/${p}`, params: (p) => ({ patientId: p }) },
+  { name: "call start POST", module: "@/app/api/video-call/start/route", method: "POST", path: () => `/api/video-call/start`, body: { patientId: PATIENT } },
+];
+
+async function call(c: Case, patientId: string): Promise<{ status: number; body: any }> {
+  const mod = await import(c.module);
+  const handler = mod[c.method];
+  if (typeof handler !== "function") throw new Error(`${c.module} has no ${c.method}`);
+  const { NextRequest } = await import("next/server");
+  const url = base + c.path(patientId);
+  let body = c.body;
+  if (c.name === "call start POST") body = { patientId };
+  const req = new NextRequest(url, {
+    method: c.method,
+    headers: body !== undefined ? { "content-type": "application/json" } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const params = c.params ? c.params(patientId) : { id: patientId };
+  const res: Response = await handler(req, { params: Promise.resolve(params) });
+  const text = await res.text();
+  let json: unknown = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = text;
+  }
+  return { status: res.status, body: json };
+}
+
+beforeAll(() => {
+  // Routes log a lot; keep the test output readable.
+  console.log = () => {};
+  console.warn = () => {};
+  console.error = () => {};
+});
+
+describe("patient routes apply the chart access rule", () => {
+  for (const c of cases) {
+    describe(c.name, () => {
+      test("signed out: 401", async () => {
+        currentUser = null;
+        touched = [];
+        const r = await call(c, PATIENT);
+        expect(r.status).toBe(401);
+        expect(touched).toEqual([]);
+      });
+
+      test("doctor outside the specialty and team: refused, nothing read or written", async () => {
+        currentUser = users.outsideDoctor;
+        touched = [];
+        const r = await call(c, PATIENT);
+        expect(r.status).toBe(c.refused ?? 404);
+        expect(touched).toEqual([]);
+        if (c.refused === 403) {
+          expect(r.body.chartAccess.reason).toBe("specialty-mismatch");
+          expect(r.body.patient).toEqual({ id: PATIENT, displayName: expect.any(String) });
+        } else {
+          expect(r.body.error).toBe("Patient Not Found");
+        }
+      });
+
+      for (const who of ["teamDoctor", "nurse", "adminDoctor"] as const) {
+        test(`${who}: gets past the check`, async () => {
+          currentUser = users[who];
+          touched = [];
+          const r = await call(c, PATIENT);
+          expect(r.status).not.toBe(401);
+          expect(r.status).not.toBe(403);
+          const passedGate = touched.length > 0 || r.body?.error !== "Patient Not Found";
+          expect(passedGate).toBe(true);
+        });
+      }
+
+      test("missing patient: 404 for an allowed user too", async () => {
+        currentUser = users.nurse;
+        touched = [];
+        const r = await call(c, MISSING);
+        expect(r.status).toBe(404);
+      });
+    });
+  }
+});
+
+describe("routes that stay open to a doctor outside the team", () => {
+  test("joining the care team (take-case) is not refused by the rule", async () => {
+    currentUser = users.outsideDoctor;
+    touched = [];
+    const r = await call(
+      {
+        name: "take-case",
+        module: "@/app/api/patient/[id]/take-case/route",
+        method: "POST",
+        path: (p) => `/api/patient/${p}/take-case`,
+        body: { role: "consulting" },
+      },
+      PATIENT,
+    );
+    expect(r.body?.error).not.toBe("Patient Not Found");
+    expect(r.status).not.toBe(404);
+    expect(touched).toContain("update:patient_care_team");
+  });
+
+  test("a dashboard edit (priority) on the chart PATCH is not refused", async () => {
+    currentUser = users.outsideDoctor;
+    touched = [];
+    const r = await call(
+      {
+        name: "chart PATCH (dashboard)",
+        module: "@/app/api/patient/[id]/route",
+        method: "PATCH",
+        path: (p) => `/api/patient/${p}`,
+        body: { priority: "High" },
+      },
+      PATIENT,
+    );
+    expect(r.body?.error).not.toBe("Patient Not Found");
+  });
+
+  test("the phone's DELETE of a patient the user can't open answers 404, not a delete", async () => {
+    currentUser = users.outsideDoctor;
+    touched = [];
+    const r = await call(
+      {
+        name: "chart DELETE",
+        module: "@/app/api/patient/[id]/route",
+        method: "DELETE",
+        path: (p) => `/api/patient/${p}`,
+      },
+      PATIENT,
+    );
+    expect(r.status).toBe(404);
+    expect(touched).toEqual([]);
+  });
+
+  test("the chart DELETE of a missing patient keeps its idempotent 200", async () => {
+    currentUser = users.nurse;
+    touched = [];
+    const r = await call(
+      {
+        name: "chart DELETE",
+        module: "@/app/api/patient/[id]/route",
+        method: "DELETE",
+        path: (p) => `/api/patient/${p}`,
+      },
+      MISSING,
+    );
+    expect(r.status).toBe(200);
+  });
+});

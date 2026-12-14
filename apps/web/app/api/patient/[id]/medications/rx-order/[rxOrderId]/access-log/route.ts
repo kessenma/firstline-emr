@@ -12,6 +12,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { rxOrders, rxOrderAccessAttempts } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,9 @@ export async function GET(
     }
 
     const { id: patientId, rxOrderId } = await props.params;
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Scoped through the patient so a staff member cannot read the log of an
     // order by guessing ids against a patient they do have access to.

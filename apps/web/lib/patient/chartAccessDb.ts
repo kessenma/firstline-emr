@@ -1,0 +1,117 @@
+// apps/web/lib/patient/chartAccessDb.ts
+//
+// Database lookups and route helpers for the chart access rule
+// (rule and reasons: chartAccess.ts).
+
+import { NextResponse } from "next/server";
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { patientCareTeam, patients } from "@/db/schema";
+import type { ChartAccessCareTeamMember } from "@firstline/shared/care-team";
+import { getAnonymizedName } from "@firstline/shared/patient-utils";
+import type { UserSession } from "@/lib/dal";
+import { chartAccessFor, type ChartFacts } from "./chartAccess";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface ChartFactsWithName extends ChartFacts {
+  firstName: string | null;
+  lastName: string | null;
+}
+
+/** The chart rule's inputs for one patient, or null when there is no such patient. */
+export async function loadChartFacts(patientId: string): Promise<ChartFactsWithName | null> {
+  if (!UUID.test(patientId)) return null;
+  const [row] = await db
+    .select({
+      specialties: patients.specialties,
+      careTeam: patients.careTeam,
+      firstName: patients.firstName,
+      lastName: patients.lastName,
+    })
+    .from(patients)
+    .where(eq(patients.id, patientId))
+    .limit(1);
+  if (!row) return null;
+  const team = await db
+    .select({ userId: patientCareTeam.userId })
+    .from(patientCareTeam)
+    .where(and(eq(patientCareTeam.patientId, patientId), isNull(patientCareTeam.removedAt)));
+  return {
+    specialties: Array.isArray(row.specialties) ? (row.specialties as string[]) : null,
+    careTeam: Array.isArray(row.careTeam)
+      ? (row.careTeam as unknown as ChartAccessCareTeamMember[])
+      : null,
+    careTeamUserIds: team.map((t) => t.userId),
+    firstName: row.firstName ?? null,
+    lastName: row.lastName ?? null,
+  };
+}
+
+function viewerOf(session: UserSession) {
+  return {
+    userId: session.userId,
+    email: session.email,
+    accountType: session.accountType,
+    isAdmin: session.isAdmin,
+    doctorSpecialty: session.doctorSpecialty,
+  };
+}
+
+export type ChartCheck =
+  | { status: "allowed" }
+  | { status: "missing" }
+  | { status: "denied"; message: string | null; reason: string; displayName: string };
+
+/** Applies the chart rule for a signed-in session and a patient id. */
+export async function checkChartAccess(
+  session: UserSession,
+  patientId: string,
+): Promise<ChartCheck> {
+  const facts = await loadChartFacts(patientId);
+  if (!facts) return { status: "missing" };
+  const result = chartAccessFor(viewerOf(session), facts);
+  if (result.allowed) return { status: "allowed" };
+  return {
+    status: "denied",
+    message: result.message,
+    reason: result.reason,
+    displayName: getAnonymizedName(facts.firstName, facts.lastName),
+  };
+}
+
+export const PATIENT_NOT_FOUND = "Patient Not Found";
+
+/** 404 for a chart the session can't open (and for a missing patient), else null. */
+export async function denyUnlessChartAccess(
+  session: UserSession,
+  patientId: string,
+): Promise<NextResponse | null> {
+  const check = await checkChartAccess(session, patientId);
+  if (check.status === "allowed") return null;
+  return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+}
+
+/**
+ * Like denyUnlessChartAccess, but a chart the session can't open answers 403
+ * with what the join prompt needs (the anonymised name and the rule's
+ * message). Only the chart's own GET uses it.
+ */
+export async function denyWithJoinPrompt(
+  session: UserSession,
+  patientId: string,
+): Promise<NextResponse | null> {
+  const check = await checkChartAccess(session, patientId);
+  if (check.status === "allowed") return null;
+  if (check.status === "missing") {
+    return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+  }
+  return NextResponse.json(
+    {
+      error: "Join this patient's care team to open the chart",
+      chartAccess: { allowed: false, reason: check.reason, message: check.message },
+      patient: { id: patientId, displayName: check.displayName },
+    },
+    { status: 403 },
+  );
+}

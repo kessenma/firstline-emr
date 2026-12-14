@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { v4 as uuidv4 } from "uuid";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import QRCode from "qrcode";
 import sharp from "sharp";
 import { db } from "@/db";
@@ -37,6 +38,9 @@ export async function GET(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const patient = await db
       .select({ id: patients.id })
@@ -99,6 +103,9 @@ export async function POST(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const requestData = await request.json();
     const {
@@ -282,6 +289,9 @@ export async function PATCH(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const { uuid, updatedRxOrder } = await request.json();
 

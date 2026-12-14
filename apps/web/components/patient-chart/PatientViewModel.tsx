@@ -51,6 +51,7 @@ const PatientDashboardContent: React.FC = () => {
         fetchPatientData,
         isExpanded,
         toggleExpand,
+        chartAccessDenied,
     } = usePatientDashboard();
 
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard']);
@@ -451,7 +452,12 @@ const PatientDashboardContent: React.FC = () => {
             careTeam: patientViewModel?.patient?.careTeam as any,
         },
     });
-    const chartBlocked = !loadingPatientInfo && !!patientViewModel && !chartAccess.allowed;
+    // The server applies the same rule and answers 403 for a chart this user
+    // can't open (no chart data comes back then), so that case shows the
+    // prompt too.
+    const chartBlocked =
+        !loadingPatientInfo &&
+        (!!chartAccessDenied || (!!patientViewModel && !chartAccess.allowed));
 
     if (chartBlocked) {
         return (
@@ -463,14 +469,16 @@ const PatientDashboardContent: React.FC = () => {
                     }}
                     patientId={patientId || ''}
                     patientName={
-                        patientViewModel?.patient
+                        chartAccessDenied
+                            ? chartAccessDenied.patientName
+                            : patientViewModel?.patient
                             ? getAnonymizedName(
                                   patientViewModel.patient.firstName,
                                   patientViewModel.patient.lastName,
                               )
                             : undefined
                     }
-                    message={chartAccess.message}
+                    message={chartAccessDenied ? chartAccessDenied.message : chartAccess.message}
                     onGranted={() => fetchPatientData?.()}
                 />
             </div>
