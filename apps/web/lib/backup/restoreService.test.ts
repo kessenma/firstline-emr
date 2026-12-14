@@ -7,8 +7,10 @@ import {
   sortByCreation,
   timestampMs,
   touchedPatientIds,
+  touchedRxOrderIds,
   withCompanionTables,
 } from "./restoreService";
+import { splitBackupTables } from "./tables";
 
 describe("normalizeMrn", () => {
   test("keeps positive whole numbers, also as text", () => {
@@ -127,5 +129,38 @@ describe("touchedPatientIds", () => {
   test("only tables that were restored count", () => {
     expect(touchedPatientIds(data, ["notes"])).toEqual([]);
     expect(touchedPatientIds(data, ["patient_list_items"]).sort()).toEqual(["p2", "p3"]);
+  });
+});
+
+describe("touchedRxOrderIds", () => {
+  const data = {
+    version: 1,
+    tables: {
+      rx_orders: { columns: [], records: [{ id: "o1" }, { id: "o2" }] },
+      rx_order_items: { columns: [], records: [{ id: "i1", rx_order_id: "o3" }, { id: "i2", rx_order_id: "o1" }] },
+    },
+  };
+  test("orders restored, plus orders of restored item rows", () => {
+    expect(touchedRxOrderIds(data, ["rx_orders"]).sort()).toEqual(["o1", "o2"]);
+    expect(touchedRxOrderIds(data, ["rx_orders", "rx_order_items"]).sort()).toEqual(["o1", "o2", "o3"]);
+    expect(touchedRxOrderIds(data, ["patients"])).toEqual([]);
+  });
+});
+
+describe("splitBackupTables", () => {
+  test("a newer phone's table names are ignored, not refused", () => {
+    const manifest = [
+      { tableName: "patients", recordCount: 2 },
+      { tableName: "patient_encounters", recordCount: 1 },
+      { tableName: "a_table_from_a_later_release", recordCount: 3 },
+    ];
+    const { known, ignored } = splitBackupTables(manifest, "clinical", (t) => t.tableName);
+    expect(known.map((t) => t.tableName)).toEqual(["patients", "patient_encounters"]);
+    expect(ignored).toEqual(["a_table_from_a_later_release"]);
+  });
+  test("plain names, and full-migration tables only in that mode", () => {
+    expect(splitBackupTables(["users", "notes"], "clinical")).toEqual({ known: ["notes"], ignored: ["users"] });
+    expect(splitBackupTables(["users", "notes"], "full_migration").ignored).toEqual([]);
+    expect(splitBackupTables(["rx_order_items"], "clinical").known).toEqual(["rx_order_items"]);
   });
 });

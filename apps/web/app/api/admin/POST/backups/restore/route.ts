@@ -14,7 +14,7 @@ import { isZitadelConnected } from "@/lib/backup/zitadelDump";
 import {
   type ConflictStrategy,
 } from "@firstline/shared/admin";
-import { backupTablesFor } from "@/lib/backup/tables";
+import { splitBackupTables } from "@/lib/backup/tables";
 
 export async function POST(request: Request) {
   try {
@@ -133,15 +133,12 @@ export async function POST(request: Request) {
       }
     }
 
-    // Validate selected tables against backup mode
-    const allowedTables = backupTablesFor(backup.backupMode);
-
-    const invalidTables = selectedTables.filter(
-      (t) => !allowedTables.includes(t),
-    );
-    if (invalidTables.length > 0) {
+    // Restore only tables this server knows for the backup's mode; others are ignored.
+    const { known: tablesToRestore, ignored: ignoredTables } =
+      splitBackupTables(selectedTables, backup.backupMode);
+    if (tablesToRestore.length === 0) {
       return NextResponse.json(
-        { message: `Invalid tables: ${invalidTables.join(", ")}` },
+        { message: `No restorable tables selected: ${ignoredTables.join(", ")}` },
         { status: 400 },
       );
     }
@@ -188,7 +185,7 @@ export async function POST(request: Request) {
       // Execute restore
       const results = await executeRestore({
         backupData,
-        selectedTables,
+        selectedTables: tablesToRestore,
         conflictStrategy,
         destructive,
       });
@@ -261,6 +258,7 @@ export async function POST(request: Request) {
         results,
         totals,
         zitadelRestored,
+        ...(ignoredTables.length ? { ignoredTables } : {}),
       });
     } catch (error: any) {
       // Update restore record as failed

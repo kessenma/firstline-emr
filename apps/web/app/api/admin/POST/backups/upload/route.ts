@@ -13,7 +13,7 @@ import {
   type BackupDeviceInfo,
   type BackupMode,
 } from "@firstline/shared/admin";
-import { backupTablesFor } from "@/lib/backup/tables";
+import { splitBackupTables } from "@/lib/backup/tables";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 
 export async function POST(request: Request) {
@@ -52,25 +52,18 @@ export async function POST(request: Request) {
     }
 
     // Parse metadata
-    const tables: BackupTableManifest[] = JSON.parse(tablesJson);
+    const listedTables: BackupTableManifest[] = JSON.parse(tablesJson);
     const deviceInfo: BackupDeviceInfo | undefined = deviceInfoJson
       ? JSON.parse(deviceInfoJson)
       : undefined;
 
-    // Validate table names against allowed lists
-    const allowedTables = backupTablesFor(backupMode);
-
-    const invalidTables = tables.filter(
-      (t) => !allowedTables.includes(t.tableName),
+    // Tables this server doesn't know (a newer phone's list) are left out of the manifest and
+    // never restored, rather than refusing the whole backup.
+    const { known: tables, ignored: ignoredTables } = splitBackupTables(
+      listedTables,
+      backupMode,
+      (t) => t.tableName,
     );
-    if (invalidTables.length > 0) {
-      return NextResponse.json(
-        {
-          message: `Invalid tables for ${backupMode} mode: ${invalidTables.map((t) => t.tableName).join(", ")}`,
-        },
-        { status: 400 },
-      );
-    }
 
     // Read file content and validate checksum
     const fileBuffer = Buffer.from(await file.arrayBuffer());
@@ -155,6 +148,7 @@ export async function POST(request: Request) {
           totalRecords: backup.totalRecords,
           createdAt: backup.createdAt,
         },
+        ...(ignoredTables.length ? { ignoredTables } : {}),
       },
       { status: 201 },
     );

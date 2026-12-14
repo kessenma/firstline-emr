@@ -36,3 +36,25 @@ export function backupTablesFor(mode: BackupMode | string | null | undefined): s
       : (CLINICAL_BACKUP_TABLES as readonly string[]);
   return [...base, ...SERVER_ONLY_BACKUP_TABLES];
 }
+
+/**
+ * Splits table names into the ones this mode accepts and the ones it doesn't know. Routes keep
+ * the first and ignore the rest instead of refusing the request: a phone or a backup made by a
+ * newer release can name tables this server doesn't have yet (Phase 4 added visits to the
+ * phone's list), and those rows have nowhere to go here anyway.
+ */
+export function splitBackupTables<T>(
+  items: readonly T[],
+  mode: BackupMode | string | null | undefined,
+  nameOf: (item: T) => string = (item) => String(item),
+): { known: T[]; ignored: string[] } {
+  const allowed = new Set(backupTablesFor(mode));
+  const known: T[] = [];
+  const ignored: string[] = [];
+  for (const item of items) {
+    const name = nameOf(item);
+    if (allowed.has(name)) known.push(item);
+    else ignored.push(name);
+  }
+  return { known, ignored };
+}
