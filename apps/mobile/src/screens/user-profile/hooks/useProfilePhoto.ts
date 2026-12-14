@@ -119,7 +119,8 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
         throw new Error('User not found');
       }
 
-      const url = getApiUrl(`/user/${user.id}/photo`);
+      // The server deletes the signed-in user's own photo.
+      const url = getApiUrl('/user/delete-photo');
       console.log('🗑️ Deleting profile photo:', url);
 
       const response = await fetch(url, {

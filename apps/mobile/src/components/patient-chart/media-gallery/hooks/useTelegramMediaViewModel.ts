@@ -1,5 +1,6 @@
 // apps/mobile/src/components/patient-chart/media-gallery/hooks/useTelegramMediaViewModel.ts
 // ViewModel for telegram media: fetches all media types, filters client-side, resolves signed URLs
+// through the media route (MediaService.getSignedUrl); see utils/telegramMedia.ts.
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { usePatientChart } from '../../PatientChartContext';
@@ -10,8 +11,10 @@ import {
   getCachedMedia,
   downloadAndCacheMedia,
 } from '../../../../services/TelegramMediaCacheService';
+import { getSignedUrl } from '../../../../services/MediaService';
+import { resolveTelegramMedia, unavailableMediaMessage } from '../../../../utils/telegramMedia';
 import type { MediaThumbnailItem } from '../../../ui/MediaThumbnail';
-import { mapApiMediaType, matchesMediaFilter } from '@firstline/shared/media';
+import { matchesMediaFilter } from '@firstline/shared/media';
 import type { MediaFilter } from '@firstline/shared/media';
 
 export type TelegramMediaFilter = MediaFilter;
@@ -83,53 +86,20 @@ export function useTelegramMediaViewModel(
         return;
       }
 
-      // Resolve signed URLs for each media message
-      const resolved: MediaThumbnailItem[] = [];
-
-      for (const msg of media) {
-        if (!msg.mediaUrl) continue;
-        const fileKey = msg.mediaUrl;
-        const id = msg.id || fileKey;
-        const itemType = mapApiMediaType(msg.type);
-
-        // Try cache first (works offline)
-        const cached = await getCachedMedia(fileKey, service);
-        if (cached) {
-          resolved.push({ id, uri: cached, type: itemType });
-          continue;
-        }
-
-        // Online: get signed URL
-        if (isConnected) {
-          try {
-            const mediaResponse = await fetch(
-              getApiUrl(`/telegram-thread/get-media?filePath=${encodeURIComponent(fileKey)}`),
-              {
-                method: 'GET',
-                headers: { Authorization: `Bearer ${token}` },
-              },
-            );
-
-            if (!mediaResponse.ok) continue;
-
-            const mediaData = await mediaResponse.json();
-            const signedUrl = mediaData.signedUrl || mediaData.url;
-
-            if (signedUrl) {
-              resolved.push({ id, uri: signedUrl, type: itemType });
-
-              // Cache images in background if consent given
-              if (mediaCacheEnabled && itemType === 'image') {
-                downloadAndCacheMedia(fileKey, service).catch(() => {});
-              }
+      // Cached copy first (works offline), else an address from the media route.
+      const { items: resolved, unavailable } = await resolveTelegramMedia(media, {
+        getCachedMedia: (fileKey) => getCachedMedia(fileKey, service),
+        getSignedUrl: (fileKey) => getSignedUrl(fileKey),
+        isConnected,
+        cacheImage: mediaCacheEnabled
+          ? (fileKey) => {
+              downloadAndCacheMedia(fileKey, service).catch(() => {});
             }
-          } catch {
-            // Skip individual file errors
-          }
-        }
-      }
+          : undefined,
+      });
 
       setAllItems(resolved);
+      setError(unavailableMediaMessage(unavailable));
     } catch (err) {
       console.error('[TelegramMediaVM] Error fetching media:', err);
       setError('Failed to load media');
