@@ -10,10 +10,14 @@ import { usePatientObservations } from '../../../hooks/usePatientObservations';
 import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import type { Note } from '../../../types/notes';
 import { useVisitsViewModel, type VisitsViewModel } from './useVisitsViewModel';
+import { useVisitUndo } from './useVisitUndo';
+import { withoutRemovedVisits } from './visitsLogic';
 
 export type VisitsContextValue = VisitsViewModel & {
   /** The chart's notes (published and drafts) by id, for a visit's notes. */
   notesById: Record<string, Note>;
+  /** Undo for visits removed on this phone (Q95). */
+  visitUndo: ReturnType<typeof useVisitUndo>;
 };
 
 const VisitsContext = createContext<VisitsContextValue | undefined>(undefined);
@@ -25,6 +29,12 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const obs = usePatientObservations(patientId);
   // The viewer's units (Q74): readings show in them; the vitals form starts in them.
   const { unitSystem } = useUnitSystem();
+  // Visits removed here (Q95): their readings leave the chart with them until the undo runs out.
+  const visitUndo = useVisitUndo(patientId);
+  const observations = useMemo(
+    () => withoutRemovedVisits(obs.observations, visitUndo.removedIds),
+    [obs.observations, visitUndo.removedIds],
+  );
   const refreshEnc = enc.refresh;
   const refreshObs = obs.refresh;
   const refresh = useMemo(
@@ -36,7 +46,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const vm = useVisitsViewModel({
     patientId,
     encounters: enc.encounters,
-    observations: obs.observations,
+    observations,
     noteIdsByEncounter: enc.noteIdsByEncounter,
     loading: enc.loading || obs.loading,
     error: enc.error ?? obs.error,
@@ -48,7 +58,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
     for (const n of [...notes, ...draftNotes]) out[n.id] = n;
     return out;
   }, [notes, draftNotes]);
-  const value = useMemo(() => ({ ...vm, notesById }), [vm, notesById]);
+  const value = useMemo(() => ({ ...vm, notesById, visitUndo }), [vm, notesById, visitUndo]);
   return <VisitsContext.Provider value={value}>{children}</VisitsContext.Provider>;
 }
 

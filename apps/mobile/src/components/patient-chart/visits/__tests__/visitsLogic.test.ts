@@ -31,6 +31,8 @@ import {
   planAddVitals,
   planEditVital,
   planRemoveVital,
+  planRemoveVisit,
+  withoutRemovedVisits,
   readVitalField,
   summarizeVisits,
   toNumber,
@@ -527,5 +529,23 @@ describe('edit and remove a vital', () => {
     expect(planRemoveVital(lab, nowIso).ok).toBe(false);
     expect(draftFromVital(lab)).toBeNull();
     expect(planEditVital(lab, emptyVitalsDraft(), nowIso).ok).toBe(false);
+  });
+
+  it('removes a whole visit as entered in error, once (Q95)', () => {
+    expect(planRemoveVisit(enc(), nowIso)).toEqual({
+      ok: true,
+      statement: {
+        sql: 'UPDATE patient_encounters SET status = ?, updated_at = ? WHERE id = ?',
+        params: ['entered_in_error', nowIso, enc().id],
+      },
+    });
+    expect(planRemoveVisit(enc({ status: 'entered_in_error' }), nowIso)).toEqual({ ok: true, statement: null });
+  });
+
+  it("hides the readings of visits removed on this phone (Q95)", () => {
+    const e = enc();
+    const list = [obs({ id: 'a', encounterId: e.id }), obs({ id: 'b', encounterId: null }), obs({ id: 'c', encounterId: 'other' })];
+    expect(withoutRemovedVisits(list, new Set([e.id])).map((o) => o.id)).toEqual(['b', 'c']);
+    expect(withoutRemovedVisits(list, new Set()).map((o) => o.id)).toEqual(['a', 'b', 'c']);
   });
 });

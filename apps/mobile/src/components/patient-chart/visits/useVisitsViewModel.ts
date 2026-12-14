@@ -6,7 +6,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import type { EncounterRow, ObservationRow, UnitSystem, VitalSignKey } from '@firstline/shared/visits';
-import { VITAL_SIGNS } from '@firstline/shared/visits';
+import { RESTORE_WINDOW_MINUTES, VITAL_SIGNS } from '@firstline/shared/visits';
 import {
   VISIT_NOUNS,
   buildVisits,
@@ -18,11 +18,13 @@ import {
   planAddVitals,
   planEditVital,
   planRemoveVital,
+  planRemoveVisit,
   summarizeVisits,
   type LocalStatement,
   type VitalsDraft,
 } from './visitsLogic';
 import { runVisitStatements, type RunVisitStatements } from './visitsStore';
+import { visitUndoStore, type VisitUndoStore } from '../../../utils/visitUndo';
 
 export interface VitalsForm {
   visible: boolean;
@@ -42,11 +44,14 @@ export interface VisitsDeps {
   now: () => Date;
   confirm: (title: string, message: string, action: string) => Promise<boolean>;
   notify: (title: string, message: string) => void;
+  /** Where a visit removed here waits for its undo (Q95). */
+  undo: Pick<VisitUndoStore, 'removedLocally'>;
 }
 
 const defaultDeps: VisitsDeps = {
   run: runVisitStatements,
   now: () => new Date(),
+  undo: visitUndoStore,
   confirm: (title, message, action) =>
     new Promise((resolve) => {
       Alert.alert(
@@ -231,6 +236,30 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
     [run],
   );
 
+  /** Remove a whole visit (with its readings), after a confirmation; undo comes later (Q95). */
+  const askRemoveVisit = useCallback(
+    async (encounter: EncounterRow) => {
+      const label = `the visit of ${formatDay(encounter.startAt)}`;
+      const ok = await depsRef.current.confirm(
+        'Remove this visit?',
+        `Its vitals and lab results are removed with it. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes once the phone has sent it.`,
+        'Remove',
+      );
+      if (!ok) return;
+      const plan = planRemoveVisit(encounter, depsRef.current.now().toISOString());
+      if (!plan.ok || !plan.statement) return;
+      setBusyId(encounter.id);
+      const failure = await run([plan.statement]);
+      setBusyId(null);
+      if (failure) {
+        depsRef.current.notify("Couldn't remove the visit", failure);
+        return;
+      }
+      depsRef.current.undo.removedLocally(encounter.id, encounter.patientId || patientId, label);
+    },
+    [run, patientId],
+  );
+
   // Where added vitals go, in words (Q73), worked out when the sheet renders.
   const targetText = useMemo(() => {
     if (form.mode !== 'add') return null;
@@ -270,6 +299,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
     closeForm,
     submitForm,
     askRemove,
+    askRemoveVisit,
     busyId,
   };
 }

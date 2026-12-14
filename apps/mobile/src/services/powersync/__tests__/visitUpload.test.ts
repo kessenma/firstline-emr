@@ -242,4 +242,35 @@ describe('uploadVisitChange', () => {
     expect(lines).toContain(VITAL);
     expect(lines).not.toMatch(/36\.8|Temperature/);
   });
+
+  it('reports a removed visit with the removedAt the server answered, or a refusal (Q95)', async () => {
+    const removedAt = '2026-12-13T15:00:00.000Z';
+    const remove = { op: 'PATCH', id: VISIT, opData: { status: 'entered_in_error', updated_at: NOW.toISOString() } };
+    const ok = deps([{ status: 200, body: { encounter: { id: VISIT, status: 'entered_in_error', removedAt } } }]);
+    ok.d.onVisitRemoved = jest.fn();
+    ok.d.onVisitRemovalRefused = jest.fn();
+    await expect(uploadVisitChange('patient_encounters', remove, ok.d)).resolves.toBe('done');
+    expect(ok.calls[0]).toMatchObject({ method: 'PATCH', body: { status: 'entered_in_error' } });
+    expect(ok.d.onVisitRemoved).toHaveBeenCalledWith(VISIT, removedAt);
+    expect(ok.d.onVisitRemovalRefused).not.toHaveBeenCalled();
+
+    // An older server without removedAt: still reported, with null (no undo then)
+    const old = deps([{ status: 200, body: { encounter: { id: VISIT } } }]);
+    old.d.onVisitRemoved = jest.fn();
+    await uploadVisitChange('patient_encounters', remove, old.d);
+    expect(old.d.onVisitRemoved).toHaveBeenCalledWith(VISIT, null);
+
+    const refused = deps([{ status: 403 }]);
+    refused.d.onVisitRemoved = jest.fn();
+    refused.d.onVisitRemovalRefused = jest.fn();
+    await expect(uploadVisitChange('patient_encounters', remove, refused.d)).resolves.toBe('drop');
+    expect(refused.d.onVisitRemovalRefused).toHaveBeenCalledWith(VISIT);
+    expect(refused.d.onVisitRemoved).not.toHaveBeenCalled();
+
+    // Other visit edits say nothing
+    const edit = deps([{ status: 200, body: { encounter: { id: VISIT } } }]);
+    edit.d.onVisitRemoved = jest.fn();
+    await uploadVisitChange('patient_encounters', { op: 'PATCH', id: VISIT, opData: { status: 'finished' } }, edit.d);
+    expect(edit.d.onVisitRemoved).not.toHaveBeenCalled();
+  });
 });

@@ -37,6 +37,8 @@ interface Props {
   onAddVitals: (encounterId: string) => void;
   onEditVital: (o: ObservationRow) => void;
   onRemoveVital: (o: ObservationRow) => void;
+  /** Remove the whole visit (Q95: undo for about 20 minutes). */
+  onRemoveVisit?: (e: VisitView['encounter']) => void;
 }
 
 const SubTitle: React.FC<{ title: string; colors: Colors }> = ({ title, colors }) => (
@@ -66,6 +68,7 @@ export const VisitCard: React.FC<Props> = ({
   onAddVitals,
   onEditVital,
   onRemoveVital,
+  onRemoveVisit,
 }) => {
   const colors = useThemeColors();
   const isDark = useIsDarkMode();
@@ -257,6 +260,24 @@ export const VisitCard: React.FC<Props> = ({
                 </View>
               ))}
             </>
+          )}
+
+          {onRemoveVisit && (
+            <TouchableOpacity
+              style={[styles.addButton, { borderColor: removeColor }]}
+              onPress={() => onRemoveVisit(e)}
+              disabled={busyId === e.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove the visit of ${day}`}
+              testID={`remove-visit-${e.id}`}
+            >
+              {busyId === e.id ? (
+                <ActivityIndicator size="small" color={removeColor} />
+              ) : (
+                <Trash2 size={16} color={removeColor} />
+              )}
+              <Text style={[styles.addText, { color: removeColor }]}>Remove visit</Text>
+            </TouchableOpacity>
           )}
         </View>
       )}

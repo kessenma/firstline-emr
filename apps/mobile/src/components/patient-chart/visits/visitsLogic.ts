@@ -828,3 +828,25 @@ export function planRemoveVital(o: ObservationRow, nowIso: string): EditPlan {
     statement: updateStatement(OBSERVATIONS_TABLE, o.id, { status: 'entered_in_error', updated_at: nowIso }),
   };
 }
+
+/**
+ * Remove a visit = entered in error. The upload sends it as the visit route's PATCH; the server
+ * removes the visit's vitals and labs with it, and they can come back together with the undo
+ * (Q95) for RESTORE_WINDOW_MINUTES.
+ */
+export function planRemoveVisit(e: EncounterRow, nowIso: string): EditPlan {
+  if (e.status === 'entered_in_error') return { ok: true, statement: null };
+  return {
+    ok: true,
+    statement: updateStatement(ENCOUNTERS_TABLE, e.id, { status: 'entered_in_error', updated_at: nowIso }),
+  };
+}
+
+/** Observations whose visit was removed on this phone leave the chart with it. */
+export function withoutRemovedVisits(
+  observations: readonly ObservationRow[],
+  removedEncounterIds: ReadonlySet<string>,
+): ObservationRow[] {
+  if (removedEncounterIds.size === 0) return [...observations];
+  return observations.filter((o) => !o.encounterId || !removedEncounterIds.has(o.encounterId));
+}
