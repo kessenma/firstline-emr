@@ -16,6 +16,7 @@ import {
   oidcReplayDetection,
   oidcBackchannelAuthRequests,
 } from '@/db/schema/oidc';
+import { hashAccessToken } from './oidc-tokens';
 
 // Map model names to their database tables
 const models: Record<string, any> = {
@@ -61,12 +62,17 @@ export class DrizzleOidcAdapter {
     }
   }
 
+  // Access tokens are stored under their hash (lib/oidc-tokens.ts)
+  private storedId(id: string): string {
+    return this.model === 'AccessToken' ? hashAccessToken(id) : id;
+  }
+
   // Create or update a record
   async upsert(id: string, payload: any, expiresIn: number): Promise<void> {
     const expiresAt = new Date(Date.now() + expiresIn * 1000);
 
     const data: any = {
-      id,
+      id: this.storedId(id),
       payload,
       expiresAt,
     };
@@ -104,7 +110,7 @@ export class DrizzleOidcAdapter {
       const result = await db
         .select()
         .from(this.table)
-        .where(eq(this.table.id, id))
+        .where(eq(this.table.id, this.storedId(id)))
         .limit(1);
 
       if (!result.length) {
@@ -193,7 +199,7 @@ export class DrizzleOidcAdapter {
   // Delete a record by ID
   async destroy(id: string): Promise<void> {
     try {
-      await db.delete(this.table).where(eq(this.table.id, id));
+      await db.delete(this.table).where(eq(this.table.id, this.storedId(id)));
     } catch (error) {
       console.error(`OIDC Adapter destroy error for ${this.model}:`, error);
     }

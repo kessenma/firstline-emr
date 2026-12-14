@@ -10,6 +10,7 @@ import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
 import { consumeAuthorizationCode } from '@/lib/oidc-codes';
+import { hashAccessToken } from '@/lib/oidc-tokens';
 import { eq } from 'drizzle-orm';
 
 // RSA key pair for signing tokens - generated once per process
@@ -258,9 +259,9 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
         const accessToken = randomUUID();
         const idToken = await generateIdToken(payload.accountId, payload.nonce, clientId);
 
-        // Store access token
+        // Store access token by its hash; the token itself goes only to the client
         await db.insert(oidcAccessTokens).values({
-          id: accessToken,
+          id: hashAccessToken(accessToken),
           grantId: authCode.grantId,
           payload: {
             accountId: payload.accountId,
@@ -297,11 +298,11 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
 
       const accessToken = authHeader.slice(7);
 
-      // Look up the access token
+      // Look up the access token by its hash
       const tokenResult = await db
         .select()
         .from(oidcAccessTokens)
-        .where(eq(oidcAccessTokens.id, accessToken))
+        .where(eq(oidcAccessTokens.id, hashAccessToken(accessToken)))
         .limit(1);
 
       if (!tokenResult.length) {

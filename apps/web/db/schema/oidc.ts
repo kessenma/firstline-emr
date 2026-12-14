@@ -19,7 +19,8 @@ export const oidcAuthorizationCodes = pgTable(
   }),
 );
 
-// OIDC access tokens
+// OIDC access tokens. `id` holds the SHA-256 hex hash of the token
+// (lib/oidc-tokens.ts hashAccessToken), never the token itself.
 export const oidcAccessTokens = pgTable(
   'oidc_access_tokens',
   {
