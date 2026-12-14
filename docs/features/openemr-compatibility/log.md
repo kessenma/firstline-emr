@@ -646,3 +646,17 @@ Watch out:  links written by automatic sends carry the id of one `send` job per 
             (options.automatic = true, done, no patients): link ownership and pull facts key on
             the job kind. It shows in Past runs until the list filters it.
 
+## 2026-12-14 · P6-E docs · worker openemr-p6-docs
+Did:        send.mdx "Automatic sending" (turn on, the question, 15 min / 1 h, Needs attention,
+            pauses, 24 h notice, what it never does, the notifications server); status row Being
+            built; index "Not a live sync"; Q120 applied on data-and-privacy (questions.md has
+            before/after); admin data-exchange, services/telegram-bot (third job, health),
+            backups (restore pauses), overview, running, security lines. 6 shots oemrsend-05…10.
+            Plan bookkeeping: P6-A/B/C boxes, edge-case ticks, Q126–Q128 decision, tracking,
+            testing.md Phase 6, P6-B's CLAUDE.md lines under Blocked edits.
+State:      branch openemr-p6-docs pushed; scratch DB oe_p6e, bucket oe-p6e, dev server, browser gone.
+Next:       lead merges; flip the status row to Available at the phase check.
+Watch out:  a made-up connection row (encrypted made-up secrets, openemr.example.org) is enough
+            for every card state; keep `ticker_seen_at` fresh and due times ahead, or the open
+            page ticks and tries to send to the made-up server.
+

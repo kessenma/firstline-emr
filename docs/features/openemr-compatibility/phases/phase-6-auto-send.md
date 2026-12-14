@@ -343,14 +343,17 @@ A, B and C at once. C codes against the P6-0 types and the `runTick` stub; B aga
 
 ### P6-E · Docs
 
-- [ ] `openemr/send.mdx`: the automatic part (what it sends, the 15-minute wait and one-hour cap,
+- [x] `openemr/send.mdx`: the automatic part (what it sends, the 15-minute wait and one-hour cap,
   the prompt, what needs a person, pause and off, the notifications server it relies on);
   `openemr/index.mdx` status row; the admin data-exchange page.
-- [ ] `leadership/data-and-privacy.mdx`, "When" cell of the OpenEMR row: add "or automatically
+- [x] `leadership/data-and-privacy.mdx`, "When" cell of the OpenEMR row: add "or automatically
   after each change" (Q120). Before/after in `questions.md` → Wording; published with the docs,
   Kyle reviews after.
-- [ ] Screenshots of the card and the prompt from the seeded stack.
+- [x] Screenshots of the card and the prompt from the seeded stack.
 - **Done when:** code-refs, shots and docs build pass.
+  Checked 2026-12-14 (log.md, P6-E): code-refs 121 refs pass, shots 107/137, build 227 pages,
+  no dead internal links. Also: the notifications-server service page, backups, overview,
+  running and security pages. Status row set to Being built; the lead flips it at the phase check.
 
 ## Phase check (lead)
 

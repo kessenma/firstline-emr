@@ -430,6 +430,9 @@ Not fixed:
 - Merge checks at 2825459 (lead): web types 1 (old); web 1306/0; mobile 519 pass / 4 old suites;
   DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN 0 fail; phase-4
   24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
+- P6-E (`openemr-p6-docs`): code-refs 121 references pass; shots 107/137 (6 new, card states from
+  a scratch stack with a made-up connection, states set by SQL); docs build 227 pages; 6165
+  internal links in `out/`, none dead; send page read in light and dark.
 
 ### For a person
 
@@ -441,3 +444,5 @@ Not fixed:
   `ticker_seen_at` moving with the real ticker.
 - [ ] The test install: notifications server ticking with no bot tokens; a redeploy while a
   change waits sends it once.
+- [ ] Kyle: the Q120 "What leaves your server" wording, published for his review (questions.md →
+  Wording waiting for approval).
