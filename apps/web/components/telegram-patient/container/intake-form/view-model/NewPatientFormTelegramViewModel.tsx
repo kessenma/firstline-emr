@@ -11,6 +11,7 @@ import type { PartialPatientFormData } from "./../types/patient"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod/v3"
+import { emptyMeasureEntry, readMeasureEntry, type MeasureEntry, type UnitSystem } from "@firstline/shared/visits"
 
 // Define the form values type that the view is expecting
 export type NewPatientFormTelegramValues = {
@@ -27,6 +28,10 @@ export type NewPatientFormTelegramValues = {
     medicationItems?: string[]
     allergyAnswer?: "" | "yes" | "none"
     allergyItems?: string[]
+    // Optional height and weight, typed in the sheet's units (Q74).
+    intakeUnits?: UnitSystem
+    heightEntry?: MeasureEntry
+    weightEntry?: MeasureEntry
     preferredLanguage: string
     isPatientFields: {
         isPatient: boolean
@@ -34,6 +39,16 @@ export type NewPatientFormTelegramValues = {
     }
     [key: string]: any
 }
+
+// A height or weight as typed: blank is fine, anything else must read as a number above zero.
+const measureEntrySchema = z
+    .object({
+        unit: z.string(),
+        value: z.string(),
+        feet: z.string().optional(),
+        inches: z.string().optional(),
+    })
+    .refine((e) => readMeasureEntry(e, "").ok, { message: "Enter a number above zero" })
 
 // Define the form schema for validation
 const formSchema = z.object({
@@ -52,6 +67,9 @@ const formSchema = z.object({
     medicationItems: z.array(z.string().max(255)).max(30).optional(),
     allergyAnswer: z.enum(["", "yes", "none"]).optional(),
     allergyItems: z.array(z.string().max(255)).max(30).optional(),
+    intakeUnits: z.enum(["metric", "us"]).optional(),
+    heightEntry: measureEntrySchema.optional(),
+    weightEntry: measureEntrySchema.optional(),
     preferredLanguage: z.string(),
     isPatientFields: z
         .object({
@@ -111,6 +129,9 @@ export function useNewPatientFormTelegramViewModel({
             medicationItems: initialData?.medicationItems || [],
             allergyAnswer: initialData?.allergyAnswer || "",
             allergyItems: initialData?.allergyItems || [],
+            intakeUnits: initialData?.intakeUnits || "metric",
+            heightEntry: initialData?.heightEntry || emptyMeasureEntry("height", initialData?.intakeUnits || "metric"),
+            weightEntry: initialData?.weightEntry || emptyMeasureEntry("weight", initialData?.intakeUnits || "metric"),
             preferredLanguage: initialData?.preferredLanguage || "English",
             isPatientFields: {
                 isPatient: initialData?.isPatientFields?.isPatient ?? true,
