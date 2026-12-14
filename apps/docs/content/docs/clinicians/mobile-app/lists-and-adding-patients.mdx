@@ -30,8 +30,13 @@ tap. They're on the chart's **Info** tab. In the **Dashboard** chart layout (**S
 - **Offline:** changes are saved on the phone and upload when it's back online. The phone checks
   each change by the server's rules first; if the server still refuses one, the change is undone
   at the next sync.
-- **Codes:** an ICD-10 code added on the web shows next to the problem and stays when you edit the
-  problem here. The app has no code search.
+- **Codes:** a problem can have an ICD-10 code. Search by words or by code ("asthma", "J45") under
+  **ICD-10 code (optional)** and tap one; if you haven't typed the problem yet, the code's title
+  fills it. Offline, the search covers about 3,900 common codes kept in the app; when the phone
+  reaches the server it searches the full list, and the line under the box says which. If the
+  code you need isn't found offline, save the problem without one and add it when online or on
+  the web. A code is saved the same way as on the web. Codes from an import show and stay as they
+  are.
 - **Record number:** the chart header shows it (**Record no. 000123**). A patient added offline has
   none until the phone has synced.
 

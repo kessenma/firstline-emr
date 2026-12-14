@@ -264,6 +264,39 @@ allergies" rule from `allergyState`, so the server has no reason to refuse it.
 - **Done when:** docs build, code-refs and shots pass; the `CLAUDE.md` proposals are with the
   lead.
 
+## Q42 follow-up: ICD-10 codes on the phone
+
+Kyle (Q42, 2026-12-13): "A small offline code list on the phone". Branch `openemr-q42-codes`.
+
+Sizes measured on the server's FY2027 file (`apps/web/data/codes/icd10cm-2027.tsv.gz`):
+
+| Candidate | Codes | Text | Gzipped |
+|---|---|---|---|
+| Full list | 74,879 | 6.2 MB (6.7 MB as JSON) | 540 KB |
+| Prefixes seen at least once in the surveys below | 16,258 | 1.1 MB | 135 KB |
+| … at least 10 times | 5,228 | 351 KB | 47 KB |
+| … at least 20 times | 3,096 | 204 KB | 29 KB |
+| Humanitarian categories only | 955 | 48 KB | 9 KB |
+| **Chosen:** 20+ mentions, humanitarian categories, demo codes | **3,922** | **268 KB** | **38 KB** |
+
+- "Common" comes from data, not memory: diagnosis prefixes recorded at least 20 times in CDC/NCHS
+  public-use surveys NAMCS 2019 (office doctors) and NHAMCS 2022 (emergency departments),
+  plus a by-hand list of categories common in humanitarian settings (cholera, malaria, measles,
+  malnutrition, scabies, tetanus, burns by extent …) and the demo data's codes. Every valid code
+  under a picked prefix goes in; injury codes only for the initial encounter (7th character A).
+- Every code and title comes from the server's own file; a jest test checks them against it.
+  Generator and inputs: `scripts/phone-codes/` (README there). Output:
+  `apps/mobile/src/data/icd10cmCommon.ts`.
+- Search: `searchCodeIndex` (`packages/shared/src/clinical/codeSearch.ts`) ranks like the server
+  (code prefix with or without the dot first, then words in any order, shortest titles first,
+  Q30). The scratch-database code test compares both on the full list for 25 queries.
+- Problem form (`clinical-lists/CodePickerField.tsx`, `useProblemCodeSearch.ts`): the phone's
+  results show at once; after a 350 ms pause the server's `GET /api/icd10/search` is asked and
+  its answer replaces them for the same query. Any failure keeps the phone's results silently.
+  Picked codes are stored like web picks (`code_system`, `code`, `code_display`), so sync,
+  export and send don't change. Imported (non-ICD) codes stay read-only.
+- Not done: no in-app attribution line for the code list (the web has none either); no Pixel run.
+
 ## Phase check (lead)
 
 - [ ] Mobile types: 0 errors (baseline 0 on `openemr` bdb7326). Mobile jest: 207 pass / 4 fail

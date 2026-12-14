@@ -46,6 +46,8 @@ The titles here are unchanged.
 
 3. Point `bundledFile` and `edition` in `lib/codes/systems.ts` at the new file, delete the old
    one, and update this page (row count, URLs, checksums).
+4. Rebuild the phone's offline subset from it: `bun scripts/phone-codes/build.ts` from the
+   repository root (`scripts/phone-codes/README.md`).
 
 The start-up load only adds codes that are missing, so changed titles reach an existing install
 when someone runs `bun scripts/load-codes.ts icd10cm` there. No load ever deletes a code.
