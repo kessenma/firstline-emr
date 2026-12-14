@@ -311,6 +311,12 @@
     transition: color 180ms ease;
   }
 
+  /* Error text: the destructive background colour, or a lighter red where the theme sets
+     --destructive-text (dark). */
+  .text-destructive {
+    color: hsl(var(--destructive-text, var(--destructive)));
+  }
+
   .text-white {
     color: #ffffff;
   }
@@ -541,12 +547,14 @@
     --secondary-foreground: 0 0% 9%;
  
     --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
+    /* 40% (not 45.1%) so muted text is >= 4.5:1 on muted, secondary and card backgrounds. */
+    --muted-foreground: 0 0% 40%;
  
     --accent: 0 0% 96.1%;
     --accent-foreground: 0 0% 9%;
  
-    --destructive: 0 84.2% 60.2%;
+    /* red-600: >= 4.5:1 for white text on it (badges, buttons) and as text on light pages. */
+    --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 0 0% 89.8%;
@@ -592,6 +600,8 @@
  
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
+    /* The dark red above is a background; as text on the dark page it was 2:1. */
+    --destructive-text: 0 84.2% 70%;
  
     --border: 0 0% 14.9%;
     --input: 0 0% 14.9%;
