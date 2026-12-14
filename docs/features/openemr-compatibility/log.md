@@ -742,3 +742,18 @@ Next:       merge into `openemr`; dispatch P7-A to P7-D (new DB test groups: FHI
 Watch out:  no 32+ character hex or base64 literals in tests (a secret scanner flags them);
             compute hashes at run time.
 
+
+## 2026-12-14 · P7-C bulk export · worker
+Did:        `lib/fhir/api/bulk/`: kick-off (system, Patient, Group), status polls that step the
+            job, manifest with `deleted` for `_since`, files streamed with gzip to the starting
+            client only, DELETE, limits (1 per client, 2 per server, 2 s polls), 24 h files,
+            sweep (files, idle exports, revoked clients, deletion records, usage, leftover
+            folders), restore hook in `restoreService.ts`; `getObjectStream` in storage-service.
+Checked:    web types 1 (old); web 1415 pass / 0 fail (baseline 1401); FHIRAPI suite on a seeded
+            scratch DB 117/0 (bulk.db 11/0); live `next dev` with the wiring applied locally:
+            44/44 checks, HL7 validator 0 errors on 152 lines.
+State:      branch openemr-p7-bulk pushed; scratch DBs, bucket and dev server removed.
+Next:       lead wires `bulkHandlers` into API_HANDLERS and `apiExportStep` into stepModules;
+            P7-D calls `cancelClientExports` on revoke.
+Watch out:  transactionTime is kick-off minus 10 min: a live `_since` check of a deletion has to
+            wait 10 minutes after the delete.
