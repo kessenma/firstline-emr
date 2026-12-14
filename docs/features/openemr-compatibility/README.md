@@ -630,8 +630,8 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 3 Connect, pull, send | Done (2026-12-13), Q17 pending; ready for Kyle to merge | `openemr` |
 | 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
-| 6 Automatic sending | P6-0, P6-A, P6-B, P6-C merged (2825459); P6-E docs on `openemr-p6-docs`; P6-D and the phase check to do | `openemr` |
-| 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`, Q129–Q138 with defaults); P7-0 after the Phase 6 check | `openemr-p7-plan` |
+| 6 Automatic sending | Done (2026-12-14): P6-0, A to E merged; phase-6.ts 20/20 twice locally, 18/18 on t2; checks green. Open: the person checks in testing.md (deploy overlap, card on t2) | `openemr` |
+| 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`, Q129–Q138 with defaults); P7-0 next | `openemr` |
 | Later: inviting imported staff | Prototype | |
 
 **Come back to** (parked on purpose; the lead raises each one at the point named):
