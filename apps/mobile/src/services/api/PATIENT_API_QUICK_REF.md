@@ -1,5 +1,11 @@
 # Patient API Service - Quick Reference
 
+> **Removed:** `getPatients`, `getPatient`, `updatePatient`, `deletePatient`,
+> `updatePatientWriteThrough` and `deletePatientWriteThrough`. They called `/api/patients`,
+> which the server doesn't have, and nothing used them. The examples below that name them are
+> out of date: the app reads and edits patients through PowerSync (`hooks/usePatients.ts`), and
+> `createPatient` posts to `/api/patient`.
+
 ## 🚀 Quick Start
 
 ```typescript

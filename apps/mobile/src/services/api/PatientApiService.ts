@@ -108,52 +108,6 @@ export class PatientApiService extends BaseApiService {
   // ============================================================================
 
   /**
-   * Get patients with pagination (HTTP)
-   */
-  async getPatients(
-    options: PatientQueryOptions = {},
-  ): Promise<ApiResponse<PatientListResponse>> {
-    const {
-      page = 1,
-      limit = 20,
-      sortBy = 'createdAt',
-      sortDirection = 'DESC',
-      filters,
-    } = options;
-
-    const params: Record<string, any> = {
-      page,
-      limit,
-      sortBy,
-      sortDirection,
-    };
-
-    // Add filters
-    if (filters) {
-      if (filters.status) params.status = filters.status;
-      if (filters.priority) params.priority = filters.priority;
-      if (filters.specialty) params.specialty = filters.specialty;
-      if (filters.search) params.search = filters.search;
-    }
-
-    return this.request<PatientListResponse>('/api/patients', {
-      method: 'GET',
-      params,
-      cacheOffline: true,
-    });
-  }
-
-  /**
-   * Get a single patient by ID (HTTP)
-   */
-  async getPatient(id: string): Promise<ApiResponse<Patient>> {
-    return this.request<Patient>(`/api/patients/${id}`, {
-      method: 'GET',
-      cacheOffline: true,
-    });
-  }
-
-  /**
    * Create a new patient (HTTP)
    */
   async createPatient(
@@ -162,28 +116,6 @@ export class PatientApiService extends BaseApiService {
     return this.request<Patient>('/api/patient', {
       method: 'POST',
       body: patient,
-    });
-  }
-
-  /**
-   * Update a patient (HTTP)
-   */
-  async updatePatient(
-    id: string,
-    updates: Partial<Patient>,
-  ): Promise<ApiResponse<Patient>> {
-    return this.request<Patient>(`/api/patients/${id}`, {
-      method: 'PATCH',
-      body: updates,
-    });
-  }
-
-  /**
-   * Delete a patient (HTTP)
-   */
-  async deletePatient(id: string): Promise<ApiResponse<void>> {
-    return this.request<void>(`/api/patients/${id}`, {
-      method: 'DELETE',
     });
   }
 
@@ -424,98 +356,6 @@ export class PatientApiService extends BaseApiService {
         success: false,
         syncStatus: {
           id: patientId,
-          synced: false,
-          pendingChanges: true,
-          conflicted: false,
-        },
-        error: error instanceof Error ? error : new Error('Unknown error'),
-      };
-    }
-  }
-
-  /**
-   * Update patient with write-through
-   */
-  async updatePatientWriteThrough(
-    id: string,
-    updates: Partial<Patient>,
-  ): Promise<WriteThroughResult> {
-    try {
-      // 1. Write to local PowerSync database first
-      const dbUpdates = entityToRow(updates);
-      await powerSyncService.update('patients', id, dbUpdates);
-
-      // 2. Attempt to sync to server if online
-      let serverPatient: Patient | undefined;
-
-      if (this.isOnline() && FeatureFlagUtils.isHttpFallbackEnabled()) {
-        try {
-          const response = await this.updatePatient(id, updates);
-          serverPatient = response.data;
-        } catch (error) {
-          console.warn('Server sync failed, will retry later:', error);
-        }
-      }
-
-      // 3. Get updated patient from local DB
-      const localPatient = await this.getPatientOffline(id);
-
-      // 4. Get sync status
-      const syncStatus = await this.getPatientSyncStatus(id);
-
-      return {
-        success: true,
-        data: serverPatient || localPatient.data,
-        syncStatus,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        syncStatus: {
-          id,
-          synced: false,
-          pendingChanges: true,
-          conflicted: false,
-        },
-        error: error instanceof Error ? error : new Error('Unknown error'),
-      };
-    }
-  }
-
-  /**
-   * Delete patient with write-through
-   */
-  async deletePatientWriteThrough(id: string): Promise<WriteThroughResult> {
-    try {
-      // 1. Delete from local PowerSync database first
-      await powerSyncService.delete('patients', id);
-
-      // 2. Attempt to sync to server if online
-      let httpSuccess = false;
-
-      if (this.isOnline() && FeatureFlagUtils.isHttpFallbackEnabled()) {
-        try {
-          await this.deletePatient(id);
-          httpSuccess = true;
-        } catch (error) {
-          console.warn('Server sync failed, will retry later:', error);
-        }
-      }
-
-      return {
-        success: true,
-        syncStatus: {
-          id,
-          synced: httpSuccess,
-          pendingChanges: !httpSuccess,
-          conflicted: false,
-        },
-      };
-    } catch (error) {
-      return {
-        success: false,
-        syncStatus: {
-          id,
           synced: false,
           pendingChanges: true,
           conflicted: false,
