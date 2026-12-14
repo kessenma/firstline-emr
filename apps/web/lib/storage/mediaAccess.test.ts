@@ -46,8 +46,8 @@ const lookups: MediaAccessLookups = {
   async internalThreadMembers(id) {
     return id === THREAD ? [LEAD, TRIAGE] : null;
   },
-  async missionExists(id) {
-    return id === MISSION;
+  async missionMembers(id) {
+    return id === MISSION ? [LEAD, TRIAGE] : null;
   },
   async callPatientId(id) {
     return id === CALL ? PATIENT : null;
@@ -163,9 +163,17 @@ describe("canViewMedia", () => {
     expect(await allowed(adminDoctor, `prod/internal-messages-photos/${GONE}/p.jpg`)).toBe(false);
   });
 
-  test("mission files: any staff member, for a mission that exists", async () => {
-    expect(await allowed(outsideDoctor, `prod/missions/${MISSION}/a.pdf`)).toBe(true);
+  test("mission files: the mission's members or an admin", async () => {
+    const sheet = `prod/missions/${MISSION}/attachments/sheet.pdf`;
+    expect(await allowed(lead, sheet)).toBe(true); // member
+    expect(await allowed(triage, sheet)).toBe(true); // member
+    expect(await allowed(adminDoctor, sheet)).toBe(true); // admin, not a member
+    expect(await allowed(outsideDoctor, sheet)).toBe(false); // not a member
+    expect(await allowed(specialtyDoctor, `prod/thumbs/missions/${MISSION}/hospitals/General/h.jpg.webp`)).toBe(false);
+    expect(await allowed(lead, `prod/thumbs/missions/${MISSION}/hospitals/General/h.jpg.webp`)).toBe(true);
+    // mission that doesn't exist
     expect(await allowed(adminDoctor, `prod/missions/${GONE}/a.pdf`)).toBe(false);
+    expect(await allowed(lead, `prod/missions/${GONE}/a.pdf`)).toBe(false);
   });
 
   test("admin broadcasts and branding: any staff member", async () => {

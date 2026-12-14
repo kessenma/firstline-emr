@@ -37,6 +37,11 @@ import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
 import type { MissionOption, MissionHospital } from '../../../hooks/useMissions';
 import { useSyncStatus } from '../../../hooks/powersync';
+import {
+  ASK_TO_JOIN_MISSION,
+  MISSION_FILES_MEMBERS_ONLY,
+  missionJoinRequestResult,
+} from '@firstline/shared/media';
 
 interface MissionMember {
   id: string;
@@ -75,10 +80,14 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
   const [expandedHospital, setExpandedHospital] = useState<number | null>(null);
   const [downloadingImage, setDownloadingImage] = useState<string | null>(null);
+  // The members list answers 403 to someone outside the mission (admins get it too),
+  // the same people the media routes refuse mission files to.
+  const [isOutsider, setIsOutsider] = useState(false);
 
   const fetchMembers = useCallback(async () => {
     if (!mission?.id) return;
     setMembersLoading(true);
+    setIsOutsider(false);
     try {
       const token = await getStoredToken();
       const res = await fetch(
@@ -88,6 +97,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
           headers: { Authorization: `Bearer ${token}` },
         },
       );
+      setIsOutsider(res.status === 403);
       if (res.ok) {
         const data = await res.json();
         setMembers(data.members || []);
@@ -111,9 +121,42 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     );
   };
 
+  const askToJoin = async () => {
+    if (!mission?.id) return;
+    let status = 0;
+    let message: string | undefined;
+    try {
+      const token = await getStoredToken();
+      const res = await fetch(getApiUrl('/missions/request-join'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ missionIds: [mission.id] }),
+      });
+      status = res.status;
+      message = (await res.json().catch(() => ({})))?.message;
+    } catch (err) {
+      console.warn('[MissionInfo] Failed to request to join:', err);
+    }
+    Alert.alert(ASK_TO_JOIN_MISSION, missionJoinRequestResult(status, message).text);
+  };
+
+  const offerToJoin = () => {
+    Alert.alert('Mission members only', MISSION_FILES_MEMBERS_ONLY, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: ASK_TO_JOIN_MISSION, onPress: () => void askToJoin() },
+    ]);
+  };
+
   const handleViewAttachment = async (filePath: string, contentType: string) => {
     const dataUri = await viewAttachment(filePath);
     if (!dataUri) {
+      if (isOutsider) {
+        offerToJoin();
+        return;
+      }
       Alert.alert('Error', 'Could not load attachment. Check your connection.');
       return;
     }
@@ -191,6 +234,8 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
         if (data.signedUrl) {
           Linking.openURL(data.signedUrl);
         }
+      } else if (isOutsider) {
+        offerToJoin();
       } else {
         Alert.alert('Error', 'Could not get download link.');
       }

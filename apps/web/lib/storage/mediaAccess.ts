@@ -17,9 +17,9 @@
 //   profile photos, feedback files   → the user themself or an admin
 //   medical licences                 → the licence holder or an admin
 //   staff message attachments        → the thread's participants or an admin
-//   mission files                    → every signed-in staff member, as the
-//                                      missions list and mission sheets show
-//                                      every mission (the mission must exist)
+//   mission files                    → the mission's members (users.missions)
+//                                      or an admin; others can ask to join
+//                                      (POST /api/missions/request-join)
 //   admin broadcasts, branding       → every signed-in staff member
 //
 // Keys that match no known owner are refused. The route answers 404 for a
@@ -69,7 +69,8 @@ export interface MediaAccessLookups {
   ): Promise<{ patient: PatientAccessFacts | null; participantIds: string[] } | null>;
   /** Null when the thread doesn't exist. */
   internalThreadMembers(threadId: string): Promise<string[] | null>;
-  missionExists(missionId: string): Promise<boolean>;
+  /** Users whose missions list names this mission; null when the mission doesn't exist. */
+  missionMembers(missionId: string): Promise<string[] | null>;
   callPatientId(sessionId: string): Promise<string | null>;
   userExists(userId: string): Promise<boolean>;
   /** The user whose licence this is (new keys carry the id; legacy keys are looked up). */
@@ -218,8 +219,10 @@ export async function canViewMedia(
       const members = await lookups.internalThreadMembers(owner.threadId);
       return !!members && (!!viewer.isAdmin || members.includes(viewer.userId));
     }
-    case "mission":
-      return lookups.missionExists(owner.missionId);
+    case "mission": {
+      const members = await lookups.missionMembers(owner.missionId);
+      return !!members && (!!viewer.isAdmin || members.includes(viewer.userId));
+    }
     case "staff":
       return true;
     case "unknown": {
