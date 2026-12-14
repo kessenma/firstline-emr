@@ -15,6 +15,11 @@
 //   connection "Sign in to OpenEMR again" and throws that content-free message (the runner marks
 //   the job failed with it).
 // - One data_exchange_log row per patient processed (D19).
+// - Patient lock (Phase 6, AD4): before sending a patient the step claims the patient's
+//   `fhir_outbox` row (created when missing) as `job:<id>`; while automatic sending holds it the
+//   step waits and tries again ("being sent automatically"). A finished patient's outcome is
+//   written to that row too (state, sent_through, last_result), so one place shows each
+//   patient's latest outcome, manual or automatic.
 
 import { eq } from "drizzle-orm";
 import { db as appDb } from "@/db";
