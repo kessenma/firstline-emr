@@ -41,6 +41,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q97 | Phase 4 bundles a small LOINC list (vitals and common labs) and NLM's RxNorm prescribable list. LOINC's licence requires its notice, word for word, on the page Firstline is downloaded from (the repo README) and in the app's licence or terms page; NLM asks for a similar statement. The exact texts are in questions.md under "Wording waiting for approval". Add them there, as written? | Not applied until you approve. | Before merging openemr to main |
 | Q98 | Lab results go to OpenEMR as one text document per visit. Put it in OpenEMR's "Lab Report" document folder, or with the other Firstline documents under "Medical Record"? | Medical Record, with the other Firstline documents. | P4-C |
 | Q99 | OpenEMR drops a prescription's diagnosis, date and prescriber when it is sent. Add "for <diagnosis>" to the dosage text so the reason isn't lost? | No; the dosage text stays as written. | P4-C |
+| Q100 | On the web chart, anyone who can open a patient's chart can add, edit and remove visits, vitals and labs, the same as the medical history lists. Limit that to Doctor and Triage accounts? | No; same as the lists. | P4-D |
 
 ## Answered
 
@@ -231,3 +232,9 @@ Edits an agent wasn't allowed to make (for example a `CLAUDE.md`), with the exac
   medicines; rows via /api/patient/{id}/list-items; ClinicalListsContext shared with notes and
   export |`, and add `/api/patient/{id}/list-items` (GET, POST) and
   `/api/patient/{id}/list-items/{itemId}` (PATCH, DELETE) to Key API Routes.
+
+- `apps/web/components/patient-chart/CLAUDE.md` (P4-D, 2026-12-13): add to the Sections table
+  `| Visits | visits/ | VisitsContext (one load per chart), list + open visit, vitals/labs forms
+  (unit per field, BP one reading, BMI), latest-vitals card, note picker/tag, call link, PDF part |`
+  and to Key API Routes: `GET/POST /api/patient/{id}/encounters`, `PATCH .../encounters/{encId}`,
+  `GET/POST .../observations`, `PATCH/DELETE .../observations/{obsId}`.
