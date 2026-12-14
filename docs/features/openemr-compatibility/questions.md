@@ -11,18 +11,28 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q129 | Phase 7: the API's token route: its own (`/api/fhir/auth/token`), or a branch of the admin sign-in route (`/api/oidc/token`) as D18 first said? | Its own route; nothing shared with admin sign-in (`phases/phase-7-fhir-api.md` → RF1, RD2) | P7-0 |
-| Q130 | Phase 7: how a system gives its public key: pasted only, or pasted or as a key set URL? | Both, because the SMART spec requires servers to accept both; the URL follows the same address rules as OpenEMR connections (D12) | P7-A |
-| Q131 | Phase 7: which patients a new API client reads | The form starts at "Chosen missions" (at least one); "All patients" asks to confirm; patients with no mission only under All | P7-D |
-| Q132 | Phase 7: staff names (Practitioner) and care teams over the API | Offered per client, unticked by default | P7-D |
-| Q133 | Phase 7: should the API record which patients each client read? | No: counts per client, hour and record type only, no patient ids (D19) | P7-B |
-| Q134 | Phase 7: records deleted outright (not marked entered in error): list them in "changes since" exports? | No, not in Phase 7; the docs say a copy kept elsewhere should run a full export now and then | P7-C |
-| Q135 | Phase 7: how long bulk export files stay | 24 hours after the export finishes, or until the client deletes them | P7-C |
-| Q136 | Phase 7: export one mission as a FHIR Group (`Group/<mission>/$export`) | Not in Phase 7: whole-server and all-patients exports only, both limited to the client's missions | P7-C |
-| Q137 | Phase 7: rate limits | 300 requests a minute per client (bursts of 60), 30 token requests a minute, one export at a time per client and two per server | P7-0 |
-| Q138 | Phase 7: "What leaves your server" page | Add a row for registered API clients in the Phase 7 docs; Kyle reviews after, as for Q120. Privacy policy wording drafted here, never edited | P7-F |
 
 ## Answered
+
+Kyle's answers on 2026-12-14 (tenth round):
+
+From the survey page.
+
+- **Q129** (Phase 7: the API's own sign-in route): Kyle, 2026-12-14: Its own route, nothing shared with admin sign-in.
+- **Q130** (Phase 7: how a system gives its key): Kyle, 2026-12-14: Pasted or as a key set URL (the standard requires both).
+- **Q131** (Phase 7: which patients a new API client reads): Kyle, 2026-12-14: Starts at chosen missions; 'All patients' asks to confirm.
+- **Q132** (Phase 7: staff names and care teams over the API): Kyle, 2026-12-14: Offered per client, unticked by default.
+- **Q133** (Phase 7: record which patients each client read?): Kyle, 2026-12-14: No, counts only, no patient ids.
+- **Q134** (Phase 7: records deleted outright in 'changes since' exports): Kyle, 2026-12-14: Yes, list them.
+- **Q135** (Phase 7: how long bulk export files stay): Kyle, 2026-12-14: 24 hours, or until the client deletes them.
+- **Q136** (Phase 7: export one mission as a FHIR Group): Kyle, 2026-12-14: Yes, in Phase 7.
+- **Q137** (Phase 7: rate limits): Kyle, 2026-12-14: 300 requests/min per client, 30 sign-ins/min, 1 export per client, 2 per server.
+- **Q138** (Phase 7: 'What leaves your server' page): Kyle, 2026-12-14: Add a row in the Phase 7 docs, Kyle reviews after.
+
+What changed because of them (lead): Q134 "changes since" exports list records deleted outright, so
+Phase 7 keeps a record of deletions (resource type, id, patient, time; no content) for the API to
+report. Q136 a mission can be exported on its own as a FHIR Group (`Group/<mission>/$export`) in
+Phase 7. The others confirm the plan's defaults.
 
 Kyle's answers on 2026-12-14 (ninth round):
 
