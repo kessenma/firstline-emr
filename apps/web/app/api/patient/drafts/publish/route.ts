@@ -9,6 +9,7 @@ import { draftTextToListItems, validateCreateListItems } from "@firstline/shared
 import { pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
 import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
+import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -75,10 +76,13 @@ export async function POST(request: NextRequest) {
       updatedAt: new Date(),
     };
 
-    // Handle gender — draft stores as varchar, patients uses enum
-    if (overrideFields.gender ?? draft.gender) {
-      patientData.gender = overrideFields.gender ?? draft.gender;
+    // Handle gender — draft stores as varchar, patients uses enum. Required when the web form
+    // asks for it (Q90); a draft's leftover text that isn't a gender value is refused.
+    const genderCheck = checkCreateGender(overrideFields.gender ?? draft.gender, requiresGender(payload));
+    if (!genderCheck.ok) {
+      return NextResponse.json({ error: genderCheck.error, field: "gender" }, { status: 400 });
     }
+    if (genderCheck.gender) patientData.gender = genderCheck.gender;
 
     // Handle specialty/specialties
     if (overrideFields.specialty) {
