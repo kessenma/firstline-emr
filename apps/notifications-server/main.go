@@ -27,6 +27,7 @@ var (
 	db         *sql.DB
 	pusher     *GorushPusher
 	voipPusher *VoipPusher
+	autoSender *AutoSender
 )
 
 func main() {
@@ -89,8 +90,14 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
+	// The automatic-sending ticker (Phase 6) runs whatever bot tokens are set.
+	// Built before the health server starts, which reads it.
+	autoSender = NewAutoSender(config.APIBaseURL, config.ServiceKey)
+
 	// Start health check and push API server in background
 	go startHealthServer()
+
+	go autoSender.Run(ctx)
 
 	// The staff bot is optional and independent of the patient bot.
 	startStaffBot(ctx)
@@ -392,9 +399,19 @@ const (
 	componentNotConfigured = "not_configured"
 )
 
+// advisoryComponents are reported by /health but never make the server
+// unhealthy: restarting this server can't fix them. openemr_auto_send is down
+// when the web app is (Phase 6, AD13), and a restart would stop the bots.
+var advisoryComponents = map[string]bool{
+	autoSendComponent: true,
+}
+
 // healthStatus is "unhealthy" only when a part that is configured is down.
 func healthStatus(components map[string]string) string {
-	for _, state := range components {
+	for name, state := range components {
+		if advisoryComponents[name] {
+			continue
+		}
 		if state == componentDown {
 			return "unhealthy"
 		}
@@ -441,6 +458,7 @@ func startHealthServer() {
 			"staff_bot":   componentNotConfigured,
 			"apns":        componentNotConfigured,
 		}
+		components[autoSendComponent] = autoSender.Health()
 		if db != nil {
 			components["database"] = componentDown
 			if dbConnected {
