@@ -6,27 +6,14 @@ import { TouchableOpacity, Text, ViewStyle, TextStyle, StyleProp } from 'react-n
 import { SendHorizonal } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography, sizes } from '../../utils/theme';
+import {
+  buttonContentColor,
+  disabledButtonColors,
+  isBareVariant,
+  type ButtonVariant,
+} from '../../utils/buttonColors';
 
-type ButtonVariant =
-  | 'default'
-  | 'destructive'
-  | 'outline'
-  | 'secondary'
-  | 'ghost'
-  | 'link'
-  | 'teal'
-  | 'tealOutline'
-  | 'blue'
-  | 'blueOutline'
-  | 'red'
-  | 'redOutline'
-  | 'green'
-  | 'greenOutline'
-  | 'purple'
-  | 'purpleOutline'
-  | 'pink'
-  | 'pinkOutline'
-  | 'submit';
+export { buttonContentColor };
 
 type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
@@ -49,7 +36,18 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
     flexDirection: 'row' as const,
   };
 
-  const disabledStyle = disabled ? { opacity: 0.5 } : {};
+  // Disabled: theme tokens (grey fill, border, muted text), readable in light and dark.
+  // Fading the normal colors instead left navy and cream nearly invisible in dark mode.
+  const disabledColors = disabledButtonColors(colors);
+  const disabledStyle = !disabled
+    ? {}
+    : isBareVariant(variant)
+      ? { backgroundColor: 'transparent' }
+      : {
+          backgroundColor: disabledColors.backgroundColor,
+          borderWidth: 1,
+          borderColor: disabledColors.borderColor,
+        };
 
   switch (variant) {
     case 'default':
@@ -187,53 +185,12 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
   }
 };
 
-const getTextStyles = (variant: ButtonVariant, _colors: any) => {
-  const baseTextStyle = {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium as any,
-  };
-
-  switch (variant) {
-    case 'default':
-    case 'teal':
-    case 'blue':
-    case 'red':
-    case 'green':
-    case 'purple':
-    case 'pink':
-      return {
-        ...baseTextStyle,
-        color: '#FFF9F4', // White text on colored backgrounds
-      };
-    case 'destructive':
-      return {
-        ...baseTextStyle,
-        color: '#FFF9F4', // White text on red
-      };
-    case 'outline':
-    case 'secondary':
-    case 'ghost':
-    case 'tealOutline':
-    case 'blueOutline':
-    case 'redOutline':
-    case 'greenOutline':
-    case 'purpleOutline':
-    case 'pinkOutline':
-    case 'submit':
-      return {
-        ...baseTextStyle,
-        color: '#2A3867', // Navy text on outlines
-      };
-    case 'link':
-      return {
-        ...baseTextStyle,
-        color: '#2A3867',
-        textDecorationLine: 'underline' as const,
-      };
-    default:
-      return baseTextStyle;
-  }
-};
+const getTextStyles = (variant: ButtonVariant, colors: any, disabled: boolean) => ({
+  fontSize: typography.fontSize.sm,
+  fontWeight: typography.fontWeight.medium as any,
+  color: buttonContentColor(variant, colors, disabled),
+  ...(variant === 'link' ? { textDecorationLine: 'underline' as const } : {}),
+});
 
 const getSizeStyles = (size: ButtonSize) => {
   switch (size) {
@@ -269,7 +226,7 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
     ];
 
     const textStyleCombined = [
-      getTextStyles(variant, colors),
+      getTextStyles(variant, colors, disabled),
       textStyle,
     ];
 
@@ -286,7 +243,11 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
         {...props}
       >
         {variant === 'submit' && (
-          <SendHorizonal size={16} color={colors.primary} style={{ marginRight: spacing.sm }} />
+          <SendHorizonal
+            size={16}
+            color={disabled ? buttonContentColor(variant, colors, true) : colors.primary}
+            style={{ marginRight: spacing.sm }}
+          />
         )}
         {typeof children === 'string' ? (
           <Text style={textStyleCombined}>{children}</Text>
