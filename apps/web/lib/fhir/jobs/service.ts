@@ -3,7 +3,7 @@
 // data_exchange_log row (D19): who, what, counts, no patient content.
 
 import { recordPullDone, recordPullUndone } from "@/lib/fhir/pull";
-import { desc, eq, and, inArray, isNull, lt, or, asc } from "drizzle-orm";
+import { desc, eq, and, inArray, isNull, lt, or, asc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, missions } from "@/db/schema";
 import {
@@ -134,7 +134,13 @@ export async function listJobViews(limit: number): Promise<JobView[]> {
     console.error("[fhir-jobs] file retention sweep failed");
   }
   const n = Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 20, 1), 100);
-  const jobs = await db.select().from(fhirJobs).orderBy(desc(fhirJobs.createdAt)).limit(n);
+  // The job that automatic sending records its links under stays out of Past runs.
+  const jobs = await db
+    .select()
+    .from(fhirJobs)
+    .where(sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false`)
+    .orderBy(desc(fhirJobs.createdAt))
+    .limit(n);
   return viewsFor(jobs);
 }
 
