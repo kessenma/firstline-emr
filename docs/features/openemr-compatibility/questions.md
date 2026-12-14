@@ -34,6 +34,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q90 | The web create-patient form has no gender field, so a patient made there can't be sent to OpenEMR until someone sets gender on the chart ("Not ready: No gender"). Add a gender field to the form? | Add it as optional, with "Prefer not to say". | Phase 3 follow-up |
 | Q91 | When the certificate you chose to trust (Q35) expires, should Firstline refuse to connect until an admin checks and trusts the new one, or keep connecting and only warn? The status already warns 14 days before. | Refuse until it is trusted again. | Phase 3 follow-up |
 | Q92 | On the web, many "dark" styles follow the computer's theme instead of the theme picked in Firstline, so with Firstline dark and the computer light some text becomes unreadable (found on the older-bugs branch). Make every dark style follow the Firstline theme? Screens look different only when the two themes differ. | Yes, follow the Firstline theme. | Older bugs branch |
+| Q93 | The phone now carries 3,922 common ICD-10 codes for offline search (38 KB): codes seen at least 20 times in two US public health surveys, plus about 100 hand-picked conditions common in humanitarian settings (cholera, malaria, measles, malnutrition, burns …). Online, it searches the full 74,879. Keep this, take more (about 6,000 codes, 55 KB), or have a clinician review the hand-picked list first? | Keep 3,922 as is. | Phase 5 follow-up |
 
 ## Answered
 
