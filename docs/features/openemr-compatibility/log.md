@@ -470,3 +470,20 @@ Watch out:  the demo seed writes rx_orders without rx_order_items: export reads 
 - Waiting on Kyle: a TestFlight build from openemr; the docs status row stays "Being built" until
   he confirms it. Deploying the new sync rules makes every phone download everything once.
 - Phase 4 under way: P4-0, A, B merged; C, D, F running; E (phone) starts now that this check is in.
+
+## 2026-12-13 · P4-F LOINC and RxNorm code lists · worker openemr-p4-codes
+Did:        `data/codes/loinc-2.83-subset.tsv.gz` (179 terms: 27 vitals, 152 labs incl. the pre-op
+            set; 3.5 KB) and `rxnorm-prescribable-2026-12-07.tsv.gz` (21,628 RxCUIs: IN, PIN, MIN,
+            SCD, GPCK; 253 KB), loaded add-only by `load-codes.ts --startup`; readers for
+            Loinc.csv and RXNCONSO.RRF; `GET /api/codes/search?system=&q=` (ICD-10 ranking).
+Licences:   LOINC 2.83 (https://loinc.org/license): free; section 10 lets portions ship in software
+            with its notice, unchanged LOINC names, no third-party-copyright terms. Names came from
+            tx.fhir.org `$lookup` (the table download needs a LOINC account). RxNorm Current
+            Prescribable Content of 2026-12-07 (NLM download, no login): no licence, public domain;
+            NLM asks for its statement and a "may not be current" note;
+            SAB=RXNORM rows only. Details and notices in `apps/web/data/codes/README.md`.
+Checked:    all 18 pre-op lab codes and every vital code ACTIVE in LOINC 2.83; 4548-4 is HbA1c;
+            ESR display differs (4537-7). Start-up load on a fresh DB 1.6 s, second run adds 0 in
+            0.4 s; code_concepts 28 → 35 MB; searches under 3 ms warm.
+State:      branch openemr-p4-codes pushed; scratch DBs, dev server and raw downloads removed.
+Watch out:  the LOINC notice must also be on the download page and in the terms (section 10).

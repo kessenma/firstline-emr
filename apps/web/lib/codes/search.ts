@@ -4,14 +4,17 @@
 // without the dot (E11.9 and E119 both find E11.9), or words that start words of the display,
 // in any order ("diab type 2" finds "Type 2 diabetes mellitus …").
 //
-// Code matches come first, in code order; then display matches, shortest display first (the
-// general entry before its many qualified children). Word matching uses the GIN index on
+// Code matches come first, in code order (LOINC and RxNorm: the exact code, then shorter codes
+// first, since their codes are numbers); then display matches, shortest display first (the
+// general entry before its many qualified children: "metformin" before its tablets). The same
+// ranking for every list. Word matching uses the GIN index on
 // to_tsvector('simple', display); the code prefix is a LIKE on at most one system's rows.
 //
 // The caller passes the connection (the route passes `pool` from @/db) so this file stays free
 // of `@/` imports and can be tested against any database.
 
-import { likePrefix, parseCodeQuery } from "./query";
+import { likePrefix, parseCodeQuery, type CodeShape } from "./query";
+import { LOINC_SYSTEM, RXNORM_SYSTEM } from "./systems";
 
 export interface Queryable {
   query: (text: string, values?: unknown[]) => Promise<{ rows: unknown[] }>;
@@ -38,7 +41,8 @@ export async function searchCodes(
 ): Promise<CodeSearchResult[]> {
   if (!query || query.trim().length < MIN_QUERY_LENGTH) return [];
   const max = Math.min(Math.max(1, Math.floor(limit)), MAX_LIMIT);
-  const { codePrefix, tsQuery } = parseCodeQuery(query);
+  const shape = codeShape(system);
+  const { codePrefix, tsQuery } = parseCodeQuery(query, shape);
 
   const results: CodeSearchResult[] = [];
   const seen = new Set<string>();
@@ -54,7 +58,7 @@ export async function searchCodes(
     const { rows } = await client.query(
       `SELECT code, display FROM code_concepts
         WHERE system = $1 AND code LIKE $2
-        ORDER BY code
+        ORDER BY ${shape === "icd10" ? "code" : "length(code), code"}
         LIMIT $3`,
       [system, likePrefix(codePrefix), max],
     );
@@ -73,4 +77,11 @@ export async function searchCodes(
   }
 
   return results;
+}
+
+/** How a system's codes are typed: LOINC and RxNorm codes are numbers, the rest look like ICD. */
+export function codeShape(system: string): CodeShape {
+  if (system === LOINC_SYSTEM) return "loinc";
+  if (system === RXNORM_SYSTEM) return "rxnorm";
+  return "icd10";
 }

@@ -55,6 +55,28 @@ describe("parseCodeQuery", () => {
   });
 });
 
+describe("parseCodeQuery for LOINC and RxNorm", () => {
+  test("LOINC codes and prefixes", () => {
+    expect(parseCodeQuery("4548-4", "loinc").codePrefix).toBe("4548-4");
+    expect(parseCodeQuery("4548", "loinc").codePrefix).toBe("4548");
+    expect(parseCodeQuery("4548-", "loinc").codePrefix).toBe("4548-");
+    expect(parseCodeQuery("hemoglobin a1c", "loinc").codePrefix).toBeNull();
+    expect(parseCodeQuery("4548-4", "loinc").tsQuery).toBe("4548:* & 4:*");
+  });
+
+  test("RxCUIs", () => {
+    expect(parseCodeQuery("6809", "rxnorm").codePrefix).toBe("6809");
+    expect(parseCodeQuery("metformin 500", "rxnorm").codePrefix).toBeNull();
+    expect(parseCodeQuery("metformin 500", "rxnorm").tsQuery).toBe("metformin:* & 500:*");
+  });
+
+  test("ICD-shaped text is not a code in the other lists, and the other way round", () => {
+    expect(parseCodeQuery("E11.9", "loinc").codePrefix).toBeNull();
+    expect(parseCodeQuery("E119", "rxnorm").codePrefix).toBeNull();
+    expect(parseCodeQuery("4548-4").codePrefix).toBeNull();
+  });
+});
+
 describe("likePrefix", () => {
   test("escapes LIKE wildcards", () => {
     expect(likePrefix("E11.9")).toBe("E11.9%");
