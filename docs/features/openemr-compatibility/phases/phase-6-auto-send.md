@@ -226,31 +226,34 @@ A, B and C at once. C codes against the P6-0 types and the `runTick` stub; B aga
 
 ### P6-0 · Contract (lead)
 
-- [ ] Schema (`db/schema/dataExchange.ts`) and one migration: `fhir_auto_send`, `fhir_outbox`,
-  the 5 indexes (Data model). Baseline; `db:check`; journal. Don't hard-code the migration
-  number.
-- [ ] `autosend/types.ts`: `AutoSendMode`, `OutboxState`, `PauseReason`, `StartChoice`,
-  `AutoSendSettings`, `AutoSendState`, `PatientSendKind`, constants (`TICK_EVERY_MS` 15 000,
-  `TICK_MIN_MS` 1 000, `TICK_MAX_MS` 5 min, `TICK_BUDGET_MS` 8 000, `TICK_LEASE_MS` 20 000,
-  `PATIENT_LOCK_MS` 20 000, `SCAN_OVERLAP_MS` 10 min, `QUIET_DEFAULT_S` 900,
-  `MAX_WAIT_DEFAULT_S` 3 600, `BACKOFF_BASE_MS` 30 000, `BACKOFF_MAX_MS` 1 h, `ROW_RETRY_MS`
-  [5 min, 15 min, 1 h, 1 h], `TICKER_SILENT_MS` 2 min, `STUCK_NOTICE_MS` 24 h,
-  `OLD_WEB_WAIT_MS` 5 min).
-- [ ] `autosend/api.ts`: the route shapes above (`TickAnswer`, `AutoSendStatus`,
+- [x] Schema (`db/schema/dataExchange.ts`) and one migration (the auto-send queue migration):
+  `fhir_auto_send`, `fhir_outbox`, the 5 indexes (Data model). Baseline; `db:check`; journal.
+- [x] `autosend/types.ts`: `AutoSendMode`, `OutboxState`, `PauseReason`, `StartChoice`,
+  `TickSource`, `SendSource`, `AutoSendState`, `PatientSendKind`, `AutoSendSettings`, constants
+  (`TICK_EVERY_MS` 15 000, `TICK_MIN_MS` 1 000, `TICK_MAX_MS` 5 min, `TICK_BUDGET_MS` 8 000,
+  `TICK_LEASE_MS` 20 000, `PATIENT_LOCK_MS` 20 000, `BUSY_RETRY_MS` 5 000, `SCAN_OVERLAP_MS`
+  10 min, `QUIET_DEFAULT_S` 900, `MAX_WAIT_DEFAULT_S` 3 600, `BACKOFF_BASE_MS` 30 000,
+  `BACKOFF_MAX_MS` 1 h, `ROW_RETRY_MS` [5 min, 15 min, 1 h, 1 h], `TICKER_SILENT_MS` 2 min,
+  `STUCK_NOTICE_MS` 24 h, `OLD_WEB_WAIT_MS` 5 min, the log action and detail words).
+- [x] `autosend/api.ts`: `AUTO_SEND_ROUTES`, `TickAnswer`, `AutoSendStatus`,
   `AutoSendSettingsRequest`, `StartPrompt`, `StartChoiceRequest`/`Response`, `RetryRequest`,
-  `QueueRow`, `QueueListResponse`) and the paths.
-- [ ] `autosend/rules.ts` (pure, tested): `nextSendAt`, `mergeChange`, `scanFrom`,
-  `connectionBackoffMs`, `rowRetryDelayMs`, `outcomeState`, `patientSendKind`,
-  `inScope`, `pauseClearedBy`, `canAdminResume`, `isTickerSilent`, `isStuck`.
-- [ ] `autosend/tables.ts`: the change table above, with a test that every table
-  `send/load.ts` reads is watched or listed as not watched.
-- [ ] `autosend/settings.ts`: `settingsFromRow(row | undefined)` (no row = off, defaults).
-- [ ] `autosend/tick.ts` stub: `runTick(deps): Promise<TickAnswer>` answering "off".
-- [ ] `send/types.ts`: `SendJobOptions.selection` also takes `{ autoSendStart: … }` (the Q112
+  `QueueRow`, `QueueListResponse`, `QUEUE_PAGE_SIZE`. Shapes only, no route handlers: each route
+  belongs to the package that builds it.
+- [x] `autosend/rules.ts` (pure, tested): `nextSendAt`, `mergeChange`, `scanFrom`,
+  `connectionBackoffMs`, `rowRetryDelayMs`, `outcomeState`, `attentionReasons`,
+  `patientSendKind`, `mayAutoSend`, `inScope`, `pauseClearedBy`, `canAdminResume`,
+  `autoSendState`, `isTickerSilent`, `isStuck`, `clampNextInMs`.
+- [x] `autosend/tables.ts`: `CHANGE_TABLES` and `NOT_WATCHED`; tests: every table `loadSendData`
+  reads is in one of them, and each watched table has an `updated_at` index in the baseline.
+- [x] `autosend/settings.ts`: `settingsFromRow(row | undefined, connectionId)` (no row = off).
+- [x] `autosend/tick.ts` stub: `runTick({ from, db?, now?, budgetMs?, serverUrl? })` answers
+  "off".
+- [x] `send/types.ts`: `SendJobOptions.selection` also takes `AutoSendStartSelection` (the Q112
   run).
-- [ ] `lib/backup/tables.ts`: say the two tables stay out of backups, and why.
+- [x] `lib/backup/tables.ts`: says the two tables stay out of backups, and why.
 - **Done when:** merged; a scratch DB from baseline has the tables; a DB migrated from
   `openemr` HEAD has no settings row and nothing queued; web types at baseline; tests pass.
+  Checked 2026-12-14 (log.md); merge pending.
 
 ### P6-A · Scan, drain, tick, locks, token refresh, backoff, pauses, notice
 

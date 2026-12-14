@@ -621,7 +621,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 3 Connect, pull, send | Done (2026-12-13), Q17 pending; ready for Kyle to merge | `openemr` |
 | 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
-| 6 Automatic sending | Planned with Kyle's answers (2026-12-14); P6-0 contract on `openemr-p6-contract`; Q126–Q128 open | `openemr` |
+| 6 Automatic sending | Planned with Kyle's answers (2026-12-14); P6-0 contract built on `openemr-p6-contract`, waiting to merge; Q126–Q128 open | `openemr` |
 | 7 Read-only FHIR API | Not started | |
 | Later: inviting imported staff | Prototype | |
 

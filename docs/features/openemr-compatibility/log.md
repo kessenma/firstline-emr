@@ -592,3 +592,16 @@ State:      branch openemr-p6-contract off origin/openemr 0593a3a, docs commit, 
 Next:       P6-0 code (schema, migration, `lib/fhir/autosend/` contract, tests).
 Watch out:  scan, not triggers: a trigger on `updated_at` would make imported rows read as
             "changed here" and restored rows lose their times.
+
+## 2026-12-14 · P6-0 contract · contract session
+Did:        schema + migration (`fhir_auto_send`, `fhir_outbox`, 5 `updated_at` indexes),
+            baseline; `apps/web/lib/fhir/autosend/` types, api shapes, rules, tables, settings,
+            tick stub, 44 tests; `SendJobOptions.selection` takes the Q112 run; backup comment.
+Checked:    web types 1 error (the old one); web 1192 pass / 86 skip / 0 fail (baseline 1148);
+            shared 214 pass; db:check, db:baseline:check; DB built by 0593a3a + seed, then this
+            gate: 2 tables, 0 rows, 5 indexes; fresh baseline the same; disconnect cascades.
+State:      branch openemr-p6-contract pushed. Nothing running.
+Next:       lead merges; dispatch P6-A, P6-B, P6-C (phase file → Packages).
+Watch out:  a fresh worktree needs `pnpm install --frozen-lockfile --force` for sharp, or 62 web
+            tests fail on "Could not load the sharp module".
+
