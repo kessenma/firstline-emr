@@ -20,7 +20,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
 import ReadOnlyField from "@/components/form/ReadOnlyField";
 import type { Patient } from "@/db/schema/patients";
-import { format } from "date-fns";
+import { dobToLocalDate } from "@firstline/shared/patient-utils";
+import { dobDisplay } from "@/lib/patients/dobDisplay";
 import { cn } from "@/lib/utils";
 import { PatientViewModelContext } from "@/components/patient-chart/PatientViewModelContext";
 import type { PatientInfo } from "@/components/patient-chart/PatientViewModelContext";
@@ -58,7 +59,7 @@ const ModalPatientDashboardProvider: React.FC<{
     country: patientData.country || "",
     language: patientData.language || "",
     gender: patientData.genderPreference || "",
-    dob: patientData.dob ? new Date(patientData.dob) : new Date(),
+    dob: dobToLocalDate(patientData.dob) ?? new Date(),
     phone: {
       countryCode: patientData.phone?.countryCode || "",
       phoneNumber: patientData.phone?.phoneNumber || "",
@@ -230,14 +231,10 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
     );
   }, [patientData?.phone]);
 
-  const formatDate = useMemo(() => {
-    if (!patientData?.dob) return "N/A";
-    try {
-      return format(new Date(patientData.dob), "MMM dd, yyyy");
-    } catch {
-      return "Invalid date";
-    }
-  }, [patientData?.dob]);
+  const formatDate = useMemo(
+    () => dobDisplay(patientData?.dob, "N/A", "MMM dd, yyyy"),
+    [patientData?.dob],
+  );
 
   const formatTriagedBy = useMemo(() => {
     if (!patientData?.triagedBy) return "Not assigned";

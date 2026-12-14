@@ -24,6 +24,7 @@ import {
 
 import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
+import { dobToLocalDate } from "@firstline/shared/patient-utils";
 
 interface MedicationsViewProps {
   patientId: string;
@@ -414,9 +415,7 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                           patientInfo={{
                             patientName: patientInfo?.patientName || "",
                             phoneNumber: patientInfo?.phone?.phoneNumber || "",
-                            dob: patientInfo?.dob
-                              ? new Date(patientInfo.dob)
-                              : new Date(),
+                            dob: dobToLocalDate(patientInfo?.dob) ?? new Date(),
                             city: patientInfo?.city || "",
                           }}
                           onNewRxOrderSaved={addRxOrder}

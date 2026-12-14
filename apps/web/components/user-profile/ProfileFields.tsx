@@ -2,6 +2,7 @@
 "use client"
 import { Info } from "lucide-react"
 import { useState } from "react"
+import { dobDisplay } from "@/lib/patients/dobDisplay"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { MultiChoiceFormField } from "@/components/form/MultiChoiceFormField"
 import { DatePickerFormField } from "@/components/form/DatePickerFormField"
@@ -93,7 +94,7 @@ export function ProfileFields({ profile, isEditing, isAdmin, register }: Profile
             ) : (
                 <ProfileField
                     label="Date of Birth"
-                    value={profile.dob ? new Date(profile.dob).toLocaleDateString() : "N/A"}
+                    value={dobDisplay(profile.dob, "N/A", "P")}
                     isEditing={false}
                     email={profile.email || undefined}
                 />

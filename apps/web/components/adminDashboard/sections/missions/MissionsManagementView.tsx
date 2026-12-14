@@ -57,6 +57,9 @@ import {
 } from "./MissionsManagementViewModel";
 import type { MissionAttachment } from "@/db/schema/missionAttachments";
 import type { TableColumn } from "@/components/ui/Table/types";
+import { formatDob } from "@firstline/shared/patient-utils";
+
+const MISSION_DATE: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric" };
 
 export default function MissionsManagementView() {
   const {
@@ -341,13 +344,14 @@ export default function MissionsManagementView() {
       key: "startDate",
       header: "Start Date",
       width: "w-28",
-      render: (value) => value ? new Date(value as string).toLocaleDateString("en-US") : "-",
+      // Calendar date (stored as UTC midnight): no time-zone shift.
+      render: (value) => formatDob(value, "en-US", MISSION_DATE) || "-",
     },
     {
       key: "endDate",
       header: "End Date",
       width: "w-28",
-      render: (value) => value ? new Date(value as string).toLocaleDateString("en-US") : "-",
+      render: (value) => formatDob(value, "en-US", MISSION_DATE) || "-",
     },
     {
       key: "memberCount",

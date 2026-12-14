@@ -52,6 +52,9 @@ import {
   type MissionAttachment,
   type MissionHospital,
 } from '../../../../viewModels/admin/useMissionsManagementViewModel';
+import { formatDob } from '@firstline/shared/patient-utils';
+
+const MISSION_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -450,9 +453,10 @@ export function MissionsView() {
               <View style={styles.dateRow}>
                 <Calendar size={14} color={colors.textSecondary} />
                 <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-                  {mission.startDate ? new Date(mission.startDate).toLocaleDateString() : '?'}
+                  {/* Calendar dates: no time-zone shift. */}
+                  {formatDob(mission.startDate, undefined, MISSION_DATE) || '?'}
                   {' — '}
-                  {mission.endDate ? new Date(mission.endDate).toLocaleDateString() : '?'}
+                  {formatDob(mission.endDate, undefined, MISSION_DATE) || '?'}
                 </Text>
               </View>
             )}

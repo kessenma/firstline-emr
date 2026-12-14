@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { formatDob } from "@firstline/shared/patient-utils";
 import {
   Sheet,
   SheetContent,
@@ -164,8 +165,9 @@ export function MissionInfoSheet({
     completed: "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200",
   };
 
+  // Mission dates are calendar dates (stored as UTC midnight): format without a time-zone shift.
   const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString("en-US", {
+    formatDob(d, "en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",

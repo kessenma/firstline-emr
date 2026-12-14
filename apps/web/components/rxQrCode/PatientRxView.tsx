@@ -14,6 +14,7 @@ import {
     isRtlLanguage,
     type PatientRxTranslationKey,
 } from '@firstline/shared/medications';
+import { formatDob } from "@firstline/shared/patient-utils";
 import { Languages, LanguagesList, normalizeLanguage } from '@firstline/shared/constants/languages';
 import {
     Card,
@@ -263,7 +264,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
-                                                    <p>{rxOrder.patientDob ? new Date(rxOrder.patientDob).toLocaleDateString() : t('notSpecified')}</p>
+                                                    <p>{formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) || t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>

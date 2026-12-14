@@ -36,6 +36,7 @@ import {
   type RxOrder,
 } from "@firstline/shared/medications";
 import { MESSAGING_CHANNELS, getPatientChannel } from "@firstline/shared/messaging";
+import { formatDob } from "@firstline/shared/patient-utils";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import Tooltip from "@/components/form/Tooltip";
 import CancelPrescriptionDialog from "./CancelPrescriptionDialog";
@@ -223,7 +224,11 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     DoB:
                   </strong>{" "}
-                  {patientInfo.dob.toLocaleDateString()}
+                  {formatDob(patientInfo.dob, undefined, {
+                    year: "numeric",
+                    month: "numeric",
+                    day: "numeric",
+                  })}
                 </p>
                 <p className="flex items-center">
                   <Phone className="h-4 w-4 mr-2 text-primary" />
