@@ -3,11 +3,15 @@ import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
-import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList } from 'lucide-react';
+import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse } from 'lucide-react';
 import PatientInfoView from './patient-info/PatientInfoView';
 import { ClinicalListsProvider } from './clinical-lists/ClinicalListsContext';
 import ClinicalListsView from './clinical-lists/ClinicalListsView';
 import { fetchAllListItems } from './clinical-lists/listItemsApi';
+import { VisitsProvider, useVisits } from './visits/VisitsContext';
+import VisitsSectionView from './visits/VisitsSectionView';
+import LatestVitalsCard from './visits/LatestVitalsCard';
+import { fetchEncounters, fetchObservations } from './visits/visitsApi';
 import { DEFAULT_EXPORT_FIELDS, DEFAULT_EXPORT_SECTIONS } from './export/exportOptions';
 import { CombinedNotesView } from '@/components/patient-chart/PatientNotes/CombinedNotesView';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,6 +60,7 @@ const PatientDashboardContent: React.FC = () => {
         isExpanded,
         toggleExpand,
     } = usePatientDashboard();
+    const { focus: visitFocus } = useVisits();
 
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard', 'clinical-lists']);
     const printRef = useRef<HTMLDivElement>(null);
@@ -94,6 +99,17 @@ const PatientDashboardContent: React.FC = () => {
     useEffect(() => {
         fetchPatientData();
     }, [fetchPatientData]);
+
+    // A call or a note asked to show its visit: open the Visits section.
+    useEffect(() => {
+        if (!visitFocus) return;
+        setOpenSections(prev => prev.includes('visits') ? prev : [...prev, 'visits']);
+    }, [visitFocus]);
+
+    const openVisitsSection = () => {
+        setOpenSections(prev => prev.includes('visits') ? prev : [...prev, 'visits']);
+        requestAnimationFrame(() => document.getElementById('chart-section-visits')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
 
     useEffect(() => {
         if (!isSendDialogOpen) return;
@@ -138,16 +154,24 @@ const PatientDashboardContent: React.FC = () => {
             if (!patientViewModel || loadingPatientInfo) {
                 return null;
             }
+            const typedBmi = patientViewModel.patient?.bmi ?? null;
             return isExpanded ? (
                 <>
                     <PatientInfoView isExpanded={isExpanded} />
-                    <div className="px-4 pb-4">
+                    <div className="flex flex-col gap-4 px-4 pb-4">
+                        <LatestVitalsCard typedBmi={typedBmi} onOpenVisits={openVisitsSection} />
                         <CareTeamSection patientId={patientId} />
                     </div>
                 </>
-            ) : null;
+            ) : (
+                <div className="p-4">
+                    <LatestVitalsCard typedBmi={typedBmi} onOpenVisits={openVisitsSection} />
+                </div>
+            );
         } else if (section === 'clinical-lists') {
             return <ClinicalListsView />;
+        } else if (section === 'visits') {
+            return <VisitsSectionView />;
         } else if (section === 'notes') {
             return <CombinedNotesView patientId={patientViewModel?.getPrimaryDetails().patientID?.toString() || ''} />;
         } else if (section === 'medications') {
@@ -193,6 +217,13 @@ const PatientDashboardContent: React.FC = () => {
             id: 'clinical-lists',
             icon: ClipboardList,
             label: 'History, Allergies & Medicines',
+            color: 'bg-card border border-border',
+            textColor: 'text-primary'
+        },
+        {
+            id: 'visits',
+            icon: HeartPulse,
+            label: 'Visits, Vitals & Labs',
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
@@ -329,11 +360,18 @@ const PatientDashboardContent: React.FC = () => {
             // History, allergies and medicines print from the list rows. If they can't be
             // loaded, stop: a chart printed without its allergy list would mislead.
             const listItems = await fetchAllListItems(patientId);
+            // Visits print with their vitals and lab results; like the lists, a failed load
+            // stops the export rather than printing a chart without them.
+            const [encounters, observations] = await Promise.all([
+                fetchEncounters(patientId),
+                fetchObservations(patientId),
+            ]);
             // A newer export started meanwhile: it prints, this one doesn't.
             if (printSeqRef.current !== request.id) return;
             const payload = {
                 ...json,
                 listItems,
+                visits: { encounters, observations },
                 mode: request.mode,
                 requestId: request.id,
                 included: {
@@ -657,9 +695,9 @@ const PatientDashboardContent: React.FC = () => {
                     )}
                 </div>
             ) : (
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                     {sections.map((section) => (
-                        <div key={section.id} className="bg-card rounded-lg shadow-md overflow-hidden border border-border">
+                        <div key={section.id} id={`chart-section-${section.id}`} className="bg-card rounded-lg shadow-md overflow-hidden border border-border">
                             <div
                                 className={`flex justify-between items-center cursor-pointer p-4 ${section.color}`}
                                 onClick={() => toggleSection(section.id)}
@@ -713,11 +751,15 @@ const PatientDashboardContent: React.FC = () => {
     );
 };
 
-// The clinical lists load once per chart and are shared by their sections, the notes'
-// "add to problem list" action and the PDF export.
+// The clinical lists and the visits load once per chart and are shared by their sections, the
+// notes (problem list, visit picker), the call history and the PDF export.
 const ChartClinicalLists: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { id } = useParams() as { id: string };
-    return <ClinicalListsProvider patientId={id}>{children}</ClinicalListsProvider>;
+    return (
+        <ClinicalListsProvider patientId={id}>
+            <VisitsProvider patientId={id}>{children}</VisitsProvider>
+        </ClinicalListsProvider>
+    );
 };
 
 const PatientViewModel: React.FC = () => (

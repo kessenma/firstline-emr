@@ -10,6 +10,8 @@ import {
   groupForKind,
   sourceLabel,
 } from '../clinical-lists/clinicalListsHelpers';
+import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
+import { formatNumber, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
 
 type ExportData = {
   patient: any;
@@ -17,6 +19,8 @@ type ExportData = {
   rxOrders: any[];
   /** Clinical list rows (problems, surgeries, family history, allergies, medicines). */
   listItems?: ListItemRow[];
+  /** Visits with their vitals and lab results, as the chart loaded them. */
+  visits?: { encounters: EncounterRow[]; observations: ObservationRow[] };
   mode?: 'full' | 'anon';
   /** The export request this data belongs to (printing checks it before it prints). */
   requestId?: number;
@@ -97,6 +101,68 @@ const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefin
     </div>
   );
 };
+
+/**
+ * One visit in the PDF: date, kind, status, reason; its vitals (BP as one reading, BMI worked
+ * out) and lab results. Anonymous prints the date only and no staff names or visit note.
+ */
+const VisitBlock: React.FC<{ visit: ExportVisit }> = ({ visit }) => (
+  <div className="flex flex-col gap-1 rounded border border-border p-2 break-inside-avoid">
+    <div className="flex flex-wrap justify-between gap-2 text-sm">
+      <span className="font-medium">
+        {[visit.when, visit.classLabel, visit.reason].filter(Boolean).join(' · ')}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {[visit.statusLabel, visit.recordedBy].filter(Boolean).join(' · ')}
+      </span>
+    </div>
+    {visit.note && <div className="whitespace-pre-wrap text-sm text-muted-foreground">{visit.note}</div>}
+    {visit.vitals.length === 0 && visit.labs.length === 0 ? (
+      <div className="text-sm text-muted-foreground">No vitals or lab results.</div>
+    ) : (
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <div className="text-xs font-semibold text-muted-foreground">Vitals</div>
+          {visit.vitals.length === 0 ? (
+            <div className="text-sm text-muted-foreground">None</div>
+          ) : (
+            <ul className="text-sm">
+              {visit.vitals.map((v, i) => (
+                <li key={i}>
+                  <span className="text-muted-foreground">{`${v.label}: `}</span>
+                  <span className="font-medium">{v.value}</span>
+                  {v.flag ? ' (outside the usual range)' : ''}
+                </li>
+              ))}
+              {visit.bmi != null && (
+                <li>
+                  <span className="text-muted-foreground">BMI (worked out): </span>
+                  <span className="font-medium">{`${formatNumber(visit.bmi)} kg/m²`}</span>
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
+        <div>
+          <div className="text-xs font-semibold text-muted-foreground">Lab results</div>
+          {visit.labs.length === 0 ? (
+            <div className="text-sm text-muted-foreground">None</div>
+          ) : (
+            <ul className="text-sm">
+              {visit.labs.map((l, i) => (
+                <li key={i}>
+                  <span className="text-muted-foreground">{`${l.label}: `}</span>
+                  <span className="font-medium">{l.value}</span>
+                  {l.range ? <span className="text-muted-foreground">{` (range ${l.range})`}</span> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+);
 
 const LIST_SECTIONS: Array<{ key: ExportSectionKey; kind: ListItemKind }> = [
   { key: 'problems', kind: 'problem' },
@@ -193,6 +259,27 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
             <div className="text-sm text-muted-foreground">No specialties listed.</div>
           )}
           </div>
+        </>
+      )}
+
+      {/* Visits, vitals and labs */}
+      {hasSection('visits') && (
+        <>
+          <SectionHeader title={EXPORT_SECTION_LABELS.visits} />
+          {!data.visits ? (
+            <div className="text-sm text-muted-foreground">Not loaded.</div>
+          ) : (() => {
+            const visits = visitsForExport(data.visits.encounters, data.visits.observations, data.mode === 'anon' ? 'anon' : 'full');
+            return visits.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No visits recorded.</div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {visits.map((v) => (
+                  <VisitBlock key={v.id} visit={v} />
+                ))}
+              </div>
+            );
+          })()}
         </>
       )}
 

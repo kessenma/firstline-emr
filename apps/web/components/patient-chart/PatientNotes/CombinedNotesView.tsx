@@ -22,6 +22,7 @@ import {
   isSubjectiveNote,
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "./TranscriptBlock";
+import { NoteVisitPicker, NoteVisitTag } from "../visits/VisitLinks";
 
 interface NotesViewProps {
   patientId: string;
@@ -81,6 +82,9 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
     notes,
     dashboardNotes,
     attendingPhysicianName,
+    noteVisitId,
+    setNoteVisitId,
+    canPickVisit,
   } = CombinedNotesViewModel(patientId);
 
   const methods = useForm({
@@ -189,6 +193,9 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                 <p className="mt-2 text-center text-muted-foreground">
                   <i>{latestNote.authorName || "Author Unavailable"}</i>
                 </p>
+                <div className="flex justify-center">
+                  <NoteVisitTag encounterId={latestNote.encounterId} />
+                </div>
 
                 <AnimatePresence>
                   {isLatestExpanded && (
@@ -386,6 +393,12 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                     <span>{attendingPhysicianName || "Unknown"}</span>
                   </div>
 
+                  {canPickVisit && (
+                    <div className="mb-3 max-w-xl">
+                      <NoteVisitPicker value={noteVisitId} onChange={setNoteVisitId} />
+                    </div>
+                  )}
+
                   <RadioCard.Root
                     defaultValue={templateType}
                     onValueChange={(value) =>
@@ -494,7 +507,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                     )}
                   </AnimatePresence>
 
-                  <div className="flex justify-center mt-4 space-x-4">
+                  <div className="flex justify-center mt-4 gap-4">
                     <Button
                       onClick={() => handleCreateNote(true)}
                       variant="orangeOutline"

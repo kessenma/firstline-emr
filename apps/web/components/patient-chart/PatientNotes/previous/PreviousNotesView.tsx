@@ -27,6 +27,7 @@ import {
   type NoteEditBase as NoteEdit,
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "../TranscriptBlock";
+import { NoteVisitTag } from "../../visits/VisitLinks";
 
 /** Resolve attending physician name with fallback chain */
 function getAttendingName(note: Note): string | null {
@@ -254,6 +255,9 @@ export function PreviousNotesView({
                     <p className="mt-2 text-center text-muted-foreground">
                       <i>{note.authorName || "Author Unavailable"}</i>
                     </p>
+                    <div className="flex justify-center">
+                      <NoteVisitTag encounterId={note.encounterId} />
+                    </div>
                     {getAttendingName(note) && (
                       <p className="text-center text-xs text-muted-foreground">
                         Attending: {getAttendingName(note)}
@@ -461,6 +465,9 @@ export function PreviousNotesView({
                   <p className="mt-2 text-center text-muted-foreground">
                     <i>{note.authorName || "Author Unavailable"}</i>
                   </p>
+                  <div className="flex justify-center">
+                    <NoteVisitTag encounterId={note.encounterId} />
+                  </div>
                   {getAttendingName(note) && (
                     <p className="text-center text-xs text-muted-foreground">
                       Attending: {getAttendingName(note)}
