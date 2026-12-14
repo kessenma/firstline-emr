@@ -11,6 +11,7 @@ import {
   index,
   pgEnum,
   pgSequence,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users";
@@ -77,6 +78,13 @@ export const patients = pgTable(
 
     // Personal details
     bmi: varchar("bmi", { length: 50 }),
+    // Height and weight typed on Patient Info or by the patient on the intake form, stored as
+    // entered with their UCUM unit (cm or [in_i]; kg or [lb_av]) and shown in each viewer's
+    // units (Q74). Visit vitals live in patient_observations; these are the typed fields.
+    heightValue: numeric("height_value", { mode: "number" }),
+    heightUnit: varchar("height_unit", { length: 32 }),
+    weightValue: numeric("weight_value", { mode: "number" }),
+    weightUnit: varchar("weight_unit", { length: 32 }),
     dob: timestamp("dob", { withTimezone: true }),
     gender: patientGenderEnum("gender"),
     country: varchar("country", { length: 255 }),
