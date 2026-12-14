@@ -67,11 +67,20 @@ describe.skipIf(!url)("FHIR API guard and route on a scratch database", () => {
     }
   });
 
-  test("a client exists: paths answer (501 until packages wire handlers); revoked again: 404", async () => {
+  test("a client exists: paths answer (every kind wired); revoked again: 404", async () => {
     const id = await support.insertTestClient(db);
     clients.push(id);
     expect(await guard.apiIsOn(db)).toBe(true);
-    expect((await call("GET", ["metadata"])).status).toBe(501);
+    const metadata = await call("GET", ["metadata"]);
+    expect(metadata.status).toBe(200);
+    expect((await metadata.json()).resourceType).toBe("CapabilityStatement");
+    expect((await call("GET", [".well-known", "smart-configuration"])).status).toBe(200);
+    // Every other wired path checks its token or form first: none answers 501 any more.
+    for (const [method, path] of EVERY_PATH) {
+      const res = await call(method, path);
+      expect([method, path.join("/"), res.status === 501]).toEqual([method, path.join("/"), false]);
+    }
+    expect((await call("GET", ["Patient", ID])).status).toBe(401);
     expect((await call("GET", ["anything", "else"])).status).toBe(404);
     await db.update(schema.fhirApiClients).set({ revokedAt: new Date() }).where(eq(schema.fhirApiClients.id, id));
     expect(await guard.apiIsOn(db)).toBe(false);
