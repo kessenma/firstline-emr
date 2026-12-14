@@ -13,70 +13,11 @@ import {
   notes,
 } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { buildExportPayload } from "@/lib/export/chartPdf";
 
 // UUID validation regex
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-type ExportPayload = {
-  patient: any;
-  medOrders: any[];
-  rxOrders: any[];
-  notes: any[];
-  telegram: {
-    chatId: string | null;
-    messages: Array<{
-      text: string;
-      sender: string;
-      timestamp: string;
-      type: string;
-      mediaUrl?: string;
-    }>;
-  } | null;
-};
-
-function initialsFrom(p: any) {
-  const f = (p.firstName || "").trim();
-  const l = (p.lastName || "").trim();
-  const fi = f ? f[0].toUpperCase() + "." : "";
-  const li = l ? l[0].toUpperCase() + "." : "";
-  const name = [fi, li].filter(Boolean).join(" ");
-  return { fi, li, name };
-}
-
-function serializePatient(patient: any, mode: "full" | "anon") {
-  if (!patient) return null;
-
-  const base = { ...patient };
-
-  // Convert date fields to ISO strings
-  if (base.createdAt) base.createdAt = new Date(base.createdAt).toISOString();
-  if (base.updatedAt) base.updatedAt = new Date(base.updatedAt).toISOString();
-  if (base.dob) base.dob = new Date(base.dob).toISOString();
-  if (base.scheduledVidChat)
-    base.scheduledVidChat = new Date(base.scheduledVidChat).toISOString();
-  if (base.surgeryDate)
-    base.surgeryDate = new Date(base.surgeryDate).toISOString();
-
-  // Anonymize if needed
-  if (mode === "anon") {
-    const { fi, li } = initialsFrom(base);
-    base.firstName = fi || base.firstName;
-    base.lastName = li || base.lastName;
-    base.email = null;
-    base.phone = null;
-    base.mrn = null;
-    base.telegramChatId = null;
-    base.telegramAccessHash = null;
-    // Birth year only; no city or hospital (Q40). Language stays.
-    base.birthYear = base.dob ? new Date(base.dob).getUTCFullYear() : null;
-    base.dob = null;
-    base.city = null;
-    base.hospital = null;
-  }
-
-  return base;
-}
 
 export async function GET(
   request: NextRequest,
@@ -95,7 +36,6 @@ export async function GET(
     const patientId = params.id;
     const modeParam = request.nextUrl.searchParams.get("mode");
     const mode = modeParam === "anon" ? "anon" : "full";
-
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -124,65 +64,17 @@ export async function GET(
       .from(medOrders)
       .where(eq(medOrders.patientId, patientId));
 
-
-    const serializedMedOrders = patientMedOrders.map((order) => {
-      const base = {
-        ...order,
-        orderDate: order.orderDate
-          ? new Date(order.orderDate).toISOString()
-          : undefined,
-        medications: Array.isArray(order.medications)
-          ? order.medications.map((m: any) => ({
-              ...m,
-              id: m.id || undefined,
-            }))
-          : [],
-      };
-
-      // Anonymize if needed
-      if (mode === "anon") {
-        const { name } = initialsFrom(patient);
-        if (typeof base.patientName === "string") base.patientName = name;
-        if (typeof base.patientPhone === "string") base.patientPhone = "";
-      }
-
-      return base;
-    });
-
     // Fetch RX Orders
     const patientRxOrders = await db
       .select()
       .from(rxOrders)
       .where(eq(rxOrders.patientId, patientId));
 
-
-    const serializedRxOrders = patientRxOrders.map((rx) => ({
-      ...rx,
-      prescribedDate: rx.prescribedDate
-        ? new Date(rx.prescribedDate).toISOString()
-        : undefined,
-      validTill: rx.validTill
-        ? new Date(rx.validTill).toISOString()
-        : undefined,
-    }));
-
     // Fetch Notes
     const patientNotes = await db
       .select()
       .from(notes)
       .where(eq(notes.patientId, patientId));
-
-
-    const serializedNotes = patientNotes.map((note) => ({
-      ...note,
-      date: note.date ? new Date(note.date).toISOString() : undefined,
-      createdAt: note.createdAt
-        ? new Date(note.createdAt).toISOString()
-        : undefined,
-      updatedAt: note.updatedAt
-        ? new Date(note.updatedAt).toISOString()
-        : undefined,
-    }));
 
     // Fetch Telegram thread
     let telegramThread: any | null = null;
@@ -213,33 +105,18 @@ export async function GET(
       }
     }
 
-
-    const telegram = telegramThread
-      ? {
-          chatId: telegramThread.chatId || null,
-          messages: (telegramThread.messages || []).map((msg: any) => ({
-            text: msg.text || "",
-            sender: msg.sender || "Unknown",
-            timestamp: msg.timestamp
-              ? new Date(msg.timestamp).toISOString()
-              : new Date().toISOString(),
-            type: msg.type || "text",
-            mediaUrl: msg.mediaUrl || undefined,
-          })),
-        }
-      : null;
-
-    // Serialize patient data
-    const serializedPatient = serializePatient(patient, mode);
-
-    const payload: ExportPayload = {
-      patient: serializedPatient,
-      medOrders: serializedMedOrders,
-      rxOrders: serializedRxOrders,
-      notes: serializedNotes,
-      telegram,
-    };
-
+    // Anonymous leaves out names, contact details, staff and message text
+    // (lib/export/chartPdf.ts).
+    const payload = buildExportPayload(
+      {
+        patient,
+        medOrders: patientMedOrders,
+        rxOrders: patientRxOrders,
+        notes: patientNotes,
+        telegramThread,
+      },
+      mode,
+    );
 
     return NextResponse.json(payload, { status: 200 });
   } catch (error) {

@@ -588,6 +588,7 @@ export interface ExportVisit {
   when: string;
   classLabel: string;
   statusLabel: string;
+  /** Full export only: free text that can name a person. */
   reason: string | null;
   /** Full export only (Anonymous leaves staff names out). */
   recordedBy: string | null;
@@ -599,8 +600,9 @@ export interface ExportVisit {
 }
 
 /**
- * The Visits part of the PDF. Full: date and time, who recorded the visit, its note.
- * Anonymous: the date only and no staff names (the patient part shows the birth year only, Q40).
+ * The Visits part of the PDF. Full: date and time, reason, who recorded the visit, its note.
+ * Anonymous: the date, kind, status, vitals and labs only: no time of day, no staff names, and
+ * no reason or note (free text). The patient part shows the birth year only (Q40).
  * Removed visits and rows are never printed.
  */
 export function visitsForExport(
@@ -618,7 +620,7 @@ export function visitsForExport(
         when: formatVisitDate(e.startAt, !anon),
         classLabel: CLASS_LABELS[e.class] ?? e.class,
         statusLabel: STATUS_LABELS[e.status] ?? e.status,
-        reason: e.reasonText,
+        reason: anon ? null : e.reasonText,
         recordedBy: anon ? null : e.recordedByName,
         note: anon ? null : e.note,
         vitals: sortVitals(rows).map((o) => ({
