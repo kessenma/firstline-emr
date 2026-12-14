@@ -10,6 +10,7 @@ import { eq, and, count } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { FeatureFlags } from '@/lib/featureFlags';
+import { logOidcError } from '@/lib/oidc-log';
 
 // Use the same JWT_SECRET derivation as the passkey verify endpoint
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -64,8 +65,8 @@ export async function GET(req: NextRequest) {
         login_hint: payload.params.login_hint,
       },
     });
-  } catch (error: any) {
-    console.error('OIDC interaction GET error:', error);
+  } catch (error: unknown) {
+    logOidcError('interaction GET', error);
     return NextResponse.json(
       { error: 'Failed to get interaction details' },
       { status: 500 }
@@ -134,8 +135,8 @@ export async function POST(req: NextRequest) {
         }
 
         account = await verifyOidcPasskeyLogin(decoded.userId, decoded.email);
-      } catch (tokenError: any) {
-        console.error('Passkey token verification failed:', tokenError);
+      } catch (tokenError: unknown) {
+        logOidcError('passkey token check', tokenError);
         return NextResponse.json(
           { error: 'Invalid passkey authentication' },
           { status: 401 }
@@ -240,11 +241,11 @@ export async function POST(req: NextRequest) {
         lastName: account.lastName,
       },
     });
-  } catch (error: any) {
-    console.error('OIDC interaction POST error:', error);
+  } catch (error: unknown) {
+    logOidcError('interaction POST', error);
 
     return NextResponse.json(
-      { error: error.message || 'Failed to complete login' },
+      { error: 'Sign-in could not be completed. Please try again.' },
       { status: 500 }
     );
   }

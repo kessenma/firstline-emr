@@ -12,6 +12,7 @@ import Provider, {
 } from 'oidc-provider';
 import { createOidcAdapter } from './oidc-adapter';
 import { getOidcCookieKeys } from './oidc-config';
+import { logOidcError } from './oidc-log';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -92,7 +93,7 @@ const findAccount: FindAccount = async (
       },
     };
   } catch (error) {
-    console.error('OIDC findAccount error:', error);
+    logOidcError('findAccount', error);
     return undefined;
   }
 };
@@ -146,7 +147,7 @@ export async function verifyOidcLogin(
       isAdmin: true,
     };
   } catch (error) {
-    console.error('OIDC verifyOidcLogin error:', error);
+    logOidcError('verifyOidcLogin', error);
     return null;
   }
 }
@@ -192,7 +193,7 @@ export async function verifyOidcPasskeyLogin(
       isAdmin: true,
     };
   } catch (error) {
-    console.error('OIDC verifyOidcPasskeyLogin error:', error);
+    logOidcError('verifyOidcPasskeyLogin', error);
     return null;
   }
 }
@@ -308,7 +309,7 @@ export function createOidcConfiguration(): Configuration {
       out: { error: string; error_description?: string },
       error: Error
     ) => {
-      console.error('OIDC Error:', error);
+      logOidcError('error page', error);
       ctx.type = 'html';
       ctx.body = `<!DOCTYPE html>
 <html>
@@ -356,15 +357,15 @@ export function getOidcProvider(): Provider {
 
     // Add error handling
     providerInstance.on('server_error', (ctx: KoaContextWithOIDC, err: Error) => {
-      console.error('OIDC Server Error:', err);
+      logOidcError('server error', err);
     });
 
     providerInstance.on('authorization.error', (ctx: KoaContextWithOIDC, err: Error) => {
-      console.error('OIDC Authorization Error:', err);
+      logOidcError('authorization error', err);
     });
 
     providerInstance.on('grant.error', (ctx: KoaContextWithOIDC, err: Error) => {
-      console.error('OIDC Grant Error:', err);
+      logOidcError('grant error', err);
     });
   }
 

@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getOidcProvider } from '@/lib/oidc-provider';
 import { OidcConfigError } from '@/lib/oidc-config';
 import { constantTimeEqual } from '@/lib/constantTimeEqual';
+import { logOidcError } from '@/lib/oidc-log';
 import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
@@ -102,7 +103,7 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
         const jwks = getJwks();
         return NextResponse.json(jwks);
       } catch (error) {
-        console.error('JWKS error:', error);
+        logOidcError('jwks', error);
         // Return empty keys if not available yet
         return NextResponse.json({ keys: [] });
       }
@@ -356,7 +357,7 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       { error: 'invalid_request', error_description: 'Endpoint not found' },
       { status: 404 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof OidcConfigError) {
       console.error(`OIDC: ${error.message}`);
       return NextResponse.json(
@@ -365,12 +366,12 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       );
     }
 
-    console.error('OIDC handler error:', error);
+    logOidcError('request', error);
 
     return NextResponse.json(
       {
         error: 'server_error',
-        error_description: error.message || 'An internal error occurred',
+        error_description: 'An internal error occurred',
       },
       { status: 500 }
     );
