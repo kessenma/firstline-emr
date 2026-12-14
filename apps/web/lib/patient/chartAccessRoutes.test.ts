@@ -10,9 +10,11 @@
 //
 // No database: "@/db" is replaced by a recorder, "@/lib/dal" by a fixed session.
 
-import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
+import * as conn from "@/db/connection";
+import * as schemaModule from "@/db/schema";
 
 const dialect = new PgDialect();
 
@@ -170,19 +172,35 @@ const fakeDb = {
 };
 
 // Patients and other tables are read through the real schema objects, so only
-// the db handle and the session are replaced.
-mock.module("@/db", () => ({
-  db: fakeDb,
-  pool: { query: async () => ({ rows: [] }) },
-  testConnection: async () => true,
-}));
-mock.module("@/db/connection", () => ({
-  db: fakeDb,
-  getDb: () => fakeDb,
-  getPool: () => ({ query: async () => ({ rows: [] }) }),
-  pool: { query: async () => ({ rows: [] }) },
-  testConnection: async () => true,
-}));
+// the db handle and the session are replaced. bun's mock.module lasts for the
+// whole test run, so the db stand-ins hand over to the real module once this
+// file is done (afterAll): later DB suites in the same run use the real pool.
+const realConn = { db: conn.db, pool: conn.pool, getPool: conn.getPool, testConnection: conn.testConnection };
+let useFakes = true;
+const fakePool = { query: async () => ({ rows: [] }), end: async () => {} };
+
+function switched<T extends object>(fake: object, real: () => T): T {
+  return new Proxy({} as T, {
+    get(_t, prop) {
+      const target = (useFakes ? fake : real()) as Record<string | symbol, unknown>;
+      const v = target[prop];
+      return typeof v === "function" ? (v as Function).bind(target) : v;
+    },
+  });
+}
+
+const dbSwitch = switched(fakeDb, () => realConn.db);
+const poolSwitch = switched(fakePool, () => realConn.pool);
+const connStandIn = {
+  db: dbSwitch,
+  pool: poolSwitch,
+  getPool: () => (useFakes ? fakePool : realConn.getPool()),
+  testConnection: async () => (useFakes ? true : realConn.testConnection()),
+};
+mock.module("@/db", () => ({ ...schemaModule, ...connStandIn }));
+mock.module("@/db/connection", () => connStandIn);
+// "@/lib/dal" can't be loaded under bun test ("server-only"), so no other test
+// file reads the real one; a fixed session is safe to leave in place.
 mock.module("@/lib/dal", () => ({
   verifySessionFromRequest: async () => currentUser,
   verifySession: async () => currentUser,
@@ -274,11 +292,20 @@ async function call(c: Case, patientId: string): Promise<{ status: number; body:
   return { status: res.status, body: json };
 }
 
+const realConsole = { log: console.log, warn: console.warn, error: console.error };
+
 beforeAll(() => {
   // Routes log a lot; keep the test output readable.
   console.log = () => {};
   console.warn = () => {};
   console.error = () => {};
+});
+
+afterAll(() => {
+  console.log = realConsole.log;
+  console.warn = realConsole.warn;
+  console.error = realConsole.error;
+  useFakes = false;
 });
 
 describe("patient routes apply the chart access rule", () => {
