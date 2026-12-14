@@ -24,7 +24,7 @@ import {
   type VitalsDraft,
 } from './visitsLogic';
 import { runVisitStatements, type RunVisitStatements } from './visitsStore';
-import { visitUndoStore, type VisitUndoStore } from '../../../utils/visitUndo';
+import { readingUndoStore, visitUndoStore, type VisitUndoStore } from '../../../utils/visitUndo';
 
 export interface VitalsForm {
   visible: boolean;
@@ -46,12 +46,15 @@ export interface VisitsDeps {
   notify: (title: string, message: string) => void;
   /** Where a visit removed here waits for its undo (Q95). */
   undo: Pick<VisitUndoStore, 'removedLocally'>;
+  /** Where a single reading removed here waits for its undo (Q108). */
+  readingUndo: Pick<VisitUndoStore, 'removedLocally'>;
 }
 
 const defaultDeps: VisitsDeps = {
   run: runVisitStatements,
   now: () => new Date(),
   undo: visitUndoStore,
+  readingUndo: readingUndoStore,
   confirm: (title, message, action) =>
     new Promise((resolve) => {
       Alert.alert(
@@ -213,7 +216,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
     async (observation: ObservationRow) => {
       const ok = await depsRef.current.confirm(
         `Remove this ${observation.text.toLowerCase()} reading?`,
-        'It will be marked as entered in error and leave the chart. Use this for mistakes.',
+        `It will be marked as entered in error and leave the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes once the phone has sent it.`,
         'Remove',
       );
       if (!ok) return;
@@ -232,8 +235,13 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
       if (formRef.current.visible && formRef.current.observation?.id === observation.id) {
         setForm((cur) => ({ ...cur, visible: false }));
       }
+      depsRef.current.readingUndo.removedLocally(
+        observation.id,
+        observation.patientId || patientId,
+        `the ${observation.text.toLowerCase()} reading of ${formatDay(observation.effectiveAt)}`,
+      );
     },
-    [run],
+    [run, patientId],
   );
 
   /** Remove a whole visit (with its readings), after a confirmation; undo comes later (Q95). */

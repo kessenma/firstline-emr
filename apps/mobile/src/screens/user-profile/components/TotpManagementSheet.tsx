@@ -174,6 +174,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={() => {
         setIsSettingUp(false);

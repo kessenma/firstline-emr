@@ -275,6 +275,7 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
       attendingPhysicianName: row.attending_physician_name || null,
       content,
       draft: isDraft,
+      encounterId: row.encounter_id || null,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

@@ -5,6 +5,7 @@ import {
   VisitUndoStore,
   removedAtFromResponse,
   restoreFailureMessage,
+  restorePath,
   undoOffer,
   type RestoreDeps,
 } from '../visitUndo';
@@ -155,5 +156,96 @@ describe('removedAtFromResponse', () => {
     expect(removedAtFromResponse({ encounter: { removedAt: 'soon' } })).toBeNull();
     expect(removedAtFromResponse(null)).toBeNull();
     expect(removedAtFromResponse({})).toBeNull();
+  });
+});
+
+// Q108: a single vital or lab result removed on the phone gets the same undo as a visit.
+describe('undo for a single reading', () => {
+  const OBS = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const LABEL = 'the temperature reading of Dec 13, 2026';
+
+  function removedReading() {
+    const store = new VisitUndoStore('reading');
+    store.removedLocally(OBS, PATIENT, LABEL);
+    return store;
+  }
+
+  function readingDeps(status: number, body: unknown = {}) {
+    const calls: string[] = [];
+    const d: RestoreDeps = {
+      fetchImpl: async (url) => {
+        calls.push(url);
+        return { status, json: async () => body };
+      },
+      apiBase: 'http://server.test/api/',
+      token: 'token-1',
+    };
+    return { d, calls };
+  }
+
+  it('says Undo comes once the removal reaches the server while it is queued', () => {
+    const store = removedReading();
+    expect(store.get(OBS)).toMatchObject({ id: OBS, kind: 'reading', state: 'queued' });
+    expect(undoOffer(store.get(OBS)!, at(1), true)).toEqual({
+      kind: 'waiting',
+      text: `Removed ${LABEL}. Undo is offered once the removal reaches the server.`,
+    });
+  });
+
+  it('offers undo online until the deadline, as for visits', () => {
+    const store = removedReading();
+    store.removalUploaded(OBS, REMOVED_AT);
+    expect(store.get(OBS)!.deadline).toBe('2026-12-13T15:20:00.000Z');
+    expect(undoOffer(store.get(OBS)!, at(5), true)).toMatchObject({
+      kind: 'undo',
+      text: `Removed ${LABEL}. You can undo this for 15 more minutes.`,
+    });
+    expect(undoOffer(store.get(OBS)!, at(5), false).kind).toBe('offline');
+    expect(undoOffer(store.get(OBS)!, at(20), true)).toEqual({ kind: 'gone' });
+  });
+
+  it('POSTs the observation restore route', async () => {
+    const store = removedReading();
+    store.removalUploaded(OBS, REMOVED_AT);
+    const { d, calls } = readingDeps(200, { observation: { id: OBS } });
+    await expect(store.restore(OBS, d, at(3))).resolves.toBeNull();
+    expect(calls).toEqual([`http://server.test/api/patient/${PATIENT}/observations/${OBS}/restore`]);
+    expect(restorePath('reading', PATIENT, OBS)).toBe(`/patient/${PATIENT}/observations/${OBS}/restore`);
+    expect(store.get(OBS)).toBeUndefined();
+  });
+
+  it('maps 403 and 409 to the same plain words as visits, and stops offering', async () => {
+    const cases: Array<[number, unknown, string]> = [
+      [403, {}, 'Only the person who removed this reading, or an admin, can bring it back.'],
+      [
+        409,
+        { code: 'restore_expired' },
+        "This reading was removed more than 20 minutes ago, so it can't be brought back. Add it again instead.",
+      ],
+      [
+        409,
+        { code: 'encounter_removed' },
+        "This reading's visit was removed, so the reading can't come back on its own.",
+      ],
+      [404, {}, 'This reading is no longer on the server.'],
+    ];
+    for (const [status, body, text] of cases) {
+      const store = removedReading();
+      store.removalUploaded(OBS, REMOVED_AT);
+      await expect(store.restore(OBS, readingDeps(status, body).d, at(3))).resolves.toBe(text);
+      expect(undoOffer(store.get(OBS)!, at(3), true)).toEqual({ kind: 'gone' });
+    }
+  });
+
+  it("reads removedAt from the DELETE's { observation } answer", () => {
+    expect(removedAtFromResponse({ observation: { removedAt: REMOVED_AT } }, 'reading')).toBe(REMOVED_AT);
+    expect(removedAtFromResponse({ encounter: { removedAt: REMOVED_AT } }, 'reading')).toBeNull();
+    expect(removedAtFromResponse({ observation: { removedAt: null } }, 'reading')).toBeNull();
+  });
+
+  it('has no undo from a server that gives no removedAt', () => {
+    const store = removedReading();
+    store.removalUploaded(OBS, null);
+    expect(store.get(OBS)).toBeUndefined();
   });
 });

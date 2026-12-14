@@ -34,6 +34,7 @@ import { RESTORE_WINDOW_MINUTES, VITAL_SIGNS } from "@firstline/shared/visits";
 import { usePatientDashboard } from "../PatientViewModelContext";
 import { useVisitsSection, type VisitsSectionModel } from "./VisitsSectionViewModel";
 import { VisitFormView } from "./VisitFormView";
+import { UndoBanner, undoUntil } from "./UndoBanner";
 import { LabsFormView, VitalsFormView } from "./MeasureFormView";
 import { MeasureValue } from "@/components/units/MeasureValue";
 import { MeasureEntryField } from "@/components/units/MeasureEntryField";
@@ -517,23 +518,17 @@ export function VisitsSectionView() {
       {vm.loadError && <p className="text-sm text-destructive">{vm.loadError}</p>}
 
       {vm.undo && (
-        <div
-          role="status"
-          data-testid="visit-undo"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm print:hidden"
-        >
-          <span>
-            {`Visit of ${formatVisitDate(vm.undo.startAt)} removed, with its vitals and lab results. You can undo this until ${new Date(vm.undo.deadline).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`}
-          </span>
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={vm.dismissUndo}>
-              Dismiss
-            </Button>
-            <Button type="button" size="sm" onClick={() => void vm.undoRemoveVisit()} disabled={vm.busyId === vm.undo.id}>
-              Undo
-            </Button>
-          </div>
-        </div>
+        <UndoBanner
+          testId={vm.undo.kind === "visit" ? "visit-undo" : "reading-undo"}
+          text={
+            vm.undo.kind === "visit"
+              ? `Visit of ${formatVisitDate(vm.undo.when)} removed, with its vitals and lab results. You can undo this until ${undoUntil(vm.undo.deadline)}.`
+              : `${vm.undo.label} of ${formatVisitDate(vm.undo.when)} removed. You can undo this until ${undoUntil(vm.undo.deadline)}.`
+          }
+          onDismiss={vm.dismissUndo}
+          onUndo={() => void vm.undoRemove()}
+          busy={vm.busyId === vm.undo.id}
+        />
       )}
 
       {vm.loading && vm.encounters.length === 0 ? (
@@ -574,7 +569,7 @@ export function VisitsSectionView() {
             <DialogTitle>{`Remove ${vm.pendingRemoveObs?.text ?? "this result"}?`}</DialogTitle>
             <DialogDescription>
               {vm.pendingRemoveObs
-                ? `${formatObservationValue(vm.pendingRemoveObs, vm.unitSystem)} will be marked as entered in error and leave the chart.`
+                ? `${formatObservationValue(vm.pendingRemoveObs, vm.unitSystem)} will be marked as entered in error and leave the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes.`
                 : ""}
             </DialogDescription>
           </DialogHeader>

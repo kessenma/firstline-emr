@@ -1,26 +1,35 @@
 // apps/mobile/src/components/patient-chart/visits/useVisitUndo.ts
-// The undo for visits removed on this phone (Q95), for one patient: what to show for each
-// (waiting for upload, undo with minutes left, offline), ticking while one is shown, and the
-// restore call. Rules and messages: utils/visitUndo.ts.
+// The undo for visits (Q95) and single readings (Q108) removed on this phone, for one patient:
+// what to show for each (waiting for upload, undo with minutes left, offline), ticking while
+// one is shown, and the restore call. Rules and messages: utils/visitUndo.ts.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
-import { undoOffer, visitUndoStore, type UndoOffer, type VisitUndoEntry } from '../../../utils/visitUndo';
+import {
+  readingUndoStore,
+  undoOffer,
+  visitUndoStore,
+  type UndoOffer,
+  type VisitUndoEntry,
+  type VisitUndoStore,
+} from '../../../utils/visitUndo';
 
 export interface VisitUndoItem {
   entry: VisitUndoEntry;
   offer: Exclude<UndoOffer, { kind: 'gone' }>;
 }
 
-export function useVisitUndo(patientId: string): {
+export interface UndoState {
   items: VisitUndoItem[];
-  /** Visits removed here that are still waiting on their undo: their readings stay hidden. */
+  /** Ids removed here that are still waiting on their undo (visits: their readings stay hidden). */
   removedIds: ReadonlySet<string>;
-  undo: (encounterId: string) => Promise<string | null>;
-  dismiss: (encounterId: string) => void;
-} {
-  const all = useSyncExternalStore(visitUndoStore.subscribe, visitUndoStore.getSnapshot);
+  undo: (id: string) => Promise<string | null>;
+  dismiss: (id: string) => void;
+}
+
+function useUndo(store: VisitUndoStore, patientId: string): UndoState {
+  const all = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const mine = useMemo(() => all.filter((e) => e.patientId === patientId), [all, patientId]);
   const net = useNetInfo();
   // Unknown (null) counts as online: the restore call itself says if it can't get through.
@@ -46,18 +55,28 @@ export function useVisitUndo(patientId: string): {
     return out;
   }, [mine, now, online]);
 
-  const removedIds = useMemo(() => new Set(mine.map((e) => e.encounterId)), [mine]);
+  const removedIds = useMemo(() => new Set(mine.map((e) => e.id)), [mine]);
 
   const undo = useCallback(
-    (encounterId: string) =>
-      visitUndoStore.restore(encounterId, {
+    (id: string) =>
+      store.restore(id, {
         fetchImpl: (url, init) => fetch(url, init),
         apiBase: getApiUrl(),
         token: TokenStorage.getAuthToken(),
       }),
-    [],
+    [store],
   );
-  const dismiss = useCallback((encounterId: string) => visitUndoStore.dismiss(encounterId), []);
+  const dismiss = useCallback((id: string) => store.dismiss(id), [store]);
 
   return useMemo(() => ({ items, removedIds, undo, dismiss }), [items, removedIds, undo, dismiss]);
+}
+
+/** Visits removed on this phone (Q95). */
+export function useVisitUndo(patientId: string): UndoState {
+  return useUndo(visitUndoStore, patientId);
+}
+
+/** Single vitals and lab results removed on this phone (Q108). */
+export function useReadingUndo(patientId: string): UndoState {
+  return useUndo(readingUndoStore, patientId);
 }

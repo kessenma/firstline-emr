@@ -195,6 +195,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={onClose}
       snapPoint={90}

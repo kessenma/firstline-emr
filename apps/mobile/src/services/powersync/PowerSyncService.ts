@@ -19,7 +19,7 @@ import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { uploadVisitChange, type VisitTable } from './visitUpload';
-import { visitUndoStore } from '../../utils/visitUndo';
+import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -942,6 +942,9 @@ export class PowerSyncService {
         // Q95: the chart offers the undo once the server has the removal.
         onVisitRemoved: (id, removedAt) => visitUndoStore.removalUploaded(id, removedAt),
         onVisitRemovalRefused: id => visitUndoStore.removalRefused(id),
+        // Q108: the same for a single vital or lab result.
+        onReadingRemoved: (id, removedAt) => readingUndoStore.removalUploaded(id, removedAt),
+        onReadingRemovalRefused: id => readingUndoStore.removalRefused(id),
       },
     );
   }

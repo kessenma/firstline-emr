@@ -156,6 +156,7 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={handleClose}
       title={title}

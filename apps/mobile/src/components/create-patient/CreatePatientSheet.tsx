@@ -26,6 +26,7 @@ export function CreatePatientSheet({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={onClose}
       title="Create Patient"

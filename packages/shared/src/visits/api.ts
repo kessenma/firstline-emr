@@ -7,7 +7,12 @@
 //   GET    /api/patient/{id}/observations[?category=&encounter=]           → ObservationsResponse
 //   POST   /api/patient/{id}/observations    body CreateObservationsRequest → CreateObservationsResponse
 //   PATCH  /api/patient/{id}/observations/{obsId}  body UpdateObservationRequest → ObservationResponse
-//   DELETE /api/patient/{id}/observations/{obsId}  → ObservationResponse (status entered_in_error)
+//   DELETE /api/patient/{id}/observations/{obsId}  → ObservationResponse (status entered_in_error,
+//                                                     with removedAt)
+//   POST   /api/patient/{id}/encounters/{encId}/restore   → RestoreEncounterResponse (Q95)
+//   POST   /api/patient/{id}/observations/{obsId}/restore → ObservationResponse (Q108): 200 with
+//          the reading as it was; 403 not the person who removed it and not an admin; 409 past
+//          the window, not removed, or its visit is removed; 404 not found or no chart access
 //
 // Same access check as GET /api/patient/{id}. GET leaves out entered_in_error rows unless all=1.
 // Client-made ids make POST safe to retry (same id again → the existing row). An observation
@@ -135,10 +140,18 @@ export interface RestoreEncounterResponse {
 }
 
 /** When the undo of a removed visit stops being offered (ISO), or null when it can't be undone. */
-export function restoreDeadline(row: Pick<EncounterRow, "status" | "removedAt">): string | null {
+export function restoreDeadline(row: { status: string; removedAt?: string | null }): string | null {
   if (row.status !== "entered_in_error" || !row.removedAt) return null;
   const t = Date.parse(row.removedAt);
   return Number.isFinite(t) ? new Date(t + RESTORE_WINDOW_MS).toISOString() : null;
+}
+
+/**
+ * When the undo of a single removed vital or lab result stops being offered (ISO), or null when
+ * it can't be undone (Q108: the same window as visits).
+ */
+export function observationRestoreDeadline(row: Pick<ObservationRow, "status" | "removedAt">): string | null {
+  return restoreDeadline(row);
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

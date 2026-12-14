@@ -273,4 +273,31 @@ describe('uploadVisitChange', () => {
     await uploadVisitChange('patient_encounters', { op: 'PATCH', id: VISIT, opData: { status: 'finished' } }, edit.d);
     expect(edit.d.onVisitRemoved).not.toHaveBeenCalled();
   });
+
+  it('reports a removed reading with the removedAt of the DELETE answer, or a refusal (Q108)', async () => {
+    const removedAt = '2026-12-13T15:00:00.000Z';
+    const remove = { op: 'PATCH', id: VITAL, opData: { status: 'entered_in_error', updated_at: NOW.toISOString() } };
+    const ok = deps([{ status: 200, body: { observation: { id: VITAL, status: 'entered_in_error', removedAt } } }]);
+    ok.d.onReadingRemoved = jest.fn();
+    ok.d.onReadingRemovalRefused = jest.fn();
+    ok.d.onVisitRemoved = jest.fn();
+    await expect(uploadVisitChange('patient_observations', remove, ok.d)).resolves.toBe('done');
+    expect(ok.calls[0]).toMatchObject({ method: 'DELETE' });
+    expect(ok.d.onReadingRemoved).toHaveBeenCalledWith(VITAL, removedAt);
+    expect(ok.d.onReadingRemovalRefused).not.toHaveBeenCalled();
+    expect(ok.d.onVisitRemoved).not.toHaveBeenCalled();
+
+    const refused = deps([{ status: 403 }]);
+    refused.d.onReadingRemoved = jest.fn();
+    refused.d.onReadingRemovalRefused = jest.fn();
+    await expect(uploadVisitChange('patient_observations', remove, refused.d)).resolves.toBe('drop');
+    expect(refused.d.onReadingRemovalRefused).toHaveBeenCalledWith(VITAL);
+    expect(refused.d.onReadingRemoved).not.toHaveBeenCalled();
+
+    // Other reading edits say nothing
+    const edit = deps([{ status: 200, body: { observation: { id: VITAL } } }]);
+    edit.d.onReadingRemoved = jest.fn();
+    await uploadVisitChange('patient_observations', { op: 'PATCH', id: VITAL, opData: { value_num: 37 } }, edit.d);
+    expect(edit.d.onReadingRemoved).not.toHaveBeenCalled();
+  });
 });

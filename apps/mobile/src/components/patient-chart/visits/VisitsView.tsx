@@ -88,33 +88,38 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
   return (
     <View style={styles.container} testID="visits">
       {header}
-      {vm.visitUndo.items.map(({ entry, offer }) => (
-        <View
-          key={entry.encounterId}
-          style={[styles.undoBar, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
-          accessibilityLiveRegion="polite"
-          testID={`visit-undo-${entry.encounterId}`}
-        >
-          <Text style={[styles.undoText, { color: colors.text }]}>{offer.text}</Text>
-          {offer.kind === 'undo' && (
-            <TouchableOpacity
-              style={[styles.button, { borderColor: colors.primary }]}
-              onPress={async () => {
-                const msg = await vm.visitUndo.undo(entry.encounterId);
-                if (msg) Alert.alert("Couldn't undo", msg);
-                else void vm.refresh?.();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Undo removing ${entry.label}`}
-              testID="visit-undo"
-            >
-              <Undo2 size={16} color={colors.primary} />
-              <Text style={[styles.buttonText, { color: colors.primary }]}>Undo</Text>
-            </TouchableOpacity>
-          )}
-          {offer.kind === 'restoring' && <ActivityIndicator size="small" color={colors.primary} />}
-        </View>
-      ))}
+      {[
+        { undo: vm.visitUndo, prefix: 'visit' },
+        { undo: vm.readingUndo, prefix: 'reading' },
+      ].flatMap(({ undo, prefix }) =>
+        undo.items.map(({ entry, offer }) => (
+          <View
+            key={`${prefix}-${entry.id}`}
+            style={[styles.undoBar, { backgroundColor: colors.surfaceTertiary, borderColor: colors.border }]}
+            accessibilityLiveRegion="polite"
+            testID={`${prefix}-undo-${entry.id}`}
+          >
+            <Text style={[styles.undoText, { color: colors.text }]}>{offer.text}</Text>
+            {offer.kind === 'undo' && (
+              <TouchableOpacity
+                style={[styles.button, { borderColor: colors.primary }]}
+                onPress={async () => {
+                  const msg = await undo.undo(entry.id);
+                  if (msg) Alert.alert("Couldn't undo", msg);
+                  else void vm.refresh?.();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Undo removing ${entry.label}`}
+                testID={`${prefix}-undo`}
+              >
+                <Undo2 size={16} color={colors.primary} />
+                <Text style={[styles.buttonText, { color: colors.primary }]}>Undo</Text>
+              </TouchableOpacity>
+            )}
+            {offer.kind === 'restoring' && <ActivityIndicator size="small" color={colors.primary} />}
+          </View>
+        )),
+      )}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {vm.visits.length === 0 ? (
           <Text style={[styles.empty, { color: colors.textSecondary }]}>

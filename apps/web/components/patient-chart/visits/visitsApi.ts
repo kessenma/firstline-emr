@@ -131,6 +131,16 @@ export async function updateObservation(
 }
 
 /** Marks the row entered_in_error; the server never hard-deletes. */
+/** Undoes the removal of one reading within the window (Q108). 403/409 carry the server's reason. */
+export async function restoreObservation(patientId: string, observationId: string): Promise<ObservationRow> {
+  const data = await send<ObservationResponse>(
+    `${base(patientId)}/observations/${encodeURIComponent(observationId)}/restore`,
+    { method: "POST" },
+    "Couldn't bring the reading back",
+  );
+  return data.observation;
+}
+
 export async function removeObservation(patientId: string, observationId: string): Promise<ObservationRow> {
   const data = await send<ObservationResponse>(
     `${base(patientId)}/observations/${encodeURIComponent(observationId)}`,

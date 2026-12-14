@@ -540,6 +540,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 
       {/* Notes Bottom Sheet */}
       <BottomSheet
+        hideTabBarWhileOpen
         ref={notesSheetRef}
         visible={notesSheetOpen}
         onClose={() => { setNotesSheetOpen(false); onSheetClose?.(); }}
@@ -593,6 +594,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 
       {/* Role Picker Sheet */}
       <BottomSheet
+        hideTabBarWhileOpen
         visible={rolePickerOpen}
         onClose={() => { setRolePickerOpen(false); onSheetClose?.(); }}
         title="Join Care Team"

@@ -425,6 +425,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={handleClose}
       title={STEP_TITLES[step]}

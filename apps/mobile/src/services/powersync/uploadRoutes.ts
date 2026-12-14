@@ -36,7 +36,9 @@ export const UPLOAD_ROUTES = {
   users: { kind: 'route', endpoint: '/user' },
 
   // Own handlers
-  notes: { kind: 'special', handler: 'notes' },
+  // After visits (Q110): a note can point at a visit made offline, and the server links it only
+  // when it already has that visit (else it keeps the note without one).
+  notes: { kind: 'special', handler: 'notes', uploadsAfter: ['patients', 'patient_encounters'] },
   patient_care_team: { kind: 'special', handler: 'patient_care_team' },
   telegram_link_codes: { kind: 'special', handler: 'telegram_link_codes' },
   // Uploads after `patients` in a batch: an item for a patient created offline needs the

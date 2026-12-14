@@ -10,7 +10,7 @@ import { usePatientObservations } from '../../../hooks/usePatientObservations';
 import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import type { Note } from '../../../types/notes';
 import { useVisitsViewModel, type VisitsViewModel } from './useVisitsViewModel';
-import { useVisitUndo } from './useVisitUndo';
+import { useReadingUndo, useVisitUndo } from './useVisitUndo';
 import { withoutRemovedVisits } from './visitsLogic';
 
 export type VisitsContextValue = VisitsViewModel & {
@@ -18,6 +18,8 @@ export type VisitsContextValue = VisitsViewModel & {
   notesById: Record<string, Note>;
   /** Undo for visits removed on this phone (Q95). */
   visitUndo: ReturnType<typeof useVisitUndo>;
+  /** Undo for single readings removed on this phone (Q108). */
+  readingUndo: ReturnType<typeof useReadingUndo>;
 };
 
 const VisitsContext = createContext<VisitsContextValue | undefined>(undefined);
@@ -31,6 +33,7 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
   const { unitSystem } = useUnitSystem();
   // Visits removed here (Q95): their readings leave the chart with them until the undo runs out.
   const visitUndo = useVisitUndo(patientId);
+  const readingUndo = useReadingUndo(patientId);
   const observations = useMemo(
     () => withoutRemovedVisits(obs.observations, visitUndo.removedIds),
     [obs.observations, visitUndo.removedIds],
@@ -58,7 +61,10 @@ export function VisitsProvider({ children }: { children: ReactNode }) {
     for (const n of [...notes, ...draftNotes]) out[n.id] = n;
     return out;
   }, [notes, draftNotes]);
-  const value = useMemo(() => ({ ...vm, notesById, visitUndo }), [vm, notesById, visitUndo]);
+  const value = useMemo(
+    () => ({ ...vm, notesById, visitUndo, readingUndo }),
+    [vm, notesById, visitUndo, readingUndo],
+  );
   return <VisitsContext.Provider value={value}>{children}</VisitsContext.Provider>;
 }
 

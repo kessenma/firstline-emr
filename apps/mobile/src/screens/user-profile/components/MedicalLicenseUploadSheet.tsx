@@ -106,6 +106,7 @@ export const MedicalLicenseUploadSheet: React.FC<MedicalLicenseUploadSheetProps>
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={handleClose}
       title="Upload Medical License"

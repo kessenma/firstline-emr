@@ -271,6 +271,7 @@ export const SendPatientSheet: React.FC<SendPatientSheetProps> = ({
 
   return (
     <BottomSheet
+      hideTabBarWhileOpen
       visible={visible}
       onClose={onClose}
       title="Send Patient To Chat"

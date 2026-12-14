@@ -636,6 +636,7 @@ export default function UserFeedbackView() {
     return (
       <>
         <BottomSheet
+          hideTabBarWhileOpen
           visible={showDetailModal}
           onClose={handleCloseDetail}
           title="Review Feedback"

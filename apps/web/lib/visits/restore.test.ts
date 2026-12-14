@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { RESTORE_WINDOW_MINUTES, RESTORE_WINDOW_MS, restoreDeadline } from "@firstline/shared/visits";
+import {
+  RESTORE_WINDOW_MINUTES,
+  RESTORE_WINDOW_MS,
+  observationRestoreDeadline,
+  restoreDeadline,
+} from "@firstline/shared/visits";
 import { restoreRefusal, type RemovedVisitFacts } from "./restore";
 
 const removedAt = new Date("2026-12-14T10:00:00Z");
@@ -58,5 +63,14 @@ describe("restore guard (Q95)", () => {
     expect(restoreDeadline({ status: "entered_in_error", removedAt: null })).toBeNull();
     expect(restoreDeadline({ status: "entered_in_error" })).toBeNull();
     expect(restoreDeadline({ status: "finished", removedAt: removedAt.toISOString() })).toBeNull();
+  });
+
+  test("observationRestoreDeadline: the same 20 minutes for a single removed reading (Q108)", () => {
+    expect(observationRestoreDeadline({ status: "entered_in_error", removedAt: removedAt.toISOString() })).toBe(
+      "2026-12-14T10:20:00.000Z",
+    );
+    expect(observationRestoreDeadline({ status: "entered_in_error", removedAt: null })).toBeNull();
+    expect(observationRestoreDeadline({ status: "entered_in_error" })).toBeNull();
+    expect(observationRestoreDeadline({ status: "final", removedAt: removedAt.toISOString() })).toBeNull();
   });
 });
