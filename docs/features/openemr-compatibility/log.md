@@ -470,3 +470,15 @@ Watch out:  the demo seed writes rx_orders without rx_order_items: export reads 
 - Waiting on Kyle: a TestFlight build from openemr; the docs status row stays "Being built" until
   he confirms it. Deploying the new sync rules makes every phone download everything once.
 - Phase 4 under way: P4-0, A, B merged; C, D, F running; E (phone) starts now that this check is in.
+
+## 2026-12-13 · P4-E phone visits and vitals · worker
+Did:        Visits block (Info tab) and dashboard card from local SQLite; add vitals offline into the
+            day's open visit or a new AMB visit (client uuid), edit, remove; labs read-only.
+            visitUpload.ts: visit before vitals, 400/409 dropped, 401/404/5xx retried, a vital whose
+            visit was refused is re-sent without encounterId (localDate + utcOffsetMinutes). Q71:
+            rx_order_items synced read-only in `global` next to rx_orders (own commit).
+State:      openemr-p4-phone pushed; local stack, sims and derived data removed; .app kept in
+            ~/.hermes/cache/scratch/p4e/FajrEMR.app (JS bundle rebuilt after the Xcode build).
+Next:       lead merges; migration line for rx_order_items in the publication (non-ALL setups).
+Watch out:  value_num arrives on the stream as text ("5.4") and components as JSON text; the
+            phone mappers accept both. The sheet's number pad has no Done key: tap a label.
