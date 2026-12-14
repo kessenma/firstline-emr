@@ -23,6 +23,9 @@ export type PatientRxTranslationKey =
   | 'qrCodeNotAvailable'
   | 'qrCodeDispensed'
   | 'diagnosis'
+  | 'medication'
+  | 'dosage'
+  | 'frequency'
   | 'prescriptions'
   | 'orderDetails'
   | 'patientInformation'
@@ -78,6 +81,16 @@ export type PatientRxTranslationKey =
   | 'spanish'
   | 'french';
 
+/**
+ * Keys whose non-English values are machine translations that a native speaker
+ * should review. Remove a key once its translations are checked.
+ */
+export const PATIENT_RX_KEYS_TO_REVIEW: readonly PatientRxTranslationKey[] = [
+  'medication',
+  'dosage',
+  'frequency',
+];
+
 export type PatientRxTranslations = Record<
   Languages,
   Record<PatientRxTranslationKey, string>
@@ -116,6 +129,10 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeDispensed:
       'This prescription has already been dispensed, so its QR code is no longer active.',
     diagnosis: 'Diagnosis',
+    // Prescription table headers.
+    medication: 'Medication',
+    dosage: 'Dosage',
+    frequency: 'Frequency',
     prescriptions: 'Prescriptions',
     orderDetails: 'Order Details',
     patientInformation: 'Patient Information',
@@ -173,6 +190,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeDispensed:
       'تم صرف هذه الوصفة الطبية بالفعل، لذلك لم يعد رمز الاستجابة السريعة الخاص بها نشطًا.',
     diagnosis: 'التشخيص',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'الدواء',
+    dosage: 'الجرعة',
+    frequency: 'عدد المرات',
     prescriptions: 'الوصفات الطبية',
     orderDetails: 'تفاصيل الطلب',
     patientInformation: 'معلومات المريض',
@@ -227,6 +249,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeNotAvailable: 'QR کوډ شتون نلري',
     qrCodeDispensed: 'دا نسخه دمخه ورکړل شوې، نو د دې QR کوډ نور فعال نه دی.',
     diagnosis: 'تشخیص',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'درمل',
+    dosage: 'مقدار',
+    frequency: 'څو ځله',
     prescriptions: 'نسخې',
     orderDetails: 'د امر تفصیلات',
     patientInformation: 'د ناروغ معلومات',
@@ -281,6 +308,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeNotAvailable: 'کد QR موجود نیست',
     qrCodeDispensed: 'این نسخه قبلاً تحویل داده شده است، بنابراین کد QR آن دیگر فعال نیست.',
     diagnosis: 'تشخیص',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'دارو',
+    dosage: 'دوز',
+    frequency: 'دفعات مصرف',
     prescriptions: 'نسخه‌ها',
     orderDetails: 'جزئیات سفارش',
     patientInformation: 'اطلاعات بیمار',
@@ -335,6 +367,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeNotAvailable: 'QR kodu mevcut değil',
     qrCodeDispensed: 'Bu reçete zaten karşılandı, bu nedenle QR kodu artık geçerli değil.',
     diagnosis: 'Tanı',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'İlaç',
+    dosage: 'Doz',
+    frequency: 'Sıklık',
     prescriptions: 'Reçeteler',
     orderDetails: 'Sipariş Ayrıntıları',
     patientInformation: 'Hasta Bilgileri',
@@ -389,6 +426,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeNotAvailable: 'QR کوڈ دستیاب نہیں',
     qrCodeDispensed: 'یہ نسخہ پہلے ہی جاری کیا جا چکا ہے، اس لیے اس کا QR کوڈ اب فعال نہیں ہے۔',
     diagnosis: 'تشخیص',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'دوا',
+    dosage: 'خوراک',
+    frequency: 'کتنی بار',
     prescriptions: 'نسخے',
     orderDetails: 'آرڈر کی تفصیلات',
     patientInformation: 'مریض کی معلومات',
@@ -443,6 +485,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeNotAvailable: 'Código QR no disponible',
     qrCodeDispensed: 'Esta receta ya fue dispensada, por lo que su código QR ya no está activo.',
     diagnosis: 'Diagnóstico',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'Medicamento',
+    dosage: 'Dosis',
+    frequency: 'Frecuencia',
     prescriptions: 'Recetas',
     orderDetails: 'Detalles del pedido',
     patientInformation: 'Información del paciente',
@@ -497,6 +544,11 @@ export const patientRxTranslations: PatientRxTranslations = {
     qrCodeNotAvailable: 'Code QR non disponible',
     qrCodeDispensed: "Cette ordonnance a déjà été délivrée, son code QR n'est donc plus actif.",
     diagnosis: 'Diagnostic',
+    // Prescription table headers: machine translations, to be reviewed
+    // (PATIENT_RX_KEYS_TO_REVIEW).
+    medication: 'Médicament',
+    dosage: 'Dose',
+    frequency: 'Fréquence',
     prescriptions: 'Ordonnances',
     orderDetails: 'Détails de la commande',
     patientInformation: 'Informations sur le patient',

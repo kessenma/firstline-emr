@@ -225,7 +225,12 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
                             <Table
                                 data={prescriptions}
-                                columns={prescriptionColumns(t('diagnosis'))}
+                                columns={prescriptionColumns({
+                                    medication: t('medication'),
+                                    dosage: t('dosage'),
+                                    frequency: t('frequency'),
+                                    diagnosis: t('diagnosis'),
+                                })}
                                 backgroundColor="bg-background"
                                 textColor="text-foreground"
                                 borderColor="border-border"

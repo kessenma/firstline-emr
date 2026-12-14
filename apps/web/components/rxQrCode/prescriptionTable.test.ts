@@ -5,6 +5,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Table } from "@/components/ui/Table/Table";
 import { prescriptionColumns } from "./prescriptionTable";
+import { Languages } from "@firstline/shared/constants";
+import { getPatientRxTranslator, PATIENT_RX_KEYS_TO_REVIEW } from "@firstline/shared/medications";
 
 const lines = [
   { diagnosis: "Knee osteoarthritis", medication: "Paracetamol", dosage: "1 g", frequency: "Every 8 hours" },
@@ -24,9 +26,31 @@ describe("prescription table", () => {
     expect(html).toContain("Diagnosis");
   });
 
-  test("the patient page passes its translated header", () => {
-    const cols = prescriptionColumns("التشخيص");
-    expect(cols.map((c) => c.key)).toEqual(["medication", "dosage", "frequency", "diagnosis"]);
-    expect(cols[3].header).toBe("التشخيص");
+  test("diagnosis is the last column", () => {
+    expect(prescriptionColumns().map((c) => c.key)).toEqual([
+      "medication",
+      "dosage",
+      "frequency",
+      "diagnosis",
+    ]);
+  });
+
+  test("the patient page's headers are translated in every language", () => {
+    for (const language of Object.values(Languages)) {
+      const t = getPatientRxTranslator(language);
+      const cols = prescriptionColumns({
+        medication: t("medication"),
+        dosage: t("dosage"),
+        frequency: t("frequency"),
+        diagnosis: t("diagnosis"),
+      });
+      for (const c of cols) expect(c.header).toBeTruthy();
+      if (language !== Languages.ENGLISH) {
+        expect(cols.map((c) => c.header)).not.toEqual(["Medication", "Dosage", "Frequency", "Diagnosis"]);
+      }
+    }
+    const ar = getPatientRxTranslator(Languages.ARABIC);
+    expect(ar("diagnosis")).toBe("التشخيص");
+    expect(PATIENT_RX_KEYS_TO_REVIEW).toEqual(["medication", "dosage", "frequency"]);
   });
 });
