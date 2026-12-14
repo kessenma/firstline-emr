@@ -54,6 +54,9 @@ const SELECT_FIELDS = [
   'hospital',
 ] as const;
 
+/** View-mode layout for the list cells (problems, surgeries, family history, ...). */
+const LIST_CELL = { fullWidth: true, lines: 3 };
+
 export function BulkPatientCard({
   patient,
   isEditing,
@@ -332,7 +335,7 @@ export function BulkPatientCard({
     label: string,
     field: string,
     value: string,
-    options?: { placeholder?: string; fullWidth?: boolean },
+    options?: { placeholder?: string; fullWidth?: boolean; lines?: number },
   ) => {
     const issue = getCellIssue(patient.id, field);
     const isError = issue?.type === 'error';
@@ -370,7 +373,7 @@ export function BulkPatientCard({
             styles.fieldValue,
             { color: isError ? colors.error : colors.text },
           ]}
-          numberOfLines={1}
+          numberOfLines={options?.lines ?? 1}
         >
           {value || '-'}
         </Text>
@@ -608,17 +611,19 @@ export function BulkPatientCard({
             'phone.phoneNumber',
             `${patient.phone.countryCode} ${patient.phone.phoneNumber}`,
           )}
+          {/* List cells are free text ("Mother: diabetes; father: hypertension"): one
+              half-width line cut them off, so they get the full width and up to 3 lines. */}
           {preview.problems
-            ? renderTextField('Problems', 'problems', preview.problems)
+            ? renderTextField('Problems', 'problems', preview.problems, LIST_CELL)
             : null}
           {preview.surgeries
-            ? renderTextField('Surgeries', 'surgeries', preview.surgeries)
+            ? renderTextField('Surgeries', 'surgeries', preview.surgeries, LIST_CELL)
             : null}
           {preview.familyHistory
-            ? renderTextField('Family history', 'familyHistory', preview.familyHistory)
+            ? renderTextField('Family history', 'familyHistory', preview.familyHistory, LIST_CELL)
             : null}
-          {renderTextField('Medicines', 'currentMeds', preview.medicines)}
-          {renderTextField('Allergies', 'allergies', preview.allergies)}
+          {renderTextField('Medicines', 'currentMeds', preview.medicines, LIST_CELL)}
+          {renderTextField('Allergies', 'allergies', preview.allergies, LIST_CELL)}
           {renderTextField(
             'Specialty',
             'specialty',

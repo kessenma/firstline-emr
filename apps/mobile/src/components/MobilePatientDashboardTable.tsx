@@ -8,6 +8,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import {
@@ -33,6 +34,7 @@ import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { palette } from '../utils/colors';
+import { stacksAtFontScale } from '../utils/textScale';
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -44,6 +46,9 @@ interface MobilePatientDashboardTableProps {
 
 const ICON_COLOR = palette.orange[700];
 
+/** The initial sits in a fixed 40 pt circle: past 1.5x (24 pt) it spills out of it. */
+const AVATAR_MAX_FONT_SCALE = 1.5;
+
 export const MobilePatientDashboardTable: React.FC<
   MobilePatientDashboardTableProps
 > = ({
@@ -54,6 +59,10 @@ export const MobilePatientDashboardTable: React.FC<
   isLoading = false,
 }) => {
   const colors = useThemeColors();
+  // At the accessibility text sizes the badges no longer fit beside the name: next to it they
+  // covered the avatar and pushed the initials and age off the card. They move below it then.
+  const { fontScale } = useWindowDimensions();
+  const badgesBelowName = stacksAtFontScale(fontScale);
   const [navigatingPatientId, setNavigatingPatientId] = useState<string | null>(
     null,
   );
@@ -125,6 +134,51 @@ export const MobilePatientDashboardTable: React.FC<
       const statusColors = getStatusColor(status);
       const priorityColors = getPriorityColor(priority);
 
+      const badges = (
+        <>
+          <View
+            style={[
+              styles.statusBadge,
+              { backgroundColor: statusColors.background },
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusBadgeText,
+                { color: statusColors.text },
+              ]}
+            >
+              {status}
+            </Text>
+          </View>
+          {priority !== 'Not Selected' && (
+            <View
+              style={[
+                styles.priorityBadge,
+                { backgroundColor: priorityColors.background },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.priorityBadgeText,
+                  { color: priorityColors.text },
+                ]}
+              >
+                {priority}
+              </Text>
+            </View>
+          )}
+          {patient.hospital && (
+            <View style={styles.hospitalBadge}>
+              <Hospital size={10} color={palette.cello[700]} />
+              <Text style={styles.hospitalBadgeText}>
+                {patient.hospital}
+              </Text>
+            </View>
+          )}
+        </>
+      );
+
       return (
         <TouchableOpacity
           style={[
@@ -145,7 +199,7 @@ export const MobilePatientDashboardTable: React.FC<
                 </View>
               ) : (
                 <View style={styles.avatarContainer}>
-                  <Text style={styles.avatarText}>
+                  <Text style={styles.avatarText} maxFontSizeMultiplier={AVATAR_MAX_FONT_SCALE}>
                     {lastName.charAt(0).toUpperCase() || 'P'}
                   </Text>
                 </View>
@@ -159,49 +213,18 @@ export const MobilePatientDashboardTable: React.FC<
               </View>
             </View>
 
-            <View style={styles.headerRight}>
-              <View
-                style={[
-                  styles.statusBadge,
-                  { backgroundColor: statusColors.background },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusBadgeText,
-                    { color: statusColors.text },
-                  ]}
-                >
-                  {status}
-                </Text>
+            {!badgesBelowName && (
+              <View style={styles.headerRight} testID="patient-card-badges-side">
+                {badges}
               </View>
-              {priority !== 'Not Selected' && (
-                <View
-                  style={[
-                    styles.priorityBadge,
-                    { backgroundColor: priorityColors.background },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.priorityBadgeText,
-                      { color: priorityColors.text },
-                    ]}
-                  >
-                    {priority}
-                  </Text>
-                </View>
-              )}
-              {patient.hospital && (
-                <View style={styles.hospitalBadge}>
-                  <Hospital size={10} color={palette.cello[700]} />
-                  <Text style={styles.hospitalBadgeText}>
-                    {patient.hospital}
-                  </Text>
-                </View>
-              )}
-            </View>
+            )}
           </View>
+
+          {badgesBelowName && (
+            <View style={styles.badgesBelow} testID="patient-card-badges-below">
+              {badges}
+            </View>
+          )}
 
           {/* Chief Complaint */}
           {chiefComplaint && (
@@ -288,7 +311,7 @@ export const MobilePatientDashboardTable: React.FC<
         </TouchableOpacity>
       );
     },
-    [activePatientId, navigatingPatientId, handleCardPress, renderActions, colors],
+    [activePatientId, navigatingPatientId, handleCardPress, renderActions, colors, badgesBelowName],
   );
 
   if (isLoading) {
@@ -447,8 +470,18 @@ const styles = StyleSheet.create({
   headerRight: {
     alignItems: 'flex-end',
     gap: spacing.xs,
+    flexShrink: 1,
+    maxWidth: '50%',
+    marginLeft: spacing.sm,
+  },
+  badgesBelow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
   },
   statusBadge: {
+    maxWidth: '100%',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.pill,
@@ -458,6 +491,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.medium,
   },
   priorityBadge: {
+    maxWidth: '100%',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.pill,
@@ -467,6 +501,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.medium,
   },
   hospitalBadge: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -478,6 +513,7 @@ const styles = StyleSheet.create({
     borderColor: palette.cello[200],
   },
   hospitalBadgeText: {
+    flexShrink: 1,
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.medium,
     color: palette.cello[700],
