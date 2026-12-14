@@ -1,5 +1,6 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { Alert } from 'react-native';
+import type { EncounterRow } from '@firstline/shared/visits';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNoteMutations } from '../../../hooks/useNotes';
 import { useCareTeam } from '../../../hooks/useCareTeamActions';
@@ -11,6 +12,7 @@ import type {
   SubjectiveNoteContent,
   BlankNoteContent,
 } from '../../../types/notes';
+import { chosenVisitId, defaultVisitId } from '../visits/visitPicker';
 
 type TemplateType = 'procedure' | 'subjective' | 'blank';
 
@@ -37,7 +39,15 @@ const emptyBlankNote = (): BlankNoteContent => ({
   noteField: '',
 });
 
-export function useNoteFormViewModel(patientId: string) {
+export interface NoteFormOptions {
+  /**
+   * The patient's visits, for the form's visit picker (Q110). Only the note form passes them;
+   * without them the view model never writes a note's visit.
+   */
+  encounters?: readonly EncounterRow[];
+}
+
+export function useNoteFormViewModel(patientId: string, options: NoteFormOptions = {}) {
   const { user } = useAuth();
   const { createNote, updateNote, publishNote, deleteNote, loading, error } =
     useNoteMutations();
@@ -77,6 +87,30 @@ export function useNoteFormViewModel(patientId: string) {
   );
   const [blankNote, setBlankNote] = useState<BlankNoteContent>(emptyBlankNote);
 
+  // The note's visit (Q110), as on the web's note form: today's open visit until the clinician
+  // picks one (undefined = not picked); an edited note keeps its own.
+  const { encounters } = options;
+  const withVisits = encounters !== undefined;
+  const [visitChoice, setVisitChoice] = useState<string | null | undefined>(undefined);
+  const visitDefault = useMemo(
+    () => (encounters ? defaultVisitId([...encounters], new Date()) : null),
+    [encounters],
+  );
+  const noteVisitId = chosenVisitId(visitChoice, visitDefault);
+  // What the local row holds now, so an update writes encounter_id only when it changes (the
+  // server keeps the link when the field isn't sent).
+  const savedVisitRef = useRef<string | null>(null);
+  const visitUpdate = useCallback((): { encounterId?: string | null } => {
+    if (!withVisits || noteVisitId === savedVisitRef.current) return {};
+    savedVisitRef.current = noteVisitId;
+    return { encounterId: noteVisitId };
+  }, [withVisits, noteVisitId]);
+  const visitCreate = useCallback((): { encounterId?: string | null } => {
+    if (!withVisits) return {};
+    savedVisitRef.current = noteVisitId;
+    return { encounterId: noteVisitId };
+  }, [withVisits, noteVisitId]);
+
   const setNoteField = useCallback(
     (type: TemplateType, name: string, value: string) => {
       switch (type) {
@@ -102,6 +136,8 @@ export function useNoteFormViewModel(patientId: string) {
     setSubjectiveNote(emptySubjectiveNote());
     setBlankNote(emptyBlankNote());
     setEditingNoteId(null);
+    setVisitChoice(undefined);
+    savedVisitRef.current = null;
   }, [attendingPhysicianName]);
 
   const getCurrentContent = useCallback((): NoteContent => {
@@ -119,6 +155,8 @@ export function useNoteFormViewModel(patientId: string) {
     (note: Note) => {
       setEditingNoteId(note.id);
       setTemplateType(note.noteType as TemplateType);
+      setVisitChoice(note.encounterId ?? null);
+      savedVisitRef.current = note.encounterId ?? null;
 
       if (!note.content) return;
 
@@ -157,6 +195,7 @@ export function useNoteFormViewModel(patientId: string) {
             editorAccountType: userAccountType || undefined,
             editorCareTeamRole: currentUserCareTeamRole || undefined,
             skipEditRecord: false,
+            ...visitUpdate(),
           });
         } else {
           await createNote({
@@ -171,6 +210,7 @@ export function useNoteFormViewModel(patientId: string) {
             attendingPhysicianName: attendingPhysicianName || undefined,
             editorAccountType: userAccountType || undefined,
             editorCareTeamRole: currentUserCareTeamRole || undefined,
+            ...visitCreate(),
           });
         }
         resetNoteFields();
@@ -196,6 +236,8 @@ export function useNoteFormViewModel(patientId: string) {
       createNote,
       updateNote,
       resetNoteFields,
+      visitCreate,
+      visitUpdate,
     ],
   );
 
@@ -273,6 +315,7 @@ export function useNoteFormViewModel(patientId: string) {
             editorAccountType: userAccountType || undefined,
             editorCareTeamRole: currentUserCareTeamRole || undefined,
             skipEditRecord,
+            ...visitUpdate(),
           });
         } else {
           const noteId = await createNote({
@@ -287,6 +330,7 @@ export function useNoteFormViewModel(patientId: string) {
             attendingPhysicianName: attendingPhysicianName || undefined,
             editorAccountType: userAccountType || undefined,
             editorCareTeamRole: currentUserCareTeamRole || undefined,
+            ...visitCreate(),
           });
           if (noteId) setEditingNoteId(noteId);
         }
@@ -310,6 +354,8 @@ export function useNoteFormViewModel(patientId: string) {
       attendingPhysicianName,
       createNote,
       updateNote,
+      visitCreate,
+      visitUpdate,
     ],
   );
 
@@ -334,6 +380,7 @@ export function useNoteFormViewModel(patientId: string) {
             editorAccountType: userAccountType || undefined,
             editorCareTeamRole: currentUserCareTeamRole || undefined,
             skipEditRecord: false,
+            ...visitUpdate(),
           });
         } else {
           await createNote({
@@ -348,6 +395,7 @@ export function useNoteFormViewModel(patientId: string) {
             attendingPhysicianName: attendingPhysicianName || undefined,
             editorAccountType: userAccountType || undefined,
             editorCareTeamRole: currentUserCareTeamRole || undefined,
+            ...visitCreate(),
           });
         }
         resetNoteFields();
@@ -375,6 +423,8 @@ export function useNoteFormViewModel(patientId: string) {
       createNote,
       updateNote,
       resetNoteFields,
+      visitCreate,
+      visitUpdate,
     ],
   );
 
@@ -396,6 +446,9 @@ export function useNoteFormViewModel(patientId: string) {
     editingNoteId,
     setEditingNoteId,
     attendingPhysicianName,
+    /** The visit the note will be saved with (null = none), and the picker's setter. */
+    noteVisitId,
+    setNoteVisit: setVisitChoice as (visitId: string | null) => void,
     loading,
     error,
   };

@@ -420,6 +420,8 @@ export function useNoteMutations() {
       attendingPhysicianName?: string;
       editorAccountType?: string;
       editorCareTeamRole?: string;
+      /** The visit the note belongs to (Q110); null or absent = none. */
+      encounterId?: string | null;
     }) => {
       const noteId = generateId();
       const now = dateToIsoString(new Date());
@@ -433,9 +435,9 @@ export function useNoteMutations() {
                attending_physician_id, attending_physician_name,
                content, draft,
                last_editor_id, last_editor_name, last_editor_account_type, last_editor_care_team_role,
-               skip_edit_record,
+               skip_edit_record, encounter_id,
                created_at, updated_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         params: [
           noteId,
           data.patientId,
@@ -453,6 +455,7 @@ export function useNoteMutations() {
           data.editorAccountType || null,
           data.editorCareTeamRole || null,
           0, // skip_edit_record = false for creates
+          data.encounterId || null,
           now,
           now,
         ],
@@ -474,6 +477,8 @@ export function useNoteMutations() {
       editorCareTeamRole?: string;
       /** When true, server will NOT create a note_edit entry (used for auto-saves) */
       skipEditRecord?: boolean;
+      /** The visit (Q110): a string or null sets it; undefined leaves it as it is. */
+      encounterId?: string | null;
     }) => {
       const updates: string[] = [];
       const params: any[] = [];
@@ -492,6 +497,11 @@ export function useNoteMutations() {
       if (data.draft !== undefined) {
         updates.push('draft = ?');
         params.push(data.draft ? 1 : 0);
+      }
+
+      if (data.encounterId !== undefined) {
+        updates.push('encounter_id = ?');
+        params.push(data.encounterId);
       }
 
       // Always set transient editor metadata — these sync to server via PowerSync

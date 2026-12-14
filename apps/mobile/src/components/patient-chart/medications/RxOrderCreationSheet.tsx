@@ -16,6 +16,8 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
 import { useRxOrderForm } from './useRxOrderForm';
 import { usePatientChart } from '../PatientChartContext';
+import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
+import { VisitPickerField } from '../visits/VisitPickerField';
 
 interface RxOrderCreationSheetProps {
   visible: boolean;
@@ -30,7 +32,9 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
 }) => {
   const colors = useThemeColors();
   const { patientInfo } = usePatientChart();
-  const vm = useRxOrderForm(patientId);
+  // The prescription's visit (Q110): the patient's visits on this phone, offline ones included.
+  const { encounters } = usePatientEncounters(patientId);
+  const vm = useRxOrderForm(patientId, encounters);
 
   const handleSubmit = useCallback(async () => {
     const success = await vm.submit();
@@ -70,6 +74,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          <VisitPickerField encounters={encounters} value={vm.rxVisitId} onChange={vm.setRxVisit} />
           {/* Prescriptions */}
           {vm.form.prescriptions.map((prescription, index) => (
             <View key={index} style={[styles.prescriptionCard, { backgroundColor: colors.surfaceSecondary }]}>

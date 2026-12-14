@@ -190,7 +190,7 @@ describe('groupChangesByTable', () => {
       c('patients', PATIENT),
       c('patient_list_items', 'i-new'),
     ]);
-    expect([...grouped.keys()]).toEqual(['notes', 'patients', 'patient_list_items']);
+    expect([...grouped.keys()]).toEqual(['patients', 'notes', 'patient_list_items']);
   });
 
   it('puts a visit after its patient and its vitals after the visit (P4-E)', () => {
@@ -204,8 +204,24 @@ describe('groupChangesByTable', () => {
     expect(grouped.get('patient_observations')!.map(x => x.id)).toEqual(['o1', 'o2']);
   });
 
+  it('puts a note after the visit it points at (Q110)', () => {
+    // A note saved with a visit made offline: the server links it only if it has the visit.
+    const grouped = groupChangesByTable([
+      c('notes', 'n1'),
+      c('patient_encounters', 'v1'),
+      c('patients', PATIENT),
+      c('notes', 'n1', 'PATCH'),
+    ]);
+    expect([...grouped.keys()]).toEqual(['patients', 'patient_encounters', 'notes']);
+    expect(grouped.get('notes')!.map(x => x.op)).toEqual(['PUT', 'PATCH']);
+  });
+
   it('leaves other tables in first-seen order', () => {
-    const grouped = groupChangesByTable([c('notes', 'n1'), c('patients', 'p'), c('users', 'u')]);
-    expect([...grouped.keys()]).toEqual(['notes', 'patients', 'users']);
+    const grouped = groupChangesByTable([
+      c('patient_care_team', 't1'),
+      c('patients', 'p'),
+      c('users', 'u'),
+    ]);
+    expect([...grouped.keys()]).toEqual(['patient_care_team', 'patients', 'users']);
   });
 });

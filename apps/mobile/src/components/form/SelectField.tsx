@@ -36,6 +36,8 @@ interface SingleSelectFieldProps {
   required?: boolean;
   disabled?: boolean;
   searchable?: boolean;
+  /** Show the X that clears the value (default true). */
+  clearable?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -50,6 +52,7 @@ export const SingleSelectField: React.FC<SingleSelectFieldProps> = ({
   required = false,
   disabled = false,
   searchable = false,
+  clearable = true,
   containerStyle,
 }) => {
   const colors = useThemeColors();
@@ -112,7 +115,7 @@ export const SingleSelectField: React.FC<SingleSelectFieldProps> = ({
         </Text>
 
         <View style={styles.iconContainer}>
-          {value && !disabled && (
+          {clearable && value && !disabled && (
             <TouchableOpacity onPress={handleClear} style={styles.clearButton}>
               <X size={16} color={colors.textSecondary} />
             </TouchableOpacity>

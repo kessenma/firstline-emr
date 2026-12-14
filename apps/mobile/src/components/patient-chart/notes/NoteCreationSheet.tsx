@@ -17,6 +17,8 @@ import { SubjectiveNoteForm } from './forms/SubjectiveNoteForm';
 import { BlankNoteForm } from './forms/BlankNoteForm';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
+import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
+import { VisitPickerField } from '../visits/VisitPickerField';
 
 interface NoteCreationSheetProps {
   visible: boolean;
@@ -102,7 +104,9 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
   initialDictationResult,
 }) => {
   const colors = useThemeColors();
-  const vm = useNoteFormViewModel(patientId);
+  // The note's visit (Q110): the patient's visits on this phone, offline ones included.
+  const { encounters } = usePatientEncounters(patientId);
+  const vm = useNoteFormViewModel(patientId, { encounters });
   const scrollViewRef = useRef<any>(null);
   const fieldPositionsRef = useRef<Record<string, number>>({});
 
@@ -290,6 +294,11 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <VisitPickerField
+            encounters={encounters}
+            value={vm.noteVisitId}
+            onChange={vm.setNoteVisit}
+          />
           {vm.templateType === 'procedure' && (
             <ProcedureNoteForm
               note={vm.procedureNote}
