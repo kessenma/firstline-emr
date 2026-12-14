@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { render, within } from '@testing-library/react-native';
 import { MobilePatientDashboardTable } from '../MobilePatientDashboardTable';
 import { ThemeProvider } from '../../contexts/ThemeContext';
@@ -69,6 +70,15 @@ describe('MobilePatientDashboardTable card header', () => {
     expect(inBadges.getByText('Al-Bashir Hospital')).toBeTruthy();
     // The age stays on the card next to the initials.
     expect(getByText(/years/)).toBeTruthy();
+    // A long badge is capped at the row's width and wraps inside, instead of running past
+    // the card's padding.
+    for (const label of ['Pre-Op / Not Cleared', 'High', 'Al-Bashir Hospital']) {
+      let badge: any = inBadges.getByText(label).parent;
+      while (badge && StyleSheet.flatten(badge.props.style)?.maxWidth === undefined) {
+        badge = badge.parent;
+      }
+      expect(StyleSheet.flatten(badge.props.style).maxWidth).toBe('100%');
+    }
   });
 
   it('keeps the initial inside its circle at any text size', () => {

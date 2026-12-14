@@ -481,6 +481,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   statusBadge: {
+    maxWidth: '100%',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.pill,
@@ -490,6 +491,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.medium,
   },
   priorityBadge: {
+    maxWidth: '100%',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.pill,
@@ -499,6 +501,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.medium,
   },
   hospitalBadge: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
