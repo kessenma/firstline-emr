@@ -160,7 +160,7 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
                   <Text
                     style={[
                       styles.sensitivityLabel,
-                      { color: isActive ? '#fff' : colors.text },
+                      { color: isActive ? colors.textInverse : colors.text },
                     ]}
                   >
                     {SENSITIVITY_LABELS[level]}
@@ -239,9 +239,9 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={colors.textInverse} />
               ) : (
-                <Mic size={22} color="#fff" />
+                <Mic size={22} color={colors.textInverse} />
               )}
             </TouchableOpacity>
           )}

@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   LayoutAnimation,
+  useWindowDimensions,
 } from 'react-native';
 import {
   Pencil,
@@ -24,6 +25,7 @@ import { CountriesList } from '../../data/countries';
 import { CountryCodesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
+import { stacksAtFontScale } from '../../utils/textScale';
 import { MissionOption } from '../../hooks/useMissions';
 
 interface RadioOption {
@@ -66,6 +68,10 @@ export function BulkPatientCard({
   missions,
 }: BulkPatientCardProps) {
   const colors = useThemeColors();
+  // At the largest text sizes a half-width cell ("Palestine - Gaza") no longer fits one line and
+  // its label breaks mid-word ("COUNTR / Y"): cells then take the full width and wrap.
+  const { fontScale } = useWindowDimensions();
+  const wrapHalfCells = stacksAtFontScale(fontScale);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
   );
@@ -339,9 +345,10 @@ export function BulkPatientCard({
   ) => {
     const issue = getCellIssue(patient.id, field);
     const isError = issue?.type === 'error';
-    const containerWidth = options?.fullWidth
-      ? styles.textFieldContainerFull
-      : styles.textFieldContainer;
+    const containerWidth =
+      options?.fullWidth || (wrapHalfCells && !isEditing)
+        ? styles.textFieldContainerFull
+        : styles.textFieldContainer;
 
     if (isEditing) {
       return (
@@ -373,7 +380,7 @@ export function BulkPatientCard({
             styles.fieldValue,
             { color: isError ? colors.error : colors.text },
           ]}
-          numberOfLines={options?.lines ?? 1}
+          numberOfLines={options?.lines ?? (wrapHalfCells ? undefined : 1)}
         >
           {value || '-'}
         </Text>
@@ -468,7 +475,7 @@ export function BulkPatientCard({
             ]}
           >
             {isEditing ? (
-              <Check size={16} color="#fff" />
+              <Check size={16} color={colors.textInverse} />
             ) : (
               <Pencil size={16} color={colors.textSecondary} />
             )}

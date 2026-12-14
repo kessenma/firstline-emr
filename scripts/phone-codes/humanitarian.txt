@@ -1,0 +1,117 @@
+# Conditions common in humanitarian and low-resource settings that a US survey rarely records.
+# One ICD-10-CM category (A00) or code prefix (T63.0) per line; the phone list takes every valid
+# code under it from the server's file (injury codes: initial encounter only). Chosen by hand
+# from the condition groups humanitarian health reporting usually counts (communicable
+# diseases, malnutrition, maternal care, injuries, mental health). Edit freely; rerun build.ts.
+
+# Diarrhoeal and food- or water-borne disease
+A00  cholera
+A01  typhoid and paratyphoid fevers
+A03  shigellosis
+A06  amoebiasis
+A07  other protozoal intestinal diseases (giardiasis)
+A08  viral intestinal infections
+A09  infectious gastroenteritis and colitis, unspecified
+# Tuberculosis, leprosy
+A15  respiratory tuberculosis
+A17  tuberculosis of nervous system
+A18  tuberculosis of other organs
+A19  miliary tuberculosis
+A30  leprosy
+# Vaccine-preventable and other bacterial disease
+A33  tetanus neonatorum
+A35  other tetanus
+A36  diphtheria
+A37  whooping cough
+A38  scarlet fever
+A39  meningococcal infection
+A41  other sepsis
+A27  leptospirosis
+# Viral and vector-borne disease
+A82  rabies
+A90  dengue fever
+A91  dengue hemorrhagic fever
+A92  other mosquito-borne viral fevers (chikungunya)
+A95  yellow fever
+A98  other viral hemorrhagic fevers (Ebola, Marburg)
+B01  varicella
+B02  zoster
+B05  measles
+B06  rubella
+B15  acute hepatitis A
+B16  acute hepatitis B
+B17  other acute viral hepatitis
+B18  chronic viral hepatitis
+B19  unspecified viral hepatitis
+B20  HIV disease
+B26  mumps
+B50  Plasmodium falciparum malaria
+B51  Plasmodium vivax malaria
+B52  Plasmodium malariae malaria
+B53  other parasitologically confirmed malaria
+B54  unspecified malaria
+B55  leishmaniasis
+B65  schistosomiasis
+# Parasites and skin
+B35  dermatophytosis
+B36  other superficial mycoses
+B37  candidiasis
+B76  hookworm diseases
+B77  ascariasis
+B79  trichuriasis
+B80  enterobiasis
+B82  unspecified intestinal parasitism
+B85  pediculosis and phthiriasis
+B86  scabies
+L01  impetigo
+L02  cutaneous abscess, furuncle and carbuncle
+L03  cellulitis and acute lymphangitis
+# Nutrition and anaemia
+D50  iron deficiency anemia
+D64  other anemias
+E40  kwashiorkor
+E41  nutritional marasmus
+E42  marasmic kwashiorkor
+E43  unspecified severe protein-calorie malnutrition
+E44  protein-calorie malnutrition of moderate and mild degree
+E45  retarded development following protein-calorie malnutrition
+E46  unspecified protein-calorie malnutrition
+E50  vitamin A deficiency
+E55  vitamin D deficiency
+E86  volume depletion (dehydration)
+R62  lack of expected normal physiological development in childhood
+# Respiratory
+J12  viral pneumonia, not elsewhere classified
+J13  pneumonia due to Streptococcus pneumoniae
+J15  bacterial pneumonia
+J18  pneumonia, unspecified organism
+J20  acute bronchitis
+J21  acute bronchiolitis
+J22  unspecified acute lower respiratory infection
+# Pregnancy and childbirth
+O03  spontaneous abortion
+O13  gestational hypertension
+O14  pre-eclampsia
+O15  eclampsia
+O20  hemorrhage in early pregnancy
+O21  excessive vomiting in pregnancy
+O72  postpartum hemorrhage
+O85  puerperal sepsis
+Z33  pregnant state
+Z34  encounter for supervision of normal pregnancy
+Z39  encounter for maternal postpartum care and examination
+# Injuries and the environment (initial encounter codes only)
+T30  burn and corrosion, body region unspecified
+T31  burns classified according to extent of body surface involved
+T63.0  toxic effect of snake venom
+T67  effects of heat and light
+T68  hypothermia
+# Mental health and circumstances
+F43  reaction to severe stress, and adjustment disorders
+Z65.5  exposure to disaster, war and other hostilities
+# Eyes, ears, nervous system
+H10  conjunctivitis
+H66  suppurative and unspecified otitis media
+G40  epilepsy and recurrent seizures
+R56  convulsions, not elsewhere classified
+R50  fever of other and unknown origin

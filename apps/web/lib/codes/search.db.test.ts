@@ -5,6 +5,7 @@
 //   CODES_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/codes
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Pool } from "pg";
+import { buildCodeIndex, searchCodeIndex } from "@firstline/shared/clinical";
 import { bundledPath, loadConcepts, readCodeFile } from "./load";
 import { searchCodes } from "./search";
 import { CODE_LISTS, ICD10CM_SYSTEM } from "./systems";
@@ -77,6 +78,20 @@ describe.skipIf(!url)("code search on a scratch database", () => {
   test("other systems are not searched", async () => {
     const found = await searchCodes(pool, "diab", { system: "http://example.org/none" });
     expect(found).toEqual([]);
+  });
+
+  test("the phone's in-memory search ranks the full list exactly like this one (Q42)", async () => {
+    const index = buildCodeIndex(readCodeFile(bundledPath(CODE_LISTS.icd10cm)).concepts);
+    const queries = [
+      "diab", "E11", "E119", "e11.9", "mellitus type 2", "type 2 diabetes", "fracture right tibia",
+      "S82.201A", "pain", "B12", "covid", "malaria", "asthma", "chest pain", "J45", "I10",
+      "otitis media", "o24", "burn", "hypert", "z34", "Sjögren", "low back", "e1", "un",
+    ];
+    for (const q of queries) {
+      const server = (await searchCodes(pool, q, { system: SYSTEM })).map((r) => r.code);
+      const phone = searchCodeIndex(index, q).map((r) => r.code);
+      expect({ q, codes: phone }).toEqual({ q, codes: server });
+    }
   });
 
   test("searches finish well under a second", async () => {
