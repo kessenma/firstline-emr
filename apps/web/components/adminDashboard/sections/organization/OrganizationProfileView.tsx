@@ -5,6 +5,7 @@ import { useRef } from "react"
 import { AlertTriangle, Loader2, Trash2, Upload } from "lucide-react"
 import { brandVariables, contrastRatio, LIGHT_BACKGROUND } from "@firstline/shared/org"
 import {
+  DEFAULT_MISSION_FILE_ACCESS,
   MISSION_FILE_ACCESS_LABELS,
   MISSION_FILE_ACCESS_VALUES,
   isMissionFileAccess,
@@ -277,9 +278,11 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             {MISSION_FILE_ACCESS_VALUES.map((value) => (
               <label key={value} className="flex cursor-pointer items-center gap-3 text-sm">
                 <RadioGroupItem value={value} id={`mission-files-${value}`} />
-                <span>
+                <span className="flex flex-wrap items-baseline gap-2">
                   {MISSION_FILE_ACCESS_LABELS[value]}
-                  {value === "open_missions" ? " (default)" : ""}
+                  {value === DEFAULT_MISSION_FILE_ACCESS && (
+                    <span className="text-xs text-muted-foreground">Default</span>
+                  )}
                 </span>
               </label>
             ))}
