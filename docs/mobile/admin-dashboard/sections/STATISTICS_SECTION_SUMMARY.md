@@ -390,7 +390,7 @@ case 'statistics':
 // apps/mobile/src/components/admin/sections/statistics/index.ts
 export { StatisticsView } from './StatisticsView';
 
-// apps/mobile/src/viewModels/admin/index.ts
+// apps/mobile/src/viewModels/admin/index.ts (barrel file since removed)
 export { useStatisticsViewModel } from './useStatisticsViewModel';
 ```
 
@@ -477,7 +477,7 @@ export { useStatisticsViewModel } from './useStatisticsViewModel';
 
 1. `apps/mobile/src/types/admin.ts` - Added statistics types
 2. `apps/mobile/src/utils/admin/adminApi.ts` - Added statistics endpoints
-3. `apps/mobile/src/viewModels/admin/index.ts` - Exported statistics viewModel
+3. `apps/mobile/src/viewModels/admin/index.ts` - Exported statistics viewModel (barrel file since removed: import each view model from its own file)
 4. `apps/mobile/src/components/admin/AdminDashboardView.tsx` - Integrated StatisticsView
 5. `apps/mobile/package.json` - Added react-native-chart-kit dependency
 6. `docs/mobile/admin-dashboard/IMPLEMENTATION_CHECKLIST.md` - Marked section 3.9 complete

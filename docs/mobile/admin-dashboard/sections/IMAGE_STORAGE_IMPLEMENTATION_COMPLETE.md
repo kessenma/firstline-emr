@@ -93,7 +93,7 @@
    - Added 5 new API methods
    - 61 lines added (with TODO comments for backend)
 
-✅ apps/mobile/src/viewModels/admin/index.ts
+✅ apps/mobile/src/viewModels/admin/index.ts (barrel file since removed: import each view model from its own file)
    - Exported useImageStorageViewModel
 
 ✅ apps/mobile/src/components/admin/AdminDashboardView.tsx
