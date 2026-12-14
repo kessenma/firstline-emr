@@ -17,6 +17,14 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users";
+import { patients } from "./patients";
+import type {
+  AutoSendMode,
+  OutboxState,
+  PauseReason,
+  SendSource,
+  StartChoice,
+} from "../../lib/fhir/autosend/types";
 
 /**
  * Links a Firstline row to its id on another server. Import uses it to recognise records it has
@@ -239,6 +247,106 @@ export const fhirConnections = pgTable(
   ],
 );
 
+/**
+ * Automatic sending to the connected server (OpenEMR plan, Phase 6): settings and running state,
+ * one row per connection. No row means off. Goes with the connection (disconnect starts over
+ * with it off). Not in backups, so a restore can't turn sending on; never synced to phones.
+ * Kept apart from `fhir_connections` because ticks write it every 15 s, while the connection row
+ * is locked for token refreshes. Shapes: lib/fhir/autosend/types.ts.
+ */
+export const fhirAutoSend = pgTable("fhir_auto_send", {
+  connectionId: uuid("connection_id")
+    .primaryKey()
+    .references(() => fhirConnections.id, { onDelete: "cascade" }),
+  // off, all, missions
+  mode: varchar("mode", { length: 16 }).$type<AutoSendMode>().default("off").notNull(),
+  // The chosen missions' ids (mode = missions).
+  missionIds: jsonb("mission_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
+  // When it was last turned on: the scan never looks before this ("changes from now on").
+  onSince: timestamp("on_since", { withTimezone: true }),
+  // The answer to the prompt after turning it on (Q112): send_existing, changes_only; null =
+  // not answered yet. The send job the first answer started.
+  startChoice: varchar("start_choice", { length: 16 }).$type<StartChoice>(),
+  startJobId: uuid("start_job_id"),
+  // admin, sign_in, certificate, version, restore; null = not paused.
+  pausedReason: varchar("paused_reason", { length: 16 }).$type<PauseReason>(),
+  pausedAt: timestamp("paused_at", { withTimezone: true }),
+  // Q113: due 15 minutes after the latest change, at most an hour after the first. Not in the
+  // UI; the end-to-end test shortens them.
+  quietSeconds: integer("quiet_seconds").default(900).notNull(),
+  maxWaitSeconds: integer("max_wait_seconds").default(3600).notNull(),
+  // Who last changed the settings (log rows of automatic sends name them).
+  changedById: uuid("changed_by_id").references(() => users.id, { onDelete: "set null" }),
+  changedAt: timestamp("changed_at", { withTimezone: true }),
+  // Connection backoff when OpenEMR can't be reached: no sending before retry_at.
+  retryAt: timestamp("retry_at", { withTimezone: true }),
+  failures: integer("failures").default(0).notNull(),
+  // Q118: paused or unreachable since; when the one notice of this episode went out.
+  stuckSince: timestamp("stuck_since", { withTimezone: true }),
+  stuckNotifiedAt: timestamp("stuck_notified_at", { withTimezone: true }),
+  // Every change up to here has been seen by the scan.
+  scannedUntil: timestamp("scanned_until", { withTimezone: true }),
+  // A tick holds the row until this time (one tick at a time).
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  lastTickAt: timestamp("last_tick_at", { withTimezone: true }),
+  // The notifications server's last tick (an admin page's ticks don't move it).
+  tickerSeenAt: timestamp("ticker_seen_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Patients waiting to be sent automatically, and each one's latest outcome (Phase 6): one row
+ * per patient and connection, found by a scan of the watched tables' updated_at
+ * (lib/fhir/autosend/tables.ts). Server-only, not in backups (the scan rebuilds it). No patient
+ * content: results are the content-free per-patient send report.
+ */
+export const fhirOutbox = pgTable(
+  "fhir_outbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    connectionId: uuid("connection_id")
+      .references(() => fhirConnections.id, { onDelete: "cascade" })
+      .notNull(),
+    patientId: uuid("patient_id")
+      .references(() => patients.id, { onDelete: "cascade" })
+      .notNull(),
+    // waiting, sent, needs_attention, not_ready, from_file, failed
+    state: varchar("state", { length: 24 }).$type<OutboxState>().default("waiting").notNull(),
+    // Oldest unsent change (for the one-hour cap and "oldest waiting"), newest change seen.
+    firstChangedAt: timestamp("first_changed_at", { withTimezone: true }).notNull(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull(),
+    // When it may be sent: end of the quiet period, or a retry time.
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    // Unexpected errors in a row.
+    attempts: integer("attempts").default(0).notNull(),
+    // Patient lock shared by automatic sending and manual send steps; who holds it
+    // ("auto" or "job:<id>").
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    lockedBy: varchar("locked_by", { length: 48 }),
+    // Changes up to this time are in OpenEMR (the last finished send's load time).
+    sentThrough: timestamp("sent_through", { withTimezone: true }),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    // auto, manual
+    lastSource: varchar("last_source", { length: 16 }).$type<SendSource>(),
+    // The last send's content-free report (lib/fhir/jobs/types.ts → SendPatientReport).
+    lastResult: jsonb("last_result").$type<Record<string, unknown>>(),
+    // Short, content-free error class or message.
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("fhir_outbox_connection_patient_unique").on(t.connectionId, t.patientId),
+    index("fhir_outbox_due_idx").on(t.connectionId, t.state, t.dueAt),
+    index("fhir_outbox_patient_idx").on(t.patientId),
+  ],
+);
+
+export type FhirAutoSendRow = typeof fhirAutoSend.$inferSelect;
+export type NewFhirAutoSendRow = typeof fhirAutoSend.$inferInsert;
+export type FhirOutboxRow = typeof fhirOutbox.$inferSelect;
+export type NewFhirOutboxRow = typeof fhirOutbox.$inferInsert;
 export type FhirConnection = typeof fhirConnections.$inferSelect;
 export type NewFhirConnection = typeof fhirConnections.$inferInsert;
 export type FhirJob = typeof fhirJobs.$inferSelect;

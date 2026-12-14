@@ -59,6 +59,8 @@ export const medOrders = pgTable(
     drIdIdx: index("med_orders_dr_id_idx").on(table.drId),
     validatedIdx: index("med_orders_validated_idx").on(table.validated),
     orderDateIdx: index("med_orders_order_date_idx").on(table.orderDate),
+    // Automatic sending's scan of changed patients (OpenEMR plan, Phase 6).
+    updatedAtIdx: index("med_orders_updated_at_idx").on(table.updatedAt),
   }),
 );
 
