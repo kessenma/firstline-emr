@@ -581,3 +581,15 @@ State:      Phase 4 done; Phase 6 waits for Kyle's answers.
 Watch out:  bun keeps mock.module for the whole run: a test that replaces "@/db" must keep its
             schema exports and hand back the real connection in afterAll, or the DB suites that run
             after it fail (fixed in the chart access route tests).
+
+## 2026-12-14 · Phase 4 follow-ups 7 (Q108, Q109, Q124, Q125) · openemr-p4-followups-7
+Did:        Q108 Undo for one removed vital or lab result (POST …/observations/{obsId}/restore);
+            Q109 prescriptions through OpenEMR's POST /api/prescription (V29, scope
+            user/prescription.crds); Q124 reminder dismissal per account (migration 0066);
+            Q125 prescriptions in the visit line and the PDF.
+State:      branch openemr-p4-followups-7, pushed; nothing running.
+Next:       lead merges (renumber 0066 if openemr-p6-contract also adds one).
+Watch out:  OpenEMR has no update route for prescriptions and FHIR never writes `dosage`: a changed
+            dose is stop-and-recreate. An API-made row's FHIR lastUpdated moves on every read until
+            written once. phase-3.ts resets the shared OpenEMR: export OPENEMR_RESET_LOG.
+
