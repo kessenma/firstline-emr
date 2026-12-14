@@ -146,11 +146,7 @@ export async function DELETE(
     // the FHIR API served (deletion records, OpenEMR plan Phase 7).
     await deletePatientRecorded(id);
 
-    console.log(
-      "[Debug] Patient deleted successfully:",
-      patientData.firstName,
-      patientData.lastName,
-    );
+    console.log("[Debug] Patient deleted:", id);
 
     return NextResponse.json({
       message: `Patient ${patientData.firstName} ${patientData.lastName} deleted successfully`,

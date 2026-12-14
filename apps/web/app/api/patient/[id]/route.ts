@@ -599,7 +599,7 @@ export async function DELETE(
     }
 
     await deletePatientRecorded(id);
-    console.log("[Debug] Patient deleted:", patient.firstName, patient.lastName);
+    console.log("[Debug] Patient deleted:", id);
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,
