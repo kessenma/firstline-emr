@@ -156,6 +156,9 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   const { registerSheet, unregisterSheet } = useBottomSheetManager();
   const sheetId = useId();
+  // This sheet's own hold on the tab bar: closing releases only it, so a screen that hides the
+  // tab bar itself (the patient chart) keeps it hidden.
+  const tabBarKey = `sheet:${sheetId}`;
   const bottomSheetRef = useRef<BottomSheetModal>(null);
 
   // Expose snapToIndex to parent via ref
@@ -193,11 +196,11 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
         closeTimer.current = null;
       }
       if (didHideTabBar.current) {
-        showTabBar();
+        showTabBar(tabBarKey);
         didHideTabBar.current = false;
       }
     };
-  }, [showTabBar]);
+  }, [showTabBar, tabBarKey]);
 
   // Register/unregister with BottomSheetManager for global dismiss
   useEffect(() => {
@@ -310,13 +313,13 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     // Hide tab bar when expanded to full-screen (or whenever open, for sheets that ask),
     // restore when leaving
     if (sheetHidesTabBar(index, hideTabBarWhileOpen)) {
-      hideTabBar();
+      hideTabBar(tabBarKey);
       didHideTabBar.current = true;
     } else if (didHideTabBar.current) {
-      showTabBar();
+      showTabBar(tabBarKey);
       didHideTabBar.current = false;
     }
-  }, [hideTabBar, showTabBar, onIndexChange, hideTabBarWhileOpen]);
+  }, [hideTabBar, showTabBar, onIndexChange, hideTabBarWhileOpen, tabBarKey]);
 
   const handleDismiss = useCallback(() => {
     console.log(`📋 [BottomSheet] onDismiss fired (title="${title}")`);
@@ -329,11 +332,11 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     setLocked(false);
     setCurrentIndex(-1);
     if (didHideTabBar.current) {
-      showTabBar();
+      showTabBar(tabBarKey);
       didHideTabBar.current = false;
     }
     onClose();
-  }, [onClose, showTabBar]);
+  }, [onClose, showTabBar, tabBarKey]);
 
   // --- Header button handlers ---
   const handleLockToggle = useCallback(() => {

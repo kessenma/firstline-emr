@@ -2,7 +2,7 @@
 // Screen component for patient chart - wraps chart view with context provider
 // Hides tab bar when viewing patient chart for immersive experience
 
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
@@ -25,20 +25,22 @@ export default function PatientChartScreen() {
   const route = useRoute<PatientChartScreenRouteProp>();
   const { patientId, initialTab, returnTo } = route.params;
   const { hideTabBar, showTabBar } = useTabBarVisibility();
+  // This chart's own hold on the tab bar: sheets opened on the chart release only theirs.
+  const tabBarKey = `patient-chart:${useId()}`;
 
   // Hide tab bar when this screen is focused, show when leaving
   useFocusEffect(
     useCallback(() => {
       // Hide tab bar when screen comes into focus
       console.log('📱 [PatientChart] Screen focused - hiding tab bar');
-      hideTabBar();
+      hideTabBar(tabBarKey);
 
       // Show tab bar when screen loses focus (going back)
       return () => {
         console.log('📱 [PatientChart] Screen unfocused - showing tab bar');
-        showTabBar();
+        showTabBar(tabBarKey);
       };
-    }, [hideTabBar, showTabBar])
+    }, [hideTabBar, showTabBar, tabBarKey])
   );
 
   const handleBack = () => {
