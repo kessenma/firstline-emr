@@ -13,8 +13,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { looksLikeBundle, parseBundleTsv } from "./bundle";
+import { looksLikeLoincCsv, normalizeLoincCode, parseLoincCsv } from "./loinc";
 import { parseCodeFile, type ParsedCodeFile, type ParsedConcept } from "./parse";
-import type { CodeList } from "./systems";
+import { looksLikeRxnconso, normalizeRxcui, parseRxnconso } from "./rxnorm";
+import type { CodeList, CodeListName } from "./systems";
 
 export interface PoolLike {
   connect: () => Promise<ClientLike>;
@@ -36,14 +39,33 @@ export interface LoadResult {
 
 const BATCH = 5000;
 
-/** Reads a code file, gunzipping when it ends in .gz. Zip archives must be unpacked first. */
-export function readCodeFile(file: string): ParsedCodeFile {
+/**
+ * Reads a code file of one list, gunzipping when it ends in .gz. Zip archives must be unpacked
+ * first. ICD-10-CM (the default, as before): CMS/CDC text files or a bundle. LOINC: Loinc.csv,
+ * LoincTableCore.csv or a bundle. RxNorm: RXNCONSO.RRF or a bundle.
+ */
+export function readCodeFile(file: string, list: CodeListName = "icd10cm"): ParsedCodeFile {
   if (/\.zip$/i.test(file)) {
-    throw new Error("Unzip the CMS/CDC download first and pass the .txt file inside");
+    throw new Error("Unzip the download first and pass the file inside");
   }
   const buf = fs.readFileSync(file);
   const text = (/\.gz$/i.test(file) ? gunzipSync(buf) : buf).toString("utf8");
-  return parseCodeFile(text);
+  return parseCodeText(text, list);
+}
+
+export function parseCodeText(text: string, list: CodeListName): ParsedCodeFile {
+  switch (list) {
+    case "icd10cm":
+      return parseCodeFile(text);
+    case "loinc":
+      if (looksLikeLoincCsv(text)) return parseLoincCsv(text);
+      if (looksLikeBundle(text)) return parseBundleTsv(text, normalizeLoincCode);
+      throw new Error("Not a LOINC file: pass Loinc.csv, LoincTableCore.csv or a bundled .tsv(.gz)");
+    case "rxnorm":
+      if (looksLikeRxnconso(text)) return parseRxnconso(text);
+      if (looksLikeBundle(text)) return parseBundleTsv(text, normalizeRxcui);
+      throw new Error("Not an RxNorm file: pass rrf/RXNCONSO.RRF or a bundled .tsv(.gz)");
+  }
 }
 
 /** apps/web/data/codes/<file>, found from this file's location (works in the migrate image). */
@@ -84,6 +106,9 @@ export async function loadConcepts(
       }
     }
     await client.query("COMMIT");
+    // Fresh planner statistics: right after a big first load the planner would otherwise guess
+    // (searches went from ~1 ms to seconds on a fresh database until autovacuum caught up).
+    if (inserted > 0) await client.query("ANALYZE code_concepts");
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     throw err;

@@ -19,7 +19,8 @@ export interface ParsedConcept {
   display: string;
 }
 
-export type CodeFileFormat = "order" | "codes" | "tsv";
+/** order / codes: ICD-10-CM files; loinc-csv and rrf: see loinc.ts and rxnorm.ts. */
+export type CodeFileFormat = "order" | "codes" | "tsv" | "loinc-csv" | "rrf";
 
 export interface ParsedCodeFile {
   format: CodeFileFormat;
