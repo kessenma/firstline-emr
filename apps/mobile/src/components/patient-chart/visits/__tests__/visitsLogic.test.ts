@@ -150,7 +150,9 @@ describe('display', () => {
     expect(formatObservationValue(obs({ valueNum: 98, unit: '%' }))).toBe('98%');
     expect(formatObservationValue(obs({ valueNum: 81.5, unit: 'kg' }))).toBe('81.5 kg');
     expect(formatObservationValue(obs({ valueNum: 180, unit: '[lb_av]' }))).toBe('180 lb');
-    expect(formatObservationValue(obs({ valueNum: 1.1, unit: '{INR}' }))).toBe('1.1 {INR}');
+    expect(formatObservationValue(obs({ valueNum: 1.1, unit: '{INR}' }))).toBe('1.1');
+    expect(formatObservationValue(obs({ valueNum: 7.2, unit: '10*3/uL' }))).toBe('7.2 ×10³/µL');
+    expect(formatObservationValue(obs({ valueNum: 13.9, unit: 'g/dL' }))).toBe('13.9 g/dL');
     expect(formatObservationValue(obs({ valueNum: null, unit: null, valueText: 'Negative' }))).toBe('Negative');
     expect(
       formatObservationValue(

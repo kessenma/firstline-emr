@@ -219,14 +219,20 @@ export function formatNumber(n: number): string {
   return String(Number(n.toFixed(2)));
 }
 
-/** A UCUM code as shown: the vitals' own labels (°C, lb, …), else the code itself. */
+/**
+ * A UCUM code as shown: the vitals' own labels (°C, lb, …); a bare annotation such as `{INR}`
+ * shows nothing (INR has no unit); `10*3/uL` reads ×10³/µL; anything else as it is.
+ */
 export function unitLabel(ucum: string | null): string {
   if (!ucum) return '';
   for (const def of Object.values(VITAL_SIGNS)) {
     const u = def.units.find((x) => x.ucum === ucum);
     if (u) return u.label;
   }
-  return ucum;
+  if (/^\{[^}]*\}$/.test(ucum)) return '';
+  return ucum
+    .replace(/^10\*(\d+)\//, (_, e: string) => `×10${e === '3' ? '³' : e === '6' ? '⁶' : `^${e}`}/`)
+    .replace(/uL$/, 'µL');
 }
 
 function withUnit(value: string, ucum: string | null): string {
