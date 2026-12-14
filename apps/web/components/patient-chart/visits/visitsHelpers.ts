@@ -1,0 +1,637 @@
+// apps/web/components/patient-chart/visits/visitsHelpers.ts
+// Pure helpers for the Visits section, the latest-vitals card and the PDF: labels, value
+// formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
+// Values are stored as entered (Q74); conversion happens only to work out BMI (bmi.ts).
+import {
+  LOINC_SYSTEM,
+  PRE_OP_LABS,
+  VITAL_SIGNS,
+  bmiForVisit,
+  computeBmi,
+  heightInMetres,
+  isOutsideRange,
+  vitalSignByCode,
+  weightInKg,
+  type EncounterClass,
+  type EncounterRow,
+  type EncounterStatus,
+  type LabKey,
+  type ObservationInput,
+  type ObservationRow,
+  type UpdateObservationRequest,
+  type VitalSignKey,
+} from "@firstline/shared/visits";
+
+export const CLASS_LABELS: Record<EncounterClass, string> = {
+  AMB: "In person",
+  VR: "Video",
+  HH: "Home",
+  FLD: "Field",
+};
+
+export const STATUS_LABELS: Record<EncounterStatus, string> = {
+  planned: "Planned",
+  in_progress: "In progress",
+  finished: "Finished",
+  cancelled: "Cancelled",
+  entered_in_error: "Removed",
+};
+
+/** Visit classes a clinician can pick for a new visit (video visits come from calls). */
+export const PICKABLE_CLASSES: EncounterClass[] = ["AMB", "HH", "FLD", "VR"];
+/** Statuses a clinician can set; removal has its own action. */
+export const PICKABLE_STATUSES: Exclude<EncounterStatus, "entered_in_error">[] = [
+  "in_progress",
+  "finished",
+  "planned",
+  "cancelled",
+];
+
+/** Vitals on the form and in summaries, in this order. BMI is worked out, never entered. */
+export const FORM_VITALS: Exclude<VitalSignKey, "bmi">[] = [
+  "temperature",
+  "heart_rate",
+  "respiratory_rate",
+  "blood_pressure",
+  "oxygen_saturation",
+  "height",
+  "weight",
+];
+
+const SHORT_LABELS: Record<VitalSignKey, string> = {
+  temperature: "Temp",
+  heart_rate: "Pulse",
+  respiratory_rate: "Resp",
+  blood_pressure: "BP",
+  oxygen_saturation: "SpO2",
+  height: "Height",
+  weight: "Weight",
+  bmi: "BMI",
+};
+
+const LAB_UNIT_LABELS: Record<string, string> = {
+  "10*3/uL": "×10³/µL",
+  "{INR}": "",
+  "mm/h": "mm/h",
+};
+
+// ---------------------------------------------------------------------------------------------
+// Dates
+// ---------------------------------------------------------------------------------------------
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The local calendar date (YYYY-MM-DD) of `d` on this device. */
+export function localDateOf(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Local time (HH:MM) of `d` on this device. */
+export function localTimeOf(d: Date): string {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Minutes east of UTC on this device at `d` (`-getTimezoneOffset()`), as the route expects. */
+export function utcOffsetMinutesAt(d: Date): number {
+  return -d.getTimezoneOffset();
+}
+
+/** A local date and time from the form as an ISO instant, or null when they don't parse. */
+export function instantFromLocal(date: string, time: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{2}):(\d{2})$/.exec(time || "00:00");
+  if (!m || !t) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(t[1]), Number(t[2]));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+export function formatVisitDate(iso: string, withTime = true): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
+  });
+}
+
+/** "12 Dec 2026 · In person" (with the reason when there is one). */
+export function visitLabel(enc: Pick<EncounterRow, "startAt" | "class" | "reasonText">, withReason = true): string {
+  const parts = [formatVisitDate(enc.startAt, false), CLASS_LABELS[enc.class] ?? enc.class];
+  if (withReason && enc.reasonText) parts.push(enc.reasonText);
+  return parts.join(" · ");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The day's visit (mirrors the server's rule in lib/visits/rules.ts, for defaults only)
+// ---------------------------------------------------------------------------------------------
+
+const OPEN: EncounterStatus[] = ["planned", "in_progress"];
+
+/**
+ * The open visit (planned or in progress) that started on `now`'s local date: the latest one
+ * started at or before `now`, else the earliest after. The server decides for real (Q73); this
+ * only picks defaults and labels on the forms.
+ */
+export function dayVisitFor<T extends Pick<EncounterRow, "id" | "startAt" | "status">>(
+  encounters: readonly T[],
+  now: Date,
+): T | null {
+  const today = localDateOf(now);
+  const onDay = encounters.filter(
+    (e) => OPEN.includes(e.status) && localDateOf(new Date(e.startAt)) === today,
+  );
+  if (onDay.length === 0) return null;
+  const t = now.getTime();
+  const before = onDay
+    .filter((e) => Date.parse(e.startAt) <= t)
+    .sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt));
+  if (before.length) return before[0];
+  return [...onDay].sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0];
+}
+
+/** Visits a note, vitals or labs can be filed under: not removed. Newest first as given. */
+export function linkableVisits<T extends Pick<EncounterRow, "status">>(encounters: readonly T[]): T[] {
+  return encounters.filter((e) => e.status !== "entered_in_error");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Values
+// ---------------------------------------------------------------------------------------------
+
+/** Up to two decimals, trailing zeros dropped. */
+export function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return String(n);
+  return String(Math.round(n * 100) / 100);
+}
+
+/** The form label of a UCUM unit ("Cel" → "°C"); the code itself when unknown. */
+export function unitLabel(ucum: string | null | undefined): string {
+  if (!ucum) return "";
+  for (const def of Object.values(VITAL_SIGNS)) {
+    const u = def.units.find((x) => x.ucum === ucum);
+    if (u) return u.label;
+  }
+  if (ucum in LAB_UNIT_LABELS) return LAB_UNIT_LABELS[ucum];
+  return ucum;
+}
+
+function withUnit(value: string, ucum: string | null | undefined): string {
+  const label = unitLabel(ucum);
+  if (!label) return value;
+  return label === "%" ? `${value}%` : `${value} ${label}`;
+}
+
+/** The vital this row is (by LOINC code), or undefined for labs and unknown codes. */
+export function vitalKeyOf(obs: Pick<ObservationRow, "category" | "code">): VitalSignKey | undefined {
+  if (obs.category !== "vital_signs") return undefined;
+  return vitalSignByCode(obs.code)?.key;
+}
+
+/** Systolic and diastolic of a blood pressure row (either may be null). */
+export function bpParts(obs: Pick<ObservationRow, "components">): { systolic: number | null; diastolic: number | null } {
+  const [sys, dia] = VITAL_SIGNS.blood_pressure.components!;
+  const find = (code: string) => obs.components?.find((c) => c.code === code)?.value ?? null;
+  return { systolic: find(sys.code), diastolic: find(dia.code) };
+}
+
+/** The value as shown: "128/82 mmHg", "36.8 °C", "98%", "Negative". */
+export function formatObservationValue(
+  obs: Pick<ObservationRow, "category" | "code" | "valueNum" | "unit" | "valueText" | "components">,
+): string {
+  const num = (v: number | null) => (v == null ? "–" : formatNumber(v));
+  if (vitalKeyOf(obs) === "blood_pressure") {
+    const { systolic, diastolic } = bpParts(obs);
+    return withUnit(`${num(systolic)}/${num(diastolic)}`, obs.components?.[0]?.unit ?? "mm[Hg]");
+  }
+  if (obs.components && obs.components.length > 0) {
+    return obs.components.map((c) => withUnit(num(c.value), c.unit)).join(", ");
+  }
+  if (obs.valueNum != null) return withUnit(formatNumber(obs.valueNum), obs.unit);
+  return obs.valueText ?? "";
+}
+
+/** True when a vital is outside its plausible range (warn, never block). Labs: false. */
+export function isObservationOutsideRange(
+  obs: Pick<ObservationRow, "category" | "code" | "valueNum" | "unit" | "components">,
+): boolean {
+  const key = vitalKeyOf(obs);
+  if (!key) return false;
+  if (key === "blood_pressure") {
+    const { systolic, diastolic } = bpParts(obs);
+    const [sys, dia] = VITAL_SIGNS.blood_pressure.components!;
+    return (
+      (systolic != null && (systolic < sys.unit.min || systolic > sys.unit.max)) ||
+      (diastolic != null && (diastolic < dia.unit.min || diastolic > dia.unit.max))
+    );
+  }
+  if (obs.valueNum == null || !obs.unit) return false;
+  return isOutsideRange(key, obs.valueNum, obs.unit);
+}
+
+const byNewest = (a: Pick<ObservationRow, "effectiveAt">, b: Pick<ObservationRow, "effectiveAt">) =>
+  a.effectiveAt < b.effectiveAt ? 1 : a.effectiveAt > b.effectiveAt ? -1 : 0;
+
+const live = <T extends Pick<ObservationRow, "status">>(rows: readonly T[]) =>
+  rows.filter((r) => r.status !== "entered_in_error");
+
+/** The latest row of each vital among `rows`, in form order. */
+export function latestVitals(rows: readonly ObservationRow[]): Array<{ key: VitalSignKey; obs: ObservationRow }> {
+  const sorted = live(rows).filter((r) => vitalKeyOf(r)).sort(byNewest);
+  const out: Array<{ key: VitalSignKey; obs: ObservationRow }> = [];
+  for (const key of FORM_VITALS) {
+    const obs = sorted.find((r) => vitalKeyOf(r) === key);
+    if (obs) out.push({ key, obs });
+  }
+  return out;
+}
+
+/** "BP 128/82 mmHg · Pulse 84 /min · …" for a visit's latest vitals; "" when none. */
+export function vitalsSummary(rows: readonly ObservationRow[]): string {
+  return latestVitals(rows)
+    .map(({ key, obs }) => `${SHORT_LABELS[key]} ${formatObservationValue(obs)}`)
+    .join(" · ");
+}
+
+/** A visit's vital rows: vitals in form order (newest first within one vital), then others. */
+export function sortVitals(rows: readonly ObservationRow[]): ObservationRow[] {
+  const order = (r: ObservationRow) => {
+    const key = vitalKeyOf(r);
+    const i = key ? FORM_VITALS.indexOf(key as Exclude<VitalSignKey, "bmi">) : -1;
+    return i < 0 ? FORM_VITALS.length : i;
+  };
+  return live(rows)
+    .filter((r) => r.category === "vital_signs")
+    .sort((a, b) => order(a) - order(b) || byNewest(a, b));
+}
+
+/** A visit's lab rows: the pre-op set in form order, then others by name. */
+export function sortLabs(rows: readonly ObservationRow[]): ObservationRow[] {
+  const order = (r: ObservationRow) => {
+    const i = PRE_OP_LABS.findIndex((l) => l.code === r.code);
+    return i < 0 ? PRE_OP_LABS.length : i;
+  };
+  return live(rows)
+    .filter((r) => r.category === "laboratory")
+    .sort((a, b) => order(a) - order(b) || a.text.localeCompare(b.text) || byNewest(a, b));
+}
+
+/** BMI of a visit from its own height and weight, or null. */
+export function visitBmi(encounterId: string, rows: readonly ObservationRow[]): number | null {
+  return bmiForVisit(encounterId, rows)?.value ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vitals form
+// ---------------------------------------------------------------------------------------------
+
+export interface VitalFieldDraft {
+  value: string;
+  unit: string;
+}
+export interface VitalsDraft {
+  fields: Record<Exclude<VitalSignKey, "bmi" | "blood_pressure">, VitalFieldDraft>;
+  systolic: string;
+  diastolic: string;
+}
+
+export function emptyVitalsDraft(): VitalsDraft {
+  const field = (key: Exclude<VitalSignKey, "bmi" | "blood_pressure">): VitalFieldDraft => ({
+    value: "",
+    unit: VITAL_SIGNS[key].units[0].ucum,
+  });
+  return {
+    fields: {
+      temperature: field("temperature"),
+      heart_rate: field("heart_rate"),
+      respiratory_rate: field("respiratory_rate"),
+      oxygen_saturation: field("oxygen_saturation"),
+      height: field("height"),
+      weight: field("weight"),
+    },
+    systolic: "",
+    diastolic: "",
+  };
+}
+
+/** A typed number ("36,8" accepted), null for empty, NaN for anything else. */
+export function parseDecimal(text: string): number | null {
+  const t = text.trim().replace(",", ".");
+  if (t === "") return null;
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)) return NaN;
+  return Number(t);
+}
+
+type Built<T> = { ok: true; value: T } | { ok: false; error: string };
+
+function vitalInput(
+  key: VitalSignKey,
+  effectiveAt: string,
+  extra: Partial<ObservationInput>,
+): ObservationInput {
+  const def = VITAL_SIGNS[key];
+  return {
+    category: "vital_signs",
+    codeSystem: LOINC_SYSTEM,
+    code: def.code,
+    codeDisplay: def.display,
+    text: def.label,
+    effectiveAt,
+    ...extra,
+  };
+}
+
+/** Blood pressure as one reading (85354-9 with systolic and diastolic parts, D14). */
+export function bloodPressureComponents(systolic: number, diastolic: number) {
+  const [sys, dia] = VITAL_SIGNS.blood_pressure.components!;
+  return [
+    { code: sys.code, value: systolic, unit: sys.unit.ucum },
+    { code: dia.code, value: diastolic, unit: dia.unit.ucum },
+  ];
+}
+
+function readPositive(label: string, text: string): Built<number | null> {
+  const n = parseDecimal(text);
+  if (n === null) return { ok: true, value: null };
+  if (Number.isNaN(n)) return { ok: false, error: `${label}: enter a number` };
+  if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+  return { ok: true, value: n };
+}
+
+/**
+ * The create items for what was typed. Empty fields are skipped; blood pressure needs both
+ * numbers. `encounterId` left out lets the server use the day's visit (Q73).
+ */
+export function buildVitalsItems(
+  draft: VitalsDraft,
+  opts: { effectiveAt: string; encounterId?: string | null; newId?: () => string | undefined },
+): Built<ObservationInput[]> {
+  const items: ObservationInput[] = [];
+  const common = (): Partial<ObservationInput> => {
+    const id = opts.newId?.();
+    return {
+      ...(id ? { id } : {}),
+      ...(opts.encounterId ? { encounterId: opts.encounterId } : {}),
+    };
+  };
+  for (const key of FORM_VITALS) {
+    if (key === "blood_pressure") {
+      const sys = readPositive("Systolic", draft.systolic);
+      if (!sys.ok) return sys;
+      const dia = readPositive("Diastolic", draft.diastolic);
+      if (!dia.ok) return dia;
+      if ((sys.value === null) !== (dia.value === null)) {
+        return { ok: false, error: "Blood pressure: enter both systolic and diastolic" };
+      }
+      if (sys.value !== null && dia.value !== null) {
+        if (dia.value >= sys.value) {
+          return { ok: false, error: "Blood pressure: systolic should be higher than diastolic" };
+        }
+        items.push(
+          vitalInput(key, opts.effectiveAt, {
+            ...common(),
+            components: bloodPressureComponents(sys.value, dia.value),
+          }),
+        );
+      }
+      continue;
+    }
+    const field = draft.fields[key];
+    const n = readPositive(VITAL_SIGNS[key].label, field.value);
+    if (!n.ok) return n;
+    if (n.value === null) continue;
+    items.push(vitalInput(key, opts.effectiveAt, { ...common(), valueNum: n.value, unit: field.unit }));
+  }
+  if (items.length === 0) return { ok: false, error: "Enter at least one vital sign" };
+  return { ok: true, value: items };
+}
+
+/** Labels of typed values outside the plausible range (a warning; saving still works). */
+export function vitalsWarnings(draft: VitalsDraft): string[] {
+  const out: string[] = [];
+  for (const key of FORM_VITALS) {
+    if (key === "blood_pressure") {
+      const sys = parseDecimal(draft.systolic);
+      const dia = parseDecimal(draft.diastolic);
+      const [s, d] = VITAL_SIGNS.blood_pressure.components!;
+      if (sys != null && !Number.isNaN(sys) && (sys < s.unit.min || sys > s.unit.max)) out.push("Systolic");
+      if (dia != null && !Number.isNaN(dia) && (dia < d.unit.min || dia > d.unit.max)) out.push("Diastolic");
+      continue;
+    }
+    const field = draft.fields[key];
+    const n = parseDecimal(field.value);
+    if (n != null && !Number.isNaN(n) && n > 0 && isOutsideRange(key, n, field.unit)) {
+      out.push(VITAL_SIGNS[key].label);
+    }
+  }
+  return out;
+}
+
+/** BMI from the height and weight typed on the form (either unit), or null. */
+export function draftBmi(draft: VitalsDraft): number | null {
+  const h = parseDecimal(draft.fields.height.value);
+  const w = parseDecimal(draft.fields.weight.value);
+  if (h == null || w == null || Number.isNaN(h) || Number.isNaN(w)) return null;
+  const m = heightInMetres(h, draft.fields.height.unit);
+  const kg = weightInKg(w, draft.fields.weight.unit);
+  if (m === null || kg === null) return null;
+  return computeBmi(m, kg);
+}
+
+/** Edit form state for one vital row. */
+export interface VitalEditDraft {
+  value: string;
+  unit: string;
+  systolic: string;
+  diastolic: string;
+}
+
+export function vitalEditDraftOf(obs: ObservationRow): VitalEditDraft {
+  const { systolic, diastolic } = bpParts(obs);
+  return {
+    value: obs.valueNum != null ? formatNumber(obs.valueNum) : obs.valueText ?? "",
+    unit: obs.unit ?? "",
+    systolic: systolic != null ? formatNumber(systolic) : "",
+    diastolic: diastolic != null ? formatNumber(diastolic) : "",
+  };
+}
+
+/** The PATCH for an edited vital, null when nothing changed. */
+export function buildVitalUpdate(obs: ObservationRow, draft: VitalEditDraft): Built<UpdateObservationRequest | null> {
+  const key = vitalKeyOf(obs);
+  if (key === "blood_pressure") {
+    const sys = readPositive("Systolic", draft.systolic);
+    if (!sys.ok) return sys;
+    const dia = readPositive("Diastolic", draft.diastolic);
+    if (!dia.ok) return dia;
+    if (sys.value === null || dia.value === null) {
+      return { ok: false, error: "Blood pressure: enter both systolic and diastolic" };
+    }
+    if (dia.value >= sys.value) {
+      return { ok: false, error: "Blood pressure: systolic should be higher than diastolic" };
+    }
+    const cur = bpParts(obs);
+    if (cur.systolic === sys.value && cur.diastolic === dia.value) return { ok: true, value: null };
+    return { ok: true, value: { components: bloodPressureComponents(sys.value, dia.value) } };
+  }
+  const n = readPositive(obs.text, draft.value);
+  if (!n.ok) return n;
+  if (n.value === null) return { ok: false, error: `${obs.text}: enter a value, or remove it instead` };
+  const unit = draft.unit || obs.unit || null;
+  if (n.value === obs.valueNum && unit === obs.unit) return { ok: true, value: null };
+  return { ok: true, value: { valueNum: n.value, unit } };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Labs form
+// ---------------------------------------------------------------------------------------------
+
+export interface OtherLabDraft {
+  name: string;
+  value: string;
+  unit: string;
+}
+export interface LabsDraft {
+  values: Partial<Record<LabKey, string>>;
+  ranges: Partial<Record<LabKey, string>>;
+  other: OtherLabDraft[];
+}
+
+export function emptyLabsDraft(): LabsDraft {
+  return { values: {}, ranges: {}, other: [{ name: "", value: "", unit: "" }] };
+}
+
+/** A lab value: a number (with its unit) when it reads as one, else text ("<0.5", "Negative"). */
+function labValue(text: string, unit: string | null): Partial<ObservationInput> {
+  const n = parseDecimal(text);
+  if (n !== null && !Number.isNaN(n)) return { valueNum: n, unit: unit || null };
+  return { valueText: text.trim() };
+}
+
+/** The create items for the labs typed. Empty rows are skipped. */
+export function buildLabItems(
+  draft: LabsDraft,
+  opts: { effectiveAt: string; encounterId?: string | null; newId?: () => string | undefined },
+): Built<ObservationInput[]> {
+  const items: ObservationInput[] = [];
+  const common = (): Partial<ObservationInput> => {
+    const id = opts.newId?.();
+    return {
+      ...(id ? { id } : {}),
+      ...(opts.encounterId ? { encounterId: opts.encounterId } : {}),
+    };
+  };
+  for (const lab of PRE_OP_LABS) {
+    const text = (draft.values[lab.key] ?? "").trim();
+    if (!text) continue;
+    const range = (draft.ranges[lab.key] ?? "").trim();
+    items.push({
+      ...common(),
+      category: "laboratory",
+      codeSystem: LOINC_SYSTEM,
+      code: lab.code,
+      codeDisplay: lab.display,
+      text: lab.label,
+      ...(lab.valueKind === "quantity" ? labValue(text, lab.unit) : { valueText: text }),
+      ...(range ? { referenceRangeText: range } : {}),
+      effectiveAt: opts.effectiveAt,
+    });
+  }
+  for (const [i, row] of draft.other.entries()) {
+    const name = row.name.trim();
+    const value = row.value.trim();
+    if (!name && !value) continue;
+    if (!name) return { ok: false, error: `Other test ${i + 1}: enter its name` };
+    if (!value) return { ok: false, error: `${name}: enter a result` };
+    items.push({
+      ...common(),
+      category: "laboratory",
+      text: name,
+      ...labValue(value, row.unit.trim() || null),
+      effectiveAt: opts.effectiveAt,
+    });
+  }
+  if (items.length === 0) return { ok: false, error: "Enter at least one result" };
+  return { ok: true, value: items };
+}
+
+/** The PATCH for an edited lab result (a number keeps its unit), null when unchanged. */
+export function buildLabUpdate(obs: ObservationRow, value: string): Built<UpdateObservationRequest | null> {
+  const text = value.trim();
+  if (!text) return { ok: false, error: `${obs.text}: enter a result, or remove it instead` };
+  const n = parseDecimal(text);
+  if (n !== null && !Number.isNaN(n)) {
+    if (obs.valueNum === n && obs.valueText == null) return { ok: true, value: null };
+    return { ok: true, value: { valueNum: n, valueText: null, unit: obs.unit ?? labUnitFor(obs) } };
+  }
+  if (obs.valueText === text && obs.valueNum == null) return { ok: true, value: null };
+  return { ok: true, value: { valueText: text, valueNum: null } };
+}
+
+function labUnitFor(obs: Pick<ObservationRow, "code">): string | null {
+  return PRE_OP_LABS.find((l) => l.code === obs.code)?.unit ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// PDF export
+// ---------------------------------------------------------------------------------------------
+
+export interface ExportVisitLine {
+  label: string;
+  value: string;
+  range?: string | null;
+  flag?: boolean;
+}
+export interface ExportVisit {
+  id: string;
+  when: string;
+  classLabel: string;
+  statusLabel: string;
+  reason: string | null;
+  /** Full export only (Anonymous leaves staff names out). */
+  recordedBy: string | null;
+  /** Full export only: free text written by staff. */
+  note: string | null;
+  vitals: ExportVisitLine[];
+  bmi: number | null;
+  labs: ExportVisitLine[];
+}
+
+/**
+ * The Visits part of the PDF. Full: date and time, who recorded the visit, its note.
+ * Anonymous: the date only and no staff names (the patient part shows the birth year only, Q40).
+ * Removed visits and rows are never printed.
+ */
+export function visitsForExport(
+  encounters: readonly EncounterRow[],
+  observations: readonly ObservationRow[],
+  mode: "full" | "anon",
+): ExportVisit[] {
+  const anon = mode === "anon";
+  return encounters
+    .filter((e) => e.status !== "entered_in_error")
+    .map((e) => {
+      const rows = observations.filter((o) => o.encounterId === e.id);
+      return {
+        id: e.id,
+        when: formatVisitDate(e.startAt, !anon),
+        classLabel: CLASS_LABELS[e.class] ?? e.class,
+        statusLabel: STATUS_LABELS[e.status] ?? e.status,
+        reason: e.reasonText,
+        recordedBy: anon ? null : e.recordedByName,
+        note: anon ? null : e.note,
+        vitals: sortVitals(rows).map((o) => ({
+          label: o.text,
+          value: formatObservationValue(o),
+          flag: isObservationOutsideRange(o),
+        })),
+        bmi: visitBmi(e.id, rows),
+        labs: sortLabs(rows).map((o) => ({
+          label: o.text,
+          value: formatObservationValue(o),
+          range: o.referenceRangeText,
+        })),
+      };
+    });
+}
