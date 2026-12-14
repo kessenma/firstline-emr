@@ -11,19 +11,29 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q90 | The web create-patient form has no gender field, so a patient made there can't be sent to OpenEMR until someone sets gender on the chart ("Not ready: No gender"). Add a gender field to the form? | Add it as optional, with "Prefer not to say". | Phase 3 follow-up |
-| Q91 | When the certificate you chose to trust (Q35) expires, should Firstline refuse to connect until an admin checks and trusts the new one, or keep connecting and only warn? The status already warns 14 days before. | Refuse until it is trusted again. | Phase 3 follow-up |
-| Q92 | On the web, many "dark" styles follow the computer's theme instead of the theme picked in Firstline, so with Firstline dark and the computer light some text becomes unreadable (found on the older-bugs branch). Make every dark style follow the Firstline theme? Screens look different only when the two themes differ. | Yes, follow the Firstline theme. | Older bugs branch |
-| Q93 | The phone now carries 3,922 common ICD-10 codes for offline search (38 KB): codes seen at least 20 times in two US public health surveys, plus about 100 hand-picked conditions common in humanitarian settings (cholera, malaria, measles, malnutrition, burns …). Online, it searches the full 74,879. Keep this, take more (about 6,000 codes, 55 KB), or have a clinician review the hand-picked list first? | Keep 3,922 as is. | Phase 5 follow-up |
-| Q94 | When an imported or pulled file has vitals that don't point at a visit, should Firstline keep them without a visit, or make one visit per day to hold them? | Keep them without a visit; the import report counts them. | P4-B |
-| Q95 | A clinician removes a visit by mistake (its vitals go with it). Should it be possible to bring it back? | No; add it again. Removed rows stay on the server for the record. | P4-A |
-| Q96 | Vitals saved without picking a visit go into an automatic visit for that day, so later vitals the same day join it. Should that visit ever close by itself? | No; it stays open and clinicians can finish it. | P4-A |
-| Q97 | Phase 4 bundles a small LOINC list (vitals and common labs) and NLM's RxNorm prescribable list. LOINC's licence requires its notice, word for word, on the page Firstline is downloaded from (the repo README) and in the app's licence or terms page; NLM asks for a similar statement. The exact texts are in questions.md under "Wording waiting for approval". Add them there, as written? | Not applied until you approve. | Before merging openemr to main |
-| Q98 | Lab results go to OpenEMR as one text document per visit. Put it in OpenEMR's "Lab Report" document folder, or with the other Firstline documents under "Medical Record"? | Medical Record, with the other Firstline documents. | P4-C |
-| Q99 | OpenEMR drops a prescription's diagnosis, date and prescriber when it is sent. Add "for <diagnosis>" to the dosage text so the reason isn't lost? | No; the dosage text stays as written. | P4-C |
-| Q100 | On the web chart, anyone who can open a patient's chart can add, edit and remove visits, vitals and labs, the same as the medical history lists. Limit that to Doctor and Triage accounts? | No; same as the lists. | P4-D |
 
 ## Answered
+
+Kyle's answers on 2026-12-13 (sixth round):
+
+From the survey page and chat.
+
+- **Q90** (Gender on the web create-patient form): Kyle, 2026-12-14: Add it and make it required.
+- **Q91** (A trusted certificate that has expired): Kyle, 2026-12-14: Refuse until trusted again.
+- **Q92** (Dark mode follows the app theme everywhere): Kyle, 2026-12-14: Yes, follow the Firstline theme.
+- **Q93** (How many codes the phone carries offline): Kyle, 2026-12-14: Keep the 3,922 by default, and add an admin dashboard toggle to put the larger list (about 6,000) on phones.
+- **Q94** (Vitals from another system without a visit): Kyle, 2026-12-14: Keep them without a visit, counted in the report.
+- **Q95** (Bringing back a removed visit): Kyle, 2026-12-14: Add an undo with a short timer (about 20 minutes) to catch mistakes.
+- **Q96** (The day's visit made for vitals): Kyle, 2026-12-14: No, it stays open.
+- **Q97** (Licence notices for the code lists): Kyle, 2026-12-14: Yes, add both notices as written.
+- **Q98** (Where lab results land in OpenEMR): Kyle, 2026-12-14: Medical Record, with the other Firstline documents.
+- **Q99** (A prescription's diagnosis in OpenEMR): Kyle, 2026-12-14: No, leave the dosage text as written.
+- **Q100** (Who can edit visits and readings): Kyle, 2026-12-14: No, same as the history lists.
+
+What changed because of them (lead): Q90 the web create form gets a required gender field. Q93 an
+admin setting puts the larger offline code list (about 6,000) on phones. Q95 removing a visit
+offers an undo for about 20 minutes. Q97 both notices go in the root README and the app's
+licence/terms page as written (wording approved; the other languages need translating).
 
 Kyle's answers on 2026-12-13 (fifth round):
 
@@ -189,7 +199,7 @@ privacy policy sentence). Nothing here is applied until Kyle says so.
   who need it") already covers note authors' names reaching the organization's own OpenEMR; no
   change proposed there.
 
-**Waiting (P4-F, 2026-12-13): code list notices.** LOINC's licence (section 10) requires its notice
+**Approved by Kyle 2026-12-14 (Q97): code list notices.** LOINC's licence (section 10) requires its notice
 word for word on the page the software is downloaded from and in the app's licence or terms page;
 NLM asks for its statement wherever RxNorm data is used. Today both sit only in
 `apps/web/data/codes/README.md` and the bundle headers. Proposed: a section in the root README and
