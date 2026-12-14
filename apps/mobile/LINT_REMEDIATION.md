@@ -222,7 +222,7 @@ Mostly safe deletion. Two cautions:
 
 ### 2b. `no-unreachable` — 1
 
-`src/services/MessageCacheService.ts:70` — `getLastCacheTime()` unconditionally
+`src/services/MessageCacheService.ts:70` (file since removed as unused) — `getLastCacheTime()` unconditionally
 returns `null` inside a `try`, making the `catch` dead. It is a documented stub
 ("In a real implementation, you would query the database"). Benign. Either
 implement it or drop the vestigial `try`/`catch`.
@@ -242,7 +242,7 @@ Notable deletions beyond a literal reading of the rules, worth a look on review:
   `parseJson<T>()` helper.
 - `admin/sections/notifications/NotificationsView.tsx` — deleted an unreferenced
   local `AdminNotification` interface.
-- `PatientListExample.tsx` / `useDataSizeEstimate.ts` — deleted two unused local
+- `PatientListExample.tsx` (file since removed) / `useDataSizeEstimate.ts` — deleted two unused local
   type declarations.
 
 **Rule 2 was initially too literal and left dead statements behind.** "Keep the

@@ -117,7 +117,7 @@ MedOrdersView.tsx: 3 errors ('card' property doesn't exist)
 ExistingUsersView.tsx: 1 error (actions type mismatch)
 PatientApiService.test.ts: 7 errors (PatientStatus enum)
 NotificationsViewModel.ts: 3 errors (onMutate types)
-usePatientDetailViewModel.ts: 1 error (Medication id vs _id)
+usePatientDetailViewModel.ts: 1 error (Medication id vs _id) — file since removed
 SharedComponents.test.tsx: 1 error (null check)
 PushNotificationService.ts: 1 error (getAPNSToken)
 ```
