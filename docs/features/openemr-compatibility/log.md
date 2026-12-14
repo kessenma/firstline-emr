@@ -697,3 +697,16 @@ Watch out:  the cap counts from the last send's mark while the scan's 10-minute 
   failing suites, DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN 0 fail;
   phase-4 24/24 twice, phase-1 20/20, phase-2 11/11, phase-3 24/24, phase-5 13/13.
 - Automatic sending is marked Available on the OpenEMR overview. Open person checks stay in testing.md.
+
+## 2026-12-14 · Phase 7 · lead · Kyle's tenth round applied
+Did:        Q129–Q133, Q135, Q137, Q138 confirmed. Q134 (yes): deletion records
+            (`fhir_deleted_resources`, RD18), `deleted` files in `_since` exports (RD19, Bulk Data
+            S9), 410 on read and nothing in search (RD20, S11), kept 365 days (RD22, Q139).
+            Q136 (yes): a mission is a Group with read, search and `$export` (RD21, S10).
+            RF16–RF18: every hard delete of API-served rows, the FK cascades, the diff helper.
+            Packages: P7-0 owns deletion recording; P7-B Group read/search and 410; P7-C Group
+            export and the `deleted` file. New questions Q139–Q141 with defaults.
+State:      branch openemr-p7-contract (docs commit) pushed; P7-0 code next on the same branch.
+Next:       P7-0 code.
+Watch out:  FHIR search can't say "deleted" (only `_history` can); `$export` with `_since` is the
+            way to follow deletions. Bulk Data's `deleted` text is the same in STU 2 and 3.

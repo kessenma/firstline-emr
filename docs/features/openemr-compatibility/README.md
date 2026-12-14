@@ -229,7 +229,10 @@ notifications server calls a "tick" route on the web app every 15 seconds with i
 token route next to the FHIR routes, not inside the admin sign-in route (F16, Q129). Admins
 register a client with its public key set, pasted or as a URL (Q130), the record types it may read
 and which patients (all, or chosen missions). It reads what the file export holds, through the
-same mappers. Detail: `phases/phase-7-fhir-api.md` → RD1–RD17.
+same mappers, for the whole server, one patient's records, or one mission as a FHIR Group (Q136).
+Records deleted outright leave a content-free deletion record (type, id, patient, mission, time),
+and "changes since" exports list them as deleted (Q134). Detail: `phases/phase-7-fhir-api.md` →
+RD1–RD22.
 
 **D20. FHIR first; OpenEMR's own API only where FHIR can't write.** Notes (as documents) and
 surgeries use OpenEMR's standard API (O11). Everything else uses FHIR. The two paths sit behind
@@ -319,6 +322,7 @@ The six old text columns stay until Phase 5b (D5).
 | `fhir_outbox` | 6 | One row per changed patient: state, first and last change, due time, patient lock, last result (content-free). Not backed up (D17) |
 | `fhir_api_clients` | 7 | `name`, key set (pasted `jwks` or `jwks_url`), `resource_types`, `patient_scope` and `mission_ids`, `bulk_allowed`, rate bucket, `revoked_at`. Not backed up (Phase 7 → RD14) |
 | `fhir_api_tokens`, `fhir_api_assertions`, `fhir_api_usage` | 7 | Hashed 5-minute tokens; used `jti`s; request counts per client and hour (no patient ids). Not backed up |
+| `fhir_deleted_resources` | 7 | One row per record deleted outright that the API served: resource type, id, patient id, the patient's mission, time; no content. Written in the deleting transaction; kept 365 days; not backed up (Phase 7 → RD18, RD22) |
 
 ### Checklist for every new table
 
@@ -619,6 +623,8 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | Automatic sending: safety | Never overwrites a change made in OpenEMR (Needs attention instead); paused after a backup restore until an admin resumes; one notice after 24 hours stuck; one log row per patient; the notifications server keeps it going (Q114–Q118) | 2026-12-14 |
 | Automatic sending: what goes | Deleted notes leave nothing in OpenEMR; transcripts go labelled unreviewed; "What leaves your server" gains "or automatically after each change", published with the Phase 6 docs (Q119–Q121) | 2026-12-14 |
 | Automatic sending: the "send existing" run and restores | The run takes patients in scope never sent to this server, ready, and not imported from a file; the automatic sender steps it too, after waiting changes; resuming after a restore asks the "send existing patients?" question again (Q126–Q128, defaults confirmed) | 2026-12-14 |
+| FHIR API (Phase 7) | Its own token route; keys pasted or as a URL; new clients start at chosen missions, "All patients" asks to confirm; staff names and care teams unticked by default; counts only, no patient ids; files kept 24 hours; 300 requests a minute, 30 sign-ins, 1 export per client and 2 per server; a "What leaves your server" row Kyle reviews after (Q129–Q133, Q135, Q137, Q138, defaults confirmed) | 2026-12-14 |
+| FHIR API: deletions and missions | "Changes since" exports list records deleted outright; a mission can be exported on its own as a FHIR Group (Q134, Q136) | 2026-12-14 |
 
 ## Tracking
 
@@ -631,7 +637,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 | 4 Visits, vitals, labs, prescriptions | Done (2026-12-14); ready for Kyle to merge | `openemr` |
 | 5 Phone app (+ 5b drop old columns) | Built and checked (2026-12-13); waits for Kyle's TestFlight build; 5b waits for Kyle | `openemr` |
 | 6 Automatic sending | Done (2026-12-14): P6-0, A to E merged; phase-6.ts 20/20 twice locally, 18/18 on t2; checks green. Open: the person checks in testing.md (deploy overlap, card on t2) | `openemr` |
-| 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`, Q129–Q138 with defaults); P7-0 next | `openemr` |
+| 7 Read-only FHIR API | Planned (`phases/phase-7-fhir-api.md`); Kyle answered Q129–Q138 (deletion records and Group export added); Q139–Q141 with defaults; P7-0 on `openemr-p7-contract` | `openemr` |
 | Later: inviting imported staff | Prototype | |
 
 **Come back to** (parked on purpose; the lead raises each one at the point named):
@@ -640,7 +646,7 @@ Detail and work packages are in [`phases/`](phases/). Order for one agent workin
 |---|---|---|
 | Q17: one "Firstline summary" document per sent patient for what OpenEMR can't take as records (family history, smoking, drinking, other drugs) | Phase 3 phase check, once note documents can be seen in OpenEMR | Show Kyle the screenshots and ask. Phase 3 stays "done, Q17 pending" until he has answered; later phases go on |
 
-**Next task:** Phase 6: merge P6-E (`openemr-p6-docs`) and P6-D (end-to-end), then the phase check
-(`phases/phase-6-auto-send.md`); flip the status row on `openemr/index.mdx` to Available there.
-Phase 5 waits for Kyle's TestFlight build; 5b waits for Kyle. Then Phase 7: P7-0
-(`phases/phase-7-fhir-api.md`), after merging `openemr-p7-plan`.
+**Next task:** Phase 7: merge P7-0 (`openemr-p7-contract`: tables and migration, types, rules,
+deletion records on every hard-delete path, `/api/fhir/*` answering 404 until a client exists),
+then dispatch P7-A to P7-D in parallel (`phases/phase-7-fhir-api.md`). Phase 5 waits for Kyle's
+TestFlight build; 5b waits for Kyle.
