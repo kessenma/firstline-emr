@@ -17,6 +17,7 @@ import { readTypedMeasures } from "@firstline/shared/visits";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
 import {
   checkChartAccess,
+  denySpecialtyChange,
   denyUnlessChartAccess,
   denyWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
@@ -205,6 +206,14 @@ export async function PATCH(
     } else {
       rowOnly = (await checkChartAccess(session, patientId)).status === "denied";
     }
+
+    // Only triage, coordinators and admins change a patient's specialties.
+    const specialtyDenied = await denySpecialtyChange(
+      session,
+      patientId,
+      requestData?.specialties,
+    );
+    if (specialtyDenied) return specialtyDenied;
 
     // Destructure to check if it's an RX order update
     const { rxOrderId, updatedRxOrder, ...patientUpdateData } = requestData;

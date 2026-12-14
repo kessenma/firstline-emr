@@ -19,6 +19,7 @@ import {
   addUserToPatientTelegramThread,
   removeUserFromPatientTelegramThread,
 } from "@/lib/telegram-thread-sync";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +39,11 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
+
+    // The list is part of the chart: only people who can open the chart get
+    // it (lib/patient/chartAccess.ts). The join prompt doesn't need it.
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const careTeam = await db
       .select({

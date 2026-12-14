@@ -4,6 +4,7 @@ import {
   chartAccessFor,
   dashboardRowView,
   isDashboardOnlyUpdate,
+  isRefusedSpecialtyChange,
   type ChartFacts,
   type ChartViewer,
 } from "./chartAccess";
@@ -103,5 +104,27 @@ describe("dashboard-only patient updates", () => {
       specialties: ["Cardiology"],
       hospital: "Made-up Hospital",
     });
+  });
+});
+
+describe("specialty changes", () => {
+  test("only triage, coordinators and admins change specialties", () => {
+    for (const accountType of ["Triage", "Coordinator", "Admin"]) {
+      expect(isRefusedSpecialtyChange({ accountType }, ["Cardiology"], ["Orthopedics"])).toBe(false);
+    }
+    expect(
+      isRefusedSpecialtyChange({ accountType: "Doctor", isAdmin: true }, ["Cardiology"], ["Orthopedics"]),
+    ).toBe(false);
+    for (const accountType of ["Doctor", "Nurse", "Evac", null]) {
+      expect(isRefusedSpecialtyChange({ accountType }, ["Cardiology"], ["Orthopedics"])).toBe(true);
+    }
+  });
+
+  test("the same specialties sent back (any order, blanks ignored) are not a change", () => {
+    const doctorViewer = { accountType: "Doctor" };
+    expect(isRefusedSpecialtyChange(doctorViewer, ["A", "B"], ["B", "A", " "])).toBe(false);
+    expect(isRefusedSpecialtyChange(doctorViewer, null, [])).toBe(false);
+    expect(isRefusedSpecialtyChange(doctorViewer, ["A"], undefined)).toBe(false);
+    expect(isRefusedSpecialtyChange(doctorViewer, ["A"], [])).toBe(true);
   });
 });
