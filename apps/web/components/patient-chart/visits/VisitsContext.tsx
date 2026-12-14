@@ -49,6 +49,8 @@ export interface VisitsValue {
   createObservations: (items: ObservationInput[], at?: Date) => Promise<CreateObservationsResponse>;
   updateObservation: (id: string, patch: UpdateObservationRequest) => Promise<ObservationRow>;
   removeObservation: (id: string) => Promise<ObservationRow>;
+  /** Undoes the removal of one reading within the window (Q108). */
+  restoreObservation: (id: string) => Promise<ObservationRow>;
   /** The visit another part of the chart asked to show (a call's or a note's visit). */
   focus: { visitId: string; seq: number } | null;
   focusVisit: (visitId: string) => void;
@@ -126,6 +128,10 @@ export function VisitsProvider({ patientId, children }: { patientId: string; chi
     (id: string) => afterWrite(api.removeObservation(patientId, id)),
     [afterWrite, patientId],
   );
+  const restoreObservation = useCallback(
+    (id: string) => afterWrite(api.restoreObservation(patientId, id)),
+    [afterWrite, patientId],
+  );
   const focusVisit = useCallback((visitId: string) => {
     setFocus((prev) => ({ visitId, seq: (prev?.seq ?? 0) + 1 }));
   }, []);
@@ -145,6 +151,7 @@ export function VisitsProvider({ patientId, children }: { patientId: string; chi
       createObservations,
       updateObservation,
       removeObservation,
+      restoreObservation,
       focus,
       focusVisit,
     }),
@@ -162,6 +169,7 @@ export function VisitsProvider({ patientId, children }: { patientId: string; chi
       createObservations,
       updateObservation,
       removeObservation,
+      restoreObservation,
       focus,
       focusVisit,
     ],

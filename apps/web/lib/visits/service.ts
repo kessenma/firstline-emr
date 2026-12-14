@@ -60,6 +60,7 @@ export type VisitsErrorCode =
   | "restore_not_allowed"
   | "restore_expired"
   | "restore_unavailable"
+  | "observation_not_removed"
   | "invalid";
 
 /** Why a removed visit can't be brought back (shown as they are). */
@@ -67,6 +68,15 @@ export const RESTORE_MESSAGES = {
   notAllowed: "Only the person who removed this visit, or an admin, can bring it back.",
   expired: `This visit was removed more than ${RESTORE_WINDOW_MINUTES} minutes ago, so it can't be brought back. Add it again instead.`,
   unavailable: "This visit was removed before undo was possible, so it can't be brought back. Add it again instead.",
+} as const;
+
+/** Why a removed vital or lab result can't be brought back (Q108; shown as they are). */
+export const OBSERVATION_RESTORE_MESSAGES = {
+  notAllowed: "Only the person who removed this reading, or an admin, can bring it back.",
+  expired: `This reading was removed more than ${RESTORE_WINDOW_MINUTES} minutes ago, so it can't be brought back. Add it again instead.`,
+  unavailable: "This reading was removed before undo was possible, so it can't be brought back. Add it again instead.",
+  notRemoved: "This reading isn't removed.",
+  visitRemoved: "This reading's visit was removed, so the reading can't come back on its own.",
 } as const;
 
 export class VisitsError extends Error {
@@ -155,6 +165,8 @@ export function toObservationRow(r: PatientObservation): ObservationRow {
     source: r.source,
     recordedById: r.recordedById,
     recordedByName: r.recordedByName,
+    removedAt: r.removedAt ? iso(r.removedAt) : null,
+    removedById: r.removedById ?? null,
     createdAt: iso(r.createdAt),
     updatedAt: iso(r.updatedAt),
   };
@@ -792,6 +804,59 @@ export async function updateObservation(
   });
 }
 
+/**
+ * Brings back one vital or lab result removed on its own (Q108), with the status it had: within
+ * RESTORE_WINDOW_MS of the removal, by the person who removed it or an admin (same guard as a
+ * visit). Refused with 409 when it isn't removed or its visit is removed (a reading removed with
+ * its visit comes back only with the visit). Null when it isn't this patient's. `now` is for
+ * tests.
+ */
+export async function restoreObservation(
+  handle: VisitsDbOrTx,
+  patientId: string,
+  observationId: string,
+  actor: RestoreActor,
+  now: Date = new Date(),
+): Promise<ObservationRow | null> {
+  return inTx(handle, async (tx) => {
+    await lockPatientVisits(tx, patientId);
+    const [cur] = await tx
+      .select()
+      .from(patientObservations)
+      .where(and(eq(patientObservations.id, observationId), eq(patientObservations.patientId, patientId)))
+      .limit(1);
+    if (!cur) return null;
+    const M = OBSERVATION_RESTORE_MESSAGES;
+    if (cur.status !== REMOVED) throw new VisitsError("observation_not_removed", M.notRemoved);
+    const refusal = restoreRefusal(cur, actor, now);
+    if (refusal === "restore_unavailable") throw new VisitsError(refusal, M.unavailable);
+    if (refusal === "restore_not_allowed") throw new VisitsError(refusal, M.notAllowed);
+    if (refusal === "restore_expired") throw new VisitsError(refusal, M.expired);
+    if (cur.encounterId) {
+      const [enc] = await tx
+        .select({ status: patientEncounters.status })
+        .from(patientEncounters)
+        .where(eq(patientEncounters.id, cur.encounterId))
+        .limit(1);
+      if (enc?.status === REMOVED || cur.removedWithVisit) throw new VisitsError("encounter_removed", M.visitRemoved);
+    }
+
+    const [row] = await tx
+      .update(patientObservations)
+      .set({
+        status: cur.removedFromStatus ?? "final",
+        removedAt: null,
+        removedById: null,
+        removedFromStatus: null,
+        removedWithVisit: false,
+        updatedAt: now,
+      })
+      .where(eq(patientObservations.id, observationId))
+      .returning();
+    return toObservationRow(row);
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Video calls (one visit per call, Q72)
 // ---------------------------------------------------------------------------------------------
@@ -872,6 +937,7 @@ export const visitsService: VisitsService = {
   listObservations,
   createObservations,
   updateObservation,
+  restoreObservation,
   createVisitForCall,
   syncVisitWithCall,
 };

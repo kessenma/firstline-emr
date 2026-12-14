@@ -284,6 +284,46 @@ describe("sending visits, vitals, labs, prescriptions and tied notes", () => {
     expect(quiet.report.items.filter((i) => i.outcome !== "unchanged" && i.outcome !== "not_sent")).toEqual([]);
   });
 
+  test("a sent reading removed and brought back on its own (Q108): updated in place, nothing new", async () => {
+    const { emr, deps } = setup();
+    const c = chart();
+    await sendPatient(c.data, deps(), ctx);
+    const labDocs = () => [...emr.documents.values()].flat().filter((d) => d.filename.startsWith("Firstline labs "));
+    expect(emr.all("Observation")).toHaveLength(5);
+    expect(labDocs()).toHaveLength(1);
+
+    // Removed: OpenEMR can't remove a vital, so it stays there; the labs document gets a new copy.
+    tick();
+    for (const o of [c.vitals.temp, c.labs[0]]) {
+      o.status = "entered_in_error";
+      o.updatedAt = now();
+    }
+    tick();
+    const removed = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(removed.report.items.find((i) => i.localId === c.vitals.temp.id)).toMatchObject({ reason: VITAL_REASONS.removedThere });
+    expect(labDocs()).toHaveLength(2);
+
+    // Brought back with Undo: the vital is written over the one already there (same id), and the
+    // labs document gets a copy with the result again.
+    tick();
+    for (const o of [c.vitals.temp, c.labs[0]]) {
+      o.status = "final";
+      o.updatedAt = now();
+    }
+    tick();
+    const updates = emr.count("update");
+    const back = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(back.report.items.find((i) => i.localId === c.vitals.temp.id)?.outcome).toBe("updated");
+    expect(emr.count("update")).toBeGreaterThan(updates);
+    expect(emr.all("Observation")).toHaveLength(5);
+    expect(labDocs()).toHaveLength(3);
+    expect(emr.documentText.get(labDocs()[2].id)).toContain("HbA1c: 5.4 %");
+
+    tick();
+    const quiet = await sendPatient(c.data, deps({ syncedAt: now() }), ctx);
+    expect(quiet.report.items.filter((i) => i.outcome !== "unchanged" && i.outcome !== "not_sent")).toEqual([]);
+  });
+
   test("a visit removed before its first send and restored (Q95) is sent as new", async () => {
     const { emr, deps } = setup();
     const c = chart();

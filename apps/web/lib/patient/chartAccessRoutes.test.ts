@@ -280,6 +280,7 @@ const cases: Case[] = [
   { name: "vitals and labs POST", module: "@/app/api/patient/[id]/observations/route", method: "POST", path: (p) => `/api/patient/${p}/observations`, body: {} },
   { name: "observation PATCH", module: "@/app/api/patient/[id]/observations/[obsId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/observations/${SUB}`, params: (p) => ({ id: p, obsId: SUB }), body: {} },
   { name: "observation DELETE", module: "@/app/api/patient/[id]/observations/[obsId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/observations/${SUB}`, params: (p) => ({ id: p, obsId: SUB }) },
+  { name: "observation restore POST", module: "@/app/api/patient/[id]/observations/[obsId]/restore/route", method: "POST", path: (p) => `/api/patient/${p}/observations/${SUB}/restore`, params: (p) => ({ id: p, obsId: SUB }), body: {} },
   { name: "list items GET", module: "@/app/api/patient/[id]/list-items/route", method: "GET", path: (p) => `/api/patient/${p}/list-items` },
   { name: "list items POST", module: "@/app/api/patient/[id]/list-items/route", method: "POST", path: (p) => `/api/patient/${p}/list-items`, body: {} },
   { name: "list item PATCH", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }), body: {} },

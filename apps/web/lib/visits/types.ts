@@ -94,6 +94,15 @@ export interface VisitsService {
     user: VisitsUser,
   ): Promise<ObservationRow | null>;
 
+  /** Brings back one reading removed on its own, within the undo window (Q108). */
+  restoreObservation(
+    handle: VisitsDbOrTx,
+    patientId: string,
+    observationId: string,
+    actor: { id: string; isAdmin: boolean },
+    now?: Date,
+  ): Promise<ObservationRow | null>;
+
   /** Called by video-call start, in the same transaction: a planned VR visit for the call. */
   createVisitForCall(
     tx: VisitsTx,
