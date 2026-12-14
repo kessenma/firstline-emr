@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { medOrders, patients } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -37,6 +38,9 @@ export async function GET(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Verify patient exists
     const patient = await db
@@ -102,6 +106,9 @@ export async function POST(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientIdString);
+    if (denied) return denied;
 
     let requestData;
     try {

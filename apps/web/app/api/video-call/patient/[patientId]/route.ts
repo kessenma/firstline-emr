@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { videoCallSessions } from "@/db/schema";
 import {
@@ -41,6 +42,9 @@ export async function GET(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const requestedLimit = Number(
       request.nextUrl.searchParams.get("limit") ?? DEFAULT_LIMIT,

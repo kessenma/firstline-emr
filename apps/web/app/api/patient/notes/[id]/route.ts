@@ -1,6 +1,7 @@
 // app/api/patient/notes/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patients, notes } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -31,6 +32,9 @@ export async function POST(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Check if patient exists
     const [patient] = await db
@@ -144,6 +148,9 @@ export async function GET(
       );
     }
 
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
+
     // Check if patient exists
     const [patient] = await db
       .select()
@@ -229,6 +236,9 @@ export async function DELETE(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Check if patient exists
     const [patient] = await db

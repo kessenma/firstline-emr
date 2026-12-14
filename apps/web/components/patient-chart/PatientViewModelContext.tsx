@@ -81,6 +81,13 @@ interface PatientContext {
   photos: PatientPhoto[];
   setPatientPhotos: React.Dispatch<React.SetStateAction<PatientPhoto[]>>;
   dashboardNotes: string | null;
+  /** Set when the server refused the chart (403): what the join prompt shows. */
+  chartAccessDenied: ChartAccessDenied | null;
+}
+
+export interface ChartAccessDenied {
+  message: string | null;
+  patientName?: string;
 }
 
 export const isRxOrder = (item: RxOrder | MedOrder): item is RxOrder => {
@@ -119,6 +126,8 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
   const [loadingMedications, setLoadingMedications] = useState(false);
   const [patientPhotos, setPatientPhotos] = useState<PatientPhoto[]>([]);
   const [dashboardNotes, setDashboardNotes] = useState<string | null>(null);
+  const [chartAccessDenied, setChartAccessDenied] =
+    useState<ChartAccessDenied | null>(null);
 
   const toggleExpand = () => setIsExpanded((prev) => !prev);
 
@@ -241,6 +250,16 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
     setLoadingMedications(true);
     try {
       const response = await fetch(`/api/patient/${patientId}`);
+      if (response.status === 403) {
+        // The chart rule refused this chart: the page shows the join prompt.
+        const body = await response.json().catch(() => null);
+        setChartAccessDenied({
+          message: body?.chartAccess?.message ?? null,
+          patientName: body?.patient?.displayName ?? undefined,
+        });
+        return;
+      }
+      setChartAccessDenied(null);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -323,6 +342,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
         photos: patientPhotos,
         setPatientPhotos,
         dashboardNotes,
+        chartAccessDenied,
       }}
     >
       {children}
