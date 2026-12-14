@@ -143,8 +143,10 @@ for a file, with the mission you chose. Nothing is saved until you click **Impor
 - OpenEMR's plain-text documents are read one by one, so they can become notes.
 - **PDFs and images** in a patient's OpenEMR documents come over as files in the chart's
   [Patient Media](/clinicians/patient-chart/#media): PDF, JPEG, PNG, WebP and GIF, up to 10 MB each,
-  judged by the file itself rather than the name OpenEMR gives its type. Larger files and other
-  kinds (Word documents, HEIC photos) are listed under **Patient files** with the reason. A file
+  judged by the file itself rather than the name OpenEMR gives its type. iPhone photos (HEIC) are
+  converted to JPEG on the way in and stored as JPEG files; the report counts them under "Some
+  iPhone photos (HEIC) were converted to JPEG". A HEIC photo that can't be converted, larger files
+  and other kinds (Word documents) are listed under **Patient files** with the reason. A file
   pulled once isn't pulled again, and undoing the pull removes the files it added.
 - Patients imported from an OpenEMR file and later pulled from the same server don't match each
   other automatically: the file doesn't say which server it came from. They show as possible
@@ -178,7 +180,7 @@ Tested with exports from OpenEMR 8.6.0 and 7.0.0 holding made-up patients, Decem
 - **8.6.0** visits come with their vitals (OpenEMR exports a row for every vital nobody measured;
   those are skipped). Documents carry a link to the file, not the text: a file import counts them,
   a pull reads them (plain text as notes, PDFs and images as files). A file that holds a PDF or an
-  image itself (as a FHIR attachment) is taken on import too.
+  image itself (as a FHIR attachment) is taken on import too, iPhone photos (HEIC) as JPEG.
 - Observations other than vitals and lab results (such as social history) are counted, not taken.
 
 ## Related

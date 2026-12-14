@@ -8,7 +8,8 @@
 //   - The type is read from the file's first bytes, never from the declared content type: a
 //     "PDF" that is really a web page isn't stored as a PDF.
 //   - Types are the ones patient files take (packages/shared/src/media/constants.ts): PDF, JPEG,
-//     PNG, WebP and GIF. Anything else is skipped with a reason.
+//     PNG, WebP and GIF. iPhone photos (HEIC) are converted to JPEG first (heic.ts, Q104).
+//     Anything else is skipped with a reason.
 //   - The size limit is the patient-file document limit (MAX_DOCUMENT_SIZE).
 //   - Between the import's preview and its apply step the bytes wait next to the job's upload
 //     (`<fileKey>.files/<hash of the document id>`), so the staged plan stays small and the job's

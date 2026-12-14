@@ -16,6 +16,7 @@ import type { FhirJob } from "@/db/schema/dataExchange";
 import type { StepContext } from "../jobs/types";
 import { ICD10_CM } from "../systems";
 import { FILE_SOURCE_SYSTEM, importedRowId } from "./ids";
+import { BROKEN_HEIC, MADE_UP_HEIC_BASE64 } from "./heicSample";
 import {
   folderImportStore,
   s3ImportStore,
@@ -848,6 +849,8 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
     const pid = randomUUID();
     const pdf = Buffer.from("%PDF-1.4\n% made-up test file\n");
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]);
+    // An iPhone photo (Q104): converted to JPEG on the way in; a broken one is left out with why.
+    const heic = Buffer.from(MADE_UP_HEIC_BASE64, "base64");
     const doc = (id: string, bytes: Buffer, contentType: string) => ({
       resourceType: "DocumentReference",
       id,
@@ -856,7 +859,7 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       date: "2026-11-21T08:00:00Z",
       content: [{ attachment: { contentType, data: bytes.toString("base64"), title: "made-up" } }],
     });
-    const [pdfId, jpgId, fakeId] = [randomUUID(), randomUUID(), randomUUID()];
+    const [pdfId, jpgId, fakeId, heicId, brokenId] = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
     const bundle = {
       resourceType: "Bundle",
       type: "collection",
@@ -866,14 +869,21 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
         doc(pdfId, pdf, "application/pdf"),
         doc(jpgId, jpeg, "application/octet-stream"),
         doc(fakeId, Buffer.from("<html>not a pdf</html>"), "application/pdf"),
+        doc(heicId, heic, "image/heic"),
+        doc(brokenId, BROKEN_HEIC, "image/heic"),
       ].map((resource) => ({ resource })),
     };
     const job = await newJob(await upload("files.json", JSON.stringify(bundle)));
     const planned = await plan(job);
-    expect(planned.result.report!.byType.PatientFile).toMatchObject({ new: 2, matched: 0 });
-    expect(planned.result.report!.byType.PatientFile.skipped).toEqual([
-      expect.objectContaining({ code: "file_type", count: 1 }),
-    ]);
+    expect(planned.result.report!.byType.PatientFile).toMatchObject({ new: 3, matched: 0 });
+    expect(planned.result.report!.byType.PatientFile.skipped).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "file_type", count: 1 }),
+        expect.objectContaining({ code: "file_heic_not_converted", count: 1 }),
+      ]),
+    );
+    expect(planned.result.report!.byType.PatientFile.skipped).toHaveLength(2);
+    expect(planned.result.report!.notes).toContain("Some iPhone photos (HEIC) were converted to JPEG. (1)");
     // The staged plan holds keys, not bytes.
     const stagedText = await (async () => {
       const chunks: Buffer[] = [];
@@ -884,43 +894,49 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
     expect(stagedText).toContain(".files/");
 
     const { job: done, result } = await applyAll(planned.job);
-    expect(result.report!.byType.PatientFile.new).toBe(2);
+    expect(result.report!.byType.PatientFile.new).toBe(3);
+    expect(result.report!.notes).toContain("Some iPhone photos (HEIC) were converted to JPEG. (1)");
     const patientId = importedRowId(done.id, "Patient", pid);
     const media = await db.select().from(schema.patientMedia).where(eq(schema.patientMedia.patientId, patientId));
-    expect(media).toHaveLength(2);
+    expect(media).toHaveLength(3);
     const byId = new Map(media.map((m) => [m.id, m]));
     const pdfRow = byId.get(importedRowId(done.id, "DocumentReference", pdfId))!;
     const jpgRow = byId.get(importedRowId(done.id, "DocumentReference", jpgId))!;
+    const heicRow = byId.get(importedRowId(done.id, "DocumentReference", heicId))!;
     expect(pdfRow).toMatchObject({ contentType: "application/pdf", source: "import" });
     expect(jpgRow).toMatchObject({ contentType: "image/jpeg", source: "import" });
+    expect(heicRow).toMatchObject({ contentType: "image/jpeg", source: "import" });
     expect(pdfRow.url).toMatch(new RegExp(`/patient-media/${patientId}/openemr-${pdfRow.id}\\.pdf$`));
     expect(jpgRow.url.endsWith(".jpg")).toBe(true);
+    expect(heicRow.url).toMatch(new RegExp(`/patient-media/${patientId}/openemr-${heicRow.id}\\.jpg$`));
     for (const m of media) expect(await exists(m.url)).toBe(true);
-    const stored = Buffer.concat(
-      await (async () => {
-        const out: Buffer[] = [];
-        for await (const c of await store.readFrom(pdfRow.url, 0)) out.push(Buffer.from(c));
-        return out;
-      })(),
-    );
-    expect(stored.equals(pdf)).toBe(true);
+    const read = async (key: string) => {
+      const out: Buffer[] = [];
+      for await (const c of await store.readFrom(key, 0)) out.push(Buffer.from(c));
+      return Buffer.concat(out);
+    };
+    expect((await read(pdfRow.url)).equals(pdf)).toBe(true);
+    // The stored photo is the JPEG, not the HEIC.
+    const storedPhoto = await read(heicRow.url);
+    expect([...storedPhoto.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
     const links = await db
       .select()
       .from(schema.externalIdentifiers)
       .where(and(eq(schema.externalIdentifiers.createdByJobId, done.id), eq(schema.externalIdentifiers.resourceType, "DocumentReference")));
-    expect(links.map((l) => l.externalId).sort()).toEqual([pdfId, jpgId].sort());
+    expect(links.map((l) => l.externalId).sort()).toEqual([pdfId, jpgId, heicId].sort());
 
     // A re-import adds nothing: the same document ids are already here.
     const again = await newJob(await upload("files.json", JSON.stringify(bundle)));
     const { job: done2, result: applied2 } = await applyAll((await plan(again)).job);
     expect(applied2.counts.new).toBe(0);
-    expect(applied2.report!.byType.PatientFile.matched).toBe(2);
-    expect(await db.select().from(schema.patientMedia).where(eq(schema.patientMedia.patientId, patientId))).toHaveLength(2);
+    expect(applied2.report!.byType.PatientFile.matched).toBe(3);
+    expect(applied2.report!.notes ?? []).not.toContain("Some iPhone photos (HEIC) were converted to JPEG. (1)");
+    expect(await db.select().from(schema.patientMedia).where(eq(schema.patientMedia.patientId, patientId))).toHaveLength(3);
     await steps.undoImport(done2.id);
 
     // Undo removes the files, their objects and the patient.
     const undone = await steps.undoImport(done.id);
-    expect(undone.removed).toMatchObject({ PatientFile: 2, Patient: 1 });
+    expect(undone.removed).toMatchObject({ PatientFile: 3, Patient: 1 });
     expect(undone.kept).toEqual([]);
     for (const m of media) expect(await exists(m.url)).toBe(false);
     const after = await snapshot();
