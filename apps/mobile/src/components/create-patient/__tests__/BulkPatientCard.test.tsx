@@ -61,8 +61,16 @@ describe('BulkPatientCard preview', () => {
     const { getByText } = renderCard({ ...row, country: 'Palestine - Gaza' });
     expect(getByText('Palestine - Gaza').props.numberOfLines).toBeUndefined();
     expect(getByText('Irbid').props.numberOfLines).toBeUndefined();
-    mockFontScale = 1.35; // largest standard size: still one line
-    expect(renderCard(row).getByText('Irbid').props.numberOfLines).toBe(1);
+    // ...and span the card, so short labels (COUNTRY) don't break mid-word.
+    let cell: any = getByText('Palestine - Gaza').parent;
+    while (cell && StyleSheet.flatten(cell.props.style)?.width === undefined) cell = cell.parent;
+    expect(StyleSheet.flatten(cell.props.style).width).toBe('100%');
+    mockFontScale = 1.35; // largest standard size: still one line, half width
+    const irbid = renderCard(row).getByText('Irbid');
+    expect(irbid.props.numberOfLines).toBe(1);
+    let half: any = irbid.parent;
+    while (half && StyleSheet.flatten(half.props.style)?.width === undefined) half = half.parent;
+    expect(StyleSheet.flatten(half.props.style).width).not.toBe('100%');
   });
 
   it('lets the family history cell wrap over the full card width', () => {

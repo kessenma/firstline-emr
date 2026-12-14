@@ -68,7 +68,8 @@ export function BulkPatientCard({
   missions,
 }: BulkPatientCardProps) {
   const colors = useThemeColors();
-  // At the largest text sizes a half-width cell ("Palestine - Gaza") no longer fits one line.
+  // At the largest text sizes a half-width cell ("Palestine - Gaza") no longer fits one line and
+  // its label breaks mid-word ("COUNTR / Y"): cells then take the full width and wrap.
   const { fontScale } = useWindowDimensions();
   const wrapHalfCells = stacksAtFontScale(fontScale);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
@@ -344,9 +345,10 @@ export function BulkPatientCard({
   ) => {
     const issue = getCellIssue(patient.id, field);
     const isError = issue?.type === 'error';
-    const containerWidth = options?.fullWidth
-      ? styles.textFieldContainerFull
-      : styles.textFieldContainer;
+    const containerWidth =
+      options?.fullWidth || (wrapHalfCells && !isEditing)
+        ? styles.textFieldContainerFull
+        : styles.textFieldContainer;
 
     if (isEditing) {
       return (
