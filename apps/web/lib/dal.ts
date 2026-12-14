@@ -219,10 +219,7 @@ export async function requireAdmin(
   const userSession = session || (await verifySession({ noRedirect: true }));
 
   if (!userSession || !userSession.isAdmin) {
-    console.log(
-      "❌ [DAL] Admin access denied for:",
-      userSession?.email || "unknown user",
-    );
+    console.log("❌ [DAL] Admin access denied");
 
     if (options?.noRedirect) {
       throw new Error("Unauthorized: Admin access required");

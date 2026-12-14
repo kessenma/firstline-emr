@@ -68,10 +68,7 @@ export async function POST(request: NextRequest) {
       },
     );
 
-    console.log(
-      "✅ [PowerSync Refresh] New PowerSync token generated for:",
-      decoded.email,
-    );
+    console.log("✅ [PowerSync Refresh] New PowerSync token issued");
 
     return NextResponse.json({
       success: true,

@@ -90,24 +90,12 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   // Authentication using DAL
   const session = await verifySessionFromRequest(request);
 
-  console.log("🔍 [PATCH /api/user/[id]] Debug Info:");
-  console.log("  - userId from URL:", userId);
-  console.log("  - session.userId:", session?.userId);
-  console.log("  - session.email:", session?.email);
-  console.log("  - session.isAdmin:", session?.isAdmin);
-
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const isOwnProfile = session.userId === userId;
   const isAdmin = session.isAdmin === true;
-
-  console.log("  - isOwnProfile:", isOwnProfile);
-  console.log("  - isAdmin:", isAdmin);
-  console.log("  - IDs match:", session.userId === userId);
-  console.log("  - userId type:", typeof userId);
-  console.log("  - session.userId type:", typeof session.userId);
 
   if (!isOwnProfile && !isAdmin) {
     console.log(

@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log("📱 [Mobile Auth] Login attempt for:", email);
+    console.log("📱 [Mobile Auth] Sign-in attempt");
 
     // Find user by email (case-insensitive)
     const user = await db.query.users.findFirst({
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      console.log("❌ [Mobile Auth] User not found:", email);
+      console.log("❌ [Mobile Auth] Sign-in refused");
       return NextResponse.json(
         { success: false, error: "Invalid email or password" },
         { status: 401 },
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     // Note: We allow unapproved users to login so they can access the WaitingRoom
     // and set up push notifications. The mobile app will route them appropriately.
     if (!user.authorized) {
-      console.log("⏳ [Mobile Auth] User not yet authorized (will show WaitingRoom):", email);
+      console.log("⏳ [Mobile Auth] Account not yet approved (waiting room)");
     }
 
     // Passkey authentication path
@@ -73,10 +73,7 @@ export async function POST(request: NextRequest) {
     // Password authentication path
     else if (password) {
       if (!user.password) {
-        console.log(
-          "❌ [Mobile Auth] User has no password (Google user?):",
-          email,
-        );
+        console.log("❌ [Mobile Auth] Account has no password");
         return NextResponse.json(
           {
             success: false,
@@ -89,7 +86,7 @@ export async function POST(request: NextRequest) {
       // Verify password
       const isPasswordValid = await bcrypt.compare(password, user.password);
       if (!isPasswordValid) {
-        console.log("❌ [Mobile Auth] Invalid password for:", email);
+        console.log("❌ [Mobile Auth] Sign-in refused");
         return NextResponse.json(
           { success: false, error: "Invalid email or password" },
           { status: 401 },
@@ -141,7 +138,7 @@ export async function POST(request: NextRequest) {
           { expiresIn: "5m" },
         );
 
-        console.log("🔐 [Mobile Auth] 2FA required for:", email);
+        console.log("🔐 [Mobile Auth] Second step required");
         return NextResponse.json({
           success: false,
           requires2FA: true,
@@ -180,7 +177,7 @@ export async function POST(request: NextRequest) {
       .set({ lastLogin: new Date(), updatedAt: new Date() })
       .where(eq(users.id, user.id));
 
-    console.log("✅ [Mobile Auth] Login successful for:", email);
+    console.log("✅ [Mobile Auth] Sign-in finished");
 
     // Determine account type
     const accountType =
