@@ -1,0 +1,262 @@
+---
+title: "Setting up OpenEMR exchange: an IT admin's guide"
+description: For whoever runs both servers. What to set up in OpenEMR and in Firstline, one test round trip, where sent records show up in OpenEMR, and what to do when a step fails.
+---
+
+For whoever runs both Firstline and OpenEMR: each step with both screens, details on the linked
+pages. Tested against OpenEMR 8.6.0 with made-up patients, December 2026. Addresses in the
+screenshots are replaced with `example.org`; keys, client ids and staff names are blurred.
+
+## What you need
+
+| | In OpenEMR | In Firstline |
+| --- | --- | --- |
+| **Version** | 8.5 or newer to send (tested on 8.6.0). Older servers can still be pulled from | A server with **Data Exchange** in the admin dashboard |
+| **Address** | An HTTPS address Firstline's server can reach | Its own public address in `NEXTAUTH_URL`: OpenEMR sends the browser back there |
+| **Certificate** | From a public authority, from your own certificate authority, or one the server made for itself | Nothing extra for a public one; the other two are switches in step 3 |
+| **Settings** | The APIs turned on (step 1) | `FHIR_CONNECTION_KEY` (step 2) and object storage for pulled files |
+| **People** | An OpenEMR admin, and an OpenEMR account for sending (step 5) | A Firstline admin |
+
+## 1. OpenEMR: turn on the APIs
+
+<Shot id="oemrit-01-connectors" where="web" notes="below" alt="OpenEMR's Admin → Config → Connectors with the site address, the FHIR REST API, FHIR system scopes and the standard REST API turned on" marks={[
+  { title: 'Site Address Override', text: 'The address you give Firstline. OpenEMR builds its sign-in and FHIR links from it, so it must match.', x: 821, y: 340, box: [843, 306, 595, 68] },
+  { title: 'Standard FHIR REST API', text: 'Everything goes through it.', x: 886, y: 419, box: [222, 398, 640, 44] },
+  { title: 'FHIR System Scopes', text: 'Pulling needs it: the pull client reads without a user.', x: 886, y: 729, box: [222, 706, 640, 47] },
+  { title: 'Standard REST API', text: "Sending needs it for notes, surgeries, medicines and prescriptions (OpenEMR's own API).", x: 886, y: 795, box: [222, 773, 640, 45] },
+  { title: 'Save', text: 'Nothing changes until you save.', x: 108, y: 142, box: [2, 108, 82, 68] },
+]}>
+  Test OpenEMR 8.6.0. Admin → Config → Connectors.
+</Shot>
+
+On OpenEMR's official Docker image the same settings can come from the environment; the image
+applies them at every start:
+
+```sh
+OPENEMR_SETTING_site_addr_oath=https://openemr.example.org
+OPENEMR_SETTING_rest_fhir_api=1
+OPENEMR_SETTING_rest_system_scopes_api=1
+OPENEMR_SETTING_rest_api=1
+```
+
+## 2. Firstline: the connection key
+
+The [quick install](/self-hosting/quick-install/) sets `FHIR_CONNECTION_KEY`. Otherwise add it to
+the web app's settings and restart:
+
+```sh
+openssl rand -hex 32
+```
+
+The pull key and the OpenEMR sign-in are stored encrypted with it; changing it later means
+connecting again ([more](/openemr/connect/#for-whoever-runs-the-server)).
+
+## 3. Firstline: connect
+
+**Admin dashboard → System Tools → Data Exchange → Connect to OpenEMR.**
+
+<Shot id="oemrit-02-server-address" where="web" notes="below" alt="Connect to OpenEMR, step 1: the OpenEMR address, the private network box, the two certificate switches with a checked certificate, and Check and connect" marks={[
+  { title: 'Address', text: 'The one you open OpenEMR with. Firstline adds /apis/default/fhir.', x: 720, y: 172, box: [94, 151, 600, 43] },
+  { title: 'Private network', text: 'Tick it for an address behind a VPN or on your LAN.', x: 477, y: 233 },
+  { title: 'Own certificate authority', text: "Paste your authority's certificate (public, never a private key).", x: 580, y: 267 },
+  { title: "Trust this server's certificate", text: 'For a certificate the server made for itself. Compare the fingerprint with the one on the OpenEMR server before you trust it.', x: 891, y: 303, box: [90, 286, 778, 296] },
+  { title: 'Return address', text: 'Comes from NEXTAUTH_URL. It is registered in OpenEMR now and changing it means connecting again.', x: 1390, y: 608, box: [94, 588, 1274, 40] },
+  { title: 'Check and connect', text: 'Checks the server and registers two clients in OpenEMR.', x: 369, y: 656 },
+]}>
+  Local demo, connected to the test OpenEMR. Step 1 after Check certificate.
+</Shot>
+
+Firstline registers its two clients in OpenEMR itself; you don't create them by hand. Both start
+disabled:
+
+- **Firstline (pull)** reads with its own key and no OpenEMR user: `system/*.rs`,
+  `system/*.$export`, `system/Binary.read`.
+- **Firstline (send)** writes as the OpenEMR user who signs in: FHIR `user/*` scopes, OpenEMR's
+  own API scopes (including `user/prescription.crds`) and `offline_access`.
+
+Full lists: <Source path="apps/web/lib/fhir/remote/types.ts" />.
+
+## 4. OpenEMR: enable both clients
+
+**Admin → System → API Clients**, **Edit** next to each Firstline client, then **Enable Client**.
+
+<Shot id="oemrit-03-client-scopes" where="web" notes="below" alt="OpenEMR's Edit Firstline (send) page: Enable Client, the disabled notice, the redirect address and the scope list ending in user/prescription.crds" marks={[
+  { title: 'Enable Client', text: 'The one button to press.', x: 1338, y: 53, box: [1274, 19, 130, 20] },
+  { title: 'Disabled', text: 'How every new client starts.', x: 720, y: 226, box: [37, 210, 664, 33] },
+  { title: 'Redirect URI', text: "Firstline's address. It must match NEXTAUTH_URL.", x: 720, y: 703, box: [37, 690, 664, 26] },
+  { title: 'Scopes', text: 'What Firstline asked for. OpenEMR flags the FHIR write scopes as experimental; sending needs them.', x: 832, y: 217 },
+  { title: 'user/prescription.crds', text: 'Needed for prescriptions. A connection made before Firstline asked for it: add it under Add Scopes, Save Scopes, then sign in again in Firstline.', x: 990, y: 699, box: [734, 690, 230, 17] },
+]}>
+  Test OpenEMR 8.6.0. Admin → System → API Clients → Edit "Firstline (send)", before enabling.
+  Client id blurred.
+</Shot>
+
+<Shot id="oemrit-04-clients-enabled" where="web" notes="below" alt="OpenEMR's API Clients list with Firstline (pull) and Firstline (send) enabled" marks={[
+  { title: 'Firstline (pull)', text: 'Enabled. System scopes only.', x: 18, y: 234, box: [18, 234, 1407, 319] },
+  { title: 'Firstline (send)', text: 'Enabled. User scopes and offline access.', x: 18, y: 557, box: [18, 557, 1407, 312] },
+]}>
+  Test OpenEMR 8.6.0, after enabling both. Other test clients hidden, client ids blurred.
+</Shot>
+
+Back in Firstline, click **Test pulling**.
+
+## 5. Sign in for sending
+
+Sending acts as one OpenEMR user. In Firstline, click **Sign in to OpenEMR**, sign in, leave
+**Allow Offline Access** ticked and press **Authorize**.
+
+- **The account needs write access** to Patients → Demographics, Medical/History, Prescriptions
+  and Documents, and to Encounters → Authorized and Notes. On 8.6.0's default groups,
+  **Physicians** and **Administrators** have all six; **Clinicians** can't add visits.
+- **It becomes the provider** of every visit Firstline sends. A separate account (for example
+  "Firstline Sync") makes those visits easy to tell apart.
+- **The sign-in lasts three months** on 8.6.0 (the end date is on the consent page). After that,
+  or if someone revokes it, sign in again.
+
+<Shot id="oemrit-05-consent" where="web" notes="below" alt="OpenEMR's consent page for Firstline (send): the prescription permission, permission to use both APIs, offline access until a date, and Authorize" marks={[
+  { title: 'prescription', text: 'Ticked when the client has user/prescription.crds.', x: 900, y: 71, box: [67, 15, 792, 114] },
+  { title: 'Both APIs', text: 'FHIR and OpenEMR’s own API, in one sign-in.', x: 900, y: 495, box: [65, 440, 794, 110] },
+  { title: 'Offline access', text: 'Keeps Firstline signed in until the end date shown. Leave it ticked.', x: 468, y: 616, box: [27, 596, 1386, 188] },
+  { title: 'Authorize', text: 'Sends you back to Firstline, signed in.', x: 441, y: 853, box: [27, 833, 204, 39] },
+]}>
+  Test OpenEMR 8.6.0. The bottom of the consent page after Sign in to OpenEMR.
+</Shot>
+
+Click **Test sending**. It also reads OpenEMR's version.
+
+<Shot id="oemrit-06-connected" where="web" notes="below" alt="Connect to OpenEMR with all three steps done: address, pulling works, sending works with OpenEMR 8.6.0" marks={[
+  { title: 'Server', text: 'Version and certificate trust, read from OpenEMR.', x: 662, y: 159, box: [86, 132, 555, 54] },
+  { title: 'Pulling works', text: 'After Test pulling.', x: 684, y: 599 },
+  { title: 'Signed in', text: 'Only a hint of the stored sign-in is shown.', x: 356, y: 753 },
+  { title: 'Sending works', text: 'After Test sending.', x: 504, y: 840 },
+]}>
+  Local demo, connected to the test OpenEMR. Public key and client id blurred.
+</Shot>
+
+## 6. Back up and keep the key
+
+- The connection (keys, sign-in, trusted certificate) is **not** in Firstline's
+  [backups](/self-hosting/backups/). After a restore or a move, connect again to the same
+  address; records stay linked, so nothing is created twice.
+- Keep `FHIR_CONNECTION_KEY` with your other server secrets, and back up OpenEMR as you do today.
+
+## A test round trip
+
+### A file
+
+[Export a chart as FHIR](/openemr/export/). OpenEMR 8.6.0 has no screen for importing a FHIR
+file: its `openemr:fhir-import` command is a developer tool for test data, switched off on normal
+servers. To get Firstline patients into OpenEMR, connect and send. Files work the other way:
+[import OpenEMR's bulk export into Firstline](/openemr/import/).
+
+### Pull
+
+On the status panel, click **Pull from OpenEMR**. Nothing is saved until you press **Import**, and
+the import can be undone ([more](/openemr/import/#pull-from-openemr)).
+
+<Shot id="oemrit-07-pull-preview" where="web" notes="below" alt="A pull from OpenEMR ready to review: 12 patients and their problems, allergies, medicine orders, visits and observations, with skipped records and reasons" marks={[
+  { title: 'Ready to review', text: 'The pull has read OpenEMR; nothing is saved yet.', x: 387, y: 86, box: [33, 77, 146, 18] },
+  { title: 'Counts', text: 'New, already here, possible duplicates, per record type.', x: 1407, y: 204, box: [33, 204, 1373, 412] },
+  { title: 'Skipped', text: 'With the reason, such as BMI that is worked out from height and weight.', x: 1012, y: 677, box: [25, 626, 965, 105] },
+  { title: 'Import', text: 'Saves it. Undo is on the report.', x: 279, y: 861, box: [33, 845, 101, 32] },
+]}>
+  Local demo, the test OpenEMR's made-up patients. Admin name blurred.
+</Shot>
+
+### Send
+
+Make or pick a made-up patient with a visit, vitals, a lab result, a finished note and a
+prescription, then send them from **Send to OpenEMR** ([more](/openemr/send/)).
+
+<Shot id="oemrit-08-visit" where="web" notes="below" alt="A made-up patient's visit in Firstline, dark theme: seven vitals, BMI, two lab results, a SOAP note and a prescription with two drugs" marks={[
+  { title: 'Visit', text: 'Becomes an encounter in OpenEMR.', x: 783, y: 124, box: [32, 108, 1375, 67] },
+  { title: 'Vitals', text: 'Go into the encounter. BMI stays here: OpenEMR works it out.', x: 135, y: 232, box: [40, 219, 1354, 372] },
+  { title: 'Lab results', text: 'Go as one text document inside the encounter.', x: 180, y: 605, box: [40, 592, 1354, 113] },
+  { title: 'Note', text: 'Goes as a text document inside the encounter.', x: 135, y: 724, box: [40, 710, 1354, 81] },
+  { title: 'Prescription', text: 'Goes to the Prescriptions card, with dose and how often.', x: 202, y: 810, box: [40, 797, 1354, 75] },
+]}>
+  Local demo, made-up patient (last name Zzahra). Chart → Visits, Vitals and Labs, the visit open.
+</Shot>
+
+<Shot id="oemrit-09-send-results" where="web" notes="below" alt="Send results: one patient sent, each record type added, the care team not sent" marks={[
+  { title: 'Per record', text: 'Added, Updated, Unchanged, Not sent or Refused, with the reason.', x: 585, y: 495, box: [27, 454, 536, 351] },
+  { title: 'Not sent', text: 'By design: staff never cross automatically.', x: 1125, y: 816 },
+]}>
+  Same patient, after Send. Admin name blurred.
+</Shot>
+
+## Where it shows up in OpenEMR
+
+Open the patient from OpenEMR's search box (top right).
+
+<Shot id="oemrit-10-dashboard" where="web" notes="below" alt="The sent patient's dashboard in OpenEMR: allergies, medical problems, medications, and the Prescriptions card with dose and frequency" marks={[
+  { title: 'Record number', text: "Firstline's record number becomes OpenEMR's public id.", x: 418, y: 153, box: [72, 75, 333, 102] },
+  { title: 'Allergies, problems, medications', text: 'The issue lists. Reactions are in the allergy comments.', x: 800, y: 382, box: [8, 394, 1424, 195] },
+  { title: 'Prescriptions', text: 'One row per drug with dose and how often. The Filled column shows when the page was opened.', x: 720, y: 604, box: [8, 604, 1424, 286] },
+]}>
+  Test OpenEMR 8.6.0, the made-up patient after the send. Patient → Dashboard.
+</Shot>
+
+<Shot id="oemrit-11-encounter" where="web" notes="below" alt="The sent visit in OpenEMR: the documents tied to it, the visit summary by the signed-in user, and the vitals in °F, lb and in with the original units" marks={[
+  { title: 'Documents', text: 'The labs and the note, tied to this encounter.', x: 981, y: 433, box: [155, 413, 808, 42] },
+  { title: 'By Administrator', text: 'The OpenEMR account that signed in for sending is the provider.', x: 495, y: 473, box: [193, 457, 286, 37] },
+  { title: 'Vitals', text: 'OpenEMR stores °F, lb and in, and shows the metric value in brackets.', x: 140, y: 729, box: [162, 638, 1114, 172] },
+]}>
+  Visit History tab, then click the visit.
+</Shot>
+
+<Shot id="oemrit-12-documents" where="web" notes="below" alt="The patient's Documents in OpenEMR: two Firstline text files under Medical Record and the SOAP note's text" marks={[
+  { title: 'Medical Record', text: 'The category set under Document category for notes.', x: 345, y: 660, box: [23, 673, 321, 89] },
+  { title: 'File names', text: 'Firstline, the note type, the date, a short id and v1.txt. No patient name.', x: 356, y: 435, box: [378, 415, 315, 42] },
+  { title: 'Contents', text: 'Patient, record number, note type, date and author, then the note.', x: 1017, y: 522, box: [386, 494, 604, 380] },
+]}>
+  Patient → Documents → Medical Record, the SOAP file.
+</Shot>
+
+<Shot id="oemrit-13-issues" where="web" notes="below" alt="The patient's Issues in OpenEMR: two medical problems, one allergy and one medication, all active" marks={[
+  { title: 'Medical Problems', text: 'Coded problems take the ICD-10 title.', x: 315, y: 269, box: [11, 249, 1420, 117] },
+  { title: 'Allergies', text: 'Active.', x: 216, y: 515, box: [11, 498, 1420, 81] },
+  { title: 'Medications', text: "The patient's own medicines (not prescriptions).", x: 248, y: 612, box: [11, 595, 1420, 81] },
+  { title: 'Surgeries', text: 'Sent surgeries land here.', x: 171, y: 821, box: [11, 804, 1420, 92] },
+]}>
+  Patient → Issues.
+</Shot>
+
+## Automatic sending
+
+Optional, once sending works by hand. It needs the
+[notifications server](/services/telegram-bot/#automatic-sending-to-openemr) running
+([more](/openemr/send/#automatic-sending)).
+
+<Shot id="oemrit-14-auto-on" where="web" notes="below" alt="Automatic sending on for all patients: nothing waiting, the background sender last seen 4 seconds ago, and the counts" marks={[
+  { title: 'On', text: 'And what is waiting.', x: 256, y: 212 },
+  { title: 'Background sender', text: 'When the notifications server last knocked.', x: 342, y: 319 },
+  { title: 'Who is sent', text: 'Off, all patients, or chosen missions.', x: 261, y: 439, box: [20, 411, 216, 277] },
+]}>
+  Local demo, after Turn on → Only changes from now on. Admin name blurred.
+</Shot>
+
+## When a step fails
+
+| Firstline says | What to do |
+| --- | --- |
+| Connecting to OpenEMR isn't set up on this server | Set `FHIR_CONNECTION_KEY` and restart (step 2) |
+| The address must start with https:// | Use the HTTPS address |
+| This is a private network address | Tick **This server is on our private network** |
+| Firstline doesn't trust OpenEMR's certificate | Paste your own authority, or trust the server's certificate (step 3) |
+| OpenEMR's certificate is for a different name than the address entered | Use the name on the certificate, or fix the certificate |
+| This address didn't answer like an OpenEMR FHIR server | Turn on the FHIR REST API (step 1) and check the address |
+| OpenEMR pointed to a different address than the one entered | Make **Site Address Override** match the address you entered |
+| In OpenEMR: Admin → System → API Clients → Edit … → Enable Client | Enable that client (step 4) |
+| OpenEMR refused the stored sign-in. Sign in to OpenEMR again. | The sign-in ended or was revoked: sign in again (step 5) |
+| Sign in again to send prescriptions | Add `user/prescription.crds` to **Firstline (send)**, then sign in again |
+| Can't reach OpenEMR; check the connection settings | Check OpenEMR is up and reachable from Firstline's server |
+
+## Related
+
+- [Connect an OpenEMR server](/openemr/connect/)
+- [Send patients to OpenEMR](/openemr/send/)
+- [Import patients](/openemr/import/)
+- [What moves and what doesn't](/openemr/what-moves/)
+- [OpenEMR's API authorization guide](https://github.com/openemr/openemr/blob/master/Documentation/api/AUTHORIZATION.md)
+  (upstream)
