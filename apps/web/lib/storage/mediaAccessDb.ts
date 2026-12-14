@@ -1,0 +1,159 @@
+// apps/web/lib/storage/mediaAccessDb.ts
+//
+// Database lookups for the media routes' per-file access check
+// (rules and their reasons: mediaAccess.ts).
+
+import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  internalMessageThreadParticipants,
+  internalMessageThreads,
+  missions,
+  patientCareTeam,
+  patientMedia,
+  patients,
+  telegramThreads,
+  users,
+  videoCallSessions,
+} from "@/db/schema";
+import type { ChartAccessCareTeamMember } from "@firstline/shared/care-team";
+import {
+  canViewMedia,
+  type MediaAccessLookups,
+  type MediaViewer,
+  type PatientAccessFacts,
+} from "./mediaAccess";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function likeEscape(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+async function patientFacts(patientId: string): Promise<PatientAccessFacts | null> {
+  if (!UUID.test(patientId)) return null;
+  const [row] = await db
+    .select({ specialties: patients.specialties, careTeam: patients.careTeam })
+    .from(patients)
+    .where(eq(patients.id, patientId))
+    .limit(1);
+  if (!row) return null;
+  const team = await db
+    .select({ userId: patientCareTeam.userId })
+    .from(patientCareTeam)
+    .where(and(eq(patientCareTeam.patientId, patientId), isNull(patientCareTeam.removedAt)));
+  return {
+    specialties: Array.isArray(row.specialties) ? (row.specialties as string[]) : null,
+    careTeam: Array.isArray(row.careTeam)
+      ? (row.careTeam as unknown as ChartAccessCareTeamMember[])
+      : null,
+    careTeamUserIds: team.map((t) => t.userId),
+  };
+}
+
+export const dbMediaAccessLookups: MediaAccessLookups = {
+  patient: patientFacts,
+
+  async telegramChat(chatId) {
+    const [thread] = await db
+      .select({ patientId: telegramThreads.patientId, participants: telegramThreads.participants })
+      .from(telegramThreads)
+      .where(eq(telegramThreads.chatId, chatId))
+      .limit(1);
+    const [linked] = await db
+      .select({ id: patients.id })
+      .from(patients)
+      .where(eq(patients.telegramChatId, chatId))
+      .limit(1);
+    const patientId = linked?.id ?? thread?.patientId ?? null;
+    if (!thread && !patientId) return null;
+    return {
+      patient: patientId ? await patientFacts(patientId) : null,
+      participantIds: thread?.participants ?? [],
+    };
+  },
+
+  async internalThreadMembers(threadId) {
+    if (!UUID.test(threadId)) return null;
+    const [thread] = await db
+      .select({ participants: internalMessageThreads.participants })
+      .from(internalMessageThreads)
+      .where(eq(internalMessageThreads.id, threadId))
+      .limit(1);
+    if (!thread) return null;
+    const rows = await db
+      .select({ userId: internalMessageThreadParticipants.userId })
+      .from(internalMessageThreadParticipants)
+      .where(eq(internalMessageThreadParticipants.threadId, threadId));
+    return [...new Set([...(thread.participants ?? []), ...rows.map((r) => r.userId)])];
+  },
+
+  async missionExists(missionId) {
+    if (!UUID.test(missionId)) return false;
+    const [row] = await db
+      .select({ id: missions.id })
+      .from(missions)
+      .where(eq(missions.id, missionId))
+      .limit(1);
+    return !!row;
+  },
+
+  async callPatientId(sessionId) {
+    if (!UUID.test(sessionId)) return null;
+    const [row] = await db
+      .select({ patientId: videoCallSessions.patientId })
+      .from(videoCallSessions)
+      .where(eq(videoCallSessions.id, sessionId))
+      .limit(1);
+    return row?.patientId ?? null;
+  },
+
+  async userExists(userId) {
+    if (!UUID.test(userId)) return false;
+    const [row] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return !!row;
+  },
+
+  async licenseOwnerId(key, scope) {
+    // New keys: medical_license/{userId}/{specialty}/…
+    if (UUID.test(scope) && (await dbMediaAccessLookups.userExists(scope))) return scope;
+    // Legacy keys (medical_license/{specialty}/…): the user whose licence list names the file.
+    const pattern = `%${likeEscape(key)}%`;
+    const [row] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        or(
+          sql`${users.medicalLicenses}::text LIKE ${pattern}`,
+          sql`${users.medicalLicense} LIKE ${pattern}`,
+        ),
+      )
+      .limit(1);
+    return row?.id ?? null;
+  },
+
+  async patientIdForMediaKey(key) {
+    const tail = `%/${likeEscape(key)}`;
+    const [row] = await db
+      .select({ patientId: patientMedia.patientId })
+      .from(patientMedia)
+      .where(
+        or(
+          eq(patientMedia.url, key),
+          sql`${patientMedia.url} LIKE ${tail}`,
+          sql`${patientMedia.url} LIKE ${`${tail}?%`}`,
+        ),
+      )
+      .limit(1);
+    return row?.patientId ?? null;
+  },
+};
+
+/** canViewMedia against the database. */
+export function canViewMediaInDb(viewer: MediaViewer, key: string): Promise<boolean> {
+  return canViewMedia(viewer, key, dbMediaAccessLookups);
+}

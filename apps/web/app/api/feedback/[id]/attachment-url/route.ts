@@ -50,7 +50,8 @@ export async function GET(
     }
 
     if (!session.isAdmin && item.userId !== session.userId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      // Same answer as a missing item, so ids can't be probed.
+      return NextResponse.json({ error: "Feedback not found" }, { status: 404 });
     }
 
     // Verify the filePath is actually an attachment of this feedback
