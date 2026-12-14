@@ -414,3 +414,21 @@ Decisions:  host name still checked (subject CN only when the certificate has no
 State:      branch openemr-q35-pin, pushed; nothing left running.
 Watch out:  http.request({createConnection}) with agent undefined is what lets Node and Bun both
             wait for the check; with agent:false both ignore createConnection (checked).
+
+## 2026-12-13 · P4-0 contract · worker openemr-p4-contract
+Did:        tables patient_encounters, patient_observations, rx_order_items (server-only);
+            notes/rx_orders.encounter_id; migration 0061 (items from every prescription line with
+            rxLineId ids, one VR visit per call, transcripts linked, old visits rows copied, visits
+            and covid_test dropped with the gate marker, two tables published); @firstline/shared/visits;
+            lib/rx/items.ts, lib/visits/{legacy,types}.ts; backups; clinical_lists rules + phone
+            schema; support.ts + fhir-mapping; mapper stubs + fixtures; README data model, D6/D15/O6.
+Defaults:   Q70 new tables, Q71 items server-only, Q76 labs as a document, Q78 prescriptions import
+            as medicines, Q83 calls not backed up, Q84 file_upload_urls not carried, Q87 drop visits
+            after copying, Q88 clinical_lists bucket. All still open for Kyle.
+Checked:    migration from openemr HEAD + seed + tricky rows: 344 fields, 0 mismatches; old visits
+            rows found: 0 in the seed (3 made up in the test). Bucket (doctor): seed 32 visits/159
+            vitals, 3 KB + 13 KB gzip; +1,000 patients × 2 visits × 5 vitals: 2,032 visits 177 KB
+            and 10,159 observations 799 KB gzip (stream 14 MB raw).
+State:      branch openemr-p4-contract, pushed; nothing left running.
+Watch out:  the migration needs uuid-ossp (CREATE EXTENSION IF NOT EXISTS) for uuid v5 ids;
+            PowerSync sends numeric value_num as text ("36.9").
