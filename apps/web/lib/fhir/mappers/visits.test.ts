@@ -4,6 +4,7 @@ import * as observation from "./observation";
 import * as prescription from "./prescription";
 import * as note from "./note";
 import { rxLineId } from "../ids";
+import { mapResource } from "../import/mapResource";
 import { bmiForVisit, type ObservationRow } from "@firstline/shared/visits";
 import encounterFixture from "../__fixtures__/firstline/encounter.json";
 import observationsFixture from "../__fixtures__/firstline/observations.json";
@@ -114,6 +115,16 @@ describe("vital or lab → Observation", () => {
     const typeAndScreen = observation.toFhir(byCode("882-1"), ctx);
     expect(typeAndScreen.valueString).toBe("O+");
     expect(typeAndScreen.valueQuantity).toBeUndefined();
+  });
+
+  test("SpO2 also carries 2708-6 (R4 vital-signs profile); import keeps 59408-5", () => {
+    const spo2 = observation.toFhir(
+      { ...byCode("8310-5"), code: "59408-5", codeDisplay: null, text: "SpO2", valueNum: 97, unit: "%" },
+      ctx,
+    );
+    expect(spo2.code.coding?.map((c) => c.code)).toEqual(["59408-5", "2708-6"]);
+    const back = mapResource(spo2, { ...ctx, serverUrl: "https://other.example.org", sourceSystem: "x" });
+    expect(back).toMatchObject({ kind: "observation", observation: { code: "59408-5", text: "SpO2" } });
   });
 
   test("an uncoded lab keeps its name as code.text; no value says data absent; removed rows", () => {

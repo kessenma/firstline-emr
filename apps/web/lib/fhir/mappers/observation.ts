@@ -60,6 +60,15 @@ const CATEGORY_CODING = {
 /** HL7 data-absent-reason code system (a result with no value at all). */
 export const DATA_ABSENT_REASON_SYSTEM = "http://terminology.hl7.org/CodeSystem/data-absent-reason";
 
+/**
+ * Codings the FHIR R4 vital-signs profiles also require next to a stored code: an SpO2 reading
+ * (59408-5, pulse oximetry) must carry the general oxygen-saturation code 2708-6 too (OpenEMR
+ * sends both). Import keeps the stored code (it prefers the vitals list's codes).
+ */
+export const REQUIRED_EXTRA_CODINGS: Record<string, Array<{ system: string; code: string; display: string }>> = {
+  "59408-5": [{ system: LOINC_SYSTEM, code: "2708-6", display: "Oxygen saturation in Arterial blood" }],
+};
+
 /** Firstline status → FHIR R4 `Observation.status`. */
 export function observationStatusToFhir(status: ObservationStatus): Observation["status"] {
   return status === "entered_in_error" ? "entered-in-error" : status;
@@ -140,6 +149,10 @@ export function toFhir(row: ObservationRowInput, ctx: MapperContext): Observatio
     code: { ...(coding ? { coding: [coding] } : {}), ...(text ? { text } : {}) },
     subject: patientReference(row.patientId),
   };
+  if (coding && clean(row.codeSystem) === LOINC_SYSTEM && row.category === "vital_signs") {
+    const extra = REQUIRED_EXTRA_CODINGS[coding.code ?? ""];
+    if (extra) obs.code.coding = [coding, ...extra.map((c) => ({ ...c }))];
+  }
   const encounterId = clean(row.encounterId);
   if (encounterId) obs.encounter = encounterReference(encounterId);
   const effective = toFhirInstant(row.effectiveAt);
