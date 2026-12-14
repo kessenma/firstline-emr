@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients, notes } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { noteTypeLabel } from "@firstline/shared/patient";
 
 export const dynamic = "force-dynamic";
 
@@ -175,7 +176,8 @@ export async function GET(
 
     const sortedNotes: MappedNote[] = patientNotes.map((note) => ({
       id: note.id,
-      title: note.noteType || "Note",
+      // The note type's title ("SOAP" for subjective), as the chart cards show.
+      title: noteTypeLabel(note.noteType),
       email: note.email || "",
       date: new Date(note.date).toISOString(),
       content: getContentForNoteType(note),
