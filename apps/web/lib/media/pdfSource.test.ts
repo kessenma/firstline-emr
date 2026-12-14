@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pdfViewerSource, isProxiedPdfSource } from "./pdfSource";
+import { pdfViewerSource, isProxiedPdfSource, sameOriginMediaUrl } from "./pdfSource";
 
 const ORIGIN = "https://clinic.example.org";
 
@@ -48,5 +48,28 @@ describe("pdfViewerSource", () => {
     expect(pdfViewerSource("//storage.example.org/b/k.pdf", ORIGIN).startsWith("/api/")).toBe(
       true,
     );
+  });
+});
+
+describe("sameOriginMediaUrl", () => {
+  test("Open and Download links for a stored file stay on the app's origin", () => {
+    const signed =
+      "https://storage.example.org/files/prod/missions/m1/briefing.pdf?X-Amz-Signature=abc";
+    const out = sameOriginMediaUrl(signed, ORIGIN);
+    expect(out.startsWith("/api/media/get-signed-url?")).toBe(true);
+    expect(out).not.toContain("Signature");
+    expect(sameOriginMediaUrl("prod/internal-messages-documents/t1/notes.docx", ORIGIN)).toBe(
+      "/api/media/get-signed-url?filePath=prod%2Finternal-messages-documents%2Ft1%2Fnotes.docx&proxy=true",
+    );
+  });
+
+  test("is the address the PDF viewer frames", () => {
+    for (const src of [
+      "https://storage.example.org/b/k.pdf?sig=1",
+      "prod/missions/m1/a.pdf",
+      "blob:https://clinic.example.org/1234",
+    ]) {
+      expect(sameOriginMediaUrl(src, ORIGIN)).toBe(pdfViewerSource(src, ORIGIN));
+    }
   });
 });

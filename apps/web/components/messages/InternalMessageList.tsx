@@ -7,14 +7,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import Image from "next/image";
-import { Loader2, FileText, Download } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
 import { AudioNotePlayer } from "./AudioNotePlayer";
-import { Button } from "@/components/ui/button";
+import { DocumentMessage } from "./DocumentMessage";
 import { PatientCardMessage } from "./PatientCardMessage";
 import { CallSummaryMessage } from "./CallSummaryMessage";
 import { LeadRequestMessage } from "./LeadRequestMessage";
@@ -179,32 +179,11 @@ const InternalMessageItem = memo(
           ) : message.type === "file" ? (
             <div>
               {message.signedUrl ? (
-                <div className="flex items-center gap-3 p-3 bg-muted rounded-lg border border-border">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
-                      <FileText className="h-5 w-5 text-primary" />
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {message.text || message.fileName || "Document"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Click to download</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      const link = document.createElement("a");
-                      link.href = message.signedUrl!;
-                      link.download =
-                        message.text || message.fileName || "document";
-                      link.click();
-                    }}
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
+                <DocumentMessage
+                  name={message.text || message.fileName || "document"}
+                  signedUrl={message.signedUrl}
+                  mediaUrl={message.mediaUrl}
+                />
               ) : (
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />

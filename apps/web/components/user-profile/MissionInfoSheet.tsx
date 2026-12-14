@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { getMediaUrl } from "@/lib/media";
 import { Button } from "@/components/ui/button";
+import { MediaViewer, type ViewerMedia } from "@/components/ui/MediaViewer";
 import {
   ASK_TO_JOIN_MISSION,
   MISSION_FILES_MEMBERS_ONLY,
@@ -89,6 +90,8 @@ export function MissionInfoSheet({
   const [isLoadingAttachments, setIsLoadingAttachments] = useState(false);
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
   const [viewingFile, setViewingFile] = useState<string | null>(null);
+  // The file open in the shared viewer (PDFs in PdfViewer, from Firstline's own origin).
+  const [openFile, setOpenFile] = useState<ViewerMedia | null>(null);
   // The members list answers 403 to someone outside the mission (admins get it too),
   // the same people the media routes refuse mission files to.
   const [isOutsider, setIsOutsider] = useState(false);
@@ -101,6 +104,7 @@ export function MissionInfoSheet({
     setFileNotice(null);
     setJoinState({ status: "idle" });
     setIsOutsider(false);
+    setOpenFile(null);
   }, [missionId]);
 
   // Bring the notice into view: hospital photos sit above the attachments list.
@@ -168,13 +172,18 @@ export function MissionInfoSheet({
     }
   };
 
-  const handleViewAttachment = async (filePath: string) => {
+  // The media route answers only for the mission's members and admins, so a
+  // refusal here is what shows the members-only notice.
+  const handleViewAttachment = async (
+    filePath: string,
+    file: { fileName?: string; contentType?: string },
+  ) => {
     setViewingFile(filePath);
     let opened = false;
     try {
       const signedUrl = await getMediaUrl(filePath);
       if (signedUrl) {
-        window.open(signedUrl, "_blank");
+        setOpenFile({ url: signedUrl, fileName: file.fileName, mimeType: file.contentType });
         opened = true;
       }
     } catch (err) {
@@ -221,7 +230,18 @@ export function MissionInfoSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="overflow-y-auto">
+      <SheetContent
+        side="right"
+        className="overflow-y-auto"
+        // The file viewer is portalled outside the sheet: clicks and Escape
+        // there belong to the viewer and must not close the sheet.
+        onInteractOutside={(e) => {
+          if (openFile) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (openFile) e.preventDefault();
+        }}
+      >
         <SheetHeader className="mb-4">
           <SheetTitle>{missionName}</SheetTitle>
           <SheetDescription>
@@ -231,7 +251,7 @@ export function MissionInfoSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           {/* Mission Details */}
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">Details</h3>
@@ -284,7 +304,8 @@ export function MissionInfoSheet({
                           <button
                             key={imgIdx}
                             type="button"
-                            onClick={() => handleViewAttachment(img.filePath)}
+                            onClick={() => handleViewAttachment(img.filePath, img)}
+                            aria-label={`View ${img.fileName || "photo"}`}
                             className="w-14 h-14 rounded border border-border overflow-hidden bg-muted hover:ring-2 hover:ring-primary transition-all relative"
                           >
                             <ImageIcon className="w-5 h-5 text-muted-foreground absolute inset-0 m-auto" />
@@ -384,12 +405,17 @@ export function MissionInfoSheet({
             ) : attachments.length === 0 ? (
               <p className="text-xs text-muted-foreground">No attachments.</p>
             ) : (
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 {attachments.map((att) => (
                   <button
                     key={att.id}
                     type="button"
-                    onClick={() => handleViewAttachment(att.filePath)}
+                    onClick={() =>
+                      handleViewAttachment(att.filePath, {
+                        fileName: att.displayName || att.fileName,
+                        contentType: att.contentType,
+                      })
+                    }
                     disabled={viewingFile === att.filePath}
                     className="w-full flex items-center gap-2 p-2 rounded hover:bg-muted/50 transition-colors text-left"
                   >
@@ -407,7 +433,7 @@ export function MissionInfoSheet({
                     {viewingFile === att.filePath ? (
                       <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     ) : (
-                      <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                      <Eye className="w-4 h-4 text-muted-foreground" />
                     )}
                   </button>
                 ))}
@@ -488,6 +514,7 @@ export function MissionInfoSheet({
             )}
           </section>
         </div>
+        <MediaViewer media={openFile} onClose={() => setOpenFile(null)} />
       </SheetContent>
     </Sheet>
   );

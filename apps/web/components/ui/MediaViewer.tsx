@@ -42,6 +42,7 @@ import {
 } from "@firstline/shared/media";
 import PdfViewer from "./pdfViewer";
 import { Button } from "./button";
+import { sameOriginMediaUrl } from "@/lib/media/pdfSource";
 
 export interface ViewerMedia {
   /** Signed or public URL to the original file. */
@@ -365,6 +366,9 @@ export function MediaViewer({
   const displayable =
     Boolean(media.url) &&
     isDisplayableInBrowser(type, media.fileName || media.url);
+  // PDFs download from Firstline's own origin, like PdfViewer shows them.
+  const downloadUrl =
+    type === "pdf" ? sameOriginMediaUrl(media.url, window.location.origin) : media.url;
 
   const body = (() => {
     if (failed) {
@@ -424,7 +428,9 @@ export function MediaViewer({
         exit={{ opacity: 0 }}
         // Column layout rather than absolute-positioned children: the metadata
         // footer can be tall, and overlaying it would crop the media behind it.
-        className="fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm"
+        // pointer-events-auto: opened from a modal sheet or dialog, which turns
+        // pointer events off on <body>, the viewer must still take clicks.
+        className="pointer-events-auto fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm"
         onClick={(e) => {
           // Only a click on the backdrop itself closes; clicks that bubble up
           // from the media or its controls must not.
@@ -451,7 +457,7 @@ export function MediaViewer({
           <div className="flex shrink-0 items-center gap-1">
             {headerActions}
             <a
-              href={media.url}
+              href={downloadUrl}
               download={displayName(media)}
               className="rounded-full p-2 transition-colors hover:bg-accent"
               aria-label="Download"

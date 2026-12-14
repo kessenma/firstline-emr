@@ -3,7 +3,8 @@
 // apps/web/components/ui/pdfViewer.tsx
 //
 // The web app's one PDF viewer: MediaViewer (patient chart, image storage,
-// messages), the admin license modal and the signup license preview all use it.
+// staff messages, mission files, feedback attachments), the admin license
+// modal and the signup license preview all use it.
 //
 // The PDF is shown by the browser's own PDF viewer in a frame, loaded from
 // Firstline's own origin: stored files go through
@@ -242,7 +243,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed inset-0 z-[120] flex flex-col bg-background/95 p-2 backdrop-blur-sm sm:p-4"
+        className="pointer-events-auto fixed inset-0 z-[120] flex flex-col bg-background/95 p-2 backdrop-blur-sm sm:p-4"
       >
         {content}
       </div>,

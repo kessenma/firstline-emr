@@ -6,14 +6,17 @@
 const PROXY_PATH = "/api/media/get-signed-url";
 
 /**
- * The address the PDF viewer frames for `src`.
+ * The address the PDF viewer frames for `src`, and the one Open / Download
+ * links use for a stored file: the file never opens from the storage host,
+ * and the browser honours a link's `download` name only on its own origin.
  *
  * - Local previews (`blob:`, `data:`) and same-origin paths are used as given.
  * - Anything else (a signed object storage URL, a storage key) goes through
  *   `/api/media/get-signed-url?proxy=true`. The URL's query string (the
- *   signature) is dropped: the route signs in with the user's session instead.
+ *   signature) is dropped: the route signs in with the user's session instead
+ *   and checks that the user may open the file.
  */
-export function pdfViewerSource(src: string, origin?: string): string {
+export function sameOriginMediaUrl(src: string, origin?: string): string {
   if (!src) return src;
   if (/^(blob|data):/i.test(src)) return src;
   if (src.startsWith(PROXY_PATH)) return src;
@@ -29,6 +32,11 @@ export function pdfViewerSource(src: string, origin?: string): string {
 
   // A bare storage key ("prod/patient-media/…/scan.pdf").
   return proxied(src);
+}
+
+/** The address the PDF viewer frames for `src` (see sameOriginMediaUrl). */
+export function pdfViewerSource(src: string, origin?: string): string {
+  return sameOriginMediaUrl(src, origin);
 }
 
 function proxied(filePath: string): string {
