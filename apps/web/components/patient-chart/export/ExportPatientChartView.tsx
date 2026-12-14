@@ -13,6 +13,7 @@ import {
 import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
 import { formatNumber, visitsForExport, type ExportVisit } from '../visits/visitsHelpers';
 import type { ExportNote } from '@/lib/export/chartPdf';
+import { useUnitSystem } from '@/hooks/useUnitSystem';
 
 type ExportData = {
   patient: any;
@@ -138,6 +139,7 @@ const VisitBlock: React.FC<{ visit: ExportVisit }> = ({ visit }) => (
                 <li key={i}>
                   <span className="text-muted-foreground">{`${v.label}: `}</span>
                   <span className="font-medium">{v.value}</span>
+                  {v.entered ? <span className="text-muted-foreground">{` (entered as ${v.entered})`}</span> : null}
                   {v.flag ? ' (outside the usual range)' : ''}
                 </li>
               ))}
@@ -181,6 +183,9 @@ const LIST_SECTIONS: Array<{ key: ExportSectionKey; kind: ListItemKind }> = [
 
 export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO }) => {
   const org = useOrg();
+  // Heights, weights and temperatures print in the exporter's units, with the value as entered
+  // beside a converted one (paper has no hover, Q74).
+  const { unitSystem } = useUnitSystem();
   if (!data || !data.patient) {
     return (
       <div className="p-6">
@@ -277,7 +282,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO })
           {!data.visits ? (
             <div className="text-sm text-muted-foreground">Not loaded.</div>
           ) : (() => {
-            const visits = visitsForExport(data.visits.encounters, data.visits.observations, anon ? 'anon' : 'full');
+            const visits = visitsForExport(data.visits.encounters, data.visits.observations, anon ? 'anon' : 'full', unitSystem);
             return visits.length === 0 ? (
               <div className="text-sm text-muted-foreground">No visits recorded.</div>
             ) : (

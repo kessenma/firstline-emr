@@ -10,6 +10,7 @@ import { createListItems } from "@/lib/clinical/listItems";
 import { toPatientLanguage } from "@firstline/shared/org";
 import { validateCreateListItems } from "@firstline/shared/clinical";
 import { intakeListItems, readIntakeListAnswers } from "./intakeListItems";
+import { readIntakeMeasures } from "./intakeMeasures";
 
 /**
  * GET /api/telegram-intake-form/[token]
@@ -233,6 +234,15 @@ export async function POST(
       );
     }
 
+    // Height and weight as typed, with the unit the patient picked (Q74).
+    const measures = readIntakeMeasures(formData);
+    if (!measures.ok) {
+      return NextResponse.json(
+        { error: "Invalid height or weight", message: measures.error },
+        { status: 400 },
+      );
+    }
+
     // Import here to avoid circular dependencies
     const { markTokenAsSubmitted } = await import("@/lib/telegram-db-helpers");
     const { getActiveIntakeMission } = await import(
@@ -262,6 +272,7 @@ export async function POST(
         .update(patients)
         .set({
           ...pickIntakeFields(formData),
+          ...measures.value,
           ...missionTag,
           hasSubmittedInfo: true,
           updatedAt: new Date(),

@@ -19,6 +19,7 @@ import {
   visitsForExport,
   vitalsSummary,
   vitalsWarnings,
+  vitalEditDraftOf,
 } from "./visitsHelpers";
 
 const AT = "2026-12-12T09:00:00.000Z";
@@ -294,5 +295,70 @@ describe("PDF", () => {
     expect(anon.vitals).toEqual(full.vitals);
     expect(anon.labs).toEqual(full.labs);
     expect(anon.bmi).toBe(full.bmi);
+  });
+});
+
+describe("units (Q74)", () => {
+  const height = (valueNum: number, unit: string) =>
+    obs({ id: "h", code: "8302-2", codeDisplay: "Body height", text: "Height", valueNum, unit });
+  const weight = (valueNum: number, unit: string) =>
+    obs({ id: "w", code: "29463-7", codeDisplay: "Body weight", text: "Weight", valueNum, unit });
+
+  test("values show in the viewer's units; without a system, as entered", () => {
+    expect(formatObservationValue(weight(179.7, "[lb_av]"))).toBe("179.7 lb");
+    expect(formatObservationValue(weight(179.7, "[lb_av]"), "metric")).toBe("81.5 kg");
+    expect(formatObservationValue(height(170, "cm"), "us")).toBe("5 ft 6.9 in");
+    expect(formatObservationValue(obs({ valueNum: 38.5 }), "us")).toBe("101.3 °F");
+    expect(formatObservationValue(bp(128, 82), "us")).toBe("128/82 mmHg");
+    expect(vitalsSummary([obs({ valueNum: 98.6, unit: "[degF]" })], "metric")).toBe("Temp 37 °C");
+  });
+
+  test("a US form starts in lb, ft/in and °F and stores what was typed", () => {
+    const d = emptyVitalsDraft("us");
+    expect(d.fields.weight.unit).toBe("[lb_av]");
+    expect(d.fields.temperature.unit).toBe("[degF]");
+    expect(d.fields.height).toEqual({ unit: "ft_in", value: "", feet: "", inches: "" });
+    expect(d.fields.heart_rate.unit).toBe("/min");
+    d.fields.height.feet = "5";
+    d.fields.height.inches = "9";
+    d.fields.weight.value = "180";
+    const r = buildVitalsItems(d, { effectiveAt: AT });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.map((i) => [i.code, i.valueNum, i.unit])).toEqual([
+      ["8302-2", 69, "[in_i]"],
+      ["29463-7", 180, "[lb_av]"],
+    ]);
+    expect(draftBmi(d)).toBe(26.6);
+    expect(emptyVitalsDraft().fields.height.unit).toBe("cm");
+  });
+
+  test("feet and inches out of range warn; junk is refused", () => {
+    const d = emptyVitalsDraft("us");
+    d.fields.height.feet = "9";
+    d.fields.height.inches = "2";
+    expect(vitalsWarnings(d)).toEqual(["Height"]);
+    d.fields.height.inches = "two";
+    expect(buildVitalsItems(d, { effectiveAt: AT })).toEqual({ ok: false, error: "Height: enter a number" });
+  });
+
+  test("editing starts in the stored unit; switching to ft/in saves inches", () => {
+    const row = height(170, "cm");
+    const draft = vitalEditDraftOf(row);
+    expect(draft).toMatchObject({ value: "170", unit: "cm" });
+    expect(buildVitalUpdate(row, draft)).toEqual({ ok: true, value: null });
+    expect(buildVitalUpdate(row, { ...draft, unit: "ft_in", value: "", feet: "5", inches: "8" })).toEqual({
+      ok: true,
+      value: { valueNum: 68, unit: "[in_i]" },
+    });
+  });
+
+  test("PDF prints the exporter's units with the value as entered beside a converted one", () => {
+    const rows = [weight(179.7, "[lb_av]"), height(176, "cm")];
+    const [v] = visitsForExport([enc()], rows, "full", "metric");
+    expect(v.vitals.find((l) => l.label === "Weight")).toMatchObject({ value: "81.5 kg", entered: "179.7 lb" });
+    expect(v.vitals.find((l) => l.label === "Height")).toMatchObject({ value: "176 cm", entered: null });
+    const [us] = visitsForExport([enc()], rows, "full", "us");
+    expect(us.vitals.find((l) => l.label === "Height")).toMatchObject({ value: "5 ft 9.3 in", entered: "176 cm" });
   });
 });

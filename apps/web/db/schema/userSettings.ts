@@ -33,6 +33,10 @@ export const userSettings = pgTable(
     lastViewSessionId: varchar("last_view_session_id", { length: 255 }),
     saveLastPage: boolean("save_last_page").default(false),
     themeMode: varchar("theme_mode", { length: 20 }).default("system"),
+    // Units heights, weights and temperatures are shown and first typed in: 'metric' (kg, cm,
+    // °C) or 'us' (lb, ft/in, °F). Values stay stored as entered (Q74; packages/shared
+    // visits/units.ts).
+    unitSystem: varchar("unit_system", { length: 10 }).default("metric").notNull(),
 
     // Notification preferences
     pushNotificationsEnabled: boolean("push_notifications_enabled").default(

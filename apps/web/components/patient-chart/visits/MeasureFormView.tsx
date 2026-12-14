@@ -14,6 +14,7 @@ import {
   localDateOf,
   localTimeOf,
   formatNumber,
+  isMeasureVital,
   unitLabel,
   visitLabel,
   vitalsWarnings,
@@ -21,6 +22,7 @@ import {
   type VitalsDraft,
 } from "./visitsHelpers";
 import { DAY_VISIT, type MeasureForm } from "./VisitsSectionViewModel";
+import { MeasureEntryField } from "@/components/units/MeasureEntryField";
 
 interface CommonProps {
   choosable: EncounterSummary[];
@@ -118,7 +120,7 @@ function FormFooter({ onCancel, saving, error, submitLabel }: { onCancel: () => 
   );
 }
 
-/** A number field with its unit: a switch when the vital has more than one (Q74). */
+/** A number field's unit label (vitals with one unit; heights, weights, temperatures use MeasureEntryField). */
 function UnitSelect({
   id,
   value,
@@ -265,6 +267,21 @@ function VitalField({
   const set = (patch: Partial<typeof field>) =>
     setDraft({ ...draft, fields: { ...draft.fields, [vkey]: { ...field, ...patch } } });
   const id = `vitals-${vkey}`;
+  if (isMeasureVital(vkey)) {
+    // Starts in the viewer's units; the toggle converts what was typed (Q74).
+    return (
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={id}>{def.label}</Label>
+        <MeasureEntryField
+          id={id}
+          label={def.label}
+          kind={vkey}
+          entry={field}
+          onChange={(next) => setDraft({ ...draft, fields: { ...draft.fields, [vkey]: next } })}
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{def.label}</Label>

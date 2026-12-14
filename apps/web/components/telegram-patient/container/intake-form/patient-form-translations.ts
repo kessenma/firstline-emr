@@ -139,6 +139,13 @@ type TranslationsType = {
     addAnother: Record<LanguageString, string>;
   };
   removeEntry: Record<LanguageString, string>;
+  heightWeight: {
+    label: Record<LanguageString, string>;
+    height: Record<LanguageString, string>;
+    weight: Record<LanguageString, string>;
+    units: Record<LanguageString, string>;
+    invalid: Record<LanguageString, string>;
+  };
   isPatient: Record<LanguageString, string>;
   patientRelation: Record<LanguageString, string>;
   submitting: Record<LanguageString, string[]>;
@@ -338,6 +345,59 @@ export const translations: TranslationsType = {
     },
   },
   // Button that removes one entry from a list (P1-C). Non-English strings need a check.
+  // Height and weight with a units switch (Q74). Non-English strings need a check.
+  heightWeight: {
+    label: {
+      English: "Height and weight (optional)",
+      Arabic: "الطول والوزن (اختياري)",
+      Farsi: "قد و وزن (اختیاری)",
+      Pashto: "قد او وزن (اختیاري)",
+      Turkish: "Boy ve kilo (isteğe bağlı)",
+      Urdu: "قد اور وزن (اختیاری)",
+      Spanish: "Estatura y peso (opcional)",
+      French: "Taille et poids (facultatif)",
+    },
+    height: {
+      English: "Height",
+      Arabic: "الطول",
+      Farsi: "قد",
+      Pashto: "قد",
+      Turkish: "Boy",
+      Urdu: "قد",
+      Spanish: "Estatura",
+      French: "Taille",
+    },
+    weight: {
+      English: "Weight",
+      Arabic: "الوزن",
+      Farsi: "وزن",
+      Pashto: "وزن",
+      Turkish: "Kilo",
+      Urdu: "وزن",
+      Spanish: "Peso",
+      French: "Poids",
+    },
+    units: {
+      English: "Units",
+      Arabic: "الوحدات",
+      Farsi: "واحدها",
+      Pashto: "واحدونه",
+      Turkish: "Birimler",
+      Urdu: "اکائیاں",
+      Spanish: "Unidades",
+      French: "Unités",
+    },
+    invalid: {
+      English: "Enter a number above zero",
+      Arabic: "أدخل رقمًا أكبر من صفر",
+      Farsi: "عددی بزرگ‌تر از صفر وارد کنید",
+      Pashto: "له صفر څخه لوی عدد ولیکئ",
+      Turkish: "Sıfırdan büyük bir sayı girin",
+      Urdu: "صفر سے بڑا عدد درج کریں",
+      Spanish: "Introduzca un número mayor que cero",
+      French: "Saisissez un nombre supérieur à zéro",
+    },
+  },
   removeEntry: {
     English: "Remove",
     Arabic: "إزالة",

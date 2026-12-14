@@ -4,6 +4,7 @@
 // DB-canonical field names (camelCase of PostgreSQL columns).
 
 import type { AccountType, Gender } from '../patient/enums';
+import type { UnitSystem } from '../visits/units';
 
 // Re-export for convenience so consumers can import from @firstline/shared/user
 export type { AccountType, Gender };
@@ -109,6 +110,8 @@ export interface UserSettingsBase {
   dataSyncWifiOnly?: boolean;
   translationModelWifiOnly?: boolean;
   callTranscriptionMode?: CallTranscriptionMode;
+  /** Units this person sees and types heights, weights and temperatures in (Q74). */
+  unitSystem?: UnitSystem;
 }
 
 /**
