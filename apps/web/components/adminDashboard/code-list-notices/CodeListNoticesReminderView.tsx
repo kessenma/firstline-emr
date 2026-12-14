@@ -1,7 +1,8 @@
 // components/adminDashboard/code-list-notices/CodeListNoticesReminderView.tsx
 //
 // Shown once on the Admin Dashboard when the organization published its own staff terms and
-// they lack the code list notices (Q107). Until an admin dismisses it (useCodeListNoticesReminder).
+// they lack the code list notices (Q107). Until the admin closes it, once per account (Q124;
+// useCodeListNoticesReminder).
 "use client";
 import { Check, Copy, Info, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

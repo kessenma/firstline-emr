@@ -78,6 +78,11 @@ export const userSettings = pgTable(
       length: 16,
     }).default("off"),
 
+    // When this admin closed the one-time reminder to add the code list notices to the
+    // organization's own staff terms (Q107, Q124: once per account, on every device). Web only:
+    // not in the phones' sync rules.
+    codeListNoticesDismissedAt: timestamp("code_list_notices_dismissed_at", { withTimezone: true }),
+
     // Mobile UI preferences
     patientChartView: varchar("patient_chart_view", { length: 30 }).default(
       "tabs",

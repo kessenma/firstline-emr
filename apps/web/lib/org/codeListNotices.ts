@@ -51,10 +51,20 @@ export interface CodeListNoticesReminder {
   show: boolean;
   /** The built-in section to copy (only when `show`). */
   section: string | null;
+  /** This admin closed it before, on any device (Q124). Older servers omit it. */
+  dismissed?: boolean;
 }
 
 /** `publishedStaffTerms` is the published text, or null while the built-in terms are in use. */
 export function codeListNoticesReminder(publishedStaffTerms: string | null): CodeListNoticesReminder {
   const show = publishedStaffTerms !== null && !hasCodeListNotices(publishedStaffTerms);
   return { show, section: show ? codeListNoticesSection() || null : null };
+}
+
+/**
+ * Whether the Admin Dashboard shows the reminder: it applies, this admin hasn't closed it on any
+ * device (Q124), and it wasn't just closed in this visit.
+ */
+export function reminderVisible(data: CodeListNoticesReminder | undefined, closedHere: boolean): boolean {
+  return !closedHere && !!data?.show && !data.dismissed && !!data.section;
 }

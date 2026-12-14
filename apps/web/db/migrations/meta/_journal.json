@@ -463,6 +463,13 @@
       "when": 1797225199073,
       "tag": "0065_phone_code_list",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797268372769,
+      "tag": "0066_code_list_notices_dismissed",
+      "breakpoints": true
     }
   ]
 }

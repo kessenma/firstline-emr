@@ -9,6 +9,7 @@ import {
   codeListNoticesReminder,
   codeListNoticesSection,
   hasCodeListNotices,
+  reminderVisible,
 } from "./codeListNotices";
 
 const builtIn = getLegalTemplate("staff_terms", BASE_LANGUAGE)!.markdown;
@@ -57,5 +58,19 @@ describe("code list notices in staff terms", () => {
 
   test("the built-in terms in use (nothing published): no reminder", () => {
     expect(codeListNoticesReminder(null)).toEqual({ show: false, section: null });
+  });
+});
+
+describe("closing the reminder is kept per account (Q124)", () => {
+  const applies = { show: true, section: "## Code lists\n…" };
+  test("shows until this admin closed it on any device or in this visit", () => {
+    expect(reminderVisible(applies, false)).toBe(true);
+    expect(reminderVisible({ ...applies, dismissed: false }, false)).toBe(true);
+    expect(reminderVisible({ ...applies, dismissed: true }, false)).toBe(false);
+    expect(reminderVisible(applies, true)).toBe(false);
+  });
+  test("never when it doesn't apply or the answer hasn't come", () => {
+    expect(reminderVisible({ show: false, section: null, dismissed: false }, false)).toBe(false);
+    expect(reminderVisible(undefined, false)).toBe(false);
   });
 });

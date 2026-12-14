@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0065_phone_code_list
+-- covers-journal-through: 0066_code_list_notices_dismissed
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -348,6 +348,7 @@ CREATE TABLE "user_settings" (
 	"translation_model_wifi_only" boolean DEFAULT true,
 	"voice_sensitivity" varchar(20) DEFAULT 'adaptive',
 	"call_transcription_mode" varchar(16) DEFAULT 'off',
+	"code_list_notices_dismissed_at" timestamp with time zone,
 	"patient_chart_view" varchar(30) DEFAULT 'tabs',
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
