@@ -40,6 +40,8 @@ it through Telegram; staff use the web app or the iPhone app.
   accounts wait for an admin to approve them.
 - What leaves your server: patient chats pass through Telegram, and push notifications go through
   Apple's push service. Translation and video run on your own server.
+- Other systems can read records over a read-only FHIR R4 API once an admin registers them (code
+  in <Source path="apps/web/lib/fhir/api/" />; see [FHIR API](/openemr/api/)).
 - The web code follows a View + ViewModel split (`*View.tsx` / `*ViewModel.ts`), as it did in 2025.
 
 ## From Telegram to the chart

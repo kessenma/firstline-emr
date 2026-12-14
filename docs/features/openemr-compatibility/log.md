@@ -818,3 +818,18 @@ State:      branch openemr-p7-integrate pushed; scratch DBs, bucket and dev serv
 Next:       lead: merge checks with the API_ADMIN group; testing.md and README edge rows.
 Watch out:  phase-7.ts moves its made-up records 15 minutes back by SQL instead of waiting out
             the 10-minute export overlap (E2E_WAIT_OVERLAP=1 waits instead).
+
+## 2026-12-14 · P7-F docs · worker openemr-p7-docs
+Did:        openemr/api.mdx (register, what the other system needs, token, read/search, bulk and
+            mission export, `_since` and `deleted`, limits, revoke, never, errors table); IT admin
+            guide "Letting another system read from Firstline"; admin/data-exchange API clients;
+            backups, security checklist, how-it-works lines; status row Being built; Q138 row on
+            data-and-privacy (before/after in questions.md, privacy sentence drafted only); Q151.
+            Shots fhirapi-01…05 (annotated, light and dark) and dataex-02 from scratch stack p7f.
+Checked:    every curl on the page against the scratch stack (token via the sample client,
+            read, search, Group, 400/401/403, 202 kick-off, 429 second export and fast poll,
+            manifest, file, DELETE); code-refs, shots, docs build, internal links in out/.
+State:      branch openemr-p7-docs pushed; DB oe_p7f, bucket oe-p7f, dev server, browser removed.
+Next:       lead merges; flip the status row to Available at the phase check; Kyle reviews Q138.
+Watch out:  records name staff as text (author, recorder, prescriber) even with Staff unticked
+            (Q151); the docs say so. API exports don't show under Past runs.

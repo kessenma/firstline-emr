@@ -23,6 +23,7 @@ phase that needs the answer and the default you used. Numbers are never reused.
 | Q148 | Phase 8: OpenEMR's side, ship a script that changes OpenEMR or document it? | Document it and print it (`firstline openemr recipe`): settings as Docker variables or SQL; enabling the two clients stays in OpenEMR's screen, so OpenEMR keeps its own audit entry | P8-D |
 | Q149 | Phase 8: show the address a key was last used from? | No: last used time and CLI version only | P8-A |
 | Q150 | Phase 8: write patient data to a terminal screen (`--out -` with no file or pipe)? | Refused unless `--force` | P8-C |
+| Q151 | Phase 7: Q132 kept staff and care-team lists off by default, but the records themselves name staff as text (a note's author, a visit's or problem's recorder, a prescription's prescriber), as in the FHIR file export. Leave those names in for API clients without Staff ticked? | Yes, leave them (same as the file export); the docs and the privacy row say records carry staff names. The other choice is dropping those names unless Staff is ticked | Phase 7 check |
 
 ## Answered
 
@@ -352,6 +353,27 @@ Possible follow-up for Kyle (not applied): the middle cell still opens "Patients
 to send"; with automatic sending the admin chooses who is sent (all patients or chosen missions),
 so it still holds. The details of when (15 quiet minutes, at most an hour) live on
 `openemr/send/#automatic-sending`, not in the row.
+
+**Q138, "What leaves your server" row for the FHIR API (Phase 7): applied, Kyle reviews after**
+(Kyle: "Add a row in the Phase 7 docs, Kyle reviews after"). Applied on `openemr-p7-docs` (P7-F).
+`apps/docs/content/docs/leadership/data-and-privacy.mdx`, a new last row of the table (same
+columns: Goes to | What | When); no other row changed.
+
+Before: no row (the table ended with **Your own OpenEMR server**).
+
+After:
+
+```md
+| **Other systems you register for the FHIR API** | For all patients or chosen missions, the record types an admin ticks for that system: patient details, problems, diagnosis and chief complaint, allergies, medicines, medicine orders, prescriptions, surgeries, family history, smoking, drinking and other drugs, visits with their vitals and lab results, finished notes including call transcripts, and the organization and missions. Records carry the names of the staff who recorded or wrote them; staff and care-team lists only if ticked. For records deleted outright, their type and id, without content | Only when a system an admin [registered](/openemr/api/) asks; it can read, not change anything |
+```
+
+"Records carry the names of the staff…" follows the mappers (author, recorder and prescriber as
+text) and depends on Q151. Not applied, draft only: the **patient privacy notice**
+(`packages/shared/src/legal-content/templates/patient.ts`, English `privacy`, "Who can see it",
+after the OpenEMR sentence): "{{org.name}} may also let other health systems it works with, such
+as a district health office, read your information." Applying it means bumping
+`LEGAL_TEMPLATE_VERSION` and translating it into the other 7 languages. Default: no change until
+Kyle approves the wording.
 
 
 ## Blocked edits

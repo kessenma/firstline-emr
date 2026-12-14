@@ -473,14 +473,18 @@ neither waits for A. E after all four merge; F with E.
 
 ### P7-F · Docs
 
-- [ ] `openemr/api.mdx` (Developers; may carry code): registering a client, the key, getting a
+- [x] `openemr/api.mdx` (Developers; may carry code): registering a client, the key, getting a
   token, what can be read (links to `what-moves`), search parameters, bulk export, limits, what
   it doesn't do. `<Source path="apps/web/lib/fhir/api/capability.ts" />`.
-- [ ] Status row "Read Firstline data from another system (FHIR API)" → Being built; the lead
+- [x] Status row "Read Firstline data from another system (FHIR API)" → Being built; the lead
   flips it at the phase check. A link from `about/how-it-works`.
-- [ ] `leadership/data-and-privacy.mdx`: a row for registered API clients (Q138); before/after in
+- [x] `leadership/data-and-privacy.mdx`: a row for registered API clients (Q138); before/after in
   `questions.md` → Wording.
-- [ ] Admin data-exchange page: the API clients panel. Shots `fhirapi-*` from the seeded stack.
+- [x] Admin data-exchange page: the API clients panel. Shots `fhirapi-*` from the seeded stack.
+- Done on `openemr-p7-docs` (P7-F): also the IT admin guide's "Letting another system read from
+  Firstline", backups (not backed up; a restore stops API exports) and the security checklist
+  (nothing to set, 404 until a client exists). Shots `fhirapi-01…05`, `dataex-02`. Q151 (staff
+  names as text on records) asked.
 - **Done when:** code-refs, shots and docs build pass; no dead internal links.
 
 ## Phase check (lead)
@@ -566,5 +570,6 @@ Q129–Q138 are answered (top of this file). New ones:
 | Q139 | How long deletion records (type, id, patient id, mission, time; no content) are kept | 365 days; a `_since` older than that gets a note to run a full export | P7-C |
 | Q140 | Records that disappear without being deleted (a cleared diagnosis or smoking answer, a care team's last member removed, a staff account deactivated, a medicine-order line removed): list them under `deleted` too? | No, only records deleted outright; docs say a copy should run a full export now and then | P7-C |
 | Q141 | Patients moving between missions, for a mission-scoped client or a Group export: tell the client? | No: a patient who leaves a mission isn't listed as deleted, and one who joins sends only records changed since `_since`; documented. A full Group export now and then catches both | P7-C |
+| Q151 | Records name staff as text (author, recorder, prescriber) even when Staff isn't ticked (Q132): keep? | Yes, as in the file export; docs and the privacy row say so | Phase check |
 
 ---
