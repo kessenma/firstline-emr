@@ -12,6 +12,7 @@ import { randomUUID } from 'crypto';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
 import { consumeAuthorizationCode } from '@/lib/oidc-codes';
+import { checkPkceRequest, pkceVerifierMatches } from '@/lib/oidc-pkce';
 import { hashAccessToken } from '@/lib/oidc-tokens';
 import { getOidcSigningKey } from '@/lib/oidc-signing-key';
 import { eq } from 'drizzle-orm';
@@ -118,6 +119,15 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
         );
       }
 
+      // PKCE: a code_challenge, when sent, must use S256
+      const pkce = checkPkceRequest(codeChallenge, codeChallengeMethod);
+      if (!pkce.ok) {
+        return NextResponse.json(
+          { error: 'invalid_request', error_description: pkce.description },
+          { status: 400 }
+        );
+      }
+
       // Create interaction and store in database
       const interactionId = randomUUID();
       const interactionPayload = {
@@ -128,8 +138,8 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
           scope: scope || 'openid',
           state,
           nonce,
-          code_challenge: codeChallenge,
-          code_challenge_method: codeChallengeMethod,
+          code_challenge: pkce.challenge,
+          code_challenge_method: pkce.method,
         },
         prompt: { name: 'login' },
         uid: interactionId,
@@ -229,6 +239,14 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
         if (redirectUri !== payload.redirect_uri || !isRegisteredRedirectUri(redirectUri)) {
           return NextResponse.json(
             { error: 'invalid_grant', error_description: 'Redirect URI mismatch' },
+            { status: 400 }
+          );
+        }
+
+        // A code issued for a code_challenge needs the matching code_verifier
+        if (!pkceVerifierMatches(payload, body.code_verifier)) {
+          return NextResponse.json(
+            { error: 'invalid_grant', error_description: 'Invalid code_verifier' },
             { status: 400 }
           );
         }
