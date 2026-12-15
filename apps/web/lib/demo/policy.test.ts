@@ -12,7 +12,9 @@ import { join } from "node:path";
 import { Glob } from "bun";
 import {
   DEMO_RULES,
+  FILES_REFUSED_IN_ROUTE,
   INDIRECT_UPLOADERS,
+  NARROWED_IN_ROUTE,
   demoDecision,
   demoRuleFor,
 } from "./policy";
@@ -81,15 +83,56 @@ describe("demo policy covers the routes that exist", () => {
     expect(unclassified).toEqual([]);
   });
 
-  test("every route that stores a file is blocked", () => {
+  test("every route that stores a file is blocked, or refuses the file itself", () => {
     const open: string[] = [];
     for (const r of routes.filter((x) => x.uploads)) {
+      if (FILES_REFUSED_IN_ROUTE.includes(r.route)) continue;
       for (const method of r.methods.filter((m) => kindOf(m) === "write")) {
         if (demoDecision(method, r.route) !== "block") open.push(`${method} ${r.route}`);
       }
     }
     expect(routes.filter((x) => x.uploads).length).toBeGreaterThanOrEqual(18);
     expect(open).toEqual([]);
+
+    // The exceptions: allowed, and the route refuses a file on a demo before
+    // it stores anything.
+    for (const name of FILES_REFUSED_IN_ROUTE) {
+      const route = routes.find((r) => r.route === name);
+      expect(`${name}: ${route?.uploads ? "stores a file" : "missing"}`).toBe(
+        `${name}: stores a file`,
+      );
+      const source = readFileSync(join(webRoot, route!.file), "utf8");
+      const refusal = source.indexOf("return demoBlocked();");
+      expect(`${name}: refuses ${refusal >= 0}`).toBe(`${name}: refuses true`);
+      expect(source.slice(0, refusal)).toContain("await isDemo()");
+      expect(refusal).toBeLessThan(source.indexOf(UPLOAD_CALL));
+    }
+  });
+
+  test("a route that stores a file answers the demo's 403 when the storage guard refuses", () => {
+    // The second line behind the policy: lib/demo/http.ts, demoBlockedResponse().
+    const missing = routes
+      .filter((r) => r.uploads)
+      .filter((r) => !readFileSync(join(webRoot, r.file), "utf8").includes("demoBlockedResponse("))
+      .map((r) => r.route);
+    expect(missing).toEqual([]);
+    for (const through of Object.values(INDIRECT_UPLOADERS).flat()) {
+      const route = routes.find((r) => r.route === through)!;
+      expect(readFileSync(join(webRoot, route.file), "utf8")).toContain("demoBlockedResponse(");
+    }
+  });
+
+  test("allowed routes that narrow themselves on a demo still do", () => {
+    for (const name of NARROWED_IN_ROUTE) {
+      const route = routes.find((r) => r.route === name);
+      expect(`${name}: ${route ? "exists" : "missing"}`).toBe(`${name}: exists`);
+      for (const method of route!.methods.filter((m) => kindOf(m) === "write")) {
+        expect(`${method} ${name}: ${demoDecision(method, name)}`).toBe(`${method} ${name}: allow`);
+      }
+      const source = readFileSync(join(webRoot, route!.file), "utf8");
+      expect(source).toContain("await isDemo()");
+      expect(source).toContain("return demoBlocked();");
+    }
   });
 
   test("files outside app/api that store a file are known, and their routes are blocked", () => {
@@ -178,8 +221,13 @@ describe("demoDecision", () => {
     expect(demoDecision("GET", "/api/admin/management")).toBe("allow");
     expect(demoDecision("POST", "/api/admin/management")).toBe("block");
     expect(demoDecision("DELETE", "/api/admin/management")).toBe("block");
+    // Feedback as text is sent; the route refuses a file (plan Q13).
     expect(demoDecision("GET", "/api/feedback")).toBe("allow");
-    expect(demoDecision("POST", "/api/feedback")).toBe("block");
+    expect(demoDecision("POST", "/api/feedback")).toBe("allow");
+    // Denying is allowed for people waiting for approval (plan Q14); denying
+    // an existing account stays blocked.
+    expect(demoDecision("POST", "/api/admin/POST/deny-users")).toBe("allow");
+    expect(demoDecision("POST", "/api/admin/POST/deny-existing-users")).toBe("block");
   });
 
   test("the folders named GET and POST are part of the address", () => {

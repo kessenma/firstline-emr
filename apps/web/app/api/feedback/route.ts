@@ -11,6 +11,8 @@ import { userFeedback, users } from "@/db/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import type { FeedbackAttachment } from "@/db/schema/userFeedback";
 import { notificationService } from "@/lib/NotificationService";
+import { demoBlocked, demoBlockedResponse } from "@/lib/demo/http";
+import { isDemo } from "@/lib/demo/config";
 
 const MAX_FILES = 5;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -119,6 +121,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // A demo stores no files. Feedback as text goes through; a request that
+    // carries an attachment is refused whole, before anything is saved.
+    if (files.length > 0 && (await isDemo())) {
+      return demoBlocked();
+    }
+
     if (files.length > MAX_FILES) {
       return NextResponse.json(
         { error: `Maximum ${MAX_FILES} attachments allowed` },
@@ -204,6 +212,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, feedback: created }, { status: 201 });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("[feedback POST] Error:", error);
     return NextResponse.json(
       { error: "Failed to submit feedback" },

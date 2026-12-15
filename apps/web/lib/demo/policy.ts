@@ -45,6 +45,10 @@ export interface DemoRule {
 const WHY = {
   clinical: "Patient and clinical data: real, the reset undoes it",
   people: "Signups, staff lists, feedback, profile requests: real, on seeded people",
+  denyWaiting:
+    "Denying a signup: real, for people waiting for approval. The route refuses any other account on a demo",
+  feedbackText:
+    "Feedback as text: real. The route refuses a request that carries a file on a demo",
   missions: "Missions, intake settings, med orders, care team: real",
   announcements: "Announcements and notices: real inside the app; push and Telegram are off at the senders",
   clearTestData: "Clear Test Data: real, the reset brings the patient back",
@@ -141,9 +145,11 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/patients/delete", "allow", WHY.clearTestData),
   write("/api/admin/profile-update-requests/[requestId]", "allow", WHY.people),
 
+  // deny-users takes any user id; on a demo the route itself lets only
+  // people who are waiting for approval be denied (plan Q14).
+  write("/api/admin/POST/deny-users", "allow", WHY.denyWaiting),
+
   // ── Writes that are blocked ───────────────────────────────────────────────
-  // deny-users takes any user id, so it could deny the demo's own accounts.
-  write("/api/admin/POST/deny-users", "block", WHY.lockOut),
   write("/api/admin/POST/deny-existing-users", "block", WHY.lockOut),
   write("/api/admin/POST/admin-mgmt-add", "block", WHY.lockOut),
   write("/api/admin/POST/admin-mgmt-remove", "block", WHY.lockOut),
@@ -188,9 +194,9 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/video-call/[sessionId]/upload-audio", "block", WHY.upload),
   write("/api/user/upload-photo", "block", WHY.upload),
   write("/api/upload-license", "block", WHY.upload),
-  // Sending feedback can carry a screenshot, so the whole send is blocked
-  // until the file part is split off. Reading the queue stays.
-  write("/api/feedback", "block", WHY.upload),
+  // Sending feedback can carry a screenshot. The text goes through; the
+  // route refuses a request with a file (plan Q13, FILES_REFUSED_IN_ROUTE).
+  write("/api/feedback", "allow", WHY.feedbackText),
   write("/api/setup/upload-and-preview", "block", WHY.backups),
   write("/api/setup/restore", "block", WHY.backups),
 
@@ -249,6 +255,22 @@ export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];
 export const INDIRECT_UPLOADERS: Readonly<Record<string, readonly string[]>> = {
   "lib/org/logo.ts": ["/api/admin/POST/org-logo"],
 };
+
+/**
+ * Routes that can store a file and are allowed all the same, because on a
+ * demo the route itself refuses a request that carries one (with the
+ * contract's 403) and lets the rest of the request through. Every other
+ * route that stores a file is blocked whole. policy.test.ts checks that each
+ * route named here really has that refusal.
+ */
+export const FILES_REFUSED_IN_ROUTE: readonly string[] = ["/api/feedback"];
+
+/**
+ * Admin routes that are allowed and narrow what they accept on a demo inside
+ * the route (the policy sees only the method and the address). policy.test.ts
+ * checks that each still asks isDemo().
+ */
+export const NARROWED_IN_ROUTE: readonly string[] = ["/api/admin/POST/deny-users"];
 
 const ADMIN_PREFIX = ["api", "admin"];
 
