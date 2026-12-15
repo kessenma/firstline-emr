@@ -30,6 +30,8 @@ export interface ArgSpec {
   name: string;
   required: boolean;
   choices?: readonly string[];
+  /** The last argument only: takes every word left (one or more when required). */
+  variadic?: boolean;
   description: string;
 }
 
@@ -69,6 +71,40 @@ const duplicates: OptionSpec = {
   default: "ask",
   description: "Possible duplicates: ask one by one, or add them all as new patients (never merges)",
 };
+
+// Automatic sending (Kyle, 2026-12-15): turning on or widening asks, as the web's confirm does.
+const confirmYes: OptionSpec = { name: "yes", description: "Confirm without asking (needed when there is no terminal)" };
+const existing: OptionSpec = {
+  name: "existing",
+  value: "send|skip",
+  choices: ["send", "skip"],
+  description: "Patients in scope never sent there: send them now, or only send changes from now on",
+};
+const AUTO_SEND_NOTES = [
+  "Turning it on or adding patients names the server and asks first, as the web does (--yes skips that).",
+  "Without --existing, a terminal asks about patients never sent; otherwise the question waits in Data exchange.",
+];
+
+// API clients (Kyle, 2026-12-15): their own scope, never ticked by default.
+const apiClientOptions: readonly OptionSpec[] = [
+  { name: "contact", value: "text", description: "Who runs the system (shown in Data exchange)" },
+  { name: "key-file", value: "file", description: "The system's public key: a JWK or a JWK set (JSON file)" },
+  { name: "key-url", value: "url", description: "Where the system publishes its public key set (https)" },
+  { name: "private-network", description: "The key URL is on the organization's private network" },
+  {
+    name: "types",
+    value: "list",
+    description: "FHIR record types it may read, comma-separated (default: all but Practitioner and CareTeam)",
+  },
+  mission("Patients of this mission may be read"),
+  { name: "all-patients", description: "It may read every patient on this server (asks first; --yes without a terminal)" },
+  { name: "bulk", value: "yes|no", choices: ["yes", "no"], description: "Whether it may run bulk exports (default for a new system: yes)" },
+  { name: "yes", description: "Confirm without asking (needed for --all-patients when there is no terminal)" },
+];
+const API_CLIENT_NOTES = [
+  "Registering a system decides who can read patient data: check its key with whoever runs it.",
+  "Give it the client id, FHIR base and token URL printed here (also under API clients in Data exchange).",
+];
 
 export const GLOBAL_OPTIONS: readonly OptionSpec[] = [
   { name: "server", value: "url", env: "FIRSTLINE_SERVER", description: "Firstline server to use (default: the only paired server)" },
@@ -291,6 +327,93 @@ export const COMMANDS: readonly CommandSpec[] = [
       "The script only turns on OpenEMR's four API settings. Enabling the two API clients and the",
       "prescription permission stays in OpenEMR's screen, which records it in OpenEMR's audit log.",
     ],
+  },
+  {
+    path: ["openemr", "document-category"],
+    summary: "Show or set the OpenEMR document category notes are filed under",
+    args: [{ name: "name", required: false, description: "The category's name in OpenEMR; leave out to show the current one" }],
+    options: [],
+    scope: "openemr",
+    notes: ["OpenEMR can't confirm a category before a note is filed: the next send checks it."],
+  },
+  {
+    path: ["openemr", "disconnect"],
+    summary: "Disconnect OpenEMR: forget its address, keys and sign-in (links to sent and pulled records stay)",
+    args: [],
+    options: [{ name: "yes", description: "Disconnect without asking (needed when there is no terminal)" }],
+    scope: "openemr",
+    notes: ["Automatic sending stops with it. Connecting again later starts from firstline openemr connect."],
+  },
+
+  // ── Automatic sending (Kyle, 2026-12-15) ──
+  {
+    path: ["openemr", "auto-send", "status"],
+    summary: "Show automatic sending: on or off, for whom, what waits and what was sent",
+    args: [],
+    options: [],
+    scope: "openemr",
+  },
+  {
+    path: ["openemr", "auto-send", "on"],
+    summary: "Send every patient's changes to OpenEMR automatically",
+    args: [],
+    options: [existing, confirmYes],
+    scope: "openemr",
+    notes: AUTO_SEND_NOTES,
+  },
+  {
+    path: ["openemr", "auto-send", "missions"],
+    summary: "Send the changes of these missions' patients automatically (turns it on when off)",
+    args: [{ name: "mission", required: true, variadic: true, description: "Mission ids or exact names, one or more" }],
+    options: [existing, confirmYes],
+    scope: "openemr",
+    notes: AUTO_SEND_NOTES,
+  },
+  {
+    path: ["openemr", "auto-send", "off"],
+    summary: "Turn automatic sending off (patients waiting aren't sent; nothing in OpenEMR changes)",
+    args: [],
+    options: [],
+    scope: "openemr",
+  },
+
+  // ── API clients (Kyle, 2026-12-15) ──
+  {
+    path: ["api-clients", "list"],
+    summary: "List the systems that may read this server over the FHIR API",
+    args: [],
+    options: [],
+    scope: "api-clients",
+  },
+  {
+    path: ["api-clients", "add"],
+    summary: "Register a system that may read records over the FHIR API; prints what to give it",
+    args: [],
+    options: [
+      { name: "name", value: "name", description: "The system's name, as shown in Data exchange (required)" },
+      ...apiClientOptions,
+    ],
+    oneOf: [["key-file", "key-url"]],
+    atMostOne: [["mission", "all-patients"]],
+    scope: "api-clients",
+    notes: API_CLIENT_NOTES,
+  },
+  {
+    path: ["api-clients", "edit"],
+    summary: "Change a registered system: name, contact, key, record types, patients or bulk export",
+    args: [{ name: "client", required: true, description: "The client id, or its exact name" }],
+    options: [{ name: "name", value: "name", description: "A new name" }, ...apiClientOptions],
+    atMostOne: [["key-file", "key-url"], ["mission", "all-patients"]],
+    scope: "api-clients",
+    notes: ["Options left out keep their current value; the key stays unless --key-file or --key-url is given.", ...API_CLIENT_NOTES],
+  },
+  {
+    path: ["api-clients", "revoke"],
+    summary: "Revoke a system at once: its sign-ins end and a running export is deleted",
+    args: [{ name: "client", required: true, description: "The client id, or its exact name" }],
+    options: [{ name: "yes", description: "Revoke without asking (needed when there is no terminal)" }],
+    scope: "api-clients",
+    notes: ["A revoked system can't be turned back on; register it again if needed."],
   },
 ];
 

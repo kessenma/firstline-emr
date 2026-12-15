@@ -27,6 +27,17 @@ const PLAN_COMMANDS = [
   "openemr readiness",
   "openemr send",
   "openemr recipe",
+  // Opened to command-line keys by Kyle, 2026-12-15.
+  "openemr document-category",
+  "openemr disconnect",
+  "openemr auto-send status",
+  "openemr auto-send on",
+  "openemr auto-send missions",
+  "openemr auto-send off",
+  "api-clients list",
+  "api-clients add",
+  "api-clients edit",
+  "api-clients revoke",
 ];
 
 /** argv that sets one option on a command, with a value the parser accepts. */

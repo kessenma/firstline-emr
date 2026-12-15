@@ -208,11 +208,11 @@ describe("firstline openemr connect", () => {
     expect(bodies[0].pinnedCertificate).toEqual({ fingerprint256: FP });
   });
 
-  test("already connected: exit 5, disconnecting stays in the web", async () => {
+  test("already connected: exit 5, pointing at firstline openemr disconnect", async () => {
     fl.fake.on(`POST ${CONN}`, authed(() => json({ error: "A server is already connected. Disconnect it first." }, 409)));
     const io = newIo();
     expect(await run(["openemr", "connect", "https://openemr.example.org"], io.io)).toBe(ExitCode.WrongState);
-    expect(io.stderr()).toContain("Data exchange");
+    expect(io.stderr()).toContain("firstline openemr disconnect");
   });
 
   test("OpenEMR's own refusal (502 with words) isn't retried and keeps its fix line", async () => {

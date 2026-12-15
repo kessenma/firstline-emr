@@ -136,6 +136,8 @@ export interface CommandContext {
   out: Output;
   options: Record<string, OptionValue>;
   args: Record<string, string>;
+  /** A variadic argument's values. */
+  lists: Record<string, string[]>;
   /** stdin is a terminal: prompts are possible (CD8 "interactive"). */
   interactive: boolean;
 }
@@ -147,7 +149,7 @@ export function startCommand(parsed: Parsed & { command: CommandSpec }, io: Io):
     json: parsed.options.json === true,
     quiet: parsed.options.quiet === true,
   });
-  return { io, rt, out, options: parsed.options, args: parsed.args, interactive: rt.stdinIsTTY };
+  return { io, rt, out, options: parsed.options, args: parsed.args, lists: parsed.lists ?? {}, interactive: rt.stdinIsTTY };
 }
 
 /** Runs a command body, turning any error into its exit code (and the --json object). */

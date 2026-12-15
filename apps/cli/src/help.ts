@@ -3,7 +3,7 @@
 // command, `firstline <command> --help` every option of that command plus the global ones.
 
 import { EXIT_CODE_MEANINGS, CLI_CONTRACT } from "@firstline/shared/cli";
-import { COMMANDS, GLOBAL_OPTIONS, commandName, type CommandSpec, type OptionSpec } from "./commands";
+import { COMMANDS, GLOBAL_OPTIONS, commandName, type ArgSpec, type CommandSpec, type OptionSpec } from "./commands";
 import { CLI_VERSION } from "./version";
 
 const GROUP_TITLES: Record<string, string> = {
@@ -15,6 +15,7 @@ const GROUP_TITLES: Record<string, string> = {
   import: "Export and import",
   jobs: "Jobs",
   openemr: "OpenEMR",
+  "api-clients": "API clients (FHIR API)",
 };
 
 function pad(rows: Array<[string, string]>, indent = "  "): string[] {
@@ -36,8 +37,13 @@ function optionText(o: OptionSpec): string {
   return extras.length ? `${o.description} (${extras.join("; ")})` : o.description;
 }
 
+function argLabel(a: ArgSpec): string {
+  const base = a.required ? `<${a.name}>` : `[${a.name}]`;
+  return a.variadic ? `${base}...` : base;
+}
+
 function usageLine(c: CommandSpec): string {
-  const args = c.args.map((a) => (a.required ? `<${a.name}>` : `[${a.name}]`)).join(" ");
+  const args = c.args.map(argLabel).join(" ");
   return `firstline ${commandName(c)}${args ? ` ${args}` : ""}${c.options.length ? " [options]" : ""}`;
 }
 
