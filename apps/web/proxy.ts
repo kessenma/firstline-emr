@@ -219,8 +219,9 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
 // Routes Proxy should run on
 // Exclude: _next/static, _next/image and the favicon. Other files (images
 // included) go through isPublicStaticFile above, so only real files skip the
-// session check.
-// File upload routes skip the proxy as well: while the proxy runs on a request,
+// session check. Every API address runs here too, whatever it ends in, so the
+// demo policy above sees it.
+// File upload routes are the one exception: while the proxy runs on a request,
 // Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
 // (10 MB). Each of those routes checks its own caller and size limit, and asks
 // the demo policy itself (demoBlockForUpload in lib/demo/uploadGate.ts).

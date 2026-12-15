@@ -24,6 +24,7 @@ export const STATIC_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
   "woff2",
   "ttf",
   "wasm",
+  "m4a",
 ]);
 
 /** Files outside the rule above that must load without a session. */
