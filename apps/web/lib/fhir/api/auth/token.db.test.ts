@@ -242,7 +242,10 @@ describe.skipIf(!url)("FHIR API token route on a scratch database", () => {
     const retry = Number(res.headers.get("retry-after"));
     expect(retry).toBeGreaterThanOrEqual(1);
     expect(retry).toBeLessThanOrEqual(60);
-    expect((await res.json()).error).toBe("invalid_request");
+    // An extension code (P7-RATE-ERR), with a description saying what to do.
+    const answer = (await res.json()) as { error: string; error_description?: string };
+    expect(answer.error).toBe("rate_limited");
+    expect(answer.error_description).toContain("More than 30 token requests in a minute");
     expect((await usage(id)).refused).toEqual({ rate: 1 });
     // Another client's budget is its own.
     expect((await dispatch(form(assertFor(ec, other)))).status).toBe(200);

@@ -8,8 +8,8 @@
 //   → jti unused for this client (a row in fhir_api_assertions, kept until the assertion could
 //     no longer be accepted; works across containers)
 //   → in one transaction with the client row locked: still unrevoked; at most TOKEN_RATE_PER_MIN
-//     tokens in the last minute (429 + Retry-After; checked after the signature, so nobody else
-//     can use up a client's budget); granted = asked ∩ the client's types (nothing left:
+//     tokens in the last minute (429 `rate_limited` + Retry-After; checked after the signature,
+//     so nobody else can use up a client's budget); granted = asked ∩ the client's types (nothing left:
 //     invalid_scope); the token's SHA-256 stored with the grant and a TOKEN_TTL_S expiry
 //   → 200 { access_token, token_type: "bearer", expires_in, scope }. No refresh token.
 // Expired tokens and used assertions are deleted in small batches on each request. Every answer
@@ -252,10 +252,11 @@ export function createTokenHandler(depsFor: () => TokenDeps): ApiHandler<"token"
     }
     if (issued.kind === "rate") {
       await count(clientId, "rate");
+      // `rate_limited` is an extension code (P7-RATE-ERR): OAuth has none for a rate limit.
       return tokenError(
         429,
-        "invalid_request",
-        `More than ${TOKEN_RATE_PER_MIN} token requests in a minute; reuse a token until it expires.`,
+        "rate_limited",
+        `More than ${TOKEN_RATE_PER_MIN} token requests in a minute; reuse a token until it expires, or wait Retry-After seconds.`,
         issued.retryAfterS,
       );
     }

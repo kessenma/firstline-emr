@@ -539,6 +539,11 @@ describe.skipIf(!url)("FHIR API read and search on a scratch database (P7-B)", (
     const refused = await call(token, `Patient/${pA.id}`, { now, hooks: h });
     expect(refused.status).toBe(429);
     expect(refused.headers.get("retry-after")).toBe("1");
+    const outcome = (await refused.json()) as { issue: Array<{ code: string; diagnostics: string }> };
+    expect(outcome.issue[0].code).toBe("throttled");
+    expect(outcome.issue[0].diagnostics).toBe(
+      "Too many requests. Try again later. This client may send 300 requests a minute (bursts of 60); wait Retry-After seconds.",
+    );
     expect((await call(token, `Patient/${pA.id}`, { now: new Date(now.getTime() + 200), hooks: h })).status).toBe(200);
     expect((await call(token, `Patient/${pA.id}`, { now: new Date(now.getTime() + 200), hooks: h })).status).toBe(429);
     const rows = await db.select().from(schema.fhirApiUsage).where(eq(schema.fhirApiUsage.clientId, id));

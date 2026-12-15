@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { fhirApiClients, fhirApiTokens } from "@/db/schema";
 import type { db as appDb } from "@/db";
+import { RATE_BURST, RATE_PER_MIN } from "./constants";
 import { apiErrorResponse } from "./errors";
 import { allows, parseGranted } from "./scopes";
 import type {
@@ -43,6 +44,9 @@ export interface GuardHooks {
   rate?(args: { db: GuardDb; clientId: string; now: Date }): Promise<{ retryAfterS: number } | null>;
   usage?(event: UsageEvent): Promise<void>;
 }
+
+/** Added to a data route's 429 OperationOutcome (issue code `throttled`), after "Too many requests…". */
+export const RATE_LIMIT_DETAIL = `This client may send ${RATE_PER_MIN} requests a minute (bursts of ${RATE_BURST}); wait Retry-After seconds.`;
 
 export const guardHooks: GuardHooks = {};
 
@@ -148,7 +152,10 @@ export async function requireApiClient(
     const refusal = await hooks.rate({ db: deps.db, clientId: client.id, now });
     if (refusal) {
       await count(type, 0, "rate");
-      return { ok: false, response: apiErrorResponse("too_many_requests", { retryAfterS: refusal.retryAfterS }) };
+      return {
+        ok: false,
+        response: apiErrorResponse("too_many_requests", { retryAfterS: refusal.retryAfterS, detail: RATE_LIMIT_DETAIL }),
+      };
     }
   }
 
