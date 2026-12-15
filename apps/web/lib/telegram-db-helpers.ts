@@ -1259,6 +1259,17 @@ export async function redeemLinkCode(
 }
 
 /**
+ * A pending attempt waits for its code for as long as a code itself lasts
+ * (7 days, see generateLinkCode). After that it no longer counts.
+ */
+export const PENDING_ATTEMPT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function pendingAttemptStillWaits() {
+  const cutoff = new Date(Date.now() - PENDING_ATTEMPT_MAX_AGE_MS);
+  return sql`${pendingLinkAttempts.attemptedAt} > ${cutoff}`;
+}
+
+/**
  * Create a pending link attempt (when patient sends code before doctor syncs)
  */
 export async function createPendingLinkAttempt(
@@ -1274,6 +1285,7 @@ export async function createPendingLinkAttempt(
         and(
           eq(pendingLinkAttempts.code, code.toUpperCase()),
           eq(pendingLinkAttempts.status, "pending"),
+          pendingAttemptStillWaits(),
         ),
       )
       .limit(1);
@@ -1307,8 +1319,10 @@ export async function findPendingAttemptByCode(code: string) {
         and(
           eq(pendingLinkAttempts.code, code.toUpperCase()),
           eq(pendingLinkAttempts.status, "pending"),
+          pendingAttemptStillWaits(),
         ),
       )
+      .orderBy(desc(pendingLinkAttempts.attemptedAt))
       .limit(1);
 
     return attempt || null;
