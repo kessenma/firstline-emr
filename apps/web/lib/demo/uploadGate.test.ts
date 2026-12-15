@@ -140,6 +140,36 @@ describe("demoBlockForUpload answers like the proxy", () => {
     expect(notes).toBe(1);
   });
 
+  test("a refused upload is read to the end first, so the client gets the answer", async () => {
+    server("true", true);
+    const sent = (allowed: boolean) => {
+      let pulled = 0;
+      let finished = false;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (pulled === 40) {
+            finished = true;
+            controller.close();
+            return;
+          }
+          pulled += 1;
+          controller.enqueue(new Uint8Array(64 * 1024));
+        },
+      });
+      const path = allowed ? "/api/feedback" : "/api/admin/POST/backups/upload";
+      const init = { method: "POST", body, duplex: "half" };
+      const req = new NextRequest(`${ORIGIN}${path}`, init as ConstructorParameters<typeof NextRequest>[1]);
+      return { req, state: () => ({ pulled, finished }) };
+    };
+    const refused = sent(false);
+    expect((await demoBlockForUpload(refused.req, note))?.status).toBe(403);
+    expect(refused.state()).toEqual({ pulled: 40, finished: true });
+    // A request the route will run keeps its body for the route.
+    const allowed = sent(true);
+    expect(await demoBlockForUpload(allowed.req, note)).toBeNull();
+    expect(allowed.req.bodyUsed).toBe(false);
+  });
+
   test("not a demo: nothing is answered or noted, and without the switch no lookup", async () => {
     for (const [mode, marker] of [
       [undefined, true],
