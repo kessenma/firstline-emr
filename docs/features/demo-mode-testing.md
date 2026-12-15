@@ -149,6 +149,103 @@ To run the database checks again: an empty throwaway Postgres, `bun scripts/chec
 --apply` and `bun scripts/seed-demo.ts` in `apps/web` (twice, into two databases), then compare
 `select id from <table> order by 1` for every table.
 
+### Phase 3B (web) (15 Dec 2026, branch `feat/demo-try-media-web`)
+
+On a demo, a visitor can try a patient photo or a voice note on the web. It is shown in the page
+with the words "Demo: kept on this device, not uploaded" and no file is sent. The checks are about
+three things: nothing carrying a file leaves the browser on a demo; the items are gone after a
+reload or a sign-out; and a server without `DEMO_MODE` makes the requests it made before. Every
+run below is local: a dev server (`next dev`) on a throwaway Postgres, with a small local stand-in
+for file storage that logs each request. Nothing was deployed and no image was built.
+
+| What | How | Result |
+| --- | --- | --- |
+| Types | `pnpm check-types` in `apps/web` | 1 error, the one from the baseline |
+| Unit tests, web | `pnpm test` in `apps/web` | 336 pass, 0 fail, 40 files (294 in 34 files before; 42 new in 6 files) |
+| Unit tests, shared | `pnpm test` in `packages/shared` | 47 pass, 0 fail (nothing in `packages/shared` changed) |
+| Commit messages | `commitlint --from 6eeafcdc --to HEAD` | Passes |
+| No request on a demo, chart photo | `chartPhotoCapture.test.ts`: `fetch` replaced by a recorder | A picture is kept, 0 requests. A PDF is refused in place, 0 requests. The upload function refuses on its own when told it is a demo |
+| No request on a demo, chat photo and voice note | `chatMediaSend.test.ts`, same recorder | Kept, 0 requests, nothing added to the server's message list. The functions that post a file or a media message each refuse on their own |
+| Same requests on an organization's server | The same two files | Chart: one `POST …/upload-photo`, a form with one part `file`. Chat: `upload-photo` or `upload-audio` (form parts `file`, `telegramChatId`, and `duration` for audio), then `send-photo` or `send-audio` with the same JSON as before |
+| File routes stay behind the refusal | `lib/demo/tryMediaBoundary.test.ts` reads the client sources | Only the two sender files name those routes, and each `fetch` in them comes after the refusal. A throwaway file that posted to `upload-photo` from elsewhere made the test fail; it was removed |
+| The store | `lib/demo/tryMedia.test.ts` | Items are kept per chart or chat as object URLs; removing or clearing frees them; the newest 24 are kept; an item for a patient that no longer exists breaks nothing |
+| **Use a sample** exists only on a demo | `DemoSampleRow.test.ts`, rendered with and without a demo profile | Renders nothing without one |
+| The sample files | `tryMedia.test.ts` | Both are in `public/assets/demo/`, under 80 kB, a JPEG and an MP4 audio file |
+| The demo refuses `send-photo` and `send-audio` | `lib/demo/policy.test.ts`, and both requests by hand with a demo session | 403 with the contract's body; a text message still goes through |
+
+In a browser (Chromium, driven by a script; every `fetch`, `XMLHttpRequest`, `sendBeacon` and
+WebSocket in the page was recorded with a description of its body), demo on, signed in through
+**Enter the demo**, in light and in dark:
+
+| Path | What was done | Seen |
+| --- | --- | --- |
+| Chart, Media, Patient Media | **Use a sample** | The made-up photo in the grid with the label |
+| Same box | The sample JPEG and a PDF picked through the file input, then **Upload All** | The photo in the grid with the label; the PDF stays in the queue with "Not available in the demo" |
+| Same box | Opened a kept photo | The viewer shows it (1200 px wide, "2 of 2") with the label |
+| Chart, Messaging | **Use a sample photo**, **Use a sample voice note** | Both in the thread with the label |
+| Same thread | Played the sample voice note | The button turns to Pause, the position moves, it ends, the length reads 0:08 |
+| Same thread | The sample JPEG picked through the photo input | In the thread with the label |
+| Same thread | A recording, with a stand-in microphone (see below) | In the thread with the label |
+| Same thread | Recording with the microphone refused | Nothing is recorded, as outside the demo; **Use a sample voice note** then adds one |
+| Chart, Media, Telegram Media | Looked for the chat's kept photos, opened one | Shown with the label, in the grid and in the viewer |
+| Messages page, the same chat (`/messages/<chat>`), reached without a page load | Looked at the thread | The same kept items, with the label |
+
+Across those runs: 0 requests with a file, a binary body, a `data:` or a `blob:` address in the
+body, and 0 requests to an upload or send route. The server's log for the light run shows three
+POST requests: `/api/auth/callback/demo`, `/api/demo/reset` and
+`/api/telegram/unread-messages/batch`. The storage stand-in received 0 requests, nothing left the machine, and `patient_media`,
+`telegram_messages` (all, and those with a file) and `internal_messages` held the same counts
+before and after (0, 13, 0, 0).
+
+Cleared:
+
+- After a reload: no kept item in the chart, the chat or the gallery; the media box reads "No
+  files uploaded yet".
+- After **Sign Out** from the menu and **Enter the demo** again: none (signing out loads a new
+  page).
+- Not seen in a browser, and not tested as a whole: clearing when the session ends without a page
+  load (`DemoMediaSession`), and a page the browser keeps for its Back button (the `pagehide`
+  listener in `components/demo/demoMedia.ts`). Both call the store's `clear()`, which is tested.
+
+By hand, with a demo session: a file posted to the chart's `upload-photo` and to the chat's
+`upload-photo` and `upload-audio` each got `403 {"error":"Not available in the demo","demo":true,
+"code":"demo_blocked"}`.
+
+With `DEMO_MODE` unset, same database, server restarted:
+
+| What | How | Result |
+| --- | --- | --- |
+| No **Use a sample**, no label, no banner | Chart with every section open and the chat's options open, and Telegram Media (light and dark); the Messages page's patient chat with its options open (light) | None found: no button, no "kept on this device" text, no demo element |
+| Same requests as before the change | The same three actions (chart photo, chat photo, chat recording) recorded on the commit before this branch and on this branch, then compared by a script | Identical: 1 write for the chart, 4 for the chat, same addresses, form parts, JSON and answers; the reads are the same set. Only the time in the stored file's name and the recording's size (51,025 and 51,992 bytes) differ |
+| Files reach storage as before | The storage stand-in's log | The photo and its thumbnail for the chart; the photo, its thumbnail and the recording for the chat |
+
+In both off runs `send-photo` and `send-audio` answered 500: the test setup has no Telegram token,
+so the server stops before calling Telegram. The request the browser makes is what was compared.
+
+Not checked in Phase 3B (web):
+
+- A real microphone. The browser had none; `getUserMedia` was replaced in the page by a generated
+  tone, so the recorder, its conversion and what happens to the result ran, but no browser
+  permission prompt was shown or refused. "Refused" was the stand-in rejecting the request.
+- A real camera. The web app has no camera screen for patient photos: both entry points are file
+  inputs. They were filled by the script; the system file picker was not opened.
+- The chat window that opens from the Patient Dashboard's chat column. It mounts the same thread
+  component as the Messages page; it was read, not opened.
+- Safari and Firefox. Chromium only.
+- A production build or a Docker image. `apps/web/Dockerfile` copies `apps/web/public` as a whole
+  into the build and then into the final image, which is how the two sample files get there; no
+  image was built to confirm it.
+
+For a person to check on the web (after the items under "For a person to check" below):
+
+1. Enter the demo, open a patient's chart, Media, Patient Media. **Use a sample** shows a photo
+   marked "Demo: kept on this device, not uploaded". Pick a photo of your own: the same.
+2. Messaging: record a few seconds with a real microphone. It appears in the thread, marked, and
+   plays. Refuse the microphone in the browser and try **Use a sample voice note**.
+3. Reload the page: all of them are gone.
+4. Read the wording once: the label, "Use a sample", "Use a sample photo", "Use a sample voice
+   note", and "The sample could not be loaded. Try again."
+
 ## For a person to check
 
 (only what an agent can't: a real third-party account, wording, how it feels)
