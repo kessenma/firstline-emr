@@ -867,3 +867,24 @@ Next:       lead merges into `openemr`.
 Watch out:  API exports now count toward Past runs' newest 20; a client exporting often pushes
             imports and sends down the list.
 
+## 2026-12-15 · P8-A keys · worker openemr-p8-keys
+Did:        Command-line keys. `lib/cli/keys/` (code, store, http): create with a one-time code
+            (4 + 10 characters, hashed, 10 minutes, single use, 5 wrong secrets end it; failures
+            counted in one `cli_pair_failed` log row per hour), pair (ES384 public key; the
+            stored JWK's kid is the key id), 300 s `flc_` tokens from P7-A's assertion checks
+            (jti table, 30 a minute per key in rate_tokens/rate_at, last used time, address and
+            CLI version), revoke, keys/self. withAdmin's verifyCli and a flc_ branch in the
+            connection guard; `lib/cli/routes.ts` gives every data-exchange route its CLI scope
+            (or web only) and `routes.test.ts` fails on a route without a row; the proxy refuses
+            a flc_ token outside data exchange and /api/cli. `lib/cli/notices.ts`: expiry
+            notices (tick hook hourly, token requests, keys list) and the hand-over notice
+            (dismissed for every admin on confirm or cancel). Panel "Command-line keys"; Past
+            runs shows "from the command line (<key>)" and "Waiting for an admin".
+Checked:    web types 1 (old); web 1635/0 fail, shared 231/0; DB groups CLI_KEYS (new, 20
+            tests), JOBS, IMPORT (with S3), SEND, PULL, AUTOSEND, FHIRAPI, API_ADMIN all 0 fail;
+            live script 19/19 (key made in the admin route, paired with node:crypto ES384,
+            token, GET /jobs, revoke stops the next call); tick hook sends a due notice once;
+            browser pass light and dark, non-admin 403; dev log has no flc_, key names or codes.
+Next:       lead merges; P8-B reads `warning` and `key_expires_at` from the token answer.
+Watch out:  The assertion header's kid must be the key id. /api/cli/info is still P8-E's stub.
+
