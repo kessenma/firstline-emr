@@ -14,6 +14,8 @@ import {
   type ExitCodeValue,
 } from "@firstline/shared/cli";
 import type { Io } from "./main";
+import type { OptionValue, Parsed } from "./args";
+import { commandName, type CommandSpec } from "./commands";
 import { CLI_VERSION } from "./version";
 
 /** A failure a command reports with its exit code; the message is shown as is. */
@@ -92,6 +94,42 @@ export function expiryWarning(expiresAt: string, now: Date): CliWarning | null {
   }
   const when = days <= 1 ? "within 24 hours" : `in ${days} days`;
   return { code: "key_expiring", message: `This key expires ${when} (${date}). ${todo}`, expiresAt, daysLeft: days };
+}
+
+// ── A command's context ──
+
+export interface CommandContext {
+  io: Io;
+  rt: Runtime;
+  out: Output;
+  options: Record<string, OptionValue>;
+  args: Record<string, string>;
+  /** stdin is a terminal: prompts are possible (CD8 "interactive"). */
+  interactive: boolean;
+}
+
+export function startCommand(parsed: Parsed & { command: CommandSpec }, io: Io): CommandContext {
+  const rt = runtimeOf(io);
+  const out = new Output(io, {
+    command: commandName(parsed.command),
+    json: parsed.options.json === true,
+    quiet: parsed.options.quiet === true,
+  });
+  return { io, rt, out, options: parsed.options, args: parsed.args, interactive: rt.stdinIsTTY };
+}
+
+/** Runs a command body, turning any error into its exit code (and the --json object). */
+export async function runCommand(
+  parsed: Parsed & { command: CommandSpec },
+  io: Io,
+  body: (ctx: CommandContext) => Promise<ExitCodeValue>,
+): Promise<ExitCodeValue> {
+  const ctx = startCommand(parsed, io);
+  try {
+    return await body(ctx);
+  } catch (err) {
+    return ctx.out.fail(err);
+  }
 }
 
 // ── Output ──
