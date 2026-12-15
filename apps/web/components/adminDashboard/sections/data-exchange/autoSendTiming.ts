@@ -6,7 +6,9 @@
 // offset to the browser's clock).
 
 import type { AutoSendStatus, StartRun } from "@/lib/fhir/autosend/api";
+import type { JobView } from "@/lib/fhir/jobs/api";
 import { STEPPABLE_STATUSES, type FhirJobStatus } from "@/lib/fhir/jobs/types";
+import { sendProgress } from "./connectionDisplay";
 
 /** Done / total, cleaned up: never below 0, done never above total. 0 total = 0 %. */
 export interface Progress {
@@ -175,4 +177,24 @@ export function startRunText(v: StartRunView, now: Date): string {
   const tookText = Number.isNaN(took) ? "" : ` · took ${elapsedText(took)}`;
   if (v.status === "done") return `${p.done} of ${p.total} sent${tookText}`;
   return `Stopped at ${p.done} of ${p.total}${tookText}`;
+}
+
+/**
+ * The "send existing patients" run while the background sender (notifications server) is
+ * running: its progress as the automatic sending card shows it, so the Send panel and Past runs
+ * say it goes on in the background instead of "Paused · Open this page" (P6P-PANEL). Null for
+ * any other job, a finished run, or while the background sender is silent (then only an open
+ * page moves it, and the usual words are true).
+ */
+export function backgroundStartRun(
+  job: Pick<JobView, "id" | "kind" | "status" | "counts"> & Partial<Pick<JobView, "report">>,
+  status: Pick<AutoSendStatus, "tickerSilent" | "startRun"> | null | undefined,
+): Progress | null {
+  const run = status?.startRun;
+  if (!status || status.tickerSilent || !run || run.jobId !== job.id || job.kind !== "send") return null;
+  if (!STEPPABLE_STATUSES.includes(job.status)) return null;
+  // The page's copy of the job is fresher once it has counts; before its first step only the
+  // status route knows the total (the same choice as startRunView).
+  const p = sendProgress(job);
+  return p.total > 0 ? progressOf(p.done, p.total) : progressOf(run.done, run.total);
 }

@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import type { StartRun } from "@/lib/fhir/autosend/api";
 import {
+  backgroundStartRun,
   catchUpProgress,
   clockOffsetMs,
   countdownText,
@@ -154,5 +155,29 @@ describe("send existing patients run", () => {
   test("an empty run reads 0 of 0 · 0%", () => {
     const v = startRunView({ ...run, done: 0, total: 0 }, null, NOW)!;
     expect(startRunText(v, NOW)).toBe("0 of 0 · 0% · 1 min 23 s so far");
+  });
+});
+
+describe("backgroundStartRun (P6P-PANEL)", () => {
+  const run: StartRun = { jobId: "job-1", status: "running", done: 5, total: 40, startedAt: at(-60), finishedAt: null };
+  const sendJob = (over: Record<string, unknown> = {}) =>
+    ({ id: "job-1", kind: "send", status: "running", counts: {}, ...over }) as Parameters<typeof backgroundStartRun>[0];
+  const status = (over: Record<string, unknown> = {}) => ({ tickerSilent: false, startRun: run, ...over });
+
+  test("the run while the background sender runs: the card's numbers", () => {
+    // No counts on the page's copy yet: the status route's numbers.
+    expect(backgroundStartRun(sendJob(), status())).toEqual(progressOf(5, 40));
+    // The page's fresher copy once it has counts.
+    expect(backgroundStartRun(sendJob({ counts: { patients: 40, patientsDone: 12 } }), status())).toEqual(progressOf(12, 40));
+    expect(progressText(backgroundStartRun(sendJob({ counts: { patients: 40, patientsDone: 12 } }), status())!)).toBe("12 of 40 · 30%");
+  });
+
+  test("none while the background sender is silent, for another job or kind, or once it ended", () => {
+    expect(backgroundStartRun(sendJob(), status({ tickerSilent: true }))).toBeNull();
+    expect(backgroundStartRun(sendJob({ id: "job-2" }), status())).toBeNull();
+    expect(backgroundStartRun(sendJob({ kind: "export_all" }), status())).toBeNull();
+    expect(backgroundStartRun(sendJob({ status: "done" }), status())).toBeNull();
+    expect(backgroundStartRun(sendJob(), status({ startRun: null }))).toBeNull();
+    expect(backgroundStartRun(sendJob(), null)).toBeNull();
   });
 });

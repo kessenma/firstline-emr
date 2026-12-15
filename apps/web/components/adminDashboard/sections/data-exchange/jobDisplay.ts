@@ -12,6 +12,7 @@ import {
   type ResourceTypeReport,
 } from "@/lib/fhir/jobs/types";
 import { sendRunSummary } from "./connectionDisplay";
+import { progressText, type Progress } from "./autoSendTiming";
 
 // ── Status ──
 
@@ -67,9 +68,14 @@ function workingLabel(job: Pick<JobView, "kind" | "status">): string {
   return "Reading the file";
 }
 
+/**
+ * A job's status words. `background`: the progress of the "send existing patients" run while the
+ * background sender moves it (autoSendTiming → backgroundStartRun); it goes on without this page.
+ */
 export function describeJob(
   job: Pick<JobView, "kind" | "status" | "needsStep" | "error">,
   step: StepState,
+  background?: Progress | null,
 ): JobStatusView {
   if (job.kind === "api_export" && isSteppable(job)) {
     // The client's status polls move its export; this page never does, so it never pauses here.
@@ -78,6 +84,9 @@ export function describeJob(
   if (isSteppable(job)) {
     if (step.stoppedError) {
       return { label: "Stopped", tone: "bad", paused: true, detail: step.stoppedError };
+    }
+    if (background) {
+      return { label: "Sending in the background", tone: "working", paused: false, detail: progressText(background) };
     }
     if (!job.needsStep) {
       // Another window holds the job; the server says not to step it from here.

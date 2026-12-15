@@ -92,6 +92,24 @@ describe("describeJob", () => {
     expect(s.paused).toBe(false);
   });
 
+  test("the send-existing run the background sender moves: never 'Paused · Open this page' (P6P-PANEL)", () => {
+    const background = { done: 12, total: 40, remaining: 28, percent: 30 };
+    const send = (needsStep: boolean) => job({ kind: "send", status: "running", needsStep });
+    for (const [needsStep, live] of [[true, false], [true, true], [false, true], [false, false]] as const) {
+      expect(describeJob(send(needsStep), { live }, background)).toEqual({
+        label: "Sending in the background",
+        tone: "working",
+        paused: false,
+        detail: "12 of 40 · 30%",
+      });
+    }
+    // A step that failed on this page still says so.
+    expect(describeJob(send(true), { live: true, stoppedError: "Network down" }, background).label).toBe("Stopped");
+    // Without the background sender: the usual words.
+    expect(describeJob(send(true), { live: false }, null).detail).toBe("Open this page to continue.");
+    expect(describeJob(job({ kind: "send", status: "done" }), { live: false }, background).label).toBe("Done");
+  });
+
   test("final and waiting statuses", () => {
     expect(describeJob(job({ status: "awaiting_confirmation" }), { live: true }).label).toBe("Ready to review");
     expect(describeJob(job({ status: "failed", error: "Not a FHIR file" }), { live: true })).toMatchObject({
