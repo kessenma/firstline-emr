@@ -52,7 +52,7 @@ async function main() {
   checkTarget();
   // Imported after the checks so a bad DATABASE_URL fails with a clear message.
   const { db: rootDb } = await import("../db");
-  const { seedDemo } = await import("../lib/demo/seed");
+  const { seedDemo, writeDemoMarker } = await import("../lib/demo/seed");
 
   const [{ users: userCount, patients: patientCount }] = (
     await rootDb.execute(
@@ -67,9 +67,15 @@ async function main() {
   }
 
   // One transaction: a failed seed leaves the database empty, not half-filled.
-  const seeded = await rootDb.transaction((tx) =>
-    seedDemo(tx, { password: DEMO_PASSWORD }),
-  );
+  // The database was empty, so it is also marked as holding demo data
+  // (demo_state). That changes nothing unless the server sets DEMO_MODE=true.
+  const seeded = await rootDb.transaction(async (tx) => {
+    const result = await seedDemo(tx, {
+      password: { mode: "shared", password: DEMO_PASSWORD },
+    });
+    await writeDemoMarker(tx);
+    return result;
+  });
 
   console.log("✔ Demo data seeded.");
   console.log(

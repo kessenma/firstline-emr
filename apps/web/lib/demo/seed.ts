@@ -17,20 +17,38 @@
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { randomUUID } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 
 export const DEMO_DOMAIN = "demo.firstline.local";
+
+/**
+ * Names the data below. The reset compares it with demo_state.seed_version
+ * and seeds again when they differ, so a deploy that changes the demo data
+ * shows up without waiting for the nightly reset.
+ *
+ * Bumped by hand: change it whenever a row, a key or a value below changes.
+ */
+export const SEED_VERSION = "2026-12-15.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
   Parameters<NodePgDatabase<typeof t>["transaction"]>[0]
 >[0];
 
+export type SeedPassword =
+  /** Every staff account gets this password (the local script). */
+  | { mode: "shared"; password: string }
+  /**
+   * Every staff account gets its own long random password, hashed at once
+   * and then forgotten: it is never returned and never logged. Nobody can
+   * sign in with a password; a demo signs visitors in another way.
+   */
+  | { mode: "random" };
+
 export interface SeedDemoOptions {
-  /** Every staff account gets this password. */
-  password: string;
+  password: SeedPassword;
 }
 
 /** What was written, for the caller to report. */
@@ -48,19 +66,88 @@ export interface SeedDemoResult {
   intakePath: string;
 }
 
+// Built from a phrase at load time, so no long constant sits in the source.
+const SEED_NAMESPACE = createHash("sha1")
+  .update("firstline-demo-seed")
+  .digest()
+  .subarray(0, 16);
+
+/**
+ * The id of a seeded row: a UUID (version 5 layout) worked out from the table
+ * and the row's key. The same key gives the same id on every server and after
+ * every reset, so sessions, open charts, links and phone sync survive a reset.
+ */
+export function seedId(table: string, key: string): string {
+  const bytes = createHash("sha1")
+    .update(SEED_NAMESPACE)
+    .update(`${table}:${key}`)
+    .digest()
+    .subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join("-");
+}
+
+/**
+ * seedId() for one run of the seed. A key used twice in the same table gets
+ * "#2", "#3"… appended, so two rows never share an id and the result is still
+ * the same on every run.
+ */
+function seedIds() {
+  const seen = new Map<string, number>();
+  return (table: string, key: string) => {
+    const name = `${table}:${key}`;
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    return seedId(table, n === 1 ? key : `${key}#${n}`);
+  };
+}
+
 const daysAgo = (n: number, hours = 0) =>
   new Date(Date.now() - n * 86_400_000 - hours * 3_600_000);
 const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000);
 
 /**
+ * Record that this database holds the demo data: the demo_state row, the
+ * second of the two keys that make a server a demo (lib/demo/config.ts).
+ * Call it in the same transaction as seedDemo(), and only for a database
+ * that was empty before or is already marked.
+ */
+export async function writeDemoMarker(db: SeedTx): Promise<void> {
+  await db
+    .insert(t.demoState)
+    .values({ id: 1, seedVersion: SEED_VERSION })
+    .onConflictDoUpdate({
+      target: t.demoState.id,
+      set: { seedVersion: SEED_VERSION, seededAt: new Date() },
+    });
+}
+
+/**
  * Write the demo data into `db`. Run it inside one transaction, so a failed
  * seed leaves the database as it was, not half-filled.
+ *
+ * Every row gets an id worked out from its key (seedId), so seeding again
+ * writes the same ids. Dates are relative to now.
  */
 export async function seedDemo(
   db: SeedTx,
   options: SeedDemoOptions,
 ): Promise<SeedDemoResult> {
-  const password = await bcrypt.hash(options.password, 10);
+  const id = seedIds();
+  const sharedHash =
+    options.password.mode === "shared"
+      ? await bcrypt.hash(options.password.password, 10)
+      : null;
+  const passwordHash = async () =>
+    sharedHash ?? bcrypt.hash(randomBytes(32).toString("base64url"), 10);
 
   // The block below keeps the indentation it had inside the script's
   // transaction callback, so edits to the seed data made on other branches
@@ -195,11 +282,12 @@ export async function seedDemo(
       const [row] = await db
         .insert(t.users)
         .values({
+          id: id("users", s.key),
           email: `${s.key}@${DEMO_DOMAIN}`,
           firstName: s.firstName,
           lastName: s.lastName,
           accountType: s.accountType,
-          password,
+          password: await passwordHash(),
           doctorSpecialty: s.specialties ?? [],
           languages: s.languages,
           countries: ["Jordan"],
@@ -212,9 +300,10 @@ export async function seedDemo(
         })
         .returning();
       staff[s.key] = row;
-      await db.insert(t.userSettings).values({ userId: row.id });
+      await db.insert(t.userSettings).values({ id: id("user_settings", s.key), userId: row.id });
       if (s.admin) {
         await db.insert(t.admins).values({
+          id: id("admins", s.key),
           userId: row.id,
           firstName: row.firstName,
           lastName: row.lastName,
@@ -230,6 +319,7 @@ export async function seedDemo(
     const [mission] = await db
       .insert(t.missions)
       .values({
+        id: id("missions", "amman"),
         name: "Amman Orthopedic Mission",
         country: "Jordan",
         city: "Amman",
@@ -248,6 +338,7 @@ export async function seedDemo(
       })
       .returning();
     await db.insert(t.missions).values({
+      id: id("missions", "irbid"),
       name: "Irbid Follow-up Clinic",
       country: "Jordan",
       city: "Irbid",
@@ -517,6 +608,7 @@ export async function seedDemo(
       const [row] = await db
         .insert(t.patients)
         .values({
+          id: id("patients", `${p.firstName} ${p.lastName}`.trim() || "not-yet-registered"),
           firstName: p.firstName || null,
           lastName: p.lastName || null,
           gender: submitted ? p.gender : null,
@@ -575,6 +667,7 @@ export async function seedDemo(
 
       if (p.lead) {
         await db.insert(t.patientCareTeam).values({
+          id: id("patient_care_team", `${row.id}:${staff[p.lead].id}`),
           patientId: row.id,
           userId: staff[p.lead].id,
           role: "surgeon",
@@ -590,6 +683,7 @@ export async function seedDemo(
     // Extra care-team members, and one patient with two lead surgeons (admin conflict queue).
     await db.insert(t.patientCareTeam).values([
       {
+        id: id("patient_care_team", `${byName("Mahmoud").id}:${staff.sara.id}`),
         patientId: byName("Mahmoud").id,
         userId: staff.sara.id,
         role: "consulting",
@@ -597,6 +691,7 @@ export async function seedDemo(
         assignedBy: staff.omar.id,
       },
       {
+        id: id("patient_care_team", `${byName("Gul").id}:${staff.huda.id}`),
         patientId: byName("Gul").id,
         userId: staff.huda.id,
         role: "triage",
@@ -604,6 +699,7 @@ export async function seedDemo(
         assignedBy: staff.huda.id,
       },
       {
+        id: id("patient_care_team", `${byName("Samir").id}:${staff.omar.id}`),
         patientId: byName("Samir").id,
         userId: staff.omar.id,
         role: "surgeon",
@@ -612,6 +708,7 @@ export async function seedDemo(
       },
     ]);
     await db.insert(t.careTeamConflicts).values({
+      id: id("care_team_conflicts", byName("Samir").id),
       patientId: byName("Samir").id,
       conflictingUserIds: [staff.james.id, staff.omar.id],
       status: "unresolved",
@@ -729,6 +826,7 @@ export async function seedDemo(
         .insert(t.notes)
         .values({
           ...n.note,
+          id: id("notes", `${n.note.patientId}:${author.id}:${n.note.noteType}`),
           authorId: author.id,
           authorName: name(n.author),
           attendingPhysicianId:
@@ -744,6 +842,7 @@ export async function seedDemo(
         .returning();
       for (const [k, editType] of n.edits.entries()) {
         await db.insert(t.noteEdits).values({
+          id: id("note_edits", `${note.id}:${editType}`),
           noteId: note.id,
           editorId: author.id,
           editorName: name(n.author),
@@ -765,6 +864,7 @@ export async function seedDemo(
       daysBack: number,
       validated = false,
     ) => ({
+      id: id("med_orders", p.id),
       oid: `MO-${p.id.slice(0, 6).toUpperCase()}`,
       doctorSpecialty: staff[drKey].doctorSpecialty?.[0] ?? "",
       prescribingDr: name(drKey),
@@ -838,6 +938,7 @@ export async function seedDemo(
       items: Array<[string, string, string, string]>,
       extra: Partial<typeof t.rxOrders.$inferInsert> = {},
     ) => ({
+      id: id("rx_orders", `${p.id}:${daysBack}`),
       patientId: p.id,
       rxOrderId: `RX-${p.id.slice(0, 4).toUpperCase()}${daysBack}`,
       doctorSpecialty: staff[drKey].doctorSpecialty?.[0] ?? null,
@@ -960,6 +1061,7 @@ export async function seedDemo(
       const [thread] = await db
         .insert(t.telegramThreads)
         .values({
+          id: id("telegram_threads", p.telegramChatId!),
           chatId: p.telegramChatId!,
           patientId: p.id,
           participants: [],
@@ -979,7 +1081,7 @@ export async function seedDemo(
       for (const [sender, text, hoursAgo, translated] of msgs) {
         const isPatient = sender === "patient";
         const message = {
-          id: randomUUID(),
+          id: id("telegram_messages", `${p.telegramChatId}:${hoursAgo}h`),
           text,
           sender: isPatient ? "patient" : name(sender),
           senderId: isPatient ? p.telegramChatId : staff[sender].id,
@@ -1007,6 +1109,7 @@ export async function seedDemo(
     // Intake form link for the Telegram patient who hasn't filled it in yet.
     const newcomer = patients.find((p) => !p.hasSubmittedInfo)!;
     await db.insert(t.telegramIntakeTokens).values({
+      id: id("telegram_intake_tokens", "demo-intake-token"),
       token: "demo-intake-token",
       patientId: newcomer.id,
       telegramChatId: newcomer.telegramChatId!,
@@ -1014,6 +1117,7 @@ export async function seedDemo(
       isValid: true,
     });
     await db.insert(t.patientIntakes).values({
+      id: id("patient_intakes", "default"),
       mode: "default",
       intakeMessage:
         "Welcome to the Amman Orthopedic Mission. Please fill in the short form below so our team can review your case.",
@@ -1025,6 +1129,7 @@ export async function seedDemo(
     // ── Video calls ──────────────────────────────────────────────────────────
     await db.insert(t.videoCallSessions).values([
       {
+        id: id("video_call_sessions", "demo-room-rania"),
         patientId: byName("Rania").id,
         roomName: "demo-room-rania",
         startedById: staff.james.id,
@@ -1040,6 +1145,7 @@ export async function seedDemo(
         photoConsentById: staff.james.id,
       },
       {
+        id: id("video_call_sessions", "demo-room-zahra"),
         patientId: byName("Zahra").id,
         roomName: "demo-room-zahra",
         startedById: staff.youssef.id,
@@ -1062,6 +1168,7 @@ export async function seedDemo(
       const [n] = await db
         .insert(t.notifications)
         .values({
+          id: id("notifications", message),
           message,
           type,
           patientId: patient?.id,
@@ -1073,6 +1180,7 @@ export async function seedDemo(
         .insert(t.userNotifications)
         .values(
           userKeys.map((k, i) => ({
+            id: id("user_notifications", `${n.id}:${staff[k].id}`),
             userId: staff[k].id,
             notificationId: n.id,
             read: i % 2 === 1,
@@ -1116,6 +1224,7 @@ export async function seedDemo(
     );
 
     await db.insert(t.adminNotifications).values({
+      id: id("admin_notifications", "day-3-lists"),
       senderId: staff.amira.id,
       message: "Surgery lists for day 3 are final",
       type: "announcement",
@@ -1126,6 +1235,7 @@ export async function seedDemo(
 
     // ── Admin queues ─────────────────────────────────────────────────────────
     await db.insert(t.userProfileUpdateRequests).values({
+      id: id("user_profile_update_requests", "sara:doctorSpecialty"),
       userId: staff.sara.id,
       fieldName: "doctorSpecialty",
       currentValue: staff.sara.doctorSpecialty,
@@ -1136,6 +1246,7 @@ export async function seedDemo(
     });
     await db.insert(t.userFeedback).values([
       {
+        id: id("user_feedback", "huda:hospital-filter"),
         userId: staff.huda.id,
         category: "feature_request",
         title: "Filter dashboard by hospital",
@@ -1147,6 +1258,7 @@ export async function seedDemo(
         appVersion: "1.0.130",
       },
       {
+        id: id("user_feedback", "omar:offline-notes"),
         userId: staff.omar.id,
         category: "offline_access",
         title: "Notes saved offline showed up after reconnecting",
@@ -1187,6 +1299,7 @@ export async function seedDemo(
     ];
     await db.insert(t.staffBotLinks).values(
       tgLinks.map(([key, tgId, username, first, status]) => ({
+        id: id("staff_bot_links", key),
         userId: staff[key].id,
         telegramUserId: tgId,
         chatId: tgId,
@@ -1207,6 +1320,7 @@ export async function seedDemo(
       status: "sent" | "dropped" | "failed",
       extra: { dropReason?: string; lastError?: string; attempts?: number } = {},
     ) => ({
+      id: id("notification_deliveries", `${key}:${kind}:${hoursAgo}h`),
       userId: staff[key].id,
       kind,
       status,
