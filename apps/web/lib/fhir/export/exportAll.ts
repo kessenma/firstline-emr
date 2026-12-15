@@ -251,12 +251,12 @@ let defaultStep: StepFunction<ExportAllCursor> | null = null;
  * Narrowing an export-all job may carry (Phase 8: `firstline export all --mission … --types …`).
  * Stored in `fhir_jobs.options`; a job without them exports every chart and type, as before.
  */
-export interface ExportAllJobOptions {
+export type ExportAllJobOptions = {
   /** Only patients in these missions (and only these missions' Locations). */
   missionIds?: string[];
   /** Only these FHIR resource types. */
   types?: string[];
-}
+};
 
 /** The narrowing stored on a job; `{}` when there is none. */
 export function exportAllOptionsOf(job: Pick<FhirJob, "options">): ExportAllJobOptions {
