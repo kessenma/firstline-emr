@@ -1024,3 +1024,20 @@ Checked:    phase-8 30/30 twice in a row; t2 at b948ec2 (deploy, reseed) phase-8
 Next:       lead merges; P8-F boxes and testing.md lines from the report.
 Watch out:  Next 16 runs one dev server per apps/web: stack B needs a second checkout. phase-8.ts
             disconnects A's earlier OpenEMR connection (web route) and connects again each run.
+
+## 2026-12-15 · P8-G docs · worker openemr-p8-docs
+Did:        openemr/command-line.mdx (getting it, keys and pairing, commands, --json and exit
+            codes with a Source link to exitCodes.ts, automation examples, recipe and setup
+            script, what it doesn't do, expiry notices, troubleshooting); shots fhircli-01…05;
+            status row Being built; IT admin guide "From the command line"; links from export,
+            connect, send, api; admin/data-exchange panel row, section and shot dataex-03;
+            security checklist "Command-line keys"; backups (not in backups; a destructive
+            restore with users removes keys).
+Checked:    every CLI line and message on the page run against a scratch stack (login from
+            stdin, whoami, doctor, export all, --json, exit 2/3/4/8/10, expiry warning, revoked
+            key, chmod refusal, recipe and --script); every command and flag on the changed pages
+            against --help; code-refs, shots, docs build, internal links in out/, commitlint.
+Next:       lead merges; flip the status row to Available at the phase check.
+Watch out:  The compose docs don't list volumes, so the firstline-cli volume is named on the
+            command-line page only. "1 possible duplicate need an admin's decision" (CLI grammar).
+
