@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0053_session_token_version
+-- covers-journal-through: 0054_web_session_version
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -102,6 +102,7 @@ CREATE TABLE "users" (
 	"two_factor_status" varchar(20),
 	"two_factor_grace_deadline" timestamp with time zone,
 	"token_version" integer DEFAULT 0 NOT NULL,
+	"web_session_version" integer DEFAULT 0 NOT NULL,
 	"last_login" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,

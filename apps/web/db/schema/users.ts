@@ -93,6 +93,9 @@ export const users = pgTable(
     // Phone session tokens carry this number; raising it signs the account out
     // of every phone (password change, denial). See lib/sessionToken.ts.
     tokenVersion: integer("token_version").default(0).notNull(),
+    // Web sign-ins carry this number; raising it ends the account's web
+    // sessions (password change). See lib/webSessions.ts.
+    webSessionVersion: integer("web_session_version").default(0).notNull(),
 
     // Timestamps
     lastLogin: timestamp("last_login", { withTimezone: true }),

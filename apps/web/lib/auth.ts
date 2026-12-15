@@ -20,6 +20,7 @@ import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { signSessionToken } from "@/lib/sessionToken";
+import { requireCurrentWebSession } from "@/lib/webSessions";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
 
@@ -49,6 +50,8 @@ interface ExtendedJWT {
   image?: string;
   userSettingsId?: string;
   accessToken?: string;
+  /** Web session version (lib/webSessions.ts). */
+  wv?: number;
 }
 
 interface SessionUser extends NextAuthUser {
@@ -69,6 +72,7 @@ interface SessionUser extends NextAuthUser {
   token?: string;
   userSettingsId?: string;
   tokenVersion?: number;
+  webSessionVersion?: number;
 }
 
 interface Credentials {
@@ -114,6 +118,7 @@ async function createSessionUser(
     token: undefined,
     userSettingsId: settings?.id,
     tokenVersion: user.tokenVersion ?? 0,
+    webSessionVersion: user.webSessionVersion ?? 0,
   };
 }
 
@@ -240,6 +245,12 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user, account, profile, trigger, session }) {
       const extendedToken = token as unknown as ExtendedJWT;
 
+      // An existing session ends once the account's web session version has
+      // moved on (password change); NextAuth then clears the cookie.
+      if (!user) {
+        await requireCurrentWebSession(extendedToken);
+      }
+
       if (trigger === "update" && session?.user?.doctorSpecialty) {
         extendedToken.doctorSpecialty = (
           session.user.doctorSpecialty as string[]
@@ -280,6 +291,7 @@ export const authOptions: NextAuthOptions = {
         extendedToken.doctorSpecialty = sessionUser.doctorSpecialty || [];
         extendedToken.gender = sessionUser.gender;
         extendedToken.userSettingsId = sessionUser.userSettingsId;
+        extendedToken.wv = sessionUser.webSessionVersion ?? 0;
         // Same kind of session token as the phone's (purpose and token
         // version included), still signed with NEXTAUTH_SECRET as before.
         extendedToken.accessToken = signSessionToken(

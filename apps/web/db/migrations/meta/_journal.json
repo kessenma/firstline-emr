@@ -379,6 +379,13 @@
       "when": 1797278793541,
       "tag": "0053_session_token_version",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797309406515,
+      "tag": "0054_web_session_version",
+      "breakpoints": true
     }
   ]
 }

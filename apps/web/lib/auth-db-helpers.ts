@@ -4,6 +4,7 @@ import { users, securityQuestions, admins, type User, type SecurityQuestion, typ
 import { eq, and, gt } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { nextTokenVersion } from '@/lib/sessionTokenAccount';
+import { nextWebSessionVersion } from '@/lib/webSessions';
 
 /**
  * User Authentication Helpers
@@ -24,8 +25,10 @@ export async function updateUserPassword(userId: string, hashedPassword: string)
     .update(users)
     .set({
       password: hashedPassword,
-      // A new password signs the account out of every phone.
+      // A new password signs the account out of every phone and every
+      // browser.
       tokenVersion: nextTokenVersion(),
+      webSessionVersion: nextWebSessionVersion(),
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));
@@ -90,8 +93,10 @@ export async function resetPasswordWithCode(
     .update(users)
     .set({
       password: newPasswordHash,
-      // A new password signs the account out of every phone.
+      // A new password signs the account out of every phone and every
+      // browser.
       tokenVersion: nextTokenVersion(),
+      webSessionVersion: nextWebSessionVersion(),
       tempPasswordResetCode: null,
       tempCodeExpiry: null,
       updatedAt: new Date(),
@@ -153,8 +158,10 @@ export async function resetPasswordWithLink(
     .update(users)
     .set({
       password: newPasswordHash,
-      // A new password signs the account out of every phone.
+      // A new password signs the account out of every phone and every
+      // browser.
       tokenVersion: nextTokenVersion(),
+      webSessionVersion: nextWebSessionVersion(),
       adminResetPasswordLink: null,
       adminResetLinkExpiry: null,
       updatedAt: new Date(),
