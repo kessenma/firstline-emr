@@ -15,6 +15,7 @@
   --color-secondary-foreground: hsl(var(--secondary-foreground));
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive-hover: hsl(var(--destructive-hover));
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
   --color-accent: hsl(var(--accent));
@@ -556,6 +557,8 @@
     /* Red 600: its light label reads at 4.6:1 (WCAG AA) on red buttons and badges. */
     --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 98%;
+    /* Red 700 under the pointer: darker, so the label reads better, never worse. */
+    --destructive-hover: 0 73.7% 41.8%;
 
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
@@ -604,6 +607,7 @@
  
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
+    --destructive-hover: 0 62.8% 25%;
     /* The dark red above is a background; as text on the dark page it was 2:1. */
     --destructive-text: 0 84.2% 70%;
  

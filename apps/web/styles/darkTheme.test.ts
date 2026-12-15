@@ -43,6 +43,29 @@ describe("red buttons", () => {
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 
+  test.each([
+    ["light", rootBlock],
+    ["dark", darkBlock],
+  ])("the label still reads at 4.5:1 or more on the hover red (%s)", (_theme, block) => {
+    const ratio = contrast(token(block, "destructive-foreground"), token(block, "destructive-hover"));
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test.each([
+    ["light", rootBlock],
+    ["dark", darkBlock],
+  ])("the hover red is darker than the red itself (%s)", (_theme, block) => {
+    expect(token(block, "destructive-hover")[2]).toBeLessThan(token(block, "destructive")[2]);
+  });
+
+  test("red buttons and badges change to the hover red, not to a see-through red", () => {
+    for (const file of ["button.tsx", "badge.tsx"]) {
+      const source = readFileSync(join(import.meta.dir, "..", "components", "ui", file), "utf8");
+      expect(source).toContain("hover:bg-destructive-hover");
+      expect(source).not.toMatch(/hover:bg-destructive\/\d+/);
+    }
+  });
+
   test("light red is red 600, the same red as the phone's confirm button", () => {
     expect(token(rootBlock, "destructive")).toEqual([0, 72.2, 50.6]);
   });
