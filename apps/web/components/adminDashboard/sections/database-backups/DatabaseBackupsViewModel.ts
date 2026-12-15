@@ -1,6 +1,12 @@
 import { useSession } from "next-auth/react";
 import { useState, useCallback, useEffect } from "react";
 import { useToast } from "@/components/hooks/useToast";
+import {
+  finishPartUpload,
+  PartUploadError,
+  uploadBackupInParts,
+  type PartUploadProgress,
+} from "@/lib/backup/parts/client";
 import type {
   BackupSummary,
   RestorePreview,
@@ -407,52 +413,48 @@ export function useDatabaseBackupsViewModel() {
   );
 
   // ── Encrypted Upload ──
+  // Sent in parts (lib/backup/parts), so the file's size isn't limited by one
+  // request. Returns true when the backup was imported.
   const [isUploadingEncrypted, setIsUploadingEncrypted] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<PartUploadProgress | null>(null);
+  // An upload the server kept after a wrong passphrase: retry without re-sending.
+  const [keptUpload, setKeptUpload] = useState<{ id: string; file: File } | null>(null);
 
   const handleUploadEncrypted = useCallback(
-    async (file: File, passphrase: string) => {
+    async (file: File, passphrase: string): Promise<boolean> => {
       try {
         setIsUploadingEncrypted(true);
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("passphrase", passphrase);
-
-        const response = await fetch(
-          "/api/admin/POST/backups/upload-encrypted",
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-            body: formData,
-          },
-        );
-
-        if (!response.ok) {
-          const err = await response.json().catch(() => ({}));
-          throw new Error(err.message || "Upload failed");
-        }
-
-        const data = await response.json();
+        const opts = { token, passphrase, onProgress: setUploadProgress };
+        const backup =
+          keptUpload && keptUpload.file === file
+            ? await finishPartUpload(keptUpload.id, opts)
+            : await uploadBackupInParts(file, opts);
+        setKeptUpload(null);
 
         setToast?.({
           title: "Upload Complete",
-          description: `Backup imported: ${data.backup.totalRecords} records from ${data.backup.backupMode} backup.`,
+          description: `Backup imported: ${backup.totalRecords} records from ${backup.backupMode} backup.`,
         });
 
         await fetchBackups();
+        return true;
       } catch (error: any) {
         console.error("Upload encrypted error:", error);
+        setKeptUpload(
+          error instanceof PartUploadError && error.uploadId ? { id: error.uploadId, file } : null,
+        );
         setToast?.({
           title: "Upload Failed",
           description: error.message || "Failed to upload encrypted backup.",
           variant: "destructive",
         });
+        return false;
       } finally {
         setIsUploadingEncrypted(false);
+        setUploadProgress(null);
       }
     },
-    [token, setToast, fetchBackups],
+    [token, keptUpload, setToast, fetchBackups],
   );
 
   return {
@@ -491,6 +493,8 @@ export function useDatabaseBackupsViewModel() {
     handleDownloadEncrypted,
     isUploadingEncrypted,
     handleUploadEncrypted,
+    uploadProgress,
+    keptUpload,
     destructiveMode,
     setDestructiveMode,
     confirmationPhrase,

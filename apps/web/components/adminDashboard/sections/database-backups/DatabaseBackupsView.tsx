@@ -37,6 +37,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { formatBytes } from "@/lib/backup/parts/limits";
 import { useDatabaseBackupsViewModel } from "./DatabaseBackupsViewModel";
 import type { ConflictStrategy } from "@firstline/shared/admin";
 
@@ -784,7 +785,8 @@ export default function DatabaseBackupsView({
               <Button
                 size="sm"
                 onClick={() => {
-                  vm.handleUploadEncrypted(uploadFile, uploadPassphrase).then(() => {
+                  vm.handleUploadEncrypted(uploadFile, uploadPassphrase).then((imported) => {
+                    if (!imported) return;
                     setUploadFile(null);
                     setUploadPassphrase("");
                     if (uploadInputRef.current) uploadInputRef.current.value = "";
@@ -802,6 +804,19 @@ export default function DatabaseBackupsView({
             </>
           )}
         </div>
+        {vm.uploadProgress && (
+          <p className="text-xs text-muted-foreground mt-3" data-testid="backup-upload-progress">
+            {vm.uploadProgress.phase === "sending"
+              ? `Sending part ${vm.uploadProgress.part} of ${vm.uploadProgress.partCount} · ${formatBytes(vm.uploadProgress.sentBytes)} of ${formatBytes(vm.uploadProgress.totalBytes)}`
+              : "Checking the file on the server…"}
+          </p>
+        )}
+        {!vm.isUploadingEncrypted && vm.keptUpload && vm.keptUpload.file === uploadFile && (
+          <p className="text-xs text-muted-foreground mt-3">
+            The file is still on the server for a day. Enter the passphrase again to retry
+            without sending it again.
+          </p>
+        )}
       </Card>
 
       {/* Storage File Browser */}
