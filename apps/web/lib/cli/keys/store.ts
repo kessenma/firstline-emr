@@ -588,7 +588,7 @@ export async function issueCliToken(db: CliDb, formText: string, ctx: TokenConte
   if (issued.kind === "rate") {
     return tokenError(429, "rate_limited", `More than ${TOKEN_RATE_PER_MIN} tokens in a minute; reuse a token until it expires.`, issued.retryAfterS);
   }
-  const body: TokenResponse & { warning?: string } = {
+  const body: TokenResponse = {
     access_token: issued.token,
     token_type: "Bearer",
     expires_in: CLI_TOKEN_TTL_SECONDS,

@@ -14,6 +14,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/db/schema";
 import { makeTestKey, signAssertion, type TestKey } from "@/lib/fhir/api/auth/testKeys";
+import type { TokenResponse } from "@firstline/shared/cli";
 import type { AdminNotice, Notifier } from "../notices";
 
 const url = process.env.CLI_KEYS_TEST_DATABASE_URL;
@@ -190,7 +191,7 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
     const jti = randomUUID();
     const res = await token(id, key, { jti, ip: "203.0.113.9" });
     expect(res.status).toBe(200);
-    const body = res.body as { access_token: string; expires_in: number; scope: string; key_expires_at: string; warning?: string };
+    const body = res.body as TokenResponse;
     expect(body.access_token.startsWith("flc_")).toBe(true);
     expect(body.expires_in).toBe(300);
     expect(body.scope).toBe("export");
@@ -306,7 +307,7 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
     clock = expiresAt - 60 * 60 * 1000;
     const res = await token(id, key); // a token request checks this key too
     expect(res.status).toBe(200);
-    expect((res.body as { warning?: string }).warning).toContain("within 24 hours");
+    expect((res.body as TokenResponse).warning).toContain("within 24 hours");
     expect(mine()).toHaveLength(3);
     await check(expiresAt + 1000);
     await check(expiresAt + 2000);

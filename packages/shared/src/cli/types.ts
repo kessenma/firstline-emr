@@ -60,6 +60,11 @@ export interface TokenResponse {
   scope: string;
   /** When the key expires; the CLI warns from this, not from its config file (CD15). */
   key_expires_at: string;
+  /**
+   * In the key's last week (and once expired): the line the CLI prints on stderr (CD15). Optional;
+   * the CLI can also build it from `key_expires_at`.
+   */
+  warning?: string;
 }
 
 // ── Keys (admin panel, whoami) ──
