@@ -15,7 +15,14 @@ jest.mock('../LocalDataGuard', () => ({
   }),
 }));
 
+jest.mock('../demoMedia', () => ({
+  clearDemoMedia: jest.fn(async () => {
+    mockSteps.push('clear demo photos and voice notes');
+  }),
+}));
+
 import { leaveDemo } from '../DemoService';
+import { clearDemoMedia } from '../demoMedia';
 import { clearLocalData } from '../LocalDataGuard';
 import { forgetServer } from '../../config';
 import { sessionEvents } from '../sessionEvents';
@@ -45,12 +52,20 @@ describe('leaveDemo', () => {
     await leaveDemo(signOut);
 
     expect(mockSteps).toEqual([
+      'clear demo photos and voice notes',
       'forget https://demo.example.org',
       'first screen',
       'sign out',
       'clear local data',
     ]);
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the photos and voice notes the visitor tried, also when signing out fails', async () => {
+    await leaveDemo(async () => {
+      throw new Error('disconnect failed');
+    });
+    expect(clearDemoMedia).toHaveBeenCalledTimes(1);
   });
 
   it('clears through the LocalDataGuard path, not just a sign-out', async () => {
@@ -67,7 +82,12 @@ describe('leaveDemo', () => {
     await expect(leaveDemo(signOut)).resolves.toBeUndefined();
 
     expect(clearLocalData).toHaveBeenCalledTimes(1);
-    expect(mockSteps).toEqual(['forget https://demo.example.org', 'first screen', 'clear local data']);
+    expect(mockSteps).toEqual([
+      'clear demo photos and voice notes',
+      'forget https://demo.example.org',
+      'first screen',
+      'clear local data',
+    ]);
   });
 
   it('does not throw when clearing fails', async () => {
