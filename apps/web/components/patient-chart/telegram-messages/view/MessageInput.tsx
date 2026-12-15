@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Send, Image, Plus, Globe } from 'lucide-react';
 import AudioRecorder from "./AudioRecorder";
 import { AutoExpandingInput } from "@/components/ui/auto-expanding-input";
+import { DemoSampleRow } from "@/components/demo/DemoSampleRow";
 
 interface MessageInputProps {
     newMessage: string;
@@ -132,6 +133,20 @@ export const MessageInput: React.FC<MessageInputProps> = ({
                     </Button>
                 </div>
             </div>
+
+            {/* Demo only (it renders nothing anywhere else): the made-up photo or
+                voice note that ships with the app goes to the same two functions
+                a picked file or a recording goes to, which keep it on the device. */}
+            {expanded && (
+                <DemoSampleRow
+                    kinds={["photo", "voice"]}
+                    disabled={isLoading}
+                    onSample={(file, sample) => {
+                        if (sample.kind === "photo") sendImage(file);
+                        else sendAudioMessage(file, sample.durationSeconds ?? 0);
+                    }}
+                />
+            )}
         </form>
     );
 };

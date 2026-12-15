@@ -242,6 +242,13 @@ describe("demoDecision", () => {
     expect(demoDecision("PATCH", "/api/patient/abc")).toBe("allow");
     expect(demoDecision("POST", "/api/telegram-thread/900000100/send-text")).toBe("allow");
     expect(demoDecision("POST", "/api/patient/abc/upload-photo")).toBe("block");
+    // A photo or voice note for a patient: neither the upload nor the message
+    // that would point at it (plan D10, Phase 3B). Text still goes through.
+    expect(demoDecision("POST", "/api/telegram-thread/900000100/upload-photo")).toBe("block");
+    expect(demoDecision("POST", "/api/telegram-thread/900000100/upload-audio")).toBe("block");
+    expect(demoDecision("POST", "/api/telegram-thread/900000100/send-photo")).toBe("block");
+    expect(demoDecision("POST", "/api/telegram-thread/900000100/send-audio")).toBe("block");
+    expect(demoDecision("GET", "/api/telegram-thread/900000100/get")).toBe("allow");
     expect(demoDecision("POST", "/api/internal-messages/abc/upload-audio")).toBe("block");
     expect(demoDecision("POST", "/api/auth/signup")).toBe("block");
     expect(demoDecision("POST", "/api/auth/forgot-password/reset-password")).toBe("block");

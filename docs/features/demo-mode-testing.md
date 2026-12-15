@@ -149,6 +149,103 @@ To run the database checks again: an empty throwaway Postgres, `bun scripts/chec
 --apply` and `bun scripts/seed-demo.ts` in `apps/web` (twice, into two databases), then compare
 `select id from <table> order by 1` for every table.
 
+### Phase 3B (web) (15 Dec 2026, branch `feat/demo-try-media-web`)
+
+On a demo, a visitor can try a patient photo or a voice note on the web. It is shown in the page
+with the words "Demo: kept on this device, not uploaded" and no file is sent. The checks are about
+three things: nothing carrying a file leaves the browser on a demo; the items are gone after a
+reload or a sign-out; and a server without `DEMO_MODE` makes the requests it made before. Every
+run below is local: a dev server (`next dev`) on a throwaway Postgres, with a small local stand-in
+for file storage that logs each request. Nothing was deployed and no image was built.
+
+| What | How | Result |
+| --- | --- | --- |
+| Types | `pnpm check-types` in `apps/web` | 1 error, the one from the baseline |
+| Unit tests, web | `pnpm test` in `apps/web` | 336 pass, 0 fail, 40 files (294 in 34 files before; 42 new in 6 files) |
+| Unit tests, shared | `pnpm test` in `packages/shared` | 47 pass, 0 fail (nothing in `packages/shared` changed) |
+| Commit messages | `commitlint --from 6eeafcdc --to HEAD` | Passes |
+| No request on a demo, chart photo | `chartPhotoCapture.test.ts`: `fetch` replaced by a recorder | A picture is kept, 0 requests. A PDF is refused in place, 0 requests. The upload function refuses on its own when told it is a demo |
+| No request on a demo, chat photo and voice note | `chatMediaSend.test.ts`, same recorder | Kept, 0 requests, nothing added to the server's message list. The functions that post a file or a media message each refuse on their own |
+| Same requests on an organization's server | The same two files | Chart: one `POST …/upload-photo`, a form with one part `file`. Chat: `upload-photo` or `upload-audio` (form parts `file`, `telegramChatId`, and `duration` for audio), then `send-photo` or `send-audio` with the same JSON as before |
+| File routes stay behind the refusal | `lib/demo/tryMediaBoundary.test.ts` reads the client sources | Only the two sender files name those routes, and each `fetch` in them comes after the refusal. A throwaway file that posted to `upload-photo` from elsewhere made the test fail; it was removed |
+| The store | `lib/demo/tryMedia.test.ts` | Items are kept per chart or chat as object URLs; removing or clearing frees them; the newest 24 are kept; an item for a patient that no longer exists breaks nothing |
+| **Use a sample** exists only on a demo | `DemoSampleRow.test.ts`, rendered with and without a demo profile | Renders nothing without one |
+| The sample files | `tryMedia.test.ts` | Both are in `public/assets/demo/`, under 80 kB, a JPEG and an MP4 audio file |
+| The demo refuses `send-photo` and `send-audio` | `lib/demo/policy.test.ts`, and both requests by hand with a demo session | 403 with the contract's body; a text message still goes through |
+
+In a browser (Chromium, driven by a script; every `fetch`, `XMLHttpRequest`, `sendBeacon` and
+WebSocket in the page was recorded with a description of its body), demo on, signed in through
+**Enter the demo**, in light and in dark:
+
+| Path | What was done | Seen |
+| --- | --- | --- |
+| Chart, Media, Patient Media | **Use a sample** | The made-up photo in the grid with the label |
+| Same box | The sample JPEG and a PDF picked through the file input, then **Upload All** | The photo in the grid with the label; the PDF stays in the queue with "Not available in the demo" |
+| Same box | Opened a kept photo | The viewer shows it (1200 px wide, "2 of 2") with the label |
+| Chart, Messaging | **Use a sample photo**, **Use a sample voice note** | Both in the thread with the label |
+| Same thread | Played the sample voice note | The button turns to Pause, the position moves, it ends, the length reads 0:08 |
+| Same thread | The sample JPEG picked through the photo input | In the thread with the label |
+| Same thread | A recording, with a stand-in microphone (see below) | In the thread with the label |
+| Same thread | Recording with the microphone refused | Nothing is recorded, as outside the demo; **Use a sample voice note** then adds one |
+| Chart, Media, Telegram Media | Looked for the chat's kept photos, opened one | Shown with the label, in the grid and in the viewer |
+| Messages page, the same chat (`/messages/<chat>`), reached without a page load | Looked at the thread | The same kept items, with the label |
+
+Across those runs: 0 requests with a file, a binary body, a `data:` or a `blob:` address in the
+body, and 0 requests to an upload or send route. The server's log for the light run shows three
+POST requests: `/api/auth/callback/demo`, `/api/demo/reset` and
+`/api/telegram/unread-messages/batch`. The storage stand-in received 0 requests, nothing left the machine, and `patient_media`,
+`telegram_messages` (all, and those with a file) and `internal_messages` held the same counts
+before and after (0, 13, 0, 0).
+
+Cleared:
+
+- After a reload: no kept item in the chart, the chat or the gallery; the media box reads "No
+  files uploaded yet".
+- After **Sign Out** from the menu and **Enter the demo** again: none (signing out loads a new
+  page).
+- Not seen in a browser, and not tested as a whole: clearing when the session ends without a page
+  load (`DemoMediaSession`), and a page the browser keeps for its Back button (the `pagehide`
+  listener in `components/demo/demoMedia.ts`). Both call the store's `clear()`, which is tested.
+
+By hand, with a demo session: a file posted to the chart's `upload-photo` and to the chat's
+`upload-photo` and `upload-audio` each got `403 {"error":"Not available in the demo","demo":true,
+"code":"demo_blocked"}`.
+
+With `DEMO_MODE` unset, same database, server restarted:
+
+| What | How | Result |
+| --- | --- | --- |
+| No **Use a sample**, no label, no banner | Chart with every section open and the chat's options open, and Telegram Media (light and dark); the Messages page's patient chat with its options open (light) | None found: no button, no "kept on this device" text, no demo element |
+| Same requests as before the change | The same three actions (chart photo, chat photo, chat recording) recorded on the commit before this branch and on this branch, then compared by a script | Identical: 1 write for the chart, 4 for the chat, same addresses, form parts, JSON and answers; the reads are the same set. Only the time in the stored file's name and the recording's size (51,025 and 51,992 bytes) differ |
+| Files reach storage as before | The storage stand-in's log | The photo and its thumbnail for the chart; the photo, its thumbnail and the recording for the chat |
+
+In both off runs `send-photo` and `send-audio` answered 500: the test setup has no Telegram token,
+so the server stops before calling Telegram. The request the browser makes is what was compared.
+
+Not checked in Phase 3B (web):
+
+- A real microphone. The browser had none; `getUserMedia` was replaced in the page by a generated
+  tone, so the recorder, its conversion and what happens to the result ran, but no browser
+  permission prompt was shown or refused. "Refused" was the stand-in rejecting the request.
+- A real camera. The web app has no camera screen for patient photos: both entry points are file
+  inputs. They were filled by the script; the system file picker was not opened.
+- The chat window that opens from the Patient Dashboard's chat column. It mounts the same thread
+  component as the Messages page; it was read, not opened.
+- Safari and Firefox. Chromium only.
+- A production build or a Docker image. `apps/web/Dockerfile` copies `apps/web/public` as a whole
+  into the build and then into the final image, which is how the two sample files get there; no
+  image was built to confirm it.
+
+For a person to check on the web (after the items under "For a person to check" below):
+
+1. Enter the demo, open a patient's chart, Media, Patient Media. **Use a sample** shows a photo
+   marked "Demo: kept on this device, not uploaded". Pick a photo of your own: the same.
+2. Messaging: record a few seconds with a real microphone. It appears in the thread, marked, and
+   plays. Refuse the microphone in the browser and try **Use a sample voice note**.
+3. Reload the page: all of them are gone.
+4. Read the wording once: the label, "Use a sample", "Use a sample photo", "Use a sample voice
+   note", and "The sample could not be loaded. Try again."
+
 ## For a person to check
 
 (only what an agent can't: a real third-party account, wording, how it feels)
@@ -286,3 +383,164 @@ What the 65 new tests cover (11 new files, all next to the code):
 - `apps/mobile/src/utils/admin/__tests__/adminApi.test.ts` and three other old suites fail for
   mock reasons unrelated to the demo.
 - The admin sections' own forms are not unit-tested with a 403; only the clients under them are.
+
+## Phase 3B (phone, code only)
+
+Branch `feat/demo-try-media-mobile`, 15 Dec 2026, from `feat/demo-mode` at 6eeafcdc. Trying a
+photo or a voice note in the demo without uploading it (plan D10), and **Use a sample** (Q12).
+Unit tests and the JavaScript bundler only: nothing here ran on a simulator or a phone, and
+nothing talked to a demo server.
+
+| Check | Before (6eeafcdc) | After |
+| --- | --- | --- |
+| `pnpm check-types` in `apps/mobile` | 0 errors | 0 errors, also at each of the commits |
+| `pnpm test` in `apps/mobile` | 28 suites: 24 pass, 4 fail. 276 tests: 272 pass, 4 fail | 39 suites: 35 pass, 4 fail. 366 tests: 362 pass, 4 fail |
+| The 4 failing suites | `App`, `AdminContext`, `SharedComponents`, `adminApi` (old mock problems) | The same 4, the same failing tests |
+| `eslint` on the 33 code files touched | 1 error (`ExpandableFAB.tsx`, already there), 3 warnings | The same error and warnings, none added |
+| Release bundle (`rock bundle`, iOS and Android, into a scratch folder) | | Builds; both sample files are in the output (below) |
+| `commitlint --from 6eeafcdc` | | Passes |
+
+What the visitor gets, path by path:
+
+| Where | In the demo | Every other server |
+| --- | --- | --- |
+| Chart, Media, **Camera** and **Gallery** (`media-gallery/hooks/useMediaUpload.ts`) | Opens as usual. The photo is first in the grid with the label on its tile, and opens in the viewer with the label as its caption | Unchanged |
+| Chart, Media, **Use a sample** (a fourth option on the add button) | The bundled photo, same place, same label. No camera, no gallery | Not shown |
+| Chart, Media, **Document** | Still "Not available in the demo" | Unchanged |
+| Patient chat, **Camera**, **Gallery**, **Audio** (`messaging/components/TelegramMessageInput.tsx`, `hooks/useTelegramMediaHandling.ts`) | Opens as usual. The photo or voice note is a bubble in the thread with the label under it; the voice note plays in the usual player | Unchanged |
+| Patient chat, **Use a sample**: **Photo**, **Voice note** (a row under the three buttons) | The bundled photo or voice note (8 s), same place, same label. No camera, gallery or microphone | Not shown |
+| Chart, Media, **Telegram Media** | What was tried in that patient's chat is listed first, with the label | Unchanged |
+| Staff chat voice notes, profile photo, licence, feedback files, mission files, backups, call recordings | Still "Not available in the demo" (call recordings: skipped silently, as before) | Unchanged |
+
+The label is exactly "Demo: kept on this device, not uploaded" (`DEMO_MEDIA_LABEL` in
+`services/demoMedia.ts`).
+
+Where the items live, and when they go:
+
+- The list is in memory (`services/demoMedia.ts`). A file the visitor took or recorded is moved
+  into `demo-media/` in the app's cache directory. A sample stays inside the app.
+- Cleared on **Leave the demo** (first step, before sign-out), on sign-out, when the local
+  database is cleared for another organization or person, when the app points at a server that
+  isn't a demo, and at app start (the folder is emptied; the list starts empty anyway).
+- A plain sign-out in the demo clears them too, although the demo's patients stay on the phone
+  until **Leave the demo** (Phase 3 behaviour).
+- After a server reset, an item attached to a seeded patient stays on that visitor's phone until
+  one of the events above: the seeded ids don't change. An item attached to a patient or chat a
+  visitor created is simply never shown again once that record is gone; nothing looks it up.
+- Nothing is written to the local database, so nothing about these items can sync.
+
+What the 90 new tests cover (11 new files, one extended):
+
+| Area | File | Checks |
+| --- | --- | --- |
+| Outside the demo, unchanged | `messaging/hooks/__tests__/useTelegramMediaHandling.test.ts`, `media-gallery/hooks/__tests__/useMediaUpload.test.ts`, `services/__tests__/PatientMediaService.upload.test.ts` | Written first, against the code as it was (commit f8c222e6), and still passing with no assertion changed: the exact request each path makes online (address, headers, form parts) and the exact queue row each writes offline |
+| In the demo, nothing sent | the same three files, `messaging/hooks/__tests__/useTelegramMessagesViewModel.test.ts` | Camera, gallery, recorder and sample each keep a local item; the upload function, `fetch` and the queue insert are not called, online or offline; the thread's own list is not written to |
+| Second line | `services/__tests__/PatientMediaService.upload.test.ts`, `messaging/hooks/__tests__/useTelegramMessagesViewModel.test.ts` | `uploadPatientPhoto` refuses on a demo before building a request. A photo and a voice note already in the offline queue are not sent on a demo (the app's fetch guard answers), and are sent on any other server |
+| Kept and cleared | `services/__tests__/demoMedia.test.ts`, `services/__tests__/DemoService.test.ts` | Moved into the folder; listed for one chart or one chat only; nothing kept outside the demo; cleared on Leave the demo, sign-out, local data cleared, a server that isn't a demo, app start; a file still being moved when the visitor leaves is dropped; samples are never moved or deleted |
+| Samples | `services/__tests__/demoSamples.test.ts` | The two bundled files, under 80 kB each; what each becomes on a development build, an iOS release build and an Android release build |
+| On screen | `messaging/components/__tests__/TelegramMessageInput.test.tsx`, `components/demo/__tests__/DemoMediaLabel.test.tsx`, `media-gallery/hooks/__tests__/usePatientPhotosViewModel.test.ts`, `media-gallery/hooks/__tests__/useTelegramMediaViewModel.test.ts`, `messaging/utils/__tests__/demoMessages.test.ts` | **Use a sample** only in the demo, and it calls neither the camera, the gallery nor the recorder; with camera or microphone access refused the usual message shows and the sample still works; the label on tiles and bubbles; a demo photo's path is never put into a request |
+
+The sample files: `apps/mobile/src/assets/demo/demo-sample-photo.jpg` (39 kB) and
+`demo-sample-voice-note.m4a` (39 kB, AAC, 8.4 s), copied unchanged; the voice note was not
+transcoded, the chat's player reads m4a. They are loaded with `require`, like the app's logo.
+Sound files are new to the app, but Re.Pack's asset rules already cover `.m4a`: no change to
+`rspack.config.mjs`, the Xcode project or Gradle. Jest got one line (`jest.config.js`). Checked
+with the release bundler: iOS writes both under `assets/src/assets/demo/`; Android writes
+`res/drawable-mdpi/src_assets_demo_demosamplephoto.jpg` and
+`res/raw/src_assets_demo_demosamplevoicenote.m4a`, the names the code expects.
+
+### Still needs a simulator or a phone
+
+Enter the demo first (**Try the demo**, **Continue**). For the chat steps use a seeded patient
+that has a Telegram chat (not all do; one without shows the link-code screen instead). Watch the
+server's storage, or its log, for uploads while doing this: there should be none.
+
+On a simulator (no camera, usually no microphone):
+
+- [ ] Chart, Media, the add button: four options, **Use a sample** on top. Tap it: the sample
+      photo is the first tile, with the label readable on the tile, on an iPhone SE and a Pro,
+      light and dark. No permission prompt.
+- [ ] Tap the tile: the viewer opens the photo, the label is its caption.
+- [ ] The same from the dashboard view of the chart (Media opens in a sheet).
+- [ ] Patient chat, the camera button: under Camera / Gallery / Audio there is a row "Use a
+      sample" with **Photo** and **Voice note**. It fits on an iPhone SE and wraps with large
+      text.
+- [ ] **Photo**: a bubble with the sample photo and the label under it. **Voice note**: a
+      bubble with the player; it plays, shows 0:08, and the label is under it. No permission
+      prompt for either.
+- [ ] Chart, Media, **Telegram Media**: both chat items are listed first with the label; the
+      voice note plays in the viewer.
+- [ ] **Camera** in the chart and in the chat on the simulator: the usual "Failed to take
+      photo" message, and the sample still works afterwards.
+- [ ] Chart, Media, **Document**: "Not available in the demo".
+- [ ] Do this on a Release build as well as a Debug build: the sample files come from the dev
+      server in one and from inside the app in the other.
+
+On a real iPhone:
+
+- [ ] Chart, Media, **Camera**: the permission prompt, then the camera. Take a photo: it is the
+      first tile with the label, and opens in the viewer. **Gallery**: pick two photos; both
+      appear.
+- [ ] Patient chat, **Camera** and **Gallery**: the photo is a bubble with the label.
+- [ ] Patient chat, **Audio**: the microphone prompt, record a few seconds, stop: a bubble with
+      the player and the label; it plays back what was said.
+- [ ] Permissions refused. In Settings, turn Camera and Microphone off for Firstline. **Camera**:
+      the usual "Failed to take photo. Please try again." **Audio**: "Microphone permission
+      denied" above the input. Then **Use a sample** (photo and voice note) works with both
+      still off, and no prompt appears.
+- [ ] Airplane mode. Take a photo in the chart and in the chat, and record a voice note: each
+      shows with the label, exactly as online. There is no "Queued" message and the chat's
+      "items queued" count stays as it was. Turn airplane mode off and wait a minute: still
+      nothing is uploaded, and the items are unchanged.
+- [ ] Close the chart and open it again, and switch tabs: the items are still there.
+- [ ] **Leave the demo**: back on "Your organization's address". Enter the demo again: none of
+      the items are there. Then sign in to an ordinary test server instead and check its
+      storage and its patient chat: nothing from the demo arrived.
+- [ ] Sign out (without leaving the demo) and enter again: the items are gone.
+- [ ] Force-quit the app and open it: the items are gone.
+- [ ] After a server reset (or after 30 quiet minutes and a new entry on another device): an
+      item on a seeded patient is still there on this phone only; nothing crashes when a
+      patient a visitor created has gone.
+- [ ] An ordinary server (not a demo): no **Use a sample** anywhere, and a photo in the chart
+      and in the chat uploads as before.
+
+On an Android phone, a release build:
+
+- [ ] **Use a sample**, photo and voice note. This is the one case where the voice note is
+      copied out of the app's resources before it plays; only a release build exercises it.
+
+### For a person to check (wording)
+
+- [ ] "Use a sample" on the chart's add button, and "Use a sample" with **Photo** / **Voice
+      note** in the chat. `ExpandableFAB.tsx`, `TelegramMessageInput.tsx`
+- [ ] "The sample couldn't be opened." when a bundled file can't be found. `demoSamples.ts`
+- [ ] The label across the lower edge of a tile (three short lines on a small phone): readable,
+      or better as a small "Demo" mark with the full words in the viewer? `DemoMediaLabel.tsx`
+
+### Found on the phone side (not fixed)
+
+Read in the code, not seen on a device:
+
+- `apps/mobile/src/components/patient-chart/media-gallery/hooks/useMediaUpload.ts`: after a
+  real upload the new photo is put into a local list that then replaces the whole grid, so
+  only the new photo would show until the chart is reopened. Demo photos don't use that list.
+- The same file: a chart photo taken offline is still queued as `upload_patient_photo` with
+  nothing that sends it (listed under Phase 3). The demo no longer reaches that code.
+- `apps/mobile/src/components/patient-chart/messaging/hooks/useTelegramMessageLoading.ts`: the
+  thread is rebuilt from the local table whenever that table's rows change, so a photo just
+  sent on an ordinary server may drop out of the thread until its row syncs back. Demo items
+  are added after that step, so they stay.
+- The same file reads message times with `new Date(...)`; synced times with a space instead of
+  `T` don't parse on the phone. Demo items are placed after any message whose time can't be read.
+- `apps/mobile/ios/FajrEMR/Info.plist`: the camera and photo library permission texts name
+  profile photos and licence documents, not patient photos.
+- The chart dashboard's Media card counts stored photos only; demo photos aren't counted.
+- The staff chat's voice note (`components/messages/MessageInput.tsx`) stays "Not available in
+  the demo": it is staff to staff, outside what Phase 3B covers.
+
+### Running the phone checks again
+
+In `apps/mobile`: `pnpm check-types`, `pnpm test` (expect the 4 old suites to fail). The bundle
+check: `pnpm exec rock bundle --platform ios --dev false --entry-file index.js --bundle-output
+<folder>/main.jsbundle --assets-dest <folder>`, then look for `demo-sample-*` under
+`<folder>/assets`; the same with `--platform android` and `--assets-dest <folder>/res`.

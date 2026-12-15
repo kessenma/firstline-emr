@@ -2,7 +2,7 @@
 // Main composed ViewModel for Telegram messaging — PowerSync offline-first
 // Reads from local SQLite, sends via API (or queues when offline)
 
-import { useEffect, useCallback, useState, useRef } from 'react';
+import { useEffect, useCallback, useMemo, useState, useRef } from 'react';
 import { usePowerSync, usePowerSyncQuery, useSyncConnection } from '../../../../hooks/powersync';
 import { TABLES } from '../../../../db';
 import { getApiUrl } from '../../../../config';
@@ -14,6 +14,8 @@ import { useTelegramMediaHandling } from './useTelegramMediaHandling';
 import { useTelegramRealtime } from './useTelegramRealtime';
 import { useTelegramTranslation } from './useTelegramTranslation';
 import { telegramMessageCache } from '../utils/telegramMessageCache';
+import { useDemoChatMedia } from '../../../../hooks/useDemoMedia';
+import { withDemoMessages } from '../utils/demoMessages';
 import type {
   TelegramMessagesViewModel,
   UseTelegramMessagesViewModelParams,
@@ -350,9 +352,19 @@ export function useTelegramMessagesViewModel({
     setRefreshing(false);
   }, [telegramChatId, loadMessages]);
 
+  // Demo server only: photos and voice notes the visitor tried in this chat. They are
+  // added for the screen here and nowhere else: not into `messages` (which translation
+  // and the media download work on), not into the local database, not into the queue.
+  // Empty on every other server, and then `shownMessages` is `messages` itself.
+  const demoItems = useDemoChatMedia(telegramChatId);
+  const shownMessages = useMemo(
+    () => withDemoMessages(messages, demoItems, currentUserName),
+    [messages, demoItems, currentUserName],
+  );
+
   return {
     // Messages
-    messages,
+    messages: shownMessages,
     isLoadingMessages: isLoadingMessages || refreshing,
     loadMessages,
 

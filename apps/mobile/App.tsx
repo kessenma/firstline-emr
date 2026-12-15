@@ -52,6 +52,7 @@ import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 import { DemoFrame } from './src/components/demo/DemoFrame';
 import { installDemoUploadGuard } from './src/services/demoUploads';
+import { installDemoMediaCleanup } from './src/services/demoMedia';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -116,6 +117,11 @@ try {
 // On a demo server no request carrying a file leaves the phone (demo plan D10). Requests
 // to every other server pass through untouched.
 installDemoUploadGuard();
+
+// Photos and voice notes a demo visitor tried stay on the phone (demo plan D10, Phase 3B).
+// Start with none: empty the folder an earlier run may have left, and clear them again
+// on sign-out and on leaving the demo.
+installDemoMediaCleanup();
 
 const queryClient = new QueryClient({
   defaultOptions: {

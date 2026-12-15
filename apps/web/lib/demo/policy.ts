@@ -60,6 +60,8 @@ const WHY = {
   tokens: "Holds or uses real bot and push tokens",
   storageView: "Image storage: view only",
   upload: "No file reaches a demo server",
+  mediaMessage:
+    "A chat message that points at a stored file. A demo stores none; both clients keep media on the device",
   signUp: "Sign-up is off on the demo",
   password: "Shared accounts: no password reset or change",
   secondFactor: "Shared accounts: no authenticator or passkey setup",
@@ -184,6 +186,10 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/patient/[id]/upload-photo", "block", WHY.upload),
   write("/api/telegram-thread/[telegramChatId]/upload-photo", "block", WHY.upload),
   write("/api/telegram-thread/[telegramChatId]/upload-audio", "block", WHY.upload),
+  // The second half of sending a photo or a voice note to a patient: it takes
+  // the address of the file the upload stored. With no upload there is none.
+  write("/api/telegram-thread/[telegramChatId]/send-photo", "block", WHY.mediaMessage),
+  write("/api/telegram-thread/[telegramChatId]/send-audio", "block", WHY.mediaMessage),
   write("/api/internal-messages/[id]/upload-photo", "block", WHY.upload),
   write("/api/internal-messages/[id]/upload-audio", "block", WHY.upload),
   write("/api/internal-messages/[id]/upload-document", "block", WHY.upload),
