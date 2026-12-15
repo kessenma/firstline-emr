@@ -1,7 +1,7 @@
 # Demo: plan
 
-Status: Phases 0, 1 and 3 are built on branch `feat/demo-mode`, and the web half of Phase 3B on
-`feat/demo-try-media-web`; nothing is merged to `main` or deployed (see Tracking). Kyle answered
+Status: Phases 0, 1, 3 and 3B are built on branch `feat/demo-mode`; nothing is merged to `main` or
+deployed, and the phone code has not run on a simulator or a phone (see Tracking). Kyle answered
 Q1-Q12 on 14 and 15 Dec 2026 (see Decisions). Q13-Q16 each have a default (Open questions).
 
 ## Goal
@@ -290,7 +290,7 @@ What the demo admin can do. "Real" means it really happens and the next reset un
 | Telegram bot and staff bot settings, push devices, APNs check | Blocked | Holds or uses real tokens |
 | Image storage admin | View only | |
 | PowerSync, analytics and admin-tool sections | Blocked | Operate the server |
-| Patient photos (chart media, patient chat) and voice notes (patient chat) | Try it, kept on the device, never uploaded. Web: built (Phase 3B). Phone: until its half of 3B is merged, "Not available in the demo" | D10 |
+| Patient photos (chart media, patient chat) and voice notes (patient chat) | Try it, kept on the device, never uploaded. Web: built (Phase 3B). Phone: built, not yet run on a device | D10 |
 | Documents (a PDF in chart media), files and voice notes in staff messages, profile photo, licence, mission files, feedback files | "Not available in the demo" | D10 covers patient photos and voice notes only |
 | Video calls, translation on the web | "Not set up on the demo" | Not deployed (F3); the server stays this size (Q8) |
 | Translation on the phone | Works if the models are in storage (check in Phase 3) | F18 |
@@ -361,6 +361,11 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 | A reset runs while a visitor has items on screen | Seeded patients keep their ids, so the items stay on that visitor's own screen until a reload. An item for a patient or chat that no longer exists is never shown again and breaks nothing | 3B |
 | The device's clock is wrong | Kept items sit in the chat by the device's time, so they can appear a little out of place among the server's messages. Nothing else depends on it | 3B |
 | The chat's `send-photo` and `send-audio` requests on a demo | Answered with the demo's 403 (`lib/demo/policy.ts`), like the uploads: with no upload there is no stored file to point at. The web app does not make them on a demo | 3B |
+| A photo or voice note is taken on the phone while offline in the demo | Kept on the phone like any other; nothing is queued, so nothing is sent when the connection returns | 3B |
+| The visitor leaves the demo on the phone while a captured file is still being saved | The item is dropped and the file removed | 3B |
+| The phone app is closed before the items were cleared | The demo's cache folder is emptied at the next start | 3B |
+| A file was already waiting in the phone's offline queue when the app is pointed at a demo | It is not sent to the demo; it is sent as usual on a server that is not a demo | 3B |
+| Someone sends a message that names a file by hand (a type of image or audio, or an address) on a demo | Refused with the demo's 403 before anything is saved, in staff messages and in the patient chat's save route. Text is unchanged | 3B |
 | The web chart has no voice-note entry point | Voice notes exist only in the patient chat (in the chart, on the Messages page, in the dashboard's chat window); chart media takes pictures | 3B |
 | A browser that can't play AAC audio | The sample voice note is AAC in an MP4 file, which Safari, Chrome, Edge and Firefox play. A browser without it shows the player's own "Failed to decode audio" (not seen in testing) | 3B |
 | Visitor is signed in to their organization and taps Try the demo | Not offered: the link shows only on the first screen, and the existing "unsent changes" guard runs on any switch | 3 |
@@ -610,12 +615,12 @@ local database.
 
 ### Phase 3B: try a photo or voice note without uploading (D10)
 
-Two halves, built at the same time on two branches. The phone boxes belong to the phone worker
-(branch in the phone worktree); they are ticked there, not here.
+Two halves, built at the same time on two branches and merged into `feat/demo-mode`. A ticked
+phone box means code and unit tests: nothing has run on a simulator or a phone yet.
 
-- [ ] Phone: in demo, the capture paths (`PatientMediaService.ts`, `MediaService.ts`, the chat
-      media hooks under `components/patient-chart/messaging/hooks`) keep the file on the device
-      and show it with the "kept on this device" label; nothing is queued for upload
+- [x] Phone: in demo, the capture paths (chart media camera and gallery, patient chat camera,
+      gallery and recorder) keep the file on the device and show it with the "kept on this
+      device" label; nothing is queued for upload (`apps/mobile/src/services/demoMedia.ts`)
 - [x] Web: the same for the photo picker in chart media and for the photo picker and voice
       recorder in the patient chat, held in the page until reload
       (`lib/demo/tryMedia.ts`, `components/demo/demoMedia.ts`,
@@ -623,16 +628,24 @@ Two halves, built at the same time on two branches. The phone boxes belong to th
       `components/patient-chart/telegram-messages/view-model/chatMediaSend.ts`)
 - [x] Web: **Use a sample** next to those pickers and the recorder, on a demo only
       (`components/demo/DemoSampleRow.tsx`; the two files are in `apps/web/public/assets/demo/`)
-- [ ] Phone: **Use a sample**, with the same two files bundled in the app
+- [x] Phone: **Use a sample**, with the same two files bundled in the app
+      (`apps/mobile/src/assets/demo/`); it asks for no camera or microphone access
 - [x] Web: cleared on reload, on leaving the page and on sign-out. The web has no **Leave the
       demo** button; signing out is leaving. A reset does not clear a visitor's page (D10)
-- [ ] Phone: cleared on **Leave the demo**, on sign-out and on app restart
+- [x] Phone: cleared on **Leave the demo**, on sign-out and on app restart. A reset does not
+      clear a visitor's phone
 - [x] Web: a check that no request carrying a file leaves the web app in demo (unit tests on the
       capture paths, a test that keeps the file routes in two files behind the refusal, and a
       recorded browser run), and that the server still refuses one sent by hand
-- [ ] Phone: the same check for the phone's capture paths
+- [x] Phone: the same check for the phone's capture paths, by unit tests only (the upload
+      function, `fetch` and the offline queue are not called, online or offline)
+- [x] Server: a message saved from JSON on a demo is text only
+      (`apps/web/lib/demo/mediaMessages.ts`): staff messages and the patient chat's save route
+      refuse a message that names a file, by type or by address
+- [ ] Run it on a simulator and on a real iPhone (steps in the testing checklist, "Phase 3B
+      (phone, code only)"), and on the web with a real microphone
 
-Phase 3B status, 15 Dec 2026 (web half, branch `feat/demo-try-media-web`, not merged):
+Phase 3B status, 15 Dec 2026 (both halves merged into `feat/demo-mode`):
 
 - What a visitor sees on the web, and what was checked, is in the
   [testing checklist](./demo-mode-testing.md), "Phase 3B (web)".
@@ -640,6 +653,13 @@ Phase 3B status, 15 Dec 2026 (web half, branch `feat/demo-try-media-web`, not me
   demo, like the uploads before them. No shape in the contract changed.
 - Not done on the web: nothing ran in a Docker-built image or on a real server, and no real
   microphone or camera was used (the testing checklist says what stood in for them).
+- The phone keeps the items in memory and captured files in the app's cache folder
+  (`Caches/demo-media/`), not in the `media_cache` table (F19): that table lasts across restarts
+  and lives in the synced database file. The chart on the phone has no voice recorder, so the
+  chart gets a photo only; staff chat voice notes and chart documents stay blocked.
+- Not done on the phone: nothing ran on a simulator or a device. Unverified there: the layout of
+  the label and the sample row, moving real camera and recorder files, playing the bundled voice
+  note, permission prompts, airplane mode, and the Android release path for the sample.
 
 **Done when:** a visitor takes a photo and records a voice note on a real iPhone, sees both in the
 chart, and the server's storage holds no new file afterwards. With camera and microphone access
@@ -752,11 +772,11 @@ out their defaults.
 | 1 Web demo | Built on `feat/demo-mode` (15 Dec 2026), not merged, **not deployed** |
 | 2 Sync on the server | Not started |
 | 3 Phone app | Code built on `feat/demo-mode-mobile` and merged into `feat/demo-mode` (15 Dec 2026); not run on a simulator or a phone |
-| 3B Try a photo or voice note | Web half built on `feat/demo-try-media-web` (15 Dec 2026), not merged. Phone half: in progress on its own branch, see that worker's report |
+| 3B Try a photo or voice note | Both halves built and merged into `feat/demo-mode` (15 Dec 2026). Web: run in a browser on a local server. Phone: code and unit tests only |
 | 4 For clinicians | Not started |
 
-Next task: merge the two halves of Phase 3B into `feat/demo-mode` (the lead), then deploy Phase 1
-by the steps under "Phase 1, Deploy" (a person or the lead; nothing on a server was touched while
-building it). Then Phase 2. Q15 and Q16 keep their defaults. For a person, after the web half is
-merged: try the web demo's photo and voice note with a real microphone, and read the wording
-listed in the testing checklist.
+Next task: merge `feat/demo-mode` into `main` and deploy Phase 1 by the steps under "Phase 1,
+Deploy" (nothing on a server was touched while building it). Then Phase 2
+([sync steps](./demo-mode-sync-steps.md)), then a phone build for the simulator and real-iPhone
+checks. Q15 and Q16 keep their defaults. For a person: try the web demo's photo and voice note
+with a real microphone, and read the wording listed in the testing checklist.
