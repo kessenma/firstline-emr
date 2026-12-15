@@ -32,10 +32,8 @@
 // This module is pure (no database): the lookups are passed in, so the rules
 // are unit-tested; mediaAccessDb.ts supplies the real ones.
 
-import {
-  evaluateChartAccess,
-  type ChartAccessCareTeamMember,
-} from "@firstline/shared/care-team";
+import { type ChartAccessCareTeamMember } from "@firstline/shared/care-team";
+import { canOpenChart } from "@/lib/patient/chartAccess";
 import { canOpenMissionFiles, type MissionFileAccess } from "@firstline/shared/media";
 
 export type MediaOwner =
@@ -193,25 +191,10 @@ export type ChartViewer = MediaViewer;
 export type ChartFacts = PatientAccessFacts;
 
 /**
- * The chart rule (evaluateChartAccess, as the chart screens use it), plus
- * admins and care-team rows.
- *
- * Same name and signature as canOpenChart in lib/patient/chartAccess.ts on
- * branch fix-chart-access, which the patient routes use. Once both branches
- * are merged, this function becomes
- * `export { canOpenChart } from "@/lib/patient/chartAccess";`.
+ * The chart rule: the same function the patient routes use
+ * (lib/patient/chartAccess.ts), so a file opens exactly when its chart does.
  */
-export function canOpenChart(viewer: ChartViewer, facts: ChartFacts): boolean {
-  if (viewer.isAdmin) return true;
-  if (facts.careTeamUserIds.includes(viewer.userId)) return true;
-  return evaluateChartAccess({
-    accountType: viewer.accountType,
-    userId: viewer.userId,
-    userEmail: viewer.email,
-    doctorSpecialties: viewer.doctorSpecialty,
-    patient: { specialties: facts.specialties, careTeam: facts.careTeam },
-  }).allowed;
-}
+export { canOpenChart };
 
 /** Whether `viewer` may open the stored file `key`. */
 export async function canViewMedia(
