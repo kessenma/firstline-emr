@@ -7,6 +7,7 @@
 
 import { randomUUID } from "crypto";
 import type { TelegramMessage } from "@/db/schema";
+import { isDemo } from "@/lib/demo/config";
 import { addMessageToThread } from "@/lib/telegram-db-helpers";
 import {
   resolveMessageSignature,
@@ -17,9 +18,11 @@ import {
 export { resolveMessageSignature };
 export type { SignatureMode, SignaturePlan } from "@/lib/telegram-signature";
 
-const TELEGRAM_BOT_API_URL =
-  process.env.TELEGRAM_BOT_API_URL || "https://api.telegram.org";
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CLOUD_API_URL = "https://api.telegram.org";
+// Read when a message is sent, not when this file loads.
+const telegramBotApiUrl = () =>
+  process.env.TELEGRAM_BOT_API_URL || TELEGRAM_CLOUD_API_URL;
+const telegramBotToken = () => process.env.TELEGRAM_BOT_TOKEN;
 
 export class TelegramNotConfiguredError extends Error {
   constructor() {
@@ -38,20 +41,88 @@ export class TelegramSendError extends Error {
   }
 }
 
-async function postToTelegram(chatId: string, messageText: string) {
-  if (!TELEGRAM_BOT_TOKEN) {
+/** The Bot API methods the web app uses to reach a patient. */
+export type TelegramBotMethod = "sendMessage" | "sendPhoto" | "sendAudio";
+
+export interface TelegramBotCallOptions {
+  /**
+   * Always call Telegram's own servers, even when TELEGRAM_BOT_API_URL names
+   * another Bot API server. Only the send-photo route sets it: it has always
+   * done so, and moving it here was not meant to change where it sends.
+   */
+  ignoreApiUrlSetting?: boolean;
+}
+
+/**
+ * Can a message be handed to Telegram at all? True when the bot token is set.
+ * Also true on a demo server, which contacts nobody (see callTelegramBotApi).
+ */
+export async function telegramSendAvailable(): Promise<boolean> {
+  return Boolean(telegramBotToken()) || (await isDemo());
+}
+
+// Starts somewhere different in each process, like a chat's own counter would.
+let demoMessageId = 100_000 + Math.floor(Math.random() * 800_000);
+
+/** A success shaped like Telegram's own answer. Nobody was contacted. */
+function demoBotApiResponse(payload: Record<string, unknown>): Response {
+  demoMessageId += 1;
+  const chatId = Number(payload.chat_id);
+  const result = {
+    message_id: demoMessageId,
+    from: { id: 0, is_bot: true, first_name: "Demo", username: "demo_bot" },
+    chat: {
+      id: Number.isFinite(chatId) ? chatId : payload.chat_id,
+      type: "private",
+    },
+    date: Math.floor(Date.now() / 1000),
+    ...(typeof payload.text === "string" ? { text: payload.text } : {}),
+    ...(typeof payload.caption === "string" ? { caption: payload.caption } : {}),
+  };
+  return new Response(JSON.stringify({ ok: true, result }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/**
+ * The one place the web app calls the Telegram Bot API
+ * (lib/telegramBoundary.test.ts keeps it that way).
+ *
+ * Returns Telegram's HTTP response as it came, so each caller keeps its own
+ * handling of a refusal. On a demo server it contacts nobody and returns a
+ * success with a made-up message id (docs/features/demo-mode-plan.md, D5, D9).
+ */
+export async function callTelegramBotApi(
+  method: TelegramBotMethod,
+  payload: Record<string, unknown>,
+  options: TelegramBotCallOptions = {},
+): Promise<Response> {
+  if (await isDemo()) {
+    return demoBotApiResponse(payload);
+  }
+
+  const token = telegramBotToken();
+  if (!token) {
     throw new TelegramNotConfiguredError();
   }
 
-  const response = await fetch(
-    `${TELEGRAM_BOT_API_URL}/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      // No parse_mode: plain text, so URLs auto-link and nothing needs escaping.
-      body: JSON.stringify({ chat_id: chatId, text: messageText }),
-    },
-  );
+  const baseUrl = options.ignoreApiUrlSetting
+    ? TELEGRAM_CLOUD_API_URL
+    : telegramBotApiUrl();
+  return fetch(`${baseUrl}/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+async function postToTelegram(chatId: string, messageText: string) {
+  // No parse_mode: plain text, so URLs auto-link and nothing needs escaping.
+  const response = await callTelegramBotApi("sendMessage", {
+    chat_id: chatId,
+    text: messageText,
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));

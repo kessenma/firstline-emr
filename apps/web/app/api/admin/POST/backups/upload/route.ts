@@ -16,6 +16,7 @@ import {
   type BackupMode,
 } from "@firstline/shared/admin";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   try {
@@ -163,6 +164,9 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("Backup upload error:", error);
     return NextResponse.json(
       { message: "Failed to upload backup" },

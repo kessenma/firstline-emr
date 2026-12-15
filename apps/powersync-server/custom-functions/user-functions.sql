@@ -125,7 +125,7 @@ SELECT * FROM user_accessible_notes;
 
 -- No care-team views here any more. powersync_views.care_team_patients,
 -- user_care_team_conflicts, care_team_rx_orders and care_team_med_orders
--- (dropped by migration 0053_sync_rules_from_tables) were read by sync rules,
+-- (dropped by migration 0060_sync_rules_from_tables) were read by sync rules,
 -- but a view writes nothing to the WAL, so PowerSync never replicated them and
 -- those rules synced no rows. Sync rules must select from tables: see the
 -- header of apps/powersync-server/config/sync-rules.yaml.

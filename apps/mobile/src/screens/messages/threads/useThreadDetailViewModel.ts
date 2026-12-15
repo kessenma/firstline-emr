@@ -11,6 +11,7 @@ import { getApiUrl } from '../../../config';
 import { Message, ThreadInfo, Thread, Participant } from '../../../types/messages';
 import { useMediaManager } from '../../../hooks/useMediaManager';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { demoUploadNotice } from '../../../services/demoUploads';
 import { buildPatientCardPayload, serializePatientCard } from '@firstline/shared/patient-share';
 
 /** Safely parse a JSON text column from SQLite */
@@ -629,6 +630,9 @@ export function useThreadDetailViewModel({
   const sendAudio = useCallback(async (uri: string, duration: number) => {
     if (isSendingRef.current) return;
     if (thread.type !== 'internal') return;
+    // Demo server: the voice note isn't uploaded. An alert, not sendError, which would
+    // replace the whole thread with an error screen.
+    if (demoUploadNotice()) return;
 
     const threadId = thread.id || thread.slug || '';
     if (!threadId) return;

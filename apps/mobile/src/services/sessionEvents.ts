@@ -7,6 +7,7 @@ type Listener = () => void;
 
 const signedOut = new Set<Listener>();
 const localDataCleared = new Set<Listener>();
+const serverForgotten = new Set<Listener>();
 
 function subscribe(set: Set<Listener>, listener: Listener): () => void {
   set.add(listener);
@@ -32,4 +33,7 @@ export const sessionEvents = {
   /** The local database was cleared for another organization or person: drop caches. */
   onLocalDataCleared: (listener: Listener) => subscribe(localDataCleared, listener),
   emitLocalDataCleared: () => emit(localDataCleared),
+  /** The chosen server was forgotten (leaving the demo): ask for an address again. */
+  onServerForgotten: (listener: Listener) => subscribe(serverForgotten, listener),
+  emitServerForgotten: () => emit(serverForgotten),
 };
