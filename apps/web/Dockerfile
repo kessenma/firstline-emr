@@ -121,6 +121,22 @@ COPY apps/web/data/codes ./data/codes
 CMD ["sh", "-c", "bun scripts/check-migrations.ts --apply && bun scripts/load-codes.ts --startup"]
 
 
+# The `firstline` command line (OpenEMR plan, Phase 8 → CD1, P8-E): one bundled JS file built
+# from apps/cli and @firstline/shared (no dependencies of its own). The runner serves it at
+# /cli/firstline.mjs and runs it as `firstline` inside the container. Own stage, so it builds in
+# seconds beside the app build.
+FROM base AS cli
+WORKDIR /src
+COPY packages/shared ./packages/shared
+COPY apps/cli/package.json apps/cli/tsconfig.json ./apps/cli/
+COPY apps/cli/src ./apps/cli/src
+RUN mkdir -p apps/cli/node_modules/@firstline \
+ && ln -s /src/packages/shared apps/cli/node_modules/@firstline/shared \
+ && cd apps/cli \
+ && bun build src/bin.ts --target=node --format=esm --outfile=/out/firstline.mjs \
+ && bun /out/firstline.mjs --version
+
+
 # Production image, copy all the files and run next
 FROM base AS runner
 WORKDIR /app
@@ -153,7 +169,15 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-
+# The command line (P8-E): the file the server offers at /cli/firstline.mjs (a public route in
+# proxy.ts), and `firstline` on PATH running that same file against this container's port. Its
+# keys go in /var/lib/firstline-cli (owner-only; a named volume in the compose files keeps them
+# across deploys; a new volume copies this folder's owner and mode).
+COPY --from=cli --chown=nextjs:nodejs /out/firstline.mjs ./public/cli/firstline.mjs
+COPY --chmod=755 apps/cli/container/firstline /usr/local/bin/firstline
+RUN mkdir -p /var/lib/firstline-cli \
+ && chown nextjs:nodejs /var/lib/firstline-cli \
+ && chmod 700 /var/lib/firstline-cli
 
 USER nextjs
 
@@ -161,6 +185,11 @@ EXPOSE 3000
 
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+
+# The build's commit, for GET /api/cli/info when the container has no SOURCE_COMMIT. Last, so a
+# new commit changes only this layer.
+ARG SOURCE_COMMIT=""
+ENV FIRSTLINE_BUILD_COMMIT=${SOURCE_COMMIT}
 
 # Start the Next.js application using bun
 # Without outputFileTracingRoot, server.js is at the root

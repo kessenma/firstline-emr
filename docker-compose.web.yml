@@ -99,6 +99,11 @@ services:
       SKIP_2FA_IN_DEV: ${SKIP_2FA_IN_DEV:-false}
     ports:
       - "${PORT_ENV}:${PORT_ENV}"
+    volumes:
+      # Keys of the `firstline` command line run inside this container (docker exec <web>
+      # firstline …; OpenEMR plan, Phase 8 → P8-E), kept across deploys. Private keys only the
+      # container's user can read; not part of backups (a lost key is revoked and paired again).
+      - firstline-cli:/var/lib/firstline-cli
     # /api/health answers 200 once the app can reach its database. The image has
     # no curl or wget, so Bun's fetch does the request.
     healthcheck:
@@ -109,6 +114,9 @@ services:
       start_period: 60s
     networks:
       - coolify
+
+volumes:
+  firstline-cli:
 
 networks:
   coolify:

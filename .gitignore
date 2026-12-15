@@ -120,3 +120,6 @@ __pycache__/
 # install test scripts: local config and run logs
 scripts/install/test/.env.local
 scripts/install/test/runs/
+
+# The firstline CLI, built into the web image (apps/web/Dockerfile) and never committed
+apps/web/public/cli/
