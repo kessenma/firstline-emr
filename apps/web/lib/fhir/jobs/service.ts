@@ -37,7 +37,6 @@ import {
 import {
   deleteExportFiles,
   deleteJobUpload,
-  signedDownloadLink,
   storageConfigured,
   storeUpload,
   sweepExpiredFiles,
@@ -480,7 +479,15 @@ export async function jobKindOf(id: string): Promise<FhirJobKind> {
 
 // ── Download ──
 
-export async function exportFileLink(id: string, resourceType: string, actor: Actor): Promise<string> {
+/**
+ * One file of a finished export, logged as a download. The route answers it as a signed link
+ * (the web page) or streams it through the app (`?stream=1`, the command line).
+ */
+export async function exportFileFor(
+  id: string,
+  resourceType: string,
+  actor: Actor,
+): Promise<{ resourceType: string; key: string; lines: number }> {
   const job = await mustLoad(id);
   if (job.kind !== "export_all") throw new JobApiError(404, "Only an export has files");
   if (job.status !== "done") throw new JobApiError(409, "The export hasn't finished");
@@ -489,7 +496,6 @@ export async function exportFileLink(id: string, resourceType: string, actor: Ac
     (f) => f.resourceType === resourceType,
   );
   if (!file?.key) throw new JobApiError(404, "No such file (export files are kept for 7 days)");
-  const url = await signedDownloadLink(file.key);
   await logExchange(actor, {
     action: "download",
     outcome: "succeeded",
@@ -497,7 +503,7 @@ export async function exportFileLink(id: string, resourceType: string, actor: Ac
     counts: { lines: file.lines },
     detail: resourceType,
   });
-  return url;
+  return { resourceType, key: file.key, lines: file.lines };
 }
 
 // ── Practitioners ──
