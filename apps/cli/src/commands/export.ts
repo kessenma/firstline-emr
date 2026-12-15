@@ -31,6 +31,8 @@ import { ensureNoneRunning } from "../running";
 import { ZipWriter, type ByteSink } from "../zip";
 
 const DX = "/api/admin/data-exchange";
+/** How often a file that arrives with no bytes is asked for. */
+const EMPTY_FILE_TRIES = 3;
 
 export interface ExportFileLine {
   resourceType: string;
@@ -103,9 +105,26 @@ async function downloadExport(ctx: CommandContext, api: HttpClient, job: JobLike
   const resume = `Download the files again with: firstline jobs download ${job.id}`;
 
   const open = async (f: ExportFileLine) => {
-    const res = await api.send(`${jobPath(job.id, `files/${encodeURIComponent(f.resourceType)}`)}?stream=1`);
-    await ensureOk(res);
-    return countLines(guarded(bodyChunks(res.body), f.resourceType, resume));
+    // A file with lines that arrives with no bytes at all is asked for again (seen once against a
+    // dev server: 200 with an empty body). Nothing of it is written yet, so a retry is clean. A
+    // file cut short later in its body still fails the line check below.
+    for (let attempt = 1; ; attempt++) {
+      const res = await api.send(`${jobPath(job.id, `files/${encodeURIComponent(f.resourceType)}`)}?stream=1`);
+      await ensureOk(res);
+      const it = guarded(bodyChunks(res.body), f.resourceType, resume)[Symbol.asyncIterator]();
+      const first = await it.next();
+      if (first.done && f.lines > 0 && attempt < EMPTY_FILE_TRIES) {
+        ctx.out.progress(`${f.resourceType} arrived empty; asking again.`);
+        await ctx.rt.sleep(1000 * attempt, ctx.rt.signal);
+        continue;
+      }
+      async function* rest(): AsyncIterable<Uint8Array> {
+        if (first.done) return;
+        yield first.value;
+        for (let n = await it.next(); !n.done; n = await it.next()) yield n.value;
+      }
+      return countLines(rest());
+    }
   };
   const verify = (f: ExportFileLine, got: number) => {
     if (got !== f.lines) {

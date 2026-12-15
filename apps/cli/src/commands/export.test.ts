@@ -255,6 +255,26 @@ describe("firstline export all", () => {
     expect(readdirSync(work)).toEqual([]);
   });
 
+  test("a file that arrives empty is asked for again; still empty after 3 tries fails", async () => {
+    exportRoutes();
+    let calls = 0;
+    fl.fake.on(`GET ${BASE}/job-1/files/Patient`, (req) => {
+      if (!fl.bearerOk(req)) return json({ error: "Sign in first" }, 401);
+      calls++;
+      return new Response(calls === 1 ? "" : FILES.Patient, { headers: { "content-type": "application/fhir+ndjson" } });
+    });
+    let io = newIo();
+    expect(await run(["export", "all", "--out", "charts.zip"], io.io)).toBe(ExitCode.Ok);
+    expect(calls).toBe(2);
+    expect(unzip(readFileSync(join(work, "charts.zip")))["Patient.ndjson"]).toBe(FILES.Patient);
+
+    fl.fake.on(`GET ${BASE}/job-1/files/Patient`, () => new Response("", { headers: { "content-type": "application/fhir+ndjson" } }));
+    io = newIo();
+    expect(await run(["export", "all", "--out", "again.zip"], io.io)).toBe(ExitCode.Failed);
+    expect(io.stderr()).toContain("0 lines arrived");
+    expect(existsSync(join(work, "again.zip"))).toBe(false);
+  });
+
   test("a failed export exits 1 with its reason", async () => {
     exportRoutes({ done: job({ status: "failed", needsStep: false, error: "Object storage isn't set up" }) });
     const io = newIo();
