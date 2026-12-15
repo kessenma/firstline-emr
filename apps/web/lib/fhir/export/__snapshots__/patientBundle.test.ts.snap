@@ -1441,6 +1441,7 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
         },
         "id": "fdcf43e8-d6c1-573e-9ed7-6d6306f5d24f",
         "meta": {
+          "lastUpdated": "2026-12-08T09:50:00.000Z",
           "source": "https://emr.example.org",
         },
         "resourceType": "Observation",

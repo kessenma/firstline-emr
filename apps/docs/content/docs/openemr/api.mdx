@@ -88,6 +88,9 @@ Or `cli.ts problems <patient id>` and `cli.ts search Condition patient=<patient 
   `category`; Patient by `identifier` (the record number); missions (`Group`) by `name`. Full
   list: `<base>/metadata` (<Source path="apps/web/lib/fhir/api/capability.ts" />).
 - 50 records a page (`_count` up to 200); follow the `next` link.
+- Every record carries `meta.versionId`, which changes whenever the record does (in searches
+  and export files too). A read sends it as `ETag: W/"<versionId>"`; send that back in
+  `If-None-Match` and an unchanged record answers 304 with no body. Old versions aren't kept.
 - Not offered: `_include`, `_sort`, chained searches, name or birth-date search, `_history`, XML.
 - A record outside the client's patients answers 404, like one that doesn't exist.
 

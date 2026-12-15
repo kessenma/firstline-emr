@@ -477,6 +477,56 @@ describe.skipIf(!url)("FHIR API read and search on a scratch database (P7-B)", (
     expect((await call(tok.a, `Practitioner/${adminId}`)).status).toBe(200);
   });
 
+  test("versions: meta.versionId from the last change, weak ETag, If-None-Match → 304, search agrees", async () => {
+    const res = await call(tok.a, `Patient/${pA.id}`);
+    expect(res.status).toBe(200);
+    const p = await body(res);
+    const v = p.meta!.versionId!;
+    expect(v).toBe(Date.parse(p.meta!.lastUpdated!).toString(36));
+    expect(res.headers.get("etag")).toBe(`W/"${v}"`);
+
+    // The client's copy is current: 304, no body, the same ETag; counted as a read of nothing.
+    const usageBefore = await db.select().from(schema.fhirApiUsage);
+    const same = await call(tok.a, `Patient/${pA.id}`, { headers: { "If-None-Match": `W/"${v}"` } });
+    expect(same.status).toBe(304);
+    expect(same.headers.get("etag")).toBe(`W/"${v}"`);
+    expect(await same.text()).toBe("");
+    expect((await call(tok.a, `Patient/${pA.id}`, { headers: { "If-None-Match": "*" } })).status).toBe(304);
+    expect((await call(tok.a, `Patient/${pA.id}`, { headers: { "If-None-Match": 'W/"another"' } })).status).toBe(200);
+    // Out of scope stays 404 whatever the header says.
+    expect((await call(tok.b, `Patient/${pA.id}`, { headers: { "If-None-Match": "*" } })).status).toBe(404);
+    const usageAfter = await db.select().from(schema.fhirApiUsage);
+    const sum = (rows: typeof usageAfter, k: "requests" | "resources") => rows.reduce((n, r) => n + r[k], 0);
+    expect(sum(usageAfter, "requests") - sum(usageBefore, "requests")).toBe(4);
+    expect(sum(usageAfter, "resources") - sum(usageBefore, "resources")).toBe(1);
+
+    // A search gives the same version for the same resource.
+    const found = (await body(await call(tok.a, `Patient?_id=${pA.id}`))).entry!.find((e) => e.resource!.id === pA.id)!;
+    expect(found.resource!.meta!.versionId).toBe(v);
+    const conditions = await body(await call(tok.a, `Condition?patient=${pA.id}`));
+    for (const e of conditions.entry!.filter((x) => x.search?.mode === "match")) expect(typeof e.resource!.meta?.versionId).toBe("string");
+
+    // A change is a new version: the old ETag no longer matches.
+    await db.update(schema.patients).set({ updatedAt: new Date(Date.now() + 5_000) }).where(eq(schema.patients.id, pA.id));
+    const changed = await call(tok.a, `Patient/${pA.id}`, { headers: { "If-None-Match": `W/"${v}"` } });
+    expect(changed.status).toBe(200);
+    expect((await body(changed)).meta!.versionId).not.toBe(v);
+
+    // The BMI takes the latest change of its visit and its height and weight readings.
+    const bmiAt = new Date(Date.now() + 60_000);
+    await db.update(schema.patientObservations).set({ updatedAt: bmiAt }).where(eq(schema.patientObservations.id, pA.obsIds[1]));
+    const bmi = await body(await call(tok.a, `Observation/${bmiObservationId(pA.visitId)}`));
+    expect(bmi.meta).toMatchObject({ versionId: bmiAt.getTime().toString(36), lastUpdated: bmiAt.toISOString() });
+
+    // An Organization with no profile row has no change time: a content version, ETag all the same.
+    const [profile] = await db.select({ id: schema.organizationProfile.id }).from(schema.organizationProfile).limit(1);
+    const org = await call(tok.a, `Organization/${organizationId(SERVER)}`);
+    const orgV = (await body(org)).meta!.versionId!;
+    if (!profile) expect(orgV).toMatch(/^h[0-9a-z]+$/);
+    expect(org.headers.get("etag")).toBe(`W/"${orgV}"`);
+    expect((await call(tok.a, `Organization/${organizationId(SERVER)}`, { headers: { "If-None-Match": `W/"${orgV}"` } })).status).toBe(304);
+  });
+
   test("rate limit: the burst, then 429 with Retry-After, counted as refused; refills with time", async () => {
     const { id, token } = await (async () => {
       const cid = await support.insertTestClient(db);

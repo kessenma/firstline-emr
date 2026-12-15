@@ -251,6 +251,10 @@ describe.skipIf(!url)("FHIR API bulk export on a scratch database", () => {
       for (const l of lines) {
         expect(l.resourceType).toBe(item.type);
         expect(typeof l.id).toBe("string");
+        // Each line carries its version, as a read gives it (P7-ETAG).
+        const meta = l.meta as { versionId?: string; lastUpdated?: string } | undefined;
+        expect([item.type, l.id, typeof meta?.versionId]).toEqual([item.type, l.id, "string"]);
+        if (meta?.lastUpdated) expect(meta.versionId).toBe(Date.parse(meta.lastUpdated).toString(36));
       }
       if (item.type === "Patient") expect(lines.length).toBe(n);
     }

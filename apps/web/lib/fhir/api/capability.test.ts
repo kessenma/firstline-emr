@@ -28,11 +28,13 @@ describe("CapabilityStatement", () => {
     expect(cs.instantiates).toEqual([BULK_DATA_CAPABILITY]);
     expect(rest.security?.service?.[0].coding?.[0].code).toBe("SMART-on-FHIR");
   });
-  test("read and search for every type, no history, no writes", () => {
+  test("read and search for every type, versioned with If-None-Match, no history or vread, no writes", () => {
     expect(rest.resource!.map((r) => r.type).sort()).toEqual([...API_RESOURCE_TYPES].sort());
     for (const r of rest.resource!) {
       expect(r.interaction!.map((i) => i.code)).toEqual(["read", "search-type"]);
-      expect(r.versioning).toBe("no-version");
+      expect(r.versioning).toBe("versioned");
+      expect(r.readHistory).toBe(false);
+      expect(r.conditionalRead).toBe("not-match");
     }
   });
   test("$export at system, Patient and Group level with the 3.0.0 canonicals", () => {

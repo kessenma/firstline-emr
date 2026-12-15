@@ -296,6 +296,7 @@ export function databaseSources(): ExportSource[] {
             id: patientEncounters.id,
             patientId: patientEncounters.patientId,
             status: patientEncounters.status,
+            updatedAt: patientEncounters.updatedAt,
           })
           .from(patientEncounters)
           .where(
@@ -322,6 +323,7 @@ export function databaseSources(): ExportSource[] {
             unit: patientObservations.unit,
             status: patientObservations.status,
             effectiveAt: patientObservations.effectiveAt,
+            updatedAt: patientObservations.updatedAt,
           })
           .from(patientObservations)
           .where(

@@ -70,8 +70,11 @@ export function buildCapabilityStatement(args: { fhirBase: string; date: string;
     const entry: CapabilityStatementRestResource = {
       type,
       interaction: [{ code: "read" }, { code: "search-type" }],
-      versioning: "no-version",
+      // Every resource has `meta.versionId` and reads send it as an ETag (version.ts); old
+      // versions aren't kept, so no vread or history.
+      versioning: "versioned",
       readHistory: false,
+      conditionalRead: "not-match",
       searchParam: SEARCH_PARAMS[type].map(([name, kind]) => ({ name, type: kind })),
     };
     if (type === "Patient") {
