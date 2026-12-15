@@ -1,7 +1,8 @@
 # Demo: plan
 
-Status: Phases 0, 1, 3 and 3B are built on branch `feat/demo-mode`; nothing is merged to `main` or
-deployed, and the phone code has not run on a simulator or a phone (see Tracking). Kyle answered
+Status: the web demo is live at `demo.firstline.care` with sync at `sync.firstline.care` (Phases 0,
+1, 2 and the web half of 3B, on `main`, 15 Dec 2026). The phone code (Phases 3 and 3B) is merged
+but has not run on a simulator or a phone, and no phone build is out (see Tracking). Kyle answered
 Q1-Q12 on 14 and 15 Dec 2026 (see Decisions). Q13-Q16 each have a default (Open questions).
 
 ## Goal
@@ -429,7 +430,23 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 in one click; each blocked action shows the note and changes nothing; after a visitor's change,
 `POST /api/demo/reset` puts a deleted patient back and the session still works.
 
-#### Deploy (not done)
+#### Deploy (done 15 Dec 2026)
+
+Carried out as written below, with step 5B, and these differences found on the server:
+
+- **Step 2:** each address in the Coolify domain field needs the container port
+  (`https://demo.firstline.care:3000`). Without it the proxy sends that address to port 80 and it
+  answers 502. Coolify shows the address without the port afterwards.
+- **Step 3:** `FIRSTLINE_SETUP_CODE` was not set. Step 5B leaves no moment with an empty database,
+  so the first-run page never opens.
+- **Step 7:** Coolify stores a scheduled command in 255 characters, and the command below is
+  longer (the API answers 500). The task `demo-nightly-reset` runs the same request written
+  shorter: `bun -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/demo/reset',{method:'POST',headers:{authorization:'Bearer '+process.env.FIRSTLINE_SERVICE_KEY}}).then(async r=>{console.log(r.status,await r.text());process.exit(r.ok?0:1)})"`.
+  Run by hand once: `200 {"ok":true,"reset":false,"reason":"clean"}`. 03:00 is UTC.
+- A dump of the old database was taken first and left on the server. Delete it when nobody
+  misses anything.
+- Checked from outside afterwards: every line of step 6, the reviewer account through the phone's
+  sign-in route, and **Enter the demo** in a browser. `app.firstline.care` answers the same server.
 
 For the Coolify server, where the web app builds from `docker-compose.web.yml` (`env_file:
 ./.env`, and a one-shot `migrate` service that must finish before `web` starts). Settings are
@@ -563,11 +580,16 @@ on a local database (testing checklist, Phase 1). Nothing here was run against a
 
 ### Phase 2: sync on the server (shared with the on-demand admin tools plan)
 
-- [ ] `wal_level = logical` on the Coolify postgres (about a minute of downtime; no need to ask
-      first, F17; tell Kyle when it's done)
-- [ ] Deploy `docker-compose.powersync.yml`; DNS for the sync address; `PUBLIC_POWERSYNC_URL` so
-      `/api/org/profile` advertises it
-- [ ] Measure RAM with one phone syncing; confirm how a reset replicates (delete vs truncate)
+- [x] `wal_level = logical` on the Coolify postgres (done 15 Dec 2026: the restart took a few
+      seconds and the web app carried on without a restart of its own)
+- [x] Deploy `docker-compose.powersync.yml`; DNS for the sync address; `PUBLIC_POWERSYNC_URL` so
+      `/api/org/profile` advertises it (done 15 Dec 2026 by [the sync steps](./demo-mode-sync-steps.md):
+      its own Coolify application `powersync` at `sync.firstline.care`)
+- [x] A reset replicates as delete and insert (measured locally, in the sync steps). On the server
+      a stream read with the demo's own sync token returned four buckets and 152 operations,
+      about 154 kB; the sync container used about 110 MiB idle and the server had 2.2 GiB available
+- [ ] Measure RAM with a phone syncing, and run compaction after resets if first downloads grow
+      (sync steps, "What a reset does to phones")
 
 **Done when:** a development build pointed at the demo address shows the seeded patients, and
 `free -h` on the server still shows headroom.
@@ -769,14 +791,14 @@ out their defaults.
 | Phase | Status |
 | --- | --- |
 | 0 Groundwork | Built on `feat/demo-mode` (15 Dec 2026), not merged |
-| 1 Web demo | Built on `feat/demo-mode` (15 Dec 2026), not merged, **not deployed** |
-| 2 Sync on the server | Not started |
+| 1 Web demo | Live at `demo.firstline.care` (15 Dec 2026) |
+| 2 Sync on the server | Live at `sync.firstline.care` (15 Dec 2026); no phone has synced against it yet |
 | 3 Phone app | Code built on `feat/demo-mode-mobile` and merged into `feat/demo-mode` (15 Dec 2026); not run on a simulator or a phone |
 | 3B Try a photo or voice note | Both halves built and merged into `feat/demo-mode` (15 Dec 2026). Web: run in a browser on a local server. Phone: code and unit tests only |
 | 4 For clinicians | Not started |
 
-Next task: merge `feat/demo-mode` into `main` and deploy Phase 1 by the steps under "Phase 1,
-Deploy" (nothing on a server was touched while building it). Then Phase 2
-([sync steps](./demo-mode-sync-steps.md)), then a phone build for the simulator and real-iPhone
-checks. Q15 and Q16 keep their defaults. For a person: try the web demo's photo and voice note
+Next task: a phone build for the simulator and real-iPhone checks against the live demo (testing
+checklist, "Phase 3" and "Phase 3B (phone, code only)"), then TestFlight. After a build with the
+new address is out, remove `app.firstline.care` from the web app's domains and from DNS (D12).
+Q15 and Q16 keep their defaults. For a person: try the web demo's photo and voice note
 with a real microphone, and read the wording listed in the testing checklist.

@@ -14,7 +14,16 @@ Placeholders: `<server>` is the server's SSH alias, `<web-host>` the web app's a
 `<sync-host>` the new sync address. The Coolify CLI context is `firstline`. Commands "on the
 server" contain quotes inside quotes: put them in a file and run `ssh <server> 'bash -s' < file`.
 
-## What the server looks like today (read 15 Dec 2026)
+## Carried out on 15 Dec 2026
+
+Steps 2 to 5 were run on the demo server as written, after the web demo was live, and each check
+below gave the expected answer. The create call answers `201` with the new id; Coolify shows the
+domain without the `:6061` afterwards but writes the proxy rule with it. Coolify makes empty
+entries for the other variables the compose file names; the file's defaults still apply. The
+stream read with the demo's sync token returned four buckets and 152 operations (the seed now
+has a reviewer account as well). Compaction as a scheduled task is still not set up.
+
+## What the server looked like before (read 15 Dec 2026)
 
 - Coolify 4.7.10 with the **Caddy** proxy. Coolify writes the proxy labels for a service from the
   domain set on it, including `stream_close_delay=24h` on the `reverse_proxy` (seen on the web and
