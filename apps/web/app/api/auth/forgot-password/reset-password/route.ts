@@ -1,6 +1,7 @@
 // app/api/auth/forgot-password/reset-password/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { newPasswordProblem } from "@firstline/shared/user";
 import { findUserByEmail, resetPasswordWithCode } from "@/lib/auth-db-helpers";
 import {
   recordWrongCode,
@@ -19,6 +20,17 @@ export async function POST(request: NextRequest) {
         { message: "Email and new password are required" },
         { status: 400 },
       );
+    }
+
+    // Same rule as the web form, the phone and the signed-in change
+    // (@firstline/shared/user). Checked before the code, so a refused password
+    // leaves the code usable for the next try.
+    const passwordProblem =
+      typeof newPassword === "string"
+        ? newPasswordProblem(newPassword)
+        : "Email and new password are required";
+    if (passwordProblem) {
+      return NextResponse.json({ message: passwordProblem }, { status: 400 });
     }
 
     // Find the user

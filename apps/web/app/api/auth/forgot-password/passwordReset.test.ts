@@ -40,12 +40,14 @@ mock.module("@/db/connection", () => ({ db: fakeDb }));
 
 let verify: (body: unknown) => Promise<Response>;
 let reset: (body: unknown) => Promise<Response>;
+let linkReset: (body: unknown) => Promise<Response>;
 let clear: () => void;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
   const v = await import("./verify-code/route");
   const r = await import("./reset-password/route");
+  const l = await import("./admin-pw-reset/route");
   const req = (path: string, body: unknown) =>
     new NextRequest(
       new Request(`http://localhost/api/auth/forgot-password/${path}`, {
@@ -56,6 +58,7 @@ beforeAll(async () => {
     );
   verify = (body) => v.POST(req("verify-code", body));
   reset = (body) => r.POST(req("reset-password", body));
+  linkReset = (body) => l.POST(req("admin-pw-reset", body));
   clear = (await import("@/lib/passwordResetProof"))._resetPasswordResetState;
 });
 
@@ -118,6 +121,46 @@ describe("password reset by emailed code", () => {
     }
     expect((await verify({ email: EMAIL, tempCode: "A1B2C3" })).status).toBe(429);
     expect((await reset({ email: EMAIL, newPassword: "made-up-password-2", tempCode: "A1B2C3" })).status).toBe(429);
+    expect(state.resets).toBe(0);
+  });
+
+  test.each([
+    ["too short", "plum-7", "at least 8 characters"],
+    ["without a number", "made-up-password", "at least one number"],
+  ])("a new password %s is refused with the rule, and the code still works", async (_why, pw, words) => {
+    const res = await reset({ email: EMAIL, newPassword: pw, tempCode: "A1B2C3" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).message).toContain(words);
+    expect(state.resets).toBe(0);
+
+    expect((await reset({ email: EMAIL, newPassword: "made-up-password-2", tempCode: "A1B2C3" })).status).toBe(200);
+    expect(state.resets).toBe(1);
+  });
+
+  test("a new password that isn't text is refused", async () => {
+    const res = await reset({ email: EMAIL, newPassword: 123456789, tempCode: "A1B2C3" });
+    expect(res.status).toBe(400);
+    expect(state.resets).toBe(0);
+  });
+});
+
+describe("password reset by the admin's link", () => {
+  test.each([
+    ["too short", "plum-7", "at least 8 characters"],
+    ["without a number", "made-up-password", "at least one number"],
+  ])("a new password %s is refused with the rule, and the link still works", async (_why, pw, words) => {
+    const res = await linkReset({ code: "link-code-1", newPassword: pw });
+    expect(res.status).toBe(400);
+    expect((await res.json()).message).toContain(words);
+    expect(state.resets).toBe(0);
+
+    expect((await linkReset({ code: "link-code-1", newPassword: "made-up-password-2" })).status).toBe(200);
+    expect(state.resets).toBe(1);
+  });
+
+  test("a new password that isn't text is refused", async () => {
+    const res = await linkReset({ code: "link-code-1", newPassword: ["made-up-password-2"] });
+    expect(res.status).toBe(400);
     expect(state.resets).toBe(0);
   });
 });

@@ -20,6 +20,8 @@ interface ForgotPasswordContextType {
     canSendVerificationCode: () => boolean;
     updateRateLimit: () => void;
     handleResetPassword: (data: ForgotPasswordFormValues) => Promise<void>;
+    /** The server's reason when it refused the new password; shown under the form. */
+    resetError: string | null;
 }
 
 const ForgotPasswordContext = createContext<ForgotPasswordContextType | undefined>(undefined);
@@ -36,6 +38,7 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [resetError, setResetError] = useState<string | null>(null);
     const { setToast } = useToast();
     const [rateLimit, setRateLimit] = useState({ lastRequestTime: 0, requestCount: 0 });
 
@@ -159,6 +162,7 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
     const handleResetPassword = async (data: ForgotPasswordFormValues) => {
         try {
             setSubmitting(true);
+            setResetError(null);
 
             if (!verifiedEmail || !data.newPassword) {
                 setToast({
@@ -191,9 +195,11 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
             });
             setStep(5);
         } catch (error) {
+            const message = error instanceof Error ? error.message : 'An error occurred. Please try again.';
+            setResetError(message);
             setToast({
                 title: 'Error',
-                description: error instanceof Error ? error.message : 'An error occurred. Please try again.',
+                description: message,
                 variant: 'error'
             });
         } finally {
@@ -218,7 +224,8 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
                 handleVerificationStep,
                 canSendVerificationCode,
                 updateRateLimit,
-                handleResetPassword
+                handleResetPassword,
+                resetError
             }}
         >
             {children}

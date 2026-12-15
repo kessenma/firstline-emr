@@ -17,12 +17,15 @@ interface ResetPasswordFormData {
 }
 
 export default function ResetPasswordView({ code, onSuccess }: ResetPasswordViewProps) {
-    const { resetPassword, submitting, isValidLink, loading } = useResetPasswordViewModel(code, onSuccess);
+    const { resetPassword, errorMessage, setErrorMessage, submitting, isValidLink, loading } =
+        useResetPasswordViewModel(code, onSuccess);
     const methods = useForm<ResetPasswordFormData>();
 
     const onSubmit = (data: ResetPasswordFormData) => {
         if (data.newPassword === data.confirmNewPassword) {
             resetPassword(data);
+        } else {
+            setErrorMessage('The new passwords do not match');
         }
     };
 
@@ -33,7 +36,7 @@ export default function ResetPasswordView({ code, onSuccess }: ResetPasswordView
 
     return (
         <FormProvider {...methods}>
-            <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={methods.handleSubmit(onSubmit)} className="flex flex-col gap-4">
                 <PasswordFormField
                     fieldName="newPassword"
                     fieldLabel="New Password"
@@ -42,7 +45,12 @@ export default function ResetPasswordView({ code, onSuccess }: ResetPasswordView
                     fieldName="confirmNewPassword"
                     fieldLabel="Confirm New Password"
                 />
-                <Button type="submit" disabled={submitting}>
+                {errorMessage ? (
+                    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+                        {errorMessage}
+                    </p>
+                ) : null}
+                <Button type="submit" className="self-start" disabled={submitting}>
                     {submitting ? 'Resetting...' : 'Reset Password'}
                 </Button>
             </form>

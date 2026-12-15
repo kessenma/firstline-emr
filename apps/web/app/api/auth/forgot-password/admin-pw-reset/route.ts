@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { newPasswordProblem } from "@firstline/shared/user";
 import {
   findUserByResetLink,
   resetPasswordWithLink,
@@ -18,6 +19,17 @@ export async function POST(request: NextRequest) {
         { message: "Reset code and new password are required" },
         { status: 400 },
       );
+    }
+
+    // Same rule as the forgot-password reset and the signed-in change
+    // (@firstline/shared/user). Checked before the link is used, so the link
+    // still works for the next try.
+    const passwordProblem =
+      typeof newPassword === "string"
+        ? newPasswordProblem(newPassword)
+        : "Reset code and new password are required";
+    if (passwordProblem) {
+      return NextResponse.json({ message: passwordProblem }, { status: 400 });
     }
 
     const resetLink = `${BASE_URL}/reset-password?code=${code}`;
