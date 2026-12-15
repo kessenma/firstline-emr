@@ -22,6 +22,7 @@ import { LastPageRedirect } from "@/components/nav/last-page-redirect";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { OrgProvider } from "@/components/org/OrgProvider";
 import { StaffAgreementPrompt } from "@/components/org/StaffAgreementPrompt";
+import { DemoBanner } from "@/components/demo/DemoBanner";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 
 export default function ClientLayout({
@@ -93,6 +94,8 @@ export default function ClientLayout({
             <ThemeProvider>
               <GlobalContextProvider>
                 <ToastContext.Provider value={{ ...toastState, api }}>
+                  {/* Only on a demo server; nothing is rendered anywhere else. */}
+                  <DemoBanner />
                   <div className="relative w-full">
                     <div className="absolute inset-0 gradient" />
                   </div>
