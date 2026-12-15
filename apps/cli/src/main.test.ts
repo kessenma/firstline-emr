@@ -93,7 +93,7 @@ describe("run", () => {
   });
   test("commands not built yet say so, exit 1", async () => {
     const t = io();
-    expect(await run(["whoami"], t.io)).toBe(ExitCode.Failed);
+    expect(await run(["openemr", "status"], t.io)).toBe(ExitCode.Failed);
     expect(t.err.join("")).toContain("isn't built yet");
   });
 });
