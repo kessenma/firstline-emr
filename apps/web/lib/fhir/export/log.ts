@@ -11,6 +11,8 @@ export interface ExportLogEntry {
   userId?: string | null;
   userName?: string | null;
   jobId?: string | null;
+  /** The command-line key the request came through (Phase 8, CD9). */
+  cliKeyId?: string | null;
   counts?: Record<string, number> | null;
   /** Short and content-free, e.g. "fhir-bundle" or an error class. */
   detail?: string | null;
@@ -23,6 +25,7 @@ export async function logExport(entry: ExportLogEntry): Promise<void> {
     userId: entry.userId ?? null,
     userName: entry.userName ?? null,
     jobId: entry.jobId ?? null,
+    cliKeyId: entry.cliKeyId ?? null,
     counts: entry.counts ?? null,
     detail: entry.detail ?? null,
   });
