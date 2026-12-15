@@ -2,8 +2,10 @@
 //
 // No file leaves the phone on a demo server (demo plan D10; contract section 4): the server
 // refuses uploads anyway, and a visitor's photo or voice note must not travel to a server
-// that strangers share. Until files can be kept on the device (plan Phase 3B), the upload
-// paths say "Not available in the demo" instead.
+// that strangers share. A patient photo (chart media, patient chat) or a voice note in the
+// patient chat is kept on the phone instead and shown with the demo label
+// (services/demoMedia, plan Phase 3B). Every other upload path says "Not available in the
+// demo".
 //
 // Two layers, both asking the one isDemo source (the organization profile):
 //   1. the upload entry points call assertUploadAllowed() / uploadsBlockedInDemo() before

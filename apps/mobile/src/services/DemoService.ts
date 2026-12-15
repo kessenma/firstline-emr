@@ -5,6 +5,7 @@
 // its own: it is the usual server check and switch, then authService.demoSession().
 
 import { forgetServer, getActiveBaseUrl } from '../config';
+import { clearDemoMedia } from './demoMedia';
 import { clearLocalData } from './LocalDataGuard';
 import { sessionEvents } from './sessionEvents';
 
@@ -18,8 +19,13 @@ import { sessionEvents } from './sessionEvents';
  * through the same clearing step a switch to another organization uses (LocalDataGuard).
  * Unsent changes are dropped without asking: they are made-up data for a server that
  * resets itself.
+ *
+ * Photos and voice notes the visitor tried (kept on this phone, never uploaded) go first:
+ * the list is empty at once, and their files are deleted before this returns.
  */
 export async function leaveDemo(signOut: () => Promise<void>): Promise<void> {
+  const mediaCleared = clearDemoMedia();
+
   // Forget the server before signing out: signing out shows the signed-out screens at
   // once, and that must be "Your organization's address", not the demo's sign-in screen.
   forgetServer(getActiveBaseUrl());
@@ -37,4 +43,6 @@ export async function leaveDemo(signOut: () => Promise<void>): Promise<void> {
   } catch (error) {
     console.warn('[Demo] Could not clear the demo data from this phone:', error);
   }
+
+  await mediaCleared;
 }
