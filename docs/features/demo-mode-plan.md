@@ -363,9 +363,9 @@ deleted patient is back and the session still works.
 
 ### Phase 3: phone app (needs an app release)
 
-- [ ] **Try the demo** link and demo confirm note on `ServerChoiceScreen.tsx`
-- [ ] `demoSession()` in `AuthService.ts` feeding the existing sign-in path in `AuthContext.tsx`
-- [ ] Demo banner and **Leave the demo**; hide sign-up, forgot password, 2FA and passkey entry
+- [x] **Try the demo** link and demo confirm note on `ServerChoiceScreen.tsx`
+- [x] `demoSession()` in `AuthService.ts` feeding the existing sign-in path in `AuthContext.tsx`
+- [x] Demo banner and **Leave the demo**; hide sign-up, forgot password, 2FA and passkey entry
       points; skip push registration; show the server's 403 note for blocked actions
 - [ ] `pnpm --filter mobile check-types` and `test`; run on a simulator and on a real iPhone
 - [ ] Built-in address becomes `demo.firstline.care` (`PRODUCTION_URLS`); once that build is out,
@@ -375,6 +375,28 @@ deleted patient is back and the session still works.
 - [ ] A private reviewer account on the demo server, password kept out of the repository
 - [ ] Update `store-review.mdx` with a review-notes template ("tap Try the demo", plus the
       reviewer account as a fallback)
+
+Phase 3 status, 15 Dec 2026 (branch `feat/demo-mode-mobile`, code only, built against the
+contract with no demo server to call):
+
+- The three ticked boxes are written and unit-tested. Nothing has run on a simulator or a phone,
+  and nothing has talked to a real demo server.
+- Box 4: the type check and tests pass (numbers in the
+  [testing checklist](./demo-mode-testing.md), "Phase 3 (phone, code only)"). The simulator and
+  real-iPhone runs are still to do.
+- Box 5: `PRODUCTION_URLS` now points at `demo.firstline.care` (one constant,
+  `DEMO_SERVER_URL`). The proxy rule and DNS record for `app.` stay until that build is out.
+- Also in this branch: in the demo, file uploads say "Not available in the demo" and send
+  nothing (the stopgap before Phase 3B), blocked admin sections show the note, and the
+  data-preferences sheet is skipped so sync starts right after entering.
+- Still to do: simulator and real-iPhone run, translation check (F18), the reviewer account,
+  the store-review page. The phone has no translation system, so the demo wording is English
+  only.
+- Cases found while building, for the edge-case tables when the branches meet: an install
+  signed in to the built-in server moves from `app.` to `demo.` with the update and re-downloads
+  its data; a demo server typed in by hand gets the same card and entry as the link; a plain
+  sign-out in the demo keeps the demo's data on the phone until **Leave the demo** or the next
+  sign-in elsewhere.
 
 **Done when:** a fresh install reaches the patient dashboard with data in two taps, airplane mode
 still shows the synced patients, and Leave the demo returns to the first screen with an empty
