@@ -5,6 +5,7 @@ import { storageService } from "@/lib/storage";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
  * POST /api/upload-license
@@ -202,6 +203,9 @@ export async function POST(req: NextRequest) {
       { status: 200 },
     );
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error(
       "[upload-license] Error in upload-license route:",
       error.message,
