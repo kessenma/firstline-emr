@@ -38,6 +38,20 @@ export function isDemoBlocked(status: number, body: unknown): body is DemoBlocke
   return b.demo === true && b.code === DEMO_BLOCKED_CODE;
 }
 
+/**
+ * Answer of POST /api/demo/intake: a fresh patient form for a visitor to try
+ * (docs/features/demo-mode-contract.md, section 9).
+ */
+export interface DemoIntakeStart {
+  success: true;
+  /** The form's address on this server, e.g. "/telegram-patient/<token>". */
+  formPath: string;
+  /** The same address in full, for a client that opens it in a browser. */
+  formUrl: string;
+  /** The patient the form belongs to. It is on the dashboard already, without a name. */
+  patientId: string;
+}
+
 /** A server is a demo only when its profile says so. A missing field means no. */
 export function isDemoProfile(
   profile: { demo?: DemoInfo | null } | null | undefined,

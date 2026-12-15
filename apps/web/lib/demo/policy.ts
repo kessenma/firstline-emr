@@ -233,6 +233,12 @@ const OTHER_RULES: DemoRule[] = [
   // ── Push ──────────────────────────────────────────────────────────────────
   write("/api/user/device-token", "simulate", WHY.pushDevice),
 
+  // ── The demo's own routes ─────────────────────────────────────────────────
+  // "Open the patient form": a fresh patient for a visitor to fill in. Real,
+  // like a patient added by hand; the route itself answers 404 off a demo
+  // (DEMO_ONLY_ROUTES below).
+  write("/api/demo/intake", "allow", "A visitor's patient: real, the reset undoes it"),
+
   // ── The patient bot's own routes ──────────────────────────────────────────
   write("/api/telegram-thread/new-thread", "block", WHY.patientBot),
 
@@ -276,6 +282,19 @@ export const FILES_REFUSED_IN_ROUTE: readonly string[] = ["/api/feedback"];
  * checks that each still asks isDemo().
  */
 export const NARROWED_IN_ROUTE: readonly string[] = ["/api/admin/POST/deny-users"];
+
+/**
+ * Routes that exist only on a demo. Each answers 404 on any other server
+ * before it looks at anything else, like an address that doesn't exist
+ * (docs/features/demo-mode-contract.md). demoOnlyRoutes.test.ts walks
+ * app/api/demo: a route there that is not listed fails, and so does a listed
+ * one whose handler does not start with that check.
+ */
+export const DEMO_ONLY_ROUTES: readonly string[] = [
+  "/api/demo/intake",
+  "/api/demo/reset",
+  "/api/demo/session",
+];
 
 const ADMIN_PREFIX = ["api", "admin"];
 
