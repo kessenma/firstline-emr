@@ -25,7 +25,7 @@ export const codeConcepts = pgTable(
   ]
 );
 
-// Old ICD-10 table. Its rows were copied into code_concepts (migration 0054) and nothing reads
+// Old ICD-10 table. Its rows were copied into code_concepts (migration 0063) and nothing reads
 // it any more; it is dropped with the old history columns (OpenEMR plan, Phase 5b) so a release
 // still running during a deploy doesn't lose its search.
 export const icd10Codes = pgTable(
