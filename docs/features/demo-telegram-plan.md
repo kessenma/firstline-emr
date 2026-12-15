@@ -680,16 +680,30 @@ before; a local demo answers as before for `send-text`, `/api/org/profile` and `
 
 Can ship first (Q15). Depends on nothing in Phase 0.
 
-- [ ] `app/api/demo/intake/route.ts`: a patient, a chat row and a form token under a made-up id,
+- [x] `app/api/demo/intake/route.ts`: a patient, a chat row and a form token under a made-up id,
       using the product's helpers in `lib/telegram-db-helpers.ts`; limits (D15); marks the write
-- [ ] `components/demo/DemoPatientSideCard.tsx` on `components/patient-dashboard/DashboardView.tsx`
-- [ ] The form page on a demo: the note, **Fill with sample data**
+- [x] `components/demo/DemoPatientSideCard.tsx` on `components/patient-dashboard/DashboardView.tsx`
+- [x] The form page on a demo: the note, **Fill with sample data**
       (`lib/demo/intakeSamples.ts`, a few made-up people per language), the after-sending line
-- [ ] The agreement window says "demo" on a demo
+- [x] The agreement window says "demo" on a demo
 - [x] Check on the live demo's database that the patient list's notification trigger exists (F9):
   it does (`patients_notify_trigger`, read on the server 15 Dec 2026)
-- [ ] Browser pass, light and dark, phone width, one right-to-left language
-- [ ] `docs/features/demo-telegram-testing.md` started
+- [x] Browser pass, light and dark, phone width, one right-to-left language
+- [x] `docs/features/demo-telegram-testing.md` started
+
+Built 15 Dec 2026 on branch `feat/demo-intake-form`, on a local demo; not merged, not deployed.
+What was settled while building:
+
+- The agreement window has four required boxes. After **Fill with sample data** they start
+  ticked and the window says why, so the count stays at three clicks. Filled by hand, each box is
+  ticked by hand as in the product.
+- The form link of a form-only patient works for one day (the product's links: 100 years).
+- The card remembers the form it opened ("Open it again", **Open another patient form**) and
+  stays closed for the browser tab once closed.
+- The contract has a section 9 for the route (`demo-mode-contract.md`); Phase 0 adds the
+  Telegram part to it.
+- The demo's own routes are listed in `DEMO_ONLY_ROUTES` (`lib/demo/policy.ts`), with a test that
+  each answers 404 off a demo first. Phase 1's routes join that list.
 
 **Done when:** on a demo, three clicks after **Open the patient form** a new patient with sample
 data is on the dashboard without a reload, and the bell shows "New patient registration". On a
@@ -881,7 +895,7 @@ Board: `demo-telegram`, round 2. Every question has a default, so work is not bl
 | Phase | Status |
 | --- | --- |
 | 0 Groundwork | Not started |
-| 2B The patient form | Not started; can go first |
+| 2B The patient form | Built on `feat/demo-intake-form` (15 Dec 2026), checked on a local demo; waits for review, merge and a look on the deployed demo ([testing](./demo-telegram-testing.md)) |
 | 1 Bot, web side | Not started |
 | 1B Go server and its app | Not started; the app needs Kyle's word |
 | 2 Web screens | Not started |
@@ -889,5 +903,6 @@ Board: `demo-telegram`, round 2. Every question has a default, so work is not bl
 | 4 Phone | Not started; needs an app release |
 | 5 Switch on | Needs Kyle's bot and his go |
 
-Next task: Kyle answers Q14 to Q16. Phase 2B and Phase 0 can start meanwhile; only Phase 1's
+Next task: Kyle answers Q14 to Q16, and looks at Phase 2B (the three clicks on the form; the
+"only a person can check" list in the testing file). Phase 0 can start meanwhile; only Phase 1's
 archive step waits for Q14.
