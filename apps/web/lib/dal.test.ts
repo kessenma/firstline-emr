@@ -1,6 +1,7 @@
 // verifySessionFromRequest with a Bearer token and a stand-in database: the
 // token must be a session token (HS256, purpose) with the account's current
-// token version.
+// token version. Web sessions (the NextAuth cookie) take their rights from the
+// same account read, on API routes and in server components.
 import { afterEach, beforeAll, describe, expect, mock, setSystemTime, test } from "bun:test";
 import jwt from "jsonwebtoken";
 
@@ -18,12 +19,24 @@ const account = {
 
 mock.module("server-only", () => ({}));
 mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-mock.module("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
-mock.module("next-auth/next", () => ({ getServerSession: async () => null }));
+mock.module("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
+}));
+// The web session (NextAuth cookie) a test signs in with; null = none.
+let webSession: { user: Record<string, unknown> } | null = null;
+mock.module("next-auth/next", () => ({ getServerSession: async () => webSession }));
 mock.module("@/lib/auth", () => ({ authOptions: {} }));
 let accountReads = 0;
+// select().from().where() chains (admin-signup routes) answer no rows.
+const noRows: Record<string, unknown> = {};
+for (const step of ["from", "where", "innerJoin", "leftJoin"]) noRows[step] = () => noRows;
+noRows.orderBy = async () => [];
+noRows.limit = async () => [];
 mock.module("@/db", () => ({
   db: {
+    select: () => noRows,
     query: {
       users: {
         findFirst: async () => {
@@ -52,6 +65,7 @@ afterEach(() => {
   account.admin = { id: "adm-1" };
   account.accountType = "Doctor";
   account.doctorSpecialty = [];
+  webSession = null;
   setSystemTime();
 });
 
@@ -158,5 +172,119 @@ describe("rights come from the database on every request, not from the token", (
     expect(Object.keys(claims ?? {})).not.toContain("isAdmin");
     expect(Object.keys(claims ?? {})).not.toContain("accountType");
     expect(Object.keys(claims ?? {})).not.toContain("doctorSpecialty");
+  });
+});
+
+describe("web sessions: rights come from the database, not the session cookie", () => {
+  // A cookie issued while the account was an admin (or before it became one).
+  const signInWithCookie = (isAdmin: boolean) => {
+    webSession = {
+      user: {
+        id: account.id,
+        email: "rana@example.test",
+        isAdmin,
+        accountType: "Doctor",
+        doctorSpecialty: ["Spine"],
+        firstName: "Rana",
+        lastName: "Haddad",
+      },
+    };
+  };
+  const plain = (path: string, init?: RequestInit) => new Request(`http://localhost${path}`, init);
+  const redirectOf = async (run: () => Promise<unknown>) => {
+    try {
+      await run();
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  };
+
+  test("a removed admin keeps the cookie but loses admin rights at once", async () => {
+    signInWithCookie(true);
+    account.admin = null;
+
+    const dal = await import("./dal");
+    const fromRequest = await dal.verifySessionFromRequest(plain("/api/admin/GET/stats"));
+    expect(fromRequest?.userId).toBe(account.id);
+    expect(fromRequest?.isAdmin).toBe(false);
+
+    // Server components.
+    const page = await dal.verifySession({ noRedirect: true });
+    expect(page?.isAdmin).toBe(false);
+    expect(await redirectOf(() => dal.requireAdmin())).toBe("redirect:/");
+
+    // Admin API routes.
+    const { requireAdmin } = await import("./org/http");
+    const refused = await requireAdmin(plain("/api/admin/GET/org-profile"));
+    expect(refused instanceof Response && refused.status).toBe(403);
+  });
+
+  test("a removed admin is refused by the admin page", async () => {
+    mock.module("@/app/admin/AdminPageClient", () => ({ default: () => null }));
+    const AdminPage = (await import("@/app/admin/page")).default;
+
+    signInWithCookie(true);
+    account.admin = null;
+    expect(await redirectOf(() => AdminPage())).toBe("redirect:/");
+
+    account.admin = { id: "adm-1" };
+    expect(await redirectOf(() => AdminPage())).toBeNull();
+  });
+
+  test("a removed admin gets 403 from the admin-signup routes; a signed-out caller 401", async () => {
+    const pending = (await import("@/app/api/admin-signup/pending-users/route")).GET;
+    const followUp = (await import("@/app/api/admin-signup/send-follow-up/route")).POST;
+    const { NextRequest } = await import("next/server");
+    const get = () => new NextRequest(plain("/api/admin-signup/pending-users"));
+    const post = () =>
+      new NextRequest(
+        plain("/api/admin-signup/send-follow-up", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId: "44444444-4444-4444-8444-444444444444" }),
+        }),
+      );
+
+    expect((await pending(get())).status).toBe(401);
+    expect((await followUp(post())).status).toBe(401);
+
+    signInWithCookie(true);
+    account.admin = null;
+    expect((await pending(get())).status).toBe(403);
+    expect((await followUp(post())).status).toBe(403);
+
+    account.admin = { id: "adm-1" };
+    expect((await pending(get())).status).toBe(200);
+    // Past the admin check: the made-up invitee does not exist.
+    expect((await followUp(post())).status).toBe(400);
+  });
+
+  test("a user made admin after signing in gets admin rights without a new sign-in", async () => {
+    signInWithCookie(false);
+    account.admin = { id: "adm-2" };
+
+    const dal = await import("./dal");
+    expect((await dal.verifySession({ noRedirect: true }))?.isAdmin).toBe(true);
+    expect((await dal.requireAdmin()).userId).toBe(account.id);
+    expect((await dal.verifySessionFromRequest(plain("/api/admin/GET/stats")))?.isAdmin).toBe(true);
+  });
+
+  test("account type and specialties in server components are the database's", async () => {
+    signInWithCookie(false);
+    account.accountType = "Triage";
+    account.doctorSpecialty = ["Hand"];
+    const dal = await import("./dal");
+    const page = await dal.verifySession({ noRedirect: true });
+    expect(page?.accountType).toBe("Triage");
+    expect(page?.doctorSpecialty).toEqual(["Hand"]);
+  });
+
+  test("a denied account's cookie opens no server page", async () => {
+    signInWithCookie(true);
+    account.authorized = false;
+    const dal = await import("./dal");
+    expect(await dal.verifySession({ noRedirect: true })).toBeNull();
+    expect(await redirectOf(() => dal.verifySession())).toBe("redirect:/auth/login");
   });
 });

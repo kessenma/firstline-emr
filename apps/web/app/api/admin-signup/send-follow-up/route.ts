@@ -6,19 +6,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users, userFollowUpEmails } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
 import CryptoJS from "crypto-js";
 import { sendNewUserEmail } from "@/utils/emails/new-user-admin-email";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.isAdmin) {
+    // Admin rights from the database (lib/dal.ts), for web and phone alike.
+    const session = await verifySessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!session.isAdmin) {
       return NextResponse.json(
         { error: "Unauthorized - Admin access required" },
-        { status: 401 },
+        { status: 403 },
       );
     }
 
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
     const [adminUser] = await db
       .select()
       .from(users)
-      .where(eq(users.email, session.user.email))
+      .where(eq(users.id, session.userId))
       .limit(1);
 
     if (!adminUser) {

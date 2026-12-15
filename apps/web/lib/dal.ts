@@ -51,19 +51,26 @@ export const verifySession = cache(
     const session = await getServerSession(authOptions);
 
     if (session?.user?.id) {
-      // A demo server notes that someone is using it (nothing happens anywhere else).
-      noteDemoActivity();
-      return {
-        isAuth: true,
-        userId: session.user.id,
-        email: session.user.email || "",
-        accountType: session.user.accountType,
-        isAdmin: session.user.isAdmin,
-        doctorSpecialty: session.user.doctorSpecialty,
-        firstName: session.user.firstName,
-        lastName: session.user.lastName,
-        city: session.user.city,
-      };
+      // Admin flag, account type and specialties come from the account read
+      // (once per request), the same as on API routes.
+      const current = await applyCurrentAccountState(
+        {
+          isAuth: true,
+          userId: session.user.id,
+          email: session.user.email || "",
+          firstName: session.user.firstName,
+          lastName: session.user.lastName,
+          city: session.user.city,
+        },
+        false,
+      );
+      if (current) {
+        // A demo server notes that someone is using it (nothing happens anywhere else).
+        noteDemoActivity();
+        return current;
+      }
+      if (options?.noRedirect) return null;
+      redirect(options?.redirectTo || "/auth/login");
     }
 
     // Try JWT token (mobile clients)
@@ -121,6 +128,26 @@ type RequestSession = UserSession & {
 };
 
 /**
+ * The account fields every session check needs, read once per request: in
+ * server components React's cache() shares the read between every
+ * verifySession() call of one render; elsewhere (route handlers) each call
+ * reads the database.
+ */
+const readAccount = cache(async (userId: string) =>
+  db.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: {
+      id: true,
+      authorized: true,
+      accountType: true,
+      doctorSpecialty: true,
+      tokenVersion: true,
+    },
+    with: { admin: true },
+  }),
+);
+
+/**
  * Re-read the account from the database on every request.
  *
  * Session tokens (NextAuth and mobile JWTs) last 30 days and carry a snapshot of
@@ -130,7 +157,8 @@ type RequestSession = UserSession & {
  *
  * - Accounts that are not approved get no session, unless the route opts in with
  *   `allowPending` (only the waiting-room endpoints do).
- * - Admin flag, account type and specialties come from the database, not the token.
+ * - Admin flag, account type and specialties come from the database, not the
+ *   token or the session cookie (web pages and API routes alike).
  * - A Bearer session token must carry the account's current token version
  *   (raised on password change and denial; see lib/sessionToken.ts).
  */
@@ -138,17 +166,7 @@ async function applyCurrentAccountState(
   session: RequestSession,
   allowPending: boolean,
 ): Promise<UserSession | null> {
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, session.userId),
-    columns: {
-      id: true,
-      authorized: true,
-      accountType: true,
-      doctorSpecialty: true,
-      tokenVersion: true,
-    },
-    with: { admin: true },
-  });
+  const user = await readAccount(session.userId);
 
   if (!user) return null;
   if (!user.authorized && !allowPending) return null;
@@ -178,13 +196,12 @@ async function readSessionFromRequest(
   const session = await getServerSession(authOptions);
 
   if (session?.user?.id) {
+    // Admin flag, account type and specialties: from the database only
+    // (applyCurrentAccountState), never from the session cookie.
     return {
       isAuth: true,
       userId: session.user.id,
       email: session.user.email || "",
-      accountType: session.user.accountType,
-      isAdmin: session.user.isAdmin,
-      doctorSpecialty: session.user.doctorSpecialty,
       firstName: session.user.firstName,
       lastName: session.user.lastName,
       city: session.user.city,

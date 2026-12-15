@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import DashboardClientWrapper from "@/components/patient-dashboard/PatientDashboardClientWrapper";
 import { authOptions } from "@/lib/auth";
+import { verifySession } from "@/lib/dal";
 import { fetchActivePatientsWithMessages } from "@/lib/server/patients";
 
 export default async function DashboardPage() {
@@ -14,7 +15,9 @@ export default async function DashboardPage() {
     redirect("/auth/login");
   }
 
-  if (!session.user?.accountType) {
+  // Account type from the database (lib/dal.ts), not the session cookie.
+  const account = await verifySession();
+  if (!account?.accountType) {
     return <div>Error: User account type not available</div>;
   }
 
