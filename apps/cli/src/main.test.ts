@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { ExitCode } from "@firstline/shared/cli";
 import { parseArgv, UsageError } from "./args";
-import { commandName } from "./commands";
-import { run, type Io } from "./main";
+import { COMMANDS, commandName } from "./commands";
+import { HANDLERS, run, type Io } from "./main";
 
 function io(env: Record<string, string> = {}) {
   const out: string[] = [];
@@ -92,8 +92,11 @@ describe("run", () => {
     expect(t.err.join("")).toContain("See firstline export all --help");
   });
   test("commands not built yet say so, exit 1", async () => {
+    // Uses a command without a handler; once every package has landed there is none left.
+    const missing = COMMANDS.find((c) => !HANDLERS[commandName(c)]);
+    if (!missing) return;
     const t = io();
-    expect(await run(["openemr", "status"], t.io)).toBe(ExitCode.Failed);
+    expect(await run([...missing.path, ...missing.args.filter((a) => a.required).map((a) => a.choices?.[0] ?? "x")], t.io)).toBe(ExitCode.Failed);
     expect(t.err.join("")).toContain("isn't built yet");
   });
 });
