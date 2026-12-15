@@ -143,8 +143,11 @@ describe('profile photo removal', () => {
       path.join(SRC, 'screens/user-profile/hooks/useProfilePhoto.ts'),
       'utf8',
     );
-    expect(hook.includes("getApiUrl('/user/delete-photo')")).toBe(true);
+    // The hook sends the request utils/profilePhoto.ts builds.
+    expect(hook.includes('profilePhotoDeleteRequest(getApiUrl, token)')).toBe(true);
     expect(/\/user\/\$\{[^}]*\}\/photo/.test(hook)).toBe(false);
+    const helper = fs.readFileSync(path.join(SRC, 'utils/profilePhoto.ts'), 'utf8');
+    expect(helper.includes("PROFILE_PHOTO_DELETE_PATH = '/user/delete-photo'")).toBe(true);
     const route = fs.readFileSync(path.join(WEB_API, 'user/delete-photo/route.ts'), 'utf8');
     expect(route.includes('export async function DELETE')).toBe(true);
     expect(fs.existsSync(path.join(WEB_API, 'user/[id]/photo'))).toBe(false);
