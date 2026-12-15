@@ -5,8 +5,8 @@ description: For admins and IT. Get the firstline command, pair it with a key fr
 
 `firstline` runs the [Data exchange](/admin/data-exchange/) work from a terminal or a scheduled
 job: export and import FHIR files, follow runs, pull from and send to a connected OpenEMR, and
-manage [FHIR API](/openemr/api/) clients. It uses the same routes as the web, so you get the same
-preview, report, undo and log, and nothing waits for a browser tab. Each run shows in **Past runs**
+manage [FHIR API](/openemr/api/) clients. Same preview, report, undo and log as the web, without
+a browser tab kept open. Each run shows in **Past runs**
 as yours, "from the command line (Backup host)". Tried on a local test server with made-up
 patients, December 2026.
 
@@ -43,7 +43,8 @@ printf '#!/bin/sh\nexec node /opt/firstline/firstline.mjs "$@"\n' | sudo tee /us
 sudo chmod 755 /usr/local/bin/firstline
 ```
 
-After a Firstline update, download it again; an old copy stops with "Download the CLI again".
+After a Firstline update, download it again. A copy that no longer matches its server stops with
+"Download the CLI again" and the address to use.
 
 ## Make a key
 
