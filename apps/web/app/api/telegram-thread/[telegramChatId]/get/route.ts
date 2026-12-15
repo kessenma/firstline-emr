@@ -122,7 +122,7 @@ export async function GET(
           email: patient.email,
           telegramChatId: patient.telegramChatId,
         };
-        console.log(`[get-thread] Patient details found:`, patientDetails);
+        console.log(`[get-thread] Patient details found`);
       } else {
         console.log(
           `[get-thread] No patient found for ID: ${thread.patientId}`,

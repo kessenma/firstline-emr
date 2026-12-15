@@ -64,7 +64,7 @@ export async function POST(
       return NextResponse.json({ error: "File is missing" }, { status: 400 });
     }
 
-    console.log("[upload-photo] File received:", file.name, "Size:", file.size);
+    console.log("[upload-photo] File received:", file.type, "Size:", file.size);
 
     // Sanitize chat ID for use in file path
     const sanitizedChatId = telegramChatId.replace(/[^a-zA-Z0-9_-]/g, "");
