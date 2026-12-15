@@ -20,7 +20,9 @@
 // THE TEN-MINUTE OVERLAP IS SHORTENED BY SQL: an export's transactionTime is the kick-off minus 10
 // minutes (RD10), so a deletion is listed only once it is 10 minutes old. Instead of waiting, the
 // run moves the made-up patients' updated_at and the deletion records' deleted_at 15 minutes back
-// (E2E_WAIT_OVERLAP=1 waits the 10 minutes instead and moves nothing).
+// (E2E_WAIT_OVERLAP=1 waits the 10 minutes instead and moves nothing). A backup restore newer than
+// `_since` turns `_since` exports into full ones (RD10); phase-6.ts makes one, so a `restore` log
+// row from the last 20 minutes is moved back as well (both ways of running).
 //
 // Settings (environment):
 //   BASE_URL           the Firstline server (its NEXTAUTH_URL must be the same address).
@@ -348,6 +350,13 @@ await step("deleting a made-up patient: read answers 410 (patient and problem)",
 await step(WAIT_OVERLAP ? "wait out the 10-minute overlap" : "move the made-up records 15 minutes back (instead of waiting 10)", async () => {
   const now = await dbNow();
   since = new Date(now.getTime() - 20 * 60_000);
+  // A backup restore newer than `_since` makes every export with it a full one (RD10: "_since is
+  // before the last backup restore"). phase-6.ts restores a backup, so right after it on the same
+  // database the `_since` checks below would get every record and no `deleted` file. Like the
+  // records, that run's `restore` log row is moved back: before the earliest `_since` used here.
+  const earliest = new Date(Math.min(since.getTime(), now.getTime() - 60_000) - 60_000);
+  const restores = await sql`UPDATE data_exchange_log SET created_at = ${earliest} WHERE action = 'restore' AND created_at >= ${earliest} RETURNING id`;
+  if (restores.length) console.log(`      (${restores.length} backup restore log row(s) of an earlier run moved before _since)`);
   if (WAIT_OVERLAP) {
     since = new Date(now.getTime() - 60_000);
     await sleep(10.5 * 60_000);
@@ -382,6 +391,8 @@ async function exportSince(c: FhirApiClient, level: "system" | "patient" | "grou
   const { manifest } = await c.bulkExport({ level, group: level === "group" ? missionX : undefined, types: ["Patient", "Condition"], since: need(since, "since") });
   await checkSinceManifest(manifest, label);
   const files = await c.download(manifest, join(OUT, `since-${level}`));
+  const notes = (files.error.OperationOutcome ?? []).map((o: any) => o.issue?.[0]?.diagnostics ?? "");
+  expect(!notes.some((n: string) => /backup restore/.test(n)), `${label}: a backup restore is newer than _since, so the export is a full one`);
   checkWindow(files.output, label, manifest.transactionTime);
   const del = deletedUrls(files.deleted);
   expect(del.includes(`Patient/${made.b.id}`), `${label}: the deleted patient isn't in deleted (${del.length} entries)`);
