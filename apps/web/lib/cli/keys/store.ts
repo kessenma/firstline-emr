@@ -273,7 +273,7 @@ export async function listCliKeys(db: CliDb, now: Date): Promise<CliKeyView[]> {
   return views.sort((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt));
 }
 
-/** Revoke: the key stops at once (its tokens are deleted too), stays listed, and its notices go. */
+/** Revoke: the key stops at once, stays listed, and its notices go. */
 export async function revokeCliKey(
   db: CliDb,
   actor: CliActor,
@@ -291,7 +291,8 @@ export async function revokeCliKey(
     if (!existing) throw new JobApiError(404, "No such key");
     return (await viewsOf(db, [existing], opts.now))[0];
   }
-  await db.delete(cliTokens).where(eq(cliTokens.keyId, id));
+  // Its tokens stay until pruned: each request re-reads the key, so they stop now and the CLI
+  // hears "This key was revoked" rather than "unknown token".
   await logCli(db, { action: "cli_key_revoked", userId: actor.userId, userName: actor.name, cliKeyId: id });
   await dismissKeyNotices(id, opts.notifier);
   return (await viewsOf(db, [row], opts.now))[0];

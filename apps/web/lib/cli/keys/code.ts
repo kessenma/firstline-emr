@@ -170,8 +170,7 @@ export function keyDate(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-/** A CLI token on a route that doesn't take one (every admin route outside data exchange too). */
-export const CLI_NOT_ON_THIS_ROUTE = "A command-line key can't be used here";
+export { CLI_NOT_ON_THIS_ROUTE } from "../words";
 
 export const NEW_KEY_HINT = "Make a new key in Data exchange and run firstline login again.";
 

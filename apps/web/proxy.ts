@@ -1,5 +1,7 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
+import { isCliBearer } from "@firstline/shared/cli";
+import { CLI_NOT_ON_THIS_ROUTE, cliTokenAllowedPath } from "@/lib/cli/words";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
@@ -23,6 +25,12 @@ function isFhirApiPath(pathname: string): boolean {
 export async function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const isDev = process.env.NODE_ENV !== "production";
+
+  // 0. A command-line token (`Bearer flc_…`, OpenEMR plan Phase 8 → CD5) only reaches the
+  // data-exchange and command-line routes, which check its scope; every other route refuses it.
+  if (pathname.startsWith("/api/") && isCliBearer(req.headers.get("authorization")) && !cliTokenAllowedPath(pathname)) {
+    return NextResponse.json({ error: CLI_NOT_ON_THIS_ROUTE }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
 
   // 1. Define public routes that don't require authentication
   const publicRoutes = [

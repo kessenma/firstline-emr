@@ -1,0 +1,35 @@
+// Command-line tokens (OpenEMR plan, Phase 8 → CD5): the proxy lets a `flc_` token reach only the
+// data-exchange and command-line routes (each checks its scope); everywhere else it is refused
+// with 401 before any route runs. Other bearers pass through as before.
+import { describe, expect, test } from "bun:test";
+import { NextRequest } from "next/server";
+import { proxy } from "./proxy";
+import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/words";
+
+const through = (res: Response) => res.headers.get("x-middleware-next") === "1";
+const withBearer = (path: string, token: string) =>
+  new NextRequest(`http://localhost${path}`, { headers: { authorization: `Bearer ${token}` } });
+
+describe("proxy and command-line tokens", () => {
+  for (const path of [
+    "/api/admin/GET/existing-users",
+    "/api/patient/4f1c2a9e-7d1b-4c55-9e0f-0a1b2c3d4e5f",
+    "/api/fhir/Patient",
+    "/api/org/profile",
+    "/api/admin/data-exchangeX/jobs",
+  ]) {
+    test(`${path}: refused with 401`, async () => {
+      const res = await proxy(withBearer(path, "flc_madeup"));
+      expect(res.status).toBe(401);
+      expect((await res.json()).error).toBe(CLI_NOT_ON_THIS_ROUTE);
+    });
+  }
+  for (const path of ["/api/admin/data-exchange/jobs", "/api/admin/data-exchange/connection/pull", "/api/cli/keys/self", "/api/cli/token"]) {
+    test(`${path}: passes through to the route's own check`, async () => {
+      expect(through(await proxy(withBearer(path, "flc_madeup")))).toBe(true);
+    });
+  }
+  test("a session bearer on an admin route still passes through", async () => {
+    expect(through(await proxy(withBearer("/api/admin/GET/existing-users", "eyJ.mobile.token")))).toBe(true);
+  });
+});
