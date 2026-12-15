@@ -7,6 +7,7 @@ import {
   findUserByResetLink,
   resetPasswordWithLink,
 } from "@/lib/auth-db-helpers";
+import { errorSummary } from "@/lib/errorSummary";
 
 const BASE_URL = process.env.NEXTAUTH_URL || "http://localhost:3000";
 
@@ -37,7 +38,6 @@ export async function POST(request: NextRequest) {
     // Find the user with the reset link and ensure the link has not expired
     const user = await findUserByResetLink(resetLink);
 
-
     if (!user) {
       return NextResponse.json(
         { message: "Invalid or expired reset link" },
@@ -65,11 +65,10 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error) {
-    console.error("Password reset error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error";
+    // The error's text can quote the query (reset link, password hash).
+    console.error("Password reset by link failed:", errorSummary(error));
     return NextResponse.json(
-      { message: "Internal server error", error: errorMessage },
+      { message: "Internal server error" },
       { status: 500 },
     );
   }

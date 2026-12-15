@@ -4,11 +4,14 @@ import bcrypt from "bcryptjs";
 import { newPasswordProblem } from "@firstline/shared/user";
 import { findUserByEmail, resetPasswordWithCode } from "@/lib/auth-db-helpers";
 import {
+  RESET_CODE_REFUSED,
   recordWrongCode,
   resetAllowed,
   resetDone,
+  standInResetCode,
   tooManyWrongCodes,
 } from "@/lib/passwordResetProof";
+import { errorSummary } from "@/lib/errorSummary";
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,29 +36,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: passwordProblem }, { status: 400 });
     }
 
-    // Find the user
-    const user = await findUserByEmail(email);
-
-    if (!user) {
-      return NextResponse.json({ message: "User not found" }, { status: 404 });
-    }
-
-    // Check if verification code exists
-    if (!user.tempPasswordResetCode) {
-      return NextResponse.json(
-        { message: "Invalid request or verification not completed" },
-        { status: 400 },
-      );
-    }
-
-    // Check if code is expired
-    if (!user.tempCodeExpiry || new Date() > user.tempCodeExpiry) {
-      return NextResponse.json(
-        { message: "Verification code expired. Please request a new one." },
-        { status: 400 },
-      );
-    }
-
     // The code from the email must have been entered: the reset token from
     // verify-code, the code itself, or (older phone builds) a code entered on
     // this server in the last 15 minutes (lib/passwordResetProof.ts).
@@ -65,19 +45,25 @@ export async function POST(request: NextRequest) {
         { status: 429 },
       );
     }
-    if (
-      !resetAllowed({
-        email,
-        storedCode: user.tempPasswordResetCode,
-        resetToken,
-        code: tempCode,
-      })
-    ) {
+
+    const user = await findUserByEmail(email);
+    const storedCode =
+      user?.tempPasswordResetCode &&
+      user.tempCodeExpiry &&
+      new Date() <= user.tempCodeExpiry
+        ? user.tempPasswordResetCode
+        : null;
+    // An unknown address, no code, an expired code and a wrong code get the
+    // same answer after the same work.
+    const proven = resetAllowed({
+      email,
+      storedCode: storedCode ?? standInResetCode(),
+      resetToken,
+      code: tempCode,
+    });
+    if (!storedCode || !proven) {
       if (typeof tempCode === "string" && tempCode) recordWrongCode(email);
-      return NextResponse.json(
-        { message: "Enter the code from the email first." },
-        { status: 400 },
-      );
+      return NextResponse.json({ message: RESET_CODE_REFUSED }, { status: 400 });
     }
 
     // Hash the new password
@@ -99,7 +85,7 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
   } catch (error) {
-    console.error("Password reset error:", error);
+    console.error("Password reset error:", errorSummary(error));
     return NextResponse.json(
       { message: "Internal server error" },
       { status: 500 },

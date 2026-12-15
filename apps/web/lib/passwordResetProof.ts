@@ -9,7 +9,7 @@
 // 15 minutes (kept in memory, like the code attempt limit).
 // TODO(2027-03-31): drop `codeEnteredRecently` once phone builds that send
 // the reset token are the only ones in use.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { sessionTokenSecret } from "@/lib/sessionToken";
 
@@ -17,6 +17,22 @@ export const RESET_PROOF_PURPOSE = "password_reset";
 const PROOF_TTL_MS = 15 * 60 * 1000;
 const MAX_WRONG_CODES = 5;
 const WRONG_CODE_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * The one answer of the code and reset steps for a code that can't be used:
+ * wrong, expired, never sent, or an email address with no account. They
+ * answer alike so the steps don't tell which addresses have an account.
+ */
+export const RESET_CODE_REFUSED =
+  "The code is wrong or has expired. Ask for a new code if you need one.";
+
+/**
+ * Checked in place of the stored code when there is no usable one, so the
+ * reset step does the same work for every address. Random per process: it
+ * never matches anything sent by email.
+ */
+const STAND_IN_CODE = randomBytes(16).toString("hex");
+export const standInResetCode = (): string => STAND_IN_CODE;
 
 const normEmail = (email: string) => email.trim().toLowerCase();
 const codeHash = (code: string) => createHash("sha256").update(code.trim().toUpperCase()).digest("hex");

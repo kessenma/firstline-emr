@@ -2,10 +2,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyResetCode } from "@/lib/auth-db-helpers";
 import {
+  RESET_CODE_REFUSED,
   codeEntered,
   recordWrongCode,
   tooManyWrongCodes,
 } from "@/lib/passwordResetProof";
+import { errorSummary } from "@/lib/errorSummary";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const { email, tempCode } = await request.json();
@@ -28,15 +30,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const result = await verifyResetCode(email, tempCode);
 
     if (!result.valid) {
-      if (result.expired) {
-        return NextResponse.json(
-          { success: false, error: "Verification code expired" },
-          { status: 401 },
-        );
-      }
+      // Wrong, expired or no account: one answer (lib/passwordResetProof.ts).
       recordWrongCode(email);
       return NextResponse.json(
-        { success: false, error: "Invalid verification code" },
+        { success: false, error: RESET_CODE_REFUSED },
         { status: 401 },
       );
     }
@@ -45,7 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const resetToken = codeEntered(email, tempCode);
     return NextResponse.json({ success: true, resetToken }, { status: 200 });
   } catch (error) {
-    console.error("Error verifying code:", error);
+    console.error("Error verifying code:", errorSummary(error));
     return NextResponse.json(
       { success: false, error: "Internal server error" },
       { status: 500 },
