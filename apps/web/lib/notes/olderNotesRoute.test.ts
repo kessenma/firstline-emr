@@ -8,6 +8,7 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
 import * as conn from "@/db/connection";
 import * as schemaModule from "@/db/schema";
+import { dalStandIn } from "@/lib/testing/dalStandIn";
 
 const PATIENT = "11111111-1111-4111-8111-111111111111";
 
@@ -18,15 +19,21 @@ const noteRows = [
   { id: "n4", noteType: null, email: null, date: new Date(0), content: null },
 ];
 
-let call = 0;
+// Rows by table (bun may hold a second copy of the schema objects, so compare names).
+const tableName = (table: unknown) => (table as Record<symbol, string>)[Symbol.for("drizzle:Name")];
 function selectBuilder() {
+  let rows: unknown[] = [];
   const b: Record<string, unknown> = {};
-  for (const m of ["from", "where", "limit", "orderBy"]) b[m] = () => b;
-  b.then = (resolve: (v: unknown) => unknown) => {
-    call += 1;
-    // First read: the patient; second: the notes.
-    return Promise.resolve(call === 1 ? [{ id: PATIENT }] : noteRows).then(resolve);
+  for (const m of ["where", "limit", "orderBy"]) b[m] = () => b;
+  b.from = (table: unknown) => {
+    const name = tableName(table);
+    // The chart access check reads the patient and its care team; the route then the notes.
+    if (name === "patients") rows = [{ id: PATIENT, specialties: null, careTeam: null, firstName: "Made", lastName: "Up" }];
+    else if (name === "notes") rows = noteRows;
+    else rows = [];
+    return b;
   };
+  b.then = (resolve: (v: unknown) => unknown) => Promise.resolve(rows).then(resolve);
   return b;
 }
 
@@ -41,13 +48,13 @@ const dbStandIn = new Proxy({} as Record<string | symbol, unknown>, {
 });
 const realConn = { pool: conn.pool, getPool: conn.getPool, testConnection: conn.testConnection };
 mock.module("@/db", () => ({ ...schemaModule, ...realConn, db: dbStandIn }));
-mock.module("@/lib/dal", () => ({
-  verifySessionFromRequest: async () => ({ isAuth: true, userId: "u1", accountType: "Doctor" }),
-  verifySession: async () => ({ isAuth: true, userId: "u1", accountType: "Doctor" }),
-}));
+// An admin opens every chart (the patient routes' chart access rule).
+const dal = dalStandIn(() => ({ isAuth: true, userId: "u1", accountType: "Doctor", isAdmin: true }));
+mock.module("@/lib/dal", () => dal.module);
 
 afterAll(() => {
   useFake = false;
+  dal.handOver();
 });
 
 describe("older notes list", () => {
