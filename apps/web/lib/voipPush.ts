@@ -11,6 +11,7 @@
 // The Go side talks to APNs directly via apns2. See apps/notifications-server/voip.go.
 
 import axios from "axios";
+import { isDemo } from "./demo/config";
 
 export type VoipCallEvent = "invite" | "cancel";
 
@@ -45,6 +46,10 @@ const notificationsServerUrl =
 export async function sendVoipCallPush(
   opts: VoipCallPushOptions,
 ): Promise<VoipPushResult> {
+  // A demo server rings nobody's phone (docs/features/demo-mode-plan.md, D5):
+  // nothing sent, and nothing reported as failed.
+  if (await isDemo()) return { delivered: 0, failed: 0 };
+
   try {
     const response = await axios.post(
       `${notificationsServerUrl}/api/push/voip`,

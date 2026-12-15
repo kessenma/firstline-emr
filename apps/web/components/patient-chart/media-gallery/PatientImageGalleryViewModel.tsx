@@ -1,11 +1,15 @@
 // apps/web/components/patient-chart/media-gallery/PatientImageGalleryViewModel.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePatientDashboard } from "../PatientViewModelContext";
 import { getMediaUrl, getMediaUrls, invalidateMediaUrl } from "@/lib/media";
 import { inferMediaTypeFromUrl, inferMediaTypeFromMime } from "@firstline/shared/media";
 import type { MediaType } from "@firstline/shared/media";
+import { useDemo } from "@/components/demo/useDemo";
+import { keepDemoMedia, removeDemoMedia, useDemoMedia } from "@/components/demo/demoMedia";
+import { demoChartScope, type DemoMediaItem } from "@/lib/demo/tryMedia";
+import { sendOrKeepChartPhoto } from "./chartPhotoCapture";
 
 export interface PatientImageGalleryViewModelProps {
     patientId: string;
@@ -34,6 +38,23 @@ export interface GalleryPhoto {
     url: string;
     mediaType: "image" | "pdf";
     source?: string | null;
+    /** Shown in the viewer and used for a download. Saved photos have none. */
+    fileName?: string;
+    /** On a demo only: kept in this page, never uploaded (plan D10). */
+    demoLocal?: boolean;
+}
+
+/** A photo a visitor tried on a demo, in the shape the gallery shows. */
+export function demoGalleryPhoto(item: DemoMediaItem): GalleryPhoto {
+    return {
+        id: item.id,
+        filePath: "",
+        url: item.url,
+        mediaType: "image",
+        source: "demo",
+        fileName: item.fileName,
+        demoLocal: true,
+    };
 }
 
 export const usePatientImageGalleryViewModel = ({ patientId }: PatientImageGalleryViewModelProps) => {
@@ -42,6 +63,15 @@ export const usePatientImageGalleryViewModel = ({ patientId }: PatientImageGalle
     const [isLoading, setIsLoading] = useState(false);
     const [uploadingPhotos, setUploadingPhotos] = useState<UploadingPhoto[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+
+    // On a demo, pictures stay in the page and nothing is uploaded (plan D10).
+    // Anywhere else `isDemo` is false and the lines below change nothing.
+    const isDemo = useDemo() !== null;
+    const demoItems = useDemoMedia(isDemo ? demoChartScope(patientId) : null);
+    const shownPhotos = useMemo(
+        () => (demoItems.length === 0 ? directPhotos : [...directPhotos, ...demoItems.map(demoGalleryPhoto)]),
+        [directPhotos, demoItems],
+    );
 
     // Fetch signed URLs for existing photos
     useEffect(() => {
@@ -99,29 +129,36 @@ export const usePatientImageGalleryViewModel = ({ patientId }: PatientImageGalle
         );
 
         try {
-            const formData = new FormData();
-            formData.append("file", photo.file);
-
-            const response = await fetch(`/api/patient/${patientId}/upload-photo`, {
-                method: "POST",
-                body: formData,
+            const outcome = await sendOrKeepChartPhoto({
+                demo: isDemo,
+                patientId,
+                file: photo.file,
+                keep: keepDemoMedia,
             });
+            // Demo only: a document is refused in place, with the demo's usual words.
+            if (outcome.kind === "refused") {
+                setUploadingPhotos((prev) =>
+                    prev.map((p) => (p.id === photo.id ? { ...p, status: "error", error: outcome.message } : p))
+                );
+                return false;
+            }
 
-            if (!response.ok) throw new Error("Failed to upload photo");
-
-            const data = await response.json();
+            // "kept" (demo): the demo store already shows it and nothing was sent.
+            const data = outcome.kind === "uploaded" ? outcome.result : null;
 
             // Add to patient photos
-            setPatientPhotos((prev) => [
-                ...prev,
-                {
-                    id: data.mediaId,
-                    url: data.filePath,
-                    uploadedAt: new Date(),
-                    contentType: data.contentType,
-                    source: "upload",
-                },
-            ]);
+            if (data) {
+                setPatientPhotos((prev) => [
+                    ...prev,
+                    {
+                        id: data.mediaId,
+                        url: data.filePath,
+                        uploadedAt: new Date(),
+                        contentType: data.contentType,
+                        source: "upload",
+                    },
+                ]);
+            }
 
             // Update status to complete
             setUploadingPhotos((prev) =>
@@ -131,16 +168,18 @@ export const usePatientImageGalleryViewModel = ({ patientId }: PatientImageGalle
             // Add to direct photos for immediate display. Keyed on the database
             // id, not the transient upload id — this row has to stay deletable
             // after the uploading entry is cleaned up below.
-            setDirectPhotos((prev) => [
-                ...prev,
-                {
-                    id: data.mediaId,
-                    filePath: data.filePath,
-                    url: data.signedUrl,
-                    mediaType: getMediaType(data.filePath || photo.file.name),
-                    source: "upload",
-                },
-            ]);
+            if (data) {
+                setDirectPhotos((prev) => [
+                    ...prev,
+                    {
+                        id: data.mediaId,
+                        filePath: data.filePath,
+                        url: data.signedUrl,
+                        mediaType: getMediaType(data.filePath || photo.file.name),
+                        source: "upload",
+                    },
+                ]);
+            }
 
             // Remove from uploading photos after a delay
             setTimeout(() => {
@@ -216,6 +255,11 @@ export const usePatientImageGalleryViewModel = ({ patientId }: PatientImageGalle
      * their render index, which is why deletion was not possible before.
      */
     const deletePhoto = async (mediaId: string): Promise<boolean> => {
+        // A demo photo only exists in this page: forget it, ask the server nothing.
+        if (demoItems.some((item) => item.id === mediaId)) {
+            return removeDemoMedia(mediaId);
+        }
+
         const target = directPhotos.find((photo) => photo.id === mediaId);
 
         try {
@@ -245,8 +289,22 @@ export const usePatientImageGalleryViewModel = ({ patientId }: PatientImageGalle
         );
     };
 
+    // "Use a sample" (demo only): the made-up photo that ships with the app,
+    // shown like a picked one. No camera, no picker, no upload.
+    const addSamplePhoto = (file: File) => {
+        if (!isDemo) return;
+        keepDemoMedia({
+            scope: demoChartScope(patientId),
+            kind: "photo",
+            blob: file,
+            fileName: file.name,
+        });
+    };
+
     return {
-        directPhotos,
+        directPhotos: shownPhotos,
+        isDemo,
+        addSamplePhoto,
         setDirectPhotos,
         isLoading,
         uploadingPhotos,

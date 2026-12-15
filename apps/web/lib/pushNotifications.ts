@@ -1,5 +1,6 @@
 // apps/web/lib/pushNotifications.ts
 import axios from "axios";
+import { isDemo } from "./demo/config";
 import { notificationsServerHeaders } from "./notificationsServer";
 
 interface PushNotificationData {
@@ -34,6 +35,9 @@ class PushNotificationService {
     userId: string,
     notification: PushNotificationData,
   ): Promise<void> {
+    // A demo server sends no push (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) return;
+
     try {
       console.log(
         `📤 Sending push notification to user ${userId}:`,
@@ -67,6 +71,9 @@ class PushNotificationService {
     userIds: string[],
     notification: PushNotificationData,
   ): Promise<void> {
+    // A demo server sends no push (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) return;
+
     try {
       console.log(
         `📤 Sending push notifications to ${userIds.length} users:`,

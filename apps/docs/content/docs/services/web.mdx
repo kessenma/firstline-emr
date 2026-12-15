@@ -79,6 +79,7 @@ in the compose file.
 | Deploy alerts | `TELEGRAM_OPS_BOT_TOKEN`, `TELEGRAM_OPS_CHAT_ID` |
 | Admin consoles | `NEXT_PUBLIC_ANALYTICS_URL`, `ANALYTICS_PASSPHRASE`, `NEXT_PUBLIC_RUSTFS_CONSOLE_URL` (see [Admin SSO](/services/auth/)) |
 | Admin SSO (Zitadel) | `OIDC_ISSUER_URL`, `OIDC_ZITADEL_CLIENT_ID`, `OIDC_ZITADEL_CLIENT_SECRET`, `OIDC_PROVIDER_SECRET` (uses `NEXTAUTH_SECRET` when unset), `OIDC_SIGNING_KEY` (see [Admin SSO](/services/auth/)) |
+| Public demo server | `DEMO_MODE`, `DEMO_REVIEWER_PASSWORD`: only for a public demo that holds made-up patients. Leave both unset on your server; on their own they change nothing |
 
 `NEXT_PUBLIC_*` variables are **build-time**: they're compiled into the app, so redeploy after
 changing one.

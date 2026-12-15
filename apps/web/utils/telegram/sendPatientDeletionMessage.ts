@@ -1,6 +1,7 @@
 // apps/web/utils/telegram/sendPatientDeletionMessage.ts
 
 import TelegramBot from "node-telegram-bot-api";
+import { isDemo } from "@/lib/demo/config";
 
 // Lazy-initialized to avoid crashing during Next.js build (no env vars at build time)
 let _bot: TelegramBot | null = null;
@@ -43,6 +44,9 @@ export async function sendPatientDeletionMessage(chatId: string, patientName: st
         console.error(`[ERROR] Invalid chatId (${chatId}) or patientName (${patientName}) for deletion message.`);
         return;
     }
+
+    // A demo server contacts no patient (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) return;
 
     // Ensure language is valid, default to English if not found
     const supportedLanguages: SupportedLanguages[] = ["arabic", "farsi", "pashto", "english"];

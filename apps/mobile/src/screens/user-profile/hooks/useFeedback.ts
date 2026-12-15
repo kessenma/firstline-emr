@@ -6,6 +6,7 @@ import { Alert, Platform } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { assertUploadAllowed } from '../../../services/demoUploads';
 
 export interface FeedbackAttachment {
   uri: string;
@@ -83,6 +84,11 @@ export function useFeedback(): UseFeedbackReturn {
         const token = TokenStorage.getAuthToken();
         if (!token) {
           throw new Error('No authentication token found');
+        }
+
+        // Demo server: feedback as text is fine, files are not sent.
+        if (data.attachments.length > 0) {
+          assertUploadAllowed('Attachments are not available in the demo. Remove them and send again.');
         }
 
         const formData = new FormData();

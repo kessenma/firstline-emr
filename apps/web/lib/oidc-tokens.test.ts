@@ -18,7 +18,7 @@ describe("OIDC access token hashing", () => {
     expect(alreadyHashed.test(hashAccessToken(crypto.randomUUID()))).toBe(true);
     expect(alreadyHashed.test(crypto.randomUUID())).toBe(false);
     const sql = readFileSync(
-      join(import.meta.dir, "..", "db", "migrations", "0053_hash_oidc_access_tokens.sql"),
+      join(import.meta.dir, "..", "db", "migrations", "0057_hash_oidc_access_tokens.sql"),
       "utf8",
     );
     expect(sql).toContain(`WHERE "id" !~ '^[0-9a-f]{64}$'`);

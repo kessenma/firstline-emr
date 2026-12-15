@@ -7,9 +7,11 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { createS3Client, validateS3Config } from "@/utils/s3-config";
 import { totpKeyFormat } from "@/lib/totp";
+import { demoEnvOn, isDemo } from "@/lib/demo/config";
+import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "notifications" | "address" | "totp";
+  id: "database" | "storage" | "notifications" | "address" | "totp" | "demo";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -111,5 +113,9 @@ export async function runServerChecks(requestHost: string | null): Promise<Serve
     checkStorage(),
     checkNotifications(),
   ]);
-  return [database, storage, notifications, checkAddress(requestHost), checkTotp()];
+  const checks = [database, storage, notifications, checkAddress(requestHost), checkTotp()];
+  // DEMO_MODE set on a server that is not a demo: say so (lib/demo/switchCheck.ts).
+  if (!demoEnvOn()) return checks;
+  const demo = demoSwitchCheck(true, await isDemo());
+  return demo ? [...checks, demo] : checks;
 }

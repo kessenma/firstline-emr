@@ -8,6 +8,7 @@
 // with regexes.
 
 import type { PublicOrgProfile } from '@firstline/shared/org';
+import { DEMO_NOTICE, isDemoProfile, type DemoInfo, type DemoRole } from '@firstline/shared/demo';
 
 /** The product name, shown when no server is chosen or the server has no profile. */
 export const FIRSTLINE_NAME = 'Firstline';
@@ -102,6 +103,7 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
       : {};
 
   const services = parseServerServices(o.services);
+  const demo = parseDemoInfo(o.demo);
 
   return {
     name,
@@ -121,7 +123,34 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
       staff_privacy: str(versions.staff_privacy),
     },
     ...(services ? { services } : {}),
+    ...(demo ? { demo } : {}),
   };
+}
+
+const DEMO_ROLES: readonly DemoRole[] = ['admin', 'doctor', 'triage'];
+
+/**
+ * The `demo` block of a profile (docs/features/demo-mode-contract.md, section 1). Undefined
+ * when the server isn't a demo: the field is absent (every older server), null, or not the
+ * shape the contract describes. Roles this app version doesn't know are left out.
+ */
+export function parseDemoInfo(v: unknown): DemoInfo | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  const roles = o.roles;
+  if (!Array.isArray(roles)) return undefined;
+  return {
+    roles: DEMO_ROLES.filter((role) => roles.includes(role)),
+    notice: str(o.notice)?.trim() || DEMO_NOTICE,
+  };
+}
+
+/**
+ * The one place the app decides "is this server a demo?": from the profile the server sent,
+ * never from its address or the build. Null means not a demo.
+ */
+export function demoInfoOf(profile: PublicOrgProfile | null | undefined): DemoInfo | null {
+  return isDemoProfile(profile) ? profile.demo : null;
 }
 
 /** A service address the server advertises: http(s) or ws(s), no spaces; else null. */

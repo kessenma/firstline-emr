@@ -6,6 +6,23 @@ set -e
 
 echo "Starting PowerSync entrypoint..."
 
+# When POWERSYNC_SETUP_DATABASE_URL is set (the starter stack, docker-compose.yaml, always sets
+# it; docker-compose.powersync.yml passes it on when given):
+# Offline sync is off until PUBLIC_POWERSYNC_URL is set; the container then just waits.
+# When it's on, setup-database.sh prepares Postgres (role, publication, storage) first.
+if [ -n "${POWERSYNC_SETUP_DATABASE_URL:-}" ]; then
+  if [ -z "${PUBLIC_POWERSYNC_URL:-}" ]; then
+    echo "Offline sync is off. To turn it on, set PUBLIC_POWERSYNC_URL and give this service a domain."
+    /setup-database.sh off || echo "Couldn't check for a leftover replication slot (ignored)."
+    trap 'exit 0' TERM INT
+    while :; do
+      sleep 3600 &
+      wait $!
+    done
+  fi
+  /setup-database.sh on
+fi
+
 # Parse DATABASE_URL if provided (format: postgresql://user:password@host:port/database?sslmode=disable)
 if [ -n "$DATABASE_URL" ]; then
   echo "Parsing DATABASE_URL for PowerSync configuration..."
@@ -93,6 +110,15 @@ else
   POSTGRES_URI="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
 fi
 
+# Bucket storage: the app database (production) or a database of its own
+# (POWERSYNC_STORAGE_URL, starter stack).
+STORAGE_URI="$POSTGRES_URI"
+if [ -n "${POWERSYNC_STORAGE_URL:-}" ]; then
+  STORAGE_URI="postgresql://${POWERSYNC_STORAGE_URL#*://}"
+  STORAGE_URI="${STORAGE_URI%%\?*}"
+  echo "Bucket storage: database ${STORAGE_URI##*/}"
+fi
+
 # Get JWT_SECRET for JWKS config
 # IMPORTANT: The JWKS 'k' field must be base64url encoded
 # The web app uses JWT_SECRET directly as the signing key (UTF-8 string)
@@ -134,7 +160,7 @@ replication:
 # Connection settings for sync bucket storage
 storage:
   type: postgresql
-  uri: ${POSTGRES_URI}
+  uri: ${STORAGE_URI}
   sslmode: ${DB_SSL_MODE}
 
 # The port which the PowerSync API server will listen on
@@ -165,9 +191,9 @@ diagnostics:
   disable: false
 
 # Logging
-# NOTE: the service reads `logging.level` (see service-core configureLogger),
-# NOT a top-level `log_level` key — that spelling is silently ignored, which is
-# why POWERSYNC_LOG_LEVEL appeared to do nothing. `PS_LOG_LEVEL` in the
+# NOTE: the service reads "logging.level" (see service-core configureLogger),
+# NOT a top-level "log_level" key — that spelling is silently ignored, which is
+# why POWERSYNC_LOG_LEVEL appeared to do nothing. "PS_LOG_LEVEL" in the
 # environment overrides this block if set.
 logging:
   level: ${LOG_LEVEL}
