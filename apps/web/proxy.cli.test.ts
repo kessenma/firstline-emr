@@ -2,10 +2,13 @@
 // data-exchange and command-line routes (each checks its scope); everywhere else it is refused
 // with 401 before any route runs. Other bearers pass through as before.
 import { describe, expect, test } from "bun:test";
+import { spawnSync } from "child_process";
+import { readdirSync, readFileSync, statSync } from "fs";
+import { join, relative, sep } from "path";
 import { NextRequest } from "next/server";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 import { CLI_DOWNLOAD_PATH } from "@firstline/shared/cli";
-import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/words";
+import { CLI_NOT_ON_THIS_ROUTE, cliTokenAllowedPath } from "@/lib/cli/words";
 
 const through = (res: Response) => res.headers.get("x-middleware-next") === "1";
 const withBearer = (path: string, token: string) =>
@@ -47,4 +50,38 @@ describe("proxy and the CLI download", () => {
       expect((await proxy(new NextRequest(`http://localhost${path}`))).status).toBe(307);
     });
   }
+});
+
+// Upload routes skip the proxy (see its matcher), so step 0 never sees their requests. A
+// command-line key must still work only where step 0 would have let it through: such a route
+// takes no key at all unless it is a data-exchange or command-line route.
+describe("routes the proxy skips and command-line tokens", () => {
+  const appDir = join(import.meta.dir, "app");
+  // Next's own compile of the matcher, in a child process (as in proxy.uploads.test.ts).
+  const code =
+    'const { getMiddlewareMatchers } = require("next/dist/build/analysis/get-page-static-info");' +
+    "console.log(JSON.stringify(getMiddlewareMatchers(JSON.parse(process.env.MATCHER), {}).map((m) => m.regexp)));";
+  const run = spawnSync(process.execPath, ["-e", code], {
+    cwd: import.meta.dir,
+    env: { ...process.env, MATCHER: JSON.stringify(config.matcher) },
+    encoding: "utf8",
+  });
+  const matchers = (JSON.parse(run.stdout) as string[]).map((r) => new RegExp(r));
+  const proxyRuns = (path: string) => matchers.some((m) => m.test(path));
+  const routes = (dir: string): { file: string; path: string }[] =>
+    readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) return routes(full);
+      if (!/^route\.(ts|js)$/.test(name)) return [];
+      const segs = relative(appDir, dir).split(sep).map((s) => (s.startsWith("[") ? "x1" : s));
+      return [{ file: full, path: "/" + segs.join("/") }];
+    });
+  const skipped = routes(join(appDir, "api")).filter((r) => !proxyRuns(r.path));
+
+  test("only routes that refuse command-line keys themselves, or step 0 would pass", () => {
+    expect(skipped.length).toBeGreaterThan(10);
+    const takesKey = (file: string) => /cliScope|isCliBearer|@\/lib\/cli\//.test(readFileSync(file, "utf8"));
+    expect(skipped.filter((r) => takesKey(r.file) && !cliTokenAllowedPath(r.path)).map((r) => r.path)).toEqual([]);
+    expect(skipped.some((r) => r.path === "/api/admin/data-exchange/jobs" && takesKey(r.file))).toBe(true);
+  });
 });

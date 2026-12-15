@@ -88,6 +88,12 @@ export async function proxy(req: NextRequest) {
     // First-run setup wizard. The page itself sends visitors to sign-in once
     // the database has users, and its API routes check the same thing.
     pathname === "/setup" ||
+    // Admin sign-in for outside services such as Zitadel. The page reads
+    // ?interaction= and its API (/api/oidc/interaction) checks the sign-in.
+    pathname === "/oidc/login" ||
+    // Sign-in check opened from the phone in the system browser, which has no
+    // web session; each check on the page proves itself (passkey, code, ...).
+    pathname === "/verify-auth" ||
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health" ||
     // The `firstline` command line (OpenEMR plan, Phase 8 → CD1, CF12): the bundled file built into
@@ -174,8 +180,14 @@ export async function proxy(req: NextRequest) {
 
 // Routes Proxy should run on
 // Exclude: _next/static, _next/image, favicon, other static files
+// File upload routes skip the proxy as well: while the proxy runs on a request,
+// Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
+// (10 MB). Each of those routes checks its own caller and size limit; only
+// data-exchange/jobs takes a command-line key (step 0 lets it through there
+// too), see proxy.cli.test.ts. proxy.uploads.test.ts finds every route that
+// reads an upload and fails until its address is listed here.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|admin/data-exchange/jobs|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",
   ],
 };
