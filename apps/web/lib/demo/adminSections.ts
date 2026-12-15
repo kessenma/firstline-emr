@@ -99,8 +99,39 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
   },
 };
 
+/**
+ * Parts of a section the demo otherwise runs, shown the same way. The key is
+ * "<section id>/<part>"; the section's own screen asks for its parts by key.
+ */
+export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSection>> = {
+  "notifications/push-monitoring": {
+    description:
+      "Watch the service that delivers push notifications to phones: whether it is up, and how many it has sent.",
+    blockedRoutes: [
+      "/api/notifications/health",
+      "/api/notifications/gorush-health",
+      "/api/notifications/stats",
+    ],
+  },
+  "notifications/push-devices": {
+    description:
+      "See the phones registered for push notifications, send one a test, and remove old ones.",
+    blockedRoutes: [
+      "/api/admin/push-devices",
+      "/api/admin/push-devices/[id]",
+      "/api/admin/push-devices/[id]/test",
+    ],
+  },
+};
+
 /** The note shown in place of a blocked section's controls. */
 export const DEMO_SECTION_NOTE = "Not available in the demo";
+
+export function demoBlockedPart(key: string): DemoBlockedSection | null {
+  return Object.prototype.hasOwnProperty.call(DEMO_BLOCKED_ADMIN_PARTS, key)
+    ? DEMO_BLOCKED_ADMIN_PARTS[key]
+    : null;
+}
 
 export function demoBlockedSection(sectionId: string): DemoBlockedSection | null {
   return Object.prototype.hasOwnProperty.call(DEMO_BLOCKED_ADMIN_SECTIONS, sectionId)

@@ -8,8 +8,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEMO_BLOCKED_MESSAGE } from "@firstline/shared/demo";
 import {
+  DEMO_BLOCKED_ADMIN_PARTS,
   DEMO_BLOCKED_ADMIN_SECTIONS,
   DEMO_SECTION_NOTE,
+  demoBlockedPart,
   demoBlockedSection,
 } from "./adminSections";
 import { DEMO_RULES, demoDecision } from "./policy";
@@ -22,7 +24,10 @@ const registry = readFileSync(
 /** Section ids as the registry declares them. */
 const registeredIds = [...registry.matchAll(/^\s+id: "([a-z0-9-]+)",$/gm)].map((m) => m[1]);
 const rules = new Map(DEMO_RULES.map((rule) => [rule.route, rule]));
-const entries = Object.entries(DEMO_BLOCKED_ADMIN_SECTIONS);
+const sections = Object.entries(DEMO_BLOCKED_ADMIN_SECTIONS);
+const parts = Object.entries(DEMO_BLOCKED_ADMIN_PARTS);
+/** Whole sections and parts of sections: the same checks apply to both. */
+const entries = [...sections, ...parts];
 
 describe("admin sections a demo shows without running", () => {
   test("the registry was read", () => {
@@ -31,8 +36,28 @@ describe("admin sections a demo shows without running", () => {
   });
 
   test("every listed section exists in the dashboard", () => {
-    expect(entries.length).toBeGreaterThanOrEqual(10);
-    expect(entries.map(([id]) => id).filter((id) => !registeredIds.includes(id))).toEqual([]);
+    expect(sections.length).toBeGreaterThanOrEqual(10);
+    expect(sections.map(([id]) => id).filter((id) => !registeredIds.includes(id))).toEqual([]);
+  });
+
+  test("every listed part belongs to a section the demo runs, and that section shows it", () => {
+    expect(parts.length).toBeGreaterThanOrEqual(2);
+    for (const [key] of parts) {
+      const [sectionId, part] = key.split("/");
+      expect(registeredIds).toContain(sectionId);
+      // A part of a section that is blocked whole would never be seen.
+      expect(demoBlockedSection(sectionId)).toBeNull();
+      expect(part.length).toBeGreaterThan(0);
+      expect(demoBlockedPart(key)).not.toBeNull();
+    }
+    const view = readFileSync(
+      join(webRoot, "components/adminDashboard/sections/notifications/AdminNotificationsView.tsx"),
+      "utf8",
+    );
+    for (const [key] of parts.filter(([k]) => k.startsWith("notifications/"))) {
+      expect(view).toContain(`demoBlockedPart("${key}")`);
+    }
+    expect(demoBlockedPart("notifications/nothing")).toBeNull();
   });
 
   test("every listed section says what it does", () => {
