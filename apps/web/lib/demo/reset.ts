@@ -1,0 +1,213 @@
+// apps/web/lib/demo/reset.ts
+//
+// Putting a demo server back to its seed, and making an empty database a demo
+// in the first place (docs/features/demo-mode-plan.md, D2, D4, D7).
+//
+//   bootstrap  DEMO_MODE on, no demo_state row, every wiped table empty:
+//              seed and write the marker. This is the only place the app
+//              itself ever writes the marker. With data present and no
+//              marker it refuses and changes nothing (a real server with the
+//              switch set by mistake).
+//   reset      marker present: one transaction that empties the wiped tables
+//              (resetPlan.ts), seeds again with the same ids and updates the
+//              marker. If anything fails the old data stays.
+//
+// Both hold a transaction-level advisory lock, so a second call at the same
+// moment does nothing and says so.
+//
+// Rows are removed with DELETE, never TRUNCATE, and no table is dropped: the
+// database may be replicated to phones (logical replication), and a reset has
+// to arrive there as ordinary row changes. A reset deletes every row of the
+// wiped tables and inserts the seed again (about 140 rows each way, plus
+// whatever visitors added). Seeded dates are relative to "now", so nearly
+// every seeded row differs from one reset to the next anyway.
+
+import { sql } from "drizzle-orm";
+import { db } from "@/db/connection";
+import { demoState } from "@/db/schema/demoState";
+import { invalidateOrgProfile } from "@/lib/org/profile";
+import { clearDemoCache, demoEnvOn, demoReviewerPassword, isDemo } from "./config";
+import { forgetActivityTouch } from "./activity";
+import {
+  KEEP_TABLES,
+  WIPE_TABLES,
+  entryDay,
+  entryResetReason,
+  planWipeOrder,
+  type DemoStateFacts,
+  type ForeignKeyEdge,
+  type ResetReason,
+} from "./resetPlan";
+import { SEED_VERSION, seedDemo, type SeedTx } from "./seed";
+
+/** pg_try_advisory_xact_lock key: one number for "the demo reset". */
+const RESET_LOCK_KEY = 4_151_126;
+
+export type DemoResetResult =
+  /** The data is back at the seed. `bootstrapped`: this call made the server a demo. */
+  | { outcome: "reset"; bootstrapped: boolean }
+  /** Another reset is running right now. */
+  | { outcome: "locked" }
+  /** resetDemoIfDue only: nothing to do. */
+  | { outcome: "not_due" }
+  /** DEMO_MODE is not on. Nothing was read or written. */
+  | { outcome: "not_demo" }
+  /** No marker, and the database holds data: not ours to touch. */
+  | { outcome: "refused"; message: string };
+
+const rowsOf = <T>(result: unknown): T[] => (result as { rows: T[] }).rows;
+
+async function readState(tx: Pick<SeedTx, "select">): Promise<DemoStateFacts | null> {
+  const [row] = await tx.select().from(demoState).limit(1);
+  return row
+    ? {
+        seedVersion: row.seedVersion,
+        lastResetAt: row.lastResetAt,
+        lastActivityAt: row.lastActivityAt,
+      }
+    : null;
+}
+
+/** Wiped tables that hold at least one row. */
+async function tablesWithRows(tx: SeedTx): Promise<string[]> {
+  const parts = WIPE_TABLES.map(
+    (table) => `select '${table}' as name where exists (select 1 from "${table}")`,
+  );
+  const result = await tx.execute(sql.raw(parts.join(" union all ")));
+  return rowsOf<{ name: string }>(result).map((r) => r.name);
+}
+
+/** The foreign keys the database really has (hand-written migrations included). */
+async function foreignKeys(tx: SeedTx): Promise<ForeignKeyEdge[]> {
+  const result = await tx.execute(sql`
+    select child.relname as child, parent.relname as parent
+    from pg_constraint c
+    join pg_class child on child.oid = c.conrelid
+    join pg_class parent on parent.oid = c.confrelid
+    join pg_namespace n on n.oid = child.relnamespace
+    where c.contype = 'f' and n.nspname = current_schema()
+  `);
+  return rowsOf<ForeignKeyEdge>(result);
+}
+
+async function wipe(tx: SeedTx): Promise<void> {
+  const edges = await foreignKeys(tx);
+  // A table the reset leaves (listed in KEEP_TABLES, or one the code doesn't
+  // know at all) must not point at a table it empties: the DELETE would fail,
+  // or worse, quietly cascade into it.
+  const wiped = new Set<string>(WIPE_TABLES);
+  const strays = [
+    ...new Set(
+      edges
+        .filter((fk) => !wiped.has(fk.child) && wiped.has(fk.parent))
+        .map((fk) => `${fk.child} -> ${fk.parent}`),
+    ),
+  ].sort();
+  if (strays.length > 0) {
+    throw new Error(
+      `Demo reset: tables it doesn't empty point at tables it does (${strays.join(", ")}). ` +
+        `Add them to WIPE_TABLES in lib/demo/resetPlan.ts. Kept on purpose: ${KEEP_TABLES.join(", ")}.`,
+    );
+  }
+  for (const table of planWipeOrder(WIPE_TABLES, edges)) {
+    // Names come from the constant list above, never from a request.
+    await tx.execute(sql.raw(`delete from "${table}"`));
+  }
+}
+
+async function seed(tx: SeedTx): Promise<void> {
+  await seedDemo(tx, {
+    password: { mode: "random" },
+    organization: true,
+    reviewerPassword: demoReviewerPassword(),
+  });
+}
+
+/** Caches that describe the data just replaced. */
+function afterReset(): void {
+  clearDemoCache();
+  invalidateOrgProfile();
+  forgetActivityTouch();
+}
+
+/**
+ * The locked transaction both entry points share. `due` is asked with the
+ * state read under the lock; answering null leaves everything as it is.
+ */
+async function runLocked(
+  due: (state: DemoStateFacts) => ResetReason | "always" | null,
+  now: Date,
+): Promise<DemoResetResult> {
+  const result = await db.transaction(async (tx): Promise<DemoResetResult> => {
+    const lock = await tx.execute(
+      sql`select pg_try_advisory_xact_lock(${RESET_LOCK_KEY}) as locked`,
+    );
+    if (rowsOf<{ locked: boolean }>(lock)[0]?.locked !== true) return { outcome: "locked" };
+
+    const state = await readState(tx);
+    if (!state) {
+      const occupied = await tablesWithRows(tx);
+      if (occupied.length > 0) {
+        return {
+          outcome: "refused",
+          message:
+            "DEMO_MODE is on, but this database holds data and has no demo marker, so it is " +
+            "not a demo and nothing was changed. A demo starts from an empty database. " +
+            `Tables with rows: ${occupied.slice(0, 8).join(", ")}${occupied.length > 8 ? ", …" : ""}.`,
+        };
+      }
+      await seed(tx);
+      await tx
+        .insert(demoState)
+        .values({ id: 1, seedVersion: SEED_VERSION, seededAt: now, lastResetAt: now });
+      return { outcome: "reset", bootstrapped: true };
+    }
+
+    if (due(state) === null) return { outcome: "not_due" };
+    await wipe(tx);
+    await seed(tx);
+    await tx
+      .update(demoState)
+      .set({ seedVersion: SEED_VERSION, lastResetAt: now })
+      .where(sql`${demoState.id} = 1`);
+    return { outcome: "reset", bootstrapped: false };
+  });
+  if (result.outcome === "reset") afterReset();
+  return result;
+}
+
+/**
+ * Reset now (the scheduled call), or bootstrap an empty database. Does
+ * nothing at all without DEMO_MODE.
+ */
+export async function resetDemo(now: Date = new Date()): Promise<DemoResetResult> {
+  if (!demoEnvOn()) return { outcome: "not_demo" };
+  return runLocked(() => "always", now);
+}
+
+/**
+ * Before a visitor enters: reset when the seed changed, or when nobody has
+ * been active for 30 minutes (at most once per 30 minutes; resetPlan.ts).
+ * Never bootstraps: on a server that isn't a demo it answers "not_demo".
+ */
+export async function resetDemoIfDue(now: Date = new Date()): Promise<DemoResetResult> {
+  if (!(await isDemo())) return { outcome: "not_demo" };
+  // Looked at first without the lock, so an ordinary entry opens no transaction.
+  const state = await readState(db);
+  if (!state) return { outcome: "not_demo" };
+  if (entryResetReason(state, SEED_VERSION, now) === null) return { outcome: "not_due" };
+  return runLocked((fresh) => entryResetReason(fresh, SEED_VERSION, now), now);
+}
+
+/** A visitor entered: note the activity and count the entry (one count per UTC day). */
+export async function recordDemoEntry(now: Date = new Date()): Promise<void> {
+  const day = entryDay(now);
+  await db
+    .update(demoState)
+    .set({
+      lastActivityAt: now,
+      entriesToday: sql`case when ${demoState.entriesDay} = ${day}::date then ${demoState.entriesToday} + 1 else 1 end`,
+      entriesDay: day,
+    })
+    .where(sql`${demoState.id} = 1`);
+}
