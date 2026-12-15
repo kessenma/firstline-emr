@@ -37,6 +37,7 @@ function setup(session: Session = { userId: "admin-1", isAdmin: true }, override
     create: async (_a, body) => (calls.push(["create", body]), VIEW),
     update: async (_a, id, body) => (calls.push(["update", id, body]), VIEW),
     revoke: async (_a, id) => (calls.push(["revoke", id]), { ...VIEW, state: "revoked" }),
+    exports: async (n) => (calls.push(["exports", n]), { exports: [], more: false }),
     ...override,
   };
   const h = apiClientsHandlers({
@@ -185,5 +186,71 @@ describe("api client admin routes", () => {
     const res = await h.list(req("GET", ""));
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Something went wrong" });
+  });
+
+  test("exports: newest API exports with the limit asked (20 by default); 400 for a bad limit", async () => {
+    const asked: number[] = [];
+    const { h } = setup(undefined, { exports: async (n) => (asked.push(n), { exports: [], more: true }) });
+    const res = await h.exports(req("GET", "/exports"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ exports: [], more: true });
+    expect((await h.exports(req("GET", "/exports?limit=40"))).status).toBe(200);
+    expect(asked).toEqual([20, 40]);
+    for (const bad of ["0", "-1", "x", "2.5"]) expect((await h.exports(req("GET", `/exports?limit=${bad}`))).status).toBe(400);
+    expect(asked).toEqual([20, 40]);
+    expect((await setup(null).h.exports(req("GET", "/exports"))).status).toBe(401);
+    expect((await setup({ userId: "doc-1", isAdmin: false }).h.exports(req("GET", "/exports"))).status).toBe(403);
+  });
+});
+
+describe("api client routes and command-line keys (Kyle, 2026-12-15)", () => {
+  const cliReq = (method: string, path: string, body?: unknown) =>
+    new Request(`${BASE}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer flc_madeup" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  function cliSetup(scopes: string[]) {
+    const calls: string[] = [];
+    const asked: string[] = [];
+    const h = apiClientsHandlers({
+      verify: async () => null,
+      actor: async (userId) => ({ userId, name: "Made-up Admin" }),
+      verifyCli: async (_r, scope) => {
+        asked.push(String(scope));
+        return scopes.includes(String(scope))
+          ? { userId: "admin-1", keyId: "k1", keyName: "made-up host", scopes: scopes as never }
+          : { refused: "forbidden", message: "This key may not manage API clients." };
+      },
+      work: {
+        list: async () => (calls.push("list"), { clients: [VIEW] }),
+        create: async (actor) => (calls.push(`create:${actor.cli?.keyId}`), VIEW),
+        update: async () => (calls.push("update"), VIEW),
+        revoke: async (actor) => (calls.push(`revoke:${actor.cli?.keyId}`), VIEW),
+        exports: async () => (calls.push("exports"), { exports: [], more: false }),
+      },
+    });
+    return { h, calls, asked };
+  }
+  const route = { cliScope: "api-clients" as const };
+
+  test("a key with api-clients may list, register, edit, revoke and read the exports, as its admin", async () => {
+    const { h, calls, asked } = cliSetup(["api-clients"]);
+    expect((await h.list(cliReq("GET", ""), route)).status).toBe(200);
+    expect((await h.create(cliReq("POST", "", GOOD()), route)).status).toBe(201);
+    expect((await h.update(cliReq("PUT", `/${C1}`, { ...GOOD(), jwks: undefined }), C1, route)).status).toBe(200);
+    expect((await h.revoke(cliReq("POST", `/${C1}/revoke`), C1, route)).status).toBe(200);
+    expect((await h.exports(cliReq("GET", "/exports"), route)).status).toBe(200);
+    expect(calls).toEqual(["list", "create:k1", "update", "revoke:k1", "exports"]);
+    expect(new Set(asked)).toEqual(new Set(["api-clients"]));
+  });
+
+  test("a key without it gets 403 and nothing runs; without the route's scope a CLI token gets 401", async () => {
+    const { h, calls } = cliSetup(["export", "import", "openemr"]);
+    expect((await h.create(cliReq("POST", "", GOOD()), route)).status).toBe(403);
+    expect((await h.revoke(cliReq("POST", `/${C1}/revoke`), C1, route)).status).toBe(403);
+    expect((await h.list(cliReq("GET", ""))).status).toBe(401);
+    expect(calls).toEqual([]);
   });
 });

@@ -344,6 +344,12 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         </div>
       )}
 
+      {job.handedOver && (
+        <p className="text-sm text-muted-foreground" data-testid="import-handed-over">
+          Left for another admin: the other admins got a notice. Any admin can still decide here.
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -361,6 +367,18 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         >
           Cancel
         </Button>
+        {!job.handedOver && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => vm.handOver.mutate(job.id)}
+            disabled={vm.handOver.isPending}
+            title="Keeps this run waiting and sends the other admins a notice to decide it"
+          >
+            {vm.handOver.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+            Leave for another admin
+          </Button>
+        )}
       </div>
     </div>
   );

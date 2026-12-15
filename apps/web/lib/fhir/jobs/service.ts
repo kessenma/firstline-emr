@@ -3,7 +3,7 @@
 // data_exchange_log row (D19): who, what, counts, no patient content.
 
 import { recordPullDone, recordPullUndone } from "@/lib/fhir/pull";
-import { desc, eq, and, inArray, isNull, lt, or, asc, sql } from "drizzle-orm";
+import { desc, eq, and, inArray, isNull, lt, ne, or, asc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, missions } from "@/db/schema";
 import {
@@ -18,7 +18,7 @@ import type { CliScope } from "@firstline/shared/cli";
 import { notificationService } from "@/lib/NotificationService";
 import { dismissHandOver, handOverJob } from "@/lib/cli/notices";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
-import { IMPORT_LIMITS, type JobView, type PractitionerView } from "./api";
+import { IMPORT_LIMITS, type ApiExportListResponse, type JobView, type PractitionerView } from "./api";
 import type { FhirJobKind, FhirJobStatus, JobReport } from "./types";
 import { JobApiError, parseConfirmBody, resolveDecisions } from "./confirm";
 import { parseExportAllOptions } from "./exportOptions";
@@ -186,20 +186,40 @@ export async function listJobViews(limit: number, kind: FhirJobKind | null = nul
     console.error("[fhir-jobs] file retention sweep failed");
   }
   const n = Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 20, 1), 100);
-  // The job that automatic sending records its links under stays out of Past runs. API clients'
-  // bulk exports are listed (P7-PAST-RUNS), as client, level, status and counts only.
+  // The job that automatic sending records its links under stays out of Past runs, and so do API
+  // clients' bulk exports: the API clients panel lists those (listApiExportViews; Kyle,
+  // 2026-12-15). Asked for by kind (`?kind=api_export`), they are listed.
   const jobs = await db
     .select()
     .from(fhirJobs)
     .where(
       and(
         sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false`,
-        kind ? eq(fhirJobs.kind, kind) : undefined,
+        kind ? eq(fhirJobs.kind, kind) : ne(fhirJobs.kind, "api_export"),
       ),
     )
     .orderBy(desc(fhirJobs.createdAt))
     .limit(n);
   return viewsFor(jobs);
+}
+
+/** Most API exports one page of the API clients panel asks for. */
+export const API_EXPORTS_MAX = 200;
+
+/**
+ * API clients' bulk exports, newest first, for their own list under API clients: client, level,
+ * status, counts, start and finish (toJobView → apiExport; no report, file or step). `more` says
+ * whether older ones exist, so the panel can offer "Show more" by asking for a longer list.
+ */
+export async function listApiExportViews(limit: number): Promise<ApiExportListResponse> {
+  const n = Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 20, 1), API_EXPORTS_MAX);
+  const rows = await db
+    .select()
+    .from(fhirJobs)
+    .where(eq(fhirJobs.kind, "api_export"))
+    .orderBy(desc(fhirJobs.createdAt))
+    .limit(n + 1);
+  return { exports: await viewsFor(rows.slice(0, n)), more: rows.length > n };
 }
 
 // ── Create ──
@@ -470,19 +490,20 @@ export async function cancelJob(id: string, actor: Actor): Promise<JobView> {
 // ── Hand-over (CD16) ──
 
 /**
- * An unattended command-line import or pull stopped on possible duplicates: one notice to the
- * admins (claimed with admin_notice_at), the job waits in Data exchange. Repeating it is harmless.
+ * Hands an import or pull waiting for confirmation over to the admins with one notice (CD16):
+ * from an unattended command-line run, or from a web admin's "Leave for another admin" (who
+ * doesn't get the notice; Kyle, 2026-12-15). Repeating it sends nothing new.
  */
-export async function handOverForCli(id: string, actor: Actor): Promise<{ job: JobView; notified: boolean }> {
+export async function handOverToAdmins(id: string, actor: Actor): Promise<{ job: JobView; notified: boolean }> {
   const job = await mustLoad(id);
-  if (!actor.cli) throw new JobApiError(403, "Only the command line hands a run over to the admins");
   if (job.kind !== "import_file" && job.kind !== "pull") {
     throw new JobApiError(409, "Only an import or a pull waiting for confirmation can be handed over");
   }
   if (job.status !== "awaiting_confirmation") {
     throw new JobApiError(409, "Only an import or a pull waiting for confirmation can be handed over");
   }
-  const notified = await handOverJob(db, job, actor.cli.keyName, { now: new Date() });
+  const by = actor.cli ? { keyName: actor.cli.keyName } : { admin: { userId: actor.userId, name: actor.name } };
+  const notified = await handOverJob(db, job, by, { now: new Date() });
   return { job: await viewOf((await loadJob(db as JobsDb, id)) ?? job), notified };
 }
 

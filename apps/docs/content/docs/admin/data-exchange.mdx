@@ -19,11 +19,11 @@ app. The phone app's admin screen doesn't show it.
 | **Connect to OpenEMR** | Three steps: the server address, pulling, and signing in to OpenEMR for sending | [Connect an OpenEMR server](/openemr/connect/) |
 | **OpenEMR status** | The server and its version, last pull, last send, how many records are linked, the last problem, the document category for notes, **Pull from OpenEMR**, **Disconnect**, and what isn't sent | [Connect an OpenEMR server](/openemr/connect/#disconnect) |
 | **Automatic sending** | Off, all patients or chosen missions; what is waiting, sent, or needs a person (**Send by hand**, **Retry**); **Pause** and **Resume** | [Send patients to OpenEMR → Automatic sending](/openemr/send/#automatic-sending) |
-| **API clients** | Other systems that may read records over FHIR: **Register a system**, **Connection details** (what to give them), **Edit**, **Revoke**, and each one's use in the last 24 hours | [FHIR API](/openemr/api/) |
+| **API clients** | Other systems that may read records over FHIR: **Register a system**, **Connection details** (what to give them), **Edit**, **Revoke**, each one's use in the last 24 hours, and the bulk exports they ran | [FHIR API](/openemr/api/) |
 | **Send to OpenEMR** | Pick patients or a mission, check they are ready, send, and read the results per patient | [Send patients to OpenEMR](/openemr/send/) |
 | **Export all charts** | Every chart as FHIR files, one per record type. Download links last one hour; the files are deleted after 7 days | [Export charts as FHIR](/openemr/export/#all-charts) |
 | **Import a file** | Bring patients in from a FHIR file, with a preview, possible-duplicate choices, a report and an undo. A pull shows here too | [Import patients](/openemr/import/) |
-| **Past runs** | Exports, imports, pulls and sends on this server, and other systems' exports over the FHIR API, newest first, with who started them and how each ended ("42 patients added", "Cancelled before importing", "Undone"). **Open** brings back an import's or a pull's report and its undo | [Import patients](/openemr/import/#undo) |
+| **Past runs** | Exports, imports, pulls and sends on this server, newest first, with who started them and how each ended ("42 patients added", "Cancelled before importing", "Undone"). **Open** brings back an import's or a pull's report and its undo. Other systems' exports over the FHIR API are listed under **API clients** | [Import patients](/openemr/import/#undo) |
 | **People from OpenEMR** | Staff named in imported files. Read only: they are not users and can't sign in | [Import patients](/openemr/import/#people-from-openemr) |
 
 Without the server setting `FHIR_CONNECTION_KEY`, the OpenEMR part only says what to set; the rest
@@ -42,11 +42,11 @@ works. See [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-se
 - With no client, or every client revoked, the API is off on this server.
 - **Edit** and **Revoke** apply from that system's next request. A revoked client stays in the
   list, greyed; register it again to give it access.
-- Its bulk exports show under **Past runs** as **FHIR API export ·** and its name, with the level
-  (system, patient or mission), how far it got, the records per type and when it started and
-  finished. There is no download: the files are that system's. The list here shows each
-  client's last use and its requests and refusals in the last 24 hours, never which patients it
-  read.
+- **Exports by these systems**, under the clients, lists their bulk exports, newest first (20 at
+  a time; **Show more** for older ones): when it started, which system, the level (system,
+  patient or mission), how far it got, the records per type and when it finished. There is no
+  download: the files are that system's. The client list shows each client's last use and its
+  requests and refusals in the last 24 hours, never which patients it read.
 
 ## Good to know
 

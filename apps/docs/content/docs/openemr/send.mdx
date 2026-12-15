@@ -179,6 +179,12 @@ newer.
    page open). **Only changes from now on** sends nobody until they change. Closing the question
    keeps it on the card; changes are sent meanwhile. Widening the scope later asks again.
 
+From a terminal, a command-line key that may work with OpenEMR does the same:
+`firstline openemr auto-send on`, `firstline openemr auto-send missions "Clinic A" "Clinic B"`,
+`firstline openemr auto-send off` and `firstline openemr auto-send status`. Turning it on names
+the server and asks, as the dialog does; `--existing send` or `--existing skip` answers the
+second question. Pausing, resuming and the lists stay on the card.
+
 <Shot id="oemrsend-06-auto-prompt" where="web" alt="The question after turning automatic sending on: send the patients never sent to OpenEMR now, or only changes from now on">
   Same stack, dark theme. Right after Turn on for all patients: the dialog with the counts and
   what is left out.

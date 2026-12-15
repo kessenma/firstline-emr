@@ -7,6 +7,7 @@ import {
   keyBadge,
   lastUsedLine,
   scopesText,
+  SCOPE_LABELS,
   sortKeys,
 } from "./cliKeysDisplay";
 import { commandLineLabel, describeJob } from "./jobDisplay";
@@ -41,6 +42,10 @@ function key(over: Partial<CliKeyView> = {}): CliKeyView {
 describe("command-line keys panel words", () => {
   test("new key: Export ticked, 90 days (Q144, Q145)", () => {
     expect(emptyCliKeyDraft()).toEqual({ name: "", scopes: ["export"], days: 90 });
+    // API clients decides who reads patient data: never ticked by default, and it says so.
+    expect(emptyCliKeyDraft().scopes).not.toContain("api-clients");
+    expect(SCOPE_LABELS["api-clients"].caution).toContain("who can read patient data");
+    expect(scopesText(["api-clients", "export"])).toBe("Export, API clients");
   });
 
   test("the form's checks", () => {

@@ -272,11 +272,16 @@ describe.skipIf(!url)("FHIR API bulk export on a scratch database", () => {
     expect(log.map((r) => `${r.action}:${r.outcome}`).sort()).toEqual(["api_export:started", "api_export:succeeded"]);
     expect(log.find((r) => r.outcome === "succeeded")?.counts?.Patient).toBe(n);
 
-    // Past runs list it (P7-PAST-RUNS): client name, level, counts; no report, file or step, and
-    // an admin can neither step nor cancel it.
+    // The API clients panel lists it (Kyle, 2026-12-15): client name, level, counts; no report,
+    // file or step, and an admin can neither step nor cancel it. Past runs leaves it out.
     const service = await import("../../jobs/service");
     const jobId = jobIdOf(status);
-    const view = (await service.listJobViews(100)).find((j) => j.id === jobId);
+    expect((await service.listJobViews(100)).some((j) => j.id === jobId)).toBe(false);
+    expect((await service.listJobViews(100, "api_export")).some((j) => j.id === jobId)).toBe(true);
+    const listed = await service.listApiExportViews(20);
+    expect(listed.more).toBe(false);
+    expect(listed.exports.every((j) => j.kind === "api_export")).toBe(true);
+    const view = listed.exports.find((j) => j.id === jobId);
     expect(view).toMatchObject({
       kind: "api_export",
       status: "done",

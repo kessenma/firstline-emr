@@ -17,7 +17,7 @@ export interface CliRouteRule {
 }
 
 const DX = "/api/admin/data-exchange";
-const WEB_ONLY_Q147 = "web only (Q147)";
+const WEB_ONLY_CARD = "web only: the automatic sending card";
 
 export const CLI_ROUTE_RULES: readonly CliRouteRule[] = [
   // Jobs (Phase 2 contract, CD5): listing and reading need any scope.
@@ -28,18 +28,18 @@ export const CLI_ROUTE_RULES: readonly CliRouteRule[] = [
   { route: `POST ${DX}/jobs/[id]/confirm`, scope: "any", note: "the job kind's scope, checked inside" },
   { route: `POST ${DX}/jobs/[id]/cancel`, scope: "any", note: "the job kind's scope, checked inside" },
   { route: `POST ${DX}/jobs/[id]/undo`, scope: "any", note: "import (a pull: import or openemr), checked inside" },
-  { route: `POST ${DX}/jobs/[id]/hand-over`, scope: "any", note: "CLI only; the job kind's scope, checked inside (CD16)" },
+  { route: `POST ${DX}/jobs/[id]/hand-over`, scope: "any", note: "the job kind's scope, checked inside; web admins too (CD16)" },
   { route: `GET ${DX}/jobs/[id]/files/[resourceType]`, scope: "export", note: "export files" },
-  { route: `GET ${DX}/jobs/[id]/patient-names`, scope: null, note: "web only: names for the send screen" },
+  { route: `GET ${DX}/jobs/[id]/patient-names`, scope: "any", note: "a read-only lookup: names in a send's report (Kyle, 2026-12-15)" },
   // P8-0 additions.
   { route: `GET ${DX}/lookup`, scope: "any", note: "record numbers and mission names" },
   { route: `GET ${DX}/patients/[ref]/bundle`, scope: "export", note: "firstline export patient" },
-  { route: `GET ${DX}/practitioners`, scope: null, note: "web only: People from imported files" },
+  { route: `GET ${DX}/practitioners`, scope: "any", note: "a read-only lookup: people from imported files (Kyle, 2026-12-15)" },
   // OpenEMR connection (guard.ts → CONNECTION_CLI_SCOPES, CD12).
   { route: `GET ${DX}/connection`, scope: "openemr", note: "status" },
   { route: `POST ${DX}/connection`, scope: "openemr", note: "connect" },
-  { route: `PATCH ${DX}/connection`, scope: null, note: "document category: web only (Q147)" },
-  { route: `DELETE ${DX}/connection`, scope: null, note: "disconnect: web only (Q147)" },
+  { route: `PATCH ${DX}/connection`, scope: "openemr", note: "firstline openemr document-category (Kyle, 2026-12-15)" },
+  { route: `DELETE ${DX}/connection`, scope: "openemr", note: "firstline openemr disconnect (Kyle, 2026-12-15)" },
   { route: `POST ${DX}/connection/certificate`, scope: "openemr", note: "trusted certificate check" },
   { route: `POST ${DX}/connection/test`, scope: "openemr", note: "test pull / send" },
   { route: `GET ${DX}/connection/sign-in`, scope: null, note: "the OpenEMR sign-in is a browser step (CD12)" },
@@ -47,19 +47,22 @@ export const CLI_ROUTE_RULES: readonly CliRouteRule[] = [
   { route: `POST ${DX}/connection/pull`, scope: "openemr", note: "pull" },
   { route: `POST ${DX}/connection/readiness`, scope: "openemr", note: "send readiness" },
   { route: `POST ${DX}/connection/send`, scope: "openemr", note: "send" },
-  // Automatic sending and API clients stay in the web (Q147).
-  { route: `GET ${DX}/auto-send`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `PUT ${DX}/auto-send`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `GET ${DX}/auto-send/patients`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `POST ${DX}/auto-send/pause`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `POST ${DX}/auto-send/resume`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `POST ${DX}/auto-send/retry`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `POST ${DX}/auto-send/start`, scope: null, note: WEB_ONLY_Q147 },
+  // Automatic sending settings (Kyle, 2026-12-15: opened): firstline openemr auto-send. Pausing,
+  // retrying and the queue lists stay in the web's card.
+  { route: `GET ${DX}/auto-send`, scope: "openemr", note: "firstline openemr auto-send status" },
+  { route: `PUT ${DX}/auto-send`, scope: "openemr", note: "firstline openemr auto-send on, off, missions" },
+  { route: `GET ${DX}/auto-send/patients`, scope: null, note: WEB_ONLY_CARD },
+  { route: `POST ${DX}/auto-send/pause`, scope: null, note: WEB_ONLY_CARD },
+  { route: `POST ${DX}/auto-send/resume`, scope: null, note: WEB_ONLY_CARD },
+  { route: `POST ${DX}/auto-send/retry`, scope: null, note: WEB_ONLY_CARD },
+  { route: `POST ${DX}/auto-send/start`, scope: "openemr", note: "auto-send on --existing: the send-now question (Q112)" },
   { route: `POST ${DX}/auto-send/tick`, scope: null, note: "the open page's fallback tick" },
-  { route: `GET ${DX}/api-clients`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `POST ${DX}/api-clients`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `PUT ${DX}/api-clients/[id]`, scope: null, note: WEB_ONLY_Q147 },
-  { route: `POST ${DX}/api-clients/[id]/revoke`, scope: null, note: WEB_ONLY_Q147 },
+  // API clients (Kyle, 2026-12-15: opened): their own scope, never ticked by default.
+  { route: `GET ${DX}/api-clients`, scope: "api-clients", note: "firstline api-clients list" },
+  { route: `POST ${DX}/api-clients`, scope: "api-clients", note: "firstline api-clients add" },
+  { route: `GET ${DX}/api-clients/exports`, scope: "api-clients", note: "the API clients' bulk exports (newest first)" },
+  { route: `PUT ${DX}/api-clients/[id]`, scope: "api-clients", note: "firstline api-clients edit" },
+  { route: `POST ${DX}/api-clients/[id]/revoke`, scope: "api-clients", note: "firstline api-clients revoke" },
   // Command-line keys themselves: made and revoked in the web only (CD3).
   { route: `GET ${DX}/cli-keys`, scope: null, note: "keys are managed in the web" },
   { route: `POST ${DX}/cli-keys`, scope: null, note: "keys are made in the web, for oneself" },

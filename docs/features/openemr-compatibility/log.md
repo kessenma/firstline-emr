@@ -974,3 +974,25 @@ Next:       lead merges after P8-C (one-line conflict in main.ts HANDLERS).
 Watch out:  /api/cli/info is still a 501 stub, so no CLI command runs against a real server until
             P8-E; the live run used a local stand-in route, not committed. The 7.0.0 image reads
             OPENEMR_SETTING_* at its first install only (OF8 corrected).
+
+## 2026-12-15 · Phase 8 follow-ups 1 (Kyle's answers) · worker openemr-p8-followups-1
+Did:        Key expiry after ticks once a day (CD15). FHIR API exports left Past runs and
+            `GET /jobs` (unless `?kind=api_export`) for "Exports by these systems" in the API
+            clients panel (`GET /api-clients/exports?limit=`, 20 then Show more, max 200). Web
+            admins hand a waiting import or pull over ("Leave for another admin"; same route and
+            `admin_notice_at` claim; `sendToAdmins` takes `excludeUserIds`). Opened to keys:
+            automatic sending status/settings/start and connection PATCH/DELETE (`openemr`),
+            API clients (new scope `api-clients`, migration 0070 for the CHECK, never ticked by
+            default, caution in the panel), patient-names and practitioners (any). CLI:
+            `openemr auto-send status|on|missions <m>...|off`, `openemr disconnect`,
+            `openemr document-category [<name>]`, `api-clients list|add|edit|revoke`; `openemr
+            status` shows automatic sending; the parser takes a last variadic argument.
+Checked:    web types 1 (old); cli 290/0, shared 231/0; DB groups CLI_KEYS, API_ADMIN, AUTOSEND,
+            AUTOSEND_ADMIN, JOBS, FHIRAPI 0 fail; built CLI live on a scratch stack against the
+            local test OpenEMR (every new command, confirms, exit codes, log rows carry the key);
+            a real FHIR API export shows in the new list, not in Past runs; browser light and
+            dark (exports list, key scope caution, Leave for another admin: notice to the other
+            admin only, dismissed on cancel); docs code-refs and build.
+Next:       lead merges; questions.md Q147 still reads "web only" (the lead moves answers).
+Watch out:  No CLI command uses the patient-names or practitioners lookups yet; they are only
+            opened. Pausing, resuming, retrying and the queue lists stay web only.

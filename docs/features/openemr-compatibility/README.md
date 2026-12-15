@@ -242,7 +242,8 @@ adds FHIR writes for these, the path changes in one place.
 
 **D21. A small command line for the same exchange work** (Phase 8): `firstline`, one JS file
 served by each server and shipped in the web image, calls the data-exchange routes with
-5-minute tokens from a key an admin pairs from the web (export, import or OpenEMR scopes). No
+5-minute tokens from a key an admin pairs from the web (export, import, OpenEMR or API clients
+scopes). No
 database access, no new job logic; the preview, undo and log rows are the web's. OpenEMR's side is
 a printed recipe (settings as Docker variables or SQL), not a script that changes OpenEMR.
 Detail: `phases/phase-8-cli.md` → CD1–CD14.
@@ -471,6 +472,8 @@ Client → GET /api/fhir/metadata | /api/fhir/{Resource}/{id} | /api/fhir/{Resou
 | Telegram ids, access hashes, invite tokens | Never in any export | 2 |
 | Privacy policy and "what leaves your server" page | New recipient: draft wording for Kyle; never edit legal text unasked | 3 |
 | API client key leaked | Revoke in admin; tokens last 5 minutes | 7 |
+| Who may register an API client from the command line | Only a key with the `api-clients` scope, never ticked by default; `--all-patients` and revoking ask first (`--yes` without a terminal); a private key file is refused before sending (Kyle, 2026-12-15) | 8 (follow-ups) |
+| Automatic sending or disconnect from a script | Scope `openemr`; turning on, widening and disconnecting name the server and ask, as the web's confirm (`--yes` without a terminal); same checks and log rows as the web (Kyle, 2026-12-15) | 8 (follow-ups) |
 
 **Import side effects**
 

@@ -372,6 +372,7 @@ async function logClient(c: Ctx, actor: ApiClientActor, clientId: string, detail
       apiClientId: clientId,
       counts: counts ?? null,
       detail,
+      cliKeyId: actor.cli?.keyId ?? null,
     });
   } catch {
     console.error(`[fhir-api] could not write the exchange log for ${detail}`);
@@ -381,6 +382,8 @@ async function logClient(c: Ctx, actor: ApiClientActor, clientId: string, detail
 export interface ApiClientActor {
   userId: string;
   name: string | null;
+  /** The command-line key that made the change (Phase 8, CD9). */
+  cli?: { keyId: string };
 }
 
 async function assertMissionsExist(d: JobsDb, ids: string[]): Promise<void> {

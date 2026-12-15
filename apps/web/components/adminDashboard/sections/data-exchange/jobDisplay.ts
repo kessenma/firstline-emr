@@ -150,13 +150,14 @@ const API_EXPORT_LEVEL_LABELS: Record<NonNullable<JobView["apiExport"]>["level"]
 };
 
 /**
- * The past runs line for an API client's export: "FHIR API export · District reporting server"
- * and "Mission level" (a removed client reads "a removed system").
+ * An API client's export: "FHIR API export · District reporting server", the client's name alone
+ * for the API clients panel's list, and "Mission level" (a removed client reads "a removed system").
  */
-export function apiExportTitle(job: Pick<JobView, "apiExport">): { title: string; level: string } {
+export function apiExportTitle(job: Pick<JobView, "apiExport">): { title: string; clientName: string; level: string } {
   const name = job.apiExport?.clientName?.trim() || "a removed system";
   return {
     title: `${kindLabel("api_export")} · ${name}`,
+    clientName: name,
     level: API_EXPORT_LEVEL_LABELS[job.apiExport?.level ?? "system"],
   };
 }

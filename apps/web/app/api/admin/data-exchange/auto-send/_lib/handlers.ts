@@ -5,7 +5,7 @@
 // Every answer is `no-store`: the card polls them.
 
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
-import { withAdmin, type AdminDeps } from "@/lib/fhir/jobs/http";
+import { withAdmin, type AdminDeps, type AdminOptions } from "@/lib/fhir/jobs/http";
 import type {
   AutoSendSettingsRequest,
   AutoSendStatus,
@@ -45,6 +45,9 @@ export interface AutoSendWork {
 export interface AutoSendRouteDeps extends AdminDeps {
   work: AutoSendWork;
 }
+
+/** What a route file adds: the scope a command-line key needs there (none = web only). */
+export type RouteCli = Pick<AdminOptions, "cliScope">;
 
 const realWork: AutoSendWork = {
   status: () => getAutoSendStatus(),
@@ -86,15 +89,17 @@ async function readJson(request: Request, optional = false): Promise<unknown> {
 export function autoSendHandlers(deps: Partial<AutoSendRouteDeps> = {}) {
   const { work: w, ...admin } = deps;
   const work = { ...realWork, ...w };
+  // The route file passes `{ cliScope }` where a command-line key may call it (lib/cli/routes.ts).
+  const opts = (route: RouteCli) => ({ ...admin, ...route });
   return {
     /** GET /auto-send */
-    status: (request: Request) => withAdmin(request, async () => ok(await work.status()), admin),
+    status: (request: Request, route: RouteCli = {}) => withAdmin(request, async () => ok(await work.status()), opts(route)),
     /** PUT /auto-send */
-    update: (request: Request) =>
-      withAdmin(request, async (actor) => ok(await work.update(actor, parseSettingsRequest(await readJson(request)))), admin),
+    update: (request: Request, route: RouteCli = {}) =>
+      withAdmin(request, async (actor) => ok(await work.update(actor, parseSettingsRequest(await readJson(request)))), opts(route)),
     /** POST /auto-send/start */
-    start: (request: Request) =>
-      withAdmin(request, async (actor) => ok(await work.start(actor, parseStartChoice(await readJson(request)))), admin),
+    start: (request: Request, route: RouteCli = {}) =>
+      withAdmin(request, async (actor) => ok(await work.start(actor, parseStartChoice(await readJson(request)))), opts(route)),
     /** POST /auto-send/pause */
     pause: (request: Request) => withAdmin(request, async (actor) => ok(await work.pause(actor)), admin),
     /** POST /auto-send/resume */

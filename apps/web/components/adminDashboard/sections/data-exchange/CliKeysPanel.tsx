@@ -118,6 +118,11 @@ function NewKeyForm({ kvm }: { kvm: CliKeysViewModel }) {
               <Label htmlFor={`dx-cli-scope-${s}`} className="flex flex-col gap-0.5 text-sm font-normal">
                 <span>{SCOPE_LABELS[s].label}</span>
                 <span className="text-xs text-muted-foreground">{SCOPE_LABELS[s].hint}</span>
+                {SCOPE_LABELS[s].caution && (
+                  <span className="text-xs text-amber-700 dark:text-amber-400" data-testid={`dx-cli-scope-${s}-caution`}>
+                    {SCOPE_LABELS[s].caution}
+                  </span>
+                )}
               </Label>
             </li>
           ))}

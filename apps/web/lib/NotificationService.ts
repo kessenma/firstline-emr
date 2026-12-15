@@ -88,6 +88,8 @@ export interface SendToAdminsOptions {
   redirectTo?: string;
   sourceId?: string;
   category?: NotificationCategory;
+  /** Admins who don't get this one (e.g. the admin who handed a run over to the others). */
+  excludeUserIds?: readonly string[];
 }
 
 export interface SendToSpecialtyOptions {
@@ -273,12 +275,14 @@ class NotificationService {
    * Send notification to all admin users
    */
   async sendToAdmins(options: SendToAdminsOptions): Promise<NotificationResult> {
+    const { excludeUserIds, ...notificationOptions } = options;
     // Get all admin user IDs
     const adminRecords = await db
       .select({ userId: admins.userId })
       .from(admins);
 
-    const adminUserIds = adminRecords.map((admin) => admin.userId);
+    const excluded = new Set(excludeUserIds ?? []);
+    const adminUserIds = adminRecords.map((admin) => admin.userId).filter((id) => !excluded.has(id));
 
     if (adminUserIds.length === 0) {
       console.log("📭 No admins found to notify");
@@ -292,7 +296,7 @@ class NotificationService {
     console.log(`📤 Sending notification to ${adminUserIds.length} admins`);
 
     return this.send({
-      ...options,
+      ...notificationOptions,
       recipientIds: adminUserIds,
     });
   }

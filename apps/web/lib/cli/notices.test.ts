@@ -15,15 +15,17 @@ describe("expiry notices (CD15)", () => {
     expect(expiryNotice(KEY, 1).sourceId).toBe(KEY.id);
   });
 
-  test("after ticks: at most once an hour per process", async () => {
+  test("after ticks: at most once a day per process", async () => {
     resetTickExpiryCheck();
     let runs = 0;
     const run = async () => void runs++;
     const t0 = new Date("2027-03-01T00:00:00Z");
+    const hour = 60 * 60_000;
     expect(await maybeCheckExpiryAfterTick(t0, run)).toBe(true);
     expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 15_000), run)).toBe(false);
-    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 59 * 60_000), run)).toBe(false);
-    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 60 * 60_000), run)).toBe(true);
+    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + hour), run)).toBe(false);
+    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 24 * hour - 1), run)).toBe(false);
+    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 24 * hour), run)).toBe(true);
     expect(runs).toBe(2);
     resetTickExpiryCheck();
   });
@@ -55,5 +57,17 @@ describe("hand-over notice (CD16)", () => {
       "A pull from OpenEMR from the command line (nightly) is waiting: 1 possible duplicate to decide in Data exchange.",
     );
     expect(handOverNotice(job("pull", 1), null).title).toBe("Pull waiting for an admin");
+  });
+  test("left by a web admin: their name, and not sent to them", () => {
+    const n = handOverNotice(job("import_file", 2), { admin: { userId: "u-1", name: "Amira Haddad" } });
+    expect(n.message).toBe(
+      "An import is waiting: 2 possible duplicates to decide in Data exchange. Amira Haddad left it for another admin.",
+    );
+    expect(n.excludeUserIds).toEqual(["u-1"]);
+    expect(n.title).toBe("Import waiting for an admin");
+    expect(handOverNotice(job("pull", 0), { admin: { userId: "u-2", name: null } }).message).toBe(
+      "A pull from OpenEMR is waiting: its preview is ready to review in Data exchange. An admin left it for another admin.",
+    );
+    expect(handOverNotice(job("pull", 1), { keyName: "nightly" }).excludeUserIds).toBeUndefined();
   });
 });

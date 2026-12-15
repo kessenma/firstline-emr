@@ -1,10 +1,10 @@
 // apps/cli/src/commands/openemr.ts
 // `firstline openemr status | connect | test | sign-in | pull | readiness | send | recipe`
-// (OpenEMR plan, Phase 8 → Commands, CD11, CD12). Thin: each calls the connection route the Data
-// exchange screen calls, with the same checks and log rows. The OpenEMR sign-in stays in a
-// browser: `sign-in` prints the link and waits. Disconnecting, automatic sending, API clients and
-// the document category stay in the web (Q147). Human output never names a patient: record
-// numbers and the route's plain words only.
+// (OpenEMR plan, Phase 8 → Commands, CD11, CD12), plus `disconnect` and `document-category`
+// (opened to command-line keys by Kyle, 2026-12-15). Thin: each calls the connection route the
+// Data exchange screen calls, with the same checks and log rows. The OpenEMR sign-in stays in a
+// browser: `sign-in` prints the link and waits. Automatic sending is in autoSend.ts. Human output
+// never names a patient: record numbers and the route's plain words only.
 
 import { ExitCode, type ExitCodeValue } from "@firstline/shared/cli";
 import { closeSync, constants as fsConstants, openSync, readFileSync, writeSync } from "node:fs";
@@ -36,6 +36,7 @@ import {
 } from "../openemr/support";
 import { addressProblem, PLACEHOLDER_ADDRESS, recipeLines, screenSteps, siteAddressOf, type RecipePart } from "../recipe/recipe";
 import { setupScript } from "../recipe/setupScript";
+import { autoSendLines, autoSendMissionNames, loadAutoSendStatus, type AutoSendStatusLike } from "./autoSend";
 
 /** CD12: `sign-in` waits this long for the browser step. */
 export const SIGN_IN_WAIT_MS = 10 * 60 * 1000;
@@ -110,8 +111,16 @@ async function status(ctx: CommandContext): Promise<ExitCodeValue> {
   }
   for (const l of statusLines(answer.connection)) ctx.out.line(l);
   for (const n of answer.notes ?? []) ctx.out.line(`  Note        ${n}`);
-  ctx.out.line("  (Automatic sending is shown and changed in Data exchange.)");
-  return ctx.out.finish(ExitCode.Ok, { data: answer });
+  // Automatic sending's real state (Kyle, 2026-12-15): the same route as auto-send status.
+  let autoSend: AutoSendStatusLike | null = null;
+  try {
+    autoSend = await loadAutoSendStatus(s);
+    for (const l of autoSendLines(autoSend, await autoSendMissionNames(s, autoSend.missionIds))) ctx.out.line(l);
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    ctx.out.line(`Automatic sending  couldn't be read (${err instanceof CliError ? err.message : "unexpected error"})`);
+  }
+  return ctx.out.finish(ExitCode.Ok, { data: { ...answer, autoSend } });
 }
 
 // ── connect ──
@@ -192,7 +201,7 @@ async function connect(ctx: CommandContext): Promise<ExitCodeValue> {
     answer = (await callConnection<ConnectionAnswer>(s.api, "POST", CONNECTION_PATH, body)).body;
   } catch (err) {
     if (err instanceof CliError && err.exitCode === ExitCode.WrongState && /already connected/i.test(err.message)) {
-      throw new CliError(err.exitCode, err.message, "Disconnecting stays in the web: Data exchange → OpenEMR connection → Disconnect.");
+      throw new CliError(err.exitCode, err.message, "Disconnect the current server first: firstline openemr disconnect");
     }
     throw err;
   }
@@ -496,6 +505,48 @@ async function recipe(ctx: CommandContext): Promise<ExitCodeValue> {
   return ctx.out.finish(ExitCode.Ok, { data: { address, part, lines } });
 }
 
+// ── document category and disconnect (Kyle, 2026-12-15) ──
+
+async function documentCategory(ctx: CommandContext): Promise<ExitCodeValue> {
+  const s = await openSession(ctx);
+  const typed = ctx.args.name;
+  if (typed === undefined) {
+    const c = await mustBeConnected(s);
+    ctx.out.line(`Notes are filed in OpenEMR under the document category "${c.documentCategory ?? "—"}".`);
+    return ctx.out.finish(ExitCode.Ok, { data: { documentCategory: c.documentCategory ?? null } });
+  }
+  await mustBeConnected(s);
+  const answer = (await callConnection<ConnectionAnswer>(s.api, "PATCH", CONNECTION_PATH, { documentCategory: typed })).body;
+  const saved = answer.connection?.documentCategory ?? typed;
+  ctx.out.line(`Document category saved: "${saved}".`);
+  // The route's last note says the next send checks the category; the others are standing notes.
+  const notes = answer.notes ?? [];
+  if (notes.length) ctx.out.line(notes[notes.length - 1]);
+  return ctx.out.finish(ExitCode.Ok, { data: { documentCategory: saved, notes } });
+}
+
+async function disconnect(ctx: CommandContext): Promise<ExitCodeValue> {
+  const s = await openSession(ctx);
+  const c = await mustBeConnected(s);
+  if (ctx.options.yes !== true) {
+    if (!ctx.interactive) throw new CliError(ExitCode.Usage, `Disconnecting ${c.baseUrl} needs a confirmation: run it in a terminal, or add --yes.`);
+    const a = (
+      await ctx.rt.prompt(
+        `Disconnect ${c.baseUrl}? Firstline forgets its address, keys and sign-in, and automatic sending stops. Records already sent or pulled stay linked. [y/N] `,
+      )
+    )
+      ?.trim()
+      .toLowerCase();
+    if (a !== "y" && a !== "yes") {
+      ctx.out.error("Nothing was changed.");
+      return ctx.out.finish(ExitCode.Failed, { error: "Not confirmed" });
+    }
+  }
+  await callConnection<unknown>(s.api, "DELETE", CONNECTION_PATH);
+  ctx.out.line(`Disconnected ${c.baseUrl}. To connect again: firstline openemr connect <OpenEMR's address>`);
+  return ctx.out.finish(ExitCode.Ok, { data: { disconnected: c.baseUrl } });
+}
+
 export const OPENEMR_HANDLERS: Record<string, Handler> = {
   "openemr status": (parsed, io) => runCommand(parsed, io, status),
   "openemr connect": (parsed, io) => runCommand(parsed, io, connect),
@@ -505,4 +556,6 @@ export const OPENEMR_HANDLERS: Record<string, Handler> = {
   "openemr readiness": (parsed, io) => runCommand(parsed, io, readiness),
   "openemr send": (parsed, io) => runCommand(parsed, io, send),
   "openemr recipe": (parsed, io) => runCommand(parsed, io, recipe),
+  "openemr document-category": (parsed, io) => runCommand(parsed, io, documentCategory),
+  "openemr disconnect": (parsed, io) => runCommand(parsed, io, disconnect),
 };

@@ -22,7 +22,8 @@ import { cn } from "@/utils/classNames";
 import type { ApiClientView } from "@/lib/fhir/api/api";
 import { ApiClientForm } from "./ApiClientForm";
 import { API_DOCS_URL, lastUsedText, patientsSummary, typesSummary, usageText } from "./apiClientsDisplay";
-import { formatWhen, Panel, StatusBadge } from "./parts";
+import { apiExportTitle, describeJob, runSummary } from "./jobDisplay";
+import { formatFinish, formatWhen, Panel, StatusBadge } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 import { useApiClientsViewModel, type ApiClientsViewModel } from "./useApiClientsViewModel";
 
@@ -68,7 +69,80 @@ export function ApiClientsPanelView({ avm }: { avm: ApiClientsViewModel }) {
         </>
       )}
       <RevokeDialog avm={avm} />
+      <ApiExportsList avm={avm} />
     </Panel>
+  );
+}
+
+/**
+ * The clients' bulk exports, newest first (Kyle, 2026-12-15): when, which client, at which level,
+ * how far, the records per type and when it finished. No download or Open: the files are that
+ * system's. "Show more" asks for 20 more.
+ */
+function ApiExportsList({ avm }: { avm: ApiClientsViewModel }) {
+  const rows = avm.apiExports;
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="dx-api-exports-title" data-testid="api-exports">
+      <div className="flex flex-col gap-0.5">
+        <h3 id="dx-api-exports-title" className="text-sm font-medium">
+          Exports by these systems
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Bulk exports the systems above ran over the FHIR API, newest first. The files are theirs, so there is nothing to
+          download here.
+        </p>
+      </div>
+      {avm.apiExportsLoading ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : avm.apiExportsError && !rows.length ? (
+        <p className="text-sm text-red-700 dark:text-red-400">{avm.apiExportsError.message || "Couldn't load the exports."}</p>
+      ) : !rows.length ? (
+        <p className="text-sm text-muted-foreground">None yet.</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-md border border-border">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 text-left font-medium">Started</th>
+                  <th className="px-3 py-2 text-left font-medium">System</th>
+                  <th className="px-3 py-2 text-left font-medium">Level</th>
+                  <th className="px-3 py-2 text-left font-medium">Status</th>
+                  <th className="px-3 py-2 text-left font-medium">Records</th>
+                  <th className="px-3 py-2 text-left font-medium">Finished</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((job) => {
+                  const t = apiExportTitle(job);
+                  return (
+                    <tr key={job.id} className="border-t border-border align-top" data-testid="api-export-row">
+                      <td className="px-3 py-2 whitespace-nowrap">{formatWhen(job.startedAt ?? job.createdAt)}</td>
+                      <td className="px-3 py-2 break-words">{t.clientName}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{t.level}</td>
+                      <td className="px-3 py-2">
+                        <StatusBadge status={describeJob(job, { live: false })} />
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">{runSummary(job) || "—"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                        {job.finishedAt ? formatFinish(job.startedAt ?? job.createdAt, job.finishedAt) : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {avm.apiExportsMore && (
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={avm.showMoreExports} disabled={avm.apiExportsFetching}>
+                {avm.apiExportsFetching ? "Loading…" : "Show more"}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

@@ -257,6 +257,21 @@ export function useDataExchangeViewModel() {
     onError: (err) => handleError(err, "Couldn't undo the import"),
   });
 
+  /** "Leave for another admin" (Kyle, 2026-12-15): one notice to the other admins; it keeps waiting. */
+  const handOver = useMutation({
+    mutationFn: (id: string) => dataExchangeApi.handOver(id, token),
+    onSuccess: ({ job, notified }) => {
+      putJob(job);
+      pinImport(job);
+      setToast({
+        title: notified ? "Left for another admin" : "Already left for another admin",
+        description: notified ? "The other admins got a notice. Any admin can still decide here." : undefined,
+        variant: "success",
+      });
+    },
+    onError: (err) => handleError(err, "Couldn't leave it for another admin"),
+  });
+
   const openRun = useCallback(
     (job: JobView) => {
       if (job.kind === "send") setOpenSendId(job.id);
@@ -326,6 +341,7 @@ export function useDataExchangeViewModel() {
     confirmImport,
     cancelJob,
     undoImport,
+    handOver,
     // people
     people: peopleQuery.data ?? [],
     peopleLoading: peopleQuery.isLoading,

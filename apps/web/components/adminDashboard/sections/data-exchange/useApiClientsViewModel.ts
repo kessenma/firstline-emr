@@ -23,6 +23,8 @@ import {
 export const API_CLIENTS_KEY = ["admin", "data-exchange", "api-clients"] as const;
 /** Usage counts move while a client reads; refresh now and then while the page is open. */
 const POLL_MS = 60_000;
+/** API exports shown at first, and added by each "Show more". */
+const API_EXPORTS_PAGE = 20;
 
 export type FormMode = { kind: "closed" } | { kind: "register" } | { kind: "edit"; id: string };
 
@@ -50,6 +52,18 @@ export function useApiClientsViewModel(vm: DataExchangeViewModel) {
   }, [listQuery.error, handleError]);
 
   const missionNames = useMemo(() => new Map(vm.missions.map((m) => [m.id, m.name])), [vm.missions]);
+
+  // ── Their bulk exports (own list, newest first; Kyle, 2026-12-15) ──
+
+  const [exportsLimit, setExportsLimit] = useState(API_EXPORTS_PAGE);
+  const exportsQuery = useQuery({
+    queryKey: [...API_CLIENTS_KEY, "exports", exportsLimit],
+    queryFn: () => apiClientsApi.exports(exportsLimit, token),
+    refetchInterval: POLL_MS,
+    // "Show more" keeps the rows on screen while the longer list loads.
+    placeholderData: (previous) => previous,
+    retry: (count, err) => !(err instanceof DataExchangeError && err.status < 500) && count < 2,
+  });
 
   const putClient = useCallback(
     (v: ApiClientView) => {
@@ -202,6 +216,13 @@ export function useApiClientsViewModel(vm: DataExchangeViewModel) {
     cancelRevoke: () => setRevokeId(null),
     confirmRevoke: () => revokeId && revoke.mutate(revokeId),
     revoking: revoke.isPending,
+    // exports
+    apiExports: exportsQuery.data?.exports ?? [],
+    apiExportsMore: exportsQuery.data?.more ?? false,
+    apiExportsLoading: exportsQuery.isLoading,
+    apiExportsError: exportsQuery.error as Error | null,
+    apiExportsFetching: exportsQuery.isFetching,
+    showMoreExports: () => setExportsLimit((n) => n + API_EXPORTS_PAGE),
   };
 }
 

@@ -7,9 +7,10 @@
 //
 //   Expiry (CD15): 7 days, 3 days, 24 hours before and at expiry; only the newest step when several
 //   passed at once; none for revoked or unpaired keys. Checked after notifications-server ticks (at
-//   most once an hour per process), on each token request (that key) and when the keys panel loads.
-//   Hand-over (CD16): an unattended import or pull waiting on possible duplicates; one notice per
-//   job, dismissed for every admin once an admin confirms or cancels the job.
+//   most once a day per process), on each token request (that key) and when the keys panel loads.
+//   Hand-over (CD16): an import or pull waiting on possible duplicates, handed to the admins by an
+//   unattended CLI run or by a web admin ("Leave for another admin", who doesn't get it); one
+//   notice per job, dismissed for every admin once an admin confirms or cancels the job.
 
 import { and, eq, isNotNull, isNull, lt, lte } from "drizzle-orm";
 import { cliKeys, fhirJobs, type FhirJob } from "@/db/schema/dataExchange";
@@ -23,6 +24,8 @@ export interface AdminNotice {
   title: string;
   message: string;
   sourceId: string;
+  /** Admins who don't get it (the web admin who handed a run over). */
+  excludeUserIds?: string[];
 }
 
 /** Sends to every admin, and dismisses a source's notices for every admin (tests pass fakes). */
@@ -41,6 +44,7 @@ export const defaultNotifier: Notifier = {
       message: notice.message,
       redirectTo: "/admin",
       sourceId: notice.sourceId,
+      ...(notice.excludeUserIds?.length ? { excludeUserIds: notice.excludeUserIds } : {}),
     });
   },
   async dismiss(sourceId, subjects) {
@@ -118,12 +122,16 @@ export async function checkExpiryNotices(
   return sent;
 }
 
-const HOUR_MS = 60 * 60 * 1000;
+/** How often the tick hook runs the full check (Kyle, 2026-12-15: "daily is enough"). */
+export const TICK_EXPIRY_CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 let lastTickCheckAt = 0;
 
-/** After a notifications-server tick: the full check, at most once an hour per process. */
+/**
+ * After a notifications-server tick: the full check, at most once a day per process. Token
+ * requests and the keys panel still check (and claim stages) every time.
+ */
 export async function maybeCheckExpiryAfterTick(now = new Date(), run?: () => Promise<unknown>): Promise<boolean> {
-  if (lastTickCheckAt && now.getTime() - lastTickCheckAt < HOUR_MS) return false;
+  if (lastTickCheckAt && now.getTime() - lastTickCheckAt < TICK_EXPIRY_CHECK_EVERY_MS) return false;
   lastTickCheckAt = now.getTime();
   try {
     if (run) await run();
@@ -154,17 +162,30 @@ export function possibleDuplicateCount(job: Pick<FhirJob, "report">): number {
   return Array.isArray(report?.possibleDuplicates) ? report.possibleDuplicates.length : 0;
 }
 
-export function handOverNotice(job: Pick<FhirJob, "id" | "kind" | "report">, keyName: string | null): AdminNotice {
+/**
+ * Who handed the run over: a command-line key (its name), or a web admin who pressed "Leave for
+ * another admin" (their name; they don't get the notice themselves; Kyle, 2026-12-15).
+ */
+export type HandOverBy = { keyName: string | null } | { admin: { userId: string; name: string | null } };
+
+export function handOverNotice(job: Pick<FhirJob, "id" | "kind" | "report">, by: HandOverBy | string | null): AdminNotice {
+  const who: HandOverBy = by === null || typeof by === "string" ? { keyName: by } : by;
   const n = possibleDuplicateCount(job);
-  const from = `from the command line${keyName ? ` (${keyName})` : ""}`;
-  const what = job.kind === "pull" ? `A pull from OpenEMR ${from}` : `An import ${from}`;
   const decide =
     n > 0 ? `${n} possible duplicate${n === 1 ? "" : "s"} to decide in Data exchange` : "its preview is ready to review in Data exchange";
-  return {
-    title: job.kind === "pull" ? HAND_OVER_TITLES.pull : HAND_OVER_TITLES.import_file,
-    message: `${what} is waiting: ${decide}.`,
-    sourceId: job.id,
-  };
+  const title = job.kind === "pull" ? HAND_OVER_TITLES.pull : HAND_OVER_TITLES.import_file;
+  if ("admin" in who) {
+    const what = job.kind === "pull" ? "A pull from OpenEMR" : "An import";
+    return {
+      title,
+      message: `${what} is waiting: ${decide}. ${who.admin.name?.trim() || "An admin"} left it for another admin.`,
+      sourceId: job.id,
+      excludeUserIds: [who.admin.userId],
+    };
+  }
+  const from = `from the command line${who.keyName ? ` (${who.keyName})` : ""}`;
+  const what = job.kind === "pull" ? `A pull from OpenEMR ${from}` : `An import ${from}`;
+  return { title, message: `${what} is waiting: ${decide}.`, sourceId: job.id };
 }
 
 /**
@@ -174,7 +195,7 @@ export function handOverNotice(job: Pick<FhirJob, "id" | "kind" | "report">, key
 export async function handOverJob(
   db: NoticeDb,
   job: Pick<FhirJob, "id" | "kind" | "report">,
-  keyName: string | null,
+  by: HandOverBy | string | null,
   opts: { now: Date; notifier?: Notifier },
 ): Promise<boolean> {
   const [claimed] = await db
@@ -184,7 +205,7 @@ export async function handOverJob(
     .returning({ id: fhirJobs.id });
   if (!claimed) return false;
   try {
-    await (opts.notifier ?? defaultNotifier).send(handOverNotice(job, keyName));
+    await (opts.notifier ?? defaultNotifier).send(handOverNotice(job, by));
   } catch (err) {
     console.error(`[cli-keys] hand-over notice failed: ${(err as Error)?.name ?? "Error"}`);
   }

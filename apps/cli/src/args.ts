@@ -15,6 +15,8 @@ export interface Parsed {
   /** Command words given that name a group but no command (`firstline openemr`). */
   group: string[] | null;
   args: Record<string, string>;
+  /** A variadic argument's values (`firstline openemr auto-send missions A B`). */
+  lists: Record<string, string[]>;
   /** Given options by long name (globals included); env defaults filled in. */
   options: Record<string, OptionValue>;
   help: boolean;
@@ -129,15 +131,17 @@ export function parseArgv(
     if (o.env && options[o.name] === undefined && env[o.env]) options[o.name] = env[o.env]!;
   }
 
-  const parsed: Parsed = { command, group, args: {}, options, help: help || helpWords, version };
+  const parsed: Parsed = { command, group, args: {}, lists: {}, options, help: help || helpWords, version };
   if (!command || parsed.help || version) return parsed;
 
-  // Arguments after the command words.
+  // Arguments after the command words. A last `variadic` argument takes the rest (`lists`).
   const rest = words.slice(command.path.length);
-  if (rest.length > command.args.length) {
+  const variadic = command.args.length && command.args[command.args.length - 1].variadic ? command.args[command.args.length - 1] : null;
+  const fixed = variadic ? command.args.slice(0, -1) : command.args;
+  if (!variadic && rest.length > command.args.length) {
     throw new UsageError(`Too many arguments for firstline ${commandName(command)}: ${rest.slice(command.args.length).join(" ")}`, command);
   }
-  command.args.forEach((a, i) => {
+  fixed.forEach((a, i) => {
     const v = rest[i];
     if (v === undefined) {
       if (a.required) throw new UsageError(`firstline ${commandName(command)} needs <${a.name}>`, command);
@@ -148,6 +152,14 @@ export function parseArgv(
     }
     parsed.args[a.name] = v;
   });
+  if (variadic) {
+    const values = rest.slice(fixed.length);
+    if (!values.length && variadic.required) throw new UsageError(`firstline ${commandName(command)} needs <${variadic.name}>`, command);
+    if (values.length) {
+      parsed.lists[variadic.name] = values;
+      parsed.args[variadic.name] = values[0];
+    }
+  }
 
   for (const group of command.oneOf ?? []) {
     const given = group.filter((n) => options[n] !== undefined);

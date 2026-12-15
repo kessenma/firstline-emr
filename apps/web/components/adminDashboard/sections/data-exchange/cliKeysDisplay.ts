@@ -19,10 +19,18 @@ import type { JobStatusView } from "./jobDisplay";
 /** The docs page for the command line (P8-G). */
 export const CLI_DOCS_URL = "https://docs.firstline.care/openemr/command-line/";
 
-export const SCOPE_LABELS: Record<CliScope, { label: string; hint: string }> = {
+export const SCOPE_LABELS: Record<CliScope, { label: string; hint: string; caution?: string }> = {
   export: { label: "Export", hint: "Export all charts or one chart as FHIR files" },
   import: { label: "Import", hint: "Import FHIR files, with the same preview and undo as here" },
-  openemr: { label: "OpenEMR", hint: "Connect, pull from and send to the connected OpenEMR" },
+  openemr: {
+    label: "OpenEMR",
+    hint: "Connect, pull from and send to the connected OpenEMR; automatic sending, document category and disconnect",
+  },
+  "api-clients": {
+    label: "API clients",
+    hint: "Register, change and revoke systems that read records over the FHIR API",
+    caution: "Registering a system decides who can read patient data. Tick only for a machine you trust with that.",
+  },
 };
 
 export function scopesText(scopes: readonly CliScope[]): string {
