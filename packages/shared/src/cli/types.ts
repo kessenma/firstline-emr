@@ -110,10 +110,25 @@ export interface CliKeyListResponse {
   keys: CliKeyView[];
 }
 
-/** GET /api/cli/keys/self (`firstline whoami`). */
+/** GET /api/cli/keys/self (`firstline whoami`, `firstline doctor`). */
 export interface CliKeySelfResponse {
   server: string;
   key: CliKeyView;
+  /**
+   * Server-side setup `firstline doctor` shows (P8-B; contract 1.x addition, optional). Absent:
+   * the CLI shows "unknown" for these lines.
+   */
+  readiness?: CliServerReadiness;
+}
+
+/** Setup facts for the key's admin; booleans only, no names or values of settings. */
+export interface CliServerReadiness {
+  /** Object storage is configured (export all needs it). */
+  objectStorage: boolean;
+  /** FHIR_CONNECTION_KEY is set (the OpenEMR connection routes answer 503 without it). */
+  connectionKey: boolean;
+  /** Automatic sending to OpenEMR is on; null when nothing is connected. */
+  autoSend?: boolean | null;
 }
 
 // ── Data-exchange additions (P8-0) ──
