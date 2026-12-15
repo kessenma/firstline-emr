@@ -24,14 +24,13 @@ const ADMIN_CHECKS = [
 // The request handed whole to a helper: requireAdmin(request), guard(request, …).
 const HANDS_OVER = /\b(?!verifySessionFromRequest\b)[A-Za-z_][\w.]*\(\s*(request|req)\s*[,)]/g;
 
-// Not admin-only on purpose.
+// Not admin-only on purpose. (get-medical-license is not listed: it passes
+// the rule, and also answers the licence holder about their own record.)
 const others: Record<string, string> = {
   // The invitation's verification step, before the new person can sign in
   // (public in proxy.ts). Tries of the code are limited per account.
   "verify-user-code/route.ts": "invitation step",
   "validate-verification-access/route.ts": "invitation step",
-  // Still to be brought in line; leaves this list in the next commit.
-  "get-medical-license/route.ts": "pending",
 };
 
 function count(source: string, re: RegExp): number {
