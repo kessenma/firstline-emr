@@ -1059,3 +1059,19 @@ Checked:    phase-8 38/38 twice in a row; phase-6 20/20 then phase-7 18/21 befor
 State:      branch openemr-p8-check pushed; scratch DBs, buckets, dev servers and keys removed.
 Watch out:  a t2 redeploy stops the whole old stack before it starts the new one (about 20 s down;
             the web container takes its full 30 s stop timeout); no two web containers at once.
+
+## 2026-12-15 · Lead · Phase 8 check
+
+- Merged P8-0, P8-A keys, P8-B CLI core, P8-C export/import, P8-D OpenEMR commands and setup script,
+  P8-E packaging, P8-F end to end, P8-G docs, follow-ups (auto-send, disconnect, document category,
+  api-clients scope and commands, API exports' own list, Leave for another admin, daily expiry check)
+  and the check package (assertion per token attempt; phase-7 after phase-6 on one database).
+- Merge checks green: web types 1 (old), web 0 fail, apps/cli 0 fail, mobile 4 old failing suites,
+  DB suites IMPORT, JOBS, SEND, PULL, CODES, VISITS, AUTOSEND, AUTOSEND_ADMIN, FHIRAPI, DELETIONS,
+  API_ADMIN, CLI_KEYS all 0 fail; phases 1-5 and 7 pass (a phase-3 23/24 was an overlap on the shared
+  test OpenEMR; rerun 24/24).
+- phase-8.ts 38/38 twice; phase-8-test-install.sh 11/11 on t2 at b948ec24; at 108de53b a CLI export
+  across two redeploys finished 11 of 11 with complete zips. Two web containers never overlap on
+  Coolify (the old stack stops first), so that check ran as "export across a redeploy".
+- The command-line status row is Available on the OpenEMR overview.
+

@@ -221,7 +221,7 @@ async function handOver(ctx: CommandContext, api: HttpClient, job: JobLike, coun
   }
   const s = count === 1 ? "" : "s";
   const told = notified === null ? "" : " The admins got a notice.";
-  ctx.out.error(`${count} possible duplicate${s} need an admin's decision in Data exchange; the job waits there.${told}`);
+  ctx.out.error(`${count} possible duplicate${s} ${count === 1 ? "needs" : "need"} an admin's decision in Data exchange; the job waits there.${told}`);
   ctx.out.error(`To decide here instead, on a terminal: firstline jobs watch ${job.id}`);
   return ExitCode.NeedsDecision;
 }
