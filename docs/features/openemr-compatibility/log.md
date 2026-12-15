@@ -949,3 +949,28 @@ Watch out:  The live run needed P8-E's /api/cli/info (copied in locally, not com
             download got a 200 with an empty body for a file with lines (not reproduced in 40
             tries); the CLI now asks again up to three times and checks every file's lines.
 
+
+## 2026-12-15 · P8-D OpenEMR commands · worker openemr-p8-openemr
+Did:        `firstline openemr status|connect|test|sign-in|pull|readiness|send|recipe`
+            (`apps/cli/src/commands/openemr.ts`, `openemr/support.ts`): one connection route each;
+            OpenEMR refusals that need a person (sign in again, certificate, client disabled) exit 9;
+            no connection exits 6; sign-in prints the Firstline link and polls 10 minutes (5 s, then
+            15 s after 2 minutes); readiness and send show record numbers, never names; `--wait` on
+            pull and send. Recipe and setup script (`apps/cli/src/recipe/`): Docker lines or SQL plus
+            the screen steps; `--script` writes a POSIX sh script (dry run, `--apply` after a
+            confirm, only the four `globals` rows, login read on the host, MYSQL_PWD only).
+            `recipe --address` added for before connecting. http.ts no longer retries the app's own
+            JSON 502 (OpenEMR's refusals came back after 2 minutes as exit 8).
+Checked:    cli 198/0, types clean; shellcheck, sh, dash and BusyBox sh on the script. Live, from the
+            built CLI on a scratch stack against the local test OpenEMR, twice (pinned certificate,
+            then --ca-file): connect, test pull 9 → enable clients → 0, test send 9 → sign-in → 0,
+            pull, readiness 7, send 7 and 0; an unattended pull with a possible duplicate exited 10
+            with one notice, dismissed for both admins after `jobs watch --duplicates new`. Script
+            on throwaway 8.6.0 and 7.0.0 containers: dry run changes nothing, n at the confirm exits
+            3, y sets the four rows (read back), rerun says nothing to change; 8.6.0's Docker lines
+            set them on a recreate; plain-install path in Alpine. web types 1 (old), web 1635/0,
+            shared 231/0, DB groups PULL and SEND 0 fail.
+Next:       lead merges after P8-C (one-line conflict in main.ts HANDLERS).
+Watch out:  /api/cli/info is still a 501 stub, so no CLI command runs against a real server until
+            P8-E; the live run used a local stand-in route, not committed. The 7.0.0 image reads
+            OPENEMR_SETTING_* at its first install only (OF8 corrected).

@@ -123,12 +123,12 @@ Checked 2026-12-14: `php bin/console list` in the test container (OpenEMR 8.6.0,
 | OF5 | `openemr-dev:register-api-test-client` registers a client with every scope and the password grant; `openemr-dev:api-generate-access-token` mints tokens (with refresh) after a password typed at the console | `RegisterApiTestClientCommand.php`, `GenerateAccessTokenCommand.php` | Developer tools. Not used: they skip OpenEMR's consent and ask for broad scopes |
 | OF6 | `openemr:ccda-newpatient-import --document=<file>` creates a patient from a CCDA file | `CcdaNewpatientImport.php` | CCDA is a non-goal (README) |
 | OF7 | `background:services list\|run\|unlock\|crontab`; `documents:import` and `notifications:phone` replace old cron scripts, run from cron as `php bin/console --site=default …` | [MIGRATION_GUIDE_CRONJOBS.md](https://github.com/openemr/openemr/blob/master/Documentation/MIGRATION_GUIDE_CRONJOBS.md); `background:services list` in the container | Nothing Firstline needs; shows OpenEMR admins already schedule `bin/console` from cron |
-| OF8 | The official Docker image writes every `OPENEMR_SETTING_<name>=<value>` into `globals` on each start, so the variable wins over the screen after a restart. The 7.0.0 image doesn't. Firstline needs `rest_api`, `rest_fhir_api`, `rest_system_scopes_api` = 1 and `site_addr_oath` | `openemr.sh` step 7 in the 8.6.0 container; [Docker Hub](https://hub.docker.com/r/openemr/openemr); `scripts/openemr-test/README.md`, `v8-old-image.sh` | Recipe part 1 |
+| OF8 | The official Docker image writes every `OPENEMR_SETTING_<name>=<value>` into `globals` on each start, so the variable wins over the screen after a restart (checked in P8-D: settings set to 0, container recreated with the four lines, read back as 1). The 7.0.0 image reads them only in its first-install step (`auto_setup` → `setGlobalSettings`), not on later starts (P8-D, its `openemr.sh`). Firstline needs `rest_api`, `rest_fhir_api`, `rest_system_scopes_api` = 1 and `site_addr_oath` | `openemr.sh` step 7 in the 8.6.0 container; [Docker Hub](https://hub.docker.com/r/openemr/openemr); `scripts/openemr-test/README.md`, `v8-old-image.sh` | Recipe part 1 |
 | OF9 | Enabling a client in **Admin → System → API Clients** sets `oauth_clients.is_enabled` and, for a client with FHIR write scopes, writes an OpenEMR audit event (`enable_fhir_write_client`); present in 8.6.0. SQL alone skips that event | `src/FHIR/SMART/ClientAdminController.php` (`handleEnabledAction`), `ClientRepository::saveIsEnabled` | Enabling stays in the screen (CD11) |
 | OF10 | Password grant: "NOT RECOMMENDED for production", off by default; from 8.5.0 confidential clients must send their secret | [AUTHENTICATION.md](https://github.com/openemr/openemr/blob/master/Documentation/api/AUTHENTICATION.md) → Password Grant | Scripts against OpenEMR use a signed JWT for reads and the authorization code sign-in for writes, as Firstline does (O9) |
 | OF11 | No FHIR bulk `$import`, no batch or transaction (O2). `$import` was discussed in 2021 and didn't go ahead | routes file (O2); [community thread](https://community.open-emr.org/t/offline-data-entry/16858) | Loading data into OpenEMR stays Firstline's per-record send |
 | OF12 | `openemr-cmd` (openemr-devops) manages Docker development environments: tests, resets, random patients | [openemr-cmd README](https://github.com/openemr/openemr-devops/blob/master/utilities/openemr-cmd/README.md) | Developer tool; not part of the recipe |
-| OF13 | OpenEMR's master (8.7.0-dev) has an experimental `install` command with `--enable-rest-api`, `--enable-fhir-api`, `--enable-system-scopes`, `--site-address`; the file is in the 8.6.0 image but not in its `bin/console list` | `src/Console/Command/InstallCommand.php`, `config/cli.php` | **Verify** at P8-D how it is run; if it ships, new OpenEMR installs can turn the APIs on at install time |
+| OF13 | OpenEMR's master (8.7.0-dev) has an experimental `install` command with `--enable-rest-api`, `--enable-fhir-api`, `--enable-system-scopes`, `--site-address`. Checked in P8-D (8.6.0 image, run as `apache`): it is registered only in the separate `./cli` entry point (`config/cli.php`; `src/Console/README.md`: "they only work in `./cli` and not `./bin/console`"), which prints "experimental … You probably want bin/console", stops without an `ENVIRONMENT`/`ENV` variable and then with "Not writable" (its container compiler can't write in the release image). It installs a fresh database (the database and user must exist; the password is an option on the command line); the image's own first start uses `auto_configure.php`, not this command | `src/Console/Command/InstallCommand.php`, `config/cli.php`, `cli`, `openemr.sh` in the 8.6.0 container | Not usable on 8.6.0, and only for new installs: not in the recipe. Revisit when a release runs it from `bin/console` |
 | OF14 | `openemr:create-client-credentials-assertion` prints a JWT assertion and the JWKS to register, for testing client credentials | `CreateClientCredentialsAssertionCommand.php` | Mentioned in the docs for IT staff who want to test OpenEMR's bulk export by hand |
 
 ## Decisions
@@ -184,7 +184,7 @@ of that command with a one-line description (CD17).
 | `firstline openemr pull [--mission …] [--dry-run] [--duplicates ask\|new] [--yes]` | Pull job with the import's preview rules (and its hand-over, CD16) | `POST /connection/pull`, step, confirm, `POST /jobs/{id}/hand-over` | openemr |
 | `firstline openemr readiness (--patients <ids or record nos.> \| --mission …)` | Who can be sent and why not | `POST /connection/readiness` | openemr |
 | `firstline openemr send (--patients … \| --mission …) [--overwrite-changed] [--yes]` | Readiness, then a send job, stepped; per-patient results | `POST /connection/send`, step | openemr |
-| `firstline openemr recipe [--docker\|--sql]` | Prints the OpenEMR-side steps for this connection (below) | `GET /connection` | openemr |
+| `firstline openemr recipe [--docker\|--sql] [--address <url>]` | Prints the OpenEMR-side steps for this connection (below); `--address` before connecting | `GET /connection` | openemr |
 | `firstline openemr recipe --script [--out setup-openemr.sh]` | Writes the setup script for the OpenEMR host (below); stdout by default, so `> setup-openemr.sh` works | `GET /connection` | openemr |
 
 All paths are under `/api/admin/data-exchange/`. Missions are given by id or exact name; an
@@ -246,8 +246,10 @@ UPDATE globals SET gl_value = 'https://openemr.example.org' WHERE gl_name = 'sit
 - The SQL needs the OpenEMR database user; OpenEMR's own guide for configuration changes uses the
   same tools ([Configuration_Export_Import.md](https://github.com/openemr/openemr/blob/master/Documentation/Configuration_Export_Import.md)).
 - The password grant stays off: nothing here needs it (OF10).
-- If OF13's `install` command ships, a new OpenEMR can turn the APIs on at install; P8-D checks
-  and adds it to the recipe then.
+- OF13's `install` command doesn't run from 8.6.0's release image and only sets up a new install
+  (checked in P8-D), so the recipe doesn't mention it.
+- Before anything is connected the recipe needs OpenEMR's address: `--address <url>` (the script
+  also takes `--site-address` on the host); without it the printout uses a placeholder and says so.
 
 ### The setup script (`recipe --script`, Q148 "both")
 
@@ -270,9 +272,11 @@ commit in a comment header, and the four setting names.
 Rules: it writes only `UPDATE globals … WHERE gl_name IN (<the four names>)`, nothing else and no
 patient table; it stops on the first error (`set -eu`); exit 0 done or nothing to change, 1
 failed, 2 can't tell what to change (prints the SQL instead), 3 declined at the confirm. Running it
-twice changes nothing the second time. **Verify** in P8-D: that the 8.6.0 and 7.0.0 images have a
-`mysql` client inside, which login variables they carry, and whether `sqlconf.php` is readable by
-the user the admin runs `docker exec` as.
+twice changes nothing the second time. Checked in P8-D: the 8.6.0 image (Alpine) has `mysql` and
+`mariadb`, the 7.0.0 image `mysql`; `sites/default/sqlconf.php` is mode 0400 owned by `apache` in
+both, and `docker exec` runs as root there, so the script reads it inside the container; the
+images' own login variables (`MYSQL_*`) aren't needed. `docker` calls before the confirm read
+nothing from the terminal (`</dev/null`), or `docker ps` swallows the typed answer.
 
 ## Security
 
@@ -578,17 +582,17 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 
 ### P8-D · OpenEMR
 
-- [ ] `status`, `connect` (CA file, trusted certificate with fingerprint), `test`, `sign-in`
+- [x] `status`, `connect` (CA file, trusted certificate with fingerprint), `test`, `sign-in`
   (print and poll), `pull`, `readiness`, `send`, `recipe`, `recipe --script`.
-- [ ] Recipe checked on a fresh test OpenEMR 8.6.0 container: the Docker lines turn the four
+- [x] Recipe checked on a fresh test OpenEMR 8.6.0 container: the Docker lines turn the four
   settings on after a restart (read back from `globals`); the SQL on the 7.0.0 image.
-- [ ] Setup script (per "The setup script"): `sh -n` and a run under `dash` and BusyBox `sh`;
+- [x] Setup script (per "The setup script"): `sh -n` and a run under `dash` and BusyBox `sh`;
   on the 8.6.0 container: dry run lists the changes and changes nothing (globals read before and
   after), `--apply` with the confirm sets the four rows, a second run says "nothing to change";
   on the 7.0.0 image: the `docker exec` path; a plain-install run against a made-up
   `sqlconf.php` and a scratch MariaDB. Grep the script for any table other than `globals`
   (none). Use a reset or throwaway OpenEMR, never one another worker is using.
-- [ ] Check OF13 (how OpenEMR's `install` command is run, if at all) and note it.
+- [x] Check OF13 (how OpenEMR's `install` command is run, if at all) and note it.
 - **Done when:** connect, pull and send against the local test OpenEMR run from the CLI alone,
   except enabling the clients and the sign-in, done in a browser; the setup script turns the
   settings on in a fresh 8.6.0 and 7.0.0 container.

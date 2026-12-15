@@ -12,6 +12,7 @@ import { JOB_HANDLERS } from "./commands/jobs";
 import { DOCTOR_HANDLERS } from "./doctor";
 import { EXPORT_HANDLERS } from "./commands/export";
 import { IMPORT_HANDLERS } from "./commands/import";
+import { OPENEMR_HANDLERS } from "./commands/openemr";
 import { readAll, terminalPrompt } from "./output";
 
 export interface Io {
@@ -36,7 +37,14 @@ export interface Io {
 export type Handler = (parsed: Parsed & { command: CommandSpec }, io: Io) => Promise<ExitCodeValue>;
 
 /** Command name ("export all") → its handler. Each package adds its own table here. */
-export const HANDLERS: Record<string, Handler> = { ...KEY_HANDLERS, ...JOB_HANDLERS, ...DOCTOR_HANDLERS, ...EXPORT_HANDLERS, ...IMPORT_HANDLERS };
+export const HANDLERS: Record<string, Handler> = {
+  ...KEY_HANDLERS,
+  ...JOB_HANDLERS,
+  ...DOCTOR_HANDLERS,
+  ...EXPORT_HANDLERS,
+  ...IMPORT_HANDLERS,
+  ...OPENEMR_HANDLERS,
+};
 
 /**
  * The real process. The first Ctrl-C aborts `signal`: a running command stops stepping, leaves

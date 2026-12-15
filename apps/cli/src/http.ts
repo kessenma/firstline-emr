@@ -186,10 +186,12 @@ export class HttpClient {
           continue;
         }
         // 502 and 503 from a proxy mean the app wasn't reached; 500 and 504 may come after the
-        // app did the work, so only requests safe to repeat retry them.
+        // app did the work, so only requests safe to repeat retry them. A 502 the app answers
+        // itself with a JSON error is another server's refusal (the OpenEMR connection routes,
+        // lib/fhir/remote/api.ts): not retried, like the app's own 503.
         const retryable =
           res.status === 429 ||
-          res.status === 502 ||
+          (res.status === 502 && !isJsonError(await res.clone().text())) ||
           (idempotent && (res.status === 500 || res.status === 504)) ||
           (res.status === 503 && (res.headers.has("retry-after") || !isJsonError(await res.clone().text())));
         if (!retryable) return res;

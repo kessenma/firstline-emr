@@ -278,6 +278,11 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: "sql", description: "Only the SQL for other installs and OpenEMR 7.x" },
       { name: "script", description: "Write a shell script for the OpenEMR host (dry run unless run with --apply)" },
       { name: "out", value: "file", requires: "script", description: "Write the script to this file instead of stdout" },
+      {
+        name: "address",
+        value: "url",
+        description: "OpenEMR's own address, when none is connected yet (default: the connected server's)",
+      },
       force,
     ],
     atMostOne: [["docker", "sql", "script"]],
