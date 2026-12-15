@@ -4,7 +4,8 @@
 // text) instead of fading its normal colors: faded navy or cream on the dark background
 // was nearly invisible. Buttons without a fill (outline, ghost, link, submit and the colored
 // outlines) draw their label in the theme's text color: a fixed navy label disappeared on
-// the dark background.
+// the dark background. The secondary label and the outline border come from theme tokens
+// (secondaryForeground, borderStrong) so both stay readable in light and dark mode.
 
 export type ButtonVariant =
   | 'default'
@@ -37,6 +38,7 @@ export interface DisabledButtonTokens {
 /** The theme tokens a button's content color reads (useThemeColors()). */
 export interface ButtonColorTokens extends DisabledButtonTokens {
   text: string;
+  secondaryForeground: string;
 }
 
 export interface DisabledButtonColors {
@@ -59,7 +61,6 @@ export function isBareVariant(variant: ButtonVariant): boolean {
 }
 
 const FILLED_TEXT = '#FFF9F4'; // cream on colored fills
-const SECONDARY_TEXT = '#2A3867'; // navy on the secondary fill
 
 /**
  * Text and icon color for a button's content. Pass it to custom children (icon + label)
@@ -82,10 +83,20 @@ export function buttonContentColor(
     case 'pink':
       return FILLED_TEXT;
     case 'secondary':
-      return SECONDARY_TEXT;
+      // Dark text in light mode (navy was 2.87:1 on the blue fill), navy in dark mode.
+      return colors.secondaryForeground;
     default:
       // No fill: the label sits on the page or card, so it takes the theme's text color
       // (dark navy in light mode, cream in dark mode).
       return colors.text;
   }
+}
+
+/**
+ * Border of an enabled outline button: a strong border token, at least 3:1 against the page
+ * (WCAG non-text contrast). The general `border` token (1.21:1 light, 1.31:1 dark) left the
+ * button's edge nearly invisible.
+ */
+export function outlineButtonBorderColor(colors: { borderStrong: string }): string {
+  return colors.borderStrong;
 }

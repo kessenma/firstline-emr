@@ -10,6 +10,7 @@ import {
   buttonContentColor,
   disabledButtonColors,
   isBareVariant,
+  outlineButtonBorderColor,
   type ButtonVariant,
 } from '../../utils/buttonColors';
 
@@ -67,7 +68,7 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 1,
-        borderColor: colors.border,
+        borderColor: outlineButtonBorderColor(colors),
         ...disabledStyle,
       };
     case 'secondary':

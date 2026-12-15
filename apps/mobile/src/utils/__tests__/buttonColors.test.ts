@@ -4,6 +4,7 @@ import {
   buttonContentColor,
   disabledButtonColors,
   isBareVariant,
+  outlineButtonBorderColor,
   type ButtonVariant,
 } from '../buttonColors';
 
@@ -83,4 +84,44 @@ describe('enabled buttons without a fill', () => {
     expect(buttonContentColor('outline', darkColors, false)).not.toBe('#2A3867');
     expect(buttonContentColor('ghost', darkColors, false)).not.toBe('#2A3867');
   });
+});
+
+describe('secondary button', () => {
+  it('light: the label is the dark text color, readable on the blue fill', () => {
+    expect(buttonContentColor('secondary', lightColors, false)).toBe(lightColors.text);
+    expect(
+      contrastRatio(buttonContentColor('secondary', lightColors, false), lightColors.secondary),
+    ).toBeGreaterThanOrEqual(4.5);
+    // the navy label it replaced
+    expect(contrastRatio('#2A3867', lightColors.secondary)).toBeLessThan(3);
+  });
+
+  it('dark: the label stays navy, readable on the grey fill', () => {
+    expect(buttonContentColor('secondary', darkColors, false).toLowerCase()).toBe('#2a3867');
+    expect(
+      contrastRatio(buttonContentColor('secondary', darkColors, false), darkColors.secondary),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('outline button border', () => {
+  for (const [name, colors] of Object.entries(THEMES)) {
+    const behind = {
+      background: colors.background,
+      backgroundSecondary: colors.backgroundSecondary,
+      surface: colors.surface,
+      surfaceSecondary: colors.surfaceSecondary,
+      surfaceTertiary: colors.surfaceTertiary,
+    };
+    for (const [where, bg] of Object.entries(behind)) {
+      it(`${name}: the border shows against ${where} (3:1 non-text contrast)`, () => {
+        expect(contrastRatio(outlineButtonBorderColor(colors), bg)).toBeGreaterThanOrEqual(3);
+      });
+    }
+
+    it(`${name}: the enabled border is stronger than the general border token`, () => {
+      expect(contrastRatio(colors.border, colors.background)).toBeLessThan(1.5);
+      expect(outlineButtonBorderColor(colors)).not.toBe(colors.border);
+    });
+  }
 });
