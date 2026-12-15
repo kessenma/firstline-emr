@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import { FormProvider } from "react-hook-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import {Pencil, Settings2, User, X, FileText, Fingerprint, Globe, Clock, Loader2, MessageSquare, ShieldCheck, ChevronDown, ChevronUp, Bell} from "lucide-react"
+import {Pencil, Settings2, User, X, FileText, Fingerprint, Globe, Clock, Loader2, MessageSquare, ShieldCheck, ChevronDown, ChevronUp, Bell, KeyRound} from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import { useUserProfileViewModel, type UserProfileFormValues, type UserProfileViewModel } from "./UserProfileViewModel"
@@ -25,6 +25,7 @@ import { FeedbackSubmissionModal } from "./FeedbackSubmissionModal"
 import { NotificationSettings } from "./NotificationSettings"
 import { UseTheAppCard } from "./UseTheAppCard"
 import { TelegramSignInNote } from "./TelegramSignInNote"
+import { ChangePasswordForm } from "./ChangePasswordForm"
 import { MyFeedbackList } from "./MyFeedbackList"
 import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
@@ -43,6 +44,8 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false)
     const [isMyFeedbackOpen, setIsMyFeedbackOpen] = useState(false)
     const [is2faExpanded, setIs2faExpanded] = useState(false)
+    const [isPasswordExpanded, setIsPasswordExpanded] = useState(false)
+    const [passwordChanged, setPasswordChanged] = useState<string | null>(null)
     const [isNotificationsExpanded, setIsNotificationsExpanded] = useState(false)
     const specialties = vm.methods.watch("doctorSpecialty") || []
     const profileMissions = (vm.profile as any)?.missions as string[] | null | undefined
@@ -427,6 +430,36 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                                 userEmail={vm.profile.email ?? ""}
                                             />
                                         </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Change Password Section (own profile only) */}
+                        {!isAdmin && (
+                            <div className="md:col-span-2 mt-4">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsPasswordExpanded(prev => !prev)}
+                                    aria-expanded={isPasswordExpanded}
+                                    className="flex items-center justify-between w-full p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <KeyRound className="h-5 w-5 text-primary" />
+                                        <div className="text-left">
+                                            <h3 className="text-lg font-medium text-foreground">Change password</h3>
+                                            <p className="text-sm text-muted-foreground">Signs out your other browsers and phones</p>
+                                        </div>
+                                    </div>
+                                    {isPasswordExpanded ? (
+                                        <ChevronUp className="h-5 w-5 text-muted-foreground" />
+                                    ) : (
+                                        <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                                    )}
+                                </button>
+                                {isPasswordExpanded && (
+                                    <div className="mt-4 pl-6 border-l-2 border-primary/20 ml-2">
+                                        <ChangePasswordForm done={passwordChanged} onDone={setPasswordChanged} />
                                     </div>
                                 )}
                             </div>

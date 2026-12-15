@@ -16,3 +16,4 @@ export { MyFeedbackSheet } from './MyFeedbackSheet';
 export { MissionInfoSheet } from './MissionInfoSheet';
 export { MissionEnrollmentSheet } from './MissionEnrollmentSheet';
 export { SyncStatusSheet } from './SyncStatusSheet';
+export { ChangePasswordSheet } from './ChangePasswordSheet';

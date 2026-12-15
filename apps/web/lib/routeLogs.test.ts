@@ -12,6 +12,7 @@ const files = [
   "app/api/admin/POST/send-password-reset-email/route.ts",
   "app/api/admin/POST/forgot-password-link/route.ts",
   "app/api/admin/POST/sign-out-phones/route.ts",
+  "app/api/user/change-password/route.ts",
   "app/api/patient/route.ts",
   "app/api/patient/[id]/export/route.ts",
   "app/api/patient/[id]/medications/med-order/route.ts",
