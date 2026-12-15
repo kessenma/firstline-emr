@@ -13,14 +13,10 @@ const dir = import.meta.dir;
 const STAFF_SESSION = /\b(verifySessionFromRequest|getServerSession)\(/;
 const SERVICE_KEY = /\bvalidateApiKey\(|FIRSTLINE_SERVICE_KEY/;
 
-// Routes still to be brought in line; the list empties in the next commit.
-const pending = new Set(["[telegramChatId]/upload-photo/route.ts"]);
-
 test("every telegram-thread route checks its caller", () => {
   const files = [...new Glob("**/route.ts").scanSync({ cwd: dir })].sort();
   expect(files.length).toBeGreaterThan(10);
   const unchecked = files.filter((file) => {
-    if (pending.has(file)) return false;
     const source = readFileSync(join(dir, file), "utf8");
     return !STAFF_SESSION.test(source) && !SERVICE_KEY.test(source);
   });

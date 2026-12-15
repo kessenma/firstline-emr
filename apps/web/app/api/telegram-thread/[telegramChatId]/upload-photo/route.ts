@@ -1,13 +1,15 @@
 // apps/web/app/api/telegram-thread/[telegramChatId]/upload-photo/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 
 /**
  * POST /api/telegram-thread/[telegramChatId]/upload-photo
  *
  * Uploads a photo to RustFS object storage and returns a signed URL.
- * Does not require database access - purely file storage operation.
+ * For signed-in staff: the web chart sends its session cookie, the phone app
+ * its Bearer token.
  *
  * Uses the shared StorageService for consistent upload handling.
  * See: apps/web/lib/storage/storage-service.ts
@@ -34,6 +36,11 @@ export async function POST(
   context: { params: Promise<{ telegramChatId: string }> },
 ) {
   try {
+    const session = await verifySessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { telegramChatId } = await context.params;
 
     console.log("[upload-photo] Upload request for chat ID:", telegramChatId);
