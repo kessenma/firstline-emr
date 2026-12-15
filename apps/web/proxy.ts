@@ -88,6 +88,12 @@ export async function proxy(req: NextRequest) {
     // First-run setup wizard. The page itself sends visitors to sign-in once
     // the database has users, and its API routes check the same thing.
     pathname === "/setup" ||
+    // Admin sign-in for outside services such as Zitadel. The page reads
+    // ?interaction= and its API (/api/oidc/interaction) checks the sign-in.
+    pathname === "/oidc/login" ||
+    // Sign-in check opened from the phone in the system browser, which has no
+    // web session; each check on the page proves itself (passkey, code, ...).
+    pathname === "/verify-auth" ||
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health" ||
     // The `firstline` command line (OpenEMR plan, Phase 8 → CD1, CF12): the bundled file built into
