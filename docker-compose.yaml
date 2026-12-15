@@ -142,6 +142,8 @@ services:
       - OBJECT_STORAGE_BUCKET=${OBJECT_STORAGE_BUCKET:-firstline-media}
       - OBJECT_STORAGE_REGION=us-east-1
       - OBJECT_STORAGE_QUOTA_BYTES=${OBJECT_STORAGE_QUOTA_BYTES:-}
+      - BACKUP_UPLOAD_MAX_GB=${BACKUP_UPLOAD_MAX_GB:-}
+      - BACKUP_SINGLE_UPLOAD_MAX_MB=${BACKUP_SINGLE_UPLOAD_MAX_MB:-}
       - NOTIFICATIONS_SERVER_URL=http://notifications-server:8080
       # Offline sync for the iPhone app: the address phones use (off when empty; see the
       # powersync service below) and where the admin dashboard checks its health.

@@ -8,12 +8,15 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
 import { checkSetupCode } from "@/lib/setup/setupCode";
+import { setupTempKey } from "@/lib/setup/uploadGate";
 import { storageService } from "@/lib/storage";
 import { executeRestore } from "@/lib/backup/restoreService";
 import {
   CLINICAL_BACKUP_TABLES,
   FULL_MIGRATION_TABLES,
 } from "@firstline/shared/admin";
+
+const SETUP_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   try {
@@ -42,11 +45,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Find the temp backup file in S3
-    // The upload-and-preview route stores it at setup-temp/{setupToken}.json
-    // But storageService.upload prepends environment prefix, so we need to find it
-    const env = process.env.NODE_ENV === "production" ? "production" : "dev";
-    const tempFilePath = `${env}/setup-temp/${setupToken}.json`;
+    // The upload-and-preview route stored it at exactly this key.
+    if (typeof setupToken !== "string" || !SETUP_TOKEN.test(setupToken)) {
+      return NextResponse.json(
+        { message: "Setup session expired or invalid token" },
+        { status: 400 },
+      );
+    }
+    const tempFilePath = setupTempKey(storageService.getEnvironmentPrefix(), setupToken);
 
     let signedUrl: string;
     try {
@@ -60,6 +66,12 @@ export async function POST(request: Request) {
 
     // Download the backup JSON
     const response = await fetch(signedUrl);
+    if (response.status === 404) {
+      return NextResponse.json(
+        { message: "Setup session expired or invalid token" },
+        { status: 400 },
+      );
+    }
     if (!response.ok) {
       return NextResponse.json(
         { message: "Failed to retrieve backup data" },
@@ -102,7 +114,7 @@ export async function POST(request: Request) {
 
     // Clean up temp file
     try {
-      await storageService.deleteByPrefix(tempFilePath);
+      await storageService.deleteObject(tempFilePath);
     } catch {
       // Non-fatal cleanup
     }

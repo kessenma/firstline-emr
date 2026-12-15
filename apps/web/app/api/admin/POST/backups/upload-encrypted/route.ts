@@ -17,6 +17,9 @@ import {
 } from "@firstline/shared/admin";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
+import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
+import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
+import { formatBytes } from "@/lib/backup/parts/limits";
 
 export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
@@ -30,7 +33,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const formData = await request.formData();
+    // One request holds the whole file in memory: cap it. The admin dashboard
+    // sends larger backups in parts (upload-parts).
+    let formData: FormData;
+    try {
+      formData = await (await boundedBody(request, singleUploadMaxBytes())).formData();
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) {
+        return NextResponse.json(
+          {
+            message: `Backup is larger than ${formatBytes(err.limit)}, the most one request may carry (BACKUP_SINGLE_UPLOAD_MAX_MB). Upload it from the admin dashboard, which sends it in parts.`,
+          },
+          { status: 413 },
+        );
+      }
+      throw err;
+    }
     const file = formData.get("file") as File | null;
     const passphrase = formData.get("passphrase") as string | null;
 

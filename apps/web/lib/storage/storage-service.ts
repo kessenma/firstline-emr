@@ -64,6 +64,11 @@ import {
   ListObjectsV2Command,
   DeleteObjectCommand,
   DeleteObjectsCommand,
+  CreateMultipartUploadCommand,
+  UploadPartCommand,
+  ListPartsCommand,
+  CompleteMultipartUploadCommand,
+  AbortMultipartUploadCommand,
 } from "@aws-sdk/client-s3";
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -757,6 +762,129 @@ export class StorageService {
       // the totals.
       return { files, truncated: true };
     }
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // LARGE FILES (backups sent in parts; lib/backup/parts)
+  // Exact keys, no timestamp added. Nothing here holds a whole file in memory.
+  // ═════════════════════════════════════════════════════════════════════════
+
+  /** Write a small object at exactly `key`. */
+  async putObjectAt(
+    key: string,
+    body: Uint8Array | string,
+    contentType: string,
+  ): Promise<void> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  /** Start a multipart upload at `key`; returns its id. */
+  async createMultipartUpload(key: string, contentType: string): Promise<string> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const res = await this.s3Client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ContentType: contentType,
+      }),
+    );
+    if (!res.UploadId) throw new Error("Storage did not start the upload");
+    return res.UploadId;
+  }
+
+  /** Store one part (1-based); returns its ETag. */
+  async uploadPart(
+    key: string,
+    multipartId: string,
+    partNumber: number,
+    body: Uint8Array,
+  ): Promise<string> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const res = await this.s3Client.send(
+      new UploadPartCommand({
+        Bucket: this.bucket,
+        Key: key,
+        UploadId: multipartId,
+        PartNumber: partNumber,
+        Body: body,
+        ContentLength: body.length,
+      }),
+    );
+    if (!res.ETag) throw new Error(`Storage did not confirm part ${partNumber}`);
+    return res.ETag;
+  }
+
+  /** Every part stored so far, following pagination. */
+  async listParts(
+    key: string,
+    multipartId: string,
+  ): Promise<{ partNumber: number; size: number; etag: string }[]> {
+    const parts: { partNumber: number; size: number; etag: string }[] = [];
+    let marker: string | undefined;
+    do {
+      const res = await this.s3Client.send(
+        new ListPartsCommand({
+          Bucket: this.bucket,
+          Key: key,
+          UploadId: multipartId,
+          PartNumberMarker: marker,
+        }),
+      );
+      for (const p of res.Parts ?? []) {
+        if (p.PartNumber && p.ETag) {
+          parts.push({ partNumber: p.PartNumber, size: p.Size ?? 0, etag: p.ETag });
+        }
+      }
+      marker = res.IsTruncated ? String(res.NextPartNumberMarker ?? "") : undefined;
+    } while (marker);
+    return parts;
+  }
+
+  /** Join the parts into one object. */
+  async completeMultipartUpload(
+    key: string,
+    multipartId: string,
+    parts: { partNumber: number; etag: string }[],
+  ): Promise<void> {
+    await this.s3Client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: key,
+        UploadId: multipartId,
+        MultipartUpload: {
+          Parts: parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })),
+        },
+      }),
+    );
+  }
+
+  /** Drop a multipart upload and the parts stored for it. */
+  async abortMultipartUpload(key: string, multipartId: string): Promise<void> {
+    await this.s3Client.send(
+      new AbortMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: key,
+        UploadId: multipartId,
+      }),
+    );
+  }
+
+  /** Read an object as a stream of chunks. */
+  async *readObject(key: string): AsyncIterable<Uint8Array> {
+    const res = await this.s3Client.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
+    if (!res.Body) throw new Error(`Object has no body: ${key}`);
+    // On the server the SDK returns a Node stream, which is async-iterable.
+    yield* res.Body as unknown as AsyncIterable<Uint8Array>;
   }
 
   // ═════════════════════════════════════════════════════════════════════════

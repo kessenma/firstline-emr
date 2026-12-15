@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
 import { checkSetupCode, setupCodeRequired } from "@/lib/setup/setupCode";
+import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
 
 export async function GET() {
   try {
@@ -17,6 +18,8 @@ export async function GET() {
     return NextResponse.json({
       isEmpty: userCount === 0,
       setupCodeRequired: userCount === 0 && setupCodeRequired(),
+      // Largest backup the Setup page may upload (BACKUP_SINGLE_UPLOAD_MAX_MB).
+      maxUploadBytes: singleUploadMaxBytes(),
     });
   } catch (error) {
     console.error("Setup check error:", error);

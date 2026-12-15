@@ -428,6 +428,13 @@
       "when": 1797354300000,
       "tag": "0060_sync_rules_from_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797355603486,
+      "tag": "0061_backup_file_size_bigint",
+      "breakpoints": true
     }
   ]
 }
