@@ -686,7 +686,8 @@ Can ship first (Q15). Depends on nothing in Phase 0.
 - [ ] The form page on a demo: the note, **Fill with sample data**
       (`lib/demo/intakeSamples.ts`, a few made-up people per language), the after-sending line
 - [ ] The agreement window says "demo" on a demo
-- [ ] Check on the live demo's database that the patient list's notification trigger exists (F9)
+- [x] Check on the live demo's database that the patient list's notification trigger exists (F9):
+  it does (`patients_notify_trigger`, read on the server 15 Dec 2026)
 - [ ] Browser pass, light and dark, phone width, one right-to-left language
 - [ ] `docs/features/demo-telegram-testing.md` started
 
