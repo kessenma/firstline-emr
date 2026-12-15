@@ -11,6 +11,10 @@ import {
   isHexColor,
   type PublicOrgProfile,
 } from "@firstline/shared/org";
+import {
+  missionFileAccessOrDefault,
+  type MissionFileAccess,
+} from "@firstline/shared/media";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
@@ -36,6 +40,8 @@ export interface OrgProfile {
   secondaryColor: string | null;
   brandPatientPages: boolean;
   showPoweredBy: boolean;
+  /** Who opens a mission's files besides its members and admins. */
+  missionFileAccess: MissionFileAccess;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -64,6 +70,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     secondaryColor: isHexColor(row?.secondaryColor) ? row!.secondaryColor : null,
     brandPatientPages: row?.brandPatientPages ?? false,
     showPoweredBy: row?.showPoweredBy ?? true,
+    missionFileAccess: missionFileAccessOrDefault(row?.missionFileAccess),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };

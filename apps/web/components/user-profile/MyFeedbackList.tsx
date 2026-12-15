@@ -14,11 +14,11 @@ import {
   ChevronDown,
   ChevronUp,
   Paperclip,
-  ExternalLink,
   Smartphone,
   Monitor,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MediaViewer, type ViewerMedia } from "@/components/ui/MediaViewer";
 
 interface FeedbackItem {
   id: string;
@@ -69,6 +69,8 @@ export function MyFeedbackList({ isOpen, onClose }: MyFeedbackListProps) {
   const [attachmentUrls, setAttachmentUrls] = useState<
     Record<string, string>
   >({});
+  // An attachment open in the shared viewer (PDFs in PdfViewer, from Firstline's origin).
+  const [openAttachment, setOpenAttachment] = useState<ViewerMedia | null>(null);
 
   const fetchFeedback = useCallback(async () => {
     setIsLoading(true);
@@ -120,7 +122,17 @@ export function MyFeedbackList({ isOpen, onClose }: MyFeedbackListProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-2xl max-h-[80vh] overflow-y-auto"
+        // The attachment viewer is portalled outside the dialog: clicks and
+        // Escape there belong to the viewer.
+        onInteractOutside={(e) => {
+          if (openAttachment) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (openAttachment) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span>My Feedback</span>
@@ -233,15 +245,19 @@ export function MyFeedbackList({ isOpen, onClose }: MyFeedbackListProps) {
                                 >
                                   <Paperclip className="h-3 w-3 text-muted-foreground" />
                                   {url ? (
-                                    <a
-                                      href={url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-primary hover:underline flex items-center gap-1"
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setOpenAttachment({
+                                          url,
+                                          fileName: att.fileName,
+                                          mimeType: att.contentType,
+                                        })
+                                      }
+                                      className="text-primary hover:underline flex items-center gap-1 text-left"
                                     >
                                       {att.fileName}
-                                      <ExternalLink className="h-3 w-3" />
-                                    </a>
+                                    </button>
                                   ) : (
                                     <span className="text-muted-foreground">
                                       {att.fileName}
@@ -272,6 +288,7 @@ export function MyFeedbackList({ isOpen, onClose }: MyFeedbackListProps) {
             </div>
           )}
         </div>
+        <MediaViewer media={openAttachment} onClose={() => setOpenAttachment(null)} />
       </DialogContent>
     </Dialog>
   );

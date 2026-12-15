@@ -4,8 +4,8 @@
 //
 // Public, gated on the invite token. Deliberately takes no file path from the
 // caller: the server derives the list from the session and signs each URL
-// itself. The existing /api/media/get-signed-url will sign any key it is
-// handed, which is tolerable behind a staff session and would not be here.
+// itself. (The staff route /api/media/get-signed-url checks chart access per
+// file against a staff session, which a patient on an invite link doesn't have.)
 //
 // Showing the patient what was taken is the other half of asking their consent.
 // Consent to a photograph you never see is a weak kind of consent.

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { X, ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut, RotateCw } from 'lucide-react';
 import { motion, AnimatePresence } from "framer-motion";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import PdfViewer from "@/components/ui/pdfViewer";
 
 interface FullScreenMediaViewProps {
     media?: { url: string; type?: "image" | "video" | "pdf" } | null; // Handles null to avoid crashes
@@ -151,12 +152,8 @@ const FullScreenMediaView: React.FC<FullScreenMediaViewProps> = ({
                             className="max-h-[90vh] max-w-[90vw]"
                         />
                     ) : isPdf ? (
-                        // PDF viewer
-                        <iframe
-                            src={media.url}
-                            className="w-full h-full border-0 rounded-lg bg-white"
-                            title="PDF Document"
-                        />
+                        // PDF viewer (the app's shared one)
+                        <PdfViewer src={media.url} title="PDF Document" className="w-full h-full" />
                     ) : (
                         // Image with zoom support
                         <TransformWrapper initialScale={1} minScale={0.5} maxScale={4}>

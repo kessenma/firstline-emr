@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { X, Download, FileText, Loader2, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import Image from 'next/image';
 import PdfViewer from "@/components/ui/pdfViewer";
+import { sameOriginMediaUrl } from "@/lib/media/pdfSource";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 
 interface MedicalLicenseModalProps {
@@ -53,11 +54,12 @@ export const MedicalLicenseModal: React.FC<MedicalLicenseModalProps> = ({
         }
     };
 
+    // From Firstline's own origin: the browser honours `download` only there,
+    // so the file is saved instead of opening from the storage host.
     const handleDownload = (url: string, specialty: string) => {
         const link = document.createElement('a');
-        link.href = url;
+        link.href = sameOriginMediaUrl(url, window.location.origin);
         link.download = `${userName}_${specialty}_medical_license`;
-        link.target = '_blank';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
