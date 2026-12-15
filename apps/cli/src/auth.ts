@@ -25,7 +25,8 @@ const ASSERTION_SECONDS = Math.min(240, CLI_ASSERTION_MAX_SECONDS);
 /** A cached token is replaced this long before it runs out. */
 const TOKEN_MARGIN_MS = 30_000;
 
-export const USER_AGENT = `firstline-cli/${CLI_VERSION}`;
+/** The server reads the CLI version from `cli_version` (token form) or `firstline/<v>` here. */
+export const USER_AGENT = `firstline/${CLI_VERSION}`;
 
 export function makeKeyPair(): { publicJwk: CliPublicJwk; privateJwk: JsonWebKey } {
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-384" });
@@ -114,6 +115,8 @@ export class TokenSource {
         grant_type: CLI_TOKEN_FORM.grantType,
         client_assertion_type: CLI_TOKEN_FORM.assertionType,
         client_assertion: assertion,
+        // Shown to admins as the key's CLI version (CD18 → last used).
+        cli_version: CLI_VERSION,
       },
     });
     const answer = res.body;

@@ -124,6 +124,16 @@ describe("firstline whoami", () => {
     expect(io.stderr()).not.toContain("expires");
   });
 
+  test("tells the server its version: cli_version on the token form and User-Agent firstline/<v>", async () => {
+    await login();
+    const io = newIo();
+    expect(await run(["whoami"], io.io)).toBe(ExitCode.Ok);
+    const tokenCall = fl.fake.calls.find((c) => c.path === "/api/cli/token")!;
+    expect(new URLSearchParams(tokenCall.body).get("cli_version")).toBe(CLI_VERSION);
+    // The server's parser (apps/web/lib/cli/keys/code.ts → cliVersionFrom) reads `firstline/<v>`.
+    for (const c of fl.fake.calls) expect(c.headers.get("user-agent")).toBe(`firstline/${CLI_VERSION}`);
+  });
+
   test("--json carries the keys/self answer", async () => {
     await login();
     const io = newIo();
