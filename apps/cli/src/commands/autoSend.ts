@@ -179,7 +179,7 @@ async function answerStartQuestion(ctx: CommandContext, s: Session, st: AutoSend
 async function change(ctx: CommandContext, mode: AutoSendModeLike): Promise<ExitCodeValue> {
   const s = await openSession(ctx);
   const before = await loadStatus(s);
-  if (!before.connected) {
+  if (!before.connected && mode !== "off") {
     throw new CliError(ExitCode.NotSetUp, "No OpenEMR server is connected.", "Connect first: firstline openemr connect <OpenEMR's address>");
   }
   let missionIds: string[] = [];

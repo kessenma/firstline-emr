@@ -222,6 +222,15 @@ describe("firstline openemr auto-send", () => {
     expect(await run(["openemr", "auto-send", "status"], newIo().io)).toBe(ExitCode.KeyRefused);
   });
 
+  test("nothing connected: on is exit 6, off just says it is off", async () => {
+    const { puts } = autoRoutes(autoStatus({ connected: false, signedIn: false, serverName: null }));
+    expect(await run(["openemr", "auto-send", "on", "--yes"], newIo().io)).toBe(ExitCode.NotSetUp);
+    const io = newIo();
+    expect(await run(["openemr", "auto-send", "off"], io.io)).toBe(ExitCode.Ok);
+    expect(io.stdout()).toContain("already off");
+    expect(puts).toEqual([]);
+  });
+
   test("widens: on, all after missions, a mission added", () => {
     expect(widens({ mode: "off", missionIds: [] }, { mode: "missions", missionIds: [M1] })).toBe(true);
     expect(widens({ mode: "missions", missionIds: [M1] }, { mode: "all", missionIds: [] })).toBe(true);
