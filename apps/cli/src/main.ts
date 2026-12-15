@@ -12,6 +12,19 @@ export interface Io {
   out(text: string): void;
   err(text: string): void;
   env: Record<string, string | undefined>;
+  // ── Runtime pieces (P8-B). processIo fills them; tests pass fakes; runtimeOf() defaults. ──
+  fetch?: typeof fetch;
+  now?: () => Date;
+  /** Waits `ms`; rejects with an AbortError when `signal` fires. */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** Aborted on Ctrl-C: stepping stops and the job is left as it was (CD7). */
+  signal?: AbortSignal;
+  /** True when stdin is a terminal (prompts possible; CD8 "interactive"). */
+  stdinIsTTY?: boolean;
+  /** All of stdin, for `firstline login <server> < code.txt`. */
+  readStdin?: () => Promise<string>;
+  /** Asks one line on the terminal (question on stderr); null when there is no answer. */
+  prompt?: (question: string) => Promise<string | null>;
 }
 
 export type Handler = (parsed: Parsed & { command: CommandSpec }, io: Io) => Promise<ExitCodeValue>;
