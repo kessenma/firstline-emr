@@ -213,6 +213,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "FIRSTLINE_COOLIFY_RESOURCE_PATH", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Path of the Firstline resource inside Coolify, so the button can open its environment variables. The installer sets it.", example: "/project/…/environment/…/application/…", fallback: "The button opens Coolify's start page." },
   { name: "FIRSTLINE_UPDATE_REPO", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "The GitHub repository to compare with, if you deploy a fork.", example: "your-org/firstline-emr", fallback: "kessenma/firstline-emr." },
   { name: "DEMO_MODE", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Only for a public demo server that holds made-up patients. Leave it unset on your server; on its own it changes nothing.", fallback: "Off." },
+  { name: "DEMO_REVIEWER_PASSWORD", feature: "core", need: "optional", source: "you", secret: true, services: W, description: "Only on a public demo server: the password of one extra admin account for app-store reviewers, recreated at every reset. Ignored everywhere else.", fallback: "No reviewer account." },
 
   // storage
   { name: "OBJECT_STORAGE_ENDPOINT", feature: "storage", need: "required", source: "domain", secret: false, services: WN, description: "Storage host name, without https://.", example: "storage.emr.example.org" },

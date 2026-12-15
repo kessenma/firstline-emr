@@ -16,6 +16,16 @@ export function demoEnvOn(): boolean {
   return process.env.DEMO_MODE === "true";
 }
 
+/**
+ * Password of the private reviewer account, or null when none is wanted.
+ * Read by the reset only, which hands it to the seed (lib/demo/seed.ts); it
+ * does nothing on a server that isn't a demo.
+ */
+export function demoReviewerPassword(): string | null {
+  const value = process.env.DEMO_REVIEWER_PASSWORD ?? "";
+  return value.trim() === "" ? null : value;
+}
+
 type MarkerLookup = () => Promise<boolean>;
 
 /** Does demo_state have its row? Throws when the database can't say. */
