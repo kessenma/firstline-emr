@@ -21,7 +21,8 @@ import { authService } from '../services/AuthService';
 import { API_CONFIG } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import { TokenStorage } from '../services/TokenStorage';
-import { Button } from '../components/ui/Button';
+import { Button, buttonContentColor } from '../components/ui/Button';
+import { useThemeColors } from '../contexts/ThemeContext';
 import { Input } from '../components/ui/Input';
 import { useOptionalToast } from '../hooks/useToast';
 import { pushNotificationService } from '../services/PushNotificationService';
@@ -69,6 +70,9 @@ export default function LoginScreen({
   const isDemo = org.isDemo;
   // Passkeys only work for firstline.care: the app's webcredentials entitlement names it.
   const passkeysForServer = isFirstlineCloud(BASE_URL) && !isDemo;
+  // Label and icon color inside a teal button (dark on the teal fill, muted when disabled).
+  const themeColors = useThemeColors();
+  const tealContent = (disabled: boolean) => buttonContentColor('teal', themeColors, disabled);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -590,10 +594,17 @@ export default function LoginScreen({
                     style={{ marginBottom: 12 }}
                   >
                     {twoFALoading ? (
-                      <ActivityIndicator color="#fff" />
+                      <ActivityIndicator color={tealContent(true)} />
                     ) : (
                       <View style={styles.buttonContent}>
-                        <Text style={styles.buttonText}>Verify Code</Text>
+                        <Text
+                          style={[
+                            styles.buttonText,
+                            { color: tealContent(totpCode.length !== 6 || twoFALoading) },
+                          ]}
+                        >
+                          Verify Code
+                        </Text>
                       </View>
                     )}
                   </Button>
@@ -645,11 +656,21 @@ export default function LoginScreen({
                   textStyle={{ color: brandColors.white }}
                 >
                   {twoFALoading && !twoFAState.methods.includes('totp') ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={tealContent(true)} />
                   ) : (
                     <View style={styles.buttonContent}>
-                      <Fingerprint size={16} color={brandColors.white} style={{ marginRight: 8 }} />
-                      <Text style={twoFAState.methods.includes('totp') ? styles.buttonTextOutline : styles.buttonText}>
+                      <Fingerprint
+                        size={16}
+                        color={twoFAState.methods.includes('totp') ? brandColors.white : tealContent(twoFALoading)}
+                        style={{ marginRight: 8 }}
+                      />
+                      <Text
+                        style={
+                          twoFAState.methods.includes('totp')
+                            ? styles.buttonTextOutline
+                            : [styles.buttonText, { color: tealContent(twoFALoading) }]
+                        }
+                      >
                         {twoFAState.methods.includes('totp') ? 'Use Passkey Instead' : 'Verify with Passkey'}
                       </Text>
                     </View>
@@ -674,10 +695,10 @@ export default function LoginScreen({
                 style={styles.demoButton}
               >
                 {demoEntering ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={tealContent(true)} />
                 ) : (
                   <View style={styles.buttonContent}>
-                    <Text style={styles.buttonText}>Enter the demo</Text>
+                    <Text style={[styles.buttonText, { color: tealContent(false) }]}>Enter the demo</Text>
                   </View>
                 )}
               </Button>
@@ -762,11 +783,17 @@ export default function LoginScreen({
                 style={{ marginBottom: 12 }}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={tealContent(true)} />
                 ) : (
                   <View style={styles.buttonContent}>
-                    <KeyRound size={16} color={brandColors.white} style={{ marginRight: 8 }} />
-                    <Text style={styles.buttonText}>Sign In</Text>
+                    <KeyRound
+                      size={16}
+                      color={tealContent(isLoading || passkeyLoading)}
+                      style={{ marginRight: 8 }}
+                    />
+                    <Text style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading) }]}>
+                      Sign In
+                    </Text>
                   </View>
                 )}
               </Button>

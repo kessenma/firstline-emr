@@ -8,7 +8,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { TriangleAlert } from 'lucide-react-native';
 import { OrgLogo } from './OrgLogo';
-import { Button } from '../ui/Button';
+import { Button, buttonContentColor } from '../ui/Button';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { APP_LOGO_SIZE, resolveServerUrl } from '../../utils/orgProfile';
@@ -91,9 +91,11 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
 
       <Button variant="teal" size="lg" onPress={onContinue} disabled={busy} style={styles.button}>
         {busy ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={buttonContentColor('teal', colors, true)} />
         ) : (
-          <Text style={styles.continueText}>{continueLabel}</Text>
+          <Text style={[styles.continueText, { color: buttonContentColor('teal', colors, false) }]}>
+            {continueLabel}
+          </Text>
         )}
       </Button>
       <Button variant="ghost" onPress={onChange} disabled={busy} style={styles.button}>

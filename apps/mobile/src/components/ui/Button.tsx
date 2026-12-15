@@ -6,27 +6,17 @@ import { TouchableOpacity, Text, ViewStyle, TextStyle, StyleProp } from 'react-n
 import { SendHorizonal } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography, sizes } from '../../utils/theme';
+import {
+  buttonContentColor,
+  disabledButtonColors,
+  isBareVariant,
+  outlineButtonBorderColor,
+  BUTTON_FILLS,
+  OUTLINE_BORDERS,
+  type ButtonVariant,
+} from '../../utils/buttonColors';
 
-type ButtonVariant =
-  | 'default'
-  | 'destructive'
-  | 'outline'
-  | 'secondary'
-  | 'ghost'
-  | 'link'
-  | 'teal'
-  | 'tealOutline'
-  | 'blue'
-  | 'blueOutline'
-  | 'red'
-  | 'redOutline'
-  | 'green'
-  | 'greenOutline'
-  | 'purple'
-  | 'purpleOutline'
-  | 'pink'
-  | 'pinkOutline'
-  | 'submit';
+export { buttonContentColor };
 
 type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
@@ -49,19 +39,30 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
     flexDirection: 'row' as const,
   };
 
-  const disabledStyle = disabled ? { opacity: 0.5 } : {};
+  // Disabled: theme tokens (grey fill, border, muted text), readable in light and dark.
+  // Fading the normal colors instead left navy and cream nearly invisible in dark mode.
+  const disabledColors = disabledButtonColors(colors);
+  const disabledStyle = !disabled
+    ? {}
+    : isBareVariant(variant)
+      ? { backgroundColor: 'transparent' }
+      : {
+          backgroundColor: disabledColors.backgroundColor,
+          borderWidth: 1,
+          borderColor: disabledColors.borderColor,
+        };
 
   switch (variant) {
     case 'default':
       return {
         ...baseStyle,
-        backgroundColor: '#2A3867', // Navy
+        backgroundColor: BUTTON_FILLS.default,
         ...disabledStyle,
       };
     case 'destructive':
       return {
         ...baseStyle,
-        backgroundColor: '#DA4248', // Medical Red
+        backgroundColor: BUTTON_FILLS.destructive,
         ...disabledStyle,
       };
     case 'outline':
@@ -69,7 +70,7 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 1,
-        borderColor: colors.border,
+        borderColor: outlineButtonBorderColor(colors),
         ...disabledStyle,
       };
     case 'secondary':
@@ -93,7 +94,7 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
     case 'teal':
       return {
         ...baseStyle,
-        backgroundColor: '#359D98', // Global Teal
+        backgroundColor: BUTTON_FILLS.teal,
         ...disabledStyle,
       };
     case 'tealOutline':
@@ -101,13 +102,13 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 2,
-        borderColor: '#359D98',
+        borderColor: OUTLINE_BORDERS.tealOutline,
         ...disabledStyle,
       };
     case 'blue':
       return {
         ...baseStyle,
-        backgroundColor: '#4F8EC9', // Scientific Blue
+        backgroundColor: BUTTON_FILLS.blue,
         ...disabledStyle,
       };
     case 'blueOutline':
@@ -115,13 +116,13 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 2,
-        borderColor: '#4F8EC9',
+        borderColor: OUTLINE_BORDERS.blueOutline,
         ...disabledStyle,
       };
     case 'red':
       return {
         ...baseStyle,
-        backgroundColor: '#DA4248', // Medical Red
+        backgroundColor: BUTTON_FILLS.red,
         ...disabledStyle,
       };
     case 'redOutline':
@@ -129,13 +130,13 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 2,
-        borderColor: '#DA4248',
+        borderColor: OUTLINE_BORDERS.redOutline,
         ...disabledStyle,
       };
     case 'green':
       return {
         ...baseStyle,
-        backgroundColor: '#6F9385', // Humanity Green
+        backgroundColor: BUTTON_FILLS.green,
         ...disabledStyle,
       };
     case 'greenOutline':
@@ -143,13 +144,13 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 2,
-        borderColor: '#6F9385',
+        borderColor: OUTLINE_BORDERS.greenOutline,
         ...disabledStyle,
       };
     case 'purple':
       return {
         ...baseStyle,
-        backgroundColor: '#A877BA', // Shop Purple
+        backgroundColor: BUTTON_FILLS.purple,
         ...disabledStyle,
       };
     case 'purpleOutline':
@@ -157,13 +158,13 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 2,
-        borderColor: '#A877BA',
+        borderColor: OUTLINE_BORDERS.purpleOutline,
         ...disabledStyle,
       };
     case 'pink':
       return {
         ...baseStyle,
-        backgroundColor: '#CA6B91', // MNF Pink
+        backgroundColor: BUTTON_FILLS.pink,
         ...disabledStyle,
       };
     case 'pinkOutline':
@@ -171,7 +172,7 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
         ...baseStyle,
         backgroundColor: 'transparent',
         borderWidth: 2,
-        borderColor: '#CA6B91',
+        borderColor: OUTLINE_BORDERS.pinkOutline,
         ...disabledStyle,
       };
     case 'submit':
@@ -187,53 +188,12 @@ const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean)
   }
 };
 
-const getTextStyles = (variant: ButtonVariant, _colors: any) => {
-  const baseTextStyle = {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium as any,
-  };
-
-  switch (variant) {
-    case 'default':
-    case 'teal':
-    case 'blue':
-    case 'red':
-    case 'green':
-    case 'purple':
-    case 'pink':
-      return {
-        ...baseTextStyle,
-        color: '#FFF9F4', // White text on colored backgrounds
-      };
-    case 'destructive':
-      return {
-        ...baseTextStyle,
-        color: '#FFF9F4', // White text on red
-      };
-    case 'outline':
-    case 'secondary':
-    case 'ghost':
-    case 'tealOutline':
-    case 'blueOutline':
-    case 'redOutline':
-    case 'greenOutline':
-    case 'purpleOutline':
-    case 'pinkOutline':
-    case 'submit':
-      return {
-        ...baseTextStyle,
-        color: '#2A3867', // Navy text on outlines
-      };
-    case 'link':
-      return {
-        ...baseTextStyle,
-        color: '#2A3867',
-        textDecorationLine: 'underline' as const,
-      };
-    default:
-      return baseTextStyle;
-  }
-};
+const getTextStyles = (variant: ButtonVariant, colors: any, disabled: boolean) => ({
+  fontSize: typography.fontSize.sm,
+  fontWeight: typography.fontWeight.medium as any,
+  color: buttonContentColor(variant, colors, disabled),
+  ...(variant === 'link' ? { textDecorationLine: 'underline' as const } : {}),
+});
 
 const getSizeStyles = (size: ButtonSize) => {
   switch (size) {
@@ -269,7 +229,7 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
     ];
 
     const textStyleCombined = [
-      getTextStyles(variant, colors),
+      getTextStyles(variant, colors, disabled),
       textStyle,
     ];
 
@@ -286,7 +246,11 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
         {...props}
       >
         {variant === 'submit' && (
-          <SendHorizonal size={16} color={colors.primary} style={{ marginRight: spacing.sm }} />
+          <SendHorizonal
+            size={16}
+            color={disabled ? buttonContentColor(variant, colors, true) : colors.primary}
+            style={{ marginRight: spacing.sm }}
+          />
         )}
         {typeof children === 'string' ? (
           <Text style={textStyleCombined}>{children}</Text>
