@@ -58,6 +58,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { getFileExtension, type MediaItem } from '@firstline/shared/media';
 import { spacing, typography, borderRadius } from '../../utils/theme';
+import { isLocalFileUri } from '../../utils/localFileUri';
 import {
   isDataUri,
   isDisplayableOnDevice,
@@ -592,7 +593,7 @@ const ZoomableImage: React.FC<ZoomableImageProps> = ({
   onZoomChange,
   onError,
 }) => {
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !isLocalFileUri(uri));
   const [zoomed, setZoomed] = useState(false);
 
   const scale = useSharedValue(1);
@@ -728,7 +729,8 @@ const ZoomableImage: React.FC<ZoomableImageProps> = ({
             source={{ uri }}
             style={styles.mediaImage}
             resizeMode="contain"
-            onLoadStart={() => setIsLoading(true)}
+            // A file on this phone shows no spinner (see utils/localFileUri.ts).
+            onLoadStart={() => setIsLoading(!isLocalFileUri(uri))}
             onLoadEnd={() => setIsLoading(false)}
             onError={() => {
               setIsLoading(false);
