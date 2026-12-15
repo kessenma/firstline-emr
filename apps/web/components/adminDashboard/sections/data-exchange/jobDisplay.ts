@@ -73,7 +73,7 @@ function workingLabel(job: Pick<JobView, "kind" | "status">): string {
  * background sender moves it (autoSendTiming → backgroundStartRun); it goes on without this page.
  */
 export function describeJob(
-  job: Pick<JobView, "kind" | "status" | "needsStep" | "error">,
+  job: Pick<JobView, "kind" | "status" | "needsStep" | "error" | "handedOver">,
   step: StepState,
   background?: Progress | null,
 ): JobStatusView {
@@ -104,6 +104,8 @@ export function describeJob(
   }
   switch (job.status) {
     case "awaiting_confirmation":
+      // An unattended command-line run stopped on possible duplicates (CD16).
+      if (job.handedOver) return { label: "Waiting for an admin", tone: "attention", paused: false };
       return { label: "Ready to review", tone: "attention", paused: false };
     case "done":
       return { label: "Done", tone: "good", paused: false };
@@ -116,6 +118,12 @@ export function describeJob(
     default:
       return { label: job.status, tone: "muted", paused: false };
   }
+}
+
+/** "from the command line (backup host)" for runs a command-line key started (CD6). */
+export function commandLineLabel(job: Pick<JobView, "commandLine">): string | null {
+  if (!job.commandLine) return null;
+  return job.commandLine.keyName ? `from the command line (${job.commandLine.keyName})` : "from the command line";
 }
 
 export function kindLabel(kind: JobView["kind"]): string {
