@@ -1,5 +1,6 @@
 // apps/cli/src/commands/jobs.ts
-// `firstline jobs`, `jobs show <id>` and `jobs watch <id>` (OpenEMR plan, Phase 8 → Commands).
+// `firstline jobs`, `jobs show <id>`, `jobs watch <id>` and `jobs cancel <id>` (OpenEMR plan,
+// Phase 8 → Commands).
 
 import { ExitCode, type ExitCodeValue } from "@firstline/shared/cli";
 import { openSession } from "../auth";
@@ -51,8 +52,30 @@ async function watch(ctx: CommandContext): Promise<ExitCodeValue> {
   return ctx.out.finish(result.exitCode ?? exitCodeForJob(result.job), { job: result.job });
 }
 
+/** `jobs cancel <id>`: asks first on a terminal; without one, --yes is needed (as import undo). */
+async function cancel(ctx: CommandContext): Promise<ExitCodeValue> {
+  const id = ctx.args.job;
+  if (ctx.options.yes !== true) {
+    if (!ctx.interactive) {
+      throw new CliError(ExitCode.Usage, "Cancelling stops the job for good. Without a terminal to ask on, add --yes.");
+    }
+    const a = (await ctx.rt.prompt(`Cancel job ${id}? [y/N] `))?.trim().toLowerCase();
+    if (a !== "y" && a !== "yes") {
+      ctx.out.error("Not cancelled; the job is as it was.");
+      return ctx.out.finish(ExitCode.Failed, { error: "Not cancelled" });
+    }
+  }
+  const s = await openSession(ctx);
+  ctx.out.setJob(id);
+  // A 409 (the job can't be cancelled now) becomes exit 5 in the HTTP client.
+  const job = (await s.api.request<{ job: JobLike }>(jobPath(id, "cancel"), { method: "POST", idempotent: true })).body.job;
+  for (const l of jobLines(job)) ctx.out.line(l);
+  return ctx.out.finish(ExitCode.Ok, { job });
+}
+
 export const JOB_HANDLERS: Record<string, Handler> = {
   jobs: (parsed, io) => runCommand(parsed, io, list),
   "jobs show": (parsed, io) => runCommand(parsed, io, show),
   "jobs watch": (parsed, io) => runCommand(parsed, io, watch),
+  "jobs cancel": (parsed, io) => runCommand(parsed, io, cancel),
 };
