@@ -8,6 +8,7 @@ import { usePowerSyncQuery } from '../../hooks/powersync';
 import { TABLES } from '../../db/powerSyncSchema';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl, getBaseUrl } from '../../config';
+import { assertUploadAllowed } from '../../services/demoUploads';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -354,6 +355,7 @@ export function useMissionsManagementViewModel() {
       try {
         const token = TokenStorage.getAuthToken();
         if (!token) throw new Error('No authentication token');
+        assertUploadAllowed();
 
         const formData = new FormData();
         formData.append('file', {
@@ -428,6 +430,7 @@ export function useMissionsManagementViewModel() {
       try {
         const token = TokenStorage.getAuthToken();
         if (!token) throw new Error('No authentication token');
+        assertUploadAllowed();
 
         const formData = new FormData();
         formData.append('file', {

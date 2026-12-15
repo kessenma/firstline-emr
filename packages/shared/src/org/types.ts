@@ -5,6 +5,7 @@
 // organization; the shared iPhone app reads whichever server it points at.
 
 import type { LegalDocument } from "../legal-content/types";
+import type { DemoInfo } from "../demo/types";
 
 /** The 8 languages the patient intake form offers. English is the base. */
 export const PATIENT_LANGUAGES = [
@@ -121,6 +122,11 @@ export interface PublicOrgProfile {
     powersync: string | null;
     livekit: string | null;
   };
+  /**
+   * Present when this server is a public demo with made-up data. Absent or
+   * null everywhere else, and on older servers: treat missing as "not a demo".
+   */
+  demo?: DemoInfo | null;
 }
 
 /** A document as shown to a reader. */

@@ -64,6 +64,7 @@ PatientChartProvider
 - **Never declare an `id` column in `powerSyncSchema.ts`** — PowerSync adds one and `Table.validate()` throws `custom id columns are not supported`. Most tables in that file predate this and still declare `id: column.text`. It is survivable only because `AbstractPowerSyncDatabase.updateSchema` wraps `schema.validate()` in try/catch and downgrades it to a warning ("Validations only show a warning for now. The next major release should throw an exception"). Because `Schema.validate()` is a bare loop, the first offender — `users`, the first table in the file — aborts validation for *every* table after it, so no other schema mistake is reported either. New tables should omit `id`
 - A sync rule can reference a table the client never declares (`user_profile_update_requests` did): the rows sync but there is no local table, so the consuming query fails outright. Adding a rule means adding the table here too
 - Care team writes are local PowerSync mutations (instant), conflict detection happens server-side on sync
+- Demo server: chart and chat photos and voice notes go to `services/demoMedia` (memory plus `Caches/demo-media`), never to an upload or `offline_queue`; merge them for display in the view model only
 - BottomSheet rules are their own section below — read it before writing a sheet
 
 ## BottomSheet

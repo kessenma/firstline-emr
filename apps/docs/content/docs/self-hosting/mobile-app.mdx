@@ -5,8 +5,8 @@ description: How staff connect the iPhone app to your server, and its limits on 
 
 One iPhone app serves every organization. It isn't in the App Store yet (testers use TestFlight).
 On first launch it asks for the organization's address and shows the name and logo your server
-reports before sign-in. A self-hosted install can't fully support the app yet (limits below), so
-staff may be better served by the **web app** for now.
+reports before sign-in. Turn on [offline sync](/services/offline-sync/) first: the app shows
+patients only from it. Other limits on a self-hosted install are below.
 
 ## Connecting staff to your server
 
@@ -49,9 +49,9 @@ Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
 
 ## Limits on a self-hosted server
 
-- **Offline sync isn't set up for self-hosted installs.** The app reads patients from its own
-  on-device database, which offline sync fills. Without sync on your server, the app has nothing to
-  show. See [offline sync](/services/offline-sync/).
+- **Offline sync is off until you turn it on.** The app reads patients from its own on-device
+  database, which offline sync fills. Without it the app signs in but has nothing to show. The quick
+  install turns it on with `--sync-domain`; see [offline sync](/services/offline-sync/).
 - **Push notifications** to the App Store app are sent with the Apple key of the team that publishes
   it, so a self-hosted server can't send them (see [Telegram bot and push](/services/telegram-bot/)).
   The [staff Telegram bot](/services/staff-bot/) can send staff their notices instead; the app

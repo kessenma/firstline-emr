@@ -6,6 +6,7 @@ import type { ChecklistAction, SetupChecklist } from '@firstline/shared/admin';
 import type { CoolifyLinks } from '@firstline/shared/server-config';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
+import { demoBlockedMessage } from '../utils/demoBlocked';
 
 export class SetupChecklistError extends Error {
   status: number;
@@ -45,7 +46,9 @@ async function request<T = SetupChecklist>(method: 'GET' | 'POST', endpoint: str
   }
   if (!response.ok) {
     const message =
-      (data && typeof data.message === 'string' && data.message) || 'Something went wrong. Try again.';
+      demoBlockedMessage(response.status, data) ||
+      (data && typeof data.message === 'string' && data.message) ||
+      'Something went wrong. Try again.';
     throw new SetupChecklistError(response.status, message);
   }
   return data as T;

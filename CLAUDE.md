@@ -19,6 +19,18 @@ Monorepo: `apps/web` (Next.js), `apps/mobile` (React Native), `apps/docs` (Fumad
 
 The cross-cutting systems (Notifications, Media & Audio, Telegram) are documented below since they span the entire monorepo. PowerSync is documented in the mobile app since that's its primary consumer.
 
+## Demo server
+
+One public server runs as a demo with made-up patients (`docs/features/demo-mode-plan.md`; what clients rely on is in `demo-mode-contract.md`). Every other server is untouched by this code as long as these hold:
+
+- A server is a demo only with `DEMO_MODE=true` **and** the `demo_state` row. Ask `await isDemo()` (`apps/web/lib/demo/config.ts`), nothing else: no hostname checks, no `NODE_ENV` checks. Clients read `demo` in `/api/org/profile` (`useDemo()` on web).
+- What a demo refuses is one table, `apps/web/lib/demo/policy.ts`, enforced in `apps/web/proxy.ts`. A new route under `/api/admin`, or any route that stores a file, needs a rule there (`policy.test.ts` fails otherwise). Unlisted admin routes are blocked.
+- An admin section whose routes are blocked is listed in `apps/web/lib/demo/adminSections.ts`, so the dashboard shows a note instead of mounting it.
+- A new table goes into `WIPE_TABLES` or `KEEP_TABLES` in `apps/web/lib/demo/resetPlan.ts` (`resetPlan.test.ts` fails otherwise). Seed data lives in `lib/demo/seed.ts`: ids from `id("<table>", "<key>")`, bump `SEED_VERSION`.
+- A lookup that uses POST and runs while someone only looks around goes into `POSTS_THAT_ONLY_READ` (same file), or every visit counts as a change and forces a reset.
+- Email, Telegram, push and file storage each refuse or stay silent on a demo inside their sender. Send through them, never around them.
+- Patient photos and voice notes are tried on the device and never sent on a demo (web: `components/demo/demoMedia.ts`; phone: `services/demoMedia.ts`). A route that saves a message from JSON asks `messageCarriesMedia()` (`apps/web/lib/demo/mediaMessages.ts`) first.
+
 ## Notifications System
 
 Notifications span the entire monorepo. This section is the map.

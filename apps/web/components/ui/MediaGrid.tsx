@@ -19,6 +19,11 @@ interface MediaGridProps {
   className?: string;
   /** Optional header rendered above the grid (e.g. filter chips) */
   ListHeaderComponent?: React.ReactNode;
+  /**
+   * Optional line of text under single thumbnails (e.g. the demo's "kept on
+   * this device" label). Items it returns nothing for render as before.
+   */
+  itemNote?: (item: MediaItem) => string | undefined;
 }
 
 const SKELETON_COUNT = 6;
@@ -32,6 +37,7 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
   emptyIcon,
   className,
   ListHeaderComponent,
+  itemNote,
 }) => {
   const gridColsClass = columns
     ? `grid-cols-${columns}`
@@ -68,13 +74,25 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
     <div className={cn("flex-1", className)}>
       {ListHeaderComponent}
       <div className={cn("grid gap-3", gridColsClass)}>
-        {items.map((item, index) => (
-          <MediaThumbnail
-            key={item.id}
-            item={item}
-            onPress={() => onItemPress?.(index)}
-          />
-        ))}
+        {items.map((item, index) => {
+          const note = itemNote?.(item);
+          const thumbnail = (
+            <MediaThumbnail
+              key={item.id}
+              item={item}
+              onPress={() => onItemPress?.(index)}
+            />
+          );
+          if (!note) return thumbnail;
+          return (
+            <div key={item.id} className="flex flex-col gap-1">
+              {thumbnail}
+              <p className="text-xs text-muted-foreground" data-media-note>
+                {note}
+              </p>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

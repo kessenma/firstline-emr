@@ -29,7 +29,8 @@
     "./calls": "./src/calls/index.ts",
     "./backup": "./src/backup/index.ts",
     "./staff-bot": "./src/staff-bot/index.ts",
-    "./server-config": "./src/server-config/index.ts"
+    "./server-config": "./src/server-config/index.ts",
+    "./demo": "./src/demo/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0"
