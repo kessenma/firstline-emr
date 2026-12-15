@@ -65,7 +65,7 @@ export async function POST(
       );
     }
 
-    console.log("[upload-audio] User authenticated:", session.user.email);
+    console.log("[upload-audio] User authenticated:", session.user.id);
 
     // Parse form data
     const formData = await req.formData();
@@ -82,7 +82,7 @@ export async function POST(
 
     console.log(
       "[upload-audio] File received:",
-      file.name,
+      file.type,
       "Duration:",
       duration,
       "Size:",

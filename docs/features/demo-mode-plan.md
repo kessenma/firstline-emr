@@ -376,6 +376,10 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 | Push permission prompt in the demo | Not asked; device registration is skipped in demo | 3 |
 | Passkey button | Hidden in demo. `isFirstlineCloud()` in `LoginScreen.tsx` would otherwise show it on a `firstline.care` address | 3 |
 | Deep links (`firstline://connect`, `/go/<id>`) pointing at the demo | Work as for any server; `/go` ids survive resets only for seeded records | 3 |
+| A bottom sheet opened on the phone under the demo banner | It is drawn over the whole window, so it takes the window's top inset (`components/demo/windowInsets.ts`), not the one the screens under the banner get. Without that its header sat on the clock | 3 |
+| The demo's storage holds no translation models (true on 15 Dec 2026) | Downloading one on the phone says "Translation models are not set up on the demo." instead of a status code. Translating before sending says "Translation Failed" and offers to send in English | 3 |
+| The demo refuses an action on a phone screen that words its own failures ("Failed to ... Please try again.") | Denying a user shows the server's words (`failedActionAlert` in `utils/demoBlocked.ts`). Other admin screens still show their own words | 3 |
+| A photo that is already a file on the phone (the sample, or one the visitor tried) | Shown without a loading spinner: for a small file the image's load-end event can arrive before the screen listens for it, and the spinner never left | 3B |
 
 ## Phases
 
@@ -606,8 +610,9 @@ on a local database (testing checklist, Phase 1). Nothing here was run against a
 - [ ] `pnpm --filter mobile check-types` and `test`; run on a simulator and on a real iPhone
 - [ ] Built-in address becomes `demo.firstline.care` (`PRODUCTION_URLS`); once that build is out,
       remove the `app.firstline.care` proxy rule and DNS record (D12)
-- [ ] Check translation on the phone in the demo (F18); if the models aren't in storage, show
-      "Not set up on the demo" there too
+- [x] Check translation on the phone in the demo (F18); if the models aren't in storage, show
+      "Not set up on the demo" there too. Checked 15 Dec 2026: they aren't, and the phone now
+      says "Translation models are not set up on the demo."
 - [ ] A private reviewer account on the demo server, password kept out of the repository
 - [ ] Update `store-review.mdx` with a review-notes template ("tap Try the demo", plus the
       reviewer account as a fallback)
@@ -633,6 +638,13 @@ contract with no demo server to call):
   its data; a demo server typed in by hand gets the same card and entry as the link; a plain
   sign-out in the demo keeps the demo's data on the phone until **Leave the demo** or the next
   sign-in elsewhere.
+
+Simulator run, 15 Dec 2026 (branch `fix/demo-phone-checks`, against the live demo): entering,
+the banner, a note, a chat message, blocked actions, **Leave the demo** and a restart were seen
+working on an iPhone 18 Pro simulator, after four small fixes. Two taps reach the Home screen;
+the patient dashboard is a third. Results, what is left for a real iPhone, and older faults
+found on the way (the chat's message box hides under the keyboard) are in the
+[testing checklist](./demo-mode-testing.md), "Phone on a simulator against the live demo".
 
 **Done when:** a fresh install reaches the patient dashboard with data in two taps, airplane mode
 still shows the synced patients, and Leave the demo returns to the first screen with an empty
@@ -682,9 +694,10 @@ Phase 3B status, 15 Dec 2026 (both halves merged into `feat/demo-mode`):
   (`Caches/demo-media/`), not in the `media_cache` table (F19): that table lasts across restarts
   and lives in the synced database file. The chart on the phone has no voice recorder, so the
   chart gets a photo only; staff chat voice notes and chart documents stay blocked.
-- Not done on the phone: nothing ran on a simulator or a device. Unverified there: the layout of
-  the label and the sample row, moving real camera and recorder files, playing the bundled voice
-  note, permission prompts, airplane mode, and the Android release path for the sample.
+- On the phone, a simulator run on 15 Dec 2026 covered the samples, the photo library, the
+  label and playing the bundled voice note (testing checklist, "Phone on a simulator against the
+  live demo"). Still unverified: a real camera, the recorder (it could not run on the
+  simulator), airplane mode, an iPhone SE, and the Android release path for the sample.
 
 **Done when:** a visitor takes a photo and records a voice note on a real iPhone, sees both in the
 chart, and the server's storage holds no new file afterwards. With camera and microphone access

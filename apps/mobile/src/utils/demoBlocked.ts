@@ -47,3 +47,13 @@ export function demoBlockedMessage(status: number, body: unknown): string | null
   if (!isDemoBlocked(status, parsed)) return null;
   return typeof parsed.error === 'string' && parsed.error.trim() ? parsed.error : DEMO_BLOCKED_MESSAGE;
 }
+
+/**
+ * Title and text for the alert after an action failed, as arguments for `Alert.alert`.
+ * When the demo refused the action it is the server's words alone, like the app's other
+ * demo notes; a screen's own "Failed to ... Please try again." would send the visitor
+ * round in circles. Anything else keeps the screen's message under "Error".
+ */
+export function failedActionAlert(error: unknown, fallback: string): [title: string, message?: string] {
+  return isDemoBlockedError(error) ? [error.message] : ['Error', fallback];
+}

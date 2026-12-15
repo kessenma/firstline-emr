@@ -87,13 +87,6 @@ func handlePhotoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 		return
 	}
 
-	// Generate and log a short-lived signed URL for verification
-	if signed, err := storageClient.GenerateSignedURL(ctx, filePath, 5*time.Minute); err != nil {
-		log.Printf("⚠️ Failed to generate signed URL for %s: %v", filePath, err)
-	} else {
-		log.Printf("🔗 Verification URL (5m): %s", signed)
-	}
-
 	// Save message with media URL
 	text := caption
 	if text == "" {
@@ -162,12 +155,6 @@ func handleVideoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	if err != nil {
 		log.Printf("❌ Failed to upload video: %v", err)
 		return
-	}
-
-	if signed, err := storageClient.GenerateSignedURL(ctx, filePath, 5*time.Minute); err != nil {
-		log.Printf("⚠️ Failed to generate signed URL for %s: %v", filePath, err)
-	} else {
-		log.Printf("🔗 Verification URL (5m): %s", signed)
 	}
 
 	// Save message
@@ -262,12 +249,6 @@ func handleAudioMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 		return
 	}
 
-	if signed, err := storageClient.GenerateSignedURL(ctx, filePath, 5*time.Minute); err != nil {
-		log.Printf("⚠️ Failed to generate signed URL for %s: %v", filePath, err)
-	} else {
-		log.Printf("🔗 Verification URL (5m): %s", signed)
-	}
-
 	// Save message
 	telegramMsg := &TelegramMessage{
 		Text:      "[Audio]",
@@ -320,7 +301,8 @@ func handleURLCommand(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	log.Printf("✅ Sent intake URL to chat %s", chatID)
 }
 
-// downloadFile downloads a file from a URL
+// downloadFile downloads a file from a URL. The address of a Telegram file
+// holds the bot token, so it appears in no log line and no returned error.
 func downloadFile(ctx context.Context, url string) (io.Reader, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -330,7 +312,8 @@ func downloadFile(ctx context.Context, url string) (io.Reader, error) {
 	start := time.Now()
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		log.Printf("❌ HTTP download error | url: %s | err: %v", url, err)
+		err = withoutAddress(err)
+		log.Printf("❌ HTTP download error | err: %v", err)
 		return nil, err
 	}
 
@@ -346,6 +329,6 @@ func downloadFile(ctx context.Context, url string) (io.Reader, error) {
 		return nil, err
 	}
 
-	log.Printf("⬇️ Download complete | url: %s | bytes: %d | duration: %s", url, len(data), time.Since(start))
+	log.Printf("⬇️ Download complete | bytes: %d | duration: %s", len(data), time.Since(start))
 	return bytes.NewReader(data), nil
 }

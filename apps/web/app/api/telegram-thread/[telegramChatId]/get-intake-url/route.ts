@@ -77,10 +77,7 @@ export async function GET(
       token = await generateIntakeToken(patient.id, telegramChatId);
     }
 
-    console.log(
-      "[get-intake-url] Success - Token:",
-      token.substring(0, 8) + "...",
-    );
+    console.log("[get-intake-url] Success for patient ID:", patient.id);
 
     return NextResponse.json({
       patientId: patient.id,

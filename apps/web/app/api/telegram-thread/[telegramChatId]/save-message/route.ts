@@ -22,22 +22,17 @@ export const dynamic = "force-dynamic";
 
 export async function PATCH(request: NextRequest) {
   try {
-    // Verify authentication (session, mobile JWT, or bearer token)
-    // Authentication using DAL
-    const session = await verifySessionFromRequest(request);
+    // The bot service is the one caller: it saves what a patient wrote, so
+    // the caller is checked against FIRSTLINE_SERVICE_KEY and nothing else.
     const authHeader = request.headers.get("authorization");
-
-    // Check if any valid authentication method is present
-    const hasSession = !!session;
-    const hasMobileUser = !!(session && session.userId);
     const hasBearerToken = authHeader && authHeader.startsWith("Bearer ");
 
-    if (!hasSession && !hasMobileUser && !hasBearerToken) {
+    if (!hasBearerToken) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // If using a bearer token, verify it matches the FIRSTLINE_SERVICE_KEY (for system integrations)
-    if (hasBearerToken && !hasSession && !hasMobileUser) {
+    // The bearer token must be the FIRSTLINE_SERVICE_KEY
+    {
       const token = authHeader.substring(7);
       if (token !== process.env.FIRSTLINE_SERVICE_KEY) {
         return NextResponse.json({ error: "Invalid token" }, { status: 401 });
