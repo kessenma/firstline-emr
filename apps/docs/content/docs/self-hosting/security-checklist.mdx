@@ -74,6 +74,22 @@ Encourage staff to add a passkey or authenticator app in their profile even befo
   when. Systems can only read, and only the record types and patients chosen for them.
 - Revoke a system you no longer use; its access ends with its next request.
 
+## Command-line keys
+
+- **Know who has keys.** **Data Exchange → Command-line keys** lists every key, its admin, what
+  it may do, and when, from which address and with which CLI version it was last used. A key
+  used from an address you don't expect is a reason to revoke it.
+- **One key per machine, the least it needs.** A backup host needs **Export** only. Keys last
+  30, 90 or 365 days; nothing lasts forever.
+- **Tick API clients rarely.** A key with it can register a system that reads patient data over
+  the [FHIR API](/openemr/api/), including all patients. It is never ticked for you.
+- **The key file is a credential.** It stays on that machine, readable only by its owner. A
+  copied file works elsewhere, so revoke the key when a machine is lost, sold or reused.
+- **Revoke** in the panel or with `firstline logout`; it stops at once. Taking away someone's
+  admin rights, or deactivating them, stops their keys too.
+- Every key made, paired and revoked is logged with who and when. See
+  [The command line](/openemr/command-line/).
+
 ## Network
 
 - At your provider's firewall, open only `22`, `80` and `443`, plus the LiveKit ports if you use
