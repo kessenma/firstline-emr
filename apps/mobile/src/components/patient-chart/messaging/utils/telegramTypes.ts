@@ -18,6 +18,11 @@ export interface TelegramMessage {
   translatedText?: string;
   isTranslated?: boolean;
   showTranslated?: boolean;
+  /**
+   * A photo or voice note a demo visitor tried: on this phone only, never uploaded, and
+   * not a row in any table. The bubble shows the demo label under it.
+   */
+  demoLocal?: boolean;
 }
 
 export interface TelegramParticipant {

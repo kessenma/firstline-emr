@@ -17,8 +17,10 @@ import {
 } from "@firstline/shared/media";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
+import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
 
-export const PROFILE_ID = 1;
+export { PROFILE_ID };
+export type { OrgProfilePatch };
 
 export interface OrgProfile {
   /** Null until an admin sets it. */
@@ -152,31 +154,9 @@ export function publicServiceUrls(): NonNullable<PublicOrgProfile["services"]> {
   };
 }
 
-export type OrgProfilePatch = Partial<{
-  name: string | null;
-  shortName: string | null;
-  legalName: string | null;
-  address: string | null;
-  contactEmail: string | null;
-  contactPhone: string | null;
-  website: string | null;
-  logoOriginalKey: string | null;
-  logoKeys: OrganizationProfileRow["logoKeys"];
-  logoHash: string | null;
-  primaryColor: string | null;
-  secondaryColor: string | null;
-  brandPatientPages: boolean;
-  showPoweredBy: boolean;
-  missionFileAccess: MissionFileAccess;
-}>;
-
 /** Upsert the single profile row. Returns the fresh profile. */
 export async function updateOrgProfile(patch: OrgProfilePatch, userId: string | null): Promise<OrgProfile> {
-  const values = { ...patch, updatedBy: userId, updatedAt: new Date() };
-  await db
-    .insert(organizationProfile)
-    .values({ id: PROFILE_ID, ...values })
-    .onConflictDoUpdate({ target: organizationProfile.id, set: values });
+  await writeOrgProfile(db, patch, userId);
   invalidateOrgProfile();
   return getOrgProfile();
 }

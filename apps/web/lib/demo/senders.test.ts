@@ -1,0 +1,399 @@
+// apps/web/lib/demo/senders.test.ts
+//
+// The guards where things leave the server (docs/features/demo-mode-plan.md,
+// D5): email, the Telegram Bot API, push and file storage.
+//
+// Each sender is run twice with the network replaced by a recorder:
+//   - DEMO_MODE unset: it must send exactly what it sent before the guards.
+//   - a demo (switch on, marker present): it must send nothing.
+// Nothing here reaches a real service, and no database is used: the marker
+// lookup is passed in.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import axios from "axios";
+import { setDemoMarkerLookupForTests } from "./config";
+import { DemoBlockedError, isDemoBlockedError } from "./errors";
+import { isDemoBlocked } from "@firstline/shared/demo";
+
+const webRoot = join(import.meta.dir, "..", "..");
+
+const ENV_KEYS = [
+  "DEMO_MODE",
+  "RESEND_API_KEY",
+  "TELEGRAM_BOT_TOKEN",
+  "TELEGRAM_BOT_API_URL",
+  "FIRSTLINE_SERVICE_KEY",
+  "OBJECT_STORAGE_ENDPOINT",
+  "OBJECT_STORAGE_BUCKET",
+  "OBJECT_STORAGE_KEY",
+  "OBJECT_STORAGE_SECRET",
+] as const;
+
+interface Call {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
+let saved: Record<string, string | undefined> = {};
+let realFetch: typeof fetch;
+let realAxiosPost: typeof axios.post;
+let fetchCalls: Call[] = [];
+let axiosCalls: Call[] = [];
+let markerLookups = 0;
+let fetchAnswer: () => Response = () => Response.json({ ok: true });
+let realLog: typeof console.log;
+
+const asDemo = () => {
+  process.env.DEMO_MODE = "true";
+};
+
+beforeEach(() => {
+  saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
+  // Emptied, not deleted: db/connection loads the repo's .env the first time
+  // it is imported and fills in whatever is missing. An empty value stays
+  // empty, so a developer's real bot token or mail key can never be used here.
+  for (const k of ENV_KEYS) process.env[k] = "";
+  fetchCalls = [];
+  axiosCalls = [];
+  markerLookups = 0;
+  fetchAnswer = () => Response.json({ ok: true });
+
+  // The marker is always "present" here: only the switch decides.
+  setDemoMarkerLookupForTests(async () => {
+    markerLookups += 1;
+    return true;
+  });
+
+  realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const text = typeof init?.body === "string" ? init.body : "";
+    fetchCalls.push({
+      url: String(input instanceof Request ? input.url : input),
+      method: init?.method ?? "GET",
+      body: text ? JSON.parse(text) : null,
+    });
+    return fetchAnswer();
+  }) as typeof fetch;
+
+  realAxiosPost = axios.post;
+  axios.post = (async (url: string, body: unknown) => {
+    axiosCalls.push({ url, method: "POST", body });
+    return { status: 200, data: { delivered: 2, failed: 0 } };
+  }) as typeof axios.post;
+
+  realLog = console.log;
+  console.log = () => {};
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  axios.post = realAxiosPost;
+  console.log = realLog;
+  for (const k of ENV_KEYS) {
+    if (saved[k] === undefined) delete process.env[k];
+    else process.env[k] = saved[k];
+  }
+  setDemoMarkerLookupForTests(null);
+});
+
+describe("email (sendEmail)", () => {
+  const mail = { to: "someone@example.org", subject: "Hello", html: "<p>Hi</p>" };
+
+  test("DEMO_MODE unset: the email goes to the provider as before", async () => {
+    process.env.RESEND_API_KEY = "re_test";
+    fetchAnswer = () => Response.json({ id: "provider-id" });
+    const { sendEmail } = await import("@/utils/emails/resend-config");
+    const data = await sendEmail(mail);
+
+    expect(fetchCalls.length).toBe(1);
+    expect(fetchCalls[0].url).toContain("/emails");
+    expect(fetchCalls[0].method).toBe("POST");
+    expect(fetchCalls[0].body).toMatchObject({
+      to: [mail.to],
+      subject: mail.subject,
+      html: mail.html,
+    });
+    expect(data).toEqual({ id: "provider-id" } as typeof data);
+    expect(markerLookups).toBe(0);
+  });
+
+  test("a demo: success reported, nothing sent", async () => {
+    asDemo();
+    process.env.RESEND_API_KEY = "re_test";
+    const { sendEmail } = await import("@/utils/emails/resend-config");
+    const data = await sendEmail(mail);
+
+    expect(fetchCalls).toEqual([]);
+    expect(String(data?.id).startsWith("demo-")).toBe(true);
+  });
+});
+
+describe("Telegram (lib/telegram-send)", () => {
+  const payload = { chat_id: "900000100", text: "Your surgery is on Thursday." };
+  const cloud = ["https://api", "telegram", "org"].join(".");
+
+  test("DEMO_MODE unset: the call reaches the Bot API with the same body", async () => {
+    process.env.TELEGRAM_BOT_TOKEN = "1:test";
+    fetchAnswer = () => Response.json({ ok: true, result: { message_id: 7 } });
+    const { callTelegramBotApi, telegramSendAvailable } = await import("@/lib/telegram-send");
+
+    expect(await telegramSendAvailable()).toBe(true);
+    const response = await callTelegramBotApi("sendMessage", payload);
+    expect(fetchCalls).toEqual([
+      { url: `${cloud}/bot1:test/sendMessage`, method: "POST", body: payload },
+    ]);
+    expect(await response.json()).toEqual({ ok: true, result: { message_id: 7 } });
+    expect(markerLookups).toBe(0);
+  });
+
+  test("DEMO_MODE unset: TELEGRAM_BOT_API_URL is used, except where a caller opts out", async () => {
+    process.env.TELEGRAM_BOT_TOKEN = "1:test";
+    process.env.TELEGRAM_BOT_API_URL = "http://bot-api.internal:8081";
+    const { callTelegramBotApi } = await import("@/lib/telegram-send");
+
+    await callTelegramBotApi("sendAudio", { chat_id: "1", audio: "https://files/a.ogg" });
+    await callTelegramBotApi(
+      "sendPhoto",
+      { chat_id: "1", photo: "https://files/p.jpg" },
+      { ignoreApiUrlSetting: true },
+    );
+    expect(fetchCalls.map((c) => c.url)).toEqual([
+      "http://bot-api.internal:8081/bot1:test/sendAudio",
+      `${cloud}/bot1:test/sendPhoto`,
+    ]);
+  });
+
+  test("DEMO_MODE unset: Telegram's refusal comes back untouched", async () => {
+    process.env.TELEGRAM_BOT_TOKEN = "1:test";
+    fetchAnswer = () =>
+      new Response(JSON.stringify({ ok: false, description: "chat not found" }), { status: 400 });
+    const { callTelegramBotApi } = await import("@/lib/telegram-send");
+    const response = await callTelegramBotApi("sendMessage", payload);
+    expect(response.ok).toBe(false);
+    expect(response.status).toBe(400);
+    expect(await response.text()).toContain("chat not found");
+  });
+
+  test("DEMO_MODE unset, no bot token: not available, and a call throws as before", async () => {
+    const { callTelegramBotApi, telegramSendAvailable, TelegramNotConfiguredError } =
+      await import("@/lib/telegram-send");
+    expect(await telegramSendAvailable()).toBe(false);
+    await expect(callTelegramBotApi("sendMessage", payload)).rejects.toBeInstanceOf(
+      TelegramNotConfiguredError,
+    );
+    expect(fetchCalls).toEqual([]);
+  });
+
+  test("a demo: nobody is contacted and the answer looks like Telegram's", async () => {
+    asDemo();
+    const { callTelegramBotApi, telegramSendAvailable } = await import("@/lib/telegram-send");
+
+    // No bot token on a demo server, and sending still "works".
+    expect(await telegramSendAvailable()).toBe(true);
+    const first = await callTelegramBotApi("sendMessage", payload);
+    const second = await callTelegramBotApi("sendPhoto", {
+      chat_id: "900000100",
+      photo: "https://files/p.jpg",
+      caption: "X-ray",
+    });
+    expect(fetchCalls).toEqual([]);
+    expect(first.ok).toBe(true);
+    expect(first.status).toBe(200);
+
+    const a = await first.json();
+    const b = await second.json();
+    expect(a.ok).toBe(true);
+    expect(Number.isInteger(a.result.message_id)).toBe(true);
+    expect(a.result.message_id).toBeGreaterThan(0);
+    expect(b.result.message_id).toBe(a.result.message_id + 1);
+    expect(a.result.chat).toEqual({ id: 900000100, type: "private" });
+    expect(a.result.text).toBe(payload.text);
+    expect(b.result.caption).toBe("X-ray");
+    expect(Number.isInteger(a.result.date)).toBe(true);
+  });
+
+  test("a demo with a bot token set: still nobody is contacted", async () => {
+    asDemo();
+    process.env.TELEGRAM_BOT_TOKEN = "1:test";
+    const { callTelegramBotApi } = await import("@/lib/telegram-send");
+    await callTelegramBotApi("sendMessage", payload);
+    expect(fetchCalls).toEqual([]);
+  });
+});
+
+describe("push (pushNotificationService, sendVoipCallPush)", () => {
+  const notice = { title: "New message", body: "Open Firstline", data: { type: "message" } };
+
+  test("DEMO_MODE unset: pushes go to the notifications server as before", async () => {
+    const { pushNotificationService } = await import("@/lib/pushNotifications");
+    const { sendVoipCallPush } = await import("@/lib/voipPush");
+
+    await pushNotificationService.sendNotificationToUsers(["u1", "u2"], notice);
+    await pushNotificationService.sendNotificationToUser("u1", notice);
+    const voip = await sendVoipCallPush({
+      userId: "u1",
+      callId: "c1",
+      event: "invite",
+      callerId: "u2",
+      callerName: "Omar",
+    });
+
+    expect(axiosCalls.map((c) => c.url.replace(/^https?:\/\/[^/]+/, ""))).toEqual([
+      "/api/push/send-batch",
+      "/api/push/send",
+      "/api/push/voip",
+    ]);
+    expect(axiosCalls[0].body).toEqual([
+      { user_id: "u1", title: notice.title, message: notice.body, data: notice.data },
+      { user_id: "u2", title: notice.title, message: notice.body, data: notice.data },
+    ]);
+    expect(axiosCalls[1].body).toEqual({
+      user_id: "u1",
+      title: notice.title,
+      message: notice.body,
+      data: notice.data,
+    });
+    expect(axiosCalls[2].body).toEqual({
+      user_id: "u1",
+      payload: { callId: "c1", event: "invite", callerId: "u2", callerName: "Omar" },
+    });
+    expect(voip).toEqual({ delivered: 2, failed: 0 });
+    expect(markerLookups).toBe(0);
+  });
+
+  test("a demo: no push leaves, and nothing is reported as failed", async () => {
+    asDemo();
+    const { pushNotificationService } = await import("@/lib/pushNotifications");
+    const { sendVoipCallPush, cancelVoipRing } = await import("@/lib/voipPush");
+
+    await pushNotificationService.sendNotificationToUsers(["u1", "u2"], notice);
+    await pushNotificationService.sendNotificationToUser("u1", notice);
+    const voip = await sendVoipCallPush({
+      userId: "u1",
+      callId: "c1",
+      event: "invite",
+      callerId: "u2",
+      callerName: "Omar",
+    });
+    await cancelVoipRing([{ userId: "u1" }], { callId: "c1", callerId: "u2", callerName: "Omar" });
+
+    expect(axiosCalls).toEqual([]);
+    expect(voip).toEqual({ delivered: 0, failed: 0 });
+  });
+});
+
+describe("file storage (storageService.upload)", () => {
+  async function service() {
+    process.env.OBJECT_STORAGE_ENDPOINT = "http://127.0.0.1:9";
+    process.env.OBJECT_STORAGE_BUCKET = "test-bucket";
+    process.env.OBJECT_STORAGE_KEY = "test-key";
+    process.env.OBJECT_STORAGE_SECRET = "test-secret";
+    const { StorageService } = await import("@/lib/storage/storage-service");
+    const storage = new StorageService();
+    const sent: Array<{ command: string; input: Record<string, unknown> }> = [];
+    // Replace the wire, keep the client: signing a link needs its settings.
+    const client = (storage as unknown as { s3Client: { send: unknown } }).s3Client;
+    client.send = async (command: { constructor: { name: string }; input: Record<string, unknown> }) => {
+      sent.push({ command: command.constructor.name, input: command.input });
+      return {};
+    };
+    return { storage, sent };
+  }
+  const file = {
+    file: Buffer.from("made-up note"),
+    fileName: "note.txt",
+    contentType: "text/plain",
+    basePath: "patients/test",
+  };
+
+  test("DEMO_MODE unset: the file is stored as before", async () => {
+    const { storage, sent } = await service();
+    const result = await storage.upload(file);
+
+    expect(sent.length).toBe(1);
+    expect(sent[0].command).toBe("PutObjectCommand");
+    expect(sent[0].input.Bucket).toBe("test-bucket");
+    expect(sent[0].input.ContentType).toBe("text/plain");
+    expect(String(sent[0].input.Key)).toContain("patients/test/");
+    expect(String(sent[0].input.Key).endsWith("note.txt")).toBe(true);
+    expect(result.filePath).toBe(String(sent[0].input.Key));
+    expect(result.signedUrl).toContain("test-bucket");
+    expect(markerLookups).toBe(0);
+  });
+
+  test("a demo: refused with the contract's 403, nothing stored", async () => {
+    asDemo();
+    const { storage, sent } = await service();
+
+    let thrown: unknown;
+    try {
+      await storage.upload(file);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(DemoBlockedError);
+    expect(isDemoBlockedError(thrown)).toBe(true);
+    const blocked = thrown as DemoBlockedError;
+    expect(isDemoBlocked(blocked.status, blocked.body)).toBe(true);
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("patient messages sent through the Telegram package", () => {
+  // Run in a child process: under bun, loading node-telegram-bot-api makes
+  // later imports load fresh copies of every module, which would undo the
+  // recorders above for the tests that follow.
+  //
+  // The bot token is pinned empty, so the old code reaches for the bot, fails
+  // before any network call and logs the failure. Counting those log lines
+  // shows whether each helper tried to send.
+  function attemptsInChild(demoMode: string): number {
+    const code = `
+      const { setDemoMarkerLookupForTests } = await import("./lib/demo/config");
+      setDemoMarkerLookupForTests(async () => true);
+      const reg = await import("./utils/telegram/signupConfirmation");
+      const del = await import("./utils/telegram/sendPatientDeletionMessage");
+      let attempts = 0;
+      console.error = () => { attempts += 1; };
+      console.log = () => {};
+      await reg.sendPatientRegistrationMessage("900000100", "Thank you");
+      await del.sendPatientDeletionMessage("900000100", "A Patient", "English");
+      process.stdout.write(JSON.stringify({ attempts }));
+    `;
+    const child = spawnSync(process.execPath, ["-e", code], {
+      cwd: webRoot,
+      env: { ...process.env, DEMO_MODE: demoMode, TELEGRAM_BOT_TOKEN: "", DATABASE_URL: "" },
+      encoding: "utf8",
+    });
+    expect(`exit ${child.status}: ${child.stderr.slice(0, 300)}`).toBe("exit 0: ");
+    return JSON.parse(child.stdout).attempts;
+  }
+
+  test("DEMO_MODE unset: both helpers still try to send", () => {
+    expect(attemptsInChild("")).toBe(2);
+  });
+
+  test("a demo: neither reaches for the bot", () => {
+    expect(attemptsInChild("true")).toBe(0);
+  });
+});
+
+describe("the switch alone is not enough", () => {
+  test("DEMO_MODE=true without the marker: every sender behaves as on a real server", async () => {
+    asDemo();
+    const warnings: string[] = [];
+    setDemoMarkerLookupForTests(async () => false, (m) => warnings.push(m));
+    process.env.TELEGRAM_BOT_TOKEN = "1:test";
+
+    const { callTelegramBotApi } = await import("@/lib/telegram-send");
+    const { pushNotificationService } = await import("@/lib/pushNotifications");
+    await callTelegramBotApi("sendMessage", { chat_id: "1", text: "x" });
+    await pushNotificationService.sendNotificationToUser("u1", { title: "t", body: "b" });
+
+    expect(fetchCalls.length).toBe(1);
+    expect(axiosCalls.length).toBe(1);
+    expect(warnings.length).toBe(1);
+  });
+});

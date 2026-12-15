@@ -1,5 +1,6 @@
 // utils/telegram/signupConfirmation.ts
 import TelegramBot from "node-telegram-bot-api";
+import { isDemo } from "@/lib/demo/config";
 
 // Lazy-initialized to avoid crashing during Next.js build (no env vars at build time)
 let _bot: TelegramBot | null = null;
@@ -20,6 +21,9 @@ export async function sendPatientRegistrationMessage(chatId: string, message: st
         console.error(`Invalid input: chatId=${chatId}, message=${message}`);
         return;
     }
+
+    // A demo server contacts no patient (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) return;
 
     try {
         await getBot().sendMessage(chatId, message);

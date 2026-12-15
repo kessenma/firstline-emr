@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useMediaHandling } from "./view-model/useMediaHandling";
 import { useMessageHandling } from "./view-model/useMessageHandling";
 import { useMessageLoading } from "./view-model/useMessageLoading";
@@ -10,6 +10,10 @@ import { useRealtimeMessages } from "./view-model/useRealtimeMessages";
 import httpPollingService from "./view-model/http-polling-service";
 import type { TelegramMessage } from "./view-model/types";
 import messageCache from "./view-model/messageCache";
+import { useDemo } from "@/components/demo/useDemo";
+import { useDemoMedia } from "@/components/demo/demoMedia";
+import { demoChatScope } from "@/lib/demo/tryMedia";
+import { withDemoMessages } from "./view-model/demoChatMessages";
 
 export type { TelegramMessage } from "./view-model/types";
 
@@ -304,8 +308,20 @@ const useTelegramMessagesViewModel = (
     );
   }, []);
 
+  // Demo only: photos and voice notes the visitor tried in this chat are shown
+  // in the thread. They are added here for display and never join `messages`,
+  // so loading, caching and translating work on the server's list alone.
+  const isDemo = useDemo() !== null;
+  const demoItems = useDemoMedia(
+    isDemo && telegramChatId ? demoChatScope(telegramChatId) : null,
+  );
+  const shownMessages = useMemo(
+    () => withDemoMessages(messages, demoItems),
+    [messages, demoItems],
+  );
+
   return {
-    messages,
+    messages: shownMessages,
     newMessage,
     setNewMessage,
     setMessages,

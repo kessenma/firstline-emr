@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -23,6 +23,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDeviceType } from '../hooks/useDeviceType';
 import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardingSheet';
 import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
+import { useIsDemo } from '../hooks/useOrgProfile';
 
 interface HomeScreenProps {
   onLogout?: () => void;
@@ -45,14 +46,26 @@ export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
   const { isTablet } = useDeviceType();
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
 
+  const isDemo = useIsDemo();
+  const demoSyncStartedRef = useRef(false);
+
   // Show data settings onboarding once after first login
   useEffect(() => {
     if (user && !hasCompletedDataOnboarding()) {
+      if (isDemo) {
+        // Demo: a small made-up dataset and nothing to choose, so sync starts without the
+        // sheet. Nothing is marked as done: the first sign-in to an organization still asks.
+        if (!demoSyncStartedRef.current) {
+          demoSyncStartedRef.current = true;
+          void startDataSync();
+        }
+        return;
+      }
       // Delay slightly so the home screen renders first
       const timer = setTimeout(() => setShowDataOnboarding(true), 800);
       return () => clearTimeout(timer);
     }
-  }, [user]);
+  }, [user, isDemo, startDataSync]);
 
   const colors = useThemeColors();
 

@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { storageService } from "@/lib/storage";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
@@ -78,6 +79,9 @@ export async function POST(
       },
     }, { status: 201 });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("Error uploading hospital image:", error);
     return NextResponse.json(
       { message: "Failed to upload hospital image" },

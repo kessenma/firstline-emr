@@ -1,0 +1,51 @@
+// apps/web/lib/org/profileWrite.ts
+//
+// The one statement that writes the organization's profile row. It takes the
+// connection or transaction to write through, and imports no database
+// connection of its own, so the demo seed can use it inside its transaction
+// (lib/demo/seed.ts). Everything else saves through updateOrgProfile() in
+// ./profile, which calls this and then clears the cache.
+
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import * as schema from "@/db/schema";
+import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
+import type { MissionFileAccess } from "@firstline/shared/media";
+
+export const PROFILE_ID = 1;
+
+export type OrgProfilePatch = Partial<{
+  name: string | null;
+  shortName: string | null;
+  legalName: string | null;
+  address: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  website: string | null;
+  logoOriginalKey: string | null;
+  logoKeys: OrganizationProfileRow["logoKeys"];
+  logoHash: string | null;
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  brandPatientPages: boolean;
+  showPoweredBy: boolean;
+  missionFileAccess: MissionFileAccess;
+}>;
+
+/** A connection, or the transaction `db.transaction()` hands its callback. */
+export type OrgProfileWriter = Pick<NodePgDatabase<typeof schema>, "insert">;
+
+/**
+ * Upsert the single profile row through `writer`. The caller clears the
+ * profile cache (invalidateOrgProfile) once its transaction has committed.
+ */
+export async function writeOrgProfile(
+  writer: OrgProfileWriter,
+  patch: OrgProfilePatch,
+  userId: string | null,
+): Promise<void> {
+  const values = { ...patch, updatedBy: userId, updatedAt: new Date() };
+  await writer
+    .insert(organizationProfile)
+    .values({ id: PROFILE_ID, ...values })
+    .onConflictDoUpdate({ target: organizationProfile.id, set: values });
+}

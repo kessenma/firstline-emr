@@ -23,14 +23,23 @@ import { Input } from '../components/ui/Input';
 import { ServerConfirmCard } from '../components/org/ServerConfirmCard';
 import { useServerCheck } from '../hooks/useServerCheck';
 import { switchToServer } from '../services/ServerSwitchService';
-import { getRecentServers, isServerChosen } from '../config';
+import { DEMO_SERVER_URL, getRecentServers, isServerChosen } from '../config';
 import { hostLabel } from '../utils/serverAddress';
+import { demoInfoOf } from '../utils/orgProfile';
+import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { palette, brandColors } from '../utils/colors';
 import { useAppVersion } from '../hooks/useAppVersion';
 
+/**
+ * What comes after choosing a demo server: 'enter' goes straight in, 'account' shows the
+ * sign-in form (for someone who has an account on the demo server). Undefined for every
+ * other server.
+ */
+export type DemoStart = 'enter' | 'account';
+
 interface ServerChoiceScreenProps {
-  /** A server was chosen: show the sign-in form. */
-  onChosen: () => void;
+  /** A server was chosen: show the sign-in form (or enter the demo, see DemoStart). */
+  onChosen: (demoStart?: DemoStart) => void;
   /** Back to the sign-in form without changing anything (only when a server is chosen). */
   onCancel?: () => void;
   /** Address from a link: checked at once, then confirmed. */
@@ -44,6 +53,8 @@ export default function ServerChoiceScreen({
 }: ServerChoiceScreenProps) {
   const [address, setAddress] = useState(initialServer ? hostLabel(initialServer) : '');
   const [switching, setSwitching] = useState(false);
+  // "Try the demo" was tapped: only a server that says it is a demo will do.
+  const [viaDemoLink, setViaDemoLink] = useState(false);
   const { state, check, reset } = useServerCheck();
   const { displayVersion } = useAppVersion();
   const recent = useMemo(() => getRecentServers(), []);
@@ -58,17 +69,42 @@ export default function ServerChoiceScreen({
 
   const checking = state.status === 'checking';
 
+  // A demo is a server whose profile says so (never its address). Typing a demo server's
+  // address by hand leads to the same card as the link.
+  const checkedDemo =
+    state.status === 'usable' && state.server.kind === 'firstline'
+      ? demoInfoOf(state.server.profile)
+      : null;
+  // The link asked for the demo and didn't get one: the server is down, or it answers
+  // without `demo` in its profile. Nothing is switched.
+  const demoUnavailable =
+    viaDemoLink && (state.status === 'problem' || (state.status === 'usable' && !checkedDemo));
+  const confirming = state.status === 'usable' && !demoUnavailable;
+
   const submit = (value: string = address) => {
     if (checking) return;
+    setViaDemoLink(false);
     void check(value);
   };
 
-  const handleContinue = async () => {
+  /** The same check and confirm card as a typed address, for the demo's address. */
+  const tryDemo = () => {
+    if (checking) return;
+    setViaDemoLink(true);
+    void check(DEMO_SERVER_URL);
+  };
+
+  const backToAddress = () => {
+    setViaDemoLink(false);
+    reset();
+  };
+
+  const handleContinue = async (demoStart?: DemoStart) => {
     if (state.status !== 'usable') return;
     setSwitching(true);
     try {
       const switched = await switchToServer(state.server);
-      if (switched) onChosen();
+      if (switched) onChosen(checkedDemo ? (demoStart ?? 'enter') : undefined);
     } finally {
       setSwitching(false);
     }
@@ -82,15 +118,28 @@ export default function ServerChoiceScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          {state.status === 'usable' ? (
+          {state.status === 'usable' && confirming ? (
             <>
-              <Text style={styles.title}>Is this your organization?</Text>
+              <Text style={styles.title}>
+                {checkedDemo ? 'Try the demo' : 'Is this your organization?'}
+              </Text>
               <ServerConfirmCard
                 server={state.server}
+                demoNotice={checkedDemo?.notice}
                 busy={switching}
-                onContinue={handleContinue}
-                onChange={reset}
+                onContinue={() => handleContinue()}
+                onChange={backToAddress}
               />
+              {checkedDemo && (
+                <TouchableOpacity
+                  onPress={() => handleContinue('account')}
+                  style={styles.demoLink}
+                  disabled={switching}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.demoLinkText}>Sign in with an account instead</Text>
+                </TouchableOpacity>
+              )}
             </>
           ) : (
             <View style={styles.form}>
@@ -116,11 +165,15 @@ export default function ServerChoiceScreen({
                 accessibilityLabel="Your organization's address"
               />
 
-              {state.status === 'problem' && (
+              {demoUnavailable ? (
+                <Text style={styles.problem} accessibilityLiveRegion="polite">
+                  {DEMO_UNAVAILABLE_MESSAGE}
+                </Text>
+              ) : state.status === 'problem' ? (
                 <Text style={styles.problem} accessibilityLiveRegion="polite">
                   {state.message}
                 </Text>
-              )}
+              ) : null}
 
               <Button
                 variant="teal"
@@ -129,7 +182,7 @@ export default function ServerChoiceScreen({
                 disabled={checking || !address.trim()}
                 style={styles.continueButton}
               >
-                {checking ? (
+                {checking && !viaDemoLink ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
                   <Text style={styles.buttonText}>Continue</Text>
@@ -141,6 +194,19 @@ export default function ServerChoiceScreen({
                   <Text style={styles.cancelText}>Back to sign-in</Text>
                 </TouchableOpacity>
               )}
+
+              {/* Small and secondary on purpose: the app is for organizations, the demo is
+                  a way to look around (demo contract, section 6). */}
+              <TouchableOpacity
+                onPress={tryDemo}
+                style={styles.demoLink}
+                disabled={checking}
+                accessibilityRole="link"
+              >
+                <Text style={styles.demoLinkText}>
+                  {checking && viaDemoLink ? 'Opening the demo…' : 'Try the demo'}
+                </Text>
+              </TouchableOpacity>
 
               {recent.length > 0 && (
                 <View style={styles.recent}>
@@ -244,6 +310,17 @@ const styles = StyleSheet.create({
     color: palette.teal[400],
     fontSize: 14,
     fontWeight: '600',
+  },
+  demoLink: {
+    alignSelf: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    marginTop: 4,
+  },
+  demoLinkText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 14,
+    textDecorationLine: 'underline',
   },
   recent: {
     marginTop: 28,

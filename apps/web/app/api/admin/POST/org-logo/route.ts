@@ -14,6 +14,7 @@ import {
   storeLogo,
 } from "@/lib/org/logo";
 import { requireAdmin } from "@/lib/org/http";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
   const session = await requireAdmin(request);
@@ -58,6 +59,9 @@ export async function POST(request: NextRequest) {
       suggestedColors: processed.suggestedColors,
     });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     if (error instanceof LogoError) {
       return NextResponse.json({ message: error.message }, { status: 400 });
     }
