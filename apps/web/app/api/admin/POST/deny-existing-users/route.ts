@@ -8,6 +8,7 @@ import { users } from "@/db/schema";
 import { inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { disconnectStaffBot } from "@/lib/staff-bot/linking";
+import { nextTokenVersion } from "@/lib/sessionTokenAccount";
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,6 +36,8 @@ export async function POST(request: NextRequest) {
       .update(users)
       .set({
         authorized: false,
+        // Ends the account's phone sessions, also if it is approved again later.
+        tokenVersion: nextTokenVersion(),
         denialDate: new Date(),
         updatedAt: new Date(),
       })

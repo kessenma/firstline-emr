@@ -2,21 +2,18 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { newPasswordProblem } from "@firstline/shared/user";
 import {
   findUserByResetLink,
   resetPasswordWithLink,
 } from "@/lib/auth-db-helpers";
+import { errorSummary } from "@/lib/errorSummary";
 
 const BASE_URL = process.env.NEXTAUTH_URL || "http://localhost:3000";
 
 export async function POST(request: NextRequest) {
   try {
     const { code, newPassword } = await request.json();
-
-    console.log("Received reset request:", {
-      code,
-      newPasswordLength: newPassword?.length,
-    });
 
     if (!code || !newPassword) {
       return NextResponse.json(
@@ -25,18 +22,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Same rule as the forgot-password reset and the signed-in change
+    // (@firstline/shared/user). Checked before the link is used, so the link
+    // still works for the next try.
+    const passwordProblem =
+      typeof newPassword === "string"
+        ? newPasswordProblem(newPassword)
+        : "Reset code and new password are required";
+    if (passwordProblem) {
+      return NextResponse.json({ message: passwordProblem }, { status: 400 });
+    }
+
     const resetLink = `${BASE_URL}/reset-password?code=${code}`;
-    console.log("Searching for reset link:", resetLink);
 
     // Find the user with the reset link and ensure the link has not expired
     const user = await findUserByResetLink(resetLink);
-
-    console.log("User found:", !!user);
-    if (user) {
-      console.log("User email:", user.email);
-      console.log("Stored reset link:", user.adminResetPasswordLink);
-      console.log("Reset link expiry:", user.adminResetLinkExpiry);
-    }
 
     if (!user) {
       return NextResponse.json(
@@ -58,18 +58,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log("Password reset successfully for user:", user.email);
+    console.log("Password reset by link for user:", user.id);
 
     return NextResponse.json(
       { message: "Password reset successfully" },
       { status: 200 },
     );
   } catch (error) {
-    console.error("Password reset error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error";
+    // The error's text can quote the query (reset link, password hash).
+    console.error("Password reset by link failed:", errorSummary(error));
     return NextResponse.json(
-      { message: "Internal server error", error: errorMessage },
+      { message: "Internal server error" },
       { status: 500 },
     );
   }

@@ -124,38 +124,8 @@ else
     echo "   Token preview: ${TOKEN:0:30}..."
 fi
 
-# Step 2: Test the mobile auth test endpoint
-print_header "Step 2: Testing auth diagnostics endpoint..."
-
-TEST_RESPONSE=$(curl -s -X GET "${BASE_URL}/api/test-mobile-auth" \
-    -H "Authorization: Bearer ${TOKEN}" \
-    -H "Content-Type: application/json")
-
-# Parse the response
-TEST_SUCCESS=$(echo "$TEST_RESPONSE" | jq -r '.success // false')
-JWT_DECODED=$(echo "$TEST_RESPONSE" | jq -r '.authentication.jwtDecoded // false')
-FINAL_USER=$(echo "$TEST_RESPONSE" | jq -r '.authentication.finalUser // null')
-
-if [ "$TEST_SUCCESS" = "true" ] && [ "$JWT_DECODED" = "true" ]; then
-    print_success "Auth test endpoint passed"
-
-    USER_EMAIL=$(echo "$TEST_RESPONSE" | jq -r '.authentication.finalUser.email')
-    USER_ID=$(echo "$TEST_RESPONSE" | jq -r '.authentication.finalUser.id')
-    ACCOUNT_TYPE=$(echo "$TEST_RESPONSE" | jq -r '.authentication.finalUser.accountType')
-    IS_ADMIN=$(echo "$TEST_RESPONSE" | jq -r '.authentication.finalUser.isAdmin')
-
-    echo "   User: ${USER_EMAIL}"
-    echo "   ID: ${USER_ID}"
-    echo "   Account Type: ${ACCOUNT_TYPE}"
-    echo "   Is Admin: ${IS_ADMIN}"
-else
-    print_error "Auth test endpoint failed"
-    echo "$TEST_RESPONSE" | jq '.'
-    exit 1
-fi
-
-# Step 3: Test messages endpoint
-print_header "Step 3: Testing /api/messages endpoint..."
+# Step 2: Test messages endpoint
+print_header "Step 2: Testing /api/messages endpoint..."
 
 MESSAGES_RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X GET "${BASE_URL}/api/messages" \
     -H "Authorization: Bearer ${TOKEN}" \
@@ -172,8 +142,8 @@ else
     echo "$MESSAGES_BODY" | jq '.'
 fi
 
-# Step 4: Test internal messages endpoint
-print_header "Step 4: Testing /api/internal-messages endpoint..."
+# Step 3: Test internal messages endpoint
+print_header "Step 3: Testing /api/internal-messages endpoint..."
 
 INTERNAL_RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}" -X GET "${BASE_URL}/api/internal-messages" \
     -H "Authorization: Bearer ${TOKEN}" \

@@ -15,6 +15,9 @@ export function useResetPasswordViewModel(code: string, onSuccess?: () => void) 
     const [submitting, setSubmitting] = useState(false);
     const [isValidLink, setIsValidLink] = useState(false);
     const [loading, setLoading] = useState(true);
+    // The server's reason when it refuses the new password or the link; shown
+    // under the form (the toast closes by itself).
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const validateCode = useCallback(async () => {
         if (!loading) return;
@@ -49,6 +52,7 @@ export function useResetPasswordViewModel(code: string, onSuccess?: () => void) 
 
     const resetPassword = async (data: ResetPasswordData) => {
         setSubmitting(true);
+        setErrorMessage(null);
         try {
             const response = await fetch(`/api/auth/forgot-password/admin-pw-reset`, {
                 method: 'POST',
@@ -75,10 +79,11 @@ export function useResetPasswordViewModel(code: string, onSuccess?: () => void) 
                 router.push('/auth/login');
             }
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'An error occurred.';
+            const message = error instanceof Error ? error.message : 'An error occurred.';
+            setErrorMessage(message);
             setToast?.({
                 title: 'Error',
-                description: errorMessage,
+                description: message,
                 variant: 'destructive',
             });
         } finally {
@@ -88,6 +93,8 @@ export function useResetPasswordViewModel(code: string, onSuccess?: () => void) 
 
     return {
         resetPassword,
+        errorMessage,
+        setErrorMessage,
         submitting,
         isValidLink,
         loading,

@@ -52,7 +52,7 @@ export const sendVerificationEmail = async (
         </div>
       `,
         });
-        console.log(`Verification email sent to ${email}`);
+        console.log("Verification email sent");
     } catch (error) {
         if (error instanceof Error) {
             console.error('Error sending verification email:', error.message);

@@ -389,7 +389,7 @@ export async function notifyAdminsOfNewSignup(newUserData: {
   });
 
   console.log(
-    `✉️ Notified ${result.totalCount} admins about new user signup: ${newUserData.email} (${result.pushSentCount} push)`,
+    `✉️ Notified ${result.totalCount} admins about new user signup: ${newUserData.userId} (${result.pushSentCount} push)`,
   );
 
   return {

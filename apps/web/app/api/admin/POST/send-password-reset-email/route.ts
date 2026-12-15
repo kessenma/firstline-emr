@@ -51,18 +51,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    console.log("User found:", {
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    });
+    console.log("User found:", user.id);
 
     // Generate 6-digit verification code
     const verificationCode = Math.floor(
       100000 + Math.random() * 900000,
     ).toString();
-    console.log("Generated verification code:", verificationCode);
 
     // Save the verification code and expiration to the database
     const expirationDate = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
@@ -78,7 +72,7 @@ export async function POST(request: NextRequest) {
     console.log("Verification code and expiration saved to database.");
 
     // Send the verification email
-    console.log("Sending verification email to:", user.email);
+    console.log("Sending verification email to user:", user.id);
     await sendVerificationEmail(user.email, verificationCode, await describeLinkedTelegram(user.id));
     console.log("Verification email sent successfully.");
 

@@ -66,10 +66,7 @@ export async function DELETE(
 
     // Send Telegram deletion message if chatId exists
     if (patientData.telegramChatId) {
-      console.log(
-        "[Debug] Sending Telegram deletion message to:",
-        patientData.telegramChatId,
-      );
+      console.log("[Debug] Sending Telegram deletion message");
       try {
         await sendPatientDeletionMessage(
           patientData.telegramChatId,
@@ -90,10 +87,7 @@ export async function DELETE(
       const env = storageService.getEnvironmentPrefix();
       const chatId = patientData.telegramChatId;
 
-      console.log(
-        "[Debug] Deleting media files for telegram chat:",
-        chatId,
-      );
+      console.log("[Debug] Deleting the Telegram chat's media files");
 
       // Delete telegram photos, audio, and any other media
       const mediaDeletePromises = [
@@ -104,9 +98,7 @@ export async function DELETE(
       try {
         const results = await Promise.all(mediaDeletePromises);
         const totalDeleted = results.reduce((sum, count) => sum + count, 0);
-        console.log(
-          `[Debug] Deleted ${totalDeleted} media files for chat ${chatId}`,
-        );
+        console.log(`[Debug] Deleted ${totalDeleted} Telegram media files`);
       } catch (mediaError) {
         console.error(
           "[Warning] Failed to delete some media files:",
@@ -116,7 +108,7 @@ export async function DELETE(
       }
 
       // Delete the telegram thread explicitly (otherwise it gets orphaned)
-      console.log("[Debug] Deleting telegram thread for chat:", chatId);
+      console.log("[Debug] Deleting the Telegram thread");
       await db
         .delete(telegramThreads)
         .where(eq(telegramThreads.chatId, chatId));
@@ -140,11 +132,7 @@ export async function DELETE(
     // Delete the patient (cascade delete will handle remaining related records)
     await db.delete(patients).where(eq(patients.id, id));
 
-    console.log(
-      "[Debug] Patient deleted successfully:",
-      patientData.firstName,
-      patientData.lastName,
-    );
+    console.log("[Debug] Patient deleted");
 
     return NextResponse.json({
       message: `Patient ${patientData.firstName} ${patientData.lastName} deleted successfully`,

@@ -119,9 +119,6 @@ export class PushDevicesService {
       // Debug logging
       console.log("🔍 [PushDevicesService] Query executed");
       console.log("  - Total devices returned:", allDevices.length);
-      console.log("  - First device sample:", allDevices[0]);
-      console.log("  - userName field:", allDevices[0]?.userName);
-      console.log("  - userEmail field:", allDevices[0]?.userEmail);
 
       // Calculate statistics
       const stats = this.calculateStats(allDevices);
