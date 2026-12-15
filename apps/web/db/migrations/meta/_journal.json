@@ -421,6 +421,13 @@
       "when": 1797354200000,
       "tag": "0059_mission_file_access",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797354300000,
+      "tag": "0060_sync_rules_from_tables",
+      "breakpoints": true
     }
   ]
 }
