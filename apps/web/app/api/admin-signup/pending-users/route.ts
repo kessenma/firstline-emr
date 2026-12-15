@@ -6,17 +6,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.isAdmin) {
+    // Admin rights from the database (lib/dal.ts), for web and phone alike.
+    const session = await verifySessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!session.isAdmin) {
       return NextResponse.json(
         { error: "Unauthorized - Admin access required" },
-        { status: 401 },
+        { status: 403 },
       );
     }
 

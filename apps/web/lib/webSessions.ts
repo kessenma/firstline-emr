@@ -22,30 +22,75 @@ export function webSessionVersionOf(token: { wv?: unknown }): number {
   return typeof token.wv === "number" && Number.isInteger(token.wv) ? token.wv : 0;
 }
 
+/** What a web session may do, as the database says now. */
+export interface WebSessionRights {
+  isAdmin: boolean;
+  accountType: string | null;
+  doctorSpecialty: string[];
+}
+
+type WebSessionState =
+  | { current: false }
+  /** `rights` is missing when the account could not be read. */
+  | { current: true; rights?: WebSessionRights };
+
 /**
- * Whether a web session for this account is still current. A failed lookup
- * keeps the session: every route reads the account again before answering
- * (lib/dal.ts), so nothing is served without the database.
+ * One account read per call: whether the session is still current and what
+ * the account may do now. A failed lookup keeps the session but gives no
+ * rights: every route and server page reads the account again before
+ * answering (lib/dal.ts), so nothing is served without the database.
  */
-export async function webSessionIsCurrent(
+async function readWebSession(
   userId: string,
   token: { wv?: unknown },
-): Promise<boolean> {
-  let row: { webSessionVersion: number } | undefined;
+): Promise<WebSessionState> {
+  let row:
+    | {
+        webSessionVersion: number;
+        accountType?: string | null;
+        doctorSpecialty?: string[] | null;
+        admin?: unknown;
+      }
+    | undefined;
   try {
     row = await db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { webSessionVersion: true },
+      columns: { webSessionVersion: true, accountType: true, doctorSpecialty: true },
+      with: { admin: { columns: { id: true } } },
     });
   } catch (error) {
     console.error(
       "[auth] web session check failed:",
       error instanceof Error ? error.message : "unknown error",
     );
-    return true;
+    return { current: true };
   }
-  if (!row) return false;
-  return webSessionVersionOf(token) === (row.webSessionVersion ?? 0);
+  if (!row) return { current: false };
+  if (webSessionVersionOf(token) !== (row.webSessionVersion ?? 0)) return { current: false };
+  return {
+    current: true,
+    rights: {
+      isAdmin: !!row.admin,
+      accountType: row.accountType ?? null,
+      doctorSpecialty: row.doctorSpecialty ?? [],
+    },
+  };
+}
+
+/** Whether a web session for this account is still current (see readWebSession). */
+export async function webSessionIsCurrent(
+  userId: string,
+  token: { wv?: unknown },
+): Promise<boolean> {
+  return (await readWebSession(userId, token)).current;
+}
+
+function tokenUserId(token: { id?: unknown; sub?: unknown }): string {
+  return typeof token.id === "string" && token.id
+    ? token.id
+    : typeof token.sub === "string"
+      ? token.sub
+      : "";
 }
 
 /**
@@ -58,14 +103,27 @@ export async function requireCurrentWebSession(token: {
   sub?: unknown;
   wv?: unknown;
 }): Promise<void> {
-  const id =
-    typeof token.id === "string" && token.id
-      ? token.id
-      : typeof token.sub === "string"
-        ? token.sub
-        : "";
-  if (!id) return;
-  if (!(await webSessionIsCurrent(id, token))) throw new WebSessionEndedError();
+  await currentWebSessionRights(token);
+}
+
+/**
+ * Like requireCurrentWebSession, and also returns the account's rights as the
+ * database has them now (undefined when there is no id or the read failed).
+ * The jwt callback copies them into the session, so the cookie and
+ * useSession() follow a promotion or removal at the next session read, with
+ * no new sign-in. Server checks read the account through lib/dal.ts;
+ * proxy.ts uses the cookie's isAdmin only to pick a redirect.
+ */
+export async function currentWebSessionRights(token: {
+  id?: unknown;
+  sub?: unknown;
+  wv?: unknown;
+}): Promise<WebSessionRights | undefined> {
+  const id = tokenUserId(token);
+  if (!id) return undefined;
+  const state = await readWebSession(id, token);
+  if (!state.current) throw new WebSessionEndedError();
+  return state.rights;
 }
 
 /**

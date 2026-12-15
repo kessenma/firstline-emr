@@ -161,7 +161,10 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  // 6. For protected admin routes, check if user is admin
+  // 6. Admin pages: a first filter for the UI only. The cookie's isAdmin is
+  // re-read from the database on every session read (lib/auth.ts jwt
+  // callback), and the decision itself is made again from the database by
+  // each admin page (requireAdmin in lib/dal.ts) and every /api/admin route.
   if (pathname.startsWith("/adminDashboard") || pathname.startsWith("/admin")) {
     if (!token || !token.isAdmin) {
       if (isDev) console.log("🔒 [Proxy] ❌ Not admin, redirecting to home");

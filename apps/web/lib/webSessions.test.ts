@@ -3,7 +3,13 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 const ID = "dddddddd-4444-4444-8444-444444444444";
-const state: { row: { webSessionVersion: number } | undefined; fail: boolean } = {
+type Row = {
+  webSessionVersion: number;
+  accountType?: string | null;
+  doctorSpecialty?: string[] | null;
+  admin?: { id: string } | null;
+};
+const state: { row: Row | undefined; fail: boolean } = {
   row: { webSessionVersion: 0 },
   fail: false,
 };
@@ -18,7 +24,13 @@ const fakeDb = {
     },
   },
 };
-mock.module("@/db/connection", () => ({ db: fakeDb }));
+// The rest of the module for lib/auth.ts (the jwt callback test).
+mock.module("@/db/connection", () => ({
+  db: fakeDb,
+  pool: {},
+  getPool: () => ({}),
+  testConnection: async () => true,
+}));
 
 let ws: typeof import("./webSessions");
 beforeAll(async () => {
@@ -63,5 +75,60 @@ describe("web session version", () => {
     state.row = { webSessionVersion: 0 };
     expect(await ws.webSessionIsCurrent(ID, { wv: "1" })).toBe(true);
     expect(await ws.webSessionIsCurrent(ID, { wv: 0.5 })).toBe(true);
+  });
+});
+
+describe("the session's rights follow the database", () => {
+  test("a removed admin's session loses the flag; a new admin's gains it", async () => {
+    state.row = { webSessionVersion: 0, accountType: "Doctor", doctorSpecialty: ["Spine"], admin: null };
+    expect(await ws.currentWebSessionRights({ id: ID, wv: 0 })).toEqual({
+      isAdmin: false,
+      accountType: "Doctor",
+      doctorSpecialty: ["Spine"],
+    });
+    state.row = { webSessionVersion: 0, accountType: "Triage", doctorSpecialty: null, admin: { id: "a1" } };
+    expect(await ws.currentWebSessionRights({ id: ID, wv: 0 })).toEqual({
+      isAdmin: true,
+      accountType: "Triage",
+      doctorSpecialty: [],
+    });
+  });
+
+  test("an ended session still ends; a failed read gives no rights to copy", async () => {
+    state.row = { webSessionVersion: 3, admin: { id: "a1" } };
+    await expect(ws.currentWebSessionRights({ id: ID, wv: 2 })).rejects.toBeInstanceOf(ws.WebSessionEndedError);
+    state.fail = true;
+    expect(await ws.currentWebSessionRights({ id: ID, wv: 2 })).toBeUndefined();
+  });
+
+  test("the NextAuth jwt callback copies them on every session read", async () => {
+    // `?real`: other test files replace @/lib/auth for the whole run.
+    const { authOptions } = (await import("./auth.ts?real")) as typeof import("./auth");
+    const jwtCallback = authOptions.callbacks!.jwt! as (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
+    const cookie = { id: ID, wv: 0, isAdmin: true, accountType: "Doctor", doctorSpecialty: ["Spine"] };
+
+    state.row = { webSessionVersion: 0, accountType: "Doctor", doctorSpecialty: ["Spine"], admin: null };
+    const demoted = await jwtCallback({ token: { ...cookie } });
+    expect(demoted.isAdmin).toBe(false);
+
+    state.row = { webSessionVersion: 0, accountType: "Triage", doctorSpecialty: [], admin: { id: "a1" } };
+    const promoted = await jwtCallback({ token: { ...cookie, isAdmin: false } });
+    expect(promoted.isAdmin).toBe(true);
+    expect(promoted.accountType).toBe("Triage");
+
+    // A client's update() cannot set its own account type or specialties.
+    const updated = await jwtCallback({
+      token: { ...cookie },
+      trigger: "update",
+      session: { user: { accountType: "Doctor", doctorSpecialty: ["Hand"] } },
+    });
+    expect(updated.accountType).toBe("Triage");
+    expect(updated.doctorSpecialty).toEqual([]);
+
+    // Without the database the cookie's values stay (UI only; lib/dal.ts
+    // refuses to answer without its own read).
+    state.fail = true;
+    const offline = await jwtCallback({ token: { ...cookie } });
+    expect(offline.isAdmin).toBe(true);
   });
 });
