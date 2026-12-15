@@ -17,6 +17,9 @@ jest.mock('../../../../../config', () => ({
   getApiUrl: (path: string) => `https://demo.example.org/api${path}`,
 }));
 
+// MediaService names its cache table through db/, which loads PowerSync (ESM jest can't parse).
+jest.mock('../../../../../db', () => ({ TABLES: { MEDIA_CACHE: 'media_cache' } }));
+
 jest.mock('../../../../../utils/storage', () => ({ getStoredToken: jest.fn(async () => 'token-1') }));
 
 jest.mock('../../../../../services/TelegramMediaCacheService', () => ({
