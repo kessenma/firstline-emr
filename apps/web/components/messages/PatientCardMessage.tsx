@@ -117,6 +117,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         patientId={data.patientId}
+        card={data}
       />
     </>
   );

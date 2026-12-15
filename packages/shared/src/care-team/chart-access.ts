@@ -13,6 +13,7 @@ import type { CareTeamRole } from './types';
  */
 export type ChartAccessReason =
   | 'allowed-non-doctor'
+  | 'allowed-admin'
   | 'allowed-care-team'
   | 'allowed-specialty-match'
   | 'specialty-mismatch';
@@ -41,6 +42,8 @@ export interface ChartAccessPatient {
 
 export interface ChartAccessParams {
   accountType?: string | null;
+  /** Admins open every chart, whatever their account type. */
+  isAdmin?: boolean | null;
   userId?: string | null;
   userEmail?: string | null;
   doctorSpecialties?: string[] | null;
@@ -94,7 +97,11 @@ export function hasSpecialtyOverlap(
 }
 
 export function evaluateChartAccess(params: ChartAccessParams): ChartAccessResult {
-  const { accountType, userId, userEmail, doctorSpecialties, patient } = params;
+  const { accountType, isAdmin, userId, userEmail, doctorSpecialties, patient } = params;
+
+  if (isAdmin) {
+    return { allowed: true, reason: 'allowed-admin', message: null };
+  }
 
   // Triage, Admin, Coordinator, Evac: mission-wide chart access, no prompt.
   if (accountType !== 'Doctor') {

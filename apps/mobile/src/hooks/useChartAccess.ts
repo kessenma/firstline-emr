@@ -38,6 +38,7 @@ export function useChartAccess() {
     (patient: Pick<PatientWithMessages, 'specialties' | 'careTeam'>): ChartAccessResult =>
       evaluateChartAccess({
         accountType: user?.accountType,
+        isAdmin: user?.isAdmin,
         userId: user?.id ? String(user.id) : undefined,
         userEmail: user?.email,
         doctorSpecialties: parseSpecialties(user?.doctorSpecialty),
