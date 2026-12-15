@@ -5,7 +5,7 @@
 // the patient's language (or English with a note), and its checkboxes. What
 // was shown and ticked is sent with the form and recorded (patient_consents).
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { CircleLoader } from "react-spinners"
 import {
     LANGUAGE_TAGS,
@@ -45,6 +45,13 @@ type ConfirmationContentProps = {
     setSubmittingFromNoSession: (value: boolean) => void
     submit: (consent: IntakeConsent) => Promise<void>
     language: LanguageString
+    /** Shown above the agreement. The demo says here whose terms these are. */
+    notice?: ReactNode
+    /**
+     * Start with every required box ticked. Set only after a demo visitor
+     * used "Fill with sample data"; a patient always ticks each box.
+     */
+    tickRequired?: boolean
 }
 
 const ConfirmationContent = ({
@@ -54,6 +61,8 @@ const ConfirmationContent = ({
                                  submittingFromNoSession,
                                  submit,
                                  language,
+                                 notice,
+                                 tickRequired = false,
                              }: ConfirmationContentProps) => {
     const org = useOrg()
     const [isSubmitting, setIsSubmitting] = useState(false)
@@ -69,7 +78,11 @@ const ConfirmationContent = ({
         fetch(`/api/org/legal/patient_agreement?lang=${encodeURIComponent(language)}`)
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
             .then((doc: PublishedLegalDocument) => {
-                if (!cancelled) setAgreement(doc)
+                if (cancelled) return
+                setAgreement(doc)
+                if (tickRequired) {
+                    setChecked(doc.checkboxes.filter((c) => c.required).map((c) => c.key))
+                }
             })
             .catch(() => {
                 if (!cancelled) setLoadError(true)
@@ -77,7 +90,7 @@ const ConfirmationContent = ({
         return () => {
             cancelled = true
         }
-    }, [language])
+    }, [language, tickRequired])
 
     const allChecked =
         !!agreement && agreement.checkboxes.every((c) => !c.required || checked.includes(c.key))
@@ -132,6 +145,7 @@ const ConfirmationContent = ({
                         <>
                             <ScrollArea className="flex-1 overflow-y-auto">
                                 <div className="p-6 flex flex-col gap-6">
+                                    {notice}
                                     {agreement.language !== agreement.requestedLanguage && (
                                         <p
                                             className="rounded-lg border p-3 text-sm text-muted-foreground"

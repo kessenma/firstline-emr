@@ -1,4 +1,5 @@
 // apps/web/components/telegram-patient/container/intake-form/view/form-ui/PatientInfoFields.tsx
+import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
 import { TextFormField } from "@/components/ui/TextFormField";
 import { PhoneFormField } from "@/components/form/PhoneFormField";
@@ -19,6 +20,15 @@ interface PatientInfoFieldsProps {
 export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
   // Convert language to a safe type
   const safeLanguage = languageEnumToString(language);
+
+  // A form that starts with a date of birth shows it. The form starts empty
+  // unless it is handed starting values (the demo's sample data).
+  const startingDob = form.formState.defaultValues?.dob;
+  const startingDobDate = useMemo(() => {
+    if (typeof startingDob !== "string" || startingDob === "") return undefined;
+    const date = new Date(startingDob);
+    return Number.isNaN(date.getTime()) ? undefined : date;
+  }, [startingDob]);
 
   return (
     <>
@@ -69,7 +79,12 @@ export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
           {translations.dob[safeLanguage]}
         </Label>
         <div className={"shadow-xl"}>
-          <DatePickerFormField name="dob" label="" type="past" />
+          <DatePickerFormField
+            name="dob"
+            label=""
+            type="past"
+            defaultDate={startingDobDate}
+          />
         </div>
       </div>
 

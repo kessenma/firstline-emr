@@ -1,7 +1,7 @@
 // apps/web/components/telegram-patient/TelegramPatientFormContainer.tsx
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { NewPatientFormTelegramView } from "@/components/telegram-patient/container/intake-form/view/NewPatientFormTelegramView";
 import ConfirmationContent, {
@@ -24,6 +24,11 @@ import {
 } from "@/components/ui/drawer";
 import type { NewPatientFormTelegramValues } from "./container/intake-form/types/form-types";
 import { languageEnumToString } from "./container/intake-form/patient-form-translations";
+import {
+  DemoAfterSendingLine,
+  DemoAgreementNote,
+  DemoIntakeNote,
+} from "@/components/demo/DemoIntakeForm";
 
 type TelegramPatientFormContainerProps = {
   token: string;
@@ -54,6 +59,14 @@ export function TelegramPatientFormContainer({
     setShowModal,
     setShowErrorModal,
   } = usePatientFormStore();
+
+  // Demo only: the made-up person "Fill with sample data" last put in the
+  // form. Each fill starts the form again with that person's details. On an
+  // organization's server nothing sets it.
+  const [demoSample, setDemoSample] = useState<{
+    round: number;
+    values: Partial<NewPatientFormTelegramValues>;
+  } | null>(null);
 
   // Redirect to access denied page if token is invalid
   useEffect(() => {
@@ -124,22 +137,35 @@ export function TelegramPatientFormContainer({
         {submitting ? (
           <LoadingSpinner message="Submitting form..." />
         ) : patientData?.hasSubmittedInfo || tokenSubmitted ? (
-          <SubmittedPatientView
-            patientId={patientData?.id || ""}
-            telegramChatId={patientData?.telegramChatId || ""}
-            patientData={{
-              firstName: patientData?.firstName,
-              lastName: patientData?.lastName,
-            }}
-            language={language}
-          />
+          <>
+            <SubmittedPatientView
+              patientId={patientData?.id || ""}
+              telegramChatId={patientData?.telegramChatId || ""}
+              patientData={{
+                firstName: patientData?.firstName,
+                lastName: patientData?.lastName,
+              }}
+              language={language}
+            />
+            <DemoAfterSendingLine language={language} />
+          </>
         ) : (
-          <NewPatientFormTelegramView
-            onSubmitAction={handleSubmitAction}
-            patientId={patientData?.id || ""}
-            setFormDataStateAction={setFormDataState}
-            setShowModalAction={setShowModal}
-          />
+          <>
+            <DemoIntakeNote
+              language={language}
+              onFill={(values) =>
+                setDemoSample((last) => ({ round: (last?.round ?? 0) + 1, values }))
+              }
+            />
+            <NewPatientFormTelegramView
+              key={demoSample?.round ?? 0}
+              initialData={demoSample?.values}
+              onSubmitAction={handleSubmitAction}
+              patientId={patientData?.id || ""}
+              setFormDataStateAction={setFormDataState}
+              setShowModalAction={setShowModal}
+            />
+          </>
         )}
       </div>
 
@@ -161,6 +187,10 @@ export function TelegramPatientFormContainer({
             setSubmittingFromNoSession={() => {}}
             submit={handleConfirmSubmit}
             language={language}
+            notice={
+              <DemoAgreementNote language={language} sampleUsed={demoSample !== null} />
+            }
+            tickRequired={demoSample !== null}
           />
         </DrawerContent>
       </Drawer>

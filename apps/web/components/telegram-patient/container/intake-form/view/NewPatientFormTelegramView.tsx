@@ -110,6 +110,9 @@ export function NewPatientFormTelegramView({
       }, 100);
     });
 
+    // A form that starts filled in (initialData) is ready without a change.
+    setIsFormValid(validateFormCompleteness(form, requiredFields));
+
     return () => subscription.unsubscribe();
   }, [form, requiredFields]);
 
