@@ -8,3 +8,5 @@
 
 export { isDemo, demoEnvOn, clearDemoCache } from "./config";
 export { DemoBlockedError, isDemoBlockedError } from "./errors";
+export { demoDecision, demoRuleFor, DEMO_RULES } from "./policy";
+export type { DemoDecision, DemoRule } from "./policy";
