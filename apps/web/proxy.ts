@@ -163,6 +163,13 @@ export async function proxy(req: NextRequest) {
 // Exclude: _next/static, _next/image and the favicon. Other files (images
 // included) go through isPublicStaticFile above, so only real files skip the
 // session check.
+// File upload routes skip the proxy as well: while the proxy runs on a request,
+// Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
+// (10 MB). Each of those routes checks its own caller and size limit, and the
+// proxy lets /api requests through anyway. proxy.uploads.test.ts finds every
+// route that reads an upload and fails until its address is listed here.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",
+  ],
 };
