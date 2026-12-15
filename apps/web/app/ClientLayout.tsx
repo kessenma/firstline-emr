@@ -23,6 +23,7 @@ import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { OrgProvider } from "@/components/org/OrgProvider";
 import { StaffAgreementPrompt } from "@/components/org/StaffAgreementPrompt";
 import { DemoBanner } from "@/components/demo/DemoBanner";
+import { DemoMediaSession } from "@/components/demo/DemoMediaSession";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 
 export default function ClientLayout({
@@ -96,6 +97,7 @@ export default function ClientLayout({
                 <ToastContext.Provider value={{ ...toastState, api }}>
                   {/* Only on a demo server; nothing is rendered anywhere else. */}
                   <DemoBanner />
+                  <DemoMediaSession />
                   <div className="relative w-full">
                     <div className="absolute inset-0 gradient" />
                   </div>

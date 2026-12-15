@@ -14,6 +14,9 @@ import {
   incrementUnreadCount,
 } from "@/lib/telegram-db-helpers";
 import type { TelegramMessage } from "@/db/schema";
+import { isDemo } from "@/lib/demo/config";
+import { messageCarriesMedia } from "@/lib/demo/mediaMessages";
+import { demoBlockedBody } from "@firstline/shared/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +70,11 @@ export async function PATCH(request: NextRequest) {
 
     // Parse the request body
     const messageData = await request.json();
+
+    // A demo keeps photos and voice notes on the device: messages are text only.
+    if (messageCarriesMedia(messageData) && (await isDemo())) {
+      return NextResponse.json(demoBlockedBody(), { status: 403 });
+    }
 
     // Validate required fields
     const fieldValidation = validateRequiredFields(messageData, [
