@@ -120,7 +120,7 @@ describe("describeJob", () => {
   });
 });
 
-describe("API client exports in past runs (P7-PAST-RUNS)", () => {
+describe("API client exports, listed under API clients (Kyle, 2026-12-15)", () => {
   const api = (over: Partial<JobView> = {}) =>
     job({ kind: "api_export", apiExport: { clientName: "District reporting server", level: "group" }, ...over });
 
@@ -133,9 +133,14 @@ describe("API client exports in past runs (P7-PAST-RUNS)", () => {
   });
 
   test("title with the client's name and the level", () => {
-    expect(apiExportTitle(api())).toEqual({ title: "FHIR API export · District reporting server", level: "Mission level" });
+    expect(apiExportTitle(api())).toEqual({
+      title: "FHIR API export · District reporting server",
+      clientName: "District reporting server",
+      level: "Mission level",
+    });
     expect(apiExportTitle(api({ apiExport: { clientName: null, level: "system" } }))).toEqual({
       title: "FHIR API export · a removed system",
+      clientName: "a removed system",
       level: "System level",
     });
     expect(apiExportTitle(api({ apiExport: { clientName: "Warehouse", level: "patient" } })).level).toBe("Patient level");

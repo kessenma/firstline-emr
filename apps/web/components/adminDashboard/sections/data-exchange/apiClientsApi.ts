@@ -2,6 +2,7 @@
 // Browser client for the FHIR API client admin routes (shapes in lib/fhir/api/api.ts → Admin).
 
 import { API_ROUTES, type ApiClientListResponse, type ApiClientRequest, type ApiClientView } from "@/lib/fhir/api/api";
+import type { ApiExportListResponse } from "@/lib/fhir/jobs/api";
 import { DataExchangeError, messageForStatus } from "./dataExchangeApi";
 
 const BASE = API_ROUTES.adminClients;
@@ -31,6 +32,9 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 export const apiClientsApi = {
   list: (token?: string) => request<ApiClientListResponse>("", { method: "GET" }, token).then((r) => r.clients),
+  /** The clients' bulk exports, newest first (`more`: older ones exist). */
+  exports: (limit: number, token?: string) =>
+    request<ApiExportListResponse>(`/exports?limit=${encodeURIComponent(String(limit))}`, { method: "GET" }, token),
   create: (body: ApiClientRequest, token?: string) => request<ApiClientView>("", json("POST", body), token),
   update: (id: string, body: ApiClientRequest, token?: string) =>
     request<ApiClientView>(`/${encodeURIComponent(id)}`, json("PUT", body), token),

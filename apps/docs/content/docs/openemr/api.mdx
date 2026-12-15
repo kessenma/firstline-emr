@@ -151,6 +151,12 @@ curl -i -H "Authorization: Bearer <token>" https://<your server>/api/fhir/bulk/<
   again, register it again (a new client id).
 - **Edit** applies from the next request. To change keys, paste a set with the old and new key,
   then the new one alone.
+- **Exports by these systems**, below the clients, lists every client's bulk exports, newest
+  first: when it started, which system, the level (system, patient or mission), its status, the
+  records per type and when it finished. 20 show at first; **Show more** adds older ones. The
+  files stay the system's: nothing to download there.
+- An admin's command-line key with the **API clients** permission can do the same from a
+  terminal: `firstline api-clients list`, `add`, `edit` and `revoke`.
 
 ## What it never does
 
