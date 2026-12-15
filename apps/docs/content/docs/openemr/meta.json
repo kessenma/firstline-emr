@@ -8,6 +8,7 @@
     "it-admin-guide",
     "connect",
     "send",
-    "api"
+    "api",
+    "command-line"
   ]
 }
