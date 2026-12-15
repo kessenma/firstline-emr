@@ -263,6 +263,18 @@ export const forgetRecentServer = (baseUrl: string): void => {
   storage.set(RECENT_SERVERS_KEY, JSON.stringify(removeRecentServer(getRecentServers(), baseUrl)));
 };
 
+/**
+ * Forget a server: it leaves the recent list, and when it is the one the app points at,
+ * the app asks for an address again on the first screen. Callers sign out and clear the
+ * local database themselves (see services/DemoService for leaving the demo).
+ */
+export const forgetServer = (baseUrl: string): void => {
+  const base = serverKey(baseUrl);
+  const wasActive = getActiveBaseUrl() === base;
+  forgetRecentServer(base);
+  if (wasActive) storage.remove(SERVER_CHOSEN_KEY);
+};
+
 /** The service addresses a server advertised (null when it never said). */
 export const getServerServices = (baseUrl: string): ServerServices | null => {
   try {
