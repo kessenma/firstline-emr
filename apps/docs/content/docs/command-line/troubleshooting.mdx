@@ -1,0 +1,54 @@
+---
+title: When something fails
+description: What firstline's error messages mean and what to do, from pairing and key problems to files, missions and an unreachable server.
+---
+
+Start with `firstline doctor`. It checks this machine, the key, the clock and the server's
+exchange setup (object storage, `FHIR_CONNECTION_KEY`, the OpenEMR connection), and changes
+nothing. The exit code says the kind of problem: see
+[Exit codes](/command-line/automation/#exit-codes).
+
+## Pairing and keys
+
+| The command says | What to do |
+| --- | --- |
+| Not paired with a server yet. Run: firstline login &lt;server&gt; | [Make a key and pair](/command-line/keys/). On the server, use `docker exec` so the key on the volume is found |
+| Not paired with &lt;address&gt; | Use the address you paired with, or pair this one |
+| This code isn't right. Check it, or make a new key in Data exchange. | Typo, or the code was already used |
+| This code has expired. Make a new key in Data exchange. | Codes last 10 minutes |
+| This key was revoked. / This key expired on … | Make a new key and pair again |
+| This key may not import. Make a new key that may, in Data exchange. | The key lacks that permission (exit 3). What a key may do is fixed once it's made |
+| The account this key belongs to is no longer an active admin … | Pair with an admin's key |
+| The key file … can be read or changed by other users … Run: chmod 600 … | Run the `chmod` it prints |
+| The CLI's request was signed at the wrong time; check this machine's clock. | Fix the clock; `firstline doctor` shows the difference |
+| This key was paired for another server address … Run firstline login again. | The server's address changed: pair again |
+
+## The CLI itself
+
+| The command says | What to do |
+| --- | --- |
+| … Download the CLI again: https://…/cli/firstline.mjs | The server was updated; [download the file again](/command-line/#get-it) |
+| firstline needs Node 20 or newer | Update Node, or run it with Bun |
+
+## Files, missions and jobs
+
+| The command says | What to do |
+| --- | --- |
+| … already exists. Choose another name, or add --force to replace it. | Pick another `--out` |
+| No mission "…" (give its id or exact name). | Check the name; two missions with one name need the id |
+| … needs a confirmation: run it in a terminal, or add --yes. | Add `--yes` in scripts, once you're sure |
+| Exit 5: a job of the same kind is running | Wait for it, or add `--wait` |
+| Exit 10: the run waits for a decision | Decide in Data exchange, or `firstline jobs watch <job>` on a terminal ([more](/command-line/automation/#when-a-run-waits-for-a-decision-exit-10)) |
+
+## The server
+
+| The command says | What to do |
+| --- | --- |
+| Couldn't reach … for 2 minutes | The server was down or redeploying; run it again, or `firstline jobs watch <job>` |
+| Exit 6: not set up on the server | [Object storage](/services/object-storage/) isn't set up, or for OpenEMR `FHIR_CONNECTION_KEY` is missing; `firstline doctor` says which. Settings: [Service: web app](/services/web/) |
+
+OpenEMR messages (no connection, sign in again, certificate changed):
+[OpenEMR from the command line](/openemr/command-line/#when-something-fails).
+
+Still stuck? Every run shows in **Past runs** in [Data exchange](/admin/data-exchange/) with its
+report, the same as a run started in the web.

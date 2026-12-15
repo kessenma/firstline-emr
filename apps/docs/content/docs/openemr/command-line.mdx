@@ -1,227 +1,43 @@
 ---
-title: "The command line: firstline"
-description: For admins and IT. Get the firstline command, pair it with a key from Data exchange, and run exports, imports and OpenEMR exchange from a terminal or a scheduled job. Exit codes, automation examples, the OpenEMR setup script and troubleshooting.
+title: "OpenEMR from the command line"
+description: For admins and IT. Connect, test, pull from and send to OpenEMR with the firstline command, print OpenEMR's setup or a setup script for its host, and run an unattended pull.
 ---
 
-`firstline` runs the [Data exchange](/admin/data-exchange/) work from a terminal or a scheduled
-job: export and import FHIR files, follow runs, pull from and send to a connected OpenEMR, and
-manage [FHIR API](/openemr/api/) clients. Same preview, report, undo and log as the web, without
-a browser tab kept open. Each run shows in **Past runs**
-as yours, "from the command line (Backup host)". Tried on a local test server with made-up
-patients, December 2026.
-
-It is for admins and whoever runs the server. A FHIR export holds patient data, but it **isn't a
-backup**: users, messages, settings and photos aren't in it. See
-[Backups and restore](/self-hosting/backups/).
-
-## Get it
-
-Every Firstline server carries the CLI that matches it.
-
-**On the server**, nothing to install. The web container has it:
-
-```sh
-docker exec <web container> firstline --help
-```
-
-Keys made there are kept on the `firstline-cli` volume, so a redeploy doesn't lose them.
-
-**On another machine** (a laptop, a backup host), download it from your server and run it with
-Node 20 or newer (Bun works too):
-
-```sh
-curl -fsSLO https://firstline.example.org/cli/firstline.mjs
-node firstline.mjs --version
-# firstline 0.1.0 (contract 1.0)
-```
-
-To type `firstline` instead, put a small wrapper on the `PATH`:
-
-```sh
-sudo mkdir -p /opt/firstline && sudo mv firstline.mjs /opt/firstline/
-printf '#!/bin/sh\nexec node /opt/firstline/firstline.mjs "$@"\n' | sudo tee /usr/local/bin/firstline
-sudo chmod 755 /usr/local/bin/firstline
-```
-
-After a Firstline update, download it again. A copy that no longer matches its server stops with
-"Download the CLI again" and the address to use.
-
-## Make a key
-
-**Admin dashboard → System Tools → Data Exchange → Command-line keys → New key.** A key acts as
-the admin who made it, and only for what it may do. Make one per machine.
-
-<Shot id="fhircli-01-keys-empty" where="web" alt="The Command-line keys panel with no keys yet and a New key button">
-  Local demo, no keys yet.
-</Shot>
-
-<Shot id="fhircli-02-new-key" where="web" notes="below" alt="New command-line key: the name Backup host, Export ticked, Import, OpenEMR and API clients unticked with a caution under API clients, and 90 days chosen" marks={[
-  { title: 'Name', text: 'The machine it is for.', x: 680, y: 260, box: [55, 231, 596, 58] },
-  { title: 'What it may do', text: 'Export is ticked; tick only what that machine needs. A backup host needs Export alone.', x: 28, y: 340, box: [55, 325, 1330, 262] },
-  { title: 'API clients', text: 'Registering a system decides who can read patient data. Never ticked for you.', x: 862, y: 571 },
-  { title: 'Expires after', text: '30, 90 or 365 days. There is no "never".', x: 28, y: 620, box: [55, 598, 1330, 184] },
-  { title: 'Make key', text: 'Shows a one-time code.', x: 28, y: 818, box: [55, 792, 112, 52] },
-]}>
-  Local demo.
-</Shot>
-
-| May | Lets the command |
-| --- | --- |
-| **Export** | Export all charts, or one chart, as FHIR files |
-| **Import** | Import FHIR files, with the same preview and undo; undo imports and pulls |
-| **OpenEMR** | Connect, pull, send, automatic sending, document category, disconnect |
-| **API clients** | Register, change and revoke [FHIR API](/openemr/api/) clients |
-
-Any key can list jobs and show one. A key can't do anything else in the admin dashboard.
-
-<Shot id="fhircli-03-pairing-code" where="web" notes="below" alt="The pairing code for Backup host, blurred, the login command to type, and the new key waiting for pairing" marks={[
-  { title: 'Pairing code', text: 'Shown once. It works once, for 10 minutes. Blurred here.', x: 28, y: 362, box: [55, 325, 295, 74] },
-  { title: 'Command', text: "Run it on the machine that gets the key. It names your server's public address.", x: 28, y: 475, box: [55, 452, 451, 47] },
-  { title: 'Docs', text: 'Opens this page.', x: 1004, y: 538, box: [724, 519, 259, 38] },
-  { title: 'Waiting for pairing', text: 'Turns Active once the command pairs. A code not used in time shows Code expired: make a new key.', x: 375, y: 707, box: [186, 684, 170, 46] },
-]}>
-  Local demo, right after Make key. The address is replaced with `firstline.example.org`.
-</Shot>
-
-## Pair: `firstline login`
-
-```sh
-firstline login https://firstline.example.org
-# Pairing code from Data exchange (e.g. K7QM-2XRD5-PAHN4): <code>
-# Paired with https://firstline.example.org as Amira Haddad (export).
-# Key "Backup host" expires 2027-03-15. Key file: ~/.config/firstline/<file>.json
-```
-
-- The machine makes its own key pair. The private key stays in a file only you can read
-  (`~/.config/firstline/`, or `--config`); Firstline keeps the public key. Nothing secret is ever
-  shown in the web or typed as an option.
-- In a script, pipe the code in: `firstline login https://firstline.example.org < code.txt`. On
-  the server: `docker exec -it <web container> firstline login https://firstline.example.org`.
-- An organization's own certificate authority: `--ca-file ca.pem`.
-- `firstline whoami` shows the server, admin, key, what it may do, expiry and last use;
-  `firstline doctor` checks the key, the clock, object storage, `FHIR_CONNECTION_KEY` and the
-  OpenEMR connection, and changes nothing. `firstline logout` revokes the key and deletes it here.
-
-## The keys list
-
-<Shot id="fhircli-04-keys-list" where="web" notes="below" alt="Three keys: Clinic laptop expiring in 6 days, Backup host active, Old laptop revoked and greyed, each with what it may do and when and where it was last used" marks={[
-  { title: 'Expires in 6 days', text: 'Shown in a key’s last week.', x: 370, y: 263, box: [186, 241, 161, 44] },
-  { title: 'May', text: 'Fixed once the key is made. Need more? Make a new key.', x: 309, y: 319, box: [323, 305, 257, 95] },
-  { title: 'Last used', text: 'When, from which address and with which CLI version. Addresses blurred here.', x: 846, y: 319, box: [860, 305, 257, 95] },
-  { title: 'Revoke', text: 'Any admin can revoke any key.', x: 1240, y: 270, box: [1260, 240, 125, 59] },
-  { title: 'Revoked', text: 'Stays listed, greyed. It can’t be turned back on.', x: 24, y: 714, box: [38, 700, 1364, 157] },
-]}>
-  Local demo, three made-up keys; the expiry set close by hand. Admin names, addresses and key
-  fingerprints blurred.
-</Shot>
-
-<Shot id="fhircli-05-revoke-confirm" where="web" alt="Revoke Old laptop? Commands using this key stop at once; a run it started stays in Past runs for the web to finish. A revoked key can't be turned back on.">
-  Local demo, Revoke on a made-up key.
-</Shot>
-
-A key also stops at once when its admin loses admin rights or is deactivated.
+With a key that may work with **OpenEMR**, `firstline openemr …` does the [Connect](/openemr/connect/)
+and [Send](/openemr/send/) steps from a terminal or a scheduled job. Getting the command, keys and
+exit codes are in the [Command line](/command-line/) section.
 
 ## Commands
 
-`firstline --help` lists every command; `firstline <command> --help` lists every option.
-
 | Command | Does |
 | --- | --- |
-| `export all` | Every chart (or `--mission`, `--types`) as FHIR files: a zip, a folder or stdout |
-| `export patient <id or record no.>` | One chart as a FHIR Bundle |
-| `import <file>` | Upload, preview, confirm, report. `--dry-run` previews only |
-| `import undo <job>` | Undo an import or pull |
-| `jobs`, `jobs show`, `jobs watch`, `jobs download`, `jobs cancel` | Past runs; `watch` carries on a run that stopped |
-| `openemr status`, `connect`, `test`, `sign-in`, `pull`, `readiness`, `send` | The [Connect](/openemr/connect/) and [Send](/openemr/send/) steps |
-| `openemr recipe` | The OpenEMR-side setup, printed or as a script (below) |
-| `openemr auto-send`, `document-category`, `disconnect` | As in the web; disconnecting and turning automatic sending on ask first |
-| `api-clients list`, `add`, `edit`, `revoke` | [FHIR API](/openemr/api/) clients |
+| `openemr status` | The connection: version, last pull and send, sign-in, automatic sending |
+| `openemr connect <address>` | Step 1 of Connect. `--private-network`, `--ca-file`, or `--trust-certificate` (shows the fingerprint and asks) |
+| `openemr test pull`, `openemr test send` | The **Test pulling** and **Test sending** checks |
+| `openemr sign-in` | Prints the OpenEMR sign-in link and waits up to 10 minutes while someone signs in, in a browser |
+| `openemr pull` | Pull, with the same preview rules as an import. `--mission`, `--dry-run`, `--duplicates` |
+| `openemr readiness` | Which patients can be sent, and why not. `--patients` or `--mission` |
+| `openemr send` | Readiness, then a send job with per-patient results. `--overwrite-changed` also sends records changed in OpenEMR since the last send |
+| `openemr auto-send status`, `on`, `missions <mission>…`, `off` | Automatic sending. Turning it on asks first; `--existing send` or `skip` answers "Send existing patients too?" |
+| `openemr document-category [name]` | Show or set the document category notes are filed under |
+| `openemr disconnect` | Forget the address, keys and sign-in; links to sent and pulled records stay. Asks first |
+| `openemr recipe` | OpenEMR's side of the setup, printed or as a script (below) |
 
 ```sh
-firstline export all --out charts.zip
-firstline export all --mission "Clinic A" --types Patient,Condition --out clinic-a/
-firstline import charts.zip --mission "Clinic A" --dry-run
+firstline openemr connect https://openemr.example.org
+firstline openemr test pull
+firstline openemr sign-in
+firstline openemr pull --mission "Clinic A" --dry-run
 firstline openemr send --mission "Clinic A"
 ```
 
-- Missions go by id or exact name; patients by id or record number.
-- Files are written owner-only and never over an existing file without `--force`. Patient data
-  isn't printed to a terminal without `--force`.
-- Every command that starts a job prints its id on stderr first. If one of the same kind is
-  running, it stops with exit 5 (`--wait` waits instead).
-- Possible duplicates are asked one by one on a terminal (merge or new). Without one, the run
-  stops and waits for an admin (exit 10). `--duplicates new` adds them all as new patients.
-  Nothing merges without a person choosing.
-
-## `--json` and exit codes
-
-`--json` prints one JSON object on stdout: a `cli` block (`command`, `exitCode`, `files`,
-`warnings`, `jobId`) plus the job or list the command read. `--quiet` prints only errors and
-warnings.
-
-```sh
-firstline export all --out charts.zip --json --quiet | jq .cli.exitCode
-```
-
-| Code | Means |
-| --- | --- |
-| 0 | Done |
-| 1 | Failed (a job failed, or something unexpected) |
-| 2 | Usage: bad option, file missing or too large, ambiguous mission, CLI version mismatch |
-| 3 | Firstline refused the key: not paired, expired, revoked, missing permission, no longer an admin |
-| 4 | Not found: job, patient, mission |
-| 5 | Wrong state: a job of the same kind is running, or the job can't do that now |
-| 6 | Not set up on the server: `FHIR_CONNECTION_KEY`, object storage, no OpenEMR connection |
-| 7 | Done with problems: some records refused, not ready or failed (the report says which) |
-| 8 | Server unreachable, TLS failure, or server errors after 2 minutes of retries |
-| 9 | OpenEMR needs a person: sign in again, certificate changed, client disabled |
-| 10 | Needs a decision: possible duplicates; the job waits in Data exchange |
-| 130 | Interrupted (Ctrl-C); the job is left as it was |
-
-The numbers never change meaning: <Source path="packages/shared/src/cli/exitCodes.ts" />.
-
-## Automation examples
-
-A nightly export, kept 14 days, on a backup host with an **Export** key:
-
-```sh
-# crontab -e   (% must be written \% in a crontab)
-PATH=/usr/local/bin:/usr/bin:/bin
-15 2 * * * firstline export all --out /srv/exports/firstline-$(date +\%F).zip --quiet && find /srv/exports -name 'firstline-*.zip' -mtime +14 -delete
-```
-
-The same on the Firstline server itself, without installing anything:
-
-```sh
-docker exec <web container> firstline export all --out - > /srv/exports/firstline.zip
-```
-
-An unattended pull of new OpenEMR patients into one mission (**OpenEMR** key). Exit 10 means a
-possible duplicate waits for an admin, who got a notice:
-
-```sh
-#!/bin/sh
-# /usr/local/bin/firstline-nightly-pull, run from cron
-firstline openemr pull --mission "Clinic A" --json >> /var/log/firstline-pull.jsonl
-code=$?
-case $code in
-  0) ;;
-  10) echo "A possible duplicate waits in Data exchange; an admin decides." ;;
-  9) echo "OpenEMR needs a person: run firstline openemr sign-in." ;;
-  *) echo "firstline pull ended with exit $code" ;;
-esac
-exit $code
-```
-
-A waiting run shows as **Waiting for an admin** in Past runs. Deciding there (or with
-`firstline jobs watch <job>` on a terminal) clears the notice for every admin. Running the same
-pull or import twice adds nothing twice.
+`--yes` answers the questions in a script. It never chooses for possible duplicates.
 
 ## OpenEMR's side: the recipe and setup script
 
 `firstline openemr recipe` prints what to turn on in OpenEMR for the connected server: four
 Docker settings, or the same as SQL for other installs and OpenEMR 7.x, then the steps that stay
-in OpenEMR's screens. Before connecting, give the address:
+in OpenEMR's screens. `--docker` or `--sql` prints only one. Before connecting, give the address:
 
 ```sh
 firstline openemr recipe --address https://openemr.example.org
@@ -247,51 +63,45 @@ sh setup-openemr.sh --apply    # asks, then changes them
 - Enabling the two Firstline clients and adding `user/prescription.crds` stay in **Admin →
   System → API Clients**, so OpenEMR keeps its own audit entry.
 
+## An unattended pull
+
+New OpenEMR patients into one mission each night. Exit 10 means a possible duplicate waits for an
+admin, who got a notice; exit 9 means OpenEMR needs a person.
+
+```sh
+#!/bin/sh
+# /usr/local/bin/firstline-nightly-pull, run from cron
+firstline openemr pull --mission "Clinic A" --json >> /var/log/firstline-pull.jsonl
+code=$?
+case $code in
+  0) ;;
+  10) echo "A possible duplicate waits in Data exchange; an admin decides." ;;
+  9) echo "OpenEMR needs a person: run firstline openemr sign-in." ;;
+  *) echo "firstline pull ended with exit $code" ;;
+esac
+exit $code
+```
+
+Running the same pull twice adds nothing twice. More: [Scripts and scheduled jobs](/command-line/automation/).
+
 ## What it doesn't do
 
-- **Sign in to OpenEMR.** `firstline openemr sign-in` prints the link and waits up to 10 minutes
-  while someone signs in, in a browser.
-- **Merge patients on its own.** Possible duplicates wait for a person.
-- **Run anything on the OpenEMR server.** The setup script is a file someone there reads and runs.
+- **Sign in to OpenEMR**, or **run anything on the OpenEMR server.** The setup script is a file someone there reads and runs.
 - **Pause, resume or retry automatic sending**, or show its queues: the web card does that.
-- **Users, missions, backups or server settings.** It covers data exchange only.
-- **Back up the server.** See [Backups and restore](/self-hosting/backups/).
-
-## When a key is about to expire
-
-- Every command in a key's last 7 days prints one line on stderr, also with `--quiet`, and
-  `--json` carries it in `cli.warnings`:
-  `This key expires in 6 days (2026-12-20). Make a new key in Data exchange and run firstline login again.`
-- Admins get a notice 7 days, 3 days and 24 hours before, and when it expires: "Command-line key
-  "Clinic laptop" expires in 7 days, on 20 Dec 2026." A revoked key gets none.
-- Make a new key, run `firstline login` again on that machine, then revoke the old key.
 
 ## When something fails
 
 | The command says | What to do |
 | --- | --- |
-| Not paired with a server yet. Run: firstline login &lt;server&gt; | Make a key and pair. On the server, use `docker exec` so the key on the volume is found |
-| Not paired with &lt;address&gt; | Use the address you paired with, or pair this one |
-| This code isn't right. Check it, or make a new key in Data exchange. | Typo, or the code was already used |
-| This code has expired. Make a new key in Data exchange. | Codes last 10 minutes |
-| This key was revoked. / This key expired on … | Make a new key and pair again |
-| This key may not import. Make a new key that may, in Data exchange. | The key lacks that permission (exit 3) |
-| The account this key belongs to is no longer an active admin … | Pair with an admin's key |
-| The key file … can be read or changed by other users … Run: chmod 600 … | Run the `chmod` it prints |
-| The CLI's request was signed at the wrong time; check this machine's clock. | Fix the clock; `firstline doctor` shows the difference |
-| This key was paired for another server address … Run firstline login again. | The server's address changed: pair again |
-| … Download the CLI again: https://…/cli/firstline.mjs | The server was updated; download the file again |
-| firstline needs Node 20 or newer | Update Node, or run it with Bun |
-| … already exists. Choose another name, or add --force to replace it. | Pick another `--out` |
-| No mission "…" (give its id or exact name). | Check the name; two missions with one name need the id |
-| Couldn't reach … for 2 minutes | The server was down or redeploying; run it again, or `firstline jobs watch <job>` |
 | No OpenEMR server is connected. | `firstline openemr connect`, after the recipe |
-| … needs a confirmation: run it in a terminal, or add --yes. | Add `--yes` in scripts, once you're sure |
+| Exit 9: OpenEMR needs a person | Sign in again (`firstline openemr sign-in`), or check the certificate and the two clients in OpenEMR |
+| Exit 6: not set up on the server | The server needs `FHIR_CONNECTION_KEY` ([Connect](/openemr/connect/#for-whoever-runs-the-server)) |
+
+Other messages: [When something fails](/command-line/troubleshooting/).
 
 ## Related
 
-- [Data exchange](/admin/data-exchange/) (admin)
 - [Setting up OpenEMR exchange: an IT admin's guide](/openemr/it-admin-guide/)
-- [Export charts as FHIR](/openemr/export/) and [Import patients](/openemr/import/)
-- [Security checklist](/self-hosting/security-checklist/#command-line-keys)
-- [Backups and restore](/self-hosting/backups/)
+- [Connect an OpenEMR server](/openemr/connect/) and [Send patients to OpenEMR](/openemr/send/)
+- [Keys: make, pair, revoke](/command-line/keys/)
+- [Data exchange](/admin/data-exchange/) (admin)

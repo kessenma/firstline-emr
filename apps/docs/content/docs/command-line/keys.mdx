@@ -1,0 +1,102 @@
+---
+title: "Keys: make, pair, revoke"
+description: Make a command-line key in Data exchange, pair a machine with firstline login, choose what it may do, and handle expiry and revoking.
+---
+
+The CLI works with a key: one per machine, made by an admin in the web and paired with
+`firstline login`. Need the command first? See [Get it](/command-line/#get-it).
+
+## Make a key
+
+**Admin dashboard → System Tools → Data Exchange → Command-line keys → New key.** A key acts as
+the admin who made it, and only for what it may do.
+
+<Shot id="fhircli-01-keys-empty" where="web" alt="The Command-line keys panel with no keys yet and a New key button">
+  Local demo, no keys yet.
+</Shot>
+
+<Shot id="fhircli-02-new-key" where="web" notes="below" alt="New command-line key: the name Backup host, Export ticked, Import, OpenEMR and API clients unticked with a caution under API clients, and 90 days chosen" marks={[
+  { title: 'Name', text: 'The machine it is for.', x: 680, y: 260, box: [55, 231, 596, 58] },
+  { title: 'What it may do', text: 'Export is ticked; tick only what that machine needs. A backup host needs Export alone.', x: 28, y: 340, box: [55, 325, 1330, 262] },
+  { title: 'API clients', text: 'Registering a system decides who can read patient data. Never ticked for you.', x: 862, y: 571 },
+  { title: 'Expires after', text: '30, 90 or 365 days. There is no "never".', x: 28, y: 620, box: [55, 598, 1330, 184] },
+  { title: 'Make key', text: 'Shows a one-time code.', x: 28, y: 818, box: [55, 792, 112, 52] },
+]}>
+  Local demo.
+</Shot>
+
+| May | Lets the command |
+| --- | --- |
+| **Export** | Export all charts, or one chart, as FHIR files |
+| **Import** | Import FHIR files, with the same preview and undo; undo imports and pulls |
+| **OpenEMR** | Connect, pull, send, automatic sending, document category, disconnect |
+| **API clients** | Register, change and revoke [FHIR API](/openemr/api/) clients |
+
+Any key can list jobs and show one. A key can't do anything else in the admin dashboard.
+
+<Callout type="warn">
+  **Tick API clients rarely.** A key with it can register a system that reads patient data over
+  the FHIR API, all patients included. Give it only to a machine you trust with that.
+</Callout>
+
+## Pair: `firstline login`
+
+<Shot id="fhircli-03-pairing-code" where="web" notes="below" alt="The pairing code for Backup host, blurred, the login command to type, and the new key waiting for pairing" marks={[
+  { title: 'Pairing code', text: 'Shown once. It works once, for 10 minutes. Blurred here.', x: 28, y: 362, box: [55, 325, 295, 74] },
+  { title: 'Command', text: "Run it on the machine that gets the key. It names your server's public address.", x: 28, y: 475, box: [55, 452, 451, 47] },
+  { title: 'Docs', text: 'Opens this page.', x: 1004, y: 538, box: [724, 519, 259, 38] },
+  { title: 'Waiting for pairing', text: 'Turns Active once the command pairs. A code not used in time shows Code expired: make a new key.', x: 375, y: 707, box: [186, 684, 170, 46] },
+]}>
+  Local demo, right after Make key. The address is replaced with `firstline.example.org`.
+</Shot>
+
+```sh
+firstline login https://firstline.example.org
+# Pairing code from Data exchange (e.g. K7QM-2XRD5-PAHN4): <code>
+# Paired with https://firstline.example.org as Amira Haddad (export).
+# Key "Backup host" expires 2027-03-15. Key file: ~/.config/firstline/<file>.json
+```
+
+- The machine makes its own key pair. The private key stays in a file only you can read
+  (`~/.config/firstline/`, or `--config`); Firstline keeps the public key. Nothing secret is shown
+  in the web or typed as an option.
+- In a script, pipe the code in: `firstline login https://firstline.example.org < code.txt`. On
+  the server: `docker exec -it <web container> firstline login https://firstline.example.org`.
+- An organization's own certificate authority: `--ca-file ca.pem`.
+- `firstline whoami` shows the server, admin, key, what it may do, expiry and last use.
+  `firstline doctor` checks the key, the clock and the server's exchange setup, and changes
+  nothing.
+
+## The keys list
+
+<Shot id="fhircli-04-keys-list" where="web" notes="below" alt="Three keys: Clinic laptop expiring in 6 days, Backup host active, Old laptop revoked and greyed, each with what it may do and when and where it was last used" marks={[
+  { title: 'Expires in 6 days', text: 'Shown in a key’s last week.', x: 370, y: 263, box: [186, 241, 161, 44] },
+  { title: 'May', text: 'Fixed once the key is made. Need more? Make a new key.', x: 309, y: 319, box: [323, 305, 257, 95] },
+  { title: 'Last used', text: 'When, from which address and with which CLI version. Addresses blurred here.', x: 846, y: 319, box: [860, 305, 257, 95] },
+  { title: 'Revoke', text: 'Any admin can revoke any key.', x: 1240, y: 270, box: [1260, 240, 125, 59] },
+  { title: 'Revoked', text: 'Stays listed, greyed. It can’t be turned back on.', x: 24, y: 714, box: [38, 700, 1364, 157] },
+]}>
+  Local demo, three made-up keys; the expiry set close by hand. Admin names, addresses and key
+  fingerprints blurred.
+</Shot>
+
+## When a key is about to expire
+
+- Every command in a key's last 7 days prints one line on stderr, also with `--quiet`, and
+  `--json` carries it in `cli.warnings`:
+  `This key expires in 6 days (2026-12-20). Make a new key in Data exchange and run firstline login again.`
+- Admins get a notice 7 days, 3 days and 24 hours before, and when it expires: "Command-line key
+  "Clinic laptop" expires in 7 days, on 20 Dec 2026." A revoked key gets none.
+- Make a new key, run `firstline login` again on that machine, then revoke the old key.
+
+## Revoke
+
+**Revoke** in the list, or `firstline logout` on the machine (it revokes the key and deletes it
+there). Revoke when a machine is lost, sold or reused: a copied key file works elsewhere.
+
+<Shot id="fhircli-05-revoke-confirm" where="web" alt="Revoke Old laptop? Commands using this key stop at once; a run it started stays in Past runs for the web to finish. A revoked key can't be turned back on.">
+  Local demo, Revoke on a made-up key.
+</Shot>
+
+A key also stops at once when its admin loses admin rights or is deactivated. More on keeping
+keys safe: [Security checklist](/self-hosting/security-checklist/#command-line-keys).

@@ -1,0 +1,68 @@
+---
+title: "The firstline command"
+description: For admins and IT. What the firstline command does, who it is for, and how to get it on the server or another machine.
+---
+
+`firstline` does the [Data exchange](/admin/data-exchange/) work from a terminal or a scheduled
+job: export and import FHIR files, follow runs, work with a connected OpenEMR, and manage
+[FHIR API](/openemr/api/) clients. You get the same preview, report, undo and log as in the web,
+without keeping a browser tab open. Each run shows in **Past runs** as yours, "from the command
+line (Backup host)". Tried on a local test server with made-up patients, December 2026.
+
+## Who it's for
+
+Admins, and whoever runs the server. A key acts as the admin who made it, and only for what it
+may do. Typical uses:
+
+- A nightly FHIR export to a backup host.
+- An export or import from a script, with no page kept open.
+- Setting up and running [OpenEMR exchange](/openemr/command-line/) from a terminal.
+
+A FHIR export holds patient data, but it **isn't a backup**: users, messages, settings and photos
+aren't in it. See [Backups and restore](/self-hosting/backups/).
+
+## Get it
+
+Every Firstline server carries the CLI that matches it.
+
+**On the server**, nothing to install. The web container has it:
+
+```sh
+docker exec <web container> firstline --help
+```
+
+Keys made there are kept on the `firstline-cli` volume, so a redeploy doesn't lose them.
+
+**On another machine** (a laptop, a backup host), download it from your server and run it with
+Node 20 or newer (Bun works too):
+
+```sh
+curl -fsSLO https://firstline.example.org/cli/firstline.mjs
+node firstline.mjs --version
+# firstline 0.1.0 (contract 1.0)
+```
+
+To type `firstline` instead, put a small wrapper on the `PATH`:
+
+```sh
+sudo mkdir -p /opt/firstline && sudo mv firstline.mjs /opt/firstline/
+printf '#!/bin/sh\nexec node /opt/firstline/firstline.mjs "$@"\n' | sudo tee /usr/local/bin/firstline
+sudo chmod 755 /usr/local/bin/firstline
+```
+
+After a Firstline update, download it again. A copy that no longer matches its server stops with
+"Download the CLI again" and the address to use.
+
+## Then
+
+1. [Make a key and pair this machine](/command-line/keys/).
+2. Try `firstline whoami` and `firstline doctor`.
+3. Look through [the commands](/command-line/commands/), or
+   [schedule one](/command-line/automation/).
+
+## What it doesn't do
+
+- **Users, missions, backups or server settings.** Those stay in the admin dashboard.
+- **Merge patients on its own.** Possible duplicates wait for a person.
+- **Sign in to OpenEMR, or run anything on the OpenEMR server.** See
+  [OpenEMR from the command line](/openemr/command-line/).

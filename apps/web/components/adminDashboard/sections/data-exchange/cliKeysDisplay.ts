@@ -16,8 +16,8 @@ import {
 } from "@firstline/shared/cli";
 import type { JobStatusView } from "./jobDisplay";
 
-/** The docs page for the command line (P8-G). */
-export const CLI_DOCS_URL = "https://docs.firstline.care/openemr/command-line/";
+/** The docs page the pairing code links to: making and pairing keys (P8-G). */
+export const CLI_DOCS_URL = "https://docs.firstline.care/command-line/keys/";
 
 export const SCOPE_LABELS: Record<CliScope, { label: string; hint: string; caution?: string }> = {
   export: { label: "Export", hint: "Export all charts or one chart as FHIR files" },
