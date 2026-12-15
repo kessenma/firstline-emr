@@ -203,9 +203,10 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
 // demo policy above sees it.
 // File upload routes are the one exception: while the proxy runs on a request,
 // Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
-// (10 MB). Each of those routes checks its own caller and size limit.
+// (10 MB). Each of those routes checks its own caller and size limit, and asks
+// the demo policy itself (demoBlockForUpload in lib/demo/uploadGate.ts).
 // proxy.uploads.test.ts finds every route that reads an upload and fails until
-// its address is listed here.
+// its address is listed here; uploadGate.test.ts fails until it calls that check.
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",

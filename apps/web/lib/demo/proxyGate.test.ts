@@ -197,7 +197,7 @@ describe("where the proxy runs", () => {
     }
   });
 
-  test("except the file upload routes (proxy.uploads.test.ts)", () => {
+  test("except the upload routes, which ask the policy themselves (uploadGate.test.ts)", () => {
     for (const path of ["/api/feedback", "/api/admin/POST/backups/upload", "/api/patient/abc/upload-photo"]) {
       expect(`${path}: ${runs(path)}`).toBe(`${path}: false`);
     }

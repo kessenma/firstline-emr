@@ -1,6 +1,7 @@
 // apps/web/app/api/internal-messages/[id]/upload-audio/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { demoBlockedResponse } from "@/lib/demo/http";
@@ -34,6 +35,8 @@ import { demoBlockedResponse } from "@/lib/demo/http";
  * }
  */
 export async function POST(req: NextRequest) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
     // Extract thread ID from request URL
     const pathnameParts = req.nextUrl.pathname.split("/");
