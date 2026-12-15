@@ -13,13 +13,29 @@ import {
 import type { MediaThumbnailItem } from '../../../ui/MediaThumbnail';
 import { mapApiMediaType, matchesMediaFilter } from '@firstline/shared/media';
 import type { MediaFilter } from '@firstline/shared/media';
+import { DEMO_MEDIA_LABEL, type DemoMediaItem } from '../../../../services/demoMedia';
+import { useDemoChatMedia } from '../../../../hooks/useDemoMedia';
 
 export type TelegramMediaFilter = MediaFilter;
+
+/** A grid item; `demoLocal` marks one a demo visitor tried in the chat (never uploaded). */
+export type TelegramMediaItem = MediaThumbnailItem & { fileName?: string; demoLocal?: boolean };
+
+function demoChatItem(item: DemoMediaItem): TelegramMediaItem {
+  return {
+    id: item.id,
+    uri: item.uri,
+    type: item.type,
+    fileName: item.fileName,
+    caption: DEMO_MEDIA_LABEL,
+    demoLocal: true,
+  };
+}
 
 interface UseTelegramMediaViewModelReturn {
   mediaFilter: TelegramMediaFilter;
   setMediaFilter: (filter: TelegramMediaFilter) => void;
-  items: MediaThumbnailItem[];
+  items: TelegramMediaItem[];
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -142,11 +158,19 @@ export function useTelegramMediaViewModel(
     fetchMedia();
   }, [fetchMedia]);
 
-  // Filter items client-side based on selected filter
-  const items = useMemo(
-    () => allItems.filter(item => matchesMediaFilter(item.type, mediaFilter)),
-    [allItems, mediaFilter],
-  );
+  // Filter items client-side based on selected filter. Demo server only: what the visitor
+  // tried in this patient's chat comes first (kept on the phone; it is not in the server's
+  // list and its path is never sent anywhere).
+  const demoItems = useDemoChatMedia(telegramChatId);
+  const items = useMemo((): TelegramMediaItem[] => {
+    const stored = allItems.filter(item => matchesMediaFilter(item.type, mediaFilter));
+    if (demoItems.length === 0) return stored;
+    const tried = demoItems
+      .map(demoChatItem)
+      .reverse()
+      .filter(item => matchesMediaFilter(item.type, mediaFilter));
+    return [...tried, ...stored];
+  }, [allItems, mediaFilter, demoItems]);
 
   const refresh = useCallback(async () => {
     await fetchMedia();

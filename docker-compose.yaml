@@ -166,6 +166,9 @@ services:
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}
       - FIRSTLINE_UPDATE_CHECK=${FIRSTLINE_UPDATE_CHECK:-}
       - FIRSTLINE_UPDATE_REPO=${FIRSTLINE_UPDATE_REPO:-}
+      # Only for a public demo server with made-up patients. Leave unset.
+      - DEMO_MODE=${DEMO_MODE:-}
+      - DEMO_REVIEWER_PASSWORD=${DEMO_REVIEWER_PASSWORD:-}
     volumes:
       # Keys of the `firstline` command line run inside this container (docker exec <web>
       # firstline …), kept across deploys.

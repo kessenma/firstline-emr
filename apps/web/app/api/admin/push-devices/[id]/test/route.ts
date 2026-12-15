@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { notificationsServerHeaders } from "@/lib/notificationsServer";
+import { isDemo } from "@/lib/demo/config";
+import { demoBlockedBody } from "@firstline/shared/demo";
 
 export async function POST(
   request: NextRequest,
@@ -15,6 +17,12 @@ export async function POST(
     const session = await verifySessionFromRequest(request);
     if (!session || !session.isAdmin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    // This route calls the push server itself, so it carries its own guard:
+    // a demo server sends no push (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) {
+      return NextResponse.json(demoBlockedBody(), { status: 403 });
     }
 
     const { id: deviceId } = await params;

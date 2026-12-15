@@ -31,6 +31,9 @@ import SetupChecklistView from "./setup-checklist/SetupChecklistView";
 import CodeListNoticesReminderView from "./code-list-notices/CodeListNoticesReminderView";
 import OpenCoolifyButton from "./coolify/OpenCoolifyButton";
 import { ExpandableSection } from "./shared/ExpandableSection";
+import { DemoBlockedSection } from "./shared/DemoBlockedSection";
+import { demoBlockedSection } from "@/lib/demo/adminSections";
+import { useDemo } from "@/components/demo/useDemo";
 import { ToastContext, useToastState } from "@/components/hooks/useToast";
 import { ToastComponent } from "@/components/hooks/useToast";
 import {
@@ -41,6 +44,21 @@ import {
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+
+// ─── Section body ────────────────────────────────────────────────────────────
+
+/**
+ * A section's own screen. On a demo server, a section the demo doesn't run
+ * shows what it does and a note instead (lib/demo/adminSections.ts), and its
+ * component is never mounted, so it sends no requests.
+ */
+function SectionBody({ section }: { section: SectionDefinition }) {
+  const demo = useDemo();
+  const blocked = demo ? demoBlockedSection(section.id) : null;
+  if (blocked) return <DemoBlockedSection section={blocked} />;
+  const SectionComponent = section.component;
+  return <SectionComponent isDialog={false} />;
+}
 
 // ─── Grid View ───────────────────────────────────────────────────────────────
 
@@ -116,7 +134,6 @@ function SectionDetail({
   onBack: () => void;
 }) {
   const Icon = section.icon;
-  const SectionComponent = section.component;
 
   return (
     <div>
@@ -134,7 +151,7 @@ function SectionDetail({
             {section.title}
           </h2>
         </div>
-        <SectionComponent isDialog={false} />
+        <SectionBody section={section} />
       </Card>
     </div>
   );
@@ -176,7 +193,6 @@ function SectionAccordion({
               <Separator className="flex-1" />
             </div>
             {visible.map((section) => {
-              const SectionComponent = section.component;
               return (
                 <ExpandableSection
                   key={section.id}
@@ -186,7 +202,7 @@ function SectionAccordion({
                   isOpen={openSection === section.id}
                   onToggle={() => handleToggleSection(section.id)}
                 >
-                  <SectionComponent isDialog={false} />
+                  <SectionBody section={section} />
                 </ExpandableSection>
               );
             })}
@@ -213,6 +229,9 @@ const AdminDashboardContent = () => {
 
   const ctx = useAdminSectionNav()!;
   const { activeSection, selectSection, goBack } = ctx;
+  // The Coolify link and the setup checklist describe the real server: a demo
+  // doesn't show them (their routes are blocked there).
+  const demo = useDemo();
 
   const sectionsByCategory = useMemo(() => getSectionsByCategory(), []);
 
@@ -235,7 +254,7 @@ const AdminDashboardContent = () => {
       <div className="flex flex-col justify-between items-center mb-8 space-y-4 md:flex-row md:space-y-0">
         <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <OpenCoolifyButton />
+          {!demo && <OpenCoolifyButton />}
           <div className="relative">
             <Input
               type="text"
@@ -308,7 +327,7 @@ const AdminDashboardContent = () => {
       </div>
 
       {!searchTerm && <CodeListNoticesReminderView />}
-      {!searchTerm && <SetupChecklistView />}
+      {!searchTerm && !demo && <SetupChecklistView />}
 
       {viewMode === "grid" ? (
         <SectionGrid

@@ -8,6 +8,9 @@ import {
   addMessageToInternalThread,
 } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
+import { isDemo } from "@/lib/demo/config";
+import { messageCarriesMedia } from "@/lib/demo/mediaMessages";
+import { demoBlockedBody } from "@firstline/shared/demo";
 import {
   parsePatientCard,
   serializePatientCard,
@@ -130,6 +133,11 @@ export async function POST(
 
   const { id } = await props.params;
   const { text, type, mediaUrl } = await request.json();
+
+  // A demo keeps photos and voice notes on the device: messages are text only.
+  if (messageCarriesMedia({ type, mediaUrl }) && (await isDemo())) {
+    return NextResponse.json(demoBlockedBody(), { status: 403 });
+  }
 
   if (!id) {
     return NextResponse.json(

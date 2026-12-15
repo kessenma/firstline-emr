@@ -4,6 +4,7 @@
 import { FeatureFlags, FeatureFlagUtils } from '../../config/featureFlags';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
+import { demoBlockedMessage } from '../../utils/demoBlocked';
 
 // API Request/Response Types
 export interface ApiRequestOptions {
@@ -34,6 +35,8 @@ export class ApiError extends Error {
     public statusCode?: number,
     public source?: 'http' | 'powersync',
     public retryable: boolean = true,
+    /** True when a demo server refused the action (403 with `demo: true`). */
+    public demoBlocked: boolean = false,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -165,6 +168,12 @@ export abstract class BaseApiService {
       }
     }
 
+    // A demo server refused the action. Nothing to retry, and a cached answer would make
+    // a refused action look like it worked: the caller shows the server's text.
+    if (finalError.demoBlocked) {
+      throw finalError;
+    }
+
     // Check if we should retry
     if (options.retryOnFailure !== false && finalError.retryable) {
       const retryConfig = FeatureFlagUtils.getRetryConfig();
@@ -276,7 +285,11 @@ export abstract class BaseApiService {
       const response = await fetch(finalUrl, requestConfig);
 
       if (!response.ok) {
-        await response.text();
+        const errorText = await response.text();
+        const demoMessage = demoBlockedMessage(response.status, errorText);
+        if (demoMessage) {
+          throw new ApiError(demoMessage, response.status, 'http', false, true);
+        }
         throw new ApiError(
           `HTTP ${response.status}: ${response.statusText}`,
           response.status,

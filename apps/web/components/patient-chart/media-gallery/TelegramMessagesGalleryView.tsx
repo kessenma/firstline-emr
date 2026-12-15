@@ -21,6 +21,7 @@ import { useTelegramMessagesImageGalleryViewModel } from "./TelegramMessagesImag
 import { useTelegramMessagesVideoGalleryViewModel } from "./TelegramMessagesVideoGalleryViewModel";
 import { MediaViewer } from "@/components/ui/MediaViewer";
 import { RadioCard } from "@/components/ui/radio-card";
+import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
 
 interface TelegramMessagesGalleryViewProps {
   patientId: string;
@@ -92,6 +93,9 @@ const TelegramMessagesGalleryView: React.FC<
     : videos[currentVideoIndex]
       ? { ...videos[currentVideoIndex], type: "video" as const }
       : null;
+
+  // Demo only: the photo on show was kept on this device, never uploaded.
+  const currentIsDemo = isShowingImages && Boolean(photos[currentPhotoIndex]?.demoLocal);
 
   return (
     <div className="bg-background">
@@ -205,6 +209,12 @@ const TelegramMessagesGalleryView: React.FC<
                       )}
                     </div>
 
+                    {currentIsDemo && (
+                      <p className="mb-2 text-xs text-muted-foreground" data-demo-media-label>
+                        {DEMO_MEDIA_LABEL}
+                      </p>
+                    )}
+
                     {mediaItems.length > 1 && (
                       <div className="flex items-center mt-2">
                         <IconButton
@@ -312,6 +322,13 @@ const TelegramMessagesGalleryView: React.FC<
           hasMultiple={mediaItems.length > 1}
           currentIndex={currentIndex + 1}
           totalItems={mediaItems.length}
+          footer={
+            currentIsDemo ? (
+              <p className="text-sm text-foreground" data-demo-media-label>
+                {DEMO_MEDIA_LABEL}
+              </p>
+            ) : undefined
+          }
         />
       )}
     </div>

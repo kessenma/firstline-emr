@@ -1,4 +1,5 @@
 import { storageUtils } from '../utils/storage';
+import { demoBlockedMessage } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { getBaseUrl } from '../config';
 
@@ -10,6 +11,8 @@ interface ApiResponse<T = any> {
   data?: T;
   error?: string;
   status: number;
+  /** True when a demo server refused the action (403 with `demo: true`). */
+  demoBlocked?: boolean;
 }
 
 class ApiClient {
@@ -86,6 +89,18 @@ class ApiClient {
       if (!response.ok) {
         // Try to parse error message from response
         const errorData = await response.json().catch(() => ({}));
+
+        // A demo server's "not allowed" (403, demo: true). The session is fine: show the
+        // server's text and leave the stored sign-in alone.
+        const demoMessage = demoBlockedMessage(response.status, errorData);
+        if (demoMessage) {
+          return {
+            error: demoMessage,
+            status: response.status,
+            demoBlocked: true,
+          };
+        }
+
         const errorMessage =
           errorData.error ||
           errorData.message ||

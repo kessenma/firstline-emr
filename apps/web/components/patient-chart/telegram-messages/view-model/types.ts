@@ -16,4 +16,6 @@ export interface TelegramMessage {
     translatedText?: string
     isTranslated?: boolean
     showTranslated?: boolean
+    /** On a demo only: a photo or voice note kept in this page, never sent (plan D10). */
+    demoLocal?: boolean
 }

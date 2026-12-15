@@ -13,6 +13,7 @@ import { decryptBackup } from "@/lib/backup/encryptionService";
 import { storageService } from "@/lib/storage";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { backupTablesFor } from "@/lib/backup/tables";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   try {
@@ -135,6 +136,9 @@ export async function POST(request: Request) {
       adminCount: adminsInBackup.length,
     });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("Setup upload-and-preview error:", error);
     return NextResponse.json(
       { message: "Failed to process backup file" },

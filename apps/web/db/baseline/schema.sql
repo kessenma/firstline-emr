@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0070_cli_key_scope_api_clients
+-- covers-journal-through: 0079_cli_key_scope_api_clients
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1448,6 +1448,18 @@ CREATE TABLE "rx_order_items" (
 	"diagnosis_text" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "demo_state" (
+	"id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
+	"seed_version" varchar(64) NOT NULL,
+	"seeded_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_reset_at" timestamp with time zone,
+	"last_activity_at" timestamp with time zone,
+	"last_write_at" timestamp with time zone,
+	"entries_today" integer DEFAULT 0 NOT NULL,
+	"entries_day" date,
+	CONSTRAINT "demo_state_single_row" CHECK ("demo_state"."id" = 1)
 );
 
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;

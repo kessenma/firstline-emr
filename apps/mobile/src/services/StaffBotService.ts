@@ -12,6 +12,7 @@ import type {
 } from '@firstline/shared/staff-bot';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
+import { orgProfileStore } from './OrgProfileService';
 
 /** GET /api/server-info (apps/web/app/api/server-info/route.ts). */
 export interface ServerInfo {
@@ -135,8 +136,12 @@ export function getCachedServerInfo(): ServerInfo | null {
  * Whether to use Apple push on this server. Only a server that says it has no
  * Apple key turns push off; if the question can't be answered (offline, older
  * server without /api/server-info), keep asking for push as before.
+ *
+ * Never on a demo server: it sends no push, so the app doesn't ask for permission or
+ * register the device there (docs/features/demo-mode-contract.md, section 6).
  */
 export async function serverSupportsApplePush(): Promise<boolean> {
+  if (orgProfileStore.isDemo()) return false;
   try {
     const info = await getServerInfo();
     return info?.push?.apns !== false;
