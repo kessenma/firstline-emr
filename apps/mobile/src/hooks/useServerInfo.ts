@@ -5,9 +5,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { getApiUrl } from '../config';
 import { getCachedServerInfo, getServerInfo } from '../services/StaffBotService';
+import { useIsDemo } from './useOrgProfile';
 
 export function useServerInfo() {
   const apiUrl = getApiUrl();
+  // A demo server sends no push: nothing about Apple push is offered there.
+  const isDemo = useIsDemo();
   const { data, isLoading } = useQuery({
     queryKey: ['serverInfo', apiUrl],
     queryFn: getServerInfo,
@@ -19,6 +22,6 @@ export function useServerInfo() {
   return {
     serverInfo: data ?? null,
     isLoading,
-    applePush: data?.push?.apns !== false,
+    applePush: !isDemo && data?.push?.apns !== false,
   };
 }

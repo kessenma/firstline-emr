@@ -1,10 +1,17 @@
 // apps/web/components/patient-chart/media-gallery/TelegramMessagesImageGalleryViewModel.tsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { usePatientDashboard } from '../PatientViewModelContext';
 import { getMediaUrl } from '@/lib/media';
+import { useDemo } from '@/components/demo/useDemo';
+import { useDemoMedia } from '@/components/demo/demoMedia';
+import { demoChatScope } from '@/lib/demo/tryMedia';
+import { demoChatPhotos } from '../telegram-messages/view-model/demoChatMessages';
 
 interface Photo {
     url: string;
+    /** Set only for a photo kept on a demo (plan D10). */
+    fileName?: string;
+    demoLocal?: boolean;
 }
 
 export interface TelegramMessagesImageGalleryViewModelProps {
@@ -20,6 +27,15 @@ export const useTelegramMessagesImageGalleryViewModel = ({ patientId }: Telegram
 
     const { patientInfo } = usePatientDashboard(); // get patientInfo which contains telegramChatId
     const telegramChatId = patientInfo?.telegramChatId;
+
+    // Demo only: photos the visitor tried in this patient's chat show here too,
+    // where a sent one would. They live in the page and were never uploaded.
+    const isDemo = useDemo() !== null;
+    const demoItems = useDemoMedia(isDemo && telegramChatId ? demoChatScope(telegramChatId) : null);
+    const shownPhotos = useMemo(() => {
+        const kept = demoChatPhotos(demoItems);
+        return kept.length === 0 ? photos : [...photos, ...kept];
+    }, [photos, demoItems]);
 
     useEffect(() => {
         const fetchPhotos = async () => {
@@ -72,11 +88,11 @@ export const useTelegramMessagesImageGalleryViewModel = ({ patientId }: Telegram
     };
 
     const handlePrevClick = () => {
-        setCurrentPhotoIndex(prevIndex => (prevIndex === 0 ? photos.length - 1 : prevIndex - 1));
+        setCurrentPhotoIndex(prevIndex => (prevIndex === 0 ? shownPhotos.length - 1 : prevIndex - 1));
     };
 
     const handleNextClick = () => {
-        setCurrentPhotoIndex(prevIndex => (prevIndex === photos.length - 1 ? 0 : prevIndex + 1));
+        setCurrentPhotoIndex(prevIndex => (prevIndex === shownPhotos.length - 1 ? 0 : prevIndex + 1));
     };
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,7 +106,7 @@ export const useTelegramMessagesImageGalleryViewModel = ({ patientId }: Telegram
     };
 
     return {
-        photos,
+        photos: shownPhotos,
         currentPhotoIndex,
         isLoading,
         isDoctor,

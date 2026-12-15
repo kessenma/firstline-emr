@@ -8,6 +8,7 @@ import { storageService } from "@/lib/storage";
 import { db } from "@/db";
 import { patients, patientMedia, PATIENT_MEDIA_SOURCE } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -142,6 +143,9 @@ export async function POST(req: NextRequest) {
       { status: 200 },
     );
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error(
       "[upload-photo] Error in patient upload-photo route:",

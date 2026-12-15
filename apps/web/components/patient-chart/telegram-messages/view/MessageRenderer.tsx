@@ -105,8 +105,16 @@ const renderAudioPlayer = (message: TelegramMessage) => {
     );
   }
 
+  // A voice note kept on a demo sits in the sender's own (dark) bubble, where
+  // the player's controls would be dark on dark: give it the card's colours.
   return (
-    <div className="w-full p-0">
+    <div
+      className={
+        message.demoLocal
+          ? "w-full rounded-lg bg-card p-0 text-card-foreground"
+          : "w-full p-0"
+      }
+    >
       <AudioNotePlayer mediaUrl={message.signedUrl} />
     </div>
   );
