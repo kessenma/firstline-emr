@@ -23,6 +23,16 @@
 //   the harness's completeOpenEmrSignIn), recipe, an unattended pull with a possible duplicate
 //   (exit 10, the job left for the web with one notice, cleared when the web admin decides),
 //   readiness, send and a second send (unchanged).
+// - automatic sending from the CLI: status, on (asks; --yes, --existing skip), missions <name>,
+//   off; the document category shown, set and put back; disconnect (asks; --yes; status then
+//   exit 6), then connect and sign in again so A stays connected for later steps and runs.
+// - the web's "Leave for another admin" (the hand-over route with a signed-in admin, not a key):
+//   on B, an import waiting on possible duplicates; the notice reaches the other admins only and
+//   goes when the import is cancelled.
+// - API clients from the CLI: a key without the `api-clients` scope is refused (403, exit 3); a key
+//   with it adds a client from a public key made at run time (a private key file and an unconfirmed
+//   --all-patients are refused before anything is sent), the client gets a token, list, edit
+//   (types, bulk), revoke (asks; --yes; again says already revoked).
 // - a key in its last week warns on every command (stderr and cli.warnings) and admins get one
 //   notice; an expired key (expires_at moved by SQL), a revoked key and a key whose owner lost
 //   admin rights each get exit 3 on their next command; `logout`.
@@ -54,6 +64,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statS
 import { spawnSync } from "node:child_process";
 import { connect as tlsConnect } from "node:tls";
 import { join } from "node:path";
+import { FhirApiClient, makeKeyPair, privateJwk, publicJwks, signAssertion, type KeyPair } from "../../fhir-api-client/client";
 
 const REPO = join(import.meta.dir, "..", "..", "..");
 const BASE_A = (process.env.BASE_URL ?? "http://localhost:3485").replace(/\/$/, "");
@@ -333,6 +344,40 @@ function liveFingerprint(url: string): Promise<string> {
     sock.on("error", reject);
   });
 }
+/** OpenEMR's two new API clients enabled with the harness SQL (as an admin does in OpenEMR). */
+async function enableClients(c: any): Promise<void> {
+  const { db: oeDb, sqlString } = await import("../lib");
+  const ids = [c.pull.clientId, c.send.clientId].map(sqlString).join(", ");
+  oeDb(`UPDATE oauth_clients SET is_enabled = 1 WHERE client_id IN (${ids})`);
+  eq(oeDb(`SELECT is_enabled FROM oauth_clients WHERE client_id IN (${ids})`).map((r) => r[0]), ["1", "1"], "enabled in OpenEMR");
+}
+/** `openemr sign-in` on A: the CLI prints the link and waits; the browser part is the harness's. */
+async function signInFromCli(): Promise<CliRun> {
+  const live = cliLive(["openemr", "sign-in"], cfgA);
+  const [link] = await live.waitFor(/https?:\/\/\S+\/connection\/sign-in/, 30_000);
+  eq(new URL(link).origin, BASE_A, "the link is on the Firstline server");
+  const start = await call(BASE_A, "GET", link, tokA, { redirect: "manual" });
+  eq(start.status, 302, "sign-in link");
+  const authorizeUrl = start.headers.get("location") ?? "";
+  const cookie = (start.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).find((c) => c.startsWith("fl_openemr_signin="));
+  expect(cookie, "sign-in cookie");
+  const { completeOpenEmrSignIn } = await import("../p3-sign-in");
+  const back = new URL(await completeOpenEmrSignIn(authorizeUrl, new URL(authorizeUrl).searchParams.get("redirect_uri") ?? ""));
+  const done = await call(BASE_A, "GET", `${CONN}/callback${back.search}`, tokA, { cookie, redirect: "manual" });
+  expect((done.headers.get("location") ?? "").includes("signedIn=1"), "callback signed in");
+  const r = await live.finish(0);
+  eq(r.json.data.connection.send.signedIn, true, "signed in (CLI's answer)");
+  return r;
+}
+/** data_exchange_log rows of one action written with a key since a time (DB clock). */
+async function keyLogRows(s: SQL, action: string, keyId: string, since: Date): Promise<number> {
+  const [{ n }] = await s`SELECT count(*)::int AS n FROM data_exchange_log WHERE action = ${action} AND cli_key_id = ${keyId} AND created_at >= ${since}`;
+  return n as number;
+}
+async function dbNow(s: SQL): Promise<Date> {
+  const [r] = await s`SELECT clock_timestamp() AS t`;
+  return new Date(r.t);
+}
 
 // ---------- state ----------
 
@@ -365,7 +410,7 @@ await step("the built CLI: --help lists every command; the servers' contract mat
     eq(b.status, 0, "apps/cli build");
   }
   const help = await cli(["--help"], { config: cfgA, json: false, expect: 0 });
-  for (const c of ["login", "logout", "whoami", "doctor", "export patient", "export all", "import undo", "jobs watch", "jobs download", "jobs cancel", "openemr pull", "openemr send", "openemr recipe"]) {
+  for (const c of ["login", "logout", "whoami", "doctor", "export patient", "export all", "import undo", "jobs watch", "jobs download", "jobs cancel", "openemr pull", "openemr send", "openemr recipe", "openemr disconnect", "openemr document-category", "openemr auto-send on", "openemr auto-send missions", "api-clients add", "api-clients revoke"]) {
     expect(help.out.includes(`  ${c} `), `--help lacks ${c}`);
   }
   const v = await cli(["--version"], { config: cfgA, json: false, expect: 0 });
@@ -570,30 +615,14 @@ if (OPENEMR) {
     need(connection, "a connection");
     const t1 = await cli(["openemr", "test", "pull"], { config: cfgA, expect: 9 });
     expect(t1.json.error, "the reason is given");
-    const { db: oeDb, sqlString } = await import("../lib");
-    const ids = [connection.pull.clientId, connection.send.clientId].map(sqlString).join(", ");
-    oeDb(`UPDATE oauth_clients SET is_enabled = 1 WHERE client_id IN (${ids})`);
-    eq(oeDb(`SELECT is_enabled FROM oauth_clients WHERE client_id IN (${ids})`).map((r) => r[0]), ["1", "1"], "enabled in OpenEMR");
+    await enableClients(connection);
     await cli(["openemr", "test", "pull"], { config: cfgA, expect: 0 });
     await cli(["openemr", "test", "send"], { config: cfgA, expect: 9 });
   });
 
   await step("sign-in: the CLI prints the link and waits; the browser step (harness); test send 0", async () => {
     need(connection, "a connection");
-    const live = cliLive(["openemr", "sign-in"], cfgA);
-    const [link] = await live.waitFor(/https?:\/\/\S+\/connection\/sign-in/, 30_000);
-    eq(new URL(link).origin, BASE_A, "the link is on the Firstline server");
-    const start = await call(BASE_A, "GET", link, tokA, { redirect: "manual" });
-    eq(start.status, 302, "sign-in link");
-    const authorizeUrl = start.headers.get("location") ?? "";
-    const cookie = (start.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).find((c) => c.startsWith("fl_openemr_signin="));
-    expect(cookie, "sign-in cookie");
-    const { completeOpenEmrSignIn } = await import("../p3-sign-in");
-    const back = new URL(await completeOpenEmrSignIn(authorizeUrl, new URL(authorizeUrl).searchParams.get("redirect_uri") ?? ""));
-    const done = await call(BASE_A, "GET", `${CONN}/callback${back.search}`, tokA, { cookie, redirect: "manual" });
-    expect((done.headers.get("location") ?? "").includes("signedIn=1"), "callback signed in");
-    const r = await live.finish(0);
-    eq(r.json.data.connection.send.signedIn, true, "signed in (CLI's answer)");
+    await signInFromCli();
     await cli(["openemr", "test", "send"], { config: cfgA, expect: 0 });
   });
 
@@ -685,7 +714,175 @@ if (OPENEMR) {
     const r = await cli(["openemr", "pull", "--yes"], { config: cfgA, expect: 0 });
     eq(r.json.job.status, "done", "pull done");
   });
+
+  await step("auto-send: status off; on asks (exit 2 without --yes); on --yes --existing skip; missions; off", async () => {
+    need(connection, "a connection");
+    const t0 = await dbNow(sqlA);
+    const autoRow = async () => (await sqlA`SELECT mode, mission_ids, start_choice FROM fhir_auto_send a JOIN fhir_connections c ON c.id = a.connection_id`)[0] ?? null;
+    const s0 = await cli(["openemr", "auto-send", "status"], { config: cfgA, expect: 0 });
+    eq([s0.json.data.mode, s0.json.data.state, s0.json.data.connected], ["off", "off", true], "status of a fresh connection");
+    const asked = await cli(["openemr", "auto-send", "on"], { config: cfgA, expect: 2 });
+    expect(/--yes/.test(asked.json.error ?? ""), `no-terminal answer: ${asked.json.error}`);
+    eq((await autoRow())?.mode ?? "off", "off", "mode after the unconfirmed on");
+    const on = await cli(["openemr", "auto-send", "on", "--yes", "--existing", "skip"], { config: cfgA, expect: 0 });
+    eq([on.json.data.mode, on.json.data.startChoice, on.json.data.startedJobId], ["all", "changes_only", null], "on --existing skip");
+    eq(await autoRow(), { mode: "all", mission_ids: [], start_choice: "changes_only" }, "fhir_auto_send after on");
+    const ms = await cli(["openemr", "auto-send", "missions", made.missionName, "--yes"], { config: cfgA, expect: 0 });
+    eq([ms.json.data.mode, ms.json.data.missionIds], ["missions", [made.mission]], "missions by name");
+    const st = await cli(["openemr", "auto-send", "status"], { config: cfgA, expect: 0 });
+    eq([st.json.data.mode, st.json.data.missionIds, st.json.data.state], ["missions", [made.mission], "on"], "status while on");
+    const off = await cli(["openemr", "auto-send", "off"], { config: cfgA, expect: 0 });
+    eq(off.json.data.mode, "off", "off");
+    eq((await autoRow())?.mode, "off", "fhir_auto_send after off");
+    const again = await cli(["openemr", "auto-send", "off"], { config: cfgA, expect: 0 });
+    expect(/already off/.test(again.err + again.out) || again.json.data.mode === "off", "off twice");
+    const n = await keyLogRows(sqlA, "auto_send", keyA.id, t0);
+    expect(n >= 3, `${n} auto_send log rows carry the key (on, start answer, missions, off)`);
+  });
+
+  await step("document-category: shown, set (saved on the connection, logged with the key), put back", async () => {
+    need(connection, "a connection");
+    const t0 = await dbNow(sqlA);
+    const [{ document_category: before }] = await sqlA`SELECT document_category FROM fhir_connections`;
+    const show = await cli(["openemr", "document-category"], { config: cfgA, expect: 0 });
+    eq(show.json.data.documentCategory, before, "shown category");
+    const name = `zz_p8_notes_${run}`;
+    const set = await cli(["openemr", "document-category", name], { config: cfgA, expect: 0 });
+    eq(set.json.data.documentCategory, name, "saved category (CLI)");
+    eq((await sqlA`SELECT document_category FROM fhir_connections`)[0].document_category, name, "saved category (DB)");
+    await cli(["openemr", "document-category", before], { config: cfgA, expect: 0 });
+    eq((await sqlA`SELECT document_category FROM fhir_connections`)[0].document_category, before, "put back");
+    const n = await keyLogRows(sqlA, "connection_update", keyA.id, t0);
+    expect(n >= 2, `${n} connection_update log rows carry the key`);
+  });
+
+  await step("disconnect asks (exit 2 without --yes); --yes: gone, status exit 6, auto-send on exit 6", async () => {
+    need(connection, "a connection");
+    const t0 = await dbNow(sqlA);
+    await cli(["openemr", "disconnect"], { config: cfgA, expect: 2 });
+    eq((await sqlA`SELECT count(*)::int AS n FROM fhir_connections`)[0].n, 1, "still connected after the unconfirmed disconnect");
+    const d = await cli(["openemr", "disconnect", "--yes"], { config: cfgA, expect: 0 });
+    expect(String(d.json.data.disconnected).startsWith(OPENEMR_BASE), `disconnected ${d.json.data.disconnected}`);
+    eq((await sqlA`SELECT count(*)::int AS n FROM fhir_connections`)[0].n, 0, "connection rows");
+    await cli(["openemr", "status"], { config: cfgA, expect: 6 });
+    await cli(["openemr", "auto-send", "on", "--yes"], { config: cfgA, expect: 6 });
+    eq(await keyLogRows(sqlA, "disconnect", keyA.id, t0), 1, "disconnect log row with the key");
+    connection = null;
+  });
+
+  await step("connect again (fingerprint), clients enabled, sign-in: A stays connected for later runs", async () => {
+    const fp = await liveFingerprint(OPENEMR_BASE);
+    await cli(["openemr", "connect", OPENEMR_BASE, "--trust-certificate", "--fingerprint", `sha256:${fp}`], { config: cfgA, expect: 0 });
+    const st = await cli(["openemr", "status"], { config: cfgA, expect: 0 });
+    connection = st.json.data.connection;
+    await enableClients(connection);
+    await signInFromCli();
+    await cli(["openemr", "test", "pull"], { config: cfgA, expect: 0 });
+    await cli(["openemr", "test", "send"], { config: cfgA, expect: 0 });
+  });
 }
+
+await step("web \"Leave for another admin\" (hand-over route, signed-in admin): notice to the others only; cancel dismisses", async () => {
+  // A web admin's import on B waiting on possible duplicates (the zip's charts are B's seed too).
+  const form = new FormData();
+  form.append("kind", "import_file");
+  form.append("file", new Blob([readFileSync(need(existsSync(zipA) ? zipA : "", "the zip"))]), "charts-a.zip");
+  const res = await fetch(`${BASE_B}${JOBS}`, { method: "POST", headers: { Authorization: `Bearer ${tokB}` }, body: form });
+  const created = (await res.json()) as any;
+  eq(res.status, 201, `web import (${created?.error ?? ""})`);
+  const id = created.job.id as string;
+  const waiting = await webStepUntil(BASE_B, tokB, id, ["awaiting_confirmation"]);
+  expect((waiting.report?.possibleDuplicates?.length ?? 0) > 0, "possible duplicates in the preview");
+  const h1 = await call(BASE_B, "POST", `${JOBS}/${id}/hand-over`, tokB);
+  eq([h1.status, h1.json?.notified, h1.json?.job?.status], [200, true, "awaiting_confirmation"], "hand-over");
+  const h2 = await call(BASE_B, "POST", `${JOBS}/${id}/hand-over`, tokB);
+  eq([h2.status, h2.json?.notified], [200, false], "hand-over again");
+  const [{ admins }] = await sqlB`SELECT count(*)::int AS admins FROM admins`;
+  const n = await notices(sqlB, id);
+  eq([n.notices, n.delivered, n.open], [1, admins - 1, admins - 1], "one notice, to every admin but the one who left it");
+  const [{ mine }] = await sqlB`
+    SELECT count(*)::int AS mine FROM user_notifications un JOIN notifications nt ON nt.id = un.notification_id
+    WHERE nt.source_id = ${id} AND un.user_id = ${adminB}`;
+  eq(mine, 0, "the admin who left it got no copy");
+  const [msg] = await sqlB`SELECT message FROM notifications WHERE source_id = ${id} AND subject IN ${sqlB(CLI_NOTICE_TITLES)}`;
+  expect(/left it for another admin/.test(msg.message) && !/command line/.test(msg.message), `notice text: ${msg.message}`);
+  const c = await call(BASE_B, "POST", `${JOBS}/${id}/cancel`, tokB);
+  eq([c.status, c.json?.job?.status], [200, "cancelled"], "cancel");
+  eq((await notices(sqlB, id)).open, 0, "notices left open after the cancel");
+  eq(diffCounts(bBefore, await tableCounts(sqlB)), [], "B's tables (nothing imported)");
+});
+
+const apiKey = { id: "", cfg: cfgDir("api-clients") };
+const apiClient: { id: string; name: string; key: KeyPair | null; tokenUrl: string } = { id: "", name: `Zz p8 district reader ${run}`, key: null, tokenUrl: "" };
+
+await step("api-clients with a key lacking the api-clients scope: the route answers 403, the CLI exits 3", async () => {
+  const logFrom = LOG_A && existsSync(LOG_A) ? statSync(LOG_A).size : 0;
+  const r = await cli(["api-clients", "list"], { config: cfgA, expect: 3 });
+  expect(r.json.error, "a reason is given");
+  if (LOG_A && existsSync(LOG_A)) {
+    await Bun.sleep(500);
+    const text = readFileSync(LOG_A).subarray(logFrom).toString("utf8");
+    expect(/GET \/api\/admin\/data-exchange\/api-clients 403/.test(text), "server A's log has no 403 for the list");
+  }
+  console.log(`      ${r.json.error}`);
+});
+
+await step("api-clients add with a key made at run time: private key and unconfirmed --all-patients refused first", async () => {
+  const k = await makeKey(BASE_A, tokA, `Zz p8 api clients ${run}`, ["api-clients"]);
+  apiKey.id = k.id;
+  await cli(["login", BASE_A], { config: apiKey.cfg, stdin: k.codeFile, expect: 0 });
+  const pair = makeKeyPair("ES384");
+  const pub = join(OUT, "api-client-public.json");
+  const priv = join(OUT, "api-client-private.json");
+  writeFileSync(pub, JSON.stringify(publicJwks(pair)), { mode: 0o600 });
+  writeFileSync(priv, JSON.stringify({ keys: [privateJwk(pair)] }), { mode: 0o600 });
+  const [m] = await sqlA`SELECT id FROM missions WHERE EXISTS (SELECT 1 FROM patients p WHERE p.mission_id = missions.id) ORDER BY created_at LIMIT 1`;
+  const count = async () => (await sqlA`SELECT count(*)::int AS n FROM fhir_api_clients`)[0].n as number;
+  const before = await count();
+  const p = await cli(["api-clients", "add", "--name", apiClient.name, "--key-file", priv, "--mission", m.id], { config: apiKey.cfg, expect: 2 });
+  expect(/private key/.test(p.json.error ?? ""), `private key answer: ${p.json.error}`);
+  await cli(["api-clients", "add", "--name", apiClient.name, "--key-file", pub, "--all-patients"], { config: apiKey.cfg, expect: 2 });
+  eq(await count(), before, "clients after the refusals");
+  const t0 = await dbNow(sqlA);
+  const r = await cli(["api-clients", "add", "--name", apiClient.name, "--key-file", pub, "--mission", m.id, "--contact", "Made-up data team"], { config: apiKey.cfg, expect: 0 });
+  const c = r.json.data.client;
+  apiClient.id = c.id;
+  eq([c.name, c.state, c.patientScope, c.missionIds, c.keyIds], [apiClient.name, "active", "missions", [m.id], [pair.kid]], "the registered client");
+  expect(!c.resourceTypes.includes("Practitioner") && !c.resourceTypes.includes("CareTeam") && c.resourceTypes.includes("Patient"), `default types ${c.resourceTypes}`);
+  const fhir = new FhirApiClient({ fhirBase: c.fhirBaseUrl, clientId: c.id, key: pair });
+  await fhir.token();
+  expect(fhir.grantedScope, "a token for the new client");
+  apiClient.key = pair;
+  apiClient.tokenUrl = c.tokenUrl;
+  const l = await cli(["api-clients", "list"], { config: apiKey.cfg, expect: 0 });
+  expect(l.json.data.clients.some((x: any) => x.id === c.id && x.state === "active"), "list shows it");
+  eq(await keyLogRows(sqlA, "api_client", apiKey.id, t0), 1, "api_client log row with the key");
+});
+
+await step("api-clients edit (types, bulk), revoke asks (exit 2), --yes revokes (token refused), again: already", async () => {
+  const id = need(apiClient.id, "the client");
+  const e = await cli(["api-clients", "edit", apiClient.name, "--types", "Patient,Condition", "--bulk", "no"], { config: apiKey.cfg, expect: 0 });
+  eq([e.json.data.client.resourceTypes, e.json.data.client.bulkAllowed], [["Patient", "Condition"], false], "edited (CLI)");
+  const [row] = await sqlA`SELECT resource_types, bulk_allowed, revoked_at FROM fhir_api_clients WHERE id = ${id}`;
+  eq([[...row.resource_types].sort(), row.bulk_allowed, row.revoked_at], [["Condition", "Patient"], false, null], "edited (DB)");
+  await cli(["api-clients", "revoke", id], { config: apiKey.cfg, expect: 2 });
+  eq((await sqlA`SELECT revoked_at FROM fhir_api_clients WHERE id = ${id}`)[0].revoked_at, null, "still active after the unconfirmed revoke");
+  const r = await cli(["api-clients", "revoke", id, "--yes"], { config: apiKey.cfg, expect: 0 });
+  eq(r.json.data.client.state, "revoked", "revoked");
+  // The token route of the revoked client (404 once no client is left: the API is off then).
+  const assertion = signAssertion(need(apiClient.key, "the client's key"), id, apiClient.tokenUrl);
+  const tok = await fetch(apiClient.tokenUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "client_credentials", scope: "system/*.rs", client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer", client_assertion: assertion }),
+  });
+  await tok.arrayBuffer();
+  expect(tok.status === 401 || tok.status === 404, `a token after the revoke answered ${tok.status}`);
+  const again = await cli(["api-clients", "revoke", apiClient.name, "--yes"], { config: apiKey.cfg, expect: 0 });
+  eq([again.json.data.client.state, again.json.data.client.revokedAt], ["revoked", r.json.data.client.revokedAt], "revoked again: already revoked, unchanged");
+  const [{ n }] = await sqlA`SELECT count(*)::int AS n FROM fhir_api_clients WHERE revoked_at IS NULL`;
+  eq(n, 0, "active API clients left (phase-7 needs none)");
+});
 
 const second = { id: "", cfg: cfgDir("omar") };
 const warnKey = { id: "", cfg: cfgDir("warn") };
@@ -749,11 +946,14 @@ await step("logout: the key revoked on the server and deleted here; whoami then 
   eq(readdirSync(cfgA).filter((f) => f.endsWith(".json")), [], "config file removed");
   await cli(["whoami"], { config: cfgA, expect: 3 });
   await cli(["logout"], { config: cfgB, expect: 0 });
+  if (apiKey.id) await cli(["logout"], { config: apiKey.cfg, expect: 0 });
 });
 
 await step("every command answered --json with one object; exit codes 3, 5, 10 and 130 seen", async () => {
   const want = ["login", "whoami", "doctor", "export all", "export patient", "import", "import undo", "jobs", "jobs show", "jobs watch", "jobs download", "jobs cancel", "logout"];
+  want.push("api-clients list", "api-clients add", "api-clients edit", "api-clients revoke");
   if (OPENEMR) want.push("openemr status", "openemr connect", "openemr test", "openemr sign-in", "openemr recipe", "openemr pull", "openemr readiness", "openemr send");
+  if (OPENEMR) want.push("openemr auto-send status", "openemr auto-send on", "openemr auto-send missions", "openemr auto-send off", "openemr document-category", "openemr disconnect");
   eq(want.filter((c) => !jsonCommands.has(c)), [], "commands never run with --json");
   eq([3, 5, 10, 130].filter((c) => !exitCodesSeen.has(c)), [], "exit codes not seen");
   console.log(`      ${jsonCommands.size} commands; exit codes ${[...exitCodesSeen].sort((a, b) => a - b).join(", ")}`);
