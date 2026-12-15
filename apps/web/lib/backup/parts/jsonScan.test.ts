@@ -71,3 +71,74 @@ describe("BackupJsonScanner", () => {
     expect(() => scan('{"version":1}')).toThrow(/missing version or tables/);
   });
 });
+
+describe("BackupJsonScanner record layout", () => {
+  function layouts(text: string, step?: number) {
+    const s = new BackupJsonScanner();
+    const bytes = enc.encode(text);
+    if (!step) s.write(bytes);
+    else for (let i = 0; i < bytes.length; i += step) s.write(bytes.subarray(i, i + step));
+    const summary = s.end();
+    return { bytes, summary, layout: (name: string) => s.layoutOf(name) };
+  }
+
+  test("gives the byte range of each table's records at every chunk boundary", () => {
+    const text = JSON.stringify(doc, null, 1);
+    for (const step of [undefined, 1, 3, 7, 64]) {
+      const { bytes, layout } = layouts(text, step);
+      const slice = (name: string) => {
+        const span = layout(name)!.records!;
+        return JSON.parse(new TextDecoder().decode(bytes.subarray(span.start, span.end)));
+      };
+      expect(slice("patients")).toEqual(doc.tables.patients.records);
+      expect(slice("notes")).toEqual([]);
+      expect(slice("users")).toEqual(doc.tables.users.records);
+    }
+  });
+
+  test("tells a table that is null, has no records, or has records that are not a list", () => {
+    const { layout } = layouts(
+      JSON.stringify({
+        version: 1,
+        tables: {
+          gone: null,
+          off: false,
+          bare: {},
+          nullRecords: { records: null },
+          weird: { records: { id: "x" } },
+          withNull: { records: [{ id: "a" }, null] },
+          twice: { records: [{ id: "old" }], again: 1 },
+        },
+      }).replace('"again":1', '"records":[{"id":"new1"},{"id":"new2"}]'),
+    );
+    expect(layout("gone")!.missing).toBe(true);
+    expect(layout("off")!.missing).toBe(true);
+    expect(layout("bare")).toMatchObject({ missing: false, records: null, recordsNotList: false });
+    expect(layout("nullRecords")).toMatchObject({ records: null, recordsNotList: false });
+    expect(layout("weird")).toMatchObject({ records: null, recordsNotList: true });
+    expect(layout("withNull")!.nullRecord).toBe(true);
+    expect(layout("bare")!.nullRecord).toBe(false);
+    // A repeated key counts the last value, as JSON.parse does.
+    expect(layout("twice")!.records!.end - layout("twice")!.records!.start).toBe(
+      '[{"id":"new1"},{"id":"new2"}]'.length,
+    );
+    expect(layout("nothere")).toBeNull();
+  });
+
+  test("hands every record to onRecord, parsed, at every chunk boundary", () => {
+    const text = JSON.stringify(doc, null, 1);
+    for (const step of [undefined, 1, 2, 5, 64]) {
+      const got: [string, unknown][] = [];
+      const s = new BackupJsonScanner({ onRecord: (t, v) => got.push([t.tableName, v]) });
+      const bytes = enc.encode(text);
+      if (!step) s.write(bytes);
+      else for (let i = 0; i < bytes.length; i += step) s.write(bytes.subarray(i, i + step));
+      s.end();
+      expect(got).toEqual([
+        ["patients", doc.tables.patients.records[0]],
+        ["patients", doc.tables.patients.records[1]],
+        ["users", doc.tables.users.records[0]],
+      ]);
+    }
+  });
+});

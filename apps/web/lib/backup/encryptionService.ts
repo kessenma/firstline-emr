@@ -170,6 +170,7 @@ export class BackupDecryptStream {
   private head: Buffer[] = [];
   private headSize = 0;
   private decipher: crypto.DecipherGCM | null = null;
+  private range: RangeKey | null = null;
 
   constructor(private readonly passphrase: string) {}
 
@@ -184,8 +185,17 @@ export class BackupDecryptStream {
     const key = deriveKey(this.passphrase, header.salt);
     this.decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv);
     this.decipher.setAuthTag(header.authTag);
+    this.range = { key, iv: header.iv, headerLength: header.length };
     const rest = data.subarray(header.length);
     return rest.length > 0 ? [this.decipher.update(rest)] : [];
+  }
+
+  /**
+   * What `rangeDecipher` needs to decrypt parts of this file again, once the
+   * header has been read. Only for a file whose whole tag `final` has checked.
+   */
+  rangeKey(): RangeKey | null {
+    return this.range;
   }
 
   final(): Buffer {
@@ -198,4 +208,36 @@ export class BackupDecryptStream {
       throw new Error('Decryption failed: incorrect passphrase or corrupted file');
     }
   }
+}
+
+export interface RangeKey {
+  key: Buffer;
+  iv: Buffer;
+  /** Where the ciphertext starts in the file. */
+  headerLength: number;
+}
+
+/**
+ * Decrypts the file from plaintext byte `plainStart` on, without reading what
+ * comes before. GCM encrypts with AES in counter mode: with a 12-byte IV, block
+ * n of the text uses the counter IV || (n + 2). Read the file from `cipherStart`
+ * and drop the first `skip` bytes `decipher` returns. Checks no tag: use it only
+ * on a file that was read once in full with BackupDecryptStream.
+ */
+export function rangeDecipher(
+  range: RangeKey,
+  plainStart: number,
+): { cipherStart: number; skip: number; decipher: crypto.Decipheriv } {
+  if (range.iv.length !== 12) throw new Error('Unsupported IV length for reading part of a backup');
+  const block = Math.floor(plainStart / 16);
+  // Past 2^32 - 2 blocks (64 GB) the 32-bit GCM counter wraps where CTR would carry.
+  if (block + 2 > 0xffffffff) throw new Error('Backup too large to read in parts');
+  const counter = Buffer.alloc(16);
+  range.iv.copy(counter, 0);
+  counter.writeUInt32BE(block + 2, 12);
+  return {
+    cipherStart: range.headerLength + block * 16,
+    skip: plainStart - block * 16,
+    decipher: crypto.createDecipheriv('aes-256-ctr', range.key, counter),
+  };
 }

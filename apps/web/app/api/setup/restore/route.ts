@@ -10,7 +10,12 @@ import { count } from "drizzle-orm";
 import { checkSetupCode } from "@/lib/setup/setupCode";
 import { setupTempKey } from "@/lib/setup/uploadGate";
 import { storageService } from "@/lib/storage";
-import { executeRestore } from "@/lib/backup/restoreService";
+import { restoreTables, tablesFromBackupFile } from "@/lib/backup/restoreService";
+import {
+  BackupFileError,
+  checkBackupFile,
+  storedBackupSource,
+} from "@/lib/backup/stream/backupFile";
 import {
   CLINICAL_BACKUP_TABLES,
   FULL_MIGRATION_TABLES,
@@ -54,53 +59,47 @@ export async function POST(request: Request) {
     }
     const tempFilePath = setupTempKey(storageService.getEnvironmentPrefix(), setupToken);
 
-    let signedUrl: string;
+    const stored = await storageService.objectExists(tempFilePath);
+    if (!stored.exists) {
+      return NextResponse.json(
+        { message: "Setup session expired or invalid token" },
+        { status: 400 },
+      );
+    }
+
+    // Read the backup JSON from storage as a stream: checked in full first,
+    // then each table read again on its own, so it never sits in memory.
+    const source = storedBackupSource(storageService, tempFilePath, null);
+    let checked;
     try {
-      signedUrl = await storageService.getSignedUrl(tempFilePath);
-    } catch {
-      return NextResponse.json(
-        { message: "Setup session expired or invalid token" },
-        { status: 400 },
-      );
+      checked = await checkBackupFile(source);
+    } catch (err) {
+      if (err instanceof BackupFileError) {
+        return NextResponse.json({ message: err.message }, { status: 400 });
+      }
+      throw err;
     }
-
-    // Download the backup JSON
-    const response = await fetch(signedUrl);
-    if (response.status === 404) {
-      return NextResponse.json(
-        { message: "Setup session expired or invalid token" },
-        { status: 400 },
-      );
-    }
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: "Failed to retrieve backup data" },
-        { status: 500 },
-      );
-    }
-
-    const backupData = await response.json();
 
     // Determine which tables to restore
-    const backupMode = backupData.backupMode || "clinical";
+    const backupMode = checked.summary.backupMode || "clinical";
     const allowedTables =
       backupMode === "full_migration"
         ? (FULL_MIGRATION_TABLES as readonly string[])
         : (CLINICAL_BACKUP_TABLES as readonly string[]);
 
-    const selectedTables = Object.keys(backupData.tables).filter((t) =>
-      allowedTables.includes(t),
-    );
+    const selectedTables = checked.summary.tables
+      .map((t) => t.tableName)
+      .filter((t) => allowedTables.includes(t));
 
     // Execute restore — on empty DB, skip strategy effectively just inserts everything
-    const results = await executeRestore({
-      backupData,
+    const results = await restoreTables(tablesFromBackupFile(source, checked), {
       selectedTables,
       conflictStrategy: "skip",
     });
 
     // If password reset was requested, update all imported users
-    if (requirePasswordReset && backupData.tables.users) {
+    const usersTable = checked.table("users");
+    if (requirePasswordReset && usersTable && !usersTable.layout.missing) {
       try {
         const { sql } = await import("drizzle-orm");
         await db.execute(

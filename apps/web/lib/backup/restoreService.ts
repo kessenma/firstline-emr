@@ -2,9 +2,16 @@
 // Core logic for restoring backup data into PostgreSQL.
 
 import { sql } from "drizzle-orm";
-import { db, pool } from "@/db";
+import { db } from "@/db";
+import { getPool } from "@/db/connection";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
+import {
+  checkBackupFile,
+  readTableRecords,
+  type BackupSource,
+  type CheckedBackup,
+} from "./stream/backupFile";
 
 const BATCH_SIZE = 100;
 
@@ -25,6 +32,63 @@ interface RestoreOptions {
   conflictStrategy: ConflictStrategy;
   /** If true, TRUNCATE selected tables (reverse FK order) before inserting. */
   destructive?: boolean;
+}
+
+/** One table of a backup as restore reads it: its records come in batches. */
+export interface RestoreTableInput {
+  /** Number of records (what a table that fails as a whole reports as failed). */
+  recordCount: number;
+  /** No records to restore. */
+  empty: boolean;
+  /** A record is null: such a table fails before anything is written. */
+  nullRecord: boolean;
+  records(): AsyncIterable<unknown[]>;
+}
+
+/** A backup's tables by name; null when the backup doesn't have the table. */
+export type RestoreTables = (tableName: string) => RestoreTableInput | null;
+
+/** The tables of a backup already parsed into memory. */
+export function tablesFromBackupData(backupData: BackupData): RestoreTables {
+  return (tableName) => {
+    const tableData = backupData.tables[tableName];
+    if (!tableData) return null;
+    const records = tableData.records;
+    return {
+      recordCount: records?.length || 0,
+      empty: !records || records.length === 0,
+      nullRecord: Array.isArray(records) && records.some((r) => r === null || r === undefined),
+      async *records() {
+        yield [...records];
+      },
+    };
+  };
+}
+
+/** The tables of a backup file checked by checkBackupFile, read one at a time. */
+export function tablesFromBackupFile(source: BackupSource, checked: CheckedBackup): RestoreTables {
+  return (tableName) => {
+    const table = checked.table(tableName);
+    if (!table || table.layout.missing) return null;
+    const { layout } = table;
+    if (layout.recordsNotList) {
+      return {
+        recordCount: 0,
+        empty: false,
+        nullRecord: false,
+        // eslint-disable-next-line require-yield
+        async *records() {
+          throw new TypeError("records is not a list");
+        },
+      };
+    }
+    return {
+      recordCount: table.recordCount,
+      empty: !layout.records || table.recordCount === 0,
+      nullRecord: layout.nullRecord,
+      records: () => readTableRecords(source, table),
+    };
+  };
 }
 
 /**
@@ -168,11 +232,12 @@ function camelToSnake(str: string): string {
 }
 
 /**
- * Restore a single table from backup data.
+ * Restore a single table from backup data. Records are mapped and written as
+ * they are read, in batches of BATCH_SIZE mapped records.
  */
 async function restoreTable(
   tableName: string,
-  tableData: { columns: string[]; records: Record<string, any>[] },
+  tableData: RestoreTableInput,
   conflictStrategy: ConflictStrategy,
 ): Promise<RestoreTableResult> {
   const result: RestoreTableResult = {
@@ -184,78 +249,125 @@ async function restoreTable(
     errors: [],
   };
 
-  if (!tableData.records || tableData.records.length === 0) {
+  if (tableData.empty) {
     return result;
   }
 
-  // Map all records
-  const mappedRecords: Record<string, any>[] = [];
-  for (const record of tableData.records) {
-    const mapped = mapRecord(record, tableName);
-    if (mapped) {
-      mappedRecords.push(mapped);
-    } else {
-      result.failed++;
-      result.errors!.push(`Failed to map record (missing id or unknown table)`);
-    }
-  }
+  // A null record can't be mapped: the table fails before anything is written.
+  if (tableData.nullRecord) mapRecord(null as any, tableName);
 
-  // Process in batches
-  for (let i = 0; i < mappedRecords.length; i += BATCH_SIZE) {
-    const batch = mappedRecords.slice(i, i + BATCH_SIZE);
+  // Mapping errors are listed before write errors.
+  const mapErrors: string[] = [];
+  const writeErrors: string[] = [];
+  let pending: Record<string, any>[] = [];
 
-    try {
-      const upsert = buildUpsertSQL(tableName, batch, conflictStrategy);
-      if (!upsert) continue;
-
-      // Parameterized: the query carries $1..$n placeholders, so it must go
-      // through the pg driver directly — sql.raw() takes no bind values.
-      const pgResult = await pool.query(upsert.query, upsert.values);
-
-      // Approximate counts based on strategy
-      // PostgreSQL doesn't easily distinguish inserts vs updates in ON CONFLICT
-      const affected = pgResult.rowCount ?? 0;
-
-      if (conflictStrategy === "skip") {
-        result.inserted += affected;
-        result.skipped += batch.length - affected;
-      } else {
-        // For overwrite/newer_wins, we count all affected as "updated" since we can't distinguish
-        result.inserted += affected;
-      }
-    } catch (error: any) {
-      // Per-batch failure — try individual records
-      for (const record of batch) {
-        try {
-          const singleUpsert = buildUpsertSQL(
-            tableName,
-            [record],
-            conflictStrategy,
-          );
-          if (singleUpsert) {
-            await pool.query(singleUpsert.query, singleUpsert.values);
-            result.inserted++;
-          }
-        } catch (recordError: any) {
-          result.failed++;
-          result.errors!.push(
-            `Record ${record.id}: ${recordError.message?.slice(0, 200)}`,
-          );
+  for await (const records of tableData.records()) {
+    for (const record of records) {
+      const mapped = mapRecord(record as Record<string, any>, tableName);
+      if (mapped) {
+        pending.push(mapped);
+        if (pending.length === BATCH_SIZE) {
+          await writeBatch(tableName, pending, conflictStrategy, result, writeErrors);
+          pending = [];
         }
+      } else {
+        result.failed++;
+        mapErrors.push(`Failed to map record (missing id or unknown table)`);
       }
     }
   }
+  if (pending.length > 0) {
+    await writeBatch(tableName, pending, conflictStrategy, result, writeErrors);
+  }
 
+  result.errors = [...mapErrors, ...writeErrors];
   return result;
 }
 
+/** Upserts one batch; a failed batch is retried row by row. */
+async function writeBatch(
+  tableName: string,
+  batch: Record<string, any>[],
+  conflictStrategy: ConflictStrategy,
+  result: RestoreTableResult,
+  errors: string[],
+): Promise<void> {
+  try {
+    const upsert = buildUpsertSQL(tableName, batch, conflictStrategy);
+    if (!upsert) return;
+
+    // Parameterized: the query carries $1..$n placeholders, so it must go
+    // through the pg driver directly — sql.raw() takes no bind values.
+    // getPool(): pg-pool's bookkeeping needs the pool itself as `this`.
+    const pgResult = await getPool().query(upsert.query, upsert.values);
+
+    // Approximate counts based on strategy
+    // PostgreSQL doesn't easily distinguish inserts vs updates in ON CONFLICT
+    const affected = pgResult.rowCount ?? 0;
+
+    if (conflictStrategy === "skip") {
+      result.inserted += affected;
+      result.skipped += batch.length - affected;
+    } else {
+      // For overwrite/newer_wins, we count all affected as "updated" since we can't distinguish
+      result.inserted += affected;
+    }
+  } catch (error: any) {
+    // Per-batch failure — try individual records
+    for (const record of batch) {
+      try {
+        const singleUpsert = buildUpsertSQL(
+          tableName,
+          [record],
+          conflictStrategy,
+        );
+        if (singleUpsert) {
+          await getPool().query(singleUpsert.query, singleUpsert.values);
+          result.inserted++;
+        }
+      } catch (recordError: any) {
+        result.failed++;
+        errors.push(
+          `Record ${record.id}: ${recordError.message?.slice(0, 200)}`,
+        );
+      }
+    }
+  }
+}
+
 /**
- * Restore selected tables from a backup, respecting FK dependency order.
+ * Restore selected tables from a backup parsed into memory, respecting FK
+ * dependency order.
  */
 export async function executeRestore(
   options: RestoreOptions,
 ): Promise<RestoreTableResult[]> {
-  const { backupData, selectedTables, conflictStrategy, destructive } = options;
+  const { backupData, ...rest } = options;
+  return restoreTables(tablesFromBackupData(backupData), rest);
+}
+
+/**
+ * Restore selected tables from a backup file read as a stream. The whole file
+ * is read and checked first (complete, valid JSON, supported version, right
+ * passphrase): a bad file throws BackupFileError before anything is written.
+ * Then each table's records are read again, table by table in FK order.
+ */
+export async function restoreBackupFile(
+  options: Omit<RestoreOptions, "backupData"> & { source: BackupSource },
+): Promise<RestoreTableResult[]> {
+  const { source, ...rest } = options;
+  const checked = await checkBackupFile(source);
+  return restoreTables(tablesFromBackupFile(source, checked), rest);
+}
+
+/**
+ * Restore selected tables, respecting FK dependency order.
+ */
+export async function restoreTables(
+  tables: RestoreTables,
+  options: Omit<RestoreOptions, "backupData">,
+): Promise<RestoreTableResult[]> {
+  const { selectedTables, conflictStrategy, destructive } = options;
 
   // If destructive mode, TRUNCATE selected tables in reverse FK order first
   if (destructive) {
@@ -293,7 +405,7 @@ export async function executeRestore(
   const results: RestoreTableResult[] = [];
 
   for (const tableName of orderedTables) {
-    const tableData = backupData.tables[tableName];
+    const tableData = tables(tableName);
     if (!tableData) {
       results.push({
         tableName,
@@ -319,7 +431,7 @@ export async function executeRestore(
         inserted: 0,
         updated: 0,
         skipped: 0,
-        failed: tableData.records?.length || 0,
+        failed: tableData.recordCount,
         errors: [`Table restore failed: ${error.message?.slice(0, 500)}`],
       });
     }

@@ -859,6 +859,26 @@ export class StorageService {
     yield* res.Body as unknown as AsyncIterable<Uint8Array>;
   }
 
+  /** Read bytes [start, end) of an object as a stream of chunks. */
+  async *readObjectRange(key: string, start: number, end: number): AsyncIterable<Uint8Array> {
+    if (end <= start) return;
+    const res = await this.s3Client.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=${start}-${end - 1}` }),
+    );
+    if (!res.Body) throw new Error(`Object has no body: ${key}`);
+    // A store that ignores Range would send the whole object.
+    if (res.ContentLength !== undefined && res.ContentLength !== end - start) {
+      (res.Body as unknown as { destroy?: () => void }).destroy?.();
+      throw new Error(`Range read of ${key} returned ${res.ContentLength} bytes, expected ${end - start}`);
+    }
+    let got = 0;
+    for await (const chunk of res.Body as unknown as AsyncIterable<Uint8Array>) {
+      got += chunk.length;
+      yield chunk;
+    }
+    if (got !== end - start) throw new Error(`Read ${got} bytes of ${key}, expected ${end - start}`);
+  }
+
   // ═════════════════════════════════════════════════════════════════════════
   // PUBLIC HELPER METHODS
   // ═════════════════════════════════════════════════════════════════════════
