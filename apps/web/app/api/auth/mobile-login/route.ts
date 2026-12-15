@@ -7,7 +7,7 @@ import { db } from "@/db/connection";
 import { users, passkeyCredentials, totpCredentials } from "@/db/schema";
 import { eq, and, count } from "drizzle-orm";
 import { FeatureFlags } from "@/lib/featureFlags";
-import { JWT_CONFIG } from "@/lib/jwt-config";
+import { mobileSessionBody } from "@/lib/mobileSession";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 
 // JWT_SECRET is not base64-encoded
@@ -200,82 +200,7 @@ export async function POST(request: NextRequest) {
 
     console.log("✅ [Mobile Auth] Login successful for:", email);
 
-    // Determine account type
-    const accountType =
-      user.accountType === "Doctor" ||
-      user.accountType === "Triage" ||
-      user.accountType === "Evac"
-        ? user.accountType
-        : "Triage";
-
-    // Create long-lived authentication token (30 days)
-    // This token is used for API authentication and stays valid for 30 days
-    const authToken = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        accountType,
-        isAdmin: !!user.admin,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        doctorSpecialty: user.doctorSpecialty || [],
-      },
-      JWT_SECRET,
-      {
-        expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY,
-      },
-    );
-
-    // Create short-lived PowerSync token (24 hours) - only for authorized users
-    // Unapproved users don't need PowerSync access (they're in the WaitingRoom)
-    // This token includes all required claims: sub, aud, iss, and custom kid header
-    const powerSyncToken = user.authorized
-      ? jwt.sign(
-          {
-            sub: user.id, // PowerSync requires 'sub' claim
-            aud: JWT_CONFIG.AUDIENCE, // PowerSync requires 'aud' claim
-            user_id: user.id,
-            email: user.email,
-          },
-          JWT_SECRET,
-          {
-            expiresIn: JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY,
-            issuer: JWT_CONFIG.ISSUER, // PowerSync requires 'iss' claim
-            header: {
-              kid: JWT_CONFIG.KID,
-              alg: JWT_CONFIG.ALG,
-            },
-          },
-        )
-      : null;
-
-    // Return user data and token
-    const responseUser = {
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      accountType,
-      city: "",
-      countries: user.countries || [],
-      languages: user.languages || [],
-      doctorSpecialty: user.doctorSpecialty || [],
-      image: user.image,
-      isAdmin: !!user.admin,
-      dob: user.dob,
-      gender: user.gender,
-      userSettingsId: user.settings?.id,
-      authorized: !!user.authorized, // Include authorization status for WaitingRoom logic
-      approvalDate: user.approvalDate ? user.approvalDate.toISOString() : null,
-    };
-
-    return NextResponse.json({
-      success: true,
-      authToken, // Long-lived token for API authentication (30 days)
-      powerSyncToken, // Short-lived token for PowerSync only (24 hours)
-      token: authToken, // Backward compatibility - use authToken as main token
-      user: responseUser,
-    });
+    return NextResponse.json(mobileSessionBody(user));
   } catch (error) {
     console.error("❌ [Mobile Auth] Error during login:", error);
     return NextResponse.json(

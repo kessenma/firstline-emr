@@ -7,13 +7,13 @@ import {
   validateTelegramChatId,
 } from "@/lib/validation";
 import { addMessageToThread } from "@/lib/telegram-db-helpers";
+import {
+  callTelegramBotApi,
+  telegramSendAvailable,
+} from "@/lib/telegram-send";
 import type { TelegramMessage } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
-
-const TELEGRAM_BOT_API_URL =
-  process.env.TELEGRAM_BOT_API_URL || "https://api.telegram.org";
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
 export async function POST(request: NextRequest) {
   try {
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check Telegram bot token
-    if (!TELEGRAM_BOT_TOKEN) {
+    if (!(await telegramSendAvailable())) {
       console.error(
         "[POST /api/telegram-thread/send-confirmation] Telegram bot token is missing",
       );
@@ -101,19 +101,10 @@ export async function POST(request: NextRequest) {
       `[POST /api/telegram-thread/send-confirmation] Sending message to Telegram chat ${chatId}`,
     );
 
-    const telegramResponse = await fetch(
-      `${TELEGRAM_BOT_API_URL}/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: message,
-        }),
-      },
-    );
+    const telegramResponse = await callTelegramBotApi("sendMessage", {
+      chat_id: chatId,
+      text: message,
+    });
 
     if (!telegramResponse.ok) {
       const errorData = await telegramResponse.json();

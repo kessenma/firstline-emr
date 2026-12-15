@@ -70,6 +70,12 @@ export function addRecentServer(
     .slice(0, max);
 }
 
+/** Remove one server from the recent list. */
+export function removeRecentServer(list: RecentServer[], baseUrl: string): RecentServer[] {
+  const k = key(baseUrl);
+  return list.filter((s) => key(s.baseUrl) !== k);
+}
+
 export function parseStoredServices(raw: string | null | undefined): ServerServices | null {
   if (!raw) return null;
   try {

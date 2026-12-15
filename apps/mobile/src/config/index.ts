@@ -7,6 +7,7 @@ import {
   parseRecentServers,
   parseStoredServices,
   planUpgrade,
+  removeRecentServer,
   resolveServiceUrls,
   type RecentServer,
   type ServerServices,
@@ -65,13 +66,20 @@ const LAST_USER_BY_SERVER_KEY = '@fajr_emr:lastUserByServer';
 // and whether the one-time upgrade for older installs has run.
 const ORG_SIGN_IN_UPGRADE_KEY = '@fajr_emr:orgSignInUpgradeDone';
 
+/**
+ * The public demo server (docs/features/demo-mode-contract.md, section 6). The address is
+ * only where "Try the demo" points: whether a server IS a demo comes from its organization
+ * profile (`demo` in /api/org/profile), never from this address.
+ */
+export const DEMO_SERVER_URL = 'https://demo.firstline.care';
+
 // The built-in server (also exposed as API_CONFIG.PROD for legacy callers). It is Firstline's
-// test server, not an organization: new installs ask for their organization's address first.
+// demo server, not an organization: new installs ask for their organization's address first.
 // firstline.care itself is the public site and serves no API.
 const PRODUCTION_URLS: ServerUrls = {
-  BASE_URL: 'https://app.firstline.care',
-  API_URL: 'https://app.firstline.care/api',
-  WS_URL: 'wss://app.firstline.care',
+  BASE_URL: DEMO_SERVER_URL,
+  API_URL: `${DEMO_SERVER_URL}/api`,
+  WS_URL: DEMO_SERVER_URL.replace(/^https:/, 'wss:'),
   POWERSYNC_URL: 'https://sync.firstline.care',
   STORAGE_ADMIN_URL: 'https://storage-admin.firstline.care',
   LIVEKIT_URL: 'wss://livekit.firstline.care',
@@ -249,6 +257,22 @@ export const rememberRecentServer = (baseUrl: string, displayName: string | null
     lastUsedAt: Date.now(),
   });
   storage.set(RECENT_SERVERS_KEY, JSON.stringify(next));
+};
+
+export const forgetRecentServer = (baseUrl: string): void => {
+  storage.set(RECENT_SERVERS_KEY, JSON.stringify(removeRecentServer(getRecentServers(), baseUrl)));
+};
+
+/**
+ * Forget a server: it leaves the recent list, and when it is the one the app points at,
+ * the app asks for an address again on the first screen. Callers sign out and clear the
+ * local database themselves (see services/DemoService for leaving the demo).
+ */
+export const forgetServer = (baseUrl: string): void => {
+  const base = serverKey(baseUrl);
+  const wasActive = getActiveBaseUrl() === base;
+  forgetRecentServer(base);
+  if (wasActive) storage.remove(SERVER_CHOSEN_KEY);
 };
 
 /** The service addresses a server advertised (null when it never said). */

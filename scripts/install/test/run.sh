@@ -3,9 +3,11 @@
 #
 #   run.sh smoke   [--name t1] [--keep]   hello-world container behind Coolify's proxy
 #                                         at https://<name>.<TEST_DOMAIN>; proves DNS + TLS
-#   run.sh install [--name t1] [-- <install.sh args>]
+#   run.sh install [--name t1] [--no-sync] [-- <install.sh args>]
 #                                         copy the working tree's scripts/install/install.sh
-#                                         to the server and run it (Phase 2)
+#                                         to the server and run it (Phase 2), with offline
+#                                         sync (PowerSync) at https://<name>-sync.<TEST_DOMAIN>
+#                                         unless --no-sync
 #
 # If no session is open, run.sh opens one (pauses the other apps) and always
 # closes it on exit, after cleanup. --keep leaves the test resources running and
@@ -18,16 +20,18 @@
 scenario="${1:-}"; shift || true
 name="t$(date +%m%d%H%M)"
 keep=0
+sync=1
 extra=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) name="$2"; shift 2 ;;
     --keep) keep=1; shift ;;
+    --no-sync) sync=0; shift ;;
     --) shift; extra=("$@"); break ;;
     *) die "unknown option $1" ;;
   esac
 done
-case "$scenario" in smoke|install) ;; *) echo "usage: $0 smoke|install [--name n] [--keep]" >&2; exit 2 ;; esac
+case "$scenario" in smoke|install) ;; *) echo "usage: $0 smoke|install [--name n] [--keep] [--no-sync]" >&2; exit 2 ;; esac
 
 host="$name.$TEST_DOMAIN"
 run_dir="$(new_run_dir "$scenario-$name")"
@@ -84,14 +88,20 @@ install() {
   local script="$REPO_ROOT/scripts/install/install.sh"
   [ -f "$script" ] || die "scripts/install/install.sh doesn't exist yet (Phase 2 of the plan)"
   remote_in "mkdir -p $STATE_DIR && cat > $STATE_DIR/install.sh && chmod 700 $STATE_DIR/install.sh" < "$script"
-  log "running install.sh ${extra[*]:-}"
+  local sync_host="$name-sync.$TEST_DOMAIN" sync_arg=""
+  [ "$sync" -eq 0 ] || sync_arg="--sync-domain $sync_host"
+  log "running install.sh $sync_arg ${extra[*]:-}"
   set +e
-  remote "FIRSTLINE_TEST_LABEL=1 $STATE_DIR/install.sh --domain $host --storage-domain $name-storage.$TEST_DOMAIN --project firstline-test-$name --non-interactive ${extra[*]:-}" 2>&1 \
+  remote "FIRSTLINE_TEST_LABEL=1 $STATE_DIR/install.sh --domain $host --storage-domain $name-storage.$TEST_DOMAIN $sync_arg --project firstline-test-$name --non-interactive ${extra[*]:-}" 2>&1 \
     | redact | tee "$run_dir/install.log" >&2
   local rc=${PIPESTATUS[0]}
   set -e
   [ "$rc" -eq 0 ] || return "$rc"
   "$TEST_DIR/check.sh" "$host" --app --wait 300 2>&1 | tee "$run_dir/check.log" >&2
+  rc=${PIPESTATUS[0]}
+  [ "$rc" -eq 0 ] || return "$rc"
+  [ "$sync" -eq 1 ] || return 0
+  "$TEST_DIR/check.sh" "$sync_host" --sync --wait 300 2>&1 | tee -a "$run_dir/check.log" >&2
   return "${PIPESTATUS[0]}"
 }
 

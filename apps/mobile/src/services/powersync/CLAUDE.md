@@ -44,7 +44,7 @@ AuthContext.login()
 
 **Priorities are 0–3, lower syncs first; unset means 3.** The load-bearing split is `user_data` (1) ahead of `reference_data` (3): `user_data` already carries the user's own patients and orders, so a clinician gets a working chart for their own caseload before the full corpus lands. Keep priority 1 small — `AuthContext` gates login on the first sync.
 
-Changing any bucket definition makes PowerSync recreate buckets from scratch, and `docker-compose.powersync.yml` additionally STOPs the sync rules and drops the replication slots on every deploy — so **every powersync deploy already forces a full re-download on every device**. Schedule accordingly. `sync-rules.yaml` is baked into the image at build time, so changes need a rebuild, not a restart.
+Changing any bucket definition makes PowerSync recreate buckets from scratch, so **a deploy that changes `sync-rules.yaml` forces a full re-download on every device**. Schedule accordingly. A deploy or restart that leaves the rules alone carries on from the same replication slot and phones keep what they have (`docs/features/demo-mode-sync-steps.md`, "Restarts"). `sync-rules.yaml` is baked into the image at build time, so changes need a rebuild, not a restart.
 
 **Constraints**: No JOINs, no ORDER BY/LIMIT, single-table SELECTs only. Use `powersync_views` schema for complex queries (e.g., `care_team_patients`, `user_care_team_conflicts`).
 
@@ -128,7 +128,8 @@ All use `db.watch()` (callback-based, not async iterables — Hermes compatible)
 
 ## Server Deployment
 
-- Docker: `docker-compose.powersync.yml` (port 6061, Caddy reverse proxy at `sync.firstline.care`)
+- Docker: `docker-compose.powersync.yml` (port 6061). As its own Coolify application the proxy rule comes from the domain set on the service; the compose file carries no proxy labels
+- On start the service prepares Postgres itself when `POWERSYNC_SETUP_DATABASE_URL` is set (`setup-database.sh`: role, publication, `powersync_views`, storage database). Postgres needs `wal_level = logical`
 - `entrypoint.sh`: parses `DATABASE_URL`, base64url-encodes `JWT_SECRET`, generates config at runtime
 - Health: `/probes/liveness` endpoint
 - Replication: `powersync_slot` + `powersync_publication` on PostgreSQL

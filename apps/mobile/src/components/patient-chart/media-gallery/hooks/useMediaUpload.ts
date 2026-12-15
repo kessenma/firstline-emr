@@ -1,5 +1,9 @@
 // apps/mobile/src/components/patient-chart/media-gallery/hooks/useMediaUpload.ts
 // Camera/gallery picker + upload with progress tracking + offline queuing
+//
+// On a demo server (demo plan D10) the camera and the gallery work as usual, and the
+// photo is kept on this phone instead of being uploaded or queued: it shows in the grid
+// with the demo label. Documents still say "Not available in the demo".
 
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
@@ -9,6 +13,17 @@ import { usePatientChart } from '../../PatientChartContext';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
 import { TABLES } from '../../../../db/powerSyncSchema';
 import { uploadPatientPhoto } from '../../../../services/PatientMediaService';
+import { demoUploadNotice, uploadsBlockedInDemo } from '../../../../services/demoUploads';
+import { keepDemoMedia } from '../../../../services/demoMedia';
+import {
+  SAMPLE_PHOTO_NAME,
+  SAMPLE_UNAVAILABLE_MESSAGE,
+  isDemoSampleUri,
+  samplePhotoUri,
+} from '../../../../services/demoSamples';
+import { DEMO_BLOCKED_MESSAGE } from '../../../../utils/demoBlocked';
+
+const isPdfName = (name?: string) => !!name && name.toLowerCase().endsWith('.pdf');
 
 export interface UploadingItem {
   id: string;
@@ -23,6 +38,8 @@ interface UseMediaUploadReturn {
   pickFromCamera: () => Promise<void>;
   pickFromGallery: () => Promise<void>;
   pickDocument: () => Promise<void>;
+  /** Demo only: attach the made-up photo that ships with the app. Opens no camera or picker. */
+  addSamplePhoto: () => Promise<void>;
   uploadingItems: UploadingItem[];
   isUploading: boolean;
   cancelUpload: (id: string) => void;
@@ -42,6 +59,16 @@ export function useMediaUpload(): UseMediaUploadReturn {
   const processUpload = useCallback(
     async (item: UploadingItem) => {
       if (!patientId) return;
+
+      // Demo server: the file isn't sent, and isn't queued for later either.
+      if (uploadsBlockedInDemo()) {
+        setUploadingItems(prev =>
+          prev.map(i =>
+            i.id === item.id ? { ...i, status: 'error' as const, error: DEMO_BLOCKED_MESSAGE } : i,
+          ),
+        );
+        return;
+      }
 
       // Update status to uploading
       setUploadingItems(prev =>
@@ -124,7 +151,28 @@ export function useMediaUpload(): UseMediaUploadReturn {
   );
 
   const handleFilesSelected = useCallback(
-    async (assets: Array<{ uri: string; fileName?: string; fileSize?: number }>) => {
+    async (selected: Array<{ uri: string; fileName?: string; fileSize?: number }>) => {
+      let assets = selected;
+
+      // Demo server: a photo stays on this phone and shows in the grid. It never becomes
+      // an upload row, so nothing is sent and nothing is queued for later.
+      if (uploadsBlockedInDemo()) {
+        if (!patientId) return;
+        for (const asset of assets) {
+          if (isPdfName(asset.fileName)) continue;
+          await keepDemoMedia({
+            type: 'image',
+            place: { kind: 'chart', patientId },
+            uri: asset.uri,
+            fileName: asset.fileName,
+            sample: isDemoSampleUri(asset.uri),
+          });
+        }
+        // Anything that isn't a photo goes on to processUpload, which refuses it.
+        assets = assets.filter(asset => isPdfName(asset.fileName));
+        if (assets.length === 0) return;
+      }
+
       const newItems: UploadingItem[] = assets.map(asset => ({
         id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         localUri: asset.uri,
@@ -143,7 +191,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
 
       setIsUploading(false);
     },
-    [processUpload],
+    [processUpload, patientId],
   );
 
   const pickFromCamera = useCallback(async () => {
@@ -210,6 +258,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
   }, [handleFilesSelected]);
 
   const pickDocument = useCallback(async () => {
+    if (demoUploadNotice()) return;
     try {
       const [doc] = await pick({
         type: ['application/pdf'],
@@ -229,6 +278,17 @@ export function useMediaUpload(): UseMediaUploadReturn {
       console.error('[MediaUpload] Document picker error:', err);
       Alert.alert('Error', 'Failed to pick document.');
     }
+  }, [handleFilesSelected]);
+
+  const addSamplePhoto = useCallback(async () => {
+    // Only the demo offers this; anywhere else it does nothing.
+    if (!uploadsBlockedInDemo()) return;
+    const uri = samplePhotoUri();
+    if (!uri) {
+      Alert.alert(SAMPLE_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    await handleFilesSelected([{ uri, fileName: SAMPLE_PHOTO_NAME }]);
   }, [handleFilesSelected]);
 
   const cancelUpload = useCallback((id: string) => {
@@ -252,6 +312,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
     pickFromCamera,
     pickFromGallery,
     pickDocument,
+    addSamplePhoto,
     uploadingItems,
     isUploading,
     cancelUpload,
