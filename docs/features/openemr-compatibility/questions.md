@@ -14,6 +14,63 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 ## Answered
 
+Kyle's answers on 2026-12-15 (twelfth round):
+
+From the survey page.
+
+- **MA-RESET-FIX-BRANCH** (The extra password-reset fix): Kyle, 2026-12-15: Keep it on fix-mobile-auth.
+- **OIDC-KEY-WHICH-BACKUP** (Which backup carries the sign-in key): Kyle, 2026-12-15: Auth backup only.
+- **MA-PW-CHANGE-SCREEN** (A signed-in 'change password' screen): Kyle, 2026-12-15: Yes, add one.
+- **PH-COLOURED-LABELS** (Text on the coloured phone buttons): Kyle, 2026-12-15: Dark labels, darker red.
+- **P7-PAST-RUNS-FLOOD** (API exports in Past runs' newest 20): Kyle, 2026-12-15: Give API exports their own list now.
+- **P8-EXPIRY-HOOK** (When expiry notices are sent): Kyle, 2026-12-15: Daily is enough.
+- **P8-HANDOVER-WHO** (Who can hand a run over to admins): Kyle, 2026-12-15: Web admins too.
+- **P8-WEB-ONLY** (What stays web only): Kyle, 2026-12-15: Open some of them up.
+- **P8-PULL-UNDO-SCOPE** (Undoing a pull from the command line): Kyle, 2026-12-15: Either.
+- **P8-APPLY-NO** (Answering 'no' at 'Apply these changes?'): Kyle, 2026-12-15: Yes.
+- **P8-LOGOUT-OFFLINE** (Logging out while the server can't be reached): Kyle, 2026-12-15: Yes.
+- **P8-CANCELLED-EXIT** (Exit code when a watched job was cancelled): Kyle, 2026-12-15: Yes, 1.
+
+Kyle's answers on 2026-12-15 (thirteenth round):
+
+From the survey page.
+
+- **P8-WAITING-RUNNING** (A run waiting for a decision vs. the next scheduled run): Kyle, 2026-12-15: Yes.
+- **P8-SCRIPT-MODE** (The OpenEMR setup script file): Kyle, 2026-12-15: Yes.
+- **P8-STATUS-AUTOSEND** (Automatic sending in `firstline openemr status`): Kyle, 2026-12-15: Yes.
+- **P8-DOCTOR-LOG** (`firstline doctor` and the exchange log): Kyle, 2026-12-15: Keep the row.
+- **PROXY-DOT-PATHS** (Sign-in redirect for addresses with a dot): Kyle, 2026-12-15: Yes, small fix off main.
+- **WEB-DANGER-RED** (Red 'danger' confirm button in the web admin): Kyle, 2026-12-15: Use the darker red.
+- **MA-RESET-PW-RULE** (Password rule on reset): Kyle, 2026-12-15: Yes, same rule on the server.
+
+Kyle's answers on 2026-12-15 (fourteenth round):
+
+From the survey page.
+
+- **P8-DOC-LENGTH** (Length of the command-line docs page): Kyle, 2026-12-15: Can beak it up. I looked at it and it seems like we could make one page for it under open emr and then another standalone? I do Imagine the cli will expand.
+- **DEPLOY-SIGTERM** (Web app stopping cleanly on deploy): Kyle, 2026-12-15: Leave it for now.
+- **MA-RESET-ANSWERS** (What the password-reset routes say back): Kyle, 2026-12-15: Yes, generic answers.
+- **WEB-HOVER-RED** (Red buttons on hover): Kyle, 2026-12-15: Darker red on hover.
+- **UPLOAD-CAPS** (Size limits on backup and setup uploads): Kyle, 2026-12-15: Add limits. Note: Can we maybe breakup the data so it can get past this? Limiting a backup to only 2gb sounds dangerous.
+- **PHONE-ADMIN-CLAIM** (Admin rights on phone requests): Kyle, 2026-12-15: Check the database.
+- **DEMO-MODE-PROXY** (Demo mode and uploads): Kyle, 2026-12-15: Yes.
+
+What changed because of them (lead):
+- Round 12: Change password screen (fix-mobile-auth 1f264049); dark labels and darker red on the
+  phone (fix-phone-small 6f39f63a); API exports in their own list, a daily expiry check, "Leave for
+  another admin" in the web, and automatic sending, API clients (new `api-clients` scope),
+  disconnect, document category and the read-only lookups opened to command-line keys
+  (openemr-p8-followups-1). Q147 is now: Kyle, 2026-12-15: opened (all four groups).
+- Round 13: real static files only skip sign-in (fix-proxy-static-files, which also puts the proxy
+  in main's image); darker red on the web's red buttons (fix-chart-display 1183e2d4); the reset
+  routes check the password rule on the server (fix-mobile-auth 8cf616ba).
+- Round 14, P8-DOC-LENGTH note: the command-line docs split into a short OpenEMR page and a
+  standalone Command line section that can grow with the CLI.
+- Round 14, UPLOAD-CAPS note: no fixed 2 GB cap on backups. Backups upload in parts instead, so
+  size isn't limited by one request or by memory; the setup upload gets a cap.
+- Round 14: generic answers from the reset routes and the admin rights check against the
+  database (fix-mobile-auth); darker red on hover (fix-chart-display).
+
 Kyle's answers on 2026-12-14 (eleventh round):
 
 From the survey page.
