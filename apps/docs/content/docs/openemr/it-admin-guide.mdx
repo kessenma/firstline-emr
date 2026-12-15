@@ -1,6 +1,6 @@
 ---
 title: "Setting up OpenEMR exchange: an IT admin's guide"
-description: For whoever runs both servers. What to set up in OpenEMR and in Firstline, one test round trip, where sent records show up in OpenEMR, what to do when a step fails, and letting another system read from Firstline.
+description: For whoever runs both servers. What to set up in OpenEMR and in Firstline, one test round trip, where sent records show up in OpenEMR, what to do when a step fails, letting another system read from Firstline, and doing it from the command line.
 ---
 
 For whoever runs both Firstline and OpenEMR: each step with both screens, details on the linked
@@ -275,6 +275,21 @@ this isn't for OpenEMR.)
   client ids). A restore stops their running exports.
 - To cut one off, **Revoke** it.
 
+## From the command line
+
+An admin's [command-line key](/openemr/command-line/) runs the Firstline steps above from a
+terminal (`firstline openemr connect`, `test`, `pull`, `send`) and prints OpenEMR's side for you:
+
+```sh
+firstline openemr recipe --address https://openemr.example.org            # Docker lines and SQL
+firstline openemr recipe --script --address https://openemr.example.org --out setup-openemr.sh
+```
+
+Give `setup-openemr.sh` to whoever runs OpenEMR. On the OpenEMR host, `sh setup-openemr.sh`
+shows each setting now and what it would become; `--apply` asks, then turns on the four
+settings of step 1 and nothing else. Enabling the two clients (step 4) and the sign-in (step 5)
+stay in OpenEMR's screens and a browser.
+
 ## Related
 
 - [Connect an OpenEMR server](/openemr/connect/)
@@ -282,5 +297,6 @@ this isn't for OpenEMR.)
 - [Import patients](/openemr/import/)
 - [What moves and what doesn't](/openemr/what-moves/)
 - [FHIR API: let another system read Firstline](/openemr/api/)
+- [The command line: firstline](/openemr/command-line/)
 - [OpenEMR's API authorization guide](https://github.com/openemr/openemr/blob/master/Documentation/api/AUTHORIZATION.md)
   (upstream)
