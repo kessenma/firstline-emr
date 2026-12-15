@@ -125,7 +125,10 @@ copies (option D).
 - The senders refuse in demo: `storageService.upload()`, `sendEmail`, the Telegram sender, push
   delivery. This holds even if a route is missed.
 - `proxy.ts` reads a policy table (`lib/demo/policy.ts`) and answers blocked requests with a plain
-  `403 { error, demo: true }` both clients can show.
+  `403 { error, demo: true }` both clients can show. The file upload routes don't run the proxy
+  (it would hold their whole body in memory); each asks the same policy first through
+  `demoBlockForUpload()` (`lib/demo/uploadGate.ts`), and `uploadGate.test.ts` checks that every
+  one does and gets the proxy's answer.
 - Under `/api/admin`, writes are **blocked unless listed**. A new admin route is safe by default.
 - A test walks `app/api/**/route.ts` and fails when an admin route isn't classified.
 
@@ -400,7 +403,7 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 ### Phase 1: web demo
 
 - [x] Turn `DemoBlockedError` (thrown by `storageService.upload()`) into the contract's 403 where
-      routes catch upload errors: upload routes are blocked in the proxy first, and
+      routes catch upload errors: upload routes are blocked first (`demoBlockForUpload()`), and
       `demoBlockedResponse()` in `lib/demo/http.ts` answers the 403 from the catch block of the
       18 routes that store a file, should one be reached anyway
 - [ ] Move the four Telegram-package senders onto `lib/telegram-send.ts`. Left as they are: each
@@ -779,10 +782,9 @@ out their defaults.
   be blocked in demo when that branch merges, or one visitor signs all the others out.
 - **`fix-web-image-and-logs`**: carries the same "include proxy.ts in the web image" commit this
   branch cherry-picked. Identical change, so the two merge cleanly.
-- **`fix-proxy-static-files`**: its list of file kinds that load without a session has no `m4a`,
-  and its test walks `public/`. The sample voice note (`public/assets/demo/sample-voice-note.m4a`)
-  needs `m4a` added to `STATIC_FILE_EXTENSIONS` in `lib/publicFiles.ts` when the two meet; the
-  sample photo is already covered (`/assets/`, `jpg`).
+- **`fix-proxy-static-files`**: merged with this work. `m4a` is in `STATIC_FILE_EXTENSIONS`
+  (`lib/publicFiles.ts`) for the sample voice note, and the upload routes it keeps out of the
+  proxy's matcher ask the demo policy themselves (`lib/demo/uploadGate.ts`).
 - **Branches that carry `app.firstline.care`** (F16): `feat/app-invite-links` and `feat/staff-bot`
   use it in `apps/site`. Whichever merges after Phase 1 points those links at the new address.
 

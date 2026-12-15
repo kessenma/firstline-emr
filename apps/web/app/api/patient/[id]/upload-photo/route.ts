@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { storageService } from "@/lib/storage";
@@ -43,6 +44,8 @@ const UUID_REGEX =
  * }
  */
 export async function POST(req: NextRequest) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
     // Verify authentication (supports both NextAuth sessions and JWT tokens)
     const session = await verifySessionFromRequest(req);

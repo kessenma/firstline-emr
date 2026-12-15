@@ -1,5 +1,6 @@
 // apps/web/app/api/notifications/admin/upload-image/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { demoBlockedResponse } from "@/lib/demo/http";
@@ -15,6 +16,8 @@ const ALLOWED_TYPES = [
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
 

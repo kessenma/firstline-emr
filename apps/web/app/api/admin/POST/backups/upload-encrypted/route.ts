@@ -2,6 +2,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import crypto from "crypto";
 import { db } from "@/db";
 import { backups } from "@/db/schema";
@@ -17,6 +18,8 @@ import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session || !session.isAdmin) {

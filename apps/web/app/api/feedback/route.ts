@@ -4,6 +4,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { db } from "@/db";
@@ -37,6 +38,8 @@ const VALID_MOBILE_PLATFORMS = ["android", "ios"] as const;
  * Submit new feedback with optional file attachments (FormData).
  */
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session || !session.userId) {
@@ -229,6 +232,8 @@ export async function POST(request: NextRequest) {
  * Query params: ?status=open&category=bug&limit=50&offset=0
  */
 export async function GET(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session || !session.userId) {

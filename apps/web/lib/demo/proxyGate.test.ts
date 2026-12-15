@@ -163,6 +163,21 @@ describe("proxy on a server that isn't a demo", () => {
 
 describe("where the proxy runs", () => {
   test("on every API address, whatever it ends in", () => {
-    expect(config.matcher).toContain("/api/:path*");
+    for (const path of [
+      "/api",
+      "/api/admin/POST/create-user",
+      "/api/admin/push-devices/abc.png",
+      "/api/admin/something-new/abc.json",
+      "/api/user/device-token",
+      "/api/feedback/x1",
+    ]) {
+      expect(`${path}: ${runs(path)}`).toBe(`${path}: true`);
+    }
+  });
+
+  test("except the upload routes, which ask the policy themselves (uploadGate.test.ts)", () => {
+    for (const path of ["/api/feedback", "/api/admin/POST/backups/upload", "/api/patient/abc/upload-photo"]) {
+      expect(`${path}: ${runs(path)}`).toBe(`${path}: false`);
+    }
   });
 });
