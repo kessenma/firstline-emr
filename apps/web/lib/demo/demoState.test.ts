@@ -32,6 +32,7 @@ describe("demo_state", () => {
         "id",
         "last_activity_at",
         "last_reset_at",
+        "last_write_at",
         "seed_version",
         "seeded_at",
       ].sort(),

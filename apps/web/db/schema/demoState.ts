@@ -34,6 +34,10 @@ export const demoState = pgTable(
     seededAt: timestamp("seeded_at", { withTimezone: true }).defaultNow().notNull(),
     lastResetAt: timestamp("last_reset_at", { withTimezone: true }),
     lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
+    // When a request that can change data last passed (lib/demo/activity.ts).
+    // Later than lastResetAt means "visitors changed something": a reset with
+    // nothing to undo is skipped (lib/demo/resetPlan.ts).
+    lastWriteAt: timestamp("last_write_at", { withTimezone: true }),
     // Visitors who entered on `entriesDay` (UTC). The only count kept.
     entriesToday: integer("entries_today").default(0).notNull(),
     entriesDay: date("entries_day"),

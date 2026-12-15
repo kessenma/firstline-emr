@@ -195,36 +195,126 @@ export const ENTRY_IDLE_MS = 30 * 60_000;
 /** Signed-in requests record activity at most this often. */
 export const ACTIVITY_TOUCH_MS = 60_000;
 
+/**
+ * Seeded dates are relative to the moment of seeding ("admitted two days
+ * ago"), so untouched data still goes stale. After this long a reset runs even
+ * when nobody changed anything. Under a day on purpose: a call scheduled every
+ * 24 hours must find last night's reset old enough.
+ */
+export const STALE_AFTER_MS = 20 * 60 * 60_000;
+
 /** The columns of demo_state the decisions below read. */
 export interface DemoStateFacts {
   seedVersion: string;
   lastResetAt: Date | null;
   lastActivityAt: Date | null;
+  /** When a request that can change data last passed (null: never). */
+  lastWriteAt: Date | null;
 }
 
-export type ResetReason = "seed_version" | "idle";
+/**
+ * Why a reset runs:
+ * - seed_version  the seed in the code differs from the one in the database
+ * - written       visitors changed something since the last reset
+ * - stale         nothing changed, but the seeded dates are a day old
+ */
+export type ResetReason = "seed_version" | "written" | "stale";
+
+/** Has a request that can change data passed since the last reset? */
+export function writtenSinceReset(state: DemoStateFacts): boolean {
+  if (state.lastWriteAt === null) return false;
+  return state.lastResetAt === null || state.lastWriteAt.getTime() > state.lastResetAt.getTime();
+}
+
+/**
+ * Is there anything for a reset to do? Null means the data is the seed and
+ * fresh enough: the reset is skipped.
+ *
+ * A reset that changes nothing is not free. With phones syncing from this
+ * database, every reset is replayed to them as some hundreds of row changes,
+ * and a newly installed phone downloads all of them. So a reset runs only for
+ * one of the three reasons above.
+ */
+export function resetReason(
+  state: DemoStateFacts,
+  currentSeedVersion: string,
+  now: Date = new Date(),
+): ResetReason | null {
+  if (state.seedVersion !== currentSeedVersion) return "seed_version";
+  if (writtenSinceReset(state)) return "written";
+  const resetAt = state.lastResetAt?.getTime() ?? null;
+  if (resetAt === null || now.getTime() - resetAt > STALE_AFTER_MS) return "stale";
+  return null;
+}
 
 /**
  * Should the data be reset before this visitor enters?
  *
  * - The seed in the code differs from the seed in the database: yes, always
  *   (a deploy changed the demo data).
- * - Nobody has done anything for 30 minutes: yes, unless a reset already ran
- *   in the last 30 minutes. So entering can cause at most one reset per 30
- *   minutes, however often it is called.
+ * - Nobody has done anything for 30 minutes, and there is something to undo
+ *   (resetReason above): yes, unless a reset already ran in the last 30
+ *   minutes. So entering can cause at most one reset per 30 minutes, however
+ *   often it is called, and none at all after a visitor who only looked.
  */
 export function entryResetReason(
   state: DemoStateFacts,
   currentSeedVersion: string,
   now: Date = new Date(),
 ): ResetReason | null {
-  if (state.seedVersion !== currentSeedVersion) return "seed_version";
+  const reason = resetReason(state, currentSeedVersion, now);
+  if (reason === null || reason === "seed_version") return reason;
   const quietSince = state.lastActivityAt?.getTime() ?? null;
   const idle = quietSince === null || now.getTime() - quietSince > ENTRY_IDLE_MS;
   if (!idle) return null;
   const resetAt = state.lastResetAt?.getTime() ?? null;
   const resetRecently = resetAt !== null && now.getTime() - resetAt < ENTRY_IDLE_MS;
-  return resetRecently ? null : "idle";
+  return resetRecently ? null : reason;
+}
+
+/**
+ * Requests that may change data without being a GET: the ones that set
+ * demo_state.last_write_at when the demo lets them through (proxy.ts).
+ *
+ * Decided on the method and the address alone, before the route runs, so it
+ * errs on the side of "written": a POST that only reads, or one its route then
+ * refuses, still counts, and costs one reset that was not needed. The other
+ * way round (a change that goes unnoticed) would leave one visitor's data for
+ * the next, so nothing that can write is left out. The two prefixes below are
+ * signing in and the demo's own routes: entering must not count as a change,
+ * or every visit would.
+ */
+const NEVER_A_WRITE = ["/api/auth/", "/api/demo/"] as const;
+
+/**
+ * Lookups that happen to use POST and that the screens send while someone
+ * only looks around (the patient dashboard asks for unread counts on every
+ * load). Without this list every visit would count as a change. Each route
+ * here only reads; resetPlan.test.ts fails when one gains a write.
+ */
+export const POSTS_THAT_ONLY_READ: readonly string[] = [
+  "/api/telegram/unread-messages/batch",
+  "/api/user-settings/get-by-specialty",
+  "/api/doctors/available-specialties",
+];
+
+export function countsAsDemoWrite(method: string, pathname: string): boolean {
+  const verb = method.toUpperCase();
+  if (verb === "GET" || verb === "HEAD" || verb === "OPTIONS") return false;
+  if (!pathname.startsWith("/api/")) return false;
+  if (NEVER_A_WRITE.some((prefix) => pathname.startsWith(prefix))) return false;
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return !POSTS_THAT_ONLY_READ.includes(path);
+}
+
+/**
+ * Is it time to run the "something was written" statement again? Straight
+ * away the first time after a reset (`lastMarkMs` null), then at most once a
+ * minute: the statement changes the row only once per reset, the repeat is
+ * for a second server process that never saw the reset.
+ */
+export function writeMarkDue(lastMarkMs: number | null, nowMs: number): boolean {
+  return lastMarkMs === null || nowMs - lastMarkMs >= ACTIVITY_TOUCH_MS;
 }
 
 /**

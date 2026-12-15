@@ -20,7 +20,14 @@
 // to arrive there as ordinary row changes. A reset deletes every row of the
 // wiped tables and inserts the seed again (about 140 rows each way, plus
 // whatever visitors added). Seeded dates are relative to "now", so nearly
-// every seeded row differs from one reset to the next anyway.
+// every seeded row differs from one reset to the next anyway, and comparing
+// row by row would save little.
+//
+// What is saved instead is the whole reset when there is nothing to undo:
+// every reset is replayed to syncing phones and adds to what a newly
+// installed phone downloads. A reset runs only when visitors changed
+// something, the seed changed, or the data is most of a day old
+// (resetReason in resetPlan.ts); otherwise the call answers "clean".
 
 import { sql } from "drizzle-orm";
 import { db } from "@/db/connection";
@@ -34,6 +41,7 @@ import {
   entryDay,
   entryResetReason,
   planWipeOrder,
+  resetReason,
   type DemoStateFacts,
   type ForeignKeyEdge,
   type ResetReason,
@@ -48,6 +56,8 @@ export type DemoResetResult =
   | { outcome: "reset"; bootstrapped: boolean }
   /** Another reset is running right now. */
   | { outcome: "locked" }
+  /** resetDemo only: the data is the seed and fresh enough. Nothing was written. */
+  | { outcome: "clean" }
   /** resetDemoIfDue only: nothing to do. */
   | { outcome: "not_due" }
   /** DEMO_MODE is not on. Nothing was read or written. */
@@ -64,6 +74,7 @@ async function readState(tx: Pick<SeedTx, "select">): Promise<DemoStateFacts | n
         seedVersion: row.seedVersion,
         lastResetAt: row.lastResetAt,
         lastActivityAt: row.lastActivityAt,
+        lastWriteAt: row.lastWriteAt,
       }
     : null;
 }
@@ -132,11 +143,13 @@ function afterReset(): void {
 
 /**
  * The locked transaction both entry points share. `due` is asked with the
- * state read under the lock; answering null leaves everything as it is.
+ * state read under the lock; answering null leaves everything as it is
+ * (reported as `skipped`).
  */
 async function runLocked(
-  due: (state: DemoStateFacts) => ResetReason | "always" | null,
+  due: (state: DemoStateFacts) => ResetReason | null,
   now: Date,
+  skipped: "clean" | "not_due",
 ): Promise<DemoResetResult> {
   const result = await db.transaction(async (tx): Promise<DemoResetResult> => {
     const lock = await tx.execute(
@@ -163,7 +176,7 @@ async function runLocked(
       return { outcome: "reset", bootstrapped: true };
     }
 
-    if (due(state) === null) return { outcome: "not_due" };
+    if (due(state) === null) return { outcome: skipped };
     await wipe(tx);
     await seed(tx);
     await tx
@@ -177,17 +190,20 @@ async function runLocked(
 }
 
 /**
- * Reset now (the scheduled call), or bootstrap an empty database. Does
- * nothing at all without DEMO_MODE.
+ * The scheduled call: reset when there is something to undo (visitors changed
+ * data, the seed changed, or the data is most of a day old), answer "clean"
+ * when there is not, or bootstrap an empty database. Does nothing at all
+ * without DEMO_MODE.
  */
 export async function resetDemo(now: Date = new Date()): Promise<DemoResetResult> {
   if (!demoEnvOn()) return { outcome: "not_demo" };
-  return runLocked(() => "always", now);
+  return runLocked((state) => resetReason(state, SEED_VERSION, now), now, "clean");
 }
 
 /**
  * Before a visitor enters: reset when the seed changed, or when nobody has
- * been active for 30 minutes (at most once per 30 minutes; resetPlan.ts).
+ * been active for 30 minutes and there is something to undo (at most once
+ * per 30 minutes; resetPlan.ts).
  * Never bootstraps: on a server that isn't a demo it answers "not_demo".
  */
 export async function resetDemoIfDue(now: Date = new Date()): Promise<DemoResetResult> {
@@ -196,7 +212,7 @@ export async function resetDemoIfDue(now: Date = new Date()): Promise<DemoResetR
   const state = await readState(db);
   if (!state) return { outcome: "not_demo" };
   if (entryResetReason(state, SEED_VERSION, now) === null) return { outcome: "not_due" };
-  return runLocked((fresh) => entryResetReason(fresh, SEED_VERSION, now), now);
+  return runLocked((fresh) => entryResetReason(fresh, SEED_VERSION, now), now, "not_due");
 }
 
 /** A visitor entered: note the activity and count the entry (one count per UTC day). */

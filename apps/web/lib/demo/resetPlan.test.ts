@@ -14,12 +14,18 @@ import {
   ACTIVITY_TOUCH_MS,
   ENTRY_IDLE_MS,
   KEEP_TABLES,
+  POSTS_THAT_ONLY_READ,
   WIPE_TABLES,
+  STALE_AFTER_MS,
   activityTouchDue,
+  countsAsDemoWrite,
   entryDay,
   entryResetReason,
   keptTablesPointingAtWiped,
   planWipeOrder,
+  resetReason,
+  writeMarkDue,
+  writtenSinceReset,
   type ForeignKeyEdge,
 } from "./resetPlan";
 
@@ -142,14 +148,74 @@ describe("planWipeOrder", () => {
   });
 });
 
+describe("is there anything to reset", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const HOUR = 60 * 60_000;
+  const facts = (lastResetH: number | null, lastWriteH: number | null, seedVersion = "v1") => ({
+    seedVersion,
+    lastActivityAt: null,
+    lastResetAt: lastResetH === null ? null : ago(lastResetH * HOUR),
+    lastWriteAt: lastWriteH === null ? null : ago(lastWriteH * HOUR),
+  });
+
+  test("nothing written since the last reset, and it is recent: nothing to do", () => {
+    expect(resetReason(facts(1, null), "v1", now)).toBeNull();
+    // Written before the last reset: already undone.
+    expect(resetReason(facts(1, 2), "v1", now)).toBeNull();
+    expect(resetReason(facts(1, 1), "v1", now)).toBeNull();
+    expect(writtenSinceReset(facts(1, 2))).toBe(false);
+  });
+
+  test("something written since the last reset: reset", () => {
+    expect(resetReason(facts(2, 1), "v1", now)).toBe("written");
+    expect(writtenSinceReset(facts(2, 1))).toBe(true);
+    // No reset on record at all (a database filled by the seed script).
+    expect(writtenSinceReset(facts(null, 1))).toBe(true);
+  });
+
+  test("nothing written, but the seeded dates are most of a day old: reset", () => {
+    expect(STALE_AFTER_MS).toBe(20 * HOUR);
+    expect(resetReason(facts(20, null), "v1", now)).toBeNull();
+    expect(resetReason(facts(20.01, null), "v1", now)).toBe("stale");
+    expect(resetReason(facts(null, null), "v1", now)).toBe("stale");
+  });
+
+  test("a call every 24 hours on an untouched demo resets every night, never twice", () => {
+    let state = facts(0, null);
+    const resets: number[] = [];
+    // A call every hour for four days stands in for retries and a second scheduler.
+    for (let hour = 1; hour <= 96; hour++) {
+      const at = new Date(now.getTime() + hour * HOUR);
+      if (hour % 24 !== 0 && hour % 24 !== 1) continue;
+      if (resetReason(state, "v1", at)) {
+        resets.push(hour);
+        state = { ...state, lastResetAt: at };
+      }
+    }
+    expect(resets).toEqual([24, 48, 72, 96]);
+  });
+
+  test("a different seed version resets whatever else is true", () => {
+    expect(resetReason(facts(0, null, "old"), "v1", now)).toBe("seed_version");
+  });
+});
+
 describe("reset on entry", () => {
   const now = new Date("2026-12-15T12:00:00Z");
   const ago = (ms: number) => new Date(now.getTime() - ms);
   const MIN = 60_000;
+  /** A demo somebody changed a minute before the last activity (or 5 hours ago). */
   const state = (lastActivityMin: number | null, lastResetMin: number | null, seedVersion = "v1") => ({
     seedVersion,
     lastActivityAt: lastActivityMin === null ? null : ago(lastActivityMin * MIN),
     lastResetAt: lastResetMin === null ? null : ago(lastResetMin * MIN),
+    lastWriteAt: ago(1),
+  });
+  /** The same, but nobody changed anything since the last reset. */
+  const untouched = (lastActivityMin: number | null, lastResetMin: number) => ({
+    ...state(lastActivityMin, lastResetMin),
+    lastWriteAt: null,
   });
 
   test("the limit is 30 minutes", () => {
@@ -162,18 +228,30 @@ describe("reset on entry", () => {
     expect(entryResetReason(state(0, null), "v1", now)).toBeNull();
   });
 
-  test("quiet for more than 30 minutes: reset", () => {
-    expect(entryResetReason(state(31, 600), "v1", now)).toBe("idle");
-    expect(entryResetReason(state(31, null), "v1", now)).toBe("idle");
+  test("quiet for more than 30 minutes after a change: reset", () => {
+    expect(entryResetReason(state(31, 600), "v1", now)).toBe("written");
+    expect(entryResetReason(state(31, null), "v1", now)).toBe("written");
     // Never any activity recorded (a database filled by the seed script).
-    expect(entryResetReason(state(null, null), "v1", now)).toBe("idle");
+    expect(entryResetReason(state(null, null), "v1", now)).toBe("written");
+  });
+
+  test("quiet, but the last visitor only looked: no reset", () => {
+    expect(entryResetReason(untouched(31, 600), "v1", now)).toBeNull();
+    expect(entryResetReason(untouched(null, 45), "v1", now)).toBeNull();
+    expect(entryResetReason(untouched(600, 19 * 60), "v1", now)).toBeNull();
+  });
+
+  test("quiet and untouched, but most of a day old: reset", () => {
+    expect(entryResetReason(untouched(31, 21 * 60), "v1", now)).toBe("stale");
+    // Someone is in the middle of a visit: not under their feet.
+    expect(entryResetReason(untouched(5, 21 * 60), "v1", now)).toBeNull();
   });
 
   test("quiet, but a reset ran in the last 30 minutes: not again", () => {
     expect(entryResetReason(state(120, 10), "v1", now)).toBeNull();
     expect(entryResetReason(state(null, 0), "v1", now)).toBeNull();
     expect(entryResetReason(state(120, 29), "v1", now)).toBeNull();
-    expect(entryResetReason(state(120, 30), "v1", now)).toBe("idle");
+    expect(entryResetReason(state(120, 30), "v1", now)).toBe("written");
   });
 
   test("so repeated entries cause at most one reset per 30 minutes", () => {
@@ -195,6 +273,114 @@ describe("reset on entry", () => {
   test("a different seed version resets whatever the clock says", () => {
     expect(entryResetReason(state(1, 1, "old"), "v1", now)).toBe("seed_version");
     expect(entryResetReason(state(null, null, "old"), "v1", now)).toBe("seed_version");
+    expect(entryResetReason({ ...untouched(1, 1), seedVersion: "old" }, "v1", now)).toBe(
+      "seed_version",
+    );
+  });
+});
+
+describe("noticing a change", () => {
+  test("reading is never a change", () => {
+    for (const method of ["GET", "HEAD", "OPTIONS", "get"]) {
+      expect(countsAsDemoWrite(method, "/api/patient")).toBe(false);
+    }
+  });
+
+  test("anything else under /api is, whether or not its route goes on to write", () => {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE", "post"]) {
+      expect(countsAsDemoWrite(method, "/api/patient")).toBe(true);
+    }
+    expect(countsAsDemoWrite("DELETE", "/api/admin/patients/delete")).toBe(true);
+    // Public writes count too: the patient intake form needs no session.
+    expect(countsAsDemoWrite("POST", "/api/telegram-intake-form/some-token")).toBe(true);
+  });
+
+  test("signing in and the demo's own routes are not: entering must not count", () => {
+    expect(countsAsDemoWrite("POST", "/api/demo/session")).toBe(false);
+    expect(countsAsDemoWrite("POST", "/api/demo/reset")).toBe(false);
+    expect(countsAsDemoWrite("POST", "/api/auth/callback/demo")).toBe(false);
+    expect(countsAsDemoWrite("POST", "/api/auth/mobile-login")).toBe(false);
+    // Only those two folders: a look-alike name still counts.
+    expect(countsAsDemoWrite("POST", "/api/authors")).toBe(true);
+    expect(countsAsDemoWrite("POST", "/api/demographics")).toBe(true);
+  });
+
+  test("lookups sent by POST while someone only looks around are not", () => {
+    expect(POSTS_THAT_ONLY_READ.length).toBeGreaterThan(0);
+    for (const route of POSTS_THAT_ONLY_READ) {
+      expect(countsAsDemoWrite("POST", route)).toBe(false);
+      expect(countsAsDemoWrite("POST", `${route}/`)).toBe(false);
+      // Only that address: a route beneath it still counts.
+      expect(countsAsDemoWrite("POST", `${route}/more`)).toBe(true);
+    }
+  });
+
+  test("and every one of them really only reads", () => {
+    for (const route of POSTS_THAT_ONLY_READ) {
+      const source = readFileSync(join(webRoot, "app", route, "route.ts"), "utf8");
+      // It reads itself, or through the one read helper checked below.
+      expect(`${route}: ${source.includes(".select(") || source.includes("getUnreadCount(")}`).toBe(
+        `${route}: true`,
+      );
+      for (const write of [".insert(", ".update(", ".delete(", ".execute(", ".transaction("]) {
+        expect(`${route} has ${write}: ${source.includes(write)}`).toBe(
+          `${route} has ${write}: false`,
+        );
+      }
+      // Nothing imported that could write on its behalf, bar the read helper below.
+      const helpers = [...source.matchAll(/from "(@\/lib\/[^"]+)"/g)]
+        .map((m) => m[1])
+        .filter((name) => name !== "@/lib/dal");
+      expect(`${route}: ${helpers.join(", ")}`).toBe(
+        route === "/api/telegram/unread-messages/batch"
+          ? `${route}: @/lib/telegram-db-helpers`
+          : `${route}: `,
+      );
+    }
+    // The one helper used: getUnreadCount is a single select.
+    const batch = readFileSync(
+      join(webRoot, "app/api/telegram/unread-messages/batch/route.ts"),
+      "utf8",
+    );
+    expect(batch.match(/import \{([^}]+)\} from "@\/lib\/telegram-db-helpers"/)?.[1].trim()).toBe(
+      "getUnreadCount",
+    );
+    const helper = readFileSync(join(webRoot, "lib/telegram-db-helpers.ts"), "utf8");
+    const start = helper.indexOf("export async function getUnreadCount");
+    const body = helper.slice(start, helper.indexOf("\nexport ", start + 1));
+    expect(start).toBeGreaterThan(0);
+    expect(body).toContain(".select(");
+    expect(/\.(insert|update|delete|execute)\(/.test(body)).toBe(false);
+  });
+
+  test("pages are not: a form posted to a page changes nothing here", () => {
+    expect(countsAsDemoWrite("POST", "/auth/login")).toBe(false);
+    expect(countsAsDemoWrite("POST", "/")).toBe(false);
+  });
+
+  test("the statement runs at once after a reset, then at most once a minute", () => {
+    expect(writeMarkDue(null, 5_000)).toBe(true);
+    expect(writeMarkDue(5_000, 5_000)).toBe(false);
+    expect(writeMarkDue(5_000, 64_999)).toBe(false);
+    expect(writeMarkDue(5_000, 65_000)).toBe(true);
+  });
+
+  test("the proxy marks a change only after the policy let the request through", () => {
+    const proxy = readFileSync(join(webRoot, "proxy.ts"), "utf8");
+    const blocked = proxy.indexOf('decision === "block"');
+    const simulated = proxy.indexOf('decision === "simulate"');
+    const marked = proxy.indexOf("noteDemoWrite()");
+    expect(blocked).toBeGreaterThan(0);
+    expect(simulated).toBeGreaterThan(blocked);
+    expect(marked).toBeGreaterThan(simulated);
+    expect(proxy.match(/noteDemoWrite\(\)/g)?.length).toBe(1);
+  });
+
+  test("the statement changes the row once per reset, on the reset's own clock", () => {
+    const source = readFileSync(join(webRoot, "lib/demo/activity.ts"), "utf8");
+    expect(source).toContain("last_write_at <= last_reset_at");
+    // The time is passed in, not the database's now().
+    expect(source).toContain("set last_write_at = $1");
   });
 });
 

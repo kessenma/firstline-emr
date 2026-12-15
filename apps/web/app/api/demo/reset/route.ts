@@ -7,6 +7,7 @@
 //
 //   200 { ok: true, reset: true }                    reset, or first seed
 //   200 { ok: true, reset: false, reason: "locked" } another reset is running
+//   200 { ok: true, reset: false, reason: "clean" }  nothing to undo: nothing written
 //   401                                              wrong or missing key
 //   404                                              DEMO_MODE is not on
 //   409 { ok: false, error }                         data present and no marker
@@ -42,6 +43,9 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: true, reset: true });
       case "locked":
         return NextResponse.json({ ok: true, reset: false, reason: "locked" });
+      case "clean":
+        // Nothing to undo since the last reset: nothing was written.
+        return NextResponse.json({ ok: true, reset: false, reason: "clean" });
       case "refused":
         console.warn(`[demo] ${result.message}`);
         return NextResponse.json({ ok: false, error: result.message }, { status: 409 });

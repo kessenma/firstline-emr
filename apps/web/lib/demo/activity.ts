@@ -4,29 +4,73 @@
 // in lib/dal.ts calls noteDemoActivity() for every signed-in request; the
 // reset-on-entry rule reads the time (lib/demo/resetPlan.ts).
 //
-// Without DEMO_MODE this returns at once: no promise, no query, no timer.
-// On a demo it writes at most once a minute per process, and never makes the
-// request that triggered it wait or fail.
+// "Someone changed something": demo_state.last_write_at. The proxy calls
+// noteDemoWrite() for every request that can change data and that the demo
+// lets through; a reset with nothing to undo is then skipped (resetPlan.ts).
+//
+// Without DEMO_MODE both return at once: no promise, no query, no timer.
+// On a demo each runs a statement at most once a minute per process, and
+// never makes the request that triggered it wait or fail.
 
 import { demoEnvOn, isDemo } from "./config";
-import { activityTouchDue } from "./resetPlan";
+import { activityTouchDue, writeMarkDue } from "./resetPlan";
 
 // Process-wide, like the demo answer itself (lib/demo/config.ts): a bundler
-// may load this module more than once.
+// may load this module more than once, and the proxy and the routes must
+// share one state.
 const globalForActivity = globalThis as unknown as {
-  __firstlineDemoActivity?: { lastTouchMs: number | null };
+  __firstlineDemoActivity?: { lastTouchMs: number | null; lastWriteMarkMs: number | null };
 };
 
 function touchState() {
   if (!globalForActivity.__firstlineDemoActivity) {
-    globalForActivity.__firstlineDemoActivity = { lastTouchMs: null };
+    globalForActivity.__firstlineDemoActivity = { lastTouchMs: null, lastWriteMarkMs: null };
   }
   return globalForActivity.__firstlineDemoActivity;
 }
 
-/** After a reset: the next signed-in request writes again straight away. */
+/**
+ * After a reset: the next signed-in request records activity straight away,
+ * and the next change is marked straight away.
+ */
 export function forgetActivityTouch(): void {
-  touchState().lastTouchMs = null;
+  const state = touchState();
+  state.lastTouchMs = null;
+  state.lastWriteMarkMs = null;
+}
+
+async function markWritten(at: Date): Promise<void> {
+  if (!(await isDemo())) return;
+  const { getPool } = await import("@/db/connection");
+  // Changes the row once per reset: after that the condition is false and
+  // nothing is written. The time comes from this process, like last_reset_at,
+  // so the two compare on one clock.
+  await getPool().query(
+    `update demo_state set last_write_at = $1
+      where id = 1
+        and (last_write_at is null or last_reset_at is null or last_write_at <= last_reset_at)`,
+    [at],
+  );
+}
+
+/**
+ * Call for a request that can change data (countsAsDemoWrite in
+ * resetPlan.ts) once the demo has let it through. Returns immediately; the
+ * write is not awaited.
+ */
+export function noteDemoWrite(nowMs: number = Date.now()): void {
+  if (!demoEnvOn()) return;
+  const state = touchState();
+  if (!writeMarkDue(state.lastWriteMarkMs, nowMs)) return;
+  const previous = state.lastWriteMarkMs;
+  state.lastWriteMarkMs = nowMs;
+  markWritten(new Date(nowMs)).catch((error) => {
+    // Try again on the next request rather than waiting out the minute.
+    state.lastWriteMarkMs = previous;
+    console.warn(
+      `[demo] could not record a change: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  });
 }
 
 async function touch(): Promise<void> {

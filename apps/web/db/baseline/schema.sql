@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0053_demo_state
+-- covers-journal-through: 0054_demo_state_last_write
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1113,6 +1113,7 @@ CREATE TABLE "demo_state" (
 	"seeded_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_reset_at" timestamp with time zone,
 	"last_activity_at" timestamp with time zone,
+	"last_write_at" timestamp with time zone,
 	"entries_today" integer DEFAULT 0 NOT NULL,
 	"entries_day" date,
 	CONSTRAINT "demo_state_single_row" CHECK ("demo_state"."id" = 1)

@@ -2,6 +2,8 @@
 import { isPhone } from "@/lib/staff-bot/openInApp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoDecision } from "@/lib/demo/policy";
+import { noteDemoWrite } from "@/lib/demo/activity";
+import { countsAsDemoWrite } from "@/lib/demo/resetPlan";
 import { demoBlockedBody } from "@firstline/shared/demo";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
@@ -29,6 +31,8 @@ export async function proxy(req: NextRequest) {
       NextResponse.json({ success: true, demo: true, message: "Not stored in the demo" }),
     );
   }
+  // Let through, and able to change data: the next reset has something to undo.
+  if (countsAsDemoWrite(req.method, req.nextUrl.pathname)) noteDemoWrite();
   return noIndex(await authProxy(req));
 }
 
