@@ -1,10 +1,11 @@
 // app/api/cli/info/route.ts
 // GET → CliInfo { contract, commit } (@firstline/shared/cli; Phase 8 → CD13). No sign-in, no
-// counts, no names. P8-0 stub: 501 until P8-E builds it.
+// database, no counts, no names. Sends a Date header for `firstline doctor`'s clock check.
 export const dynamic = "force-dynamic";
 
-import { notYet } from "../_lib/notYet";
+import { NextResponse } from "next/server";
+import { cliInfo, cliInfoHeaders } from "@/lib/cli/info";
 
 export async function GET() {
-  return notYet();
+  return NextResponse.json(cliInfo(), { headers: cliInfoHeaders() });
 }
