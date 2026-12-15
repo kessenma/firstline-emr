@@ -13,6 +13,7 @@ import {
   type CliWarning,
   type ExitCodeValue,
 } from "@firstline/shared/cli";
+import { createInterface } from "node:readline";
 import type { Io } from "./main";
 import type { OptionValue, Parsed } from "./args";
 import { commandName, type CommandSpec } from "./commands";
@@ -94,6 +95,37 @@ export function expiryWarning(expiresAt: string, now: Date): CliWarning | null {
   }
   const when = days <= 1 ? "within 24 hours" : `in ${days} days`;
   return { code: "key_expiring", message: `This key expires ${when} (${date}). ${todo}`, expiresAt, daysLeft: days };
+}
+
+// ── The real terminal (processIo) ──
+
+/** All of a readable stream as text (stdin when it isn't a terminal). */
+export async function readAll(stream: AsyncIterable<unknown>): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const c of stream) chunks.push(typeof c === "string" ? Buffer.from(c) : (c as Buffer));
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** One line from the terminal, question on stderr. Ctrl-C while asking aborts the command. */
+export function terminalPrompt(question: string, interrupt: AbortController): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: true });
+    let settled = false;
+    const done = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      rl.close();
+      fn();
+    };
+    rl.on("SIGINT", () =>
+      done(() => {
+        interrupt.abort(new DOMException("Interrupted", "AbortError"));
+        reject(interrupt.signal.reason);
+      }),
+    );
+    rl.on("close", () => done(() => resolve(null)));
+    rl.question(question, (answer) => done(() => resolve(answer)));
+  });
 }
 
 // ── A command's context ──

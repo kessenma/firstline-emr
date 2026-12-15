@@ -9,6 +9,7 @@ import { commandName, COMMANDS, type CommandSpec } from "./commands";
 import { commandHelp, groupHelp, mainHelp, versionText } from "./help";
 import { KEY_HANDLERS } from "./commands/keys";
 import { JOB_HANDLERS } from "./commands/jobs";
+import { readAll, terminalPrompt } from "./output";
 
 export interface Io {
   out(text: string): void;
@@ -34,11 +35,24 @@ export type Handler = (parsed: Parsed & { command: CommandSpec }, io: Io) => Pro
 /** Command name ("export all") → its handler. Each package adds its own table here. */
 export const HANDLERS: Record<string, Handler> = { ...KEY_HANDLERS, ...JOB_HANDLERS };
 
+/**
+ * The real process. The first Ctrl-C aborts `signal`: a running command stops stepping, leaves
+ * its job and exits 130 with the resume line (CD7). A second Ctrl-C exits at once.
+ */
 export function processIo(): Io {
+  const interrupt = new AbortController();
+  process.on("SIGINT", () => {
+    if (interrupt.signal.aborted) process.exit(ExitCode.Interrupted);
+    interrupt.abort(new DOMException("Interrupted", "AbortError"));
+  });
   return {
     out: (t) => void process.stdout.write(t),
     err: (t) => void process.stderr.write(t),
     env: process.env,
+    signal: interrupt.signal,
+    stdinIsTTY: !!process.stdin.isTTY,
+    readStdin: () => readAll(process.stdin),
+    prompt: (question) => terminalPrompt(question, interrupt),
   };
 }
 
