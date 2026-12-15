@@ -7,23 +7,53 @@ import { ExitCode, type ExitCodeValue } from "@firstline/shared/cli";
 import { parseArgv, UsageError, type Parsed } from "./args";
 import { commandName, COMMANDS, type CommandSpec } from "./commands";
 import { commandHelp, groupHelp, mainHelp, versionText } from "./help";
+import { KEY_HANDLERS } from "./commands/keys";
+import { JOB_HANDLERS } from "./commands/jobs";
+import { DOCTOR_HANDLERS } from "./doctor";
+import { readAll, terminalPrompt } from "./output";
 
 export interface Io {
   out(text: string): void;
   err(text: string): void;
   env: Record<string, string | undefined>;
+  // ── Runtime pieces (P8-B). processIo fills them; tests pass fakes; runtimeOf() defaults. ──
+  fetch?: typeof fetch;
+  now?: () => Date;
+  /** Waits `ms`; rejects with an AbortError when `signal` fires. */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** Aborted on Ctrl-C: stepping stops and the job is left as it was (CD7). */
+  signal?: AbortSignal;
+  /** True when stdin is a terminal (prompts possible; CD8 "interactive"). */
+  stdinIsTTY?: boolean;
+  /** All of stdin, for `firstline login <server> < code.txt`. */
+  readStdin?: () => Promise<string>;
+  /** Asks one line on the terminal (question on stderr); null when there is no answer. */
+  prompt?: (question: string) => Promise<string | null>;
 }
 
 export type Handler = (parsed: Parsed & { command: CommandSpec }, io: Io) => Promise<ExitCodeValue>;
 
-/** Command name ("export all") → its handler. Packages add theirs; none in P8-0. */
-export const HANDLERS: Record<string, Handler> = {};
+/** Command name ("export all") → its handler. Each package adds its own table here. */
+export const HANDLERS: Record<string, Handler> = { ...KEY_HANDLERS, ...JOB_HANDLERS, ...DOCTOR_HANDLERS };
 
+/**
+ * The real process. The first Ctrl-C aborts `signal`: a running command stops stepping, leaves
+ * its job and exits 130 with the resume line (CD7). A second Ctrl-C exits at once.
+ */
 export function processIo(): Io {
+  const interrupt = new AbortController();
+  process.on("SIGINT", () => {
+    if (interrupt.signal.aborted) process.exit(ExitCode.Interrupted);
+    interrupt.abort(new DOMException("Interrupted", "AbortError"));
+  });
   return {
     out: (t) => void process.stdout.write(t),
     err: (t) => void process.stderr.write(t),
     env: process.env,
+    signal: interrupt.signal,
+    stdinIsTTY: !!process.stdin.isTTY,
+    readStdin: () => readAll(process.stdin),
+    prompt: (question) => terminalPrompt(question, interrupt),
   };
 }
 
