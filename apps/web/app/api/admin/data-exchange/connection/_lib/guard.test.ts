@@ -5,7 +5,8 @@ import { JobApiError } from "@/lib/fhir/jobs/confirm";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { PinnedCertificateError, PIN_MESSAGES } from "@/lib/fhir/remote/pinnedCert";
 import { SecretsNotConfiguredError } from "@/lib/fhir/secrets";
-import { makeGuard, type GuardDeps, type LogEntry } from "./guard";
+import { makeGuard, CONNECTION_CLI_SCOPES, type ConnectionAction, type GuardDeps, type LogEntry } from "./guard";
+import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/keys/code";
 import { OPENEMR_SETTINGS } from "./rules";
 
 function setup(over: Partial<GuardDeps> & { session?: { userId: string; isAdmin: boolean } | null } = {}) {
@@ -129,5 +130,78 @@ describe("connection route guard", () => {
     expect(changed.status).toBe(502);
     expect(await changed.json()).toEqual({ error: PIN_MESSAGES.changed });
     expect(logs).toEqual([{ action: "certificate_check", outcome: "failed", detail: "remote connection" }]);
+  });
+});
+
+describe("connection route guard with a command-line token (Phase 8, CD5, CD12)", () => {
+  const cliReq = () =>
+    new Request("http://localhost/api/admin/data-exchange/connection", { headers: { authorization: "Bearer flc_madeup" } });
+
+  test("web-only actions refuse it with 401 before any check; openemr actions ask the key", async () => {
+    for (const action of Object.keys(CONNECTION_CLI_SCOPES) as ConnectionAction[]) {
+      const asked: string[] = [];
+      let sessionChecked = false;
+      const guard = makeGuard({
+        verify: async () => {
+          sessionChecked = true;
+          return { userId: "admin-1", isAdmin: true };
+        },
+        verifyCli: async (_r, scope) => {
+          asked.push(scope);
+          return { userId: "admin-2", keyId: "k1", keyName: "backup host", scopes: ["openemr"] };
+        },
+        configured: () => true,
+        actor: async (id) => ({ userId: id, name: "Made-up Admin" }),
+        log: async () => {},
+      });
+      const res = await guard(cliReq(), action, async (actor) => Response.json(actor));
+      expect(sessionChecked).toBe(false);
+      if (CONNECTION_CLI_SCOPES[action] === null) {
+        expect(res.status).toBe(401);
+        expect((await res.json()).error).toBe(CLI_NOT_ON_THIS_ROUTE);
+        expect(asked).toEqual([]);
+      } else {
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+          userId: "admin-2",
+          name: "Made-up Admin",
+          cli: { keyId: "k1", keyName: "backup host", scopes: ["openemr"] },
+        });
+        expect(asked).toEqual(["openemr"]);
+      }
+    }
+  });
+
+  test("a key without openemr gets 403; a refused key 401; the key is in the failure log", async () => {
+    const logs: Array<{ cli?: unknown }> = [];
+    const base = {
+      verify: async () => null,
+      configured: () => false,
+      actor: async (id: string) => ({ userId: id, name: "Made-up Admin" }),
+      log: async (a: { cli?: unknown } | null) => void logs.push({ cli: a?.cli }),
+    };
+    const forbidden = await makeGuard({ ...base, verifyCli: async () => ({ refused: "forbidden", message: "no" }) })(
+      cliReq(),
+      "pull",
+      async () => new Response("ok"),
+    );
+    expect(forbidden.status).toBe(403);
+    const refused = await makeGuard({ ...base, verifyCli: async () => ({ refused: "unauthorized", message: "revoked" }) })(
+      cliReq(),
+      "send",
+      async () => new Response("ok"),
+    );
+    expect(refused.status).toBe(401);
+    const notSetUp = await makeGuard({
+      ...base,
+      verifyCli: async () => ({ userId: "a", keyId: "k1", keyName: "backup host", scopes: ["openemr"] }),
+    })(cliReq(), "pull", async () => new Response("ok"));
+    expect(notSetUp.status).toBe(503);
+    expect(logs).toEqual([{ cli: { keyId: "k1", keyName: "backup host", scopes: ["openemr"] } }]);
+  });
+
+  test("without a CLI check wired, a CLI token is refused", async () => {
+    const { guard } = setup();
+    expect((await guard(cliReq(), "connection_view", async () => new Response("ok"))).status).toBe(401);
   });
 });
