@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Glob } from "bun";
 import {
+  DEMO_BLOCKED_WRAPPERS,
   DEMO_RULES,
   FILES_REFUSED_IN_ROUTE,
   INDIRECT_UPLOADERS,
@@ -116,9 +117,20 @@ describe("demo policy covers the routes that exist", () => {
       .filter((r) => !readFileSync(join(webRoot, r.file), "utf8").includes("demoBlockedResponse("))
       .map((r) => r.route);
     expect(missing).toEqual([]);
-    for (const through of Object.values(INDIRECT_UPLOADERS).flat()) {
+    // Or through a helper whose catch does it (DEMO_BLOCKED_WRAPPERS).
+    for (const [file, call] of Object.entries(DEMO_BLOCKED_WRAPPERS)) {
+      expect(`${file}: ${readFileSync(join(webRoot, file), "utf8").includes("demoBlockedResponse(")}`).toBe(
+        `${file}: true`,
+      );
+      expect(call.endsWith("(")).toBe(true);
+    }
+    const answersDemo = (source: string) =>
+      source.includes("demoBlockedResponse(") ||
+      Object.values(DEMO_BLOCKED_WRAPPERS).some((call) => source.includes(call));
+    for (const through of [...new Set(Object.values(INDIRECT_UPLOADERS).flat())]) {
       const route = routes.find((r) => r.route === through)!;
-      expect(readFileSync(join(webRoot, route.file), "utf8")).toContain("demoBlockedResponse(");
+      const source = readFileSync(join(webRoot, route.file), "utf8");
+      expect(`${through}: ${answersDemo(source)}`).toBe(`${through}: true`);
     }
   });
 
@@ -284,5 +296,73 @@ describe("demoDecision", () => {
     );
     expect(demoRuleFor("/api/admin/GET/backups/abc")?.route).toBe("/api/admin/GET/backups/[id]");
     expect(demoRuleFor("/api/patient/abc")).toBeUndefined();
+  });
+});
+
+describe("OpenEMR compatibility on a demo", () => {
+  test("data exchange: views answer, changes and outside servers don't", () => {
+    for (const path of [
+      "/api/admin/data-exchange/jobs",
+      "/api/admin/data-exchange/jobs/abc",
+      "/api/admin/data-exchange/connection",
+      "/api/admin/data-exchange/auto-send",
+      "/api/admin/data-exchange/auto-send/patients",
+      "/api/admin/data-exchange/api-clients",
+      "/api/admin/data-exchange/practitioners",
+      "/api/admin/GET/code-list-notices",
+    ]) {
+      expect(`${path}: ${demoDecision("GET", path)}`).toBe(`${path}: allow`);
+    }
+    for (const [method, path] of [
+      ["POST", "/api/admin/data-exchange/jobs"],
+      ["POST", "/api/admin/data-exchange/jobs/abc/step"],
+      ["GET", "/api/admin/data-exchange/jobs/abc/files/Patient"],
+      ["POST", "/api/admin/data-exchange/connection"],
+      ["DELETE", "/api/admin/data-exchange/connection"],
+      ["GET", "/api/admin/data-exchange/connection/sign-in"],
+      ["GET", "/api/admin/data-exchange/connection/callback"],
+      ["POST", "/api/admin/data-exchange/connection/certificate"],
+      ["POST", "/api/admin/data-exchange/connection/send"],
+      ["POST", "/api/admin/data-exchange/connection/pull"],
+      ["PUT", "/api/admin/data-exchange/auto-send"],
+      ["POST", "/api/admin/data-exchange/auto-send/tick"],
+      ["POST", "/api/admin/data-exchange/api-clients"],
+      ["POST", "/api/admin/data-exchange/api-clients/abc/revoke"],
+      ["POST", "/api/data-exchange/internal/auto-send/tick"],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: block`);
+    }
+  });
+
+  test("command-line keys: blocked whole, only the handshake answers", () => {
+    for (const [method, path] of [
+      ["GET", "/api/admin/data-exchange/cli-keys"],
+      ["POST", "/api/admin/data-exchange/cli-keys"],
+      ["DELETE", "/api/admin/data-exchange/cli-keys/abc"],
+      ["POST", "/api/cli/pair"],
+      ["POST", "/api/cli/token"],
+      ["GET", "/api/cli/keys/self"],
+      ["DELETE", "/api/cli/keys/self"],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: block`);
+    }
+    expect(demoDecision("GET", "/api/cli/info")).toBe("allow");
+  });
+
+  test("the FHIR API is blocked at every depth ([[...path]] takes none or more)", () => {
+    for (const path of ["/api/fhir", "/api/fhir/metadata", "/api/fhir/Patient/abc", "/api/fhir/auth/token"]) {
+      for (const method of ["GET", "POST", "DELETE"]) {
+        expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: block`);
+      }
+    }
+    expect(demoDecision("GET", "/api/fhirx")).toBe("allow");
+  });
+
+  test("charts' own rows stay real: lists, visits, readings and the chart's FHIR file", () => {
+    expect(demoDecision("POST", "/api/patient/abc/list-items")).toBe("allow");
+    expect(demoDecision("POST", "/api/patient/abc/encounters")).toBe("allow");
+    expect(demoDecision("PATCH", "/api/patient/abc/observations/def")).toBe("allow");
+    expect(demoDecision("GET", "/api/patient/abc/export/fhir")).toBe("allow");
+    expect(demoDecision("GET", "/api/codes/search")).toBe("allow");
   });
 });

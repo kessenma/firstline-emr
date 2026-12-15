@@ -22,6 +22,8 @@ export const KEEP_TABLES = [
   // by the search routes and written by no route. The seed doesn't own them.
   "icd10_codes",
   "cpt_codes",
+  // The code lists (ICD-10-CM, LOINC, RxNorm) that scripts/load-codes.ts fills at startup.
+  "code_concepts",
 ] as const;
 
 /**
@@ -73,9 +75,12 @@ export const WIPE_TABLES = [
   "patient_message_notices",
   "notes",
   "note_edits",
-  "visits",
   "med_orders",
   "rx_orders",
+  "rx_order_items",
+  "patient_list_items",
+  "patient_encounters",
+  "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
   // Patient messaging (Telegram) and intake links
@@ -109,6 +114,24 @@ export const WIPE_TABLES = [
   "organization_profile",
   "legal_documents",
   "legal_document_versions",
+  // Data exchange with other systems (OpenEMR plan): links, jobs, the connection, automatic
+  // sending, FHIR API clients and command-line keys. A demo blocks every way to fill the
+  // outside-facing ones; a visitor's chart changes still leave deletion records.
+  "external_identifiers",
+  "data_exchange_log",
+  "fhir_jobs",
+  "imported_practitioners",
+  "fhir_connections",
+  "fhir_auto_send",
+  "fhir_outbox",
+  "fhir_deleted_resources",
+  "fhir_api_clients",
+  "fhir_api_tokens",
+  "fhir_api_assertions",
+  "fhir_api_usage",
+  "cli_keys",
+  "cli_tokens",
+  "cli_assertions",
   // Server bookkeeping that names accounts
   "admin_setup_checklist",
   "backups",

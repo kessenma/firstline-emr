@@ -12,6 +12,7 @@ import { serviceKeyMatches } from "@/lib/fhir/autosend/serviceKey";
 import { maybeCheckExpiryAfterTick } from "@/lib/cli/notices";
 import { runTick } from "@/lib/fhir/autosend/tick";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   if (!serviceKeyMatches(request.headers.get("authorization"), process.env.FIRSTLINE_SERVICE_KEY)) {
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
     const answer = await runTick({ from: "ticker", serverUrl: getServerBaseUrl() });
     return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
+    const blocked = demoBlockedResponse(err);
+    if (blocked) return blocked;
     console.error(`[auto-send] tick failed: ${(err as Error)?.name ?? "Error"}`);
     return NextResponse.json({ error: "Tick failed" }, { status: 500 });
   } finally {

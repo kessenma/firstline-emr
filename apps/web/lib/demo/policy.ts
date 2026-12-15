@@ -30,7 +30,7 @@ export interface DemoRule {
   /**
    * The route as its folder is named under app/, e.g.
    * "/api/admin/GET/backups/[id]". "[x]" stands for one path segment,
-   * "[...x]" for one or more. Some admin routes live under folders literally
+   * "[...x]" for one or more, "[[...x]]" for none or more. Some admin routes live under folders literally
    * named GET and POST; those segments are part of the address.
    */
   route: string;
@@ -68,6 +68,13 @@ const WHY = {
   ownProfile: "Shared accounts: the profile photo and Telegram link stay as seeded",
   pushDevice: "Registering a push device succeeds and stores nothing",
   patientBot: "Called by the patient bot, which a demo doesn't run; it messages a patient",
+  codeListNotice: "Closing the code list reminder: real, on the shared admin account",
+  exchangeView: "Data exchange: view only. Lists, settings and made-up charts",
+  exchangeFiles: "Data exchange files: imports and exports store files, and a demo stores none",
+  openemr: "Reaches an outside OpenEMR server, or sends to one",
+  apiClients: "FHIR API clients get keys that read the server: none are registered on a demo",
+  cliKeys: "Command-line keys sign in from outside the browser: none are made on a demo",
+  fhirApi: "The FHIR API answers registered clients only, and a demo has none",
 } as const;
 
 const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
@@ -178,6 +185,51 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
+
+  // ── OpenEMR compatibility: code lists and data exchange ──────────────────
+  read("/api/admin/GET/code-list-notices", "allow", WHY.codeListNotice),
+  write("/api/admin/POST/code-list-notices", "allow", WHY.codeListNotice),
+  // Import and export jobs (file exchange). Starting one stores a file (an upload or the export
+  // files); stepping, confirming, undoing or handing over acts on a job, and none can start.
+  both("/api/admin/data-exchange/jobs", "allow", "block", WHY.exchangeFiles),
+  read("/api/admin/data-exchange/jobs/[id]", "allow", WHY.exchangeView),
+  write("/api/admin/data-exchange/jobs/[id]/cancel", "block", WHY.exchangeFiles),
+  write("/api/admin/data-exchange/jobs/[id]/confirm", "block", WHY.exchangeFiles),
+  read("/api/admin/data-exchange/jobs/[id]/files/[resourceType]", "block", WHY.exchangeFiles),
+  write("/api/admin/data-exchange/jobs/[id]/hand-over", "block", WHY.exchangeFiles),
+  read("/api/admin/data-exchange/jobs/[id]/patient-names", "allow", WHY.exchangeView),
+  write("/api/admin/data-exchange/jobs/[id]/step", "block", WHY.exchangeFiles),
+  write("/api/admin/data-exchange/jobs/[id]/undo", "block", WHY.exchangeFiles),
+  read("/api/admin/data-exchange/lookup", "allow", WHY.exchangeView),
+  read("/api/admin/data-exchange/patients/[ref]/bundle", "allow", WHY.exchangeView),
+  read("/api/admin/data-exchange/practitioners", "allow", WHY.exchangeView),
+  // The OpenEMR connection: its status is shown; connecting, signing in, checking a
+  // certificate, testing, pulling and sending all reach the outside server.
+  both("/api/admin/data-exchange/connection", "allow", "block", WHY.openemr),
+  read("/api/admin/data-exchange/connection/callback", "block", WHY.openemr),
+  write("/api/admin/data-exchange/connection/certificate", "block", WHY.openemr),
+  write("/api/admin/data-exchange/connection/pull", "block", WHY.openemr),
+  write("/api/admin/data-exchange/connection/readiness", "block", WHY.openemr),
+  write("/api/admin/data-exchange/connection/send", "block", WHY.openemr),
+  read("/api/admin/data-exchange/connection/sign-in", "block", WHY.openemr),
+  write("/api/admin/data-exchange/connection/test", "block", WHY.openemr),
+  // Automatic sending to OpenEMR: the card and its lists are shown; every change is blocked.
+  both("/api/admin/data-exchange/auto-send", "allow", "block", WHY.openemr),
+  read("/api/admin/data-exchange/auto-send/patients", "allow", WHY.exchangeView),
+  write("/api/admin/data-exchange/auto-send/pause", "block", WHY.openemr),
+  write("/api/admin/data-exchange/auto-send/resume", "block", WHY.openemr),
+  write("/api/admin/data-exchange/auto-send/retry", "block", WHY.openemr),
+  write("/api/admin/data-exchange/auto-send/start", "block", WHY.openemr),
+  write("/api/admin/data-exchange/auto-send/tick", "block", WHY.openemr),
+  // FHIR API clients: the (empty) list and its exports are shown; registering, editing and
+  // revoking are blocked.
+  both("/api/admin/data-exchange/api-clients", "allow", "block", WHY.apiClients),
+  write("/api/admin/data-exchange/api-clients/[id]", "block", WHY.apiClients),
+  write("/api/admin/data-exchange/api-clients/[id]/revoke", "block", WHY.apiClients),
+  read("/api/admin/data-exchange/api-clients/exports", "allow", WHY.apiClients),
+  // Command-line keys: blocked whole. Loading the list also sends expiry notices.
+  both("/api/admin/data-exchange/cli-keys", "block", "block", WHY.cliKeys),
+  write("/api/admin/data-exchange/cli-keys/[id]", "block", WHY.cliKeys),
 ];
 
 /** Routes outside /api/admin that a demo doesn't run as usual. */
@@ -248,6 +300,17 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/notifications/gorush-health", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
+
+  // ── OpenEMR compatibility outside /api/admin ──────────────────────────────
+  // The command line: its handshake (contract version and commit, no data) answers, so the
+  // CLI can say why it stops; pairing, tokens and the key's own routes are blocked.
+  write("/api/cli/pair", "block", WHY.cliKeys),
+  write("/api/cli/token", "block", WHY.cliKeys),
+  both("/api/cli/keys/self", "block", "block", WHY.cliKeys),
+  // Automatic sending's tick from the notifications server: it sends to OpenEMR.
+  write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
+  // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
+  both("/api/fhir/[[...path]]", "block", "block", WHY.fhirApi),
 ];
 
 export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];
@@ -259,6 +322,28 @@ export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];
  */
 export const INDIRECT_UPLOADERS: Readonly<Record<string, readonly string[]>> = {
   "lib/org/logo.ts": ["/api/admin/POST/org-logo"],
+  // Data exchange (OpenEMR plan): an import's uploaded file, the export-all files and the FHIR
+  // API's bulk export files. Jobs are stepped by the step route and by the ticks.
+  "lib/fhir/jobs/files.ts": ["/api/admin/data-exchange/jobs"],
+  "lib/fhir/export/exportAll.ts": [
+    "/api/admin/data-exchange/jobs/[id]/step",
+    "/api/data-exchange/internal/auto-send/tick",
+  ],
+  "lib/fhir/api/bulk/storage.ts": [
+    "/api/fhir/[[...path]]",
+    "/api/admin/data-exchange/jobs/[id]/step",
+    "/api/data-exchange/internal/auto-send/tick",
+  ],
+};
+
+/**
+ * Helpers that answer the contract's 403 for the routes that call them (their catch calls
+ * demoBlockedResponse), keyed by file, with the call a route makes. policy.test.ts accepts a
+ * route that stores a file through one of these in place of its own demoBlockedResponse().
+ */
+export const DEMO_BLOCKED_WRAPPERS: Readonly<Record<string, string>> = {
+  "lib/fhir/jobs/http.ts": "withAdmin(",
+  "lib/fhir/api/handlers.ts": "dispatchApiRequest(",
 };
 
 /**
@@ -306,6 +391,7 @@ interface CompiledRule {
 
 const isParam = (part: string) => part.startsWith("[") && part.endsWith("]");
 const isCatchAll = (part: string) => part.startsWith("[...");
+const isOptionalCatchAll = (part: string) => part.startsWith("[[...");
 
 const COMPILED: CompiledRule[] = DEMO_RULES.map((rule) => {
   const parts = rule.route.split("/").filter(Boolean);
@@ -315,6 +401,7 @@ const COMPILED: CompiledRule[] = DEMO_RULES.map((rule) => {
 function matches(parts: string[], segments: string[]): boolean {
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
+    if (isOptionalCatchAll(part)) return segments.length >= i;
     if (isCatchAll(part)) return segments.length > i;
     if (i >= segments.length) return false;
     if (!isParam(part) && part !== segments[i]) return false;
