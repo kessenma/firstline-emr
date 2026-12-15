@@ -389,7 +389,8 @@ if [ "$ENV_HINT" = 1 ]; then
   say ''
   say 'The change below makes the settings work now, without a restart.'
 elif [ "$MODE" = docker ] && [ "$ENV_SETTINGS" = no ]; then
-  say "This image doesn't read OPENEMR_SETTING_* variables, so the database change below is the way."
+  say "This image reads OPENEMR_SETTING_* only when it first installs OpenEMR, so on a running install"
+  say 'the database change below is the way.'
 fi
 
 if [ "$YES" = 0 ]; then

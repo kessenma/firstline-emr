@@ -462,8 +462,9 @@ async function recipe(ctx: CommandContext): Promise<ExitCodeValue> {
   }
   const connectedAddress = connection ? siteAddressOf(connection.baseUrl) : null;
   if (!address && connectedAddress && !addressProblem(connectedAddress)) address = connectedAddress;
-  const clients = connection ? { pull: connection.pull.clientId, send: connection.send.clientId } : undefined;
-  const connected = !!connection;
+  // The connection's clients belong to its own server; --address can name another one.
+  const connected = !!connection && address === connectedAddress;
+  const clients = connected && connection ? { pull: connection.pull.clientId, send: connection.send.clientId } : undefined;
 
   if (ctx.options.script === true) {
     const script = setupScript({

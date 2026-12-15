@@ -244,11 +244,11 @@ for (const shell of SHELLS) {
       expect(r.out).toContain("UPDATE globals");
     });
 
-    test("a 7.x image: no OPENEMR_SETTING_* lines offered, the database change instead", () => {
+    test("a 7.x image (reads the variables only at its first install): the database change, no compose lines", () => {
       const r = runScript(shell, ["--apply", "--yes", "--container", "oe-old", "--openemr-dir", openemrDir(["7", "0", "0"], false)]);
       expect(r.code).toBe(0);
       expect(r.out).toContain("OpenEMR 7.0.0");
-      expect(r.out).toContain("doesn't read OPENEMR_SETTING_*");
+      expect(r.out).toContain("reads OPENEMR_SETTING_* only when it first installs OpenEMR");
       expect(r.out).not.toContain("OPENEMR_SETTING_rest_api: 1");
     });
 

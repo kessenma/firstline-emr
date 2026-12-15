@@ -555,6 +555,14 @@ describe("firstline openemr recipe", () => {
     expect(await run(["openemr", "recipe", "--address", "https://x.example.org/'x"], newIo().io)).toBe(ExitCode.Usage);
   });
 
+  test("--address for another server than the connected one: no client ids, the connect step first", async () => {
+    fl.fake.on(`GET ${CONN}`, authed(() => json({ configured: true, connection: view() })));
+    const io = newIo();
+    expect(await run(["openemr", "recipe", "--address", "https://second.example.org"], io.io)).toBe(ExitCode.Ok);
+    expect(io.stdout()).not.toContain("pull-made-up");
+    expect(io.stdout()).toContain("firstline openemr connect https://second.example.org");
+  });
+
   test("without FHIR_CONNECTION_KEY on the server, --address still works", async () => {
     fl.fake.on(`GET ${CONN}`, authed(() => json({ error: "not set up", setting: "FHIR_CONNECTION_KEY" }, 503)));
     expect(await run(["openemr", "recipe"], newIo().io)).toBe(ExitCode.NotSetUp);
