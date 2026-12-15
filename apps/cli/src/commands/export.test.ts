@@ -275,6 +275,18 @@ describe("firstline export all", () => {
     expect(existsSync(join(work, "again.zip"))).toBe(false);
   });
 
+  test("Ctrl-C during the download exits 130 and leaves no file", async () => {
+    exportRoutes();
+    fl.fake.on(`GET ${BASE}/job-1/files/Condition`, () => {
+      t.abort.abort(new DOMException("Interrupted", "AbortError"));
+      return new Response(FILES.Condition);
+    });
+    const io = newIo();
+    expect(await run(["export", "all", "--out", "charts.zip"], io.io)).toBe(ExitCode.Interrupted);
+    expect(io.stderr()).toContain("firstline jobs download job-1");
+    expect(readdirSync(work)).toEqual([]);
+  });
+
   test("a failed export exits 1 with its reason", async () => {
     exportRoutes({ done: job({ status: "failed", needsStep: false, error: "Object storage isn't set up" }) });
     const io = newIo();

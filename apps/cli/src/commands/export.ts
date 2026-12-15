@@ -184,7 +184,15 @@ async function deliver(ctx: CommandContext, api: HttpClient, job: JobLike, targe
   }
   const names = exportFilesOf(job).map(fileName);
   checkTarget(target, { force, json: ctx.out.json, stdout: binaryStdout(ctx.io), names });
-  const files = await downloadExport(ctx, api, job, target, force);
+  let files: ExportFileLine[];
+  try {
+    files = await downloadExport(ctx, api, job, target, force);
+  } catch (err) {
+    if (!isAbort(err)) throw err;
+    // The export itself is finished; only the download stopped.
+    ctx.out.error(`Stopped before the download finished. Download the files with: firstline jobs download ${job.id}`);
+    return ctx.out.finish(ExitCode.Interrupted, { job, error: "Interrupted" });
+  }
   // With the zip on stdout, the summary goes to stderr.
   const say = (l: string) => (target.kind === "stdout" ? ctx.out.progress(l) : ctx.out.line(l));
   const where = target.kind === "stdout" ? "stdout" : target.path;
