@@ -105,6 +105,15 @@ export async function cancelPartUpload(uploadId: string, opts: PartUploadOptions
   await doFetch(`${BASE}/${uploadId}/cancel`, { method: "POST", headers: auth }).catch(() => {});
 }
 
+/** JS hashing blocks the page: do it in 1 MiB slices with a break in between. */
+async function updateInSlices(hash: Sha256, bytes: Uint8Array): Promise<void> {
+  const SLICE = 1024 * 1024;
+  for (let i = 0; i < bytes.length; i += SLICE) {
+    hash.update(bytes.subarray(i, i + SLICE));
+    if (i + SLICE < bytes.length) await new Promise<void>((r) => setTimeout(r, 0));
+  }
+}
+
 export async function uploadBackupInParts(
   file: Blob & { name?: string },
   opts: PartUploadOptions,
@@ -119,36 +128,43 @@ export async function uploadBackupInParts(
   if (!startRes.ok) throw await fail(startRes, "Could not start the upload");
   const { uploadId, partSize, partCount } = await json(startRes);
 
+  const sendPart = async (n: number, bytes: Uint8Array, partHash: string) => {
+    for (let attempt = 1; ; attempt++) {
+      let res: Response | null = null;
+      try {
+        res = await doFetch(`${BASE}/${uploadId}/parts/${n}`, {
+          method: "POST",
+          headers: { ...auth, "Content-Type": "application/octet-stream", "X-Part-Sha256": partHash },
+          body: bytes as Uint8Array<ArrayBuffer>,
+        });
+      } catch {
+        res = null; // network error: try again
+      }
+      if (res?.ok) return;
+      // A part that arrived damaged (400) or a server error is worth sending
+      // again; any other refusal won't change.
+      if (res && res.status >= 400 && res.status < 500 && res.status !== 400) {
+        throw await fail(res, `Part ${n} was refused`);
+      }
+      if (attempt >= PART_TRIES) {
+        throw res ? await fail(res, `Part ${n} failed`) : new PartUploadError(`Part ${n} could not be sent`);
+      }
+      await sleep(1000 * attempt);
+    }
+  };
+
   try {
     const whole = new Sha256();
     let sent = 0;
     for (let n = 1; n <= partCount; n++) {
       const bytes = new Uint8Array(await file.slice((n - 1) * partSize, n * partSize).arrayBuffer());
-      whole.update(bytes);
       const partHash = await sha256Hex(bytes);
-
-      for (let attempt = 1; ; attempt++) {
-        let res: Response | null = null;
-        try {
-          res = await doFetch(`${BASE}/${uploadId}/parts/${n}`, {
-            method: "POST",
-            headers: { ...auth, "Content-Type": "application/octet-stream", "X-Part-Sha256": partHash },
-            body: bytes as Uint8Array<ArrayBuffer>,
-          });
-        } catch {
-          res = null; // network error: try again
-        }
-        if (res?.ok) break;
-        // A part that arrived damaged (400) or a server error is worth sending
-        // again; any other refusal won't change.
-        if (res && res.status >= 400 && res.status < 500 && res.status !== 400) {
-          throw await fail(res, `Part ${n} was refused`);
-        }
-        if (attempt >= PART_TRIES) {
-          throw res ? await fail(res, `Part ${n} failed`) : new PartUploadError(`Part ${n} could not be sent`);
-        }
-        await sleep(1000 * attempt);
-      }
+      // Hash the part into the whole-file checksum while it is on its way, a
+      // slice at a time so the page stays responsive.
+      const sending = sendPart(n, bytes, partHash);
+      sending.catch(() => {}); // awaited below; don't report it twice
+      await updateInSlices(whole, bytes);
+      await sending;
       sent += bytes.length;
       opts.onProgress?.({ phase: "sending", sentBytes: sent, totalBytes: file.size, part: n, partCount });
     }
