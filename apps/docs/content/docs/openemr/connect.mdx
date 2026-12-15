@@ -185,12 +185,19 @@ use another, type it under **Document category for notes** and click **Save**. O
 confirm a category until a note is filed, so the next send checks it and says so if it doesn't
 exist.
 
+From a terminal, with a command-line key that may work with OpenEMR:
+`firstline openemr document-category` shows it and `firstline openemr document-category "Clinic notes"`
+sets it.
+
 ## Disconnect
 
 **Disconnect** on the status panel forgets the keys, the sign-in, any certificate authority you
 pasted and any certificate you trusted. Nothing is deleted in either
 system, and Firstline remembers which records are linked, so connecting again to the same address
 makes no copies. The two clients stay listed in OpenEMR; disable them there.
+
+`firstline openemr disconnect` does the same from a terminal; it names the server and asks first
+(`--yes` skips the question, and is needed when no one is at the terminal).
 
 The connection isn't in [backups](/self-hosting/backups/): after a restore or a move, connect
 again.
