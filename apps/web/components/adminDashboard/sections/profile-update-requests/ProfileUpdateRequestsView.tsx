@@ -400,7 +400,7 @@ export default function ProfileUpdateRequestsView() {
             </div>
           )}
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               variant="outline"
               onClick={closeReviewDialog}
@@ -411,10 +411,8 @@ export default function ProfileUpdateRequestsView() {
             <Button
               onClick={handleConfirmReview}
               disabled={isProcessing}
-              className={reviewAction === 'approve'
-                ? 'bg-green-600 hover:bg-green-700'
-                : 'bg-red-600 hover:bg-red-700'
-              }
+              variant={reviewAction === 'approve' ? 'default' : 'destructive'}
+              className={reviewAction === 'approve' ? 'bg-green-600 hover:bg-green-700' : undefined}
             >
               {isProcessing ? 'Processing...' : `Confirm ${reviewAction === 'approve' ? 'Approval' : 'Denial'}`}
             </Button>

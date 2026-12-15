@@ -553,7 +553,8 @@
     --accent: 0 0% 96.1%;
     --accent-foreground: 0 0% 9%;
  
-    --destructive: 0 84.2% 60.2%;
+    /* Red 600: its light label reads at 4.6:1 (WCAG AA) on red buttons and badges. */
+    --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 0 0% 89.8%;

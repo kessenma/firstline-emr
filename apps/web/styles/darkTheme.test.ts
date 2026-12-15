@@ -1,5 +1,6 @@
-// Dark theme checks read straight from globals.css: native date/time controls draw for a dark
-// page, and red error/"Remove" text is readable on the dark background (WCAG AA, 4.5:1).
+// Theme checks read straight from globals.css: native date/time controls draw for a dark
+// page, red error/"Remove" text is readable on the dark background, and red buttons' labels
+// are readable in both themes (WCAG AA, 4.5:1).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -28,6 +29,24 @@ const contrast = (a: [number, number, number], b: [number, number, number]) => {
   const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
+
+describe("red buttons", () => {
+  // The theme's :root block is the one that sets --destructive (another :root holds brand colours).
+  const rootStart = css.lastIndexOf("  :root {", css.indexOf("--destructive:"));
+  const rootBlock = css.slice(rootStart, css.indexOf("}", rootStart));
+
+  test.each([
+    ["light", rootBlock],
+    ["dark", darkBlock],
+  ])("the label on a red button reads at 4.5:1 or more (%s)", (_theme, block) => {
+    const ratio = contrast(token(block, "destructive-foreground"), token(block, "destructive"));
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("light red is red 600, the same red as the phone's confirm button", () => {
+    expect(token(rootBlock, "destructive")).toEqual([0, 72.2, 50.6]);
+  });
+});
 
 describe("dark theme", () => {
   test("native controls use the dark colour scheme (visible date/time icons)", () => {
