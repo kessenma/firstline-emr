@@ -39,7 +39,7 @@ import { MainNavigator, SessionUser } from './src/navigation/MainNavigator';
 import { authService } from './src/services/AuthService';
 import { getBaseUrl, getApiUrl, getActiveBaseUrl, isServerChosen } from './src/config';
 import LoginScreen from './src/screens/LoginScreen';
-import ServerChoiceScreen from './src/screens/ServerChoiceScreen';
+import ServerChoiceScreen, { type DemoStart } from './src/screens/ServerChoiceScreen';
 import { AppLinkHost } from './src/components/AppLinkHost';
 import { sessionEvents } from './src/services/sessionEvents';
 import SignupScreen from './src/screens/signup/SignupScreen';
@@ -50,6 +50,7 @@ import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
+import { DemoFrame } from './src/components/demo/DemoFrame';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -155,6 +156,9 @@ export default function App() {
     initialServer: string | null;
     key: number;
   }>({ open: false, initialServer: null, key: 0 });
+  // Set by a demo server's confirm card: go straight in, or open the sign-in form
+  // (docs/features/demo-mode-contract.md, section 6). Null for every other server.
+  const [demoStart, setDemoStart] = useState<DemoStart | null>(null);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [initError, setInitError] = useState<Error | null>(null);
   const [isNavigatorReady, setIsNavigatorReady] = useState(false);
@@ -304,6 +308,8 @@ export default function App() {
     setCurrentUser(user);
     setIsAuthenticated(true);
     setInitError(null);
+    // Used up: a later sign-out shows the sign-in screen without entering again.
+    setDemoStart(null);
 
     // Delay navigator readiness for new login
     setTimeout(() => {
@@ -314,10 +320,12 @@ export default function App() {
   const openServerChoice = useCallback((initialServer: string | null = null) => {
     setSignupMounted(false);
     setAuthScreen('login');
+    setDemoStart(null);
     setServerChoice((prev) => ({ open: true, initialServer, key: prev.key + 1 }));
   }, []);
 
-  const handleServerChosen = useCallback(() => {
+  const handleServerChosen = useCallback((start?: DemoStart) => {
+    setDemoStart(start ?? null);
     setServerChosen(true);
     setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
   }, []);
@@ -357,6 +365,17 @@ export default function App() {
   // The local database was cleared for another organization or person: drop cached
   // server answers too, so nothing from the previous one shows after the next sign-in.
   useEffect(() => sessionEvents.onLocalDataCleared(() => queryClient.clear()), []);
+
+  // "Leave the demo" forgot its server: back to "Your organization's address".
+  useEffect(
+    () =>
+      sessionEvents.onServerForgotten(() => {
+        setDemoStart(null);
+        setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
+        setServerChosen(isServerChosen());
+      }),
+    [],
+  );
 
   // Handle when user gets approved (called from WaitingRoom)
   const handleApprovalGranted = useCallback(() => {
@@ -453,11 +472,13 @@ export default function App() {
                               currentUser.email,
                             );
                             return (
-                              <WaitingRoomScreen
-                                user={currentUser}
-                                onLogout={handleLogout}
-                                onApproved={handleApprovalGranted}
-                              />
+                              <DemoFrame>
+                                <WaitingRoomScreen
+                                  user={currentUser}
+                                  onLogout={handleLogout}
+                                  onApproved={handleApprovalGranted}
+                                />
+                              </DemoFrame>
                             );
                           }
 
@@ -482,11 +503,15 @@ export default function App() {
                               );
                             }
 
+                            // DemoFrame adds the demo banner on a demo server and
+                            // nothing anywhere else.
                             const nav = (
-                              <MainNavigator
-                                user={currentUser}
-                                onLogout={handleLogout}
-                              />
+                              <DemoFrame>
+                                <MainNavigator
+                                  user={currentUser}
+                                  onLogout={handleLogout}
+                                />
+                              </DemoFrame>
                             );
                             console.log(
                               '📱 [App] MainNavigator element created',
@@ -518,6 +543,7 @@ export default function App() {
                                   onLoginSuccess={handleLoginSuccess}
                                   onNavigateToSignup={handleNavigateToSignup}
                                   onChangeServer={() => openServerChoice()}
+                                  demoStart={demoStart}
                                 />
                                 {signupMounted && (
                                   <Animated.View style={[StyleSheet.absoluteFill, signupAnimatedStyle]}>
