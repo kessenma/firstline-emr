@@ -45,6 +45,8 @@ export { JobApiError };
 export interface Actor {
   userId: string;
   name: string | null;
+  /** Set when the request came from the `firstline` CLI (Phase 8, CD6, CD9). */
+  cli?: { keyId: string; keyName: string };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
