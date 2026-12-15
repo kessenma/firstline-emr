@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0068_fhir_api_clients
+-- covers-journal-through: 0069_cli_keys
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1113,6 +1113,48 @@ CREATE TABLE "admin_setup_checklist" (
 	"done_by" uuid
 );
 
+CREATE TABLE "cli_assertions" (
+	"key_id" uuid NOT NULL,
+	"jti" text NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "cli_assertions_key_id_jti_pk" PRIMARY KEY("key_id","jti")
+);
+
+CREATE TABLE "cli_keys" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"name" text NOT NULL,
+	"scopes" text[] DEFAULT '{}'::text[] NOT NULL,
+	"public_jwk" jsonb,
+	"fingerprint" text,
+	"pair_handle" varchar(8),
+	"pair_secret_hash" text,
+	"pair_expires_at" timestamp with time zone,
+	"pair_failures" integer DEFAULT 0 NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"expiry_notice_stage" smallint DEFAULT 0 NOT NULL,
+	"rate_tokens" double precision DEFAULT 30 NOT NULL,
+	"rate_at" timestamp with time zone,
+	"created_by_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"paired_at" timestamp with time zone,
+	"last_used_at" timestamp with time zone,
+	"last_used_ip" text,
+	"last_cli_version" varchar(32),
+	"revoked_at" timestamp with time zone,
+	"revoked_by_id" uuid,
+	CONSTRAINT "cli_keys_scopes_known" CHECK ("cli_keys"."scopes" <@ ARRAY['export', 'import', 'openemr']::text[]),
+	CONSTRAINT "cli_keys_expiry_notice_stage" CHECK ("cli_keys"."expiry_notice_stage" BETWEEN 0 AND 4)
+);
+
+CREATE TABLE "cli_tokens" (
+	"token_hash" text PRIMARY KEY NOT NULL,
+	"key_id" uuid NOT NULL,
+	"scopes" text[] DEFAULT '{}'::text[] NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "data_exchange_log" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"action" varchar(32) NOT NULL,
@@ -1121,6 +1163,7 @@ CREATE TABLE "data_exchange_log" (
 	"user_name" text,
 	"connection_id" uuid,
 	"api_client_id" uuid,
+	"cli_key_id" uuid,
 	"job_id" uuid,
 	"counts" jsonb,
 	"detail" text,
@@ -1271,6 +1314,8 @@ CREATE TABLE "fhir_jobs" (
 	"file_size" integer,
 	"connection_id" uuid,
 	"api_client_id" uuid,
+	"cli_key_id" uuid,
+	"admin_notice_at" timestamp with time zone,
 	"created_by_id" uuid,
 	"error" text,
 	"steps" integer DEFAULT 0 NOT NULL,
@@ -1499,8 +1544,14 @@ ALTER TABLE "staff_bot_links" ADD CONSTRAINT "staff_bot_links_user_id_users_id_f
 ALTER TABLE "staff_bot_settings" ADD CONSTRAINT "staff_bot_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "staff_confirmations" ADD CONSTRAINT "staff_confirmations_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_setup_checklist" ADD CONSTRAINT "admin_setup_checklist_done_by_users_id_fk" FOREIGN KEY ("done_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "cli_assertions" ADD CONSTRAINT "cli_assertions_key_id_cli_keys_id_fk" FOREIGN KEY ("key_id") REFERENCES "public"."cli_keys"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "cli_keys" ADD CONSTRAINT "cli_keys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "cli_keys" ADD CONSTRAINT "cli_keys_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "cli_keys" ADD CONSTRAINT "cli_keys_revoked_by_id_users_id_fk" FOREIGN KEY ("revoked_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "cli_tokens" ADD CONSTRAINT "cli_tokens_key_id_cli_keys_id_fk" FOREIGN KEY ("key_id") REFERENCES "public"."cli_keys"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_api_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("api_client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "data_exchange_log" ADD CONSTRAINT "data_exchange_log_cli_key_id_cli_keys_id_fk" FOREIGN KEY ("cli_key_id") REFERENCES "public"."cli_keys"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_api_assertions" ADD CONSTRAINT "fhir_api_assertions_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "fhir_api_clients" ADD CONSTRAINT "fhir_api_clients_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_api_clients" ADD CONSTRAINT "fhir_api_clients_revoked_by_id_users_id_fk" FOREIGN KEY ("revoked_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
@@ -1510,6 +1561,7 @@ ALTER TABLE "fhir_auto_send" ADD CONSTRAINT "fhir_auto_send_connection_id_fhir_c
 ALTER TABLE "fhir_auto_send" ADD CONSTRAINT "fhir_auto_send_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_connections" ADD CONSTRAINT "fhir_connections_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_api_client_id_fhir_api_clients_id_fk" FOREIGN KEY ("api_client_id") REFERENCES "public"."fhir_api_clients"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_cli_key_id_cli_keys_id_fk" FOREIGN KEY ("cli_key_id") REFERENCES "public"."cli_keys"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_connection_id_fhir_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."fhir_connections"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
@@ -1716,6 +1768,12 @@ CREATE INDEX "staff_bot_link_tokens_user_idx" ON "staff_bot_link_tokens" USING b
 CREATE INDEX "staff_bot_link_tokens_code_idx" ON "staff_bot_link_tokens" USING btree ("code_hash");
 CREATE INDEX "staff_bot_links_status_idx" ON "staff_bot_links" USING btree ("status");
 CREATE INDEX "staff_confirmations_user_idx" ON "staff_confirmations" USING btree ("user_id","created_at");
+CREATE INDEX "cli_assertions_expires_idx" ON "cli_assertions" USING btree ("expires_at");
+CREATE INDEX "cli_keys_user_idx" ON "cli_keys" USING btree ("user_id");
+CREATE UNIQUE INDEX "cli_keys_pair_handle_unique" ON "cli_keys" USING btree ("pair_handle");
+CREATE INDEX "cli_keys_expires_idx" ON "cli_keys" USING btree ("expires_at");
+CREATE INDEX "cli_tokens_key_idx" ON "cli_tokens" USING btree ("key_id","created_at");
+CREATE INDEX "cli_tokens_expires_idx" ON "cli_tokens" USING btree ("expires_at");
 CREATE INDEX "data_exchange_log_created_idx" ON "data_exchange_log" USING btree ("created_at");
 CREATE INDEX "data_exchange_log_action_idx" ON "data_exchange_log" USING btree ("action");
 CREATE UNIQUE INDEX "external_identifiers_local_unique" ON "external_identifiers" USING btree ("resource_type","local_id","system");
