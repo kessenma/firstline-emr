@@ -1,14 +1,16 @@
 # Account deletion: plan
 
-Status: revised after Kyle's answers (15 Dec 2026). Nothing built. The plan is on branch
-`docs/account-deletion-plan`; no code branch yet.
+Status: revised after Kyle's second round of answers (15 Dec 2026). No questions are open. Nothing
+built. The plan is on branch `docs/account-deletion-plan`; no code branch yet.
 
 ## Goal
 
 A staff member can delete their own account from inside the phone app and the web app, on their
-organization's server. Sign-in stops at once. Seven days later their personal details are erased.
+organization's server. The account stops working at once. Seven days later their personal details
+are erased.
 The patient records they wrote stay, under their name, because the organization keeps them. Until
-the seven days are over, an admin can undo it.
+the seven days are over they can change their mind: signing in offers **Keep my account** and
+nothing else. An admin can undo it too.
 
 ## Why this is needed
 
@@ -44,13 +46,13 @@ Sources: [App Review Guidelines](https://developer.apple.com/app-store/review/gu
 | --- | --- |
 | "If your app supports account creation, you must also offer account deletion within the app." (5.1.1(v)) | **Delete account** on the profile screen and in the waiting room (Phase 3) |
 | "Make the account deletion option easy to find in your app. Typically, it's included in the app's account settings." | Last row of the profile screen, no menu to dig through |
-| "Offer to delete the entire account record, along with associated personal data. You may include additional options, but only offering to temporarily deactivate or disable an account is insufficient." | The seven days always end in erasure (D1, D2). Nothing keeps an account switched off, and denying a user is not offered as a substitute |
+| "Offer to delete the entire account record, along with associated personal data. You may include additional options, but only offering to temporarily deactivate or disable an account is insufficient." | The seven days end in erasure unless the person chooses to keep the account (D1, D2, D23). Nothing keeps an account switched off, and denying a user is not offered as a substitute |
 | "Deleting an account removes the account from the developer's records, along with any data associated with the account that the developer isn't legally required to maintain." | Personal data goes. Clinical records and audit trails stay (D5) |
 | "If you're legally required to retain some user information, let people know what information will and won't be retained." | The confirm screen says in plain words that their records stay under their name, with counts (D15) |
 | "Keep people informed. If the deletion request will take additional time to complete, let them know." | The date is on the confirm screen and on the signed-out screen (D15) |
 | "If your process for account deletion is manual or otherwise takes a reasonable amount of time to complete, this is acceptable. Inform the person how long it will take to delete the account and provide a confirmation when the deletion is complete." | Ours takes seven days. The person is told the date before and after confirming, and gets a confirmation when it's done: email where the server sends email, Telegram where linked, and a status card in the app that needs neither (D15, D21) |
 | "Ensure the time it takes to delete accounts complies with local laws where your app is available." | Seven days. Each organization answers for its own law; the docs say so (Phase 2) |
-| "Apps in highly regulated industries, as described in App Review Guideline 5.1.1(ix), may use additional customer service flows to confirm and facilitate the account deletion process." 5.1.1(ix) names healthcare. | We don't need one to delete. Undoing a request goes through an admin (D17), and the last admin needs another admin first (D8) |
+| "Apps in highly regulated industries, as described in App Review Guideline 5.1.1(ix), may use additional customer service flows to confirm and facilitate the account deletion process." 5.1.1(ix) names healthcare. | We don't need one, to delete or to change your mind: the person keeps the account by signing in (D23). Only the last admin needs another admin first (D8) |
 | "You may add steps to verify the identity of the person making the request, and to confirm that they want to delete the account … However, apps that make it unnecessarily difficult for someone to delete their account will not pass review." | One password (or code) entry and one confirm button (D7) |
 | "If people need to visit a website to finish deleting their account, include a link directly to the page …" | Not needed: the app finishes it |
 | "Everyone should be able to delete their accounts, regardless of where they're located." | No country checks |
@@ -59,18 +61,20 @@ Sources: [App Review Guidelines](https://developer.apple.com/app-store/review/gu
 One more line from the same page, about subscriptions, which we don't have: "you can offer to
 schedule account deletion for a later date, aligned with the subscription's expiration, as long as
 there's also an option to delete the account immediately." We read it as not applying here, but a
-reviewer could ask why deletion isn't instant. The review notes explain the seven days and that
-sign-in ends at once (Phase 3).
+reviewer could ask why deletion isn't instant. The review notes explain the seven days, that the
+account can't be used from the first moment, and how to keep it (Phase 3).
 
 ## Outcome we want
 
 - Anyone who can sign in to the app can delete their account there: waiting for approval, denied,
   approved, or admin.
-- After the confirm, the account can't sign in anywhere, on any device, by any method.
+- After the confirm, every session ends and no new one can be made, on any device, by any method.
+  Signing in leads to one screen that offers to keep the account, and to nothing else.
 - Before confirming, the person is told plainly that the records they wrote stay under their name,
   and on which date the rest is erased.
 - Seven days later the personal details are gone, without anybody having to do anything.
-- Until then an admin can undo it, and the person signs in again as before.
+- Until then the person can keep the account by signing in, and an admin can undo it. Either way
+  they sign in again as before.
 - Notes, orders, prescriptions and messages the person wrote are unchanged and still show who wrote
   them.
 - The phone holds no patient data and no sign-in afterwards.
@@ -84,8 +88,12 @@ sign-in ends at once (Phase 3).
   reach staff through Telegram. Deleting a patient's record already exists for admins and stays as
   it is.
 - **No instant erasure.** Every deletion waits the seven days, for every kind of account (D22).
-- **No undo by the person alone.** They are signed out, so an admin does it (Q11 asks whether to
-  change this).
+- **No use of the account during the seven days.** Signing in offers to keep it or to leave it
+  deleted. No patient data, no profile, no settings until it's kept (D23).
+- **No keeping, by the person alone, of an account an admin started deleting.** An admin undoes
+  those (D24).
+- **No password reset during the seven days** (D23).
+- **No limit on how often a deletion is asked for, kept or undone** (Kyle, Q13).
 - **No admin approval step.** Nobody has to agree before a deletion starts (Kyle, Q3).
 - **No setting for the length of the wait.** Seven days on every server (D22).
 - **No "download my data" export** before deleting. Later.
@@ -103,37 +111,40 @@ sign-in ends at once (Phase 3).
 
 ## Findings that shape the plan
 
-Counts were taken on 14 Dec 2026 and recounted on 15 Dec 2026.
+Counts were taken on 14 Dec 2026 and recounted on 15 Dec 2026 against `main` at `b8f48f53`.
 
 | # | Finding | Where | Consequence |
 | --- | --- | --- | --- |
-| F1 | The schema has 72 tables. 46 of them hold 56 foreign keys to `users.id`: 25 cascade, 20 have no delete rule, 11 set null. | `apps/web/db/schema/*.ts` | A plain `DELETE` is refused as soon as the person wrote anything. 8 of the 20 are NOT NULL (messages, med orders, backups and others), so they can't be emptied either. |
+| F1 | The schema has 73 tables. 46 of them hold 56 foreign keys to `users.id`: 25 cascade, 20 have no delete rule, 11 set null. | `apps/web/db/schema/*.ts` | A plain `DELETE` is refused as soon as the person wrote anything. 8 of the 20 are NOT NULL (messages, med orders, backups and others), so they can't be emptied either. |
 | F2 | 15 more tables point at a user without a foreign key: `rx_orders`, `telegram_messages`, `telegram_threads`, `notifications`, and the 11 `oidc_*` tables (JSON payloads). | same | The database won't clean these up. Code has to (D4). |
 | F3 | Clinical rows carry the author's name as text next to the id: `notes.author_name`, `note_edits.editor_name`, `med_orders.prescribing_dr`, `rx_orders.prescribing_dr`, `internal_messages.sender`. Orders also carry `dr_email`, and `patients.triaged_by` holds a name and an email. | same | Records stay readable without the account. The emails inside them are blanked (Kyle, Q7). |
 | F4 | Three account states live in one column: `authorized` is null (waiting), false (denied), true (approved). Admins are a row in `admins`. | `db/schema/users.ts`, `admins.ts` | Deletion must work in all of them, and "leaving" must not reuse this column (D1). |
-| F5 | A waiting or denied person can sign in on the phone (they land in the waiting room) but not on the web. 8 routes accept such a session (`allowPending`). | `app/api/auth/mobile-login/route.ts`, `lib/auth.ts`, `lib/dal.ts` | The delete routes opt in to `allowPending`. The web needs a small page that takes email and password (Phase 2). |
-| F6 | Session tokens last 30 days (`JWT_CONFIG.AUTH_TOKEN_EXPIRY`); the sync token lasts 24 hours. `verifySessionFromRequest` re-reads the account on each request (`applyCurrentAccountState`); 196 of the 302 route files use it. | `lib/jwt-config.ts`, `lib/dal.ts` | One added condition there refuses a leaving or erased account at its next request. Ending tokens outright builds on `fix-mobile-auth` (F7). |
-| F7 | Branch `fix-mobile-auth` (local and on origin, 12 commits ahead of `main`, not merged) adds `users.token_version` and `users.web_session_version`, "sign out of all phones", and migrations `0053` and `0054`. `main` is at `0052`. | `git log main..fix-mobile-auth` | Step 1 raises both versions. Phase 1 waits for that branch to merge (Kyle, Q8); Phase 0 doesn't. No migration numbers in this plan. |
+| F5 | A waiting or denied person can sign in on the phone (they land in the waiting room) but not on the web. 8 routes accept such a session (`allowPending`). | `app/api/auth/mobile-login/route.ts`, `lib/auth.ts`, `lib/dal.ts` | The delete routes opt in to `allowPending`. The web needs a small page that takes email and password (Phase 2); the same page lets a sign-up that is leaving be kept (D23). |
+| F6 | Session tokens last 30 days (`JWT_CONFIG.AUTH_TOKEN_EXPIRY`); the sync token lasts 24 hours. `verifySessionFromRequest` re-reads the account on each request (`applyCurrentAccountState`); 198 of the 302 route files use it. | `lib/jwt-config.ts`, `lib/dal.ts` | One added condition there refuses a leaving or erased account at its next request. Ending tokens outright builds on `fix-mobile-auth` (F7). |
+| F7 | Branch `fix-mobile-auth` (local and on origin, not merged, still getting commits on 15 Dec 2026) adds `users.token_version` and `users.web_session_version`, "sign out of all phones", session tokens that name their purpose, and two migrations. It removes the old `mobile-auth/login` route, and its password reset steps answer alike for every address. | `git log main..fix-mobile-auth` | Step 1 raises both versions. Phase 1 waits for that branch to merge (Kyle, Q8); Phase 0 doesn't. No migration numbers in this plan. |
 | F8 | Sign-in methods on an account: password, authenticator (`totp_credentials`), passkeys (`passkey_credentials`), security questions, the staff Telegram bot link (`staff_bot_links`, `staff_bot_link_tokens`), push devices, and sign-ins handed to other tools through the built-in OIDC provider (`lib/oidc-provider.ts`). | schema, `app/api/oidc` | D6 lists each, and what happens to it at each step. |
 | F9 | Sign-out on the phone removes tokens and disconnects sync, and keeps the local database. Only a change of organization or person deletes it (`clearLocalData`). | `apps/mobile/src/contexts/AuthContext.tsx`, `services/LocalDataGuard.ts` | Deleting an account must call the clearing path, not the sign-out path (D12). |
-| F10 | The phone can hold unsent changes (`countPendingChanges`), with a ready "Send now / Discard" dialogue. | `LocalDataGuard.ts` | Reuse it before deleting. Unsent notes can't be uploaded once sign-in has ended. |
+| F10 | The phone can hold unsent changes (`countPendingChanges`), with a ready "Send now / Discard" dialogue. | `LocalDataGuard.ts` | Reuse it before deleting. Unsent notes can't be uploaded once the sessions have ended. |
 | F11 | Three sync buckets are chosen by a query on `users` (`user_data`, `reference_data`, `staff_directory`). Two more data queries send `users` rows to phones: every row to admins (`global`), approved staff to everyone (`staff_directory`). All `users` data queries name their columns. | `apps/powersync-server/config/sync-rules.yaml` | A new column on `users` reaches no phone unless a rule names it. Five queries need one more condition (D11). |
 | F12 | A full backup holds `users`, `admins`, `user_settings` and more, and a restore writes them back, overwriting when told to. The encrypted auth bundle holds passkeys and authenticator secrets. `executeRestore` has 3 callers. | `packages/shared/src/admin/types.ts` (`FULL_MIGRATION_TABLES`), `apps/web/lib/backup/` | A restore brings a deleted account back, sign-in included, unless something remembers the deletion (D10). |
 | F13 | A person's own files sit under three prefixes: `user_pictures/<id>_<last name>`, `medical_license/<id>/<specialty>` (older keys are found through `users.medical_licenses`), and `feedback/<id>`. `storageService.deleteByPrefix` exists. | `app/api/user/upload-photo`, `app/api/upload-license`, `app/api/feedback` | Deletable by prefix. Files inside staff messages and patient charts are part of those records and stay. |
-| F14 | The web app has no scheduler. The one timed job is called from outside (`telegram-thread/CRON`, checked with `FIRSTLINE_SERVICE_KEY`). But the container's health check calls `/api/health` every 30 seconds. | `apps/web`, `docker-compose.web.yml`, `app/api/health/route.ts` | "After seven days" needs a timer. The health check gives one that needs no setup (D16). |
+| F14 | The web app has no scheduler. Two routes are called from outside on a schedule (`telegram-thread/CRON` and the demo's `demo/reset`), both checked with `FIRSTLINE_SERVICE_KEY`. But the container's health check calls `/api/health` every 30 seconds. | `apps/web`, `docker-compose.web.yml`, `app/api/health/route.ts` | "After seven days" needs a timer. The health check gives one that needs no setup (D16). |
 | F15 | An empty `users` table means "new server": sign-up makes the first account an admin, and the setup routes open. | `app/api/auth/signup/route.ts`, `app/api/setup/*` | The last row in `users` is never removed (D8). |
 | F16 | Helpers exist for most of the erasing steps: `leaveThread`, `removeUserFromPatientTelegramThread`, `disconnectStaffBot`, `removeAdmin`. `leaveThread` refuses system groups. | `apps/web/lib/` | Reuse them. System groups need a direct removal. |
 | F17 | 100 route files read or write `users`; 25 read it without an id or email filter (a rough grep). Of the 25, 18 are lists, pickers or senders, and 7 must keep seeing every row (first-account and setup checks, mission clean-up, an audit lookup). | `apps/web/app/api` | A leaving row still has `authorized = true`, so the 18 need a condition (D18). Recount in Phase 0. |
-| F18 | The demo plan uses shared seeded accounts and blocks changes to the shared account's own profile. | `docs/features/demo-mode-plan.md` | See Coordinating with. Reviewers still need to see deletion work (Kyle, Q6). |
+| F18 | Demo mode is on `main` (merged 15 Dec 2026). Visitors share seeded accounts. It also seeds one private reviewer account, an admin, when a reviewer password is set (`DEMO_REVIEWER_EMAIL`). A test fails when a route isn't classified in its policy file. | `apps/web/lib/demo/seed.ts`, `apps/web/lib/demo/policy.ts`, `docs/features/demo-mode-plan.md` | Shared accounts can't be deleted (D14). The reviewer account is the throwaway account Kyle chose (Q6). See Coordinating with. |
 | F19 | Kyle says an earlier build was approved under another app name without account deletion. | Kyle, 15 Dec 2026 | The guideline still applies to a new submission. No change to the design. |
 | F20 | `sendEmail` throws when `RESEND_API_KEY` isn't set (the Resend client refuses a missing key). Its 3 callers log the error and pass it on. Many self-hosted servers have no email set up. | `apps/web/utils/emails/resend-config.ts` | The confirmation Apple asks for can't depend on email (D21), and a failed email must never stop a deletion. |
 | F21 | The admin bucket is chosen by a query on `admins`, not on `users`. `sendToAdmins` also reads `admins`. | `sync-rules.yaml` (`global`), `apps/web/lib/NotificationService.ts` | Step 1 takes the admin role away and remembers it, so one condition on `users` is enough everywhere (D8). |
 | F22 | On the phone a staff thread looks its people up in the local `users` table by id; a sender with no row there is shown with initials taken from the name stored on the message. The web joins `users` for the same data. Both use one shared `Avatar` component (13 web files, 9 phone files). | `apps/mobile/src/screens/messages/threads/useThreadDetailViewModel.ts`, `apps/web/lib/internal-messages-helpers.ts` (`getThreadParticipantsWithUserData`), `components/ui/avatar.tsx`, `components/ui/Avatar.tsx` | "No local row for this id" is a usable sign of former staff on the phone, with no schema change (D19). |
 | F23 | The web admin dashboard has no count badges on its sections. The phone's has a `badge` prop, used once. The staff bot's sender reads `users.authorized` before each message. | `apps/web/components/adminDashboard/AdminDashboardView.tsx`, `apps/mobile/src/components/admin/AdminAccordion.tsx`, `apps/notifications-server/outbox.go` (`resolveRecipient`) | The badge on the web is new, small work (D20). The bot's check gets the same condition (D6). |
+| F24 | Three places make a session: the end of `authorize()` for the web, and `mobileSessionBody` for phones, called by `auth/mobile-login` and (on `fix-mobile-auth`) by `auth/mobile-login/verify-2fa`. The web form learns that a second step is needed from a coded answer of `authorize()`. Sign-in is by email with a password or a passkey; there is no Google or other outside sign-in. The built-in OIDC sign-in is for admins only. | `apps/web/lib/auth.ts`, `apps/web/lib/mobileSession.ts`, `apps/web/components/auth/LoginForm.tsx`, `app/api/oidc/interaction/route.ts` | The keep offer goes at exactly those three places, and reaches the web form the way the second step does (D23). |
+| F25 | A second step can be an authenticator code, a passkey, or a tap in Telegram (kind `sign_in` in the staff bot's outbox). The bot's sender lets only link and test messages through to an account that isn't approved. | `apps/web/lib/confirmations/signIn.ts`, `apps/notifications-server/outbox.go` (`isLinkKind`) | For a leaving account the sender must still deliver a sign-in approval, or people who use that second step can't reach the keep screen (D6). |
+| F26 | When sign-in is refused, the phone app shows the text the server sends. | `apps/mobile/src/services/AuthService.ts` | An app version from before Phase 3 can still tell a leaving person the date and where to keep the account (D23). |
 
 ## Decisions from Kyle
 
-Answered on the question page (board `account-deletion`).
+Answered on the question page (boards `account-deletion` and `account-deletion-round2`).
 
 | # | Question | Decision | Date | His note |
 | --- | --- | --- | --- | --- |
@@ -147,26 +158,41 @@ Answered on the question page (board `account-deletion`).
 | Q8 | Wait for `fix-mobile-auth`? | Yes, before Phase 1. | 15 Dec 2026 |  |
 | Q9 | May an admin delete someone else's account? | Yes, for accounts that aren't admins. Logged; the person is emailed. | 15 Dec 2026 |  |
 | Q10 | Backups made before a deletion? | Tell the person, mark those backups, delete again after a restore. | 15 Dec 2026 |  |
+| Q11 | May a person cancel their own deletion during the seven days, or only an admin? | **The person can also cancel: signing in with their password during the 7 days offers "Keep my account".** (Not the default.) | 15 Dec 2026 |  |
+| Q12 | How does the confirm screen explain why records stay? | "The organization keeps these as part of its patient records." No mention of law. | 15 Dec 2026 |  |
+| Q13 | An admin can undo a deletion the person still wants. Limit that? | No limit. Each undo is logged, the person is told, and they can delete again at once. | 15 Dec 2026 |  |
 
-What the answers changed: D1 (two steps), D6, D8 to D12 and D15 were rewritten; D16 to D22 are
-new; a former-staff avatar and an admin section moved from Later into Phases 2 and 3.
+What the first round (Q1 to Q10) changed: D1 (two steps), D6, D8 to D12 and D15 were rewritten;
+D16 to D22 are new; a former-staff avatar and an admin section moved from Later into Phases 2 and
+3.
+
+What the second round (Q11 to Q13) changed: D23 to D25 are new (the keep screen, who can keep
+what, and day seven); D1, D6, D9, D12, D15, D17, D18, D20 and D21 were rewritten to match; the
+confirm screen got its final wording for why records stay.
+
+How Q1 and Q11 fit together: "sign-in stops at once" now means that every session ends and no new
+one can be made. Proving who you are still works during the seven days, and leads only to the keep
+screen (D23).
 
 ## Architecture decisions
 
 Three words used below:
 
 - **Live:** an ordinary account. `deletion_requested_at` is empty.
-- **Leaving:** deletion was requested. Sign-in has ended; nothing personal is erased yet.
+- **Leaving:** deletion was requested. Every session has ended and no new one can be made;
+  signing in only offers to keep the account (D23). Nothing personal is erased yet.
 - **Erased:** the seven days are over. The row is gone, or reduced to a former-staff row (D3).
 
-**D1. Two steps. Sign-in ends at once; the details are erased seven days later.**
+**D1. Two steps. The account stops working at once; the details are erased seven days later.**
 
-- **Step 1, at the confirm.** The account is marked (`users.deletion_requested_at`). Sign-in ends
-  everywhere (D6), the phone clears itself (D12), the account gets no sync data (D11). The profile,
+- **Step 1, at the confirm.** The account is marked (`users.deletion_requested_at`). Every session
+  ends and none can be made (D6), the phone clears itself (D12), the account gets no sync data
+  (D11). The profile,
   password, passkeys, files, care-team roles and messages are all left as they are.
 - **Step 2, seven days later.** The server erases the account (D2 to D5, D13) without anyone
   acting (D16).
-- **Until step 2, an admin can undo it** (D17).
+- **Until step 2 it can be taken back:** by the person, who signs in and chooses **Keep my
+  account** (D23), or by an admin (D17).
 
 Self-service: nobody approves a request.
 *Rejected:* erasing in the same request (the first draft; Kyle chose the wait). Reusing
@@ -204,22 +230,24 @@ Notes, edits, orders, prescriptions, care team history, messages to patients, st
 consent, and the logs of what admins did all stay, pointing at the same id. The one edit: email
 addresses stored inside them are blanked at step 2 (Kyle, Q7).
 
-**D6. Sign-in ends everywhere at step 1. The methods themselves are erased at step 2.**
-Undo has to give the person their old password and methods back, so step 1 ends sessions and
-refuses new sign-ins, and removes only what the next sign-in creates again.
+**D6. Sessions end everywhere at step 1, and no new one can be made. The methods themselves are
+erased at step 2.**
+A keep or an undo has to give the person their old password and methods back, and the person
+needs them to reach the keep screen (D23). So step 1 ends sessions, refuses new ones, and removes
+only what the next sign-in creates again.
 
 | Method | Step 1 (at the confirm) | Step 2 (seven days later) |
 | --- | --- | --- |
 | Phone and web sessions | Both session versions raised (F7). Every request is refused (D18) | Nothing left to do |
-| Password | Kept. Sign-in is refused; after a correct password the answer is "this account is being deleted on <date>" | Erased with the row |
-| Reset codes, admin reset links, email verification codes | Cleared. The reset routes refuse the account | Erased with the row |
-| Authenticator, passkeys, security questions | Kept. Sign-in is refused, with the same answer after a correct proof | Rows deleted. Copies in the auth backup bundle: see D10 |
-| Sign-in waiting for a second step | Open confirmations (`staff_confirmations`) deleted | Nothing left to do |
-| Staff Telegram bot | One message with the date. The link stays, muted: the bot's sender drops ordinary notices (F23). Unused link tokens deleted | One last message ("your account at <org> was deleted"), then `disconnectStaffBot` |
+| Password | Kept. A correct password (and the second step, if the account has one) leads to the keep screen, never to a session (D23) | Erased with the row |
+| Reset codes, admin reset links, email verification codes | Cleared. Password reset stays closed for the account during the seven days (D23) | Erased with the row |
+| Authenticator, passkeys, security questions | Kept. Authenticator and passkeys still work as proof for the keep screen. No session | Rows deleted. Copies in the auth backup bundle: see D10 |
+| Sign-in waiting for a second step | Open confirmations (`staff_confirmations`) deleted. New ones can start, for the keep screen | Rows deleted |
+| Staff Telegram bot | One message with the date. The link stays, muted: the bot's sender drops ordinary notices (F23) but still delivers a sign-in approval (F25). Unused link tokens deleted | One last message ("your account at <org> was deleted"), then `disconnectStaffBot` |
 | Push devices | Rows deleted; nothing more is sent. A new sign-in registers the phone again | Nothing left to do |
 | Sync token (24 hours) | No new token is issued, and the account matches no bucket query on `users` (D11) | Same |
 | Admin role | `admins` row deleted and remembered on the ledger (D8) | Stays deleted |
-| OIDC sessions, grants and tokens | Rows naming the account deleted from the `oidc_*` tables | Nothing left to do |
+| OIDC sessions, grants and tokens | Rows naming the account deleted from the `oidc_*` tables. No new grant (D23) | Nothing left to do |
 | Zitadel (optional, `apps/auth`) | Confirm in Phase 1 whether it holds a copy of the person. If so, block it there at step 1 | Remove it there |
 
 **D7. Confirm with the password, once.**
@@ -240,18 +268,22 @@ row is never removed.**
 *Rejected:* letting the last admin leave anyway (Kyle, Q5). Keeping the `admins` row during the
 seven days (the admin sync bucket and every admin check would each need their own condition).
 
-**D9. An admin can start a deletion for someone else, and an admin can undo one. Nobody can speed
-one up or hold one back.**
+**D9. An admin can start a deletion for someone else, undo one, and deny a leaving account.
+Nobody can speed a deletion up or hold one back.**
 
 - Starting: for people who can't sign in, and for requests sent by email as the privacy text
   promises. Same two steps, same seven days. Logged with the admin's id; the person is emailed.
-  Not for admins' accounts: those are deleted only by their owner. Web only.
-- Undoing: D17. An undo doesn't stop the person from asking again the same minute.
+  Not for admins' accounts: those are deleted only by their owner. Web only. The person can't
+  keep such an account alone (D24).
+- Undoing: D17. An undo doesn't stop the person from asking again the same minute (Kyle, Q13).
+- Denying: the usual deny, on a leaving account. If the account is then kept, it comes back
+  denied (D24).
 - There is no "erase now" and no "hold".
 
 **D10. Requests and deletions are remembered, without a name or an email.**
 Table `account_deletions` gets a row at step 1 and keeps it for good: the user id, the dates, the
-state (`leaving`, `cancelled`, `erased`), the outcome and counts. It travels inside backups. A
+state (`leaving`, `cancelled`, `erased`), who cancelled it (the person or an admin), the outcome
+and counts. It travels inside backups. A
 restore only ever adds rows to it; it never changes or removes one this server already has.
 
 After every restore the server brings `users` back in line with the table, before the restore
@@ -285,7 +317,8 @@ quiet hour.
 **D12. The phone clears itself at step 1.**
 After the server confirms: stop sync, delete the local database and its key, tokens, cached media,
 cached server answers and the push registration. It keeps one small thing: the status receipt
-(D21). Then it shows the signed-out screen with the date and returns to the first screen.
+(D21). Then it shows the signed-out screen with the date and how to keep the account, and returns
+to the first screen.
 Separately, the app asks the server about its account on launch and on returning to the
 foreground. On `account_leaving` or `account_deleted` it does the same clearing without asking.
 
@@ -296,19 +329,26 @@ still completes; the prefixes left over are stored on the ledger row and retried
 (D16).
 
 **D14. The demo's shared accounts can't be deleted.**
-The demo answers "Not available in the demo" at the last step. See Coordinating with.
+The demo answers "Not available in the demo" at the last step. Its private reviewer account is the
+exception (F18). See Coordinating with.
 
-**D15. Tell the person three times, and tell the admins once.**
+**D15. Tell the person at every step, and tell the admins.**
 
 - **Before the confirm.** The screen must say, in plain words and with counts, that the records
-  they wrote stay under their name (Kyle, Q2). It also gives the date, what is erased then, that
-  an admin can undo until then and that they can't undo it alone, and the note about backups.
-- **At step 1.** A signed-out screen with the date. An email with the date where the server sends
-  email. A Telegram message where the bot is linked.
+  they wrote stay under their name (Kyle, Q2), and why: "<organization> keeps these as part of
+  its patient records." No mention of law (Kyle, Q12). It also gives the date, what is erased
+  then, how to keep the account until then (sign in and choose **Keep my account**), and the note
+  about backups.
+- **At step 1.** A signed-out screen with the date and how to keep the account. An email saying
+  the same where the server sends email. A Telegram message where the bot is linked.
 - **At step 2.** A confirmation that it's done: email (sent to the address the account had, right
   after the erasure commits), Telegram, and the status card (D21).
+- **If it's kept or undone.** The person is told by email and Telegram, and on the status card:
+  "Your account at <organization> was kept on <date>. If this wasn't you, tell <organization>."
 - **Admins, at step 1.** An in-app notice naming the person, the date, and the patients who have
   them as lead or coordinator, so there is a week to reassign.
+- **Admins, when the person keeps the account.** A notice at once, so nobody goes on handing
+  over their patients.
 
 *Rejected:* sending the "it's done" email before erasing the address. If the erasure then failed,
 the email would be wrong. The address is read into memory first and used after the commit.
@@ -329,23 +369,27 @@ the sweep first, so an admin never sees an overdue row.
 
 Worst case, said plainly: while the web container runs with its health check, an account is
 erased within about an hour of its date. A server with no health check and no signed-in requests
-erases at the next request. A server that is switched off erases when it's started again. Sign-in
-has been closed since step 1 in every case, so only the erasing is late.
+erases at the next request. A server that is switched off erases when it's started again. No
+session has been possible since step 1 in every case, and keeping stops at the date whether or not
+the sweep has run (D25), so only the erasing is late.
 *Rejected:* a timer started inside the web process (it needs a start-up hook the app doesn't
 have today, and one more thing to keep alive). The Go notifications server's ticker (it only runs
 where the staff bot or push is set up).
 
-**D17. Undo: admins only, on the web, until step 2.**
+**D17. Undo by an admin: on the web, until the date.**
 
-- One conditional update clears the mark, and only if the row is still leaving. The sweep locks
-  the same row before erasing. Whichever comes first wins; the other sees the new state and stops.
-  A late undo answers "This account was already erased."
-- Undo also gives the admin role back if the person had it, and sets the ledger row to
-  `cancelled` with the admin's id and a reason picked from a short list (no free text).
+- `cancelDeletion` locks the `users` row, and clears the mark only if the row is still leaving and
+  its date hasn't passed (D25). The sweep locks the same row before erasing. Whichever comes first
+  wins; the other sees the new state and stops. A late undo answers "This account was already
+  erased."
+- Undo also gives the admin role back if the person had it and the account is still approved
+  (D24), and sets the ledger row to `cancelled` with the admin's id and a reason picked from a
+  short list (no free text).
 - Nothing was erased, so the person signs in again with their old password and methods. Sessions
   stay ended: they sign in fresh. Their phone registers for push again at that sign-in.
-- The person is told (email, Telegram, status card).
-- The person can't undo alone, because they can't sign in. The confirm screen says so (Q11).
+- The person is told (D15).
+- The person has their own way back, the keep screen (D23). Both go through `cancelDeletion`, so
+  a keep and an undo at the same moment can't both act.
 
 **D18. One condition says an account is live, and it's applied in one pass.**
 `apps/web/lib/users/active.ts` exports `liveAccount` (`deletion_requested_at IS NULL`) and
@@ -354,14 +398,17 @@ the same condition covers leaving and erased.
 
 | Where | How it treats an account that isn't live |
 | --- | --- |
-| The session check (`applyCurrentAccountState`) | No session, also for routes with `allowPending` |
-| Sign-in: `lib/auth.ts`, `auth/mobile-login`, `auth/mobile-login/verify-2fa`, `mobile-auth/login`, `auth/webauthn/authenticate`, `lib/confirmations/loginToken.ts`, `oidc/interaction` | Refused. After a correct proof a leaving account is told the date and who to ask; before it, nothing differs from a wrong password |
-| Password reset: the helpers in `lib/auth-db-helpers.ts` used by `auth/forgot-password/*`, and `admin/POST/forgot-password-link`, `send-password-reset-email`, `send-user-email` | Refused, with the answer an unknown email gets |
+| The session check (`applyCurrentAccountState`) | No session, also for routes with `allowPending`. A keep token isn't a session (D23) |
+| Where a session is made: the end of `authorize()` in `lib/auth.ts`; `auth/mobile-login` and `auth/mobile-login/verify-2fa`, before `mobileSessionBody` | No session. A leaving account gets the keep offer (D23). An erased one answers like an address with no account |
+| Proof steps on the way there: the password check, `auth/webauthn/authenticate`, `auth/totp/verify`, `auth/2fa/telegram`, `lib/confirmations/loginToken.ts` | A leaving account answers exactly as it would if it weren't leaving (D23). An erased one has nothing left to check |
+| `oidc/interaction` (admins only) | A leaving account isn't an admin (D8), so it gets the answer any non-admin gets. No keep offer there |
+| Password reset: the helpers in `lib/auth-db-helpers.ts` used by `auth/forgot-password/*`, and `admin/POST/forgot-password-link`, `send-password-reset-email`, `send-user-email` | Nothing is sent and nothing is changed. The public steps give the answer any address gets (F7); the admin routes say the account is being deleted |
 | Sync tokens: `auth/powersync-token`, `auth/refresh-powersync` | Refused |
 | Staff pickers (6 routes): `users/directory`, `users/search`, `user` (GET), `doctors/available-specialties`, `user-settings/get-by-specialty`, `missions/[missionId]/members` | Not listed. These feed call contacts, new staff messages, "send patient to", specialty choices and mission members |
 | Admin lists (10 routes): `admin/GET/existing-users`, `new-users`, `denied-users`, `search-users`, `confirmed-users`, `mission-members`, `missions`, `doctor-specialty-breakdown`, `statistics/doctor-specialty-spread`, `admin-signup/pending-users` | Not listed. Leaving people show in their own section instead (D20) |
 | Senders (2 routes and the helpers): `notifications/admin`, `user/send-specialty-notification`; `lib/NotificationService.ts`, `utils/findTriageStaff.ts`, `utils/notifications/*`, `getUserIdsByAccountTypeAndSpecialty`, `lib/staff-bot/admin.ts`; `resolveRecipient` in the notifications server | Not picked; nothing is sent |
-| Adding a person to something: `patient/care-team`, `calls`, new staff threads and members, `admin/POST/assign-mission-members`, `admin/management`, `admin/POST/admin-mgmt-add`, approve, re-approve and deny | Refused: "This account is being deleted." |
+| Adding a person to something: `patient/care-team`, `calls`, new staff threads and members, `admin/POST/assign-mission-members`, `admin/management`, `admin/POST/admin-mgmt-add`, approve and re-approve | Refused: "This account is being deleted." |
+| Deny: `admin/POST/deny-users`, `deny-existing-users` | Allowed for a leaving account, from the Leaving list (D24). Refused for an erased one |
 | Left alone (7 routes): `auth/signup`, `setup/check`, `setup/restore`, `setup/upload-and-preview`, `admin/POST/delete-mission`, `admin/POST/update-mission`, `powersync/account-switches` | They must count or find every row |
 
 Patients keep a leaving person as lead until step 2; what a patient sees doesn't change during the
@@ -388,7 +435,8 @@ with the accessible label "Former staff". The name next to it stays (Kyle, Q2 an
 the sync rules along).
 
 **D20. One admin section: "Leaving and deleted accounts".**
-In **User Management**, after **Denied Doctors & Triage**. Details under Admin and user
+In **User Management**, after **Denied Doctors & Triage**. Three groups: Leaving, Kept and
+Deleted, so a self-kept account doesn't just vanish from the list. Details under Admin and user
 experience. Built on the dashboard's section pattern (View + ViewModel, one entry in
 `sectionRegistry.ts`) from parts that exist: `Table`, `badge`, `progress`, `alert-dialog`,
 `pagination`, the shared `Avatar`, `useToast`, `SessionExpiredModal`. New: an optional count badge
@@ -397,11 +445,14 @@ on a section tile (F23). The phone's admin dashboard gets a read-only copy in Ph
 **D21. A receipt and a status page, so confirmation doesn't depend on email.**
 
 - Step 1 returns a random receipt. The ledger stores only its hash.
-- `GET /api/account/deletion/status` with the receipt answers the state, the date and the
-  organization's name. No sign-in, nothing personal.
+- `GET /api/account/deletion/status` with the receipt answers the state, the date, the
+  organization's name and whether the person can keep the account alone (D24). No sign-in,
+  nothing personal.
+- The receipt only reads. It can't keep or delete anything.
 - The phone keeps the receipt (not the account) and shows a small card on the first screen:
-  "Your account at <org> will be erased on <date>", later "was erased on <date>" or "was restored;
-  you can sign in again". The web's signed-out page links to the same status.
+  "Your account at <org> will be erased on <date>. Changed your mind? Sign in to keep it." Later
+  "was erased on <date>" or "was kept; you can sign in again". The web's signed-out page links to
+  the same status.
 - Emails about a deletion carry the same link.
 
 So a person on a server with no email and no Telegram still learns when it's done (F20).
@@ -411,9 +462,93 @@ purpose).
 **D22. Seven days, for everyone.**
 The wait is a constant, not a setting. Each request stores its own end date, so changing the
 constant later doesn't move dates already promised. Waiting, denied, approved and admin accounts
-all take the same path.
+all take the same path, and all of them can keep the account the same way (D23).
 *Rejected:* erasing never-approved accounts at once (a second path to build and test, for little
 gain).
+
+**D23. While an account is leaving, signing in leads to one screen and to nothing else.**
+Kyle's two answers together (Q1: "sign-in stops at once"; Q11: signing in during the seven days
+offers "Keep my account"):
+
+- **What stops at once:** every session and token, and the making of new ones. A leaving account
+  gets no session, no sync token and no OIDC grant, from any route, for the whole seven days.
+- **What stays:** proving who you are. The password, authenticator, passkeys and Telegram tap keep
+  working as proof, and lead to the keep screen only.
+
+How:
+
+- **Where.** One helper, `keepOffer(user)` in `apps/web/lib/account-deletion/keep.ts`, called at
+  the three places that would make a session (F24), and by the web page for sign-ups that can't
+  use the web sign-in (`/auth/delete-account`, F5).
+- **Which proof.** Whatever this account needs for a session today: the password plus its second
+  step if it has one, or a passkey. Kyle's answer says "password"; a passkey counts too, because
+  some accounts have no password (D7). An account that was told to set up a second step and
+  hasn't reaches the keep screen with the password alone.
+- **What comes back.** No session. Instead `account_leaving`, the date, whether the person can
+  keep the account alone (D24), and a keep token: signed, good for 10 minutes, naming its purpose,
+  the account and the ledger row. Only `POST /api/account/deletion/keep` accepts it. The session
+  check refuses it, because session tokens name their purpose (F7).
+- **The screen.** "This account is set to be erased on <date>." Two buttons: **Keep my account**
+  and **Leave it deleted**. Nothing else can be reached from it.
+- **Keep my account** runs `cancelDeletion`, the function an admin's undo runs (D17). It does not
+  sign the person in: they go back to sign-in with "Your account is kept. Sign in to continue."
+- **Leave it deleted** changes nothing on the server.
+- **Nothing shows before the proof is complete.** Until then a leaving account answers exactly as
+  the same account would if it weren't leaving: same status, same text, same second step asked.
+  No message, limit or delay applies to leaving accounts only. A test compares the two for every
+  sign-in route, with no proof, a wrong proof and half a proof. So sign-in tells nobody more than
+  it does today about whether an account exists or is being deleted.
+- **Limits and records.** The keep route allows 10 tries per 15 minutes per address, and a token
+  stops working once it's used or the row changes. Each keep is a ledger row (who, when, from
+  which platform), a server log line with ids only, a notice to admins and a message to the
+  person (D15). Reaching the keep screen doesn't count as a sign-in (`last_login` isn't touched).
+- **Password reset stays closed** during the seven days (D6). Someone who has lost the password
+  asks an admin to undo, then resets.
+- **Other ways in.** OIDC sign-in is for admins, and a leaving account isn't one (D8): it gets
+  the answer any non-admin gets, with no keep offer. There is no Google sign-in (F24). Any way to
+  sign in that is added later has to call `keepOffer` before it makes a session.
+
+*Rejected:* a limited session that can only keep the account (198 route files check sessions, and
+each would have to know about it). Signing the person straight in from the keep route (a second
+place that makes sessions; on the web only the sign-in callback makes them). Keeping by a link in
+an email (many servers send none, and a mailbox isn't the account). Keeping with the receipt on
+the phone (D21: a value stored on a device doesn't prove who holds it).
+
+**D24. The person can keep what they asked to delete. What an admin started, an admin undoes.**
+
+- **Asked by the person:** they can keep it alone (D23). An admin can undo it too (D17).
+- **Started by an admin (Kyle, Q9):** only an admin can undo. The keep screen then says "An admin
+  at <organization> started this. To keep the account, ask them." Why: keeping gives back
+  everything the account had. An admin may have started the deletion to end someone's access, and
+  the person signing in shouldn't be able to reverse that. The cost: someone whose account an
+  admin deleted at their own request, and who changes their mind, has to ask again. This is the
+  safer of the two readings of Kyle's answers; the other is a one-line change.
+- **An admin can deny a leaving account**, the usual way, from the Leaving list. If it's then
+  kept, it comes back denied. So an admin who wants someone gone doesn't depend on them not
+  changing their mind. Approving and re-approving a leaving account stay refused.
+- **The admin role** comes back with a keep or an undo only if the account is still approved.
+- **No limits either way (Kyle, Q13).** An admin can undo a deletion the person wants; the person
+  can ask again at once. The person can keep and ask again as often as they like. Each step is a
+  ledger row, and each tells the other side.
+
+*Rejected:* a switch for admins to stop a person from keeping their own account (denying covers
+access; the rest is the person's choice). Letting the person keep an account an admin started
+deleting (above).
+
+**D25. Day seven: keeping and undoing stop at the date, not when the sweep runs.**
+The confirm screen promises a date. A late sweep (D16) must not make the wait longer.
+
+- `cancelDeletion` refuses once `erase_after` has passed, whoever asks. It runs `eraseAccount`
+  first (the call the sweep makes), so its answer is true: "This account was already erased."
+- When a sign-in proof is completed for a leaving account whose date has passed, the server
+  erases it then and says so: "This account was erased." Only someone with the full proof sees
+  that.
+- A keep token handed out before the date doesn't work after it.
+- After the erasure, sign-in answers as for an address with no account. The status card says
+  "erased" (D21).
+
+*Rejected:* letting keep and undo work until the sweep happens to run (the length of the wait
+would depend on how busy the server is).
 
 ## Data model
 
@@ -427,19 +562,19 @@ One row per request.
 | `user_id` uuid | No foreign key: the row it names may be gone. At most one row per user that is `leaving` or `erased` (partial unique index) |
 | `status` varchar(12) | `leaving`, `cancelled` or `erased` |
 | `requested_at`, `erase_after` | `erase_after` is `requested_at` plus seven days, stored (D22) |
-| `requested_by` varchar(10) | `self` or `admin` |
+| `requested_by` varchar(10) | `self` or `admin`. Decides whether the person can keep it alone (D24) |
 | `requested_by_admin_id` uuid | When an admin started it. No foreign key |
 | `platform` varchar(10) | `ios`, `web`, `admin` |
 | `was_admin` boolean, `admin_since` timestamptz | So undo can give the role back (D8) |
 | `receipt_hash` varchar(64) | Hash of the status receipt (D21) |
-| `cancelled_at`, `cancelled_by` uuid, `cancel_reason` varchar(12) | Undo. Reason is `asked`, `mistake` or `other` |
+| `cancelled_at`, `cancelled_via` varchar(10), `cancelled_by` uuid, `cancel_platform` varchar(10), `cancel_reason` varchar(12) | A keep or an undo. `cancelled_via` is `self` or `admin`. `cancelled_by` is the admin's id, empty for `self`. `cancel_platform` is `ios`, `web` or `admin`. Reason (`asked`, `mistake`, `other`) only for an admin's undo |
 | `erased_at`, `outcome` varchar(20) | `outcome` is `removed` or `former_staff`; empty until step 2 |
 | `kept_counts` jsonb | For example `{ "notes": 212, "rx_orders": 40 }`. Numbers only |
 | `handover` jsonb | Patient ids with this person as lead or coordinator; written at step 1, again at step 2 |
 | `files_pending` jsonb | Storage prefixes still to delete (id only, no name). Empty when done |
 | `reapplied_at` | Set when a restore made the server act again (D10) |
 
-No name, no email, nothing typed by the person.
+No name, no email, nothing typed by the person. Keep tokens are signed, not stored (D23).
 
 Side lists for this table:
 
@@ -453,8 +588,8 @@ Side lists for this table:
 
 ### Changed: `users`
 
-- `deletion_requested_at` timestamptz. Empty for a live account, set at step 1, cleared by undo,
-  kept on a former-staff row.
+- `deletion_requested_at` timestamptz. Empty for a live account, set at step 1, cleared by a keep
+  or an undo, kept on a former-staff row.
 - `deleted_at` timestamptz. Set at step 2 on a former-staff row.
 - Neither is in the mobile schema. Sync rules name `deletion_requested_at` as a condition only
   (D11).
@@ -467,7 +602,8 @@ Side lists for this table:
 
 **Delete the rows (24 columns).** Sign-in, devices, preferences, and things only the person owns.
 Four go at step 1: `admins.user_id`, `push_devices.user_id`, `staff_bot_link_tokens.user_id`,
-`staff_confirmations.user_id`. The other 20 go at step 2.
+`staff_confirmations.user_id`. The other 20 go at step 2, and `staff_confirmations` is emptied
+again then, because a sign-in for the keep screen can add rows.
 
 | Group | Columns |
 | --- | --- |
@@ -516,9 +652,9 @@ All of these are handled at step 2, except the OIDC rows (step 1).
 | `user_profile_update_requests`, `user_follow_up_emails` | reviewer and sender name and email | Keep the name, drop the email |
 | 11 `oidc_*` tables | `payload.accountId` | Delete the rows (step 1) |
 
-The other 10 tables hold no reference to a user (`cpt_codes`, `icd10_codes`, `patient_consents`,
-`patient_follow_ups`, `patient_media`, `pending_link_attempts`, `rx_order_access`,
-`rx_order_access_attempts`, `telegram_intake_tokens`, `visits`).
+The other 11 tables hold no reference to a user (`cpt_codes`, `demo_state`, `icd10_codes`,
+`patient_consents`, `patient_follow_ups`, `patient_media`, `pending_link_attempts`,
+`rx_order_access`, `rx_order_access_attempts`, `telegram_intake_tokens`, `visits`).
 
 ## Flows
 
@@ -532,13 +668,14 @@ GET /api/account/deletion  → the date, what goes, what stays (counts), how you
                              and anything in the way
   last admin               → explain, link to Admin management; stop                      (D8)
   demo shared account      → "Not available in the demo"; stop                            (D14)
-Screen: "these stay under your name" with counts, the date, who can undo,
+Screen: "these stay under your name" with counts, the date, how to keep it,
         the backups note, a password field  → [Delete my account]                         (D15)
 POST /api/account/deletion { password | code | passkey, platform }
   wrong proof              → "That password isn't right." (5 tries per 15 minutes)
   ok                       → 200 { eraseAfter, receipt }
-Phone: clear everything (D12) → "You're signed out. Erased on <date>." → first screen
-Web:   sign out → /auth/account-deleted (the date, the status link)
+Phone: clear everything (D12) → "You're signed out. Erased on <date>. Sign in to keep it."
+       → first screen
+Web:   sign out → /auth/account-deleted (the date, how to keep it, the status link)
 ```
 
 ### Step 1 on the server (`requestDeletion`)
@@ -552,14 +689,16 @@ Web:   sign out → /auth/account-deleted (the date, the status link)
 4  count what will be kept (D4); list the patients to hand over
 5  write the account_deletions row: leaving, erase_after = now + 7 days, the receipt's hash
    ── commit ──
-6  Telegram message and email with the date (where each exists); notice to admins
+6  Telegram message and email with the date and how to keep the account (where each exists);
+   notice to admins
 ```
 
 Steps 1 to 5 are one transaction: all of it happens or none of it.
 
 ### Step 2 on the server (`eraseAccount`)
 
-Called by the sweep (D16) and after a restore (D10).
+Called by the sweep (D16), after a restore (D10), and when a sign-in, a keep or an undo finds the
+date has passed (D25).
 
 ```
 before  read the email address and the Telegram chat into memory, for the last messages
@@ -579,18 +718,44 @@ before  read the email address and the Telegram chat into memory, for the last m
 
 Steps 1 to 7 are one transaction.
 
-### Undo (`cancelDeletion`, admin on the web)
+### Signing in while leaving (the keep screen)
 
 ```
-POST /api/admin/POST/account-deletions/undo { id, reason }
-1  UPDATE users SET deletion_requested_at = NULL
-     WHERE id = … AND deletion_requested_at IS NOT NULL AND deleted_at IS NULL
-   0 rows → 409 "This account was already erased."
-2  put the admins row back if was_admin
-3  ledger row: cancelled, by whom, reason
-   ── commit ──
-4  tell the person (email, Telegram); the status page now says "restored"
+sign-in: the web form, the phone, or the web page for sign-ups (/auth/delete-account)
+  proof not complete       → exactly what this account would answer if it weren't leaving
+  proof complete, leaving  → no session. keepOffer(user):                                 (D23)
+      the date has passed  → eraseAccount now; "This account was erased."                  (D25)
+      an admin started it  → { account_leaving, eraseAfter, canKeep: false }              (D24)
+      the person asked     → { account_leaving, eraseAfter, canKeep: true, keepToken }
+Screen: "This account is set to be erased on <date>."
+  canKeep   → [Keep my account]  [Leave it deleted]
+  otherwise → "An admin at <organization> started this. To keep the account, ask them."
+[Leave it deleted] → the token is dropped; first screen. Nothing changes on the server.
+[Keep my account]  → POST /api/account/deletion/keep { keepToken, platform }
+  ok                      → 200 → "Your account is kept. Sign in to continue." → sign-in
+  the date passed, erased → 410 "This account was already erased."
+  token old or used       → 401 → sign-in
 ```
+
+### Keep or undo (`cancelDeletion`)
+
+```
+by the person: POST /api/account/deletion/keep { keepToken, platform }
+by an admin:   POST /api/admin/POST/account-deletions/undo { id, reason }
+1  lock the users row and read its ledger row
+   already cancelled                      → answer ok, change nothing
+   already erased                         → 410 "already erased"
+   erase_after has passed                 → eraseAccount, then 410 "already erased"       (D25)
+   by the person, and an admin started it → 403                                           (D24)
+2  UPDATE users SET deletion_requested_at = NULL
+     WHERE id = … AND deletion_requested_at IS NOT NULL AND deleted_at IS NULL
+3  put the admins row back if was_admin and the account is still approved
+4  ledger row: cancelled, via self or admin, by whom, platform, reason (admin only)
+   ── commit ──
+5  tell the person (email, Telegram; the status page says "kept"); notice to admins
+```
+
+Steps 1 to 4 are one transaction.
 
 ### The sweep
 
@@ -622,8 +787,8 @@ executeRestore(...) finishes
 
 ```
 launch / foreground → GET /api/user/check-authorization
-  410 { code: "account_leaving", eraseAfter } → clear everything (D12),
-                                                "This account is being deleted on <date>"
+  410 { code: "account_leaving", eraseAfter } → clear everything (D12), "This account is being
+                                                deleted on <date>. Sign in to keep it."
   410 { code: "account_deleted" }             → clear everything, "This account was deleted"
   anything else                               → as today
 ```
@@ -634,31 +799,32 @@ launch / foreground → GET /api/user/check-authorization
 
 | Account | Alone | Needs someone else |
 | --- | --- | --- |
-| Waiting for approval | Delete from the waiting room. Signed out now; the row is removed after seven days | Undo: an admin |
+| Waiting for approval | Delete from the waiting room. Signed out now; the row is removed after seven days. Keep it by signing in before then | An admin can also undo |
 | Denied | Same | Same |
 | Created by an admin, not confirmed yet | Can't sign in, so can't | An admin starts it |
-| Approved | Delete from the profile. Signed out now; after seven days becomes former staff if they wrote anything | Undo: an admin. Admins are told at once |
-| Admin, not the last | Same; the admin role stops at once | Undo: another admin; the role comes back |
+| Approved | Delete from the profile. Signed out now; after seven days becomes former staff if they wrote anything. Keep it by signing in before then | An admin can also undo. Admins are told at once |
+| Admin, not the last | Same; the admin role stops at once and comes back if they keep the account | Another admin can also undo |
 | The last admin | Can't | Make another admin first, then delete |
 | Can't sign in (lost password, left) | Password reset, then delete; or write to the organization | An admin starts it (D9) |
-| Leaving, changed their mind | Can't sign in, so can't undo | An admin undoes it (D17) |
+| Leaving, changed their mind | Sign in and choose **Keep my account** (D23) | Lost the password too: an admin undoes it (D17) |
+| Leaving, an admin started it | Can't keep it alone (D24) | An admin undoes it |
 
 ### The confirm screen (phone and web, same text)
 
 Required content, in this order:
 
 1. **"These stay, under your name."** "The notes, orders, prescriptions and messages you wrote
-   stay in <organization>'s records, with your name and role." Then the counts, for example "212
-   notes, 40 prescriptions, 3 orders, 96 messages". When there are none: "You haven't written any
-   records here, so nothing is kept." (Wording: Q12.)
-2. **"What happens now."** "You're signed out on every device. Nobody can sign in to this
-   account."
+   stay, with your name and role. <organization> keeps these as part of its patient records."
+   Then the counts, for example "212 notes, 40 prescriptions, 3 orders, 96 messages". When there
+   are none: "You haven't written any records here, so nothing is kept." No mention of law (Kyle,
+   Q12).
+2. **"What happens now."** "You're signed out on every device. The account can't be used."
 3. **"Erased on <date> (in 7 days)."** Your sign-in (password, authenticator, passkeys, Telegram
    link), your profile, photo and licence documents, your settings and notifications, your
    feedback.
-4. **"Changed your mind?"** "Until <date>, an admin at <organization> can undo this. You can't
-   undo it yourself, because you'll be signed out." With the organization's contact address when
-   it has one.
+4. **"Changed your mind?"** "Until <date>, sign in and choose **Keep my account**. An admin at
+   <organization> can also restore it. After <date> it can't be brought back." With the
+   organization's contact address when it has one.
 5. "Backups <organization> already made may still hold your details until they are deleted."
 6. How you'll be told when it's done: "by email", "in Telegram", "on this phone", whichever apply
    on this server.
@@ -669,13 +835,20 @@ Required content, in this order:
 - **Profile:** a **Delete account** row below **Logout**, in the warning colour.
 - **Waiting room:** a **Delete my sign-up** link under **Sign Out**.
 - **After the confirm:** "You're signed out. Your account at <organization> will be erased on
-  <date>. An admin there can undo this until then."
-- **First screen, afterwards:** the status card (D21), with **Dismiss** once it shows an end
-  state.
+  <date>. To keep it, sign in before then."
+- **First screen, afterwards:** the status card (D21) with **Sign in to keep it**, and **Dismiss**
+  once it shows an end state.
+- **Signing in while leaving:** after the password (and the second step, if any) the keep screen
+  shows in place of the app (D23): the date, **Keep my account**, **Leave it deleted**. After
+  keeping: the sign-in screen with "Your account is kept. Sign in to continue." When an admin
+  started the deletion: the date and "ask an admin at <organization>", no button.
+- **An app version from before this release:** shows the server's text when sign-in is refused:
+  the date, and to keep the account on the web (F26).
 - **Former-staff icon** in staff threads and patient messages; a "Former staff" tag on notes (D19).
 - **Admins:** a read-only "Leaving and deleted accounts" section with a count badge. No **Undo**
   and no **Delete account…** on the phone.
-- **It can't:** pause or hide an account, erase at once, undo, or delete while offline.
+- **It can't:** pause or hide an account, erase at once, use the account during the seven days,
+  keep an account an admin started deleting, or delete while offline.
 
 ### Web
 
@@ -683,15 +856,18 @@ Required content, in this order:
 - **Sign-in page:**
   - When sign-in fails because the account isn't approved, a **Delete this sign-up** link leads
     to `/auth/delete-account` (email, password, the same confirm screen). It answers the same way
-    whether or not the email exists.
-  - A leaving account that signs in with the right password sees "This account is being deleted
-    on <date>. To keep it, ask an admin at <organization>."
-- **`/auth/account-deleted`:** the date, who can undo, and a link to the status page to keep.
+    whether or not the email exists. For a sign-up that is already leaving, the same page shows
+    the keep screen after the password.
+  - A leaving account that signs in with the right password (and second step) sees the keep
+    screen in place of the form (D23). After **Keep my account** the form is back with "Your
+    account is kept. Sign in to continue."
+- **`/auth/account-deleted`:** the date, how to keep the account, and a link to the status page
+  to save.
 - **Former-staff icon and tag** as in D19.
 
 ### Admin (web): "Leaving and deleted accounts"
 
-One section, two groups, a count badge on its tile showing how many are leaving.
+One section, three groups, a count badge on its tile showing how many are leaving.
 
 **Leaving** (soonest first):
 
@@ -702,6 +878,16 @@ One section, two groups, a count badge on its tile showing how many are leaving.
 | Time left | "5 days left" with a thin bar that fills; "Due now" when the date has passed and the sweep hasn't run |
 | Patients to hand over | "3 patients", opens the list, each linking to the chart. "None" when clear |
 | **Undo** | Asks "Restore <name>'s account? They can sign in again with their old password." and for a reason: *they asked*, *started by mistake*, *other* |
+| Can they keep it? | "Can keep it by signing in", or "Only an admin can undo" when an admin started it (D24) |
+| **Deny** | The usual deny. Shown as "Denied" on the row; if the account is kept, it comes back denied |
+
+**Kept** (newest first, paged):
+
+| Shown | Detail |
+| --- | --- |
+| Photo, name, role | The account is live again, so as anywhere else |
+| What happened | "Kept by themself on 17 Dec (asked 15 Dec)", or "Restored by <admin> on 17 Dec: they asked" |
+| Now | "Approved", "Denied", "Admin again": what the account came back as |
 
 **Deleted** (newest first, paged):
 
@@ -715,15 +901,18 @@ One section, two groups, a count badge on its tile showing how many are leaving.
 Also:
 
 - **New Signups, Existing users, Denied users:** a **Delete account…** action per row. The confirm
-  names the person, shows what stays and the date, and says they'll be emailed. Not shown on
-  admins' rows.
+  names the person, shows what stays and the date, says they'll be emailed, and says they can't
+  keep the account themself: only an admin can undo it. Not shown on admins' rows.
 - **The admin notice at step 1** carries one line: "<name> is leaving on <date>. 3 patients need a
   new lead." It opens the section.
+- **The admin notice when someone keeps their account:** "<name> kept their account. No hand-over
+  needed." With "They are an admin again." when that is so.
 - **Database backups:** backups made before the latest request or deletion carry a note: "Made
   before N account deletions. Restoring here removes them again. On another server it brings them
   back."
-- **It can't:** hold a deletion back, erase sooner, undo after the erasure, show who a removed
-  account was, show erased details, or delete another admin's account.
+- **It can't:** hold a deletion back, erase sooner, undo after the date, stop a person from
+  keeping an account they asked to delete (deny it instead), show who a removed account was, show
+  erased details, or delete another admin's account.
 
 ## Edge cases
 
@@ -731,7 +920,7 @@ Also:
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| Waiting or denied, wrote nothing | Signed out at once; row removed after seven days; the email can sign up again then | 1 |
+| Waiting or denied, wrote nothing | Signed out at once; can keep the sign-up by signing in on the phone, or on the web's page for sign-ups; row removed after seven days; the email can sign up again then | 1 |
 | Denied after working for a while | Former staff, like anyone who wrote records | 1 |
 | The last admin | Refused with the reason (D8) | 1 |
 | Two admins ask at the same moment | The admin rows are locked in the transaction; the second is refused as the last admin | 1 |
@@ -739,13 +928,17 @@ Also:
 | The only user of a server (also its admin) | Refused as the last admin. The docs say how to shut a server down | 1 |
 | The last user row, with no admin left | Kept as former staff even if nothing points at it (F15) | 1 |
 | Delete pressed twice, or the reply is lost | The old session no longer works. The phone's next check sees `account_leaving`, clears itself and shows the date, without a status card. A repeat on the web's email-and-password page answers ok with the same date | 1, 3 |
-| Asked, undone, asked again | A new ledger row and a new seven days | 1 |
+| Asked, kept or undone, asked again | A new ledger row and a new seven days each time. No limit (Kyle, Q13) | 1 |
 | Leaving person signs up again with the same email | "That email already has an account", as for any taken email, until step 2. Then a new account with a new id; old records stay with the former-staff row and the two aren't linked | 1 |
-| An admin approves, re-approves or denies a leaving account | Refused: "This account is being deleted. Undo that first." (D18) | 1 |
+| An admin approves or re-approves a leaving account | Refused: "This account is being deleted." (D18) | 1 |
+| An admin denies a leaving account | Allowed. If the account is then kept or undone, it comes back denied, without the admin role (D24) | 1, 2 |
 | An admin approves or re-approves a former-staff row by id | Refused by the check on `users` | 0 |
 | An admin sends a reset link or an email to a leaving or former-staff account | Refused; `sendEmail` also skips `.invalid` addresses | 1 |
-| An admin starts a deletion, the person disagrees | They get the email with the date and the contact address; any admin can undo | 2 |
-| An admin undoes a deletion the person wanted | The person is told, and can ask again at once. See Q13 | 2 |
+| An admin starts a deletion, the person disagrees | They get the email with the date and the contact address. They can't keep it alone; any admin can undo (D24) | 2 |
+| An admin undoes a deletion the person wanted | The person is told, and can ask again at once. No limit (Kyle, Q13) | 2 |
+| The person keeps an account an admin hoped was gone | Admins are told at once and can deny it, as for any account. Denying it while it was leaving would have kept it out (D24) | 2 |
+| A leaving admin keeps their account | The admin role comes back if the account is still approved; the other admins are told | 1 |
+| Someone keeps and deletes again, many times | Each round is one ledger row and one notice to admins. No limit; look again if it becomes noise | 1 |
 
 ### Sign-in methods and sessions
 
@@ -753,31 +946,46 @@ Also:
 | --- | --- | --- |
 | No password on the account (passkey only) | Confirm with a passkey or authenticator code (D7) | 1 |
 | A second phone or a browser is still signed in | Refused at its next request; the phone clears itself (D12) | 1, 3 |
-| Leaving person tries the password | After a correct password: "being deleted on <date>, ask an admin". No session | 1 |
-| Leaving person tries a passkey | Same answer after the passkey verifies. No session | 1 |
+| Leaving person signs in with the right password | With the second step done too, if the account has one: the keep screen. No session (D23) | 1 |
+| Leaving person signs in with a passkey | The keep screen once the passkey verifies. No session | 1 |
+| Wrong password for a leaving account | The answer this account gave for a wrong password before. Nothing about the deletion | 1 |
+| Right password, second step not done yet | The second step is asked as usual. Nothing about the deletion until it's done | 1 |
+| The second step is a tap in Telegram | Still delivered to a leaving account (F25) | 1 |
+| The account was told to set up a second step and hasn't | The keep screen comes first. Setting up follows at the next sign-in, after keeping | 1 |
+| A waiting or denied account that is leaving, on the web | The web sign-in answers as it did before the request. The page for sign-ups takes the password and shows the keep screen | 2 |
+| Leaving person has lost the password | Reset stays closed. An admin undoes the deletion, then they reset (D23) | 1 |
+| Sign-in through OIDC (admins) while leaving | The answer any non-admin gets. No keep offer, no grant | 1 |
+| A keep token used twice, or after 10 minutes | Refused; sign in again | 1 |
+| A keep token sent to any other route | Refused: it isn't a session (D23) | 1 |
+| Someone other than the owner keeps the account | They needed the full sign-in proof, the same as for using the account before. The owner and the admins are told at once (D15) | 1 |
 | A password reset link or code issued before the request | Cleared at step 1; the reset routes also refuse the account (D18) | 1 |
-| A reset asked for during the seven days | Answered like an unknown email; nothing is sent | 1 |
-| A sign-in is half done (waiting for a code or a Telegram tap) | Open confirmations are deleted at step 1; the second step refuses the account | 1 |
-| Staff Telegram bot, during the seven days | Got the step 1 message. Ordinary notices are dropped. `/stop` still disconnects | 1 |
+| A reset asked for during the seven days | Nothing is sent or changed. The answer is the one any address gets (F7) | 1 |
+| A sign-in is half done when the request comes (waiting for a code or a Telegram tap) | Open confirmations are deleted at step 1. If it's finished anyway, it ends at the keep screen | 1 |
+| Staff Telegram bot, during the seven days | Got the step 1 message. Ordinary notices are dropped; a sign-in approval still arrives. `/stop` still disconnects | 1 |
 | Staff Telegram bot, at step 2 | The last message goes to the chat noted before the erasure, then the link is removed | 1 |
-| Staff Telegram bot, after an undo | "Your account was restored." Notices flow again; the link was never removed | 1 |
-| Push devices | Deleted at step 1. After an undo the phone registers again at sign-in | 1 |
-| Another tool signed in through OIDC | Its grant and tokens are deleted at step 1; a new sign-in there is refused | 1 |
-| Passkey still saved in the phone's password manager | Works again after an undo; useless after step 2. The signed-out screen says it can be removed after the date | 3 |
+| Staff Telegram bot, after a keep or an undo | "Your account was kept." Notices flow again; the link was never removed | 1 |
+| Push devices | Deleted at step 1. After a keep or an undo the phone registers again at sign-in | 1 |
+| Another tool signed in through OIDC | Its grant and tokens are deleted at step 1; a new sign-in there is refused. After a keep it has to sign in again | 1 |
+| Passkey still saved in the phone's password manager | Works as proof for the keep screen, and as before after a keep or an undo; useless after step 2. The signed-out screen says it can be removed after the date | 3 |
 | Authenticator app still shows the entry | Same | 3 |
 | Old bot messages in the person's Telegram | We can't count on removing them (verify against the Bot API). They hold what the person's notice setting allowed | 1 |
-| Someone tries passwords against the delete routes | Same limit as D7, per account and per address | 1 |
+| Someone tries passwords against the delete routes | Same limit as D7, per account and per address. It counts the same for an address with no account | 1 |
+| Someone hammers the keep route | 10 tries per 15 minutes per address; without a keep token it does nothing (D23) | 1 |
 | Someone guesses receipts on the status route | Long random value, rate limit per address; the answer holds a state and a date only | 1 |
 
-### The timer and undo
+### The timer, keep and undo
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| Undo in the same moment the sweep erases | One conditional update against one row lock; one wins (D17). A losing undo says "already erased" | 1 |
+| A keep or an undo in the same moment the sweep erases | Both lock the same row; one wins (D17). The loser of the two says "already erased" | 1 |
+| A keep and an admin's undo at the same moment | One acts; the other finds it cancelled and answers ok | 1 |
+| Signing in after the date, before the sweep has run | With the full proof: erased then, and the screen says "This account was erased." Without it: the usual answer (D25) | 1 |
+| On the keep screen when the date passes | **Keep my account** answers "This account was already erased." | 1 |
+| Signing in after the erasure | As for an address with no account. The status card says "erased" | 1, 3 |
 | Two web processes sweep at once | Each account is locked before erasing; the second finds it done | 1 |
 | The web process restarts | The hourly limit is in memory, so the sweep runs at the first health check | 1 |
 | No health check, no traffic for a week | Erased at the next request (D16). The docs give the scheduler call for such installs | 1, 2 |
-| The server was off on the date | Erased when it starts. The admin section shows "Due now" until then | 1, 2 |
+| The server was off on the date | Erased when it starts. Keeping and undoing don't work in between (D25). The admin section shows "Due now" until then | 1, 2 |
 | One account fails to erase | Logged; the rest go on; the next sweep tries again | 1 |
 | Many due at once | 20 per run; the rest in the next run | 1 |
 | The server clock or time zone | Dates are stored in UTC and shown in the viewer's time zone | 1 |
@@ -788,14 +996,17 @@ Also:
 | Case | Handling | Phase |
 | --- | --- | --- |
 | Unsent changes on this phone | Sent first, or discarded after two confirms (F10) | 3 |
-| Unsent changes on another device | Lost: that device is refused and clears itself. The screen warns "you're signed in on N devices" (from `push_devices`). An undo doesn't bring them back | 3 |
+| Unsent changes on another device | Lost: that device is refused and clears itself. The screen warns "you're signed in on N devices" (from `push_devices`). A keep or an undo doesn't bring them back | 3 |
 | Offline | The row explains; nothing is queued | 3 |
 | In a call | The row is disabled until the call ends | 3 |
 | The app is closed right after the server confirms | The launch check sees `account_leaving` and clears then | 3 |
 | Server confirmed, clearing fails halfway | Clearing can be run again; it also runs at the next launch | 3 |
 | A phone with an older app version | Its tokens stop working and it gets no new sync token (D11). The encrypted file stays until the app is updated or removed. The web screen says to remove the app from other devices | 2 |
 | The status card, server unreachable | Shows the date it already knows; asks again next launch | 3 |
-| The app is deleted and reinstalled | The receipt is gone. Email or Telegram still tell; the organization can be asked | 3 |
+| The app is deleted and reinstalled | The receipt is gone. Signing in still shows the date and the keep screen; email or Telegram still tell | 3 |
+| Kept on the web, the phone still shows the card | The card asks the status at launch and says "kept; you can sign in again" | 3 |
+| An app version from before Phase 3 signs in while leaving | It shows the server's text: the date, and to keep the account on the web (F26) | 2 |
+| Phone signs in again after a keep | An ordinary first sign-in: the local database was cleared, so everything syncs again | 3 |
 | Downloaded translation and voice models | Kept: not personal | 3 |
 | Recent servers list | Kept: holds no account data | 3 |
 | Phone hasn't finished its first sync | No former-staff icons until the local `users` table holds other people (D19) | 3 |
@@ -809,7 +1020,9 @@ Also:
 | A patient writes during the seven days | The rest of the care team is notified as today. The leaving person gets nothing | 1 |
 | A patient whose only care-team member is leaving | First in the admin's hand-over list. See Later for a reminder | 2 |
 | Colleagues looking for the person | Not in call contacts, new-message search, "send patient to", specialty choices or mission members (D18) | 0, 1 |
-| A colleague writes in a thread the person is in | Delivered to the thread. The person reads it only if undone | 1 |
+| A colleague writes in a thread the person is in | Delivered to the thread. The person reads it only if the account is kept or undone | 1 |
+| The account is kept after colleagues saw the former-staff icon | The icon goes at the next load; on phones at the next sync, when the row is back in the local `users` table | 2, 3 |
+| Patients were handed to someone else during the seven days, then the account is kept | The hand-overs stay as the admin made them. Nothing is given back automatically | 1 |
 | A call to the person | Not offered; the calls route refuses a callee who isn't live | 1 |
 | Prescriptions they wrote that are still valid | Stay valid. The count is in the admin notice | 1 |
 | Scheduled follow-up messages to patients | Still go out: `patient_follow_ups` doesn't record who scheduled them. Known gap | 1 |
@@ -826,7 +1039,7 @@ Also:
 | --- | --- | --- |
 | Backup made during the seven days, restored on the same server | The mark and the ledger row travel with it; the date keeps counting from the original request | 2 |
 | Backup made during the seven days, restored after the date | Erased before the restore reports done | 2 |
-| Backup made during the seven days, restored after an undo | This server's ledger says `cancelled` and wins: the mark is cleared | 2 |
+| Backup made during the seven days, restored after a keep or an undo | This server's ledger says `cancelled` and wins: the mark is cleared | 2 |
 | Backup made before the request, restored during the seven days | The ledger still says `leaving`: marked again, sessions ended again | 2 |
 | Older backup restored after a deletion completed | Erased again before the restore reports done (D10) | 2 |
 | "Replace everything" restore | The ledger isn't truncated; same as above | 2 |
@@ -844,7 +1057,8 @@ Also:
 | Email is set up but a send fails | Logged, not retried. The status page is still right | 1 |
 | The "it's done" email | Sent right after the erasure commits, to the address read beforehand (D15) | 1 |
 | No email, no Telegram, deleted from the web | The signed-out page gives the status link to keep | 2 |
-| An admin started it | The person has no receipt on a device; the email carries the status link. With no email they learn it at their next sign-in try | 2 |
+| An admin started it | The person has no receipt on a device; the email carries the status link. With no email they learn it at their next sign-in: the screen gives the date and says to ask an admin | 2 |
+| The person kept the account | "Your account was kept" by email and Telegram, with "if this wasn't you, tell <organization>". Admins get a notice (D15) | 1 |
 
 ### Files
 
@@ -860,8 +1074,8 @@ Also:
 | Case | Handling | Phase |
 | --- | --- | --- |
 | A demo visitor taps Delete account | The whole screen shows; the last step answers "Not available in the demo" | 1 |
-| A reviewer wants to see a real deletion | The review notes carry an account that isn't shared with visitors. They see the confirm, the sign-out and the date. See Coordinating with for where that account lives | 3 |
-| A reviewer asks why it isn't instant | The review notes explain: sign-in ends at once, erasure follows in seven days, as the screen says | 3 |
+| A reviewer wants to see a real deletion | The demo's private reviewer account can be deleted (F18). They see the confirm, the sign-out and the date; signing in again shows the keep screen. The nightly reset brings the account back | 3 |
+| A reviewer asks why it isn't instant | The review notes explain: the account can't be used from the first moment, erasure follows in seven days, and the person can keep it until then, as the screen says | 3 |
 | A server with sign-up switched off | Deletion is still offered: accounts exist | 3 |
 
 ## Phases
@@ -897,48 +1111,73 @@ to `users` in a scratch branch makes the test fail.
 Blocked until `fix-mobile-auth` is on `main`.
 
 - [ ] `apps/web/lib/account-deletion/request.ts` (`requestDeletion`), `erase.ts` (`eraseAccount`,
-      reusing the helpers in F16), `cancel.ts` (`cancelDeletion`), as in Flows
+      reusing the helpers in F16), `cancel.ts` (`cancelDeletion`, for the person and for an admin;
+      refuses after the date, D25), as in Flows
+- [ ] `apps/web/lib/account-deletion/keep.ts`: `keepOffer(user)` and the keep token (D23), called
+      at the end of `authorize()` in `lib/auth.ts` and before `mobileSessionBody` in
+      `auth/mobile-login` and `auth/mobile-login/verify-2fa`. The web's coded answer follows the
+      one the second step uses (F24)
+- [ ] `POST /api/account/deletion/keep` (`app/api/account/deletion/keep/route.ts`): the keep
+      token, its own limit, `cancelDeletion` by the person
+- [ ] Test: for every sign-in route, a leaving copy of an account answers the same as a live copy
+      with no proof, a wrong proof and half a proof (D23)
+- [ ] Test: no route but `account/deletion/keep` accepts a keep token
 - [ ] `apps/web/lib/account-deletion/sweep.ts`: `sweepDueDeletions` and `maybeSweep`; called from
       `GET` in `app/api/health/route.ts` and from `applyCurrentAccountState` in `lib/dal.ts` (D16)
 - [ ] `POST /api/account/deletion/sweep` (`app/api/account/deletion/sweep/route.ts`), checked with
-      `validateApiKey` like the Telegram cron route
+      `serviceKeyMatches` (`apps/web/lib/demo/serviceKey.ts`), as the demo's reset route is
 - [ ] `apps/web/lib/admins/lastAdmin.ts`, used by `requestDeletion`,
       `admin/POST/admin-mgmt-remove` and `admin/management` (D8)
 - [ ] `GET` and `POST /api/account/deletion` (`app/api/account/deletion/route.ts`), with
       `allowPending`, the proof check (D7) and the rate limit. The `GET` answer holds everything
       the confirm screen needs: counts, date, which notices this server can send
 - [ ] `GET /api/account/deletion/status` (`app/api/account/deletion/status/route.ts`), public, by
-      receipt (D21). The three `account/deletion` paths added to the public routes in
-      `apps/web/proxy.ts`; each does its own check
-- [ ] `user/check-authorization` answers `410 account_leaving` (with the date) and
-      `410 account_deleted`
-- [ ] The session check, sign-in, reset and sync-token rows of D18, and the "adding a person"
-      routes with `assertLive`
+      receipt (D21). The `account/deletion` paths (request, status, sweep, keep) added to the
+      public routes in `apps/web/proxy.ts`; each does its own check
+- [ ] `user/check-authorization` answers `410 account_leaving` (with the date and whether the
+      person can keep it) and `410 account_deleted`
+- [ ] The session check, reset and sync-token rows of D18, the "adding a person" routes with
+      `assertLive`, and deny allowed on a leaving account (D24)
 - [ ] Session versions raised with the helpers `fix-mobile-auth` brings (F7); OIDC rows deleted;
       Zitadel checked (D6)
 - [ ] `resolveRecipient` in `apps/notifications-server/outbox.go` drops ordinary notices for an
-      account that isn't live; the deletion messages go as link events to the noted chat
-- [ ] Emails in `apps/web/utils/emails/`: started, done, restored. `sendEmail` skips `.invalid`
-      addresses; one helper says whether this server sends email (F20)
-- [ ] Admin notice at step 1 and step 2 (type `system_notification`, through `sendToAdmins`)
+      account that isn't live, and still delivers a sign-in approval to a leaving one (F25); the
+      deletion messages go as link events to the noted chat
+- [ ] Emails in `apps/web/utils/emails/`: started (asked by the person, or started by an admin),
+      done, kept. `sendEmail` skips `.invalid` addresses; one helper says whether this server sends
+      email (F20)
+- [ ] The text an older phone app shows when a leaving account signs in (F26)
+- [ ] Admin notice at step 1, at step 2 and when the person keeps the account (type
+      `system_notification`, through `sendToAdmins`)
 - [ ] Sync rules: the condition in the five queries (D11); deploy the sync service
-- [ ] Demo: when `isDemo()` exists, refuse for shared seeded accounts (D14)
+- [ ] Demo: `requestDeletion` refuses on a demo for every account but the private reviewer
+      account (D14, F18); the new routes classified in `apps/web/lib/demo/policy.ts`;
+      `account_deletions` added to the reset's table lists (`lib/demo/resetPlan.ts`)
 - [ ] An end-to-end script on a scratch database: sign up, approve, write a note, an order and a
-      message; ask to delete; check sign-in is refused and nothing is erased; undo and sign in;
-      ask again; set `erase_after` in the past; call the sweep route; check every row in both
-      lists
+      message; ask to delete; check that the right password gets the keep offer and no session,
+      and that nothing is erased; keep, then sign in; ask again; undo as an admin; ask again; set
+      `erase_after` in the past; check keep and undo are refused; call the sweep route; check
+      every row in both lists
 
 **Done when:** against a local server,
 
-- after a request, the old phone token and web cookie are refused, the right password gets "being
-  deleted on <date>", and the profile, passkeys and notes are all still there;
+- after a request, the old phone token and web cookie are refused, and the profile, passkeys and
+  notes are all still there;
+- the right password (and second step) gets the keep offer with the date and no session; a wrong
+  password or a missing second step gets exactly what the same account answered before the
+  request;
+- the keep token is refused by every other route; **Keep** with it lets the same password sign
+  in again, and an admin has the admin role back;
+- for a deletion an admin started, sign-in gives the date and no keep token;
+- a leaving account that an admin denied comes back denied when kept;
 - the `GET` answer names the kept records with their counts;
-- an undo lets the same password sign in again, and an admin gets the admin role back;
+- an admin's undo lets the same password sign in again;
 - with `erase_after` moved into the past, one call to the health route erases the account within
   the same minute: a waiting account leaves no row with its id in any table except the ledger; a
   doctor who wrote a note leaves the note with its author name, a former-staff row, and no sign-in,
   device or settings rows;
-- an undo sent right after that answers "already erased";
+- with `erase_after` in the past and no sweep yet, a keep and an undo both answer "already
+  erased", and a sign-in with the right password erases the account;
 - the last admin is refused;
 - with storage stopped, the erasure still completes and `files_pending` lists the prefixes;
 - with no email key set, both steps complete and the status route answers by receipt.
@@ -949,7 +1188,9 @@ Blocked until `fix-mobile-auth` is on `main`.
       `apps/web/components/user-profile/`, with the seven required parts (the "stay under your
       name" part first, with counts)
 - [ ] `/auth/delete-account` and `/auth/account-deleted` under `apps/web/app/auth/`; link from the
-      "not approved" message on `auth/login`; the "being deleted on <date>" message there
+      "not approved" message on `auth/login`
+- [ ] The keep screen (D23) in `apps/web/components/auth/LoginForm.tsx`, shown in place of the
+      form, and on `/auth/delete-account` for sign-ups that are leaving
 - [ ] Former-staff avatar: `formerStaff` on `apps/web/components/ui/avatar.tsx`; `formerStaff` in
       the responses that carry a person; the tag on notes, orders and care-team history (D19)
 - [ ] Admin: **Delete account…** in `new-signups`, `existing-users` and `denied-users`
@@ -958,24 +1199,32 @@ Blocked until `fix-mobile-auth` is on `main`.
       `sections/account-deletions/` View and ViewModel, an entry in `sectionRegistry.ts`, the id in
       `packages/shared/src/admin/constants.ts`, the optional tile badge; routes
       `app/api/admin/GET/account-deletions`, `app/api/admin/POST/account-deletions/undo`,
-      `app/api/admin/POST/account-deletions/retry-files`
+      `app/api/admin/POST/account-deletions/retry-files`. Three groups (Leaving, Kept, Deleted),
+      "can they keep it?" and **Deny** on a leaving row (D20, D24)
 - [ ] Restore: the pass after `executeRestore` (`apps/web/lib/backup/restoreService.ts`, D10), its
       line in the restore result, and the note on older backups in `database-backups`
-- [ ] Docs: `clinicians/getting-started.mdx` (deleting your account, the seven days),
-      `admin/users.mdx` (the section, undo), `leadership/data-and-privacy.mdx` (what is kept and
+- [ ] Docs: `clinicians/getting-started.mdx` (deleting your account, the seven days, keeping
+      it), `admin/users.mdx` (the section, undo, deny, what a person can keep alone),
+      `leadership/data-and-privacy.mdx` (what is kept and
       why), `self-hosting/backups.mdx`, `self-hosting/running-your-server.mdx` (the timer and the
       optional scheduler call). Then `node apps/docs/scripts/code-refs.mjs`
 - [ ] Legal text: the retention lines in `packages/shared/src/legal-content/privacy-policy.ts` and
-      `templates/staff.ts` say where the button is and name the seven days
+      `templates/staff.ts` say where the button is, name the seven days, and use Kyle's wording
+      for why records stay (Q12)
 - [ ] A browser pass over each new screen, signed in as a doctor, an admin and a waiting user
 
 **Done when:** in a browser,
 
 - a doctor opens Delete account and reads, before anything else, that their notes and
-  prescriptions stay under their name, with the right counts and the date;
-- after confirming they can't sign in, and the sign-in page tells them the date;
-- an admin sees them under Leaving with the days left and their patients, the tile shows "1", and
-  **Undo** lets the doctor sign in again;
+  prescriptions stay under their name, that the organization keeps them as part of its patient
+  records, with the right counts and the date;
+- after confirming, signing in with the right password shows the keep screen and nothing else;
+  **Leave it deleted** returns to the form; a wrong password looks as it always did;
+- **Keep my account**, then signing in, opens the app as before; the admin sees them under Kept
+  as "kept by themself";
+- an admin sees a leaving doctor under Leaving with the days left and their patients, the tile
+  shows "1", and **Undo** lets the doctor sign in again;
+- a doctor whose deletion an admin started sees the date and "ask an admin", with no button;
 - after the date has passed, the admin sees them under Deleted with the kept counts, and their
   messages show the former-staff icon next to their name;
 - restoring a backup made before the request leaves the account leaving or deleted, and says so.
@@ -991,7 +1240,11 @@ Blocked until `fix-mobile-auth` is on `main`.
       `EncryptionKeyManager`, `MediaService` and the push service; used after the confirm and on
       `account_leaving` or `account_deleted`
 - [ ] Account check on launch and foreground (`AuthContext.tsx`), handling both codes
-- [ ] The status card on the first screen, fed by the kept receipt (D21). Confirm in this phase
+- [ ] The keep screen (D23): a new screen under `apps/mobile/src/screens/`, reached from
+      `LoginScreen.tsx` after the password and after the second step; `keepAccount()` in
+      `AuthService.ts`
+- [ ] The status card on the first screen, with **Sign in to keep it**, fed by the kept receipt
+      (D21). Confirm in this phase
       whether that is `ServerChoiceScreen.tsx` or `LoginScreen.tsx` for a phone that has a server
 - [ ] Former-staff avatar: `formerStaff` on `apps/mobile/src/components/ui/Avatar.tsx`, set by the
       "no local row" rule in staff threads and patient messages; the tag on notes (D19)
@@ -1001,40 +1254,40 @@ Blocked until `fix-mobile-auth` is on `main`.
 - [ ] `pnpm --filter mobile check-types` and `pnpm --filter mobile test`; run on a simulator and a
       real iPhone
 - [ ] Docs: `clinicians/mobile-app.mdx`; `publishing/store-review.mdx` (replace "doesn't offer
-      this yet" with where the button is, the seven days, and a line for the review notes)
+      this yet" with where the button is, the seven days, how to keep the account, and a line for
+      the review notes)
 
 **Done when:** on a simulator,
 
 - the confirm screen says, first, that the person's records stay under their name, with counts,
   and gives the date;
 - a signed-up account can ask from the waiting room and an approved one from the profile;
-  afterwards the app is on the first screen with the status card, airplane mode shows no patients,
-  and signing in with the old details gives the "being deleted" message;
+  afterwards the app is on the first screen with the status card, and airplane mode shows no
+  patients;
+- signing in with the old details shows the keep screen and nothing else; **Keep my account**,
+  then signing in again, opens the app and syncs from empty; the card says "kept";
 - a second simulator signed in to the same account clears itself when brought to the foreground;
-- after an admin's undo the card says "restored" and the old password works;
+- after an admin's undo the card says "kept" and the old password works;
 - after the date, the card says "erased", and a colleague's phone shows the former-staff icon on
   that person's messages.
 
 ### Later
 
-- Undoing your own request, if Q11 goes that way.
 - A reminder to admins two days before the date when patients still wait for a new lead.
 - Export "my data" before deleting.
 - Starting or undoing a deletion from the admin screens on the phone.
 - "Erase now" for admins, and a setting for the length of the wait.
+- Password reset during the seven days, if people who lost their password get stuck.
+- Letting a person keep an account an admin started deleting, if Kyle reads Q9 and Q11 that way
+  (D24).
 - A button to delete backups made before a deletion.
 - Removing the saved passkey from the phone's password manager (not checked whether iOS allows it).
 
 ## Open questions
 
-New since Kyle's answers. They are on the question page (board `account-deletion-round2`). Work
-goes on with the default until he answers.
-
-| # | Question | Recommended default |
-| --- | --- | --- |
-| Q11 | May a person cancel their own deletion during the seven days, or only an admin? | Only an admin, as answered for Q1. Sign-in really is closed, and there is one way back. The cost: someone who tapped by mistake has to reach an admin within a week. |
-| Q12 | How does the confirm screen explain why records stay: "<organization> keeps these as part of its patient records", or "must keep these by law"? | "keeps these". We haven't checked any country's law, and each organization answers for its own. An organization can say more in its own privacy text. |
-| Q13 | An admin can undo a deletion the person still wants. Limit that? | No limit. Every undo is logged with a reason, the person is told each time, and they can ask again at once. |
+None open. Kyle answered Q1 to Q10 and Q11 to Q13 on 15 Dec 2026; see Decisions from Kyle. The
+second round raised no question that needs him: the choices it left are recorded as D23 to D25,
+each with what was rejected. A new question gets the next number, Q14, and a recommended default.
 
 ## Rules for agents working on this
 
@@ -1046,7 +1299,13 @@ goes on with the default until he answers.
 - Account deletion never deletes or rewrites a clinical row. If a task seems to need it, stop and
   ask.
 - Step 1 removes only what the next sign-in creates again, plus the admin role it remembers. If a
-  task wants step 1 to erase more, stop and ask: undo depends on it.
+  task wants step 1 to erase more, stop and ask: keeping and undoing depend on it.
+- A leaving account gets no session, sync token or grant from any route. A leaving sign-in
+  returns the keep offer and nothing else, and only `account/deletion/keep` accepts the keep
+  token.
+- Until a sign-in proof is complete, a leaving account answers exactly as it would if it weren't
+  leaving. Don't add a message, a limit or a delay that applies to leaving accounts only. The
+  comparison test guards this; don't loosen it.
 - Every new foreign key or plain column that points at a user is classified in `references.ts` in
   the same PR.
 - All three actions go through `requestDeletion`, `eraseAccount` and `cancelDeletion`. No route
@@ -1063,23 +1322,27 @@ goes on with the default until he answers.
 
 ## Coordinating with
 
-- **Demo** (`docs/features/demo-mode-plan.md`):
-  - The demo uses shared seeded accounts, so deleting one would lock out every other visitor until
-    the reset. Deletion is refused there at the last step (D14). That plan's policy file
-    (`lib/demo/policy.ts`) gets the `/api/account/deletion` routes and the admin routes.
-  - Both plans are needed for the same App Store submission. A reviewer who looks for account
-    deletion in the demo must find the button and the screen (Kyle, Q6).
-  - The reviewer's throwaway account has to survive the demo's nightly reset. Proposal: the demo
-    seeder adds one account that isn't offered to visitors and isn't blocked from deleting; its
-    password goes only in the review notes; the reset brings it back. Agree this with the demo
-    work before Phase 3.
+- **Demo** (`docs/features/demo-mode-plan.md`, on `main` since 15 Dec 2026):
+  - Visitors share seeded accounts, so deleting one would lock out every other visitor until the
+    reset. `requestDeletion` refuses those at the last step (D14).
+  - The demo already seeds a private reviewer account when a reviewer password is set (F18). It
+    is the one account on a demo that can be deleted: the reviewer sees the confirm, the
+    sign-out, the date and the keep screen (Kyle, Q6). The nightly reset brings it back.
+  - Its policy file (`apps/web/lib/demo/policy.ts`) must classify every route, and a test checks
+    that. The `/api/account/deletion` routes and the new admin routes are classified in the PR
+    that adds them. The demo plan's own line about account deletion still calls this plan a draft
+    and says deletion is blocked for everyone; update it in the same PR.
+  - `account_deletions` goes into the reset's table lists (wiped).
   - Two outside calls with the same service key: the demo's `POST /api/demo/reset` and this
     plan's `POST /api/account/deletion/sweep`. Document them side by side; ours is optional (D16).
-  - Whichever lands second adds the other's pieces: `account_deletions` to the demo reset's table
-    lists, `isDemo()` to `requestDeletion`.
-  - The store-review docs page is edited by both in their phone phases.
-- **`fix-mobile-auth`** (unmerged branch): owns ending sessions (F7), and rewrites `lib/dal.ts`
-  around `applyCurrentAccountState`. Phase 1 builds on it and doesn't add a second way.
+  - Both are needed for the same App Store submission. The store-review docs page is edited by
+    both.
+- **`fix-mobile-auth`** (unmerged branch): owns ending sessions and the purpose named in each
+  session token (F7), and changes `lib/auth.ts`, `lib/dal.ts` and the phone sign-in routes, where
+  the keep offer goes (F24). Phase 1 builds on it and doesn't add a second way.
+- **Sign-in hardening in general:** whatever a later branch changes about how sign-in answers,
+  the rule in D23 holds: a leaving account answers like the same account not leaving, until the
+  proof is complete.
 - **Organization sign-in** (`docs/features/organization-sign-in-plan.md`): owns
   `LocalDataGuard` and the first screen. Phase 3 calls them, and adds the status card to that
   screen.
@@ -1097,5 +1360,5 @@ goes on with the default until he answers.
 | 2 Web | Not started |
 | 3 Phone app | Not started |
 
-Next task: Phase 0. In parallel, get `fix-mobile-auth` merged so Phase 1 can follow, and Kyle's
-answers to Q11 to Q13.
+Next task: Phase 0. In parallel, get `fix-mobile-auth` merged so Phase 1 can follow. No questions
+are waiting for Kyle. This branch is behind `main`; rebase it before Phase 0 starts.
