@@ -824,7 +824,7 @@ All dated 15 Dec 2026.
 | Q10 | The old `TELEGRAM_BOT_TOKEN` value on the demo | Void: the setting is empty (F21). The new bot is named "Firstline Demo Bot" |
 | Q11 | The redeploy | Ask right before. "You can get everything going and then I can go in coolify and get it working" |
 | Q12 | Phone now or later? | "Web and phone together. One announcement" (D18) |
-| Q13 | The staff bot in the demo too? | Not answered. The default stands: not now |
+| Q13 | The staff bot in the demo too? | Not now. "The staff bot is mainly for orgs that are not comfortable with a centrally hosted push notifications setup. Since this is mine I am fine with that." And a wish: "Everyone whom uses the demo app should not get push notifications from randoms messaging the patient telegram bot", while still showing that push works (Q17) |
 
 ## Open questions
 
@@ -835,6 +835,7 @@ Board: `demo-telegram`, round 2. Every question has a default, so work is not bl
 | Q14 | What does Archive keep, and for how long? | The patient and conversation through the product's own archive, readable by every visitor, until the next reset (shape i). Not for good |
 | Q15 | May a visitor try the patient form without Telegram, and may that part go live first? | Yes to both: on the web as soon as it is built |
 | Q16 | Who can see what a connected visitor creates? | The patient: everyone, like any demo patient. The chat: only that visitor |
+| Q17 | How does the demo show that push notifications work? | Only the phone that connected its own Telegram gets a push, for its own chat. Nobody gets one for anyone else's messages. Not designed yet: today the demo app asks for no push permission at all, and the demo server has no push keys. It becomes its own phase after the phone's chat reader, with its own recon |
 
 ## Rules for agents working on this
 
