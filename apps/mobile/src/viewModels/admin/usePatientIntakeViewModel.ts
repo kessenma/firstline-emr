@@ -86,7 +86,7 @@ export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
       const token = storageUtils.getToken();
       const apiUrl = getApiUrl();
 
-      const response = await axios.get(`${apiUrl}/api/admin/GET/bot-settings`, {
+      const response = await axios.get(`${apiUrl}/admin/GET/bot-settings`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -131,7 +131,7 @@ export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
       const token = storageUtils.getToken();
       const apiUrl = getApiUrl();
 
-      const response = await axios.get(`${apiUrl}/api/admin/GET/bot-statistics`, {
+      const response = await axios.get(`${apiUrl}/admin/GET/bot-statistics`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -198,7 +198,7 @@ export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
       const apiUrl = getApiUrl();
 
       await axios.post(
-        `${apiUrl}/api/admin/POST/bot-settings`,
+        `${apiUrl}/admin/POST/bot-settings`,
         { settings },
         {
           headers: {
@@ -243,7 +243,7 @@ export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
       const apiUrl = getApiUrl();
 
       const response = await axios.post(
-        `${apiUrl}/api/admin/POST/test-bot-connection`,
+        `${apiUrl}/admin/POST/test-bot-connection`,
         { botToken: settings.botToken },
         {
           headers: {

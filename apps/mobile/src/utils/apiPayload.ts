@@ -1,0 +1,34 @@
+// Turn a local PowerSync row (snake_case columns, JSON stored as text) into the body the web
+// API expects (camelCase keys, JSON values as real objects/arrays).
+
+import { decodeJsonText } from '@firstline/shared/patient-utils';
+
+/**
+ * Columns that are JSON on the server but text in the local database. Sent as-is they
+ * arrive as a JSON *string* (e.g. `phone: "{\"countryCode\":...}"`) and the server stores
+ * that string, so readers then show raw JSON.
+ */
+export const JSON_TEXT_COLUMNS: Record<string, readonly string[]> = {
+  patients: ['phone', 'specialties', 'care_team', 'triaged_by'],
+  notes: ['content'],
+};
+
+export function toApiPayload(table: string, data: any): any {
+  if (!data) return data;
+
+  const jsonColumns = JSON_TEXT_COLUMNS[table] ?? [];
+  const converted: Record<string, any> = {};
+  for (const [key, value] of Object.entries(data)) {
+    // Skip internal fields
+    if (key === 'id' || key.startsWith('_')) continue;
+
+    // Convert snake_case to camelCase
+    const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+
+    converted[camelKey] =
+      jsonColumns.includes(key) && typeof value === 'string'
+        ? decodeJsonText(value)
+        : value;
+  }
+  return converted;
+}

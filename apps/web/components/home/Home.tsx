@@ -90,8 +90,8 @@ export default function Home() {
                 )}
                 {isAdmin && (
                   <div className="flex items-center space-x-2">
-                    <UserCog className="w-5 h-5 text-secondary" />
-                    <span className="font-semibold text-secondary">Administrator</span>
+                    <UserCog className="w-5 h-5 text-muted-foreground" />
+                    <span className="font-semibold text-foreground">Administrator</span>
                   </div>
                 )}
               </div>

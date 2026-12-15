@@ -69,7 +69,9 @@ export class PatientApiService extends BaseApiService {
   async createPatient(
     patient: Omit<Patient, 'id'>,
   ): Promise<ApiResponse<Patient>> {
-    return this.request<Patient>('/api/patient', {
+    // Paths are relative to getApiUrl(), which already ends in /api; the server's routes are
+    // /api/patient and /api/patient/[id].
+    return this.request<Patient>('/patient', {
       method: 'POST',
       body: patient,
     });

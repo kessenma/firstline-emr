@@ -5,7 +5,7 @@ import * as React from "react";
 import { format } from "date-fns";
 import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { cn } from "@/utils/classNames";
@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/popover";
 
 import { useEffect, useMemo, useState } from "react";
-import { isValid, parse, startOfDay } from "date-fns";
+import { isSameDay, isValid, parse, startOfDay } from "date-fns";
+import { dobToLocalDate, localDateToDateOnly } from "@firstline/shared/patient-utils";
 
 interface CalendarProps {
   className?: string;
@@ -442,6 +443,19 @@ interface DatePickerFormFieldProps {
   onChange?: (date: Date) => void;
   required?: boolean;
   className?: string;
+  /**
+   * Calendar date (date of birth): the form value is "YYYY-MM-DD" and stored values are read
+   * without a time-zone shift. Without it the value is the ISO time of local midnight.
+   */
+  dateOnly?: boolean;
+}
+
+/** The form value as a Date at local midnight, or undefined. */
+function fieldValueToDate(raw: unknown, dateOnly: boolean): Date | undefined {
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  if (dateOnly) return dobToLocalDate(raw) ?? undefined;
+  const d = raw instanceof Date ? raw : new Date(String(raw));
+  return isValid(d) ? startOfDay(d) : undefined;
 }
 
 export function DatePickerFormField({
@@ -453,6 +467,7 @@ export function DatePickerFormField({
   onChange,
   required = false,
   className,
+  dateOnly = false,
 }: DatePickerFormFieldProps) {
   const { control, setValue } = useFormContext();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
@@ -461,6 +476,8 @@ export function DatePickerFormField({
   const [inputValue, setInputValue] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
+  const toFormValue = (date: Date) =>
+    dateOnly ? localDateToDateOnly(date) : date.toISOString();
 
   useEffect(() => {
     if (value) {
@@ -472,13 +489,31 @@ export function DatePickerFormField({
     }
   }, [value, defaultDate]);
 
+  // Show values set through the form (form.reset with a saved draft or chart data): the input
+  // only listened to its own props, so a reopened draft showed an empty date of birth.
+  const fieldValue = useWatch({ control, name });
+  useEffect(() => {
+    if (value || defaultDate) return;
+    const d = fieldValueToDate(fieldValue, dateOnly);
+    if (d) {
+      if (!selectedDate || !isSameDay(d, selectedDate)) {
+        setSelectedDate(d);
+        setInputValue(format(d, "MM/dd/yyyy"));
+      }
+    } else if (inputValue.length === 10) {
+      // Form was cleared (reset) while the input showed a full date.
+      setSelectedDate(undefined);
+      setInputValue("");
+    }
+  }, [fieldValue]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleDateChange = (date: Date | undefined) => {
     // DayPicker usually returns start of day, but we ensure it
     const normalizedDate = date ? startOfDay(date) : undefined;
     setSelectedDate(normalizedDate);
     if (normalizedDate) {
       setInputValue(format(normalizedDate, "MM/dd/yyyy"));
-      setValue(name, normalizedDate.toISOString());
+      setValue(name, toFormValue(normalizedDate));
       if (onChange) {
         onChange(normalizedDate);
       }
@@ -519,7 +554,7 @@ export function DatePickerFormField({
         // Check constraints if needed (future/past)
         // For now just update
         setSelectedDate(parsedDate);
-        setValue(name, parsedDate.toISOString());
+        setValue(name, toFormValue(parsedDate));
         if (onChange) {
           onChange(parsedDate);
         }

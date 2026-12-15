@@ -17,6 +17,7 @@ import {
   denyUnlessChartAccess,
   denyWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
+import { parseGenderUpdate } from "@/lib/patients/patientGender";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -374,6 +375,14 @@ export async function PATCH(
       const updateData: any = {
         updatedAt: new Date(),
       };
+
+      // patients.gender is an enum (Male/Female): reject anything else with a 400 instead of
+      // letting Postgres fail the whole update (a gender preference belongs in genderPreference).
+      const genderUpdate = parseGenderUpdate(patientUpdateData.gender);
+      if (!genderUpdate.ok) {
+        return NextResponse.json({ error: genderUpdate.error }, { status: 400 });
+      }
+      patientUpdateData.gender = genderUpdate.value;
 
       // Map all possible fields from patientUpdateData
       const fieldMappings: { [key: string]: string } = {

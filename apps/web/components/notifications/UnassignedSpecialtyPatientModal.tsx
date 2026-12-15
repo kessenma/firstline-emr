@@ -59,7 +59,7 @@ const ModalPatientDashboardProvider: React.FC<{
     city: patientData.city || "",
     country: patientData.country || "",
     language: patientData.language || "",
-    gender: patientData.genderPreference || "",
+    gender: patientData.gender || "",
     dob: dobToLocalDate(patientData.dob) ?? new Date(),
     phone: {
       countryCode: patientData.phone?.countryCode || "",

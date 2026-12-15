@@ -150,7 +150,7 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
   }
   if (vm.error || !vm.data) {
     return (
-      <div className="flex items-center gap-2 p-4 text-red-600">
+      <div className="flex items-center gap-2 p-4 text-red-600 dark:text-red-400">
         <AlertTriangle className="h-4 w-4" /> Couldn&apos;t load the server setup.
       </div>
     );

@@ -99,7 +99,7 @@ const TextFormField: React.FC<Props> = ({
             ${readOnly ? "bg-muted cursor-not-allowed hover:bg-muted" : "hover:border-primary"}
             ${isFocused ? "border-primary" : "border-border"}
             ${error ? "border-destructive" : ""}
-            ${fieldHasValue && !readOnly ? "bg-white dark:bg-zinc-800" : "bg-background"}
+            ${fieldHasValue && !readOnly ? "bg-card" : "bg-background"}
             focus:ring-0 focus:border-border
             ${className || ""}`
     }

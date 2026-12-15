@@ -94,8 +94,9 @@ export function TelegramExample({
                             <div className="mb-4 ml-auto max-w-[80%]">
                                 <div className="bg-primary text-primary-foreground p-3 rounded-lg rounded-tr-none">
                                     <p className="text-sm">/start</p>
-                                    <div className="text-xs text-muted-foreground text-right mt-1 flex items-center justify-end">
-                                        10:38 PM <Check className="w-4 h-4 ml-1 text-muted-foreground" />
+                                    {/* primary-foreground, not muted: muted grey is unreadable on the primary bubble */}
+                                    <div className="text-xs text-primary-foreground text-right mt-1 flex items-center justify-end">
+                                        10:38 PM <Check className="w-4 h-4 ml-1 text-primary-foreground" />
                                     </div>
                                 </div>
                             </div>

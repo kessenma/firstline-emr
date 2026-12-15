@@ -15,6 +15,7 @@ import { useMissions, type MissionOption } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { LanguagesList } from "@/data/languages.enum";
 import { CountriesList, CountryCodesList } from "@/data/countries.enum";
+import { parseCsv } from "@firstline/shared/csv";
 
 
 // Valid enum values for validation (cast to string[] for includes() checks)
@@ -851,13 +852,15 @@ export function BulkPatientUploadCSV() {
     return value; // Keep original value
   };
 
+  // Cells follow RFC 4180 (quoted cells may hold commas, "" and line breaks): the shared
+  // reader is the same one the phone upload uses.
   const parseCSV = (text: string): { rows: PatientRow[]; issues: ValidationIssue[] } => {
-    const lines = text.trim().split("\n");
-    if (lines.length < 2) {
+    const records = parseCsv(text).map((cells) => cells.map((c) => c.trim()));
+    if (records.length < 2) {
       throw new Error("CSV must have a header row and at least one data row");
     }
 
-    const headers = lines[0].split(",").map((h) => h.trim());
+    const headers = records[0];
 
     // Validate headers
     const missingHeaders = CSV_HEADERS.filter((h) => !headers.includes(h));
@@ -868,14 +871,13 @@ export function BulkPatientUploadCSV() {
     const rows: PatientRow[] = [];
     const issues: ValidationIssue[] = [];
 
-    for (let i = 1; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-
-      const values = parseCSVLine(line);
+    for (let i = 1; i < records.length; i++) {
+      const values = records[i];
+      // Spreadsheet row number: the header is row 1, a multi-line cell is still one row.
+      const rowNum = i + 1;
       if (values.length !== headers.length) {
         throw new Error(
-          `Row ${i + 1} has ${values.length} columns, expected ${headers.length}`
+          `Row ${rowNum} has ${values.length} columns, expected ${headers.length}`
         );
       }
 
@@ -883,8 +885,6 @@ export function BulkPatientUploadCSV() {
       headers.forEach((header, index) => {
         row[header] = values[index];
       });
-
-      const rowNum = i + 1;
 
       // Validate and auto-correct enum fields
       const gender = validateEnumField(row.gender, VALID_GENDERS as unknown as string[], rowNum, "gender", issues);
@@ -942,27 +942,6 @@ export function BulkPatientUploadCSV() {
     }
 
     return { rows, issues };
-  };
-
-  // Handle CSV values that might contain commas within quotes
-  const parseCSVLine = (line: string): string[] => {
-    const result: string[] = [];
-    let current = "";
-    let inQuotes = false;
-
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === '"') {
-        inQuotes = !inQuotes;
-      } else if (char === "," && !inQuotes) {
-        result.push(current.trim());
-        current = "";
-      } else {
-        current += char;
-      }
-    }
-    result.push(current.trim());
-    return result;
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

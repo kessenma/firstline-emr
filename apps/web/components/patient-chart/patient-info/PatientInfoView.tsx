@@ -15,6 +15,7 @@ import { CountriesList } from '@/data/countries.enum';
 import { LanguagesList } from '@/data/languages.enum';
 import { dobToLocalDate } from '@firstline/shared/patient-utils';
 import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
+import { chartSaveBody } from '@/lib/patients/patientGender';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
 import { PatientConsentLine } from './PatientConsentLine';
@@ -31,7 +32,8 @@ const patientFormSchema = z.object({
     patientName: z.string(),
     patientID: z.string(),
     language: z.string().optional(),
-    dob: z.date(),
+    // "YYYY-MM-DD" from the date field (dateOnly), or the chart's Date before it is edited.
+    dob: z.union([z.date(), z.string()]),
     bmi: z.string().optional(),
     country: z.string().optional(),
     city: z.string(),
@@ -60,7 +62,7 @@ type PatientFormValues = z.infer<typeof patientFormSchema> & {
     patientName: string;
     patientID: string;
     language?: string;
-    dob: Date;
+    dob: Date | string;
     bmi?: string;
     country?: string;
     city?: string;
@@ -93,7 +95,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         return expandedDetails
             ? {
                 ...expandedDetails,
-                dob: dobToLocalDate(expandedDetails.dob) ?? undefined,
+                dob: dobForApi(expandedDetails.dob) ?? undefined,
             }
             : {};
     }, [expandedDetails]);
@@ -114,14 +116,9 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         if (isEditing) {
             const data = form.getValues();
 
-            const patientData = {
-                ...data,
-                city: data.city || '', // Ensure city is always a string
-                country: data.country || '', // Ensure country is always a string
-                gender: data.gender || 'Not specified', // Provide a default value for gender
-                // Calendar date, so the server stores that day (not this browser's local midnight).
-                dob: dobForApi(data.dob) ?? undefined,
-            };
+            // Calendar date of birth; gender only when it is Male/Female (the gender preference
+            // travels separately as genderPreference).
+            const patientData = chartSaveBody(data, dobForApi(data.dob) ?? undefined);
 
             // Send the updated data to your backend using PATCH request
             fetch(`/api/patient/${expandedDetails?.patientID}`, {
@@ -155,7 +152,10 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
 
     useEffect(() => {
         if (expandedDetails && !form.formState.isDirty && !hasResetRef.current) {
-            form.reset(expandedDetails as unknown as PatientFormValues);
+            form.reset({
+                ...expandedDetails,
+                dob: dobForApi(expandedDetails.dob) ?? undefined,
+            } as unknown as PatientFormValues);
             hasResetRef.current = true;
         }
     }, [expandedDetails, form]);
@@ -178,7 +178,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     <FormProvider {...form}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing
-                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past'/>
+                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past' dateOnly/>
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"

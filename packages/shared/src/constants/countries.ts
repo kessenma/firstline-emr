@@ -6,6 +6,7 @@ export enum Countries {
   YEMEN = 'Yemen',
   AFGHANISTAN = 'Afghanistan',
   LEBANON = 'Lebanon',
+  JORDAN = 'Jordan',
 }
 
 export const CountriesList = Object.values(Countries);
@@ -18,6 +19,7 @@ export enum CountriesArabic {
   YEMEN = 'اليمن',
   AFGHANISTAN = 'أفغانستان',
   LEBANON = 'لبنان',
+  JORDAN = 'الأردن',
 }
 
 export const CountriesListArabic = Object.values(CountriesArabic);
@@ -30,6 +32,7 @@ export enum CountriesFarsi {
   YEMEN = 'یمن',
   AFGHANISTAN = 'افغانستان',
   LEBANON = 'لبنان',
+  JORDAN = 'اردن',
 }
 
 export const CountriesListFarsi = Object.values(CountriesFarsi);
@@ -42,6 +45,7 @@ export enum CountriesPashto {
   YEMEN = 'یمن',
   AFGHANISTAN = 'افغانستان',
   LEBANON = 'لبنان',
+  JORDAN = 'اردن',
 }
 
 export const CountriesListPashto = Object.values(CountriesPashto);
@@ -54,6 +58,7 @@ export enum CountriesTurkish {
   YEMEN = 'Yemen',
   AFGHANISTAN = 'Afganistan',
   LEBANON = 'Lübnan',
+  JORDAN = 'Ürdün',
 }
 
 export const CountriesListTurkish = Object.values(CountriesTurkish);
@@ -66,6 +71,7 @@ export enum CountriesUrdu {
   YEMEN = 'یمن',
   AFGHANISTAN = 'افغانستان',
   LEBANON = 'لبنان',
+  JORDAN = 'اردن',
 }
 
 export const CountriesListUrdu = Object.values(CountriesUrdu);
@@ -78,6 +84,7 @@ export enum CountriesSpanish {
   YEMEN = 'Yemen',
   AFGHANISTAN = 'Afganistán',
   LEBANON = 'Líbano',
+  JORDAN = 'Jordania',
 }
 
 export const CountriesListSpanish = Object.values(CountriesSpanish);
@@ -90,6 +97,7 @@ export enum CountriesFrench {
   YEMEN = 'Yémen',
   AFGHANISTAN = 'Afghanistan',
   LEBANON = 'Liban',
+  JORDAN = 'Jordanie',
 }
 
 export const CountriesListFrench = Object.values(CountriesFrench);

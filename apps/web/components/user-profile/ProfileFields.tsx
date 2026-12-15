@@ -90,7 +90,7 @@ export function ProfileFields({ profile, isEditing, isAdmin, register }: Profile
             )}
 
             {isEditing ? (
-                <DatePickerFormField name="dob" label="Date of Birth" type="past" />
+                <DatePickerFormField name="dob" label="Date of Birth" type="past" dateOnly />
             ) : (
                 <ProfileField
                     label="Date of Birth"
