@@ -8,7 +8,16 @@ import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SEED_VERSION, seedDemo, seedId, writeDemoMarker, type SeedTx } from "./seed";
+import {
+  DEMO_ADMIN_KEY,
+  DEMO_ORGANIZATION,
+  DEMO_REVIEWER_EMAIL,
+  SEED_VERSION,
+  seedDemo,
+  seedId,
+  writeDemoMarker,
+  type SeedTx,
+} from "./seed";
 
 type Row = Record<string, unknown>;
 
@@ -121,6 +130,74 @@ describe("seedDemo", () => {
     expect(JSON.stringify(result)).not.toContain("password");
     expect(logged).toEqual([]);
   }, 20_000);
+
+  test("the local script's seed has no reviewer and leaves the organization unset", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    expect(inserted.has("organization_profile")).toBe(false);
+    expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
+  });
+
+  test("a demo server's seed names the made-up organization", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, organization: true });
+    const rows = inserted.get("organization_profile")!;
+    expect(rows.length).toBe(1);
+    expect(rows[0].id).toBe(1);
+    expect(rows[0].name).toBe("Firstline Demo Clinic");
+    expect(rows[0].name).toBe(DEMO_ORGANIZATION.name);
+    expect(String(rows[0].primaryColor)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(String(rows[0].secondaryColor)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(rows[0].updatedBy).toBe(seedId("users", DEMO_ADMIN_KEY));
+    // No logo: nothing is stored on a demo.
+    expect(rows[0].logoKeys).toBeUndefined();
+    expect(rows[0].logoHash).toBeUndefined();
+  });
+
+  test("a reviewer password adds one admin account, the same row every time", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = {
+      password: { mode: "random" as const },
+      reviewerPassword: "a-reviewer-test-password",
+    };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+
+    const reviewers = first.inserted.get("users")!.filter((u) => u.email === DEMO_REVIEWER_EMAIL);
+    expect(reviewers.length).toBe(1);
+    const reviewer = reviewers[0];
+    expect(DEMO_REVIEWER_EMAIL).toBe("reviewer@demo.firstline.local");
+    expect(reviewer.id).toBe(seedId("users", "reviewer"));
+    expect(reviewer.authorized).toBe(true);
+    // Hashed like any other account, and the password opens it.
+    expect(String(reviewer.password).startsWith("$2")).toBe(true);
+    expect(await bcrypt.compare("a-reviewer-test-password", reviewer.password as string)).toBe(true);
+    expect(await bcrypt.compare("firstline-demo", reviewer.password as string)).toBe(false);
+    // An admin, with a settings row like every seeded account.
+    expect(
+      first.inserted.get("admins")!.filter((a) => a.userId === reviewer.id).map((a) => a.id),
+    ).toEqual([seedId("admins", "reviewer")]);
+    expect(
+      first.inserted.get("user_settings")!.filter((s) => s.userId === reviewer.id).length,
+    ).toBe(1);
+    expect(idsOf(second.inserted)).toEqual(idsOf(first.inserted));
+
+    // One account more than without it, and nothing else differs in the ids.
+    const plain = recordingTx();
+    await seedDemo(plain.tx, { password: { mode: "random" } });
+    expect(first.inserted.get("users")!.length).toBe(plain.inserted.get("users")!.length + 1);
+    expect(idsOf(first.inserted).patients).toEqual(idsOf(plain.inserted).patients);
+  }, 20_000);
+
+  test("no reviewer password, or an empty one: no reviewer account", async () => {
+    for (const reviewerPassword of [undefined, null, ""]) {
+      const { tx, inserted } = recordingTx();
+      await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, reviewerPassword });
+      expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
+      expect(inserted.get("users")!.some((u) => u.id === seedId("users", "reviewer"))).toBe(false);
+    }
+  });
 
   test("writeDemoMarker records the seed version in demo_state", async () => {
     const { tx, inserted } = recordingTx();

@@ -20,8 +20,26 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
+import { writeOrgProfile } from "@/lib/org/profileWrite";
 
 export const DEMO_DOMAIN = "demo.firstline.local";
+
+/** The seeded admin a visitor becomes when they enter the demo as "admin". */
+export const DEMO_ADMIN_KEY = "amira";
+
+/** The private account for app-store reviewers (see SeedDemoOptions.reviewerPassword). */
+export const DEMO_REVIEWER_EMAIL = `reviewer@${DEMO_DOMAIN}`;
+
+/**
+ * The made-up organization a demo server shows (name and colours). No logo:
+ * a logo is a stored file, and nothing is stored on a demo yet.
+ */
+export const DEMO_ORGANIZATION = {
+  name: "Firstline Demo Clinic",
+  shortName: "Demo Clinic",
+  primaryColor: "#0f766e",
+  secondaryColor: "#b45309",
+} as const;
 
 /**
  * Names the data below. The reset compares it with demo_state.seed_version
@@ -30,7 +48,7 @@ export const DEMO_DOMAIN = "demo.firstline.local";
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-15.1";
+export const SEED_VERSION = "2026-12-15.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -49,6 +67,18 @@ export type SeedPassword =
 
 export interface SeedDemoOptions {
   password: SeedPassword;
+  /**
+   * Also write the made-up organization (DEMO_ORGANIZATION). The reset of a
+   * demo server sets this; the local script leaves the profile unset, as it
+   * always has.
+   */
+  organization?: boolean;
+  /**
+   * When set, also create one admin account, DEMO_REVIEWER_EMAIL, with this
+   * password (hashed like any other). The same row with the same id on every
+   * run. Unset or empty: no such account.
+   */
+  reviewerPassword?: string | null;
 }
 
 /** What was written, for the caller to report. */
@@ -314,6 +344,41 @@ export async function seedDemo(
     }
     const name = (key: string) =>
       `${staff[key].firstName} ${staff[key].lastName}`;
+
+    // ── Demo servers only: the reviewer account and the organization ─────────
+    if (options.reviewerPassword) {
+      const [reviewer] = await db
+        .insert(t.users)
+        .values({
+          id: id("users", "reviewer"),
+          email: DEMO_REVIEWER_EMAIL,
+          firstName: "App",
+          lastName: "Reviewer",
+          accountType: "Triage",
+          password: await bcrypt.hash(options.reviewerPassword, 10),
+          doctorSpecialty: [],
+          languages: ["English"],
+          countries: ["Jordan"],
+          authorized: true,
+          approvalDate: daysAgo(30),
+          createdAt: daysAgo(31),
+        })
+        .returning();
+      await db
+        .insert(t.userSettings)
+        .values({ id: id("user_settings", "reviewer"), userId: reviewer.id });
+      await db.insert(t.admins).values({
+        id: id("admins", "reviewer"),
+        userId: reviewer.id,
+        firstName: reviewer.firstName,
+        lastName: reviewer.lastName,
+        email: reviewer.email,
+        adminStartDate: reviewer.approvalDate ?? new Date(),
+      });
+    }
+    if (options.organization) {
+      await writeOrgProfile(db, { ...DEMO_ORGANIZATION }, staff[DEMO_ADMIN_KEY].id);
+    }
 
     // ── Mission ──────────────────────────────────────────────────────────────
     const [mission] = await db
