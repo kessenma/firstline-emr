@@ -847,3 +847,23 @@ Watch out:  records name staff as text (author, recorder, prescriber) even with 
 - t2 found that the test-install seed bundle lacked lib/fhir; it now carries all of lib (1c31ec5).
 - The FHIR API is marked Available on the OpenEMR overview. Q138 privacy row applied, Kyle reviews after.
 
+## 2026-12-15 · P7 follow-ups 8 · worker openemr-p7-followups-8
+Did:        Kyle's eleventh-round survey items. P7-ETAG: `lib/fhir/api/version.ts`; every resource
+            from read, search and bulk carries `meta.versionId` (lastUpdated ms in base 36; a
+            content hash without one), reads send `ETag: W/"…"` and answer 304 to a matching
+            `If-None-Match`; a visit's BMI takes the latest change of the visit and its height and
+            weight (also in file exports); CapabilityStatement `versioned`, `conditionalRead
+            not-match`, no vread. P7-RATE-ERR: token 429 `rate_limited`, data 429 `throttled`
+            naming the limit. P7-USAGE-SWEEP: token route runs `maybeSweepUsage` (once a minute
+            per process). P7-PAST-RUNS: API exports in Past runs (client, level, status, counts,
+            start/finish; no report, download or step; admin step/cancel refuse them).
+            P6P-PANEL: the send-existing run says "Sending in the background" with the card's
+            numbers while the notifications server runs. ITG-SYNC-ACCOUNT: "service account".
+Checked:    web types 1 (old); web 1554/0 fail, shared 220/0; DB groups FHIRAPI, DELETIONS,
+            API_ADMIN, JOBS, AUTOSEND 0 fail; phase-7.ts 22/22 twice with the HL7 validator
+            (0 errors, `versioned` accepted); browser pass of Past runs and the Send panel, light
+            and dark; docs code-refs and build.
+Next:       lead merges into `openemr`.
+Watch out:  API exports now count toward Past runs' newest 20; a client exporting often pushes
+            imports and sends down the list.
+
