@@ -14,6 +14,20 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 ## Answered
 
+Kyle's answers on 2026-12-15 (fifteenth round):
+
+From the survey page.
+
+- `RESTORE-STREAMING`: Kyle, 2026-12-15: Yes, do it next.
+- `WEB-ADMIN-DB`: Kyle, 2026-12-15: Yes, check the database.
+- `MERGE-ONE-OR-MANY`: Kyle, 2026-12-15: One by one, in the order I give.
+
+What changed because of them (lead):
+- Restore and preview stream the backup (new branch after fix-backup-upload-parts).
+- Web sessions read admin rights from the database (new branch after fix-mobile-auth).
+- Fix branches reach main one by one, in the agreed order; each next one is
+  brought up to date after the previous merge.
+
 Kyle's answers on 2026-12-15 (twelfth round):
 
 From the survey page.
