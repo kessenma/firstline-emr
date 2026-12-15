@@ -888,3 +888,26 @@ Checked:    web types 1 (old); web 1635/0 fail, shared 231/0; DB groups CLI_KEYS
 Next:       lead merges; P8-B reads `warning` and `key_expires_at` from the token answer.
 Watch out:  The assertion header's kid must be the key id. /api/cli/info is still P8-E's stub.
 
+## 2026-12-15 · P8-C export and import · worker openemr-p8-exchange
+Did:        `firstline export patient`, `export all` (--mission, --types; zip, folder or stdout),
+            `jobs download`, `import` (preview, duplicates through the core's step loop, hand-over,
+            --dry-run, --duplicates new) and `import undo`. `apps/cli/src/zip.ts`: zip writer on
+            node:zlib (streamed raw deflate, data descriptors, own CRC table; zlib.crc32 needs
+            Node 20.15), checked with unzip -t and Python on Node 20.0.0 and 26. `files.ts`: 0600
+            files through a temporary name, no overwrite without --force, no patient data on a
+            terminal without --force. `lookup.ts` (missions) and `running.ts` (same-kind job,
+            exit 5 or --wait) are shared helpers P8-D can reuse. Files route: `?stream=1` streams
+            the object through the app (`lib/fhir/jobs/exportFile.ts`); the web keeps its 302.
+Checked:    cli 179/0 and types; web types 1 (old); web 1639/0 fail; DB groups JOBS and IMPORT
+            (with S3) 0 fail. Live, real CLI on two seeded scratch stacks: round trip twice (export
+            all from A, import into B: preview per type plus notTaken = the export's 118 lines;
+            unattended run exits 10 with one admin notice, dismissed after `jobs watch
+            --duplicates new`; undo leaves 80 tables identical, only exchange bookkeeping changed);
+            interactive duplicates through a pty; re-import shows matched; validator 0 errors on
+            272 files (zip, folder with --mission/--types, one Bundle); dev logs and CLI output
+            have no flc_ and no patient names.
+Next:       lead merges; P8-D can use `lookup.ts` and `running.ts`.
+Watch out:  The live run needed P8-E's /api/cli/info (copied in locally, not committed). One live
+            download got a 200 with an empty body for a file with lines (not reproduced in 40
+            tries); the CLI now asks again up to three times and checks every file's lines.
+
