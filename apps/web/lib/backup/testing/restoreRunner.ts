@@ -1,10 +1,10 @@
 // apps/web/lib/backup/testing/restoreRunner.ts
 // Runs one restore in its own process (the app's database pool reads
 // DATABASE_URL once), for restoreStream.db.test.ts:
-//   RUNNER_ARGS='{"mode":"reference"|"stream","file":...,"passphrase":...,
-//     "selectedTables":[...],"conflictStrategy":...,"destructive":...}'
-//   RUNNER_OUT=<path for the JSON result>  DATABASE_URL=<scratch database>
-// Writes {results} or {error, errorType}.
+//   DATABASE_URL=<scratch database> bun restoreRunner.ts '<args JSON>' <out path>
+// args: {"mode":"reference"|"stream","file":...,"passphrase":...,
+//   "selectedTables":[...],"conflictStrategy":...,"destructive":...,"chunk":...}
+// Writes {results} or {error, errorType} to the out path.
 
 import { createReadStream } from "fs";
 import { readFile, writeFile } from "fs/promises";
@@ -24,8 +24,8 @@ function fileObjectReader(path: string, chunk = 64 * 1024): BackupObjectReader {
 }
 
 async function main() {
-  const args = JSON.parse(process.env.RUNNER_ARGS!);
-  const out = process.env.RUNNER_OUT!;
+  const args = JSON.parse(process.argv[2]);
+  const out = process.argv[3];
   let body: Record<string, unknown>;
   try {
     const options = {

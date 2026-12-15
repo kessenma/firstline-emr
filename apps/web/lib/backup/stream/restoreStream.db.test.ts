@@ -97,14 +97,10 @@ interface RunArgs {
 
 function run(mode: "reference" | "stream", db: string, args: RunArgs) {
   const out = join(dir, `out-${mode}-${db}.json`);
-  const r = spawnSync(process.execPath, ["lib/backup/testing/restoreRunner.ts"], {
+  const runner = "lib/backup/testing/restoreRunner.ts";
+  const r = spawnSync(process.execPath, [runner, JSON.stringify({ mode, ...args }), out], {
     cwd: WEB_ROOT,
-    env: {
-      ...process.env,
-      DATABASE_URL: urlFor(db),
-      RUNNER_ARGS: JSON.stringify({ mode, ...args }),
-      RUNNER_OUT: out,
-    },
+    env: { ...process.env, DATABASE_URL: urlFor(db) },
     encoding: "utf-8",
     timeout: 120_000,
   });

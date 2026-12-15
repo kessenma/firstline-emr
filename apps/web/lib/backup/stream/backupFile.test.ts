@@ -7,6 +7,7 @@ import {
   readTableRecords,
   scanBackupRecords,
   storedBackupSource,
+  summarizeBackupBytes,
   type BackupObjectReader,
   type BackupSource,
 } from "./backupFile";
@@ -145,6 +146,28 @@ describe("readTableRecords", () => {
       }
     };
     await expect(run()).rejects.toThrow(/whole backup once/);
+  });
+});
+
+describe("summarizeBackupBytes", () => {
+  test("gives what JSON.parse gave the upload routes, plus chosen tables' records", () => {
+    const text = JSON.stringify(makeBackup(40));
+    const { summary, records } = summarizeBackupBytes(Buffer.from(text), ["users", "notes"]);
+    const parsed = JSON.parse(text);
+    expect(summary.backupMode).toBe("full_migration");
+    expect(summary.tables.map((t) => [t.tableName, t.recordCount, t.columns])).toEqual(
+      Object.entries(parsed.tables).map(([n, d]: [string, any]) => [n, d.records.length, d.columns]),
+    );
+    expect(records.get("users")).toEqual(parsed.tables.users.records);
+    expect(records.get("notes")).toEqual(parsed.tables.notes.records);
+    expect(records.has("patients")).toBe(false);
+  });
+
+  test("throws BackupScanError with the old messages' wording", () => {
+    expect(() => summarizeBackupBytes(Buffer.from('{"version":1,"tables":'))).toThrow(/^Invalid JSON in backup file/);
+    expect(() => summarizeBackupBytes(Buffer.from('{"tables":{}}'))).toThrow(
+      /^Invalid backup format: missing version or tables/,
+    );
   });
 });
 

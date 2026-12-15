@@ -239,6 +239,38 @@ export async function* readTableRecords(
   if (batch.length > 0) yield batch;
 }
 
+/**
+ * For routes that already hold a whole backup in memory (single-request
+ * uploads): the summary JSON.parse used to give them, and the records of the
+ * named tables, without building the parsed copy of everything else. Throws
+ * BackupScanError ("Invalid JSON in backup file …" or "Invalid backup format:
+ * missing version or tables").
+ */
+export function summarizeBackupBytes(
+  bytes: Uint8Array,
+  keepRecordsOf: string[] = [],
+): { summary: BackupSummary; records: Map<string, unknown[]> } {
+  const records = new Map<string, unknown[]>();
+  const kept = new Map<ScannedTable, unknown[]>();
+  const scanner = new BackupJsonScanner({
+    onRecord: keepRecordsOf.length
+      ? (table, record) => {
+          if (!keepRecordsOf.includes(table.tableName)) return;
+          let list = kept.get(table);
+          if (!list) kept.set(table, (list = []));
+          list.push(record);
+        }
+      : undefined,
+  });
+  scanner.write(bytes);
+  const summary = scanner.end();
+  // A table listed twice keeps its last copy, as JSON.parse does.
+  for (const table of summary.tables) {
+    if (keepRecordsOf.includes(table.tableName)) records.set(table.tableName, kept.get(table) ?? []);
+  }
+  return { summary, records };
+}
+
 async function scanAll(
   source: BackupSource,
   scanner: BackupJsonScanner,
