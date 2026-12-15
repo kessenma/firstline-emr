@@ -12,8 +12,11 @@ import { pgNotificationHub } from "@/lib/pg-notification-hub";
  * checking out a pool connection per client — prevents pool exhaustion.
  *
  * Query Parameters:
- * - chatId: (optional) Filter updates for a specific telegram chat ID
+ * - chatId: (required) The telegram chat ID to follow
  * - patientId: (optional) Filter updates for a specific patient
+ *
+ * Each `thread-update` event carries `operation` and `chat_id`: the chat
+ * screen reloads the thread on it and reads nothing else from the event.
  *
  * @example
  * const eventSource = new EventSource('/api/telegram-thread/realtime?chatId=123456789');
@@ -32,6 +35,11 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const chatId = searchParams.get("chatId");
   const patientId = searchParams.get("patientId");
+
+  // The stream follows one chat, the one the caller has open.
+  if (!chatId) {
+    return new Response("chatId is required", { status: 400 });
+  }
 
   console.log("[realtime] New SSE connection", {
     userId: session.userId,
@@ -68,8 +76,8 @@ export async function GET(request: NextRequest) {
           try {
             const payload = JSON.parse(rawPayload);
 
-            // Filter by chatId if specified
-            if (chatId && payload.chat_id !== chatId) {
+            // Only the chat this stream follows
+            if (payload.chat_id !== chatId) {
               return;
             }
 
@@ -78,8 +86,11 @@ export async function GET(request: NextRequest) {
               return;
             }
 
-            console.log("[realtime] Sending update:", payload);
-            sendEvent(payload, "thread-update");
+            console.log("[realtime] Sending update:", payload.operation, payload.chat_id);
+            sendEvent(
+              { operation: payload.operation, chat_id: payload.chat_id },
+              "thread-update",
+            );
           } catch (error) {
             console.error("[realtime] Error processing notification:", error);
           }

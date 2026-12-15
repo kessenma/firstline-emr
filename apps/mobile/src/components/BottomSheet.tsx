@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import { useBottomSheetManager } from '../contexts/BottomSheetManagerContext';
+import { useWindowInsets } from './demo/windowInsets';
 import { spacing, borderRadius, typography } from '../utils/theme';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
@@ -147,6 +148,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
 }, ref) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const windowInsets = useWindowInsets();
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   const { registerSheet, unregisterSheet } = useBottomSheetManager();
   const sheetId = useId();
@@ -436,7 +438,9 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}
       handleComponent={showHandle && !isExpanded ? renderHandle : null}
-      topInset={insets.top + 10}
+      // The sheet is drawn over the whole window, so the window's inset: under the demo
+      // banner the nearest provider reports none, and the header would sit under the clock.
+      topInset={windowInsets.top + 10}
       enablePanDownToClose={!effectiveLocked && !isExpanded}
       enableHandlePanningGesture={!effectiveLocked && !isExpanded}
       // When not expanded, allow content dragging to move the sheet if scrolling is at the edge.

@@ -141,10 +141,7 @@ export async function POST(request: Request) {
           // Use the token in the URL instead of exposing IDs
           const registrationUrl = `${baseUrl}/telegram-patient/${token}`;
 
-          console.log(
-            "[new-thread] Registration URL generated:",
-            registrationUrl.substring(0, 50) + "...",
-          );
+          console.log("[new-thread] Registration URL generated");
 
           // Send messages via Telegram bot
           const botToken = process.env.TELEGRAM_BOT_TOKEN;

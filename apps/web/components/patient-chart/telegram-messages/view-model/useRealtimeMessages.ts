@@ -5,14 +5,10 @@
 import { useEffect, useRef, useCallback } from "react"
 import type { TelegramMessage } from "./types"
 
+// What the server sends for a change to the thread (see the realtime route).
 interface RealtimeUpdate {
   operation: "INSERT" | "UPDATE" | "DELETE"
   chat_id: string
-  thread_id: string
-  patient_id: string | null
-  updated_at: string
-  unread_count: number
-  message_count: number
 }
 
 interface UseRealtimeMessagesOptions {

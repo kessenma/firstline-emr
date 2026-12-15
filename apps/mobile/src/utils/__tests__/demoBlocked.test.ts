@@ -3,6 +3,7 @@ import {
   DEMO_BLOCKED_MESSAGE,
   DemoBlockedError,
   demoBlockedMessage,
+  failedActionAlert,
   isDemoBlockedError,
 } from '../demoBlocked';
 
@@ -39,5 +40,24 @@ describe('DemoBlockedError', () => {
     expect(error.statusCode).toBe(403);
     expect(isDemoBlockedError(error)).toBe(true);
     expect(isDemoBlockedError(new Error(DEMO_BLOCKED_MESSAGE))).toBe(false);
+  });
+});
+
+describe('failedActionAlert', () => {
+  it("shows the server's words alone when the demo refused the action", () => {
+    expect(failedActionAlert(new DemoBlockedError(), 'Failed to deny user. Please try again.')).toEqual([
+      DEMO_BLOCKED_MESSAGE,
+    ]);
+    expect(failedActionAlert(new DemoBlockedError('Backups are off in the demo'), 'Failed')).toEqual([
+      'Backups are off in the demo',
+    ]);
+  });
+
+  it("keeps the screen's own message for every other failure", () => {
+    expect(failedActionAlert(new Error('Network request failed'), 'Failed to deny user.')).toEqual([
+      'Error',
+      'Failed to deny user.',
+    ]);
+    expect(failedActionAlert(undefined, 'Failed to deny user.')).toEqual(['Error', 'Failed to deny user.']);
   });
 });
