@@ -22,6 +22,7 @@ Every section follows the View + ViewModel pattern:
 3. Register in `sectionRegistry.ts` — no layout changes needed
 4. Add API routes under `app/api/admin/GET/` and/or `app/api/admin/POST/`
 5. Add shared types to `packages/shared/src/admin/types.ts` if introducing new entities
+6. Demo server: give every new `/api/admin` route a rule in `lib/demo/policy.ts` (unlisted routes are blocked there, and `policy.test.ts` fails). If the whole section is blocked, add it to `lib/demo/adminSections.ts` with a line on what it does: the dashboard then shows "Not available in the demo" instead of mounting it. See "Demo server" in the root `CLAUDE.md`
 
 ## Contexts
 

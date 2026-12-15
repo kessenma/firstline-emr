@@ -7,6 +7,7 @@
 import { chooseServer } from '../config';
 import { orgProfileStore } from './OrgProfileService';
 import { clearLocalData, prepareLocalData } from './LocalDataGuard';
+import { demoInfoOf } from '../utils/orgProfile';
 import type { ServerCheckResult } from '../utils/serverCheck';
 
 export type UsableServer = Extract<ServerCheckResult, { kind: 'firstline' | 'firstline_older' }>;
@@ -41,6 +42,11 @@ export async function switchToServer(
     services: server.kind === 'firstline' ? (server.profile.services ?? null) : null,
     powersyncOverride: options.powersyncOverride,
   });
+  // A demo server (its profile says so): keep the profile that was just checked, so the
+  // app knows it is in a demo from the first screen on, not only after the next fetch.
+  if (server.kind === 'firstline' && demoInfoOf(server.profile)) {
+    orgProfileStore.adopt(server.baseUrl, server.profile);
+  }
   // Show the new organization's name and logo at once (cached), then fetch.
   void orgProfileStore.refresh();
 

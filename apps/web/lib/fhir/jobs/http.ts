@@ -10,6 +10,7 @@
 import { NextResponse } from "next/server";
 import { isCliBearer, type CliScope, type CliScopeRequirement } from "@firstline/shared/cli";
 import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/keys/code";
+import { demoBlockedResponse } from "@/lib/demo/http";
 import { JobApiError, actorFor, type Actor } from "./service";
 
 export type AdminHandler = (actor: Actor) => Promise<Response>;
@@ -108,6 +109,9 @@ export async function withAdmin(request: Request, handler: AdminHandler, options
     if (!session.isAdmin) return errorResponse(403, "Admins only");
     return await handler(await actor(session.userId));
   } catch (err) {
+    // A demo's storage guard refused a file (lib/demo/http.ts): the contract's 403.
+    const blocked = demoBlockedResponse(err);
+    if (blocked) return blocked;
     if (err instanceof JobApiError) return errorResponse(err.status, err.message, err.details);
     console.error(`[fhir-jobs] route failed: ${(err as Error)?.name ?? "Error"}`);
     return errorResponse(500, "Something went wrong");

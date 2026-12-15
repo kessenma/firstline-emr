@@ -6,7 +6,8 @@ set -e
 
 echo "Starting PowerSync entrypoint..."
 
-# Starter stack (docker-compose.yaml) only: POWERSYNC_SETUP_DATABASE_URL is set there.
+# When POWERSYNC_SETUP_DATABASE_URL is set (the starter stack, docker-compose.yaml, always sets
+# it; docker-compose.powersync.yml passes it on when given):
 # Offline sync is off until PUBLIC_POWERSYNC_URL is set; the container then just waits.
 # When it's on, setup-database.sh prepares Postgres (role, publication, storage) first.
 if [ -n "${POWERSYNC_SETUP_DATABASE_URL:-}" ]; then

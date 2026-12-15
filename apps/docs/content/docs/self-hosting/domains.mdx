@@ -23,7 +23,7 @@ HTTPS certificates once DNS points at the server and ports 80 and 443 are open. 
 | `identity.example.org` | Zitadel | A Caddy file you add | If you use [Admin SSO](/services/auth/) |
 | `analytics.example.org` | Database browser, behind SSO | `caddy` label in <Source path="docker-compose.auth.yml" /> | If you use Admin SSO |
 | `storage-admin.example.org` | Storage console, behind SSO | A Caddy file you add | If you use Admin SSO |
-| `sync.example.org` | Offline sync (PowerSync, port 6061) | Quick install: Coolify **Domains** on the `powersync` service (`--sync-domain` sets it). Separate resource: `caddy` label in <Source path="docker-compose.powersync.yml" /> | If staff use the iPhone app: see [offline sync](/services/offline-sync/) |
+| `sync.example.org` | Offline sync (PowerSync, port 6061) | Coolify **Domains** on the `powersync` service, with the port: `https://sync.example.org:6061` (the quick install's `--sync-domain` sets it) | If staff use the iPhone app: see [offline sync](/services/offline-sync/) |
 | `coolify.example.org` | Coolify dashboard | Coolify **Settings → General → URL** | Recommended |
 
 Point an `A` record (and `AAAA` for IPv6) for each hostname you use at the server.
@@ -48,7 +48,6 @@ hostnames. In **your fork**, change each `caddy:` label, then redeploy:
 | --- | --- | --- |
 | <Source path="docker-compose.livekit.yml" /> | `livekit.firstline.care` | `livekit.example.org` |
 | <Source path="docker-compose.auth.yml" /> | `analytics.firstline.care` | `analytics.example.org` (also the cookie domain and redirect URLs in the same file) |
-| <Source path="docker-compose.powersync.yml" /> | `sync.firstline.care` | `sync.example.org`, if you ever run it |
 | <Source path="docker-compose.notifications.yml" /> | `notifications.dev.firstline.care` | Delete the three `caddy` labels. The bot doesn't need a public hostname |
 
 Don't also add these hostnames in Coolify's **Domains** field: two definitions of one site is a

@@ -2,11 +2,13 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { eq } from "drizzle-orm";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
  * POST /api/user/upload-photo
@@ -18,6 +20,8 @@ import { eq } from "drizzle-orm";
  * @returns File path, signed URL, and metadata
  */
 export async function POST(req: NextRequest) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
     // Verify authentication
     const session = await verifySessionFromRequest(req);
@@ -71,6 +75,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error(
       "[user-upload-photo] Error in user upload-photo route:",
       error.message

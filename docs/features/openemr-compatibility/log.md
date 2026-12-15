@@ -1075,3 +1075,18 @@ Watch out:  a t2 redeploy stops the whole old stack before it starts the new one
   Coolify (the old stack stops first), so that check ran as "export across a redeploy".
 - The command-line status row is Available on the OpenEMR overview.
 
+
+## 2026-12-15 · main into openemr (demo mode) · worker openemr-main-sync
+Did:        Merged main (demo mode, open-routes fixes). Migrations: main's 0053/0054 kept; ours
+            are 0062-0079 (0055-0061 left for the fix branches), generated again on top of 0054;
+            SQL byte for byte as before, snapshots = old + demo_state. Demo seed moved to
+            lib/demo/seed.ts with fixed ids (same rows as the old seed). Proxy: cherry-picked
+            fix-proxy-static-files' public files, upload gate and drain; its matcher plus our
+            admin/data-exchange/jobs, which now calls demoBlockForUpload. Demo rules for every
+            data-exchange, CLI and FHIR API route; reset lists; db/journal.test.ts.
+Checked:    types 1 old; web, shared, cli, 12 DB groups 0 fail; mobile 4 old suites; upgrade
+            from main's 0054 + seed; phases 1-8 pass; demo smoke on a production build 37/37.
+State:      branch openemr-main-sync pushed; scratch stacks, DBs and buckets removed.
+Next:       lead merges into openemr; t2 needs a fresh install (old 0053-0070 ledger).
+Watch out:  journal `when` is a watermark: fix branches renumbered after today get later
+            `when`s than 0062-0079; journal.test.ts fails until ours are given later ones.

@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { getOrgProfile, updateOrgProfile, logoUrls } from "@/lib/org/profile";
 import {
   LogoError,
@@ -14,8 +15,11 @@ import {
   storeLogo,
 } from "@/lib/org/logo";
 import { requireAdmin } from "@/lib/org/http";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   const session = await requireAdmin(request);
   if (session instanceof NextResponse) return session;
 
@@ -58,6 +62,9 @@ export async function POST(request: NextRequest) {
       suggestedColors: processed.suggestedColors,
     });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     if (error instanceof LogoError) {
       return NextResponse.json({ message: error.message }, { status: 400 });
     }
@@ -70,6 +77,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   const session = await requireAdmin(request);
   if (session instanceof NextResponse) return session;
   try {

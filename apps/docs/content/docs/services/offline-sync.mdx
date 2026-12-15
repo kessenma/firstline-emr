@@ -44,11 +44,14 @@ waits, and removes its replication slot so PostgreSQL doesn't keep old changes f
 
 ## Separate resources
 
-If you run each service as its own Coolify resource (<Source path="docker-compose.powersync.yml" />,
-as Firstline's own server does), you set up the database pieces yourself: `wal_level=logical`, a
-replication role, the publication and <Source path="apps/powersync-server/custom-functions/user-functions.sql" />
-(<Source path="scripts/configure-postgresql-for-powersync.sh" /> helps), and change the compose
-file's Caddy label from `sync.firstline.care` to your address.
+If you run each service as its own Coolify resource (<Source path="docker-compose.powersync.yml" />),
+give its `powersync` service the domain `https://sync.emr.example.org:6061` in Coolify, set the
+variables listed at the top of that file, and set `PUBLIC_POWERSYNC_URL` on the web app. PostgreSQL
+must already run with `wal_level=logical`. With `POWERSYNC_SETUP_DATABASE_URL` set, the service
+prepares the same database pieces as in the quick install on every start. Without it you set them up
+yourself: a replication role, the publication and
+<Source path="apps/powersync-server/custom-functions/user-functions.sql" />
+(<Source path="scripts/configure-postgresql-for-powersync.sh" /> helps).
 
 ## What's in the repository
 
@@ -61,20 +64,21 @@ file's Caddy label from `sync.firstline.care` to your address.
 
 The start script reads only these variables: `DATABASE_URL`, `JWT_SECRET` (must match the web app's),
 `POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME`,
-`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`; in the quick install also
-`POWERSYNC_SETUP_DATABASE_URL`, `POWERSYNC_STORAGE_URL` and `PUBLIC_POWERSYNC_URL` (sync stays off
-while it's empty). Other variables in `.env.powersync.example` aren't used.
+`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
+itself also `POWERSYNC_SETUP_DATABASE_URL`, `POWERSYNC_STORAGE_URL` and `PUBLIC_POWERSYNC_URL` (in the
+quick install sync stays off while it's empty). Other variables in `.env.powersync.example` aren't
+used.
 
 ## Worth knowing before you plan for it
 
 - **Every staff phone receives every patient and every clinical note** for now. What each person
   sees is decided in the app. See [Working offline](/leadership/offline/).
-- On Firstline's own server PowerSync keeps its working data **inside the app database**; the quick
-  install gives it a database of its own (`powersync_storage`) on the same PostgreSQL.
-- Each redeploy of <Source path="docker-compose.powersync.yml" /> resets replication (its cleanup
-  step), so **every phone downloads everything again**. Deploy it outside clinic hours. The quick
-  install has no such step: a redeploy picks up where replication stopped, unless the sync rules
-  changed.
+- PowerSync keeps its working data in a database of its own (`powersync_storage`) on the same
+  PostgreSQL when `POWERSYNC_STORAGE_URL` is set, as the quick install does; otherwise **inside the
+  app database**.
+- A redeploy or restart picks up where replication stopped, so phones keep what they have. **Every
+  phone downloads everything again** only when the sync rules change, or when the replication slot
+  or PowerSync's working data is removed.
 - The on-device database is encrypted, with its key kept in the iPhone's Keychain.
 
 ## Related

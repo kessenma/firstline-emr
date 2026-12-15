@@ -1,10 +1,12 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { db } from "@/db";
 import { missionAttachments } from "@/db/schema/missionAttachments";
 import { storageService } from "@/lib/storage";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 const ALLOWED_TYPES = [
   "application/pdf",
@@ -18,6 +20,8 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ missionId: string }> },
 ) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session || !session.isAdmin) {
@@ -91,6 +95,9 @@ export async function POST(
 
     return NextResponse.json({ attachment }, { status: 201 });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("Error uploading mission attachment:", error);
     return NextResponse.json(
       { message: "Failed to upload attachment" },

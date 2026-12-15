@@ -1,0 +1,354 @@
+// apps/web/lib/demo/resetPlan.ts
+//
+// The parts of the demo reset that need no database, so they run in unit
+// tests: which tables a reset empties and which it leaves, the order to empty
+// them in, and when an entry resets first. lib/demo/reset.ts does the work.
+//
+// Plan: docs/features/demo-mode-plan.md (D4, D7, Reset edge cases).
+
+/**
+ * Tables a reset leaves alone. Everything here must hold nothing a visitor
+ * can write and nothing that points at a row in a wiped table
+ * (resetPlan.test.ts checks the second against the schema's foreign keys).
+ *
+ * The database's own migration bookkeeping (schema "drizzle") is not a table
+ * of the app's schema and is never touched either.
+ */
+export const KEEP_TABLES = [
+  // The marker itself. The reset updates its one row; deleting it would stop
+  // the server being a demo (plan D2).
+  "demo_state",
+  // Medical code lists: reference data loaded by whoever runs the server, read
+  // by the search routes and written by no route. The seed doesn't own them.
+  "icd10_codes",
+  "cpt_codes",
+  // The code lists (ICD-10-CM, LOINC, RxNorm) that scripts/load-codes.ts fills at startup.
+  "code_concepts",
+] as const;
+
+/**
+ * Tables a reset empties before it seeds again: everything else. Most are
+ * filled by the seed or by visitors; the rest are empty on a demo anyway
+ * (backups, legal documents, sign-in bookkeeping) and are listed so that the
+ * database after a reset equals the database after the first seed.
+ *
+ * Order here doesn't matter: planWipeOrder() sorts by the foreign keys the
+ * database really has.
+ */
+export const WIPE_TABLES = [
+  // People and their sign-in records
+  "users",
+  "admins",
+  "user_settings",
+  "security_questions",
+  "user_follow_up_emails",
+  "user_agreements",
+  "user_messages",
+  "user_profile_logs",
+  "user_profile_update_requests",
+  "user_feedback",
+  "passkey_credentials",
+  "totp_credentials",
+  "staff_confirmations",
+  "push_devices",
+  // The identity provider's sessions, grants and tokens (they name accounts)
+  "oidc_access_tokens",
+  "oidc_authorization_codes",
+  "oidc_backchannel_auth_requests",
+  "oidc_client_credentials",
+  "oidc_device_codes",
+  "oidc_grants",
+  "oidc_interactions",
+  "oidc_pushed_authorization_requests",
+  "oidc_refresh_tokens",
+  "oidc_replay_detection",
+  "oidc_sessions",
+  // Patients and their charts
+  "patients",
+  "patient_care_team",
+  "care_team_conflicts",
+  "patient_drafts",
+  "patient_media",
+  "patient_consents",
+  "patient_intakes",
+  "patient_follow_ups",
+  "patient_message_notices",
+  "notes",
+  "note_edits",
+  "med_orders",
+  "rx_orders",
+  "rx_order_items",
+  "patient_list_items",
+  "patient_encounters",
+  "patient_observations",
+  "rx_order_access",
+  "rx_order_access_attempts",
+  // Patient messaging (Telegram) and intake links
+  "telegram_threads",
+  "telegram_thread_participants",
+  "telegram_messages",
+  "telegram_intake_tokens",
+  "telegram_link_codes",
+  "pending_link_attempts",
+  // Staff messages and calls
+  "internal_message_threads",
+  "internal_message_thread_participants",
+  "internal_messages",
+  "calls",
+  "call_participants",
+  "video_call_sessions",
+  // Notifications and the staff bot
+  "notifications",
+  "user_notifications",
+  "notification_recipients",
+  "notification_deliveries",
+  "admin_notifications",
+  "staff_bot_settings",
+  "staff_bot_links",
+  "staff_bot_link_tokens",
+  // Missions
+  "missions",
+  "mission_attachments",
+  "mission_requests",
+  // The organization: name, colours and legal text (the seed writes the name)
+  "organization_profile",
+  "legal_documents",
+  "legal_document_versions",
+  // Data exchange with other systems (OpenEMR plan): links, jobs, the connection, automatic
+  // sending, FHIR API clients and command-line keys. A demo blocks every way to fill the
+  // outside-facing ones; a visitor's chart changes still leave deletion records.
+  "external_identifiers",
+  "data_exchange_log",
+  "fhir_jobs",
+  "imported_practitioners",
+  "fhir_connections",
+  "fhir_auto_send",
+  "fhir_outbox",
+  "fhir_deleted_resources",
+  "fhir_api_clients",
+  "fhir_api_tokens",
+  "fhir_api_assertions",
+  "fhir_api_usage",
+  "cli_keys",
+  "cli_tokens",
+  "cli_assertions",
+  // Server bookkeeping that names accounts
+  "admin_setup_checklist",
+  "backups",
+  "backup_restores",
+] as const;
+
+/** One foreign key: rows of `child` point at rows of `parent`. */
+export interface ForeignKeyEdge {
+  child: string;
+  parent: string;
+}
+
+/**
+ * The order to empty `tables` in so that no DELETE meets a row that still
+ * points at it: a table comes before every table it references. A table
+ * pointing at itself is fine (one DELETE removes all its rows together).
+ * Throws when two tables point at each other, since no order works then.
+ */
+export function planWipeOrder(
+  tables: readonly string[],
+  foreignKeys: readonly ForeignKeyEdge[],
+): string[] {
+  const wanted = new Set(tables);
+  // parentsOf.get(t): tables t points at (within the set).
+  const parentsOf = new Map<string, Set<string>>();
+  // waitingOn.get(t): how many tables still point at t.
+  const waitingOn = new Map<string, number>();
+  for (const table of wanted) {
+    parentsOf.set(table, new Set());
+    waitingOn.set(table, 0);
+  }
+  for (const { child, parent } of foreignKeys) {
+    if (child === parent || !wanted.has(child) || !wanted.has(parent)) continue;
+    const parents = parentsOf.get(child)!;
+    if (parents.has(parent)) continue;
+    parents.add(parent);
+    waitingOn.set(parent, waitingOn.get(parent)! + 1);
+  }
+
+  // Tables nothing points at go first; names sorted so the order is the same
+  // on every run.
+  const ready = [...wanted].filter((t) => waitingOn.get(t) === 0).sort();
+  const order: string[] = [];
+  while (ready.length > 0) {
+    const table = ready.shift()!;
+    order.push(table);
+    const freed: string[] = [];
+    for (const parent of parentsOf.get(table)!) {
+      const left = waitingOn.get(parent)! - 1;
+      waitingOn.set(parent, left);
+      if (left === 0) freed.push(parent);
+    }
+    ready.push(...freed.sort());
+  }
+
+  if (order.length !== wanted.size) {
+    const stuck = [...wanted].filter((t) => !order.includes(t)).sort();
+    throw new Error(
+      `Demo reset: no order empties these tables, they point at each other: ${stuck.join(", ")}`,
+    );
+  }
+  return order;
+}
+
+/** Kept tables that point at a wiped table. Must be empty for a reset to work. */
+export function keptTablesPointingAtWiped(
+  foreignKeys: readonly ForeignKeyEdge[],
+  keep: readonly string[] = KEEP_TABLES,
+  wipe: readonly string[] = WIPE_TABLES,
+): string[] {
+  const kept = new Set(keep);
+  const wiped = new Set(wipe);
+  return [
+    ...new Set(
+      foreignKeys
+        .filter((fk) => kept.has(fk.child) && wiped.has(fk.parent))
+        .map((fk) => `${fk.child} -> ${fk.parent}`),
+    ),
+  ].sort();
+}
+
+/** A visitor who enters after this long with no activity gets fresh data. */
+export const ENTRY_IDLE_MS = 30 * 60_000;
+/** Signed-in requests record activity at most this often. */
+export const ACTIVITY_TOUCH_MS = 60_000;
+
+/**
+ * Seeded dates are relative to the moment of seeding ("admitted two days
+ * ago"), so untouched data still goes stale. After this long a reset runs even
+ * when nobody changed anything. Under a day on purpose: a call scheduled every
+ * 24 hours must find last night's reset old enough.
+ */
+export const STALE_AFTER_MS = 20 * 60 * 60_000;
+
+/** The columns of demo_state the decisions below read. */
+export interface DemoStateFacts {
+  seedVersion: string;
+  lastResetAt: Date | null;
+  lastActivityAt: Date | null;
+  /** When a request that can change data last passed (null: never). */
+  lastWriteAt: Date | null;
+}
+
+/**
+ * Why a reset runs:
+ * - seed_version  the seed in the code differs from the one in the database
+ * - written       visitors changed something since the last reset
+ * - stale         nothing changed, but the seeded dates are a day old
+ */
+export type ResetReason = "seed_version" | "written" | "stale";
+
+/** Has a request that can change data passed since the last reset? */
+export function writtenSinceReset(state: DemoStateFacts): boolean {
+  if (state.lastWriteAt === null) return false;
+  return state.lastResetAt === null || state.lastWriteAt.getTime() > state.lastResetAt.getTime();
+}
+
+/**
+ * Is there anything for a reset to do? Null means the data is the seed and
+ * fresh enough: the reset is skipped.
+ *
+ * A reset that changes nothing is not free. With phones syncing from this
+ * database, every reset is replayed to them as some hundreds of row changes,
+ * and a newly installed phone downloads all of them. So a reset runs only for
+ * one of the three reasons above.
+ */
+export function resetReason(
+  state: DemoStateFacts,
+  currentSeedVersion: string,
+  now: Date = new Date(),
+): ResetReason | null {
+  if (state.seedVersion !== currentSeedVersion) return "seed_version";
+  if (writtenSinceReset(state)) return "written";
+  const resetAt = state.lastResetAt?.getTime() ?? null;
+  if (resetAt === null || now.getTime() - resetAt > STALE_AFTER_MS) return "stale";
+  return null;
+}
+
+/**
+ * Should the data be reset before this visitor enters?
+ *
+ * - The seed in the code differs from the seed in the database: yes, always
+ *   (a deploy changed the demo data).
+ * - Nobody has done anything for 30 minutes, and there is something to undo
+ *   (resetReason above): yes, unless a reset already ran in the last 30
+ *   minutes. So entering can cause at most one reset per 30 minutes, however
+ *   often it is called, and none at all after a visitor who only looked.
+ */
+export function entryResetReason(
+  state: DemoStateFacts,
+  currentSeedVersion: string,
+  now: Date = new Date(),
+): ResetReason | null {
+  const reason = resetReason(state, currentSeedVersion, now);
+  if (reason === null || reason === "seed_version") return reason;
+  const quietSince = state.lastActivityAt?.getTime() ?? null;
+  const idle = quietSince === null || now.getTime() - quietSince > ENTRY_IDLE_MS;
+  if (!idle) return null;
+  const resetAt = state.lastResetAt?.getTime() ?? null;
+  const resetRecently = resetAt !== null && now.getTime() - resetAt < ENTRY_IDLE_MS;
+  return resetRecently ? null : reason;
+}
+
+/**
+ * Requests that may change data without being a GET: the ones that set
+ * demo_state.last_write_at when the demo lets them through (proxy.ts).
+ *
+ * Decided on the method and the address alone, before the route runs, so it
+ * errs on the side of "written": a POST that only reads, or one its route then
+ * refuses, still counts, and costs one reset that was not needed. The other
+ * way round (a change that goes unnoticed) would leave one visitor's data for
+ * the next, so nothing that can write is left out. The two prefixes below are
+ * signing in and the demo's own routes: entering must not count as a change,
+ * or every visit would.
+ */
+const NEVER_A_WRITE = ["/api/auth/", "/api/demo/"] as const;
+
+/**
+ * Lookups that happen to use POST and that the screens send while someone
+ * only looks around (the patient dashboard asks for unread counts on every
+ * load). Without this list every visit would count as a change. Each route
+ * here only reads; resetPlan.test.ts fails when one gains a write.
+ */
+export const POSTS_THAT_ONLY_READ: readonly string[] = [
+  "/api/telegram/unread-messages/batch",
+  "/api/user-settings/get-by-specialty",
+  "/api/doctors/available-specialties",
+];
+
+export function countsAsDemoWrite(method: string, pathname: string): boolean {
+  const verb = method.toUpperCase();
+  if (verb === "GET" || verb === "HEAD" || verb === "OPTIONS") return false;
+  if (!pathname.startsWith("/api/")) return false;
+  if (NEVER_A_WRITE.some((prefix) => pathname.startsWith(prefix))) return false;
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return !POSTS_THAT_ONLY_READ.includes(path);
+}
+
+/**
+ * Is it time to run the "something was written" statement again? Straight
+ * away the first time after a reset (`lastMarkMs` null), then at most once a
+ * minute: the statement changes the row only once per reset, the repeat is
+ * for a second server process that never saw the reset.
+ */
+export function writeMarkDue(lastMarkMs: number | null, nowMs: number): boolean {
+  return lastMarkMs === null || nowMs - lastMarkMs >= ACTIVITY_TOUCH_MS;
+}
+
+/**
+ * Is it time to write "someone is active" again? `lastTouchMs` is when this
+ * process last wrote it (null: never).
+ */
+export function activityTouchDue(lastTouchMs: number | null, nowMs: number): boolean {
+  return lastTouchMs === null || nowMs - lastTouchMs >= ACTIVITY_TOUCH_MS;
+}
+
+/** "2026-12-15": the day (UTC) the daily entry count belongs to. */
+export function entryDay(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}

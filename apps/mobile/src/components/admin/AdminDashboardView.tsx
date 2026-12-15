@@ -65,6 +65,9 @@ import { MissionsView } from './sections/missions';
 import { BackupView } from './sections/backup';
 import { VerifyAuthMigrationView } from './sections/verifyAuthMigration';
 import { checkAdminApiHealth } from '../../utils/admin/apiDebug';
+import { DemoSectionNote } from './shared/DemoSectionNote';
+import { isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
+import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
 
@@ -223,6 +226,7 @@ export default function AdminDashboardView({
   initialOpenSection = null,
 }: AdminDashboardViewProps) {
   const colors = useThemeColors();
+  const isDemo = useIsDemo();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -337,6 +341,11 @@ export default function AdminDashboardView({
         );
       }
 
+      // Demo server: a section it doesn't allow opens with a note, not a form that fails.
+      if (isDemo && isAdminSectionBlockedInDemo(section.id)) {
+        return <DemoSectionNote />;
+      }
+
       // Render actual section components
       switch (section.id) {
         case 'createUser':
@@ -429,7 +438,7 @@ export default function AdminDashboardView({
           );
       }
     },
-    [sectionLoadingStates, colors],
+    [sectionLoadingStates, colors, isDemo],
   );
 
   // Render item for FlatList
@@ -600,8 +609,9 @@ export default function AdminDashboardView({
       <FlatList
         ref={listRef}
         data={filteredSections}
+        // The setup checklist and server links describe the real server: not on a demo.
         ListHeaderComponent={
-          debouncedSearchTerm.trim() ? null : (
+          isDemo || debouncedSearchTerm.trim() ? null : (
             <>
               <OpenCoolifyRow vm={checklist} />
               <SetupChecklistCard vm={checklist} onOpenSection={openSectionFromChecklist} />
@@ -609,7 +619,7 @@ export default function AdminDashboardView({
           )
         }
         ListFooterComponent={
-          debouncedSearchTerm.trim() ? null : <SetupChecklistShowAgain vm={checklist} />
+          isDemo || debouncedSearchTerm.trim() ? null : <SetupChecklistShowAgain vm={checklist} />
         }
         onScrollToIndexFailed={info => {
           // Rows not measured yet: jump near it, then try again.

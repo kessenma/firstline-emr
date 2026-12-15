@@ -1,7 +1,7 @@
 #!/bin/sh
-# Prepares Postgres for PowerSync on the starter stack (docker-compose.yaml). entrypoint.sh
-# runs it before PowerSync starts when POWERSYNC_SETUP_DATABASE_URL is set; production
-# (docker-compose.powersync.yml) doesn't set it and never runs this.
+# Prepares Postgres for PowerSync. entrypoint.sh runs it before PowerSync starts when
+# POWERSYNC_SETUP_DATABASE_URL is set: always on the starter stack (docker-compose.yaml), and on
+# a separate resource (docker-compose.powersync.yml) when that variable is set there.
 #
 #   setup-database.sh on    check wal_level=logical; create or update the replication role
 #                           named in DATABASE_URL (LOGIN REPLICATION, read-only grants), the

@@ -4,6 +4,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { db } from "@/db";
@@ -11,6 +12,8 @@ import { userFeedback, users } from "@/db/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import type { FeedbackAttachment } from "@/db/schema/userFeedback";
 import { notificationService } from "@/lib/NotificationService";
+import { demoBlocked, demoBlockedResponse } from "@/lib/demo/http";
+import { isDemo } from "@/lib/demo/config";
 
 const MAX_FILES = 5;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -35,6 +38,8 @@ const VALID_MOBILE_PLATFORMS = ["android", "ios"] as const;
  * Submit new feedback with optional file attachments (FormData).
  */
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session || !session.userId) {
@@ -117,6 +122,12 @@ export async function POST(request: NextRequest) {
       if (key === "file" && value instanceof File) {
         files.push(value);
       }
+    }
+
+    // A demo stores no files. Feedback as text goes through; a request that
+    // carries an attachment is refused whole, before anything is saved.
+    if (files.length > 0 && (await isDemo())) {
+      return demoBlocked();
     }
 
     if (files.length > MAX_FILES) {
@@ -204,6 +215,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, feedback: created }, { status: 201 });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("[feedback POST] Error:", error);
     return NextResponse.json(
       { error: "Failed to submit feedback" },
@@ -218,6 +232,8 @@ export async function POST(request: NextRequest) {
  * Query params: ?status=open&category=bug&limit=50&offset=0
  */
 export async function GET(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session || !session.userId) {

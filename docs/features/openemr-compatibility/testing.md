@@ -365,10 +365,10 @@ Made-up patients from `scripts/openemr-test/size/gen-patients.ts` (2 problems, ~
 - [ ] Docs screenshot still owed: `oemrsend-04-visit` (a sent visit with its vitals, note and labs
   document inside it, shot in the test OpenEMR).
 - [ ] Edge cases with no repo test (audit, `openemr-p4-followups-5`), each checked by a person:
-  - Old `visits` rows at migration 0061: the planner is unit-tested (`lib/visits/legacy.test.ts`);
+  - Old `visits` rows at migration 0070: the planner is unit-tested (`lib/visits/legacy.test.ts`);
     the SQL was compared with it once on a scratch DB (log.md, P4-0: 344 fields, 0 mismatches).
-    Repeat that check if 0061 changes, and on the test install's database before the merge.
-  - Call transcript notes at migration 0061 get their call's visit only when the call is the same
+    Repeat that check if 0070 changes, and on the test install's database before the merge.
+  - Call transcript notes at migration 0070 get their call's visit only when the call is the same
     patient's: the SQL was checked once (P4-0). New transcripts are covered by `visits.db.test.ts`
     and `phase-4.ts`; the migration step itself has no test.
   - An old phone build from `main` against a server whose sync sends visits and observations runs

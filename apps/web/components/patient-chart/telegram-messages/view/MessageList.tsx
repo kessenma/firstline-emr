@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { TelegramMessage } from "../view-model/types";
 import { MessageRenderer } from "./MessageRenderer";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
 
 interface MessageListProps {
   messages: TelegramMessage[];
@@ -57,6 +58,11 @@ const MessageItem = memo(
             decryptedImages={decryptedImages}
             onToggleTranslation={onToggleTranslation}
           />
+          {message.demoLocal && (
+            <p className="mt-1 text-xs font-medium" data-demo-media-label>
+              {DEMO_MEDIA_LABEL}
+            </p>
+          )}
           <p className="text-xs opacity-70 mt-1 text-center text-muted-foreground">
             {new Date(message.timestamp).toLocaleString()}
           </p>

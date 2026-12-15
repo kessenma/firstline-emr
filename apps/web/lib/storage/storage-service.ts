@@ -77,6 +77,8 @@ import {
   THUMB_MAX_SOURCE_BYTES,
   type ThumbStatus,
 } from "./thumbnails";
+import { isDemo } from "@/lib/demo/config";
+import { DemoBlockedError } from "@/lib/demo/errors";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPE DEFINITIONS
@@ -206,6 +208,13 @@ export class StorageService {
    * ```
    */
   async upload(options: UploadOptions): Promise<UploadResult> {
+    // A demo server stores no file from anyone, on any screen
+    // (docs/features/demo-mode-plan.md, D5 and D10). This is the one place
+    // every upload passes, so it holds even for a route the policy misses.
+    if (await isDemo()) {
+      throw new DemoBlockedError("upload");
+    }
+
     const {
       file,
       fileName,

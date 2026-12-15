@@ -37,6 +37,7 @@ export * from "./adminSetupChecklist";
 export * from "./dataExchange";
 export * from "./patientListItems";
 export * from "./encounters";
+export * from "./demoState";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";

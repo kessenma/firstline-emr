@@ -6,6 +6,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { IMPORT_LIMITS, type JobListResponse, type JobResponse } from "@/lib/fhir/jobs/api";
 import { errorResponse, requireJobScope, withAdmin } from "@/lib/fhir/jobs/http";
 import {
@@ -20,6 +21,8 @@ import {
 const PROXY_BODY_LIMIT_BYTES = 10 * 1024 * 1024;
 
 export async function POST(request: Request) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   return withAdmin(request, async (actor) => {
     const type = request.headers.get("content-type") ?? "";
     if (type.includes("multipart/form-data")) {
@@ -64,6 +67,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   return withAdmin(request, async () => {
     const params = new URL(request.url).searchParams;
     const limit = Number(params.get("limit") ?? "20");

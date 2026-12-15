@@ -3,12 +3,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { storageService } from "@/lib/storage";
 import { db } from "@/db";
 import { patients, patientMedia, PATIENT_MEDIA_SOURCE } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -42,6 +44,8 @@ const UUID_REGEX =
  * }
  */
 export async function POST(req: NextRequest) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
     // Verify authentication (supports both NextAuth sessions and JWT tokens)
     const session = await verifySessionFromRequest(req);
@@ -146,6 +150,9 @@ export async function POST(req: NextRequest) {
       { status: 200 },
     );
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error(
       "[upload-photo] Error in patient upload-photo route:",

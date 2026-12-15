@@ -8,7 +8,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { PublicOrgProfile } from '@firstline/shared/org';
 import { orgProfileStore } from '../services/OrgProfileService';
-import { FIRSTLINE_NAME, hasOrgName } from '../utils/orgProfile';
+import type { DemoInfo } from '@firstline/shared/demo';
+import { demoInfoOf, FIRSTLINE_NAME, hasOrgName } from '../utils/orgProfile';
 
 export interface OrgProfileView {
   /** Null when the server has no profile (or none is cached yet). */
@@ -19,17 +20,29 @@ export interface OrgProfileView {
   isNamed: boolean;
   /** Logo to show; null means show the Firstline mark. */
   logoUri: string | null;
+  /** True when the server says it is a demo (its profile has `demo`). */
+  isDemo: boolean;
+  /** The demo's roles and banner line; null when the server isn't a demo. */
+  demo: DemoInfo | null;
 }
 
 export function useOrgProfile(): OrgProfileView {
   const state = useSyncExternalStore(orgProfileStore.subscribe, orgProfileStore.getSnapshot);
   const profile = state.profile;
+  const demo = demoInfoOf(profile);
   return {
     profile,
     displayName: profile?.displayName || FIRSTLINE_NAME,
     isNamed: hasOrgName(profile),
     logoUri: state.logoUri,
+    isDemo: demo !== null,
+    demo,
   };
+}
+
+/** True when the server the app points at is a demo. Same source as `orgProfileStore.isDemo()`. */
+export function useIsDemo(): boolean {
+  return useOrgProfile().isDemo;
 }
 
 export function useOrgProfileSync(): void {

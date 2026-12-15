@@ -1,7 +1,9 @@
 // apps/web/app/api/notifications/admin/upload-image/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,8 @@ const ALLOWED_TYPES = [
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
 
@@ -75,6 +79,9 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("Error uploading admin notification image:", error);
     return NextResponse.json(
       { error: "Failed to upload image" },

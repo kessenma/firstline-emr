@@ -166,9 +166,9 @@ Schema decision: **new tables, as D14 says** (Q70 lists the alternatives).
      `120/80` → components, anything else → `value_text`;
   6. `DROP TABLE visits` and `DROP TYPE covid_test` with the gate marker (no release reads them);
   7. guarded `ALTER PUBLICATION powersync_publication ADD TABLE patient_encounters,
-     patient_observations`, copied from `0057_publish_patient_list_items.sql`, run against the
+     patient_observations`, copied from `0066_publish_patient_list_items.sql`, run against the
      three publication states. `rx_order_items` was left out here; Kyle's Q71 answer (sync it to
-     phones, read-only) added it in P4-E and migration 0063.
+     phones, read-only) added it in P4-E and migration 0072.
   Steps 2–5 use the same TypeScript planners restore uses (`lib/visits/legacy.ts`,
   `lib/rx/items.ts`); the migration test computes its expectations with them (skill
   `firstline-web-verify`). Test from a DB built by `openemr`'s HEAD with seed data plus tricky

@@ -327,7 +327,7 @@ nothing from the terminal (`</dev/null`), or `docker ps` swallows the typed answ
 | `id` | uuid; the assertion's `iss` |
 | `user_id` | the admin it acts as; cascade on user delete |
 | `name` | shown in lists and logs ("backup host") |
-| `scopes` | text array: `export`, `import`, `openemr`, `api-clients` (a CHECK constraint lists them; migration 0070 added `api-clients`) |
+| `scopes` | text array: `export`, `import`, `openemr`, `api-clients` (a CHECK constraint lists them; migration 0079 added `api-clients`) |
 | `public_jwk`, `fingerprint` | null until paired |
 | `pair_handle`, `pair_secret_hash`, `pair_expires_at`, `pair_failures` | cleared once paired |
 | `expires_at` | required (Q144) |
@@ -529,7 +529,7 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 ### P8-0 · Contract (lead)
 
 - [x] Tables and columns above (incl. `cli_keys.last_used_ip`, `cli_keys.expiry_notice_stage`,
-  `fhir_jobs.admin_notice_at`); one migration (`0069_cli_keys`); baseline; `db:check`.
+  `fhir_jobs.admin_notice_at`); one migration (`0078_cli_keys`); baseline; `db:check`.
 - [x] `packages/shared/src/cli/` (`@firstline/shared/cli`): `scopes.ts` (`CliScope`, pairing-code
   rules, `flc_` prefix, token lifetimes), `exitCodes.ts` (`ExitCode`, `EXIT_CODE_MEANINGS`),
   `expiry.ts` (`ExpiryStage`, `expiryStageAt`, `expiryNoticeDue`), `contract.ts`

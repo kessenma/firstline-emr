@@ -1,13 +1,17 @@
 // apps/web/app/api/telegram-thread/[telegramChatId]/upload-photo/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
  * POST /api/telegram-thread/[telegramChatId]/upload-photo
  *
  * Uploads a photo to RustFS object storage and returns a signed URL.
- * Does not require database access - purely file storage operation.
+ * For signed-in staff: the web chart sends its session cookie, the phone app
+ * its Bearer token.
  *
  * Uses the shared StorageService for consistent upload handling.
  * See: apps/web/lib/storage/storage-service.ts
@@ -33,7 +37,14 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ telegramChatId: string }> },
 ) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
+    const session = await verifySessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { telegramChatId } = await context.params;
 
     console.log("[upload-photo] Upload request for chat ID:", telegramChatId);
@@ -85,6 +96,9 @@ export async function POST(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("[upload-photo] Error:", error.message);
     console.error("[upload-photo] Error stack:", error.stack);
 

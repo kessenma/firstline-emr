@@ -8,6 +8,7 @@
 // import the guard's types, and the route imports this file before any request is guarded.
 // While no unrevoked client exists every path answers 404, whatever is wired (RD15).
 
+import { demoBlockedResponse } from "@/lib/demo/http";
 import { discoveryHandler, tokenHandler } from "./auth";
 import { bulkHandlers } from "./bulk/handlers";
 import { apiErrorResponse, FHIR_JSON, operationOutcome } from "./errors";
@@ -70,6 +71,9 @@ export async function dispatchApiRequest(
     if (!handler) return apiErrorResponse("not_implemented");
     return await handler(request, route as never, { fhirBase: deps.fhirBase, now: deps.now ?? (() => new Date()) });
   } catch (err) {
+    // A demo's storage guard refused an export file (lib/demo/http.ts): the contract's 403.
+    const blocked = demoBlockedResponse(err);
+    if (blocked) return blocked;
     console.error("[fhir-api] request failed:", err instanceof Error ? err.name : "error");
     return apiErrorResponse("server_error");
   }

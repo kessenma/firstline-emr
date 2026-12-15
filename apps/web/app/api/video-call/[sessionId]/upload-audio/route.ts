@@ -14,11 +14,13 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { videoCallSessions } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage/storage-service";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,6 +29,8 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(request);
     if (!session) {
@@ -85,6 +89,9 @@ export async function POST(
 
     return NextResponse.json({ filePath: result.filePath });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("[video-call/upload-audio] failed:", error);
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
