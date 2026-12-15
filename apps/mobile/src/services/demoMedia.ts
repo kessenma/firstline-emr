@@ -260,14 +260,15 @@ export function installDemoMediaCleanup(): void {
   if (cleanupInstalled) return;
   cleanupInstalled = true;
 
-  void clearDemoMedia({ sweepFolder: true });
-
-  const clear = () => {
-    void clearDemoMedia();
+  // clearDemoMedia never rejects; the catch only says so to the reader and the linter.
+  const clear = (options?: { sweepFolder?: boolean }) => {
+    clearDemoMedia(options).catch(() => undefined);
   };
-  sessionEvents.onSignedOut(clear);
-  sessionEvents.onServerForgotten(clear);
-  sessionEvents.onLocalDataCleared(clear);
+  clear({ sweepFolder: true });
+
+  sessionEvents.onSignedOut(() => clear());
+  sessionEvents.onServerForgotten(() => clear());
+  sessionEvents.onLocalDataCleared(() => clear());
   // The app now points at a server that isn't a demo.
   orgProfileStore.subscribe(() => {
     if (items.length > 0 && !uploadsBlockedInDemo()) clear();
