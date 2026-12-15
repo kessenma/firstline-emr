@@ -14,6 +14,7 @@ import {
 import { Play, ImageOff, FileText, Music } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, typography } from '../../utils/theme';
+import { isLocalFileUri } from '../../utils/localFileUri';
 
 import type { MediaType as SharedMediaType, MediaItem } from '@firstline/shared/media';
 
@@ -48,14 +49,15 @@ const MediaThumbnailComponent: React.FC<MediaThumbnailProps> = ({
   style,
 }) => {
   const colors = useThemeColors();
-  const [isLoading, setIsLoading] = useState(true);
+  // A file on this phone shows no spinner (see utils/localFileUri.ts).
+  const [isLoading, setIsLoading] = useState(() => !isLocalFileUri(uri));
   const [hasError, setHasError] = useState(false);
 
   // Reset error state when uri changes (e.g., signed URL resolved after initial render)
   useEffect(() => {
     if (uri) {
       setHasError(false);
-      setIsLoading(true);
+      setIsLoading(!isLocalFileUri(uri));
     }
   }, [uri]);
 
@@ -159,7 +161,7 @@ const MediaThumbnailComponent: React.FC<MediaThumbnailProps> = ({
         source={{ uri }}
         style={styles.image}
         resizeMode="cover"
-        onLoadStart={() => setIsLoading(true)}
+        onLoadStart={() => setIsLoading(!isLocalFileUri(uri))}
         onLoadEnd={() => setIsLoading(false)}
         onError={() => {
           setIsLoading(false);

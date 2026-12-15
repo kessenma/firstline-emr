@@ -14,6 +14,7 @@ import {
 import { X } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../../../utils/theme';
+import { failedActionAlert } from '../../../../utils/demoBlocked';
 import {
   useExistingUsersViewModel,
   AccountTypeFilter,
@@ -76,8 +77,8 @@ export const ExistingUsersView: React.FC = () => {
       setShowDenyDialog(false);
       setUserToDeny(null);
       Alert.alert('Success', 'User moved to denied status');
-    } catch {
-      Alert.alert('Error', 'Failed to deny user. Please try again.');
+    } catch (err) {
+      Alert.alert(...failedActionAlert(err, 'Failed to deny user. Please try again.'));
     } finally {
       setIsDenying(false);
     }

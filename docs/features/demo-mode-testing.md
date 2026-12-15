@@ -338,28 +338,39 @@ What the 65 new tests cover (11 new files, all next to the code):
 
 ### Still needs a simulator or a phone
 
-- [ ] Fresh install: **Try the demo**, **Continue**, and the patient dashboard shows the seeded
-      patients. Count the taps (the plan says two) and time the entry.
+Run on a simulator on 15 Dec 2026: see
+[Phone on a simulator against the live demo](#phone-on-a-simulator-against-the-live-demo-15-dec-2026)
+for how and for what was seen. A ticked box was seen working there (after the fixes that
+section lists); the rest is still to do.
+
+- [x] Fresh install: **Try the demo**, **Continue**, and the patient dashboard shows the seeded
+      patients. Two taps reach the signed-in Home screen; the patient dashboard is a third tap.
 - [ ] The banner on every tab, on an iPhone with a notch and on an iPhone SE, light and dark, large
       text: nothing hidden under it, no doubled gap at the top, bottom sheets and full-screen
-      viewers still usable. The screens under the banner get their own safe-area provider; this
-      is the part most likely to need adjusting.
-- [ ] **Leave the demo**: back on "Your organization's address", the demo gone from Recent, the
-      local database empty, and an organization's address still works afterwards.
+      viewers still usable. Done on an iPhone 18 Pro simulator (light, dark, large text; bottom
+      sheets needed a fix). **Still to do: an iPhone SE.**
+- [x] **Leave the demo**: back on "Your organization's address", the demo gone from Recent, the
+      local database empty.
+- [ ] After leaving, an organization's address still works. Not tried: no other server was used.
 - [ ] **Sign in with an account instead** with the reviewer account, then sign out: the demo's
-      sign-in screen offers **Enter the demo** and doesn't enter by itself.
+      sign-in screen offers **Enter the demo** and doesn't enter by itself. The reviewer account
+      was not used. Seen without it: the form, a wrong password, and **Back to the demo**.
 - [ ] The demo server switched off: **Try the demo** shows "The demo is unavailable right now. Try
-      again later." and the address form is unchanged.
+      again later." and the address form is unchanged. (Needs the server off; not tried on the
+      live demo.)
 - [ ] A server that isn't a demo, and one without `demo` in its profile (an older build): no
       banner, sign-up, forgot password, push prompt and uploads as today.
-- [ ] No push permission prompt after entering the demo; Settings has no device registration row.
-- [ ] Taking a photo, recording a voice note and picking a document in the demo each say "Not
-      available in the demo"; the server's storage holds no new file.
-- [ ] Each blocked admin section shows the note; a blocked action in an open section (deny a
-      user, delete a stored file) shows the server's message and the visitor stays signed in.
+- [x] No push permission prompt after entering the demo. (The Settings device registration row
+      was not looked at.)
+- [x] Picking a document says "Not available in the demo"; the server's storage holds no new
+      file. Photos and voice notes are tried on the phone since Phase 3B (below).
+- [x] A blocked admin section shows the note (one opened: Create New User); a blocked action in an
+      open section (deny a user) shows the server's message and the visitor stays signed in.
+      Deleting a stored file was not tried.
 - [ ] An install signed in to the built-in server before this build, updated in place: it now
       talks to `demo.firstline.care`, shows the banner, and re-downloads its data once.
-- [ ] Airplane mode in the demo still shows the synced patients (the plan's "Done when").
+- [ ] Airplane mode in the demo still shows the synced patients (the plan's "Done when"). **Needs
+      a real iPhone:** the simulator uses the Mac's network.
 - [ ] Android: the banner clears the status bar.
 
 ### Found on the phone side (not fixed)
@@ -455,28 +466,30 @@ Enter the demo first (**Try the demo**, **Continue**). For the chat steps use a 
 that has a Telegram chat (not all do; one without shows the link-code screen instead). Watch the
 server's storage, or its log, for uploads while doing this: there should be none.
 
-On a simulator (no camera, usually no microphone):
+On a simulator (no camera, usually no microphone). Run on 15 Dec 2026, results in
+[Phone on a simulator against the live demo](#phone-on-a-simulator-against-the-live-demo-15-dec-2026):
 
-- [ ] Chart, Media, the add button: four options, **Use a sample** on top. Tap it: the sample
-      photo is the first tile, with the label readable on the tile, on an iPhone SE and a Pro,
-      light and dark. No permission prompt.
-- [ ] Tap the tile: the viewer opens the photo, the label is its caption.
-- [ ] The same from the dashboard view of the chart (Media opens in a sheet).
-- [ ] Patient chat, the camera button: under Camera / Gallery / Audio there is a row "Use a
-      sample" with **Photo** and **Voice note**. It fits on an iPhone SE and wraps with large
-      text.
-- [ ] **Photo**: a bubble with the sample photo and the label under it. **Voice note**: a
-      bubble with the player; it plays, shows 0:08, and the label is under it. No permission
-      prompt for either.
-- [ ] Chart, Media, **Telegram Media**: both chat items are listed first with the label; the
-      voice note plays in the viewer.
-- [ ] **Camera** in the chart and in the chat on the simulator: the usual "Failed to take
+- [x] Chart, Media, the add button: four options, **Use a sample** on top. Tap it: the sample
+      photo is the first tile, with the label readable on the tile, light and dark. No
+      permission prompt. (iPhone 18 Pro only; the tile needed a fix. **iPhone SE still to do.**)
+- [x] Tap the tile: the viewer opens the photo, the label is its caption.
+- [ ] The same from the dashboard view of the chart (Media opens in a sheet). Not tried: the
+      Tabs / Dashboard choice is saved to the account, and the demo's account is shared.
+- [x] Patient chat, the camera button: under Camera / Gallery / Audio there is a row "Use a
+      sample" with **Photo** and **Voice note**. (**Still to do:** an iPhone SE, and large text.)
+- [x] **Photo**: a bubble with the sample photo and the label under it. **Voice note**: a
+      bubble with the player; it plays, and the label is under it. No permission prompt for
+      either. The length (0:08) shows once it has been played, not before.
+- [x] Chart, Media, **Telegram Media**: the chat items are listed first with the label; the
+      voice note plays in the viewer (by itself, in a player that shows as a black box).
+- [x] **Camera** in the chart and in the chat on the simulator: the usual "Failed to take
       photo" message, and the sample still works afterwards.
-- [ ] Chart, Media, **Document**: "Not available in the demo".
+- [x] Chart, Media, **Document**: "Not available in the demo".
 - [ ] Do this on a Release build as well as a Debug build: the sample files come from the dev
-      server in one and from inside the app in the other.
+      server in one and from inside the app in the other. Done on a Release build only.
 
-On a real iPhone:
+On a real iPhone (all still to do; the simulator has no camera, and its recorder could not be
+used, see the simulator run):
 
 - [ ] Chart, Media, **Camera**: the permission prompt, then the camera. Take a photo: it is the
       first tile with the label, and opens in the viewer. **Gallery**: pick two photos; both
@@ -544,3 +557,137 @@ In `apps/mobile`: `pnpm check-types`, `pnpm test` (expect the 4 old suites to fa
 check: `pnpm exec rock bundle --platform ios --dev false --entry-file index.js --bundle-output
 <folder>/main.jsbundle --assets-dest <folder>`, then look for `demo-sample-*` under
 `<folder>/assets`; the same with `--platform android` and `--assets-dest <folder>/res`.
+
+## Phone on a simulator against the live demo (15 Dec 2026)
+
+Branch `fix/demo-phone-checks`, from `main` at a4cfb37e. The first time the phone's demo code ran
+outside unit tests. The server was the live demo, `https://demo.firstline.care`, with sync on
+`https://sync.firstline.care`.
+
+How it was run:
+
+- A Release build for the simulator (`xcodebuild -configuration Release -sdk iphonesimulator`,
+  `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- IPHONEOS_DEPLOYMENT_TARGET=16.0`), app
+  1.0.133 (134). Its JavaScript holds one server address, `https://demo.firstline.care`.
+- iPhone 18 Pro simulator, iOS 27.2, with background services trimmed; switched back to the
+  stock services for the recorder. Fresh install, driven with `idb`, checked from screenshots,
+  the app's own log lines in the simulator log, and the app's files on disk.
+- The four fixes below are JavaScript only. Each was checked by building the bundle again
+  (`rock bundle`, as under "Running the phone checks again") and putting it into a copy of the
+  same app.
+- The server was asked, with a demo session of its own (`POST /api/demo/session`), what it
+  held: image storage through `/api/admin/GET/image-storage/stats`, the chat through
+  `/api/telegram-thread/<chat>/get`, notes through `/api/patient/<id>/notes/doctor-notes`.
+- Written to the live demo, for its nightly reset to clear: one note and one chat message on the
+  seeded patient Mahmoud Qasem, both starting "Demo phone check". Nothing was deleted.
+
+| Check | After the fixes |
+| --- | --- |
+| `pnpm check-types` in `apps/mobile` | 0 errors |
+| `pnpm test` in `apps/mobile` | 42 suites: 38 pass, 4 fail. 377 tests: 373 pass, 4 fail (before: 39 suites, 366 tests, the same 4 failing) |
+| The 4 failing suites | `App`, `AdminContext`, `SharedComponents`, `adminApi`, as before |
+| `eslint` on the 14 files touched | The same as on `main`, file by file |
+
+### What was seen
+
+| What | How | Result |
+| --- | --- | --- |
+| First screen | Fresh install, first open | "Your organization's address", **Continue**, and a small underlined **Try the demo** under it |
+| Confirm note | Tap **Try the demo** | A card after 0.3 s: "Try the demo", Firstline Demo Clinic, `demo.firstline.care`, the server's notice, **Continue**, **Change**, and **Sign in with an account instead** below |
+| Entering | Tap **Continue** | Signed in as the demo's admin on the Home screen after 1.6 s and 1.8 s (two entries). No "Save Password", no data-preferences sheet. That is two taps to Home; the patient dashboard is a third tap (**Patient Dashboard**), not two as the plan says |
+| First sync | The app's log lines | Complete 4.0 s after sign-in on the fresh install and 3.3 s after leaving and entering again (2.9 s and 2.2 s after sync started) |
+| Patients | Patient Dashboard | "14 of 16", 1 in surgery, 5 urgent, seeded cards. On screen 4.0 s after **Continue** when tapped at once |
+| Banner | Home, Patient Dashboard, Messages, Notifications, Profile, Admin, a chart; light and dark; text size "accessibility large" | The server's notice and **Leave the demo** under the status bar, no doubled gap. With large text it wraps to three lines. iPhone 18 Pro only |
+| Bottom sheets under the banner | Chart, Notes, **Add Note** | **Failed, fixed.** The sheet began 10 pt from the top of the screen: "New Note" sat on the clock, the close button under the battery. After the fix it starts under the status bar, as on other servers |
+| Hidden in the demo | Profile; the password form | Profile has no Security section (no 2FA, no passkeys). The password form has no sign-up, no "Forgot password" and no passkey button |
+| Push | Log and the simulator's notification settings | "Server has no Apple push; skipping permission and token registration". No prompt; the app has no entry in the notification settings |
+| A note | Chart, Notes, **Add Note**, Brief Note, **Publish** | Listed as the third published note; the log shows it sent (`PATCH .../notes/doctor-notes`); the server lists it |
+| A chat message | Chart, Messages, type, send, **Send in English** | A bubble on the right with the time and "-- Amira Haddad"; the server's thread holds it as text |
+| Typing in the chat | Same screen, keyboard open | **Fails, not fixed (older than the demo).** The message box stays under the keyboard, so the text and **Send** can't be seen until the keyboard is closed by tapping the messages. See "Found on the simulator" |
+| Chart media, **Use a sample** | Chart, Media, add button | Four options, **Use a sample** on top. **Failed, fixed:** the tile stayed a spinner with the label under it. After the fix the sample photo shows, label "Demo: kept on this device, not uploaded" in two lines across its lower edge. Light and dark |
+| Viewer | Tap the tile | **Failed, fixed:** the photo opened with a spinner on top that never left. After the fix: the photo, its file name, the label as caption |
+| Chart media, **Gallery** | Pick two photos in the system picker (up to 5 allowed) | Two tiles with the label, first in the grid. No permission prompt. Files in `Caches/demo-media/` |
+| Chart media, **Camera** | On the simulator | "Failed to take photo. Please try again."; the sample works afterwards |
+| Chart media, **Document** | Tap it | "Not available in the demo" |
+| Chat, sample row | Chart, Messages, camera button | Camera / Gallery / Audio, and under them "Use a sample" with **Photo** and **Voice note**. Light and dark |
+| Chat, sample **Photo** | Tap it | A bubble with the photo and the label under it, no prompt |
+| Chat, sample **Voice note** | Tap it, then play | A bubble with the player and the label. It plays: the marker moves, 0:02, 0:06, back to the start at the end. The length (0:08) shows only once it has been played |
+| Chat, **Gallery** | Pick one photo | A bubble with the photo and the label |
+| Chat, **Camera** | On the simulator | "Failed to take photo. Please try again." |
+| Chat, **Audio**, microphone refused | **Don't Allow** at the prompt | "Microphone permission denied" above the message box. The sample voice note still works |
+| Chat, **Audio**, microphone allowed | Allowed through `simctl privacy`, trimmed and stock simulator | **Could not be checked.** The simulator had no sound input; about 11 s after the recorder starts the app is ended from inside Apple's audio code (`AURemoteIO::Initialize`, a timeout). Needs a real iPhone |
+| Chart, Media, **Telegram Media** | After the chat items | All four chat items first, each with the label. The voice note opens in the viewer and plays by itself; the player there is a black box with no controls to see |
+| Nothing stored | The server, before the first item and after the last (9 photos and 3 voice notes tried in between) | Image storage 8 files and 275,445 bytes both times; patient photos 3, chat photos 0, chat audio 0. The chat thread holds 6 messages, all text |
+| Profile photo | Profile, tap the picture | "Not available in the demo" |
+| A blocked admin section | Admin, **Create New User** | "Not available in the demo" and "This works on an organization's own server." in place of the form |
+| A blocked action in an open section | Admin, Existing Users, **Move to Denied** on a seeded doctor | **Failed, fixed.** The server refused it (403, "Not available in the demo") and the phone showed "Failed to deny user. Please try again." After the fix it shows the server's words. Still signed in, the doctor still listed as authorized |
+| Translation: the models | The server; then Profile, AI Model Downloads, **Download** | The server signs an address for both models, and its storage answers 404 for both: they are not there. **Failed, fixed:** the phone said "Download failed with status 404"; it now says "Translation models are not set up on the demo." |
+| Translation: before sending | Chat, send English to an Arabic-speaking patient, **Translate & Review** | "Translation Failed. Could not translate the message. You can still send it in English." (the server's translation route answers 500). **Send in English** then sends |
+| Translation: a patient's message | **Translate** under a seeded Arabic message | Shows the English that is seeded with the message, and **Original** switches back |
+| **Leave the demo** | Banner, confirm "Leave the demo?" | Back on "Your organization's address" with no Recent list. The three database files are gone from the app's folder (log: "Cleared the local database for a new account (3 file(s))"), and so is `Caches/demo-media/` |
+| Entering again | **Try the demo**, **Continue** | The patients are back (14 of 16), with the note written earlier. The chart's media and the chat show none of the tried items |
+| Closing the app | End the app while in the demo, open it | Still signed in, banner shown. `Caches/demo-media/` (3 files before) is gone; chart and chat show no tried items |
+| A wrong password | **Sign in with an account instead**, a made-up address and password | "Invalid email or password". **Back to the demo** shows **Enter the demo** and does not enter by itself. The reviewer account was not used |
+
+### Fixed on this branch
+
+| Commit | Before | After |
+| --- | --- | --- |
+| 1d2dd40a | In the demo a full-height bottom sheet began at the very top of the screen, its title on the clock | Starts under the status bar. Sheets take the window's insets from `components/demo/windowInsets.ts`; other servers are unchanged |
+| 12688344 | The sample photo was a spinner in the chart's grid, and had a spinner on top in the viewer | Shown at once. A file already on the phone gets no spinner (`utils/localFileUri.ts`, used by `MediaThumbnail` and the viewer) |
+| 2a6ec191 | "Download failed with status 404" for a translation model | "Translation models are not set up on the demo." on a demo whose storage has none (`utils/translationModelError.ts`); other failures and other servers as before |
+| c2c1ea61 | "Failed to deny user. Please try again." when the demo refused | "Not available in the demo" (`failedActionAlert` in `utils/demoBlocked.ts`) |
+
+### Found on the simulator (not fixed)
+
+Older than the demo, or not in the demo's code. Seen on the iPhone 18 Pro simulator, iOS 27.2.
+
+- **The chat's message box hides under the keyboard.** Open a chart, Messages, tap "Type a
+  message...". The keyboard covers the box and **Send**. The same happens with the demo banner
+  taken out, so it is not the banner. `messaging/TelegramMessagingView.tsx` gives
+  `KeyboardAvoidingView` a fixed `keyboardVerticalOffset` of 90, and in the demo the view starts
+  about 257 pt down the screen. Tried and not committed: measuring where the view
+  starts (`measureInWindow`) and passing that; the box then sits on the keyboard. Check on a real
+  iPhone first.
+- **The app's tab bar comes back over the chart's own bar.** Open a chart (its bar: back,
+  refresh, layout, team, send), Notes, **Add Note**, close the sheet. The app's tab bar is now
+  drawn over the chart's bar and over the lower edge of the chat's message box, for the rest of
+  that visit to the chart. `contexts/TabBarVisibilityContext.tsx` is one shared on/off switch;
+  the sheet turns it back on when it closes (`components/BottomSheet.tsx`).
+- **The recorder ends the app on a simulator with no sound input.** Chat, Audio, with the
+  microphone allowed. `currentInputs: []` in the log, then the app is ended inside
+  `AURemoteIO::Initialize`. A real iPhone always has an input; the recorder does not check for one.
+- The viewer's voice-note player is a black box: `ui/FullScreenMediaViewer.tsx` gives
+  `react-native-video` 60 pt for its controls. The sound plays by itself.
+- In dark mode the time inside your own chat bubbles is white on the cream bubble and can't be
+  read. `messaging/components/MessageBubble.tsx`
+- A colleague's message in the patient chat is drawn on the left with the patient's "P".
+  `messaging/components/MessageBubble.tsx`
+- Admin, New Signups: the row's count says 0 while the open section lists two people, one of
+  them (Tom Becker) also on the server's denied list. `viewModels/admin/useNewSignupsViewModel.ts`
+- After a refused **Move to Denied** the confirm dialog stays open; **Cancel** closes it.
+- Other admin screens also replace a failure with their own words ("Failed to send
+  notification. Please try again.", "Failed to remove member"): `NotificationsView.tsx`,
+  `MissionsView.tsx`, `PasswordResetView.tsx`. Only the deny path was seen and fixed.
+- Leaving the password form after a failed sign-in, iOS offers "Save Password?" for the password
+  that was just refused.
+- A Release build shows "Developer Tools: Audio Recorder Test" in the profile and "Test
+  Connection" on the password form.
+- With the largest text the start-up screen's organization name touches the left edge, and the
+  Patient Dashboard's three header buttons are pushed off the right edge.
+
+### For a person to check (from this run)
+
+- [ ] Two taps reach Home, not the patient dashboard. Is Home the right first screen for a
+      visitor, or should the demo open on the patients?
+- [ ] "Translation models are not set up on the demo." under the title "Download Error". And
+      should the demo offer the download at all while its storage has no models?
+- [ ] The confirm card shows a dark diagonal stroke as the demo clinic's logo.
+- [ ] The label covers the lower quarter of a tile (two lines on an iPhone 18 Pro).
+- [ ] The sample row's **Photo** and **Voice note** buttons are 32 pt high (Apple asks for 44).
+
+### Still to do on a real iPhone
+
+Everything under "On a real iPhone" in the Phase 3B list above, and from Phase 3: airplane mode,
+an iPhone SE, an update in place over an install signed in to the old built-in server, the
+reviewer account, and a server that is not a demo. On Android nothing has run.
