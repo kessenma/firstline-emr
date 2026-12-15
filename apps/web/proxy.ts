@@ -1,5 +1,6 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
+import { isPublicStaticFile } from "@/lib/publicFiles";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
@@ -78,8 +79,8 @@ export async function proxy(req: NextRequest) {
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health";
 
-  // Also allow static files
-  const isStaticFile = pathname.match(/\.(.*)$/);
+  // Also allow files from public/ (see lib/publicFiles.ts)
+  const isStaticFile = isPublicStaticFile(pathname);
 
   // Allow all public routes and static files to pass through
   if (isPublicRoute || isStaticFile) {
@@ -153,9 +154,9 @@ export async function proxy(req: NextRequest) {
 }
 
 // Routes Proxy should run on
-// Exclude: _next/static, _next/image, favicon, other static files
+// Exclude: _next/static, _next/image and the favicon. Other files (images
+// included) go through isPublicStaticFile above, so only real files skip the
+// session check.
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
