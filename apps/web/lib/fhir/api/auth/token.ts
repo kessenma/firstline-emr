@@ -9,12 +9,14 @@
 //     no longer be accepted; works across containers)
 //   → in one transaction with the client row locked: still unrevoked; at most TOKEN_RATE_PER_MIN
 //     tokens in the last minute (429 `rate_limited` + Retry-After; checked after the signature,
-//     so nobody else can use up a client's budget); granted = asked ∩ the client's types (nothing left:
-//     invalid_scope); the token's SHA-256 stored with the grant and a TOKEN_TTL_S expiry
+//     so nobody else can use up a client's budget); granted = asked ∩ the client's types
+//     (nothing left: invalid_scope); the token's SHA-256 stored with the grant and a
+//     TOKEN_TTL_S expiry
 //   → 200 { access_token, token_type: "bearer", expires_in, scope }. No refresh token.
-// Expired tokens and used assertions are deleted in small batches on each request. Every answer
-// is counted in fhir_api_usage once the client is known. Errors are OAuth JSON (`error`,
-// `error_description`), never key material; the console gets the error class only.
+// Expired tokens and used assertions are deleted in small batches on each request; usage rows
+// older than USAGE_KEEP_DAYS at most once a minute per process (usage.ts maybeSweepUsage).
+// Every answer is counted in fhir_api_usage once the client is known. Errors are OAuth JSON
+// (`error`, `error_description`), never key material; the console gets the error class only.
 
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
@@ -29,7 +31,7 @@ import { grantScopes } from "../scopes";
 import type { RefusalReason } from "../types";
 import { assertionMessage, verifyClientAssertion, type AssertionClient, type AssertionFailure } from "./assertion";
 import { keysFromUrl, type UrlKeysResult } from "./jwks";
-import { recordUsage } from "../usage";
+import { maybeSweepUsage, recordUsage } from "../usage";
 
 export type TokenDb = Pick<typeof appDb, "select" | "insert" | "update" | "execute" | "transaction">;
 
@@ -44,6 +46,8 @@ export interface TokenDeps {
   urlKeys?: (url: string, opts: { allowPrivate: boolean; refresh?: boolean }) => Promise<UrlKeysResult>;
   /** Usage counting; default usage.ts `recordUsage` (the one counter every route uses). */
   usage?: (event: UsageEvent) => Promise<void>;
+  /** Old usage rows; default usage.ts `maybeSweepUsage` (at most once a minute per process). */
+  sweepUsage?: (now: Date) => Promise<void>;
 }
 
 /** The token URL for a FHIR base: also the `aud` every assertion must carry. */
@@ -207,6 +211,8 @@ export function createTokenHandler(depsFor: () => TokenDeps): ApiHandler<"token"
     } catch (err) {
       console.error("[fhir-api] token prune failed:", err instanceof Error ? err.name : "error");
     }
+    // Usage rows older than USAGE_KEEP_DAYS go on sign-in too, not only on bulk requests.
+    await (deps.sweepUsage ?? ((at: Date) => maybeSweepUsage(deps.db, at)))(now);
 
     const read = await readForm(request);
     if (!read.ok) return read.response;

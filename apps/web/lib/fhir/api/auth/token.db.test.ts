@@ -253,6 +253,40 @@ describe.skipIf(!url)("FHIR API token route on a scratch database", () => {
     expect((await dispatch(form(assertFor(ec, id)))).status).toBe(200);
   });
 
+  test("old usage rows go on sign-in requests too, at most once a minute per process", async () => {
+    clock = Date.now();
+    const usageMod = await import("../usage");
+    const { USAGE_KEEP_DAYS } = await import("../constants");
+    const id = await newClient();
+    const oldHour = (ms: number) => {
+      const d = new Date(ms - (USAGE_KEEP_DAYS + 5) * 24 * 60 * 60 * 1000);
+      d.setUTCMinutes(0, 0, 0);
+      return d;
+    };
+    const putOld = async (hour: Date) => {
+      await db.insert(schema.fhirApiUsage).values({ clientId: id, hour, interaction: "read", resourceType: "Patient", requests: 1 });
+    };
+    const oldRows = async () =>
+      (await db.select().from(schema.fhirApiUsage).where(eq(schema.fhirApiUsage.clientId, id))).filter((r) => r.interaction === "read").length;
+
+    usageMod.resetUsageSweepThrottle();
+    await putOld(oldHour(clock));
+    expect(await oldRows()).toBe(1);
+    // Any token request runs it, even one refused before the client is known.
+    expect((await dispatch({ grant_type: "password" })).status).toBe(400);
+    expect(await oldRows()).toBe(0);
+    // Within the minute: not again.
+    await putOld(oldHour(clock - 3_600_000));
+    clock += 10_000;
+    expect((await dispatch(form(assertFor(ec, id)))).status).toBe(200);
+    expect(await oldRows()).toBe(1);
+    clock += 61_000;
+    expect((await dispatch(form(assertFor(ec, id)))).status).toBe(200);
+    expect(await oldRows()).toBe(0);
+    // Recent counts stay.
+    expect((await usage(id)).requests).toBe(2);
+  });
+
   test("expired tokens and used assertions are pruned; a jti may come back once its assertion is dead", async () => {
     clock = Date.now();
     const id = await newClient();
