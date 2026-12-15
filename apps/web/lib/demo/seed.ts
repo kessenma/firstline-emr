@@ -1,84 +1,71 @@
 /**
- * Fill an EMPTY local database with made-up demo data: staff in every role,
- * patients across every status and priority, notes, prescriptions, Telegram
- * threads, notifications and admin queues. Used for local demos and the docs
- * screenshots.
+ * The made-up demo data: staff in every role, patients across every status
+ * and priority, notes, prescriptions, Telegram threads, notifications and
+ * admin queues. Used for local demos and the docs screenshots.
  *
- *   pnpm db:check-pending -- --apply   # fresh database: installs the baseline schema
- *   pnpm db:seed-demo                  # then this
+ * This is the library. It writes into the transaction it is given and checks
+ * nothing about the target: the caller decides whether seeding is safe.
+ * scripts/seed-demo.ts is the command-line caller (`pnpm db:seed-demo`) and
+ * keeps the safety checks. It imports nothing from scripts/, so it is also
+ * part of the production build.
  *
- * Every person, phone number and chat ID here is invented. All staff accounts
- * share one password: DEMO_PASSWORD, or "firstline-demo" when unset.
- *
- * Safety: refuses to run when NODE_ENV=production, when DATABASE_URL isn't a
- * local host (override with --allow-remote), or when the database already has
- * users or patients.
+ * Every person, phone number and chat ID here is invented.
  *
  * Not seeded: media files (need object storage), live video rooms, and the
  * public prescription links (create a prescription in the app to get those).
  */
-import { config } from "dotenv";
-import { resolve } from "path";
 import bcrypt from "bcryptjs";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { randomUUID } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
+import * as t from "@/db/schema";
 
-config({ path: resolve(process.cwd(), "../../.env"), quiet: true });
+export const DEMO_DOMAIN = "demo.firstline.local";
 
-const DEMO_DOMAIN = "demo.firstline.local";
-const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "firstline-demo";
+/** The transaction the seed writes into (what `db.transaction()` hands its callback). */
+export type SeedTx = Parameters<
+  Parameters<NodePgDatabase<typeof t>["transaction"]>[0]
+>[0];
 
-function refuse(message: string): never {
-  console.error(`✖ ${message}`);
-  process.exit(1);
+export interface SeedDemoOptions {
+  /** Every staff account gets this password. */
+  password: string;
 }
 
-function checkTarget() {
-  if (process.env.NODE_ENV === "production") {
-    refuse(
-      "NODE_ENV is production. The demo seeder only runs on local databases.",
-    );
-  }
-  const url = process.env.DATABASE_URL;
-  if (!url) refuse("DATABASE_URL is not set (root .env).");
-  const host = new URL(url).hostname;
-  const local = ["localhost", "127.0.0.1", "::1", "postgres", "db"].includes(
-    host,
-  );
-  if (!local && !process.argv.includes("--allow-remote")) {
-    refuse(
-      `DATABASE_URL points at ${host}. Pass --allow-remote if that is really a demo database.`,
-    );
-  }
+/** What was written, for the caller to report. */
+export interface SeedDemoResult {
+  staff: Array<{
+    key: string;
+    email: string;
+    accountType: "Doctor" | "Triage";
+    admin: boolean;
+    authorized: boolean | null;
+  }>;
+  patients: number;
+  missionName: string;
+  /** Path of the intake form of the patient who hasn't filled it in yet. */
+  intakePath: string;
 }
 
 const daysAgo = (n: number, hours = 0) =>
   new Date(Date.now() - n * 86_400_000 - hours * 3_600_000);
 const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000);
 
-async function main() {
-  checkTarget();
-  // Imported after the checks so a bad DATABASE_URL fails with a clear message.
-  const { db: rootDb } = await import("../db");
-  const t = await import("../db/schema");
+/**
+ * Write the demo data into `db`. Run it inside one transaction, so a failed
+ * seed leaves the database as it was, not half-filled.
+ */
+export async function seedDemo(
+  db: SeedTx,
+  options: SeedDemoOptions,
+): Promise<SeedDemoResult> {
+  const password = await bcrypt.hash(options.password, 10);
 
-  const [{ users: userCount, patients: patientCount }] = (
-    await rootDb.execute(
-      sql`select (select count(*) from users)::int as users, (select count(*) from patients)::int as patients`,
-    )
-  ).rows as Array<{ users: number; patients: number }>;
-  if (userCount > 0 || patientCount > 0) {
-    refuse(
-      `Database isn't empty (${userCount} users, ${patientCount} patients). ` +
-        "Seed a fresh database instead.",
-    );
-  }
-
-  const password = await bcrypt.hash(DEMO_PASSWORD, 10);
-
-  // One transaction: a failed seed leaves the database empty, not half-filled.
-  await rootDb.transaction(async (db) => {
+  // The block below keeps the indentation it had inside the script's
+  // transaction callback, so edits to the seed data made on other branches
+  // still merge.
+  {
     // ── Staff ────────────────────────────────────────────────────────────────
     type StaffSeed = {
       key: string;
@@ -1245,27 +1232,17 @@ async function main() {
       delivery("amira", "internal_message", 2, "sent"),
     ]);
 
-    console.log("✔ Demo data seeded.");
-    console.log(
-      `  ${staffSeed.length} staff accounts (password: ${process.env.DEMO_PASSWORD ? "$DEMO_PASSWORD" : DEMO_PASSWORD}):`,
-    );
-    for (const s of staffSeed) {
-      const role = `${s.accountType}${s.admin ? " + admin" : ""}`;
-      const state =
-        s.authorized === null
-          ? " (pending approval)"
-          : s.authorized === false
-            ? " (denied)"
-            : "";
-      console.log(`    ${s.key}@${DEMO_DOMAIN}  ${role}${state}`);
-    }
-    console.log(`  ${patients.length} patients, mission "${mission.name}"`);
-    console.log("  Intake form: /telegram-patient/demo-intake-token");
-  });
-  process.exit(0);
+    return {
+      staff: staffSeed.map((s) => ({
+        key: s.key,
+        email: `${s.key}@${DEMO_DOMAIN}`,
+        accountType: s.accountType,
+        admin: Boolean(s.admin),
+        authorized: s.authorized,
+      })),
+      patients: patients.length,
+      missionName: mission.name,
+      intakePath: "/telegram-patient/demo-intake-token",
+    };
+  }
 }
-
-main().catch((error) => {
-  console.error("✖ Seeding failed:", error);
-  process.exit(1);
-});
