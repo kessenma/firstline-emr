@@ -27,8 +27,39 @@ async function markerRowExists(): Promise<boolean> {
   return (result.rowCount ?? 0) > 0;
 }
 
-let lookup: MarkerLookup = markerRowExists;
-let check: DemoCheck = createDemoCheck({ envOn: demoEnvOn, markerExists: () => lookup() });
+interface DemoState {
+  /** Tests only; null means the real lookup. */
+  fakeLookup: MarkerLookup | null;
+  check: DemoCheck;
+}
+
+// One answer, one cache and one "marker missing" warning for the whole
+// process, kept on globalThis like the storage service's singleton: a bundler
+// may load this module more than once (per route, or again after a hot
+// reload), and the reset's clearDemoCache() has to reach every copy.
+const globalForDemo = globalThis as unknown as { __firstlineDemo?: DemoState };
+
+function newState(
+  fakeLookup: MarkerLookup | null,
+  warn?: (message: string) => void,
+): DemoState {
+  const state: DemoState = {
+    fakeLookup,
+    check: createDemoCheck({
+      envOn: demoEnvOn,
+      markerExists: () => (state.fakeLookup ?? markerRowExists)(),
+      warn,
+    }),
+  };
+  return state;
+}
+
+function demoState(): DemoState {
+  if (!globalForDemo.__firstlineDemo) {
+    globalForDemo.__firstlineDemo = newState(null);
+  }
+  return globalForDemo.__firstlineDemo;
+}
 
 /**
  * True when this server is a demo. Cached for about a minute; never throws.
@@ -36,12 +67,12 @@ let check: DemoCheck = createDemoCheck({ envOn: demoEnvOn, markerExists: () => l
  * it never gave one).
  */
 export function isDemo(): Promise<boolean> {
-  return check.isDemo();
+  return demoState().check.isDemo();
 }
 
 /** Forget the cached answer. The reset calls this after it rewrites the data. */
 export function clearDemoCache(): void {
-  check.clear();
+  demoState().check.clear();
 }
 
 /**
@@ -53,6 +84,5 @@ export function setDemoMarkerLookupForTests(
   fake: MarkerLookup | null,
   warn?: (message: string) => void,
 ): void {
-  lookup = fake ?? markerRowExists;
-  check = createDemoCheck({ envOn: demoEnvOn, markerExists: () => lookup(), warn });
+  globalForDemo.__firstlineDemo = newState(fake, warn);
 }
