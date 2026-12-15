@@ -400,6 +400,20 @@
       "when": 1797353903840,
       "tag": "0056_web_session_version",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797354000000,
+      "tag": "0057_hash_oidc_access_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797354100000,
+      "tag": "0058_oidc_signing_keys",
+      "breakpoints": true
     }
   ]
 }

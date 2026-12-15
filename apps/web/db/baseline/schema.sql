@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0056_web_session_version
+-- covers-journal-through: 0058_oidc_signing_keys
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -683,6 +683,14 @@ CREATE TABLE "oidc_sessions" (
 	"grant_id" varchar(255),
 	"payload" jsonb NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL
+);
+
+CREATE TABLE "oidc_signing_keys" (
+	"id" varchar(64) PRIMARY KEY NOT NULL,
+	"encrypted_private_key" text NOT NULL,
+	"iv" text NOT NULL,
+	"tag" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "missions" (

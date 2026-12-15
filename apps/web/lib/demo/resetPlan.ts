@@ -22,6 +22,10 @@ export const KEEP_TABLES = [
   // by the search routes and written by no route. The seed doesn't own them.
   "icd10_codes",
   "cpt_codes",
+  // The admin sign-in (OIDC) signing key: server configuration made once on
+  // first use, not visitor data. The running server keeps it in memory, so
+  // wiping it would only make the next restart sign with a different key.
+  "oidc_signing_keys",
 ] as const;
 
 /**

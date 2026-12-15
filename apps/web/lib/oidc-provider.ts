@@ -11,6 +11,9 @@ import Provider, {
   errors,
 } from 'oidc-provider';
 import { createOidcAdapter } from './oidc-adapter';
+import { getOidcClientId, getOidcCookieKeys, getRegisteredRedirectUris } from './oidc-config';
+import { logOidcError } from './oidc-log';
+import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -34,12 +37,6 @@ const getIssuerUrl = (): string => {
   return process.env.OIDC_ISSUER_URL || 'http://localhost:3000';
 };
 
-// Get the Zitadel callback URL
-const getZitadelCallbackUrl = (): string => {
-  return process.env.ZITADEL_CALLBACK_URL ||
-    'https://identity.firstline.care/ui/login/login/externalidp/callback';
-};
-
 // Find account by ID - used by oidc-provider to look up users
 const findAccount: FindAccount = async (
   ctx: KoaContextWithOIDC,
@@ -56,7 +53,7 @@ const findAccount: FindAccount = async (
     });
 
     if (!user) {
-      console.log(`OIDC: User not found: ${id}`);
+      console.log('OIDC: account not found, denying access');
       return undefined;
     }
 
@@ -66,7 +63,7 @@ const findAccount: FindAccount = async (
     // IMPORTANT: Only allow admins to authenticate via OIDC
     // This ensures only admins can access protected services like analytics
     if (!isAdmin) {
-      console.log(`OIDC: User ${user.email} is not an admin, denying access`);
+      console.log('OIDC: account is not an admin, denying access');
       return undefined;
     }
 
@@ -91,7 +88,7 @@ const findAccount: FindAccount = async (
       },
     };
   } catch (error) {
-    console.error('OIDC findAccount error:', error);
+    logOidcError('findAccount', error);
     return undefined;
   }
 };
@@ -145,7 +142,7 @@ export async function verifyOidcLogin(
       isAdmin: true,
     };
   } catch (error) {
-    console.error('OIDC verifyOidcLogin error:', error);
+    logOidcError('verifyOidcLogin', error);
     return null;
   }
 }
@@ -191,7 +188,7 @@ export async function verifyOidcPasskeyLogin(
       isAdmin: true,
     };
   } catch (error) {
-    console.error('OIDC verifyOidcPasskeyLogin error:', error);
+    logOidcError('verifyOidcPasskeyLogin', error);
     return null;
   }
 }
@@ -199,12 +196,9 @@ export async function verifyOidcPasskeyLogin(
 // Create OIDC provider configuration
 export function createOidcConfiguration(): Configuration {
   const issuer = getIssuerUrl();
-  const zitadelCallback = getZitadelCallbackUrl();
 
-  // Cookie keys - use OIDC_PROVIDER_SECRET or NEXTAUTH_SECRET as fallback
-  const cookieKeys = [
-    process.env.OIDC_PROVIDER_SECRET || process.env.NEXTAUTH_SECRET || 'development-secret-change-in-production',
-  ];
+  // Cookie keys: OIDC_PROVIDER_SECRET, else NEXTAUTH_SECRET; throws when neither is set
+  const cookieKeys = getOidcCookieKeys();
 
   return {
     // Use our custom adapter for database persistence
@@ -213,16 +207,10 @@ export function createOidcConfiguration(): Configuration {
     // Registered clients (Zitadel)
     clients: [
       {
-        client_id: process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc',
+        client_id: getOidcClientId(),
         client_secret: process.env.OIDC_ZITADEL_CLIENT_SECRET,
-        redirect_uris: [
-          zitadelCallback,
-          // Allow additional callback URLs in development
-          ...(process.env.NODE_ENV !== 'production'
-            ? ['http://localhost:8080/ui/login/login/externalidp/callback']
-            : []
-          ),
-        ],
+        // Same list the /api/oidc routes accept (lib/oidc-config.ts)
+        redirect_uris: getRegisteredRedirectUris(),
         grant_types: ['authorization_code', 'refresh_token'],
         response_types: ['code'],
         token_endpoint_auth_method: 'client_secret_basic',
@@ -309,26 +297,9 @@ export function createOidcConfiguration(): Configuration {
       out: { error: string; error_description?: string },
       error: Error
     ) => {
-      console.error('OIDC Error:', error);
+      logOidcError('error page', error);
       ctx.type = 'html';
-      ctx.body = `<!DOCTYPE html>
-<html>
-<head>
-  <title>Authentication Error</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 100px auto; padding: 20px; }
-    .error { background: #fee; border: 1px solid #fcc; padding: 20px; border-radius: 8px; }
-    h1 { color: #c00; }
-  </style>
-</head>
-<body>
-  <div class="error">
-    <h1>Authentication Error</h1>
-    <p>${out.error_description || out.error || 'An error occurred during authentication'}</p>
-    <p><a href="/">Return to home</a></p>
-  </div>
-</body>
-</html>`;
+      ctx.body = renderOidcErrorPage(out);
     },
 
     // Custom routes configuration
@@ -357,15 +328,15 @@ export function getOidcProvider(): Provider {
 
     // Add error handling
     providerInstance.on('server_error', (ctx: KoaContextWithOIDC, err: Error) => {
-      console.error('OIDC Server Error:', err);
+      logOidcError('server error', err);
     });
 
     providerInstance.on('authorization.error', (ctx: KoaContextWithOIDC, err: Error) => {
-      console.error('OIDC Authorization Error:', err);
+      logOidcError('authorization error', err);
     });
 
     providerInstance.on('grant.error', (ctx: KoaContextWithOIDC, err: Error) => {
-      console.error('OIDC Grant Error:', err);
+      logOidcError('grant error', err);
     });
   }
 
