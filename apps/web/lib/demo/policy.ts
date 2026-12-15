@@ -61,6 +61,7 @@ const WHY = {
   secondFactor: "Shared accounts: no authenticator or passkey setup",
   ownProfile: "Shared accounts: the profile photo and Telegram link stay as seeded",
   pushDevice: "Registering a push device succeeds and stores nothing",
+  patientBot: "Called by the patient bot, which a demo doesn't run; it messages a patient",
 } as const;
 
 const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
@@ -219,6 +220,10 @@ const OTHER_RULES: DemoRule[] = [
 
   // ── Push ──────────────────────────────────────────────────────────────────
   write("/api/user/device-token", "simulate", WHY.pushDevice),
+
+  // ── The patient bot's own routes ──────────────────────────────────────────
+  write("/api/telegram-thread/new-thread", "block", WHY.patientBot),
+  write("/api/telegram-thread/[telegramChatId]/new-patient", "block", WHY.patientBot),
 
   // ── Admin tools that live outside /api/admin ──────────────────────────────
   both("/api/powersync/pending-queue", "block", "block", WHY.server),

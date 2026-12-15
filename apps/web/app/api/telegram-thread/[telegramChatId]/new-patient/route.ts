@@ -9,6 +9,8 @@ import {
 import { getRegistrationLinkMessage } from "@/utils/telegram/registrationLinkMessage";
 import { getOrgDisplayName } from "@/lib/org/profile";
 import TelegramBot from "node-telegram-bot-api";
+import { isDemo } from "@/lib/demo/config";
+import { demoBlockedBody } from "@firstline/shared/demo";
 import { createNotificationForAccountType } from "@/utils/notifications/createNotificationForUsers";
 
 /**
@@ -43,6 +45,12 @@ export async function POST(
   console.log("[new-patient] Request for chat ID:", telegramChatId);
 
   try {
+    // Called by the patient bot, which a demo server doesn't run, and it
+    // messages a patient: off on a demo (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) {
+      return NextResponse.json(demoBlockedBody(), { status: 403 });
+    }
+
     // Parse request body
     const body = await request.json();
     const { language } = body;

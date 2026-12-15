@@ -2,6 +2,8 @@
 
 import { NextResponse } from "next/server";
 import { validateApiKey } from "@/utils/telegram/validateApiKey";
+import { isDemo } from "@/lib/demo/config";
+import { demoBlockedBody } from "@firstline/shared/demo";
 import {
   getTelegramThreadByChatId,
   createTelegramThread,
@@ -44,6 +46,12 @@ export async function POST(request: Request) {
     if (!validateApiKey(authHeader)) {
       console.warn("[new-thread] Unauthorized - Invalid API key");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Called by the patient bot, which a demo server doesn't run, and it
+    // messages a patient: off on a demo (docs/features/demo-mode-plan.md, D5).
+    if (await isDemo()) {
+      return NextResponse.json(demoBlockedBody(), { status: 403 });
     }
 
     // Parse request body

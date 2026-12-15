@@ -9,10 +9,14 @@
 // Nothing here reaches a real service, and no database is used: the marker
 // lookup is passed in.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import axios from "axios";
 import { setDemoMarkerLookupForTests } from "./config";
 import { DemoBlockedError, isDemoBlockedError } from "./errors";
 import { isDemoBlocked } from "@firstline/shared/demo";
+
+const webRoot = join(import.meta.dir, "..", "..");
 
 const ENV_KEYS = [
   "DEMO_MODE",
@@ -47,7 +51,10 @@ const asDemo = () => {
 
 beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
-  for (const k of ENV_KEYS) delete process.env[k];
+  // Emptied, not deleted: db/connection loads the repo's .env the first time
+  // it is imported and fills in whatever is missing. An empty value stays
+  // empty, so a developer's real bot token or mail key can never be used here.
+  for (const k of ENV_KEYS) process.env[k] = "";
   fetchCalls = [];
   axiosCalls = [];
   markerLookups = 0;
@@ -331,6 +338,45 @@ describe("file storage (storageService.upload)", () => {
     const blocked = thrown as DemoBlockedError;
     expect(isDemoBlocked(blocked.status, blocked.body)).toBe(true);
     expect(sent).toEqual([]);
+  });
+});
+
+describe("patient messages sent through the Telegram package", () => {
+  // Run in a child process: under bun, loading node-telegram-bot-api makes
+  // later imports load fresh copies of every module, which would undo the
+  // recorders above for the tests that follow.
+  //
+  // The bot token is pinned empty, so the old code reaches for the bot, fails
+  // before any network call and logs the failure. Counting those log lines
+  // shows whether each helper tried to send.
+  function attemptsInChild(demoMode: string): number {
+    const code = `
+      const { setDemoMarkerLookupForTests } = await import("./lib/demo/config");
+      setDemoMarkerLookupForTests(async () => true);
+      const reg = await import("./utils/telegram/signupConfirmation");
+      const del = await import("./utils/telegram/sendPatientDeletionMessage");
+      let attempts = 0;
+      console.error = () => { attempts += 1; };
+      console.log = () => {};
+      await reg.sendPatientRegistrationMessage("900000100", "Thank you");
+      await del.sendPatientDeletionMessage("900000100", "A Patient", "English");
+      process.stdout.write(JSON.stringify({ attempts }));
+    `;
+    const child = spawnSync(process.execPath, ["-e", code], {
+      cwd: webRoot,
+      env: { ...process.env, DEMO_MODE: demoMode, TELEGRAM_BOT_TOKEN: "", DATABASE_URL: "" },
+      encoding: "utf8",
+    });
+    expect(`exit ${child.status}: ${child.stderr.slice(0, 300)}`).toBe("exit 0: ");
+    return JSON.parse(child.stdout).attempts;
+  }
+
+  test("DEMO_MODE unset: both helpers still try to send", () => {
+    expect(attemptsInChild("")).toBe(2);
+  });
+
+  test("a demo: neither reaches for the bot", () => {
+    expect(attemptsInChild("true")).toBe(0);
   });
 });
 
