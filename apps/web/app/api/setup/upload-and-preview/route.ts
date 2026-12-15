@@ -1,6 +1,8 @@
 // apps/web/app/api/setup/upload-and-preview/route.ts
 // Accepts an encrypted .firstline-backup file + passphrase, decrypts, validates,
 // stores temporarily, and returns a preview of the backup contents.
+// The setup code comes in the X-Setup-Code header; the file is capped at
+// BACKUP_SINGLE_UPLOAD_MAX_MB (larger backups go through the admin dashboard).
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
@@ -8,7 +10,8 @@ import crypto from "crypto";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
-import { checkSetupCode } from "@/lib/setup/setupCode";
+import { readSetupUpload, setupTempKey } from "@/lib/setup/uploadGate";
+import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
 import { decryptBackup } from "@/lib/backup/encryptionService";
 import { storageService } from "@/lib/storage";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
@@ -20,23 +23,18 @@ import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   try {
-    // Guard: only works when DB has no users
-    const [{ count: userCount }] = await db
-      .select({ count: count() })
-      .from(users);
-
-    if (userCount > 0) {
-      return NextResponse.json(
-        { message: "Setup is only available on an empty database" },
-        { status: 403 },
-      );
+    // Empty database, setup code (header) and size cap, all before the body is read.
+    const gate = await readSetupUpload(request, {
+      userCount: async () => {
+        const [{ count: userCount }] = await db.select({ count: count() }).from(users);
+        return userCount;
+      },
+      maxBytes: singleUploadMaxBytes(),
+    });
+    if (!gate.ok) {
+      return NextResponse.json(gate.body, { status: gate.status });
     }
-
-    const formData = await request.formData();
-    const codeCheck = checkSetupCode(request, formData.get("setupCode"));
-    if (!codeCheck.ok) {
-      return NextResponse.json({ message: codeCheck.message, setupCodeRequired: true }, { status: codeCheck.status });
-    }
+    const formData = await gate.body.formData();
     const file = formData.get("file") as File | null;
     const passphrase = formData.get("passphrase") as string | null;
 
@@ -85,16 +83,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Store the decrypted JSON temporarily in S3 with a setup token
+    // Store the decrypted JSON temporarily in S3 with a setup token, at the
+    // exact key /api/setup/restore reads (setupTempKey).
     const setupToken = crypto.randomUUID();
-    const tempPath = `setup-temp/${setupToken}.json`;
-
-    await storageService.upload({
-      file: jsonBuffer,
-      fileName: `${setupToken}.json`,
-      contentType: "application/json",
-      basePath: "setup-temp",
-    });
+    await storageService.putObjectAt(
+      setupTempKey(storageService.getEnvironmentPrefix(), setupToken),
+      jsonBuffer,
+      "application/json",
+    );
 
     // Build preview
     const backupMode = parsedBackup.backupMode || "clinical";
