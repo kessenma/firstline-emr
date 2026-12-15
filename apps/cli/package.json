@@ -1,0 +1,22 @@
+{
+  "name": "@firstline/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The firstline command: exports, imports and OpenEMR exchange from a terminal (OpenEMR plan, Phase 8).",
+  "type": "module",
+  "bin": {
+    "firstline": "./dist/firstline.mjs"
+  },
+  "scripts": {
+    "build": "bun build src/bin.ts --target=node --format=esm --outfile=dist/firstline.mjs",
+    "test": "bun test src",
+    "check-types": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@firstline/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "5.9.3"
+  }
+}
