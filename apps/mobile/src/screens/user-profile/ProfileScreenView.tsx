@@ -70,6 +70,7 @@ import { usePowerSyncQuery, useSyncStatus } from '../../hooks/powersync';
 import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { demoUploadNotice } from '../../services/demoUploads';
 
 interface ProfileScreenViewProps {
   onLogout?: () => void;
@@ -588,7 +589,10 @@ export default function ProfileScreenView({
           <View style={styles.avatarSection}>
             <TouchableOpacity
               style={styles.avatarTouchable}
-              onPress={() => setIsPhotoUploadSheetOpen(true)}
+              onPress={() => {
+                if (demoUploadNotice()) return;
+                setIsPhotoUploadSheetOpen(true);
+              }}
               activeOpacity={0.8}
             >
               {hasProfileImage ? (
@@ -1025,6 +1029,7 @@ export default function ProfileScreenView({
           onClose={() => setIsMedicalLicenseSheetOpen(false)}
           userId={user?.id || ''}
           onUploadPress={() => {
+            if (demoUploadNotice()) return;
             setIsMedicalLicenseSheetOpen(false);
             setIsMedicalLicenseUploadSheetOpen(true);
           }}

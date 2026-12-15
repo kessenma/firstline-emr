@@ -6,6 +6,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
+import { assertUploadAllowed } from '../../services/demoUploads';
 
 interface AdminNotificationLink {
   url: string;
@@ -271,6 +272,7 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
   const uploadImage = useCallback(async (file: { uri: string; name: string; type: string }) => {
     setIsUploadingImage(true);
     try {
+      assertUploadAllowed();
       const headers = getAuthHeaders();
       const baseUrl = getBaseUrl();
 

@@ -51,6 +51,7 @@ import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 import { DemoFrame } from './src/components/demo/DemoFrame';
+import { installDemoUploadGuard } from './src/services/demoUploads';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -111,6 +112,10 @@ try {
 } catch (error) {
   console.error('❌ [App] Module validation failed:', error);
 }
+
+// On a demo server no request carrying a file leaves the phone (demo plan D10). Requests
+// to every other server pass through untouched.
+installDemoUploadGuard();
 
 const queryClient = new QueryClient({
   defaultOptions: {
