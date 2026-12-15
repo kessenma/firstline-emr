@@ -7,13 +7,16 @@ import { desc, eq, and, inArray, isNull, lt, or, asc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, missions } from "@/db/schema";
 import {
+  cliKeys,
   dataExchangeLog,
   fhirApiClients,
   fhirJobs,
   importedPractitioners,
   type FhirJob,
 } from "@/db/schema/dataExchange";
+import type { CliScope } from "@firstline/shared/cli";
 import { notificationService } from "@/lib/NotificationService";
+import { dismissHandOver, handOverJob } from "@/lib/cli/notices";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { IMPORT_LIMITS, type JobView, type PractitionerView } from "./api";
 import type { FhirJobKind, FhirJobStatus, JobReport } from "./types";
@@ -48,7 +51,7 @@ export interface Actor {
   userId: string;
   name: string | null;
   /** Set when the request came from the `firstline` CLI (Phase 8, CD6, CD9). */
-  cli?: { keyId: string; keyName: string };
+  cli?: { keyId: string; keyName: string; scopes: CliScope[] };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -134,15 +137,23 @@ async function viewsFor(jobs: FhirJob[]): Promise<JobView[]> {
       .where(inArray(fhirApiClients.id, clientIds));
     for (const r of rows) clientNames.set(r.id, r.name);
   }
+  // Runs started from the command line show the key's name (CD6).
+  const keyIds = [...new Set(jobs.map((j) => j.cliKeyId).filter((x): x is string => !!x))];
+  const keyNames = new Map<string, string>();
+  if (keyIds.length) {
+    const rows = await db.select({ id: cliKeys.id, name: cliKeys.name }).from(cliKeys).where(inArray(cliKeys.id, keyIds));
+    for (const r of rows) keyNames.set(r.id, r.name);
+  }
   const now = new Date();
-  return jobs.map((j) =>
-    toJobView(
+  return jobs.map((j) => {
+    const view = toJobView(
       j,
       j.createdById ? (names.get(j.createdById) ?? null) : null,
       now,
       j.apiClientId ? (clientNames.get(j.apiClientId) ?? null) : null,
-    ),
-  );
+    );
+    return j.cliKeyId ? { ...view, commandLine: { keyName: keyNames.get(j.cliKeyId) ?? null } } : view;
+  });
 }
 
 async function viewOf(job: FhirJob): Promise<JobView> {
@@ -269,6 +280,7 @@ export async function createImportJob(
         id: jobId,
         kind: "import_file",
         createdById: actor.userId,
+        cliKeyId: actor.cli?.keyId ?? null,
         fileKey: key,
         fileName: upload.name.slice(0, 255),
         fileSize: upload.size,
@@ -376,6 +388,8 @@ export async function confirmImport(id: string, actor: Actor, body: unknown): Pr
     .where(and(eq(fhirJobs.id, id), eq(fhirJobs.status, "awaiting_confirmation"), notLockedNow(now)))
     .returning();
   if (!saved) throw new JobApiError(409, "This import was changed by someone else; reload it");
+  // An admin decided: the command line's hand-over notice goes for every admin (CD16).
+  await dismissHandOver(job);
   await logExchange(actor, {
     action: "import",
     outcome: "started",
@@ -433,10 +447,35 @@ export async function cancelJob(id: string, actor: Actor): Promise<JobView> {
     .where(and(eq(fhirJobs.id, id), eq(fhirJobs.status, job.status)))
     .returning();
   if (!saved) throw new JobApiError(409, "The job moved on meanwhile; reload it");
+  await dismissHandOver(job);
   if (saved.kind === "export_all") await deleteExportFiles(db as JobsDb, saved, "Cancelled; files removed.");
   else await deleteJobUpload(db as JobsDb, saved);
   await logExchange(actor, { action: "cancel", outcome: "succeeded", jobId: id, counts: saved.counts, detail: saved.kind });
   return viewOf((await loadJob(db as JobsDb, id)) ?? saved);
+}
+
+// ── Hand-over (CD16) ──
+
+/**
+ * An unattended command-line import or pull stopped on possible duplicates: one notice to the
+ * admins (claimed with admin_notice_at), the job waits in Data exchange. Repeating it is harmless.
+ */
+export async function handOverForCli(id: string, actor: Actor): Promise<{ job: JobView; notified: boolean }> {
+  const job = await mustLoad(id);
+  if (!actor.cli) throw new JobApiError(403, "Only the command line hands a run over to the admins");
+  if (job.kind !== "import_file" && job.kind !== "pull") {
+    throw new JobApiError(409, "Only an import or a pull waiting for confirmation can be handed over");
+  }
+  if (job.status !== "awaiting_confirmation") {
+    throw new JobApiError(409, "Only an import or a pull waiting for confirmation can be handed over");
+  }
+  const notified = await handOverJob(db, job, actor.cli.keyName, { now: new Date() });
+  return { job: await viewOf((await loadJob(db as JobsDb, id)) ?? job), notified };
+}
+
+/** The kind of a job, for routes that check a command-line key's scope per kind. */
+export async function jobKindOf(id: string): Promise<FhirJobKind> {
+  return (await mustLoad(id)).kind;
 }
 
 // ── Download ──

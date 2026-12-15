@@ -31,6 +31,7 @@ export function toJobView(
     finishedAt: job.finishedAt?.toISOString() ?? null,
     needsStep: STEPPABLE_STATUSES.includes(job.status) && !lockedByOther,
     ...(job.kind === "import_file" || job.kind === "pull" ? { missionId: jobMissionId(job) } : {}),
+    ...(job.adminNoticeAt && job.status === "awaiting_confirmation" ? { handedOver: true } : {}),
   };
 }
 

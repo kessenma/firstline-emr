@@ -245,6 +245,47 @@ export async function dismissNotification(
 }
 
 /**
+ * Dismiss, for every recipient, the notifications a source raised (e.g. a command-line key or a
+ * data-exchange job once an admin has dealt with it). `subjects` narrows it to those notices when
+ * the source has raised others. Unread copies are marked read too, so the bell count drops.
+ * Returns how many copies were dismissed.
+ */
+export async function dismissNotificationsBySource(
+  sourceId: string,
+  opts: { subjects?: readonly string[] } = {},
+): Promise<number> {
+  const notes = await db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      opts.subjects?.length
+        ? and(eq(notifications.sourceId, sourceId), inArray(notifications.subject, [...opts.subjects]))
+        : eq(notifications.sourceId, sourceId),
+    );
+  if (!notes.length) return 0;
+  const ids = notes.map((n) => n.id);
+  const now = new Date();
+  const unread = await db
+    .update(userNotifications)
+    .set({ dismissed: true, dismissedAt: now, read: true, readAt: now })
+    .where(
+      and(
+        inArray(userNotifications.notificationId, ids),
+        eq(userNotifications.dismissed, false),
+        eq(userNotifications.read, false),
+      ),
+    )
+    .returning({ userId: userNotifications.userId });
+  const readOnly = await db
+    .update(userNotifications)
+    .set({ dismissed: true, dismissedAt: now })
+    .where(and(inArray(userNotifications.notificationId, ids), eq(userNotifications.dismissed, false)))
+    .returning({ userId: userNotifications.userId });
+  for (const { userId } of unread) await decrementUserNotificationCount(userId);
+  return unread.length + readOnly.length;
+}
+
+/**
  * Get unread notification count for user
  */
 export async function getUnreadNotificationCount(

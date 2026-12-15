@@ -1,5 +1,5 @@
 // app/api/admin/data-exchange/jobs/[id]/route.ts
-// GET one job. Admin only.
+// GET one job. Admin only, or a command-line key (any scope).
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
@@ -11,5 +11,5 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
   return withAdmin(request, async () => {
     const { id } = await props.params;
     return NextResponse.json({ job: await getJobView(id) } satisfies JobResponse);
-  });
+  }, { cliScope: "any" });
 }

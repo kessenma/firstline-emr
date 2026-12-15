@@ -29,6 +29,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export interface SendJobActor {
   userId: string;
   name: string | null;
+  /** The command-line key that started it (Phase 8, CD9). */
+  cli?: { keyId: string };
 }
 
 function dbOf(db?: JobsDb): JobsDb {
@@ -150,11 +152,12 @@ export async function createSendJob(actor: SendJobActor, request: SendRequest, d
     .values({
       kind: "send",
       createdById: actor.userId,
+      cliKeyId: actor.cli?.keyId ?? null,
       connectionId: connection.id,
       options: options as unknown as Record<string, unknown>,
     })
     .returning();
-  await logSend(d, (await actorOf(d, actor.userId)) ?? actor, {
+  await logSend(d, { ...((await actorOf(d, actor.userId)) ?? actor), cli: actor.cli }, {
     outcome: "started",
     jobId: job.id,
     connectionId: connection.id,

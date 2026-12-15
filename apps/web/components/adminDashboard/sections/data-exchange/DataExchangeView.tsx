@@ -1,7 +1,7 @@
 // apps/web/components/adminDashboard/sections/data-exchange/DataExchangeView.tsx
 // Admin → Data exchange: connect to OpenEMR (setup steps, status, pull, send, disconnect), export
-// all charts, import a FHIR file (preview, confirm, report, undo), past runs, and people named in
-// imported files. Long runs move forward only while this page is open (it keeps calling /step);
+// all charts, import a FHIR file (preview, confirm, report, undo), API clients, command-line keys,
+// past runs, and people named in imported files. Long runs move forward only while this page is open (it keeps calling /step);
 // closing it pauses them.
 "use client";
 
@@ -14,6 +14,7 @@ import { ConnectionPanel } from "./ConnectionPanel";
 import { SendPanel } from "./SendPanel";
 import { AutoSendCard } from "./AutoSendCard";
 import { ApiClientsPanel } from "./ApiClientsPanel";
+import { CliKeysPanel } from "./CliKeysPanel";
 import { ExportAllPanel } from "./ExportAllPanel";
 import { ImportPanel } from "./ImportPanel";
 import { PastRunsPanel } from "./PastRunsPanel";
@@ -51,6 +52,7 @@ function DataExchangeContent({ isDialog: _isDialog }: { isDialog?: boolean }) {
         </div>
       )}
       <ApiClientsPanel vm={vm} />
+      <CliKeysPanel vm={vm} />
       <ExportAllPanel vm={vm} />
       <div id="dx-import" className="scroll-mt-16">
         <ImportPanel vm={vm} />

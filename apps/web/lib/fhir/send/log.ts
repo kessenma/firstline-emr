@@ -12,6 +12,8 @@ import { numericCounts } from "../jobs/view";
 export interface SendActor {
   userId: string | null;
   name: string | null;
+  /** The command-line key that made the request (Phase 8, CD9). */
+  cli?: { keyId: string };
 }
 
 export async function actorOf(db: JobsDb, userId: string | null): Promise<SendActor> {
@@ -42,6 +44,7 @@ export async function logSend(
       outcome: entry.outcome,
       userId: actor.userId,
       userName: actor.name,
+      cliKeyId: actor.cli?.keyId ?? null,
       connectionId: entry.connectionId,
       jobId: entry.jobId,
       counts: entry.counts ? numericCounts(entry.counts) : null,

@@ -1,11 +1,12 @@
 // app/api/admin/data-exchange/jobs/route.ts
 // POST: start an export of all charts (JSON) or an import (multipart upload). GET: recent jobs.
-// Admin only. Shapes: lib/fhir/jobs/api.ts.
+// Admin only, or a command-line key: listing needs any scope; POST serves two scopes, so it asks
+// "any" and checks export (export_all) or import (an upload) inside. Shapes: lib/fhir/jobs/api.ts.
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { IMPORT_LIMITS, type JobListResponse, type JobResponse } from "@/lib/fhir/jobs/api";
-import { errorResponse, withAdmin } from "@/lib/fhir/jobs/http";
+import { errorResponse, requireJobScope, withAdmin } from "@/lib/fhir/jobs/http";
 import {
   JobApiError,
   createExportAllJob,
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   return withAdmin(request, async (actor) => {
     const type = request.headers.get("content-type") ?? "";
     if (type.includes("multipart/form-data")) {
+      requireJobScope(actor, "import_file");
       const length = Number(request.headers.get("content-length") ?? "0");
       if (length > IMPORT_LIMITS.maxFileBytes + 64 * 1024) {
         throw new JobApiError(413, "The file is too large");
@@ -49,13 +51,14 @@ export async function POST(request: Request) {
       return errorResponse(400, "Send JSON { kind } or a multipart form");
     }
     const kind = body && typeof body === "object" ? (body as { kind?: unknown }).kind : undefined;
+    requireJobScope(actor, kind === "export_all" ? "export_all" : String(kind ?? ""));
     const { missionIds, types } = (body && typeof body === "object" ? body : {}) as {
       missionIds?: unknown;
       types?: unknown;
     };
     const job = await createExportAllJob(actor, kind, { missionIds, types });
     return NextResponse.json({ job } satisfies JobResponse, { status: 201 });
-  });
+  }, { cliScope: "any" });
 }
 
 export async function GET(request: Request) {
@@ -63,5 +66,5 @@ export async function GET(request: Request) {
     const limit = Number(new URL(request.url).searchParams.get("limit") ?? "20");
     const jobs = await listJobViews(limit);
     return NextResponse.json({ jobs } satisfies JobListResponse);
-  });
+  }, { cliScope: "any" });
 }

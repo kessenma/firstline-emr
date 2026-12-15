@@ -26,6 +26,8 @@ export const PULL_BUSY_STATUSES = ["queued", "running", "awaiting_confirmation",
 export interface PullActor {
   userId: string;
   name: string | null;
+  /** The command-line key that started it (Phase 8, CD9). */
+  cli?: { keyId: string };
 }
 
 export interface CreatePullOptions {
@@ -48,7 +50,7 @@ export function pullPrefix(jobId: string): string {
 /** One data_exchange_log row (D19), written the way jobs/service.ts logExchange writes them. */
 export async function logPull(
   db: JobsDb,
-  actor: { userId: string | null; name: string | null } | null,
+  actor: { userId: string | null; name: string | null; cli?: { keyId: string } } | null,
   entry: {
     outcome: "succeeded" | "failed" | "started" | "partial";
     jobId: string;
@@ -63,6 +65,7 @@ export async function logPull(
       outcome: entry.outcome,
       userId: actor?.userId ?? null,
       userName: actor?.name ?? null,
+      cliKeyId: actor?.cli?.keyId ?? null,
       connectionId: entry.connectionId,
       jobId: entry.jobId,
       counts: entry.counts ? numericCounts(entry.counts) : null,
@@ -124,6 +127,7 @@ export async function createPullJob(actor: PullActor, opts: CreatePullOptions = 
         id: jobId,
         kind: "pull",
         createdById: actor.userId,
+        cliKeyId: actor.cli?.keyId ?? null,
         connectionId: connection.id,
         fileKey: pullPrefix(jobId),
         options: options as unknown as Record<string, unknown>,

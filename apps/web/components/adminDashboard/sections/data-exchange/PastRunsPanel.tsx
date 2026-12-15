@@ -3,7 +3,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { apiExportTitle, kindLabel, runSummary } from "./jobDisplay";
+import { apiExportTitle, commandLineLabel, kindLabel, runSummary } from "./jobDisplay";
 import { formatFinish, formatWhen, Panel, StatusBadge } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 
@@ -70,7 +70,16 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-2">{job.createdByName ?? "—"}</td>
+                    <td className="px-3 py-2">
+                      <div className="flex flex-col">
+                        <span>{job.createdByName ?? "—"}</span>
+                        {commandLineLabel(job) && (
+                          <span className="text-xs text-muted-foreground" data-testid="run-command-line">
+                            {commandLineLabel(job)}
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatWhen(job.createdAt)}</td>
                     <td className="px-3 py-2 text-muted-foreground">{runSummary(job) || "—"}</td>
                     <td className="px-3 py-2 text-right">
