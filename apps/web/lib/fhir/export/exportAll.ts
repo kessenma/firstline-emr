@@ -244,19 +244,87 @@ export async function storageServiceAdapter(): Promise<ExportStorage> {
   };
 }
 
+let defaultDeps: ExportAllDeps | null = null;
 let defaultStep: StepFunction<ExportAllCursor> | null = null;
 
 /**
+ * Narrowing an export-all job may carry (Phase 8: `firstline export all --mission … --types …`).
+ * Stored in `fhir_jobs.options`; a job without them exports every chart and type, as before.
+ */
+export interface ExportAllJobOptions {
+  /** Only patients in these missions (and only these missions' Locations). */
+  missionIds?: string[];
+  /** Only these FHIR resource types. */
+  types?: string[];
+}
+
+/** The narrowing stored on a job; `{}` when there is none. */
+export function exportAllOptionsOf(job: Pick<FhirJob, "options">): ExportAllJobOptions {
+  const o = (job.options ?? {}) as Record<string, unknown>;
+  const strings = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
+  const out: ExportAllJobOptions = {};
+  const missionIds = strings(o.missionIds);
+  const types = strings(o.types);
+  if (missionIds.length) out.missionIds = missionIds;
+  if (types.length) out.types = types;
+  return out;
+}
+
+function narrowed(options: ExportAllJobOptions): boolean {
+  return !!(options.missionIds?.length || options.types?.length);
+}
+
+/** Content-free report notes describing the narrowing (none for a full export). */
+export function exportAllOptionNotes(options: ExportAllJobOptions): string[] {
+  const notes: string[] = [];
+  if (options.missionIds?.length) {
+    const n = options.missionIds.length;
+    notes.push(`Only patients in ${n} chosen mission${n === 1 ? "" : "s"}.`);
+  }
+  if (options.types?.length) notes.push(`Only these types: ${options.types.join(", ")}.`);
+  return notes;
+}
+
+/**
+ * The step for a job's narrowing. Without any it is exactly `createExportAllStep(deps)`, so an
+ * export-all job without options writes the same bytes as before. Missions go through the
+ * Phase 7 filter (P7-0 `ApiFilter`, no time window); types drop the other sources.
+ */
+export function createExportAllStepFor(
+  options: ExportAllJobOptions,
+  deps: ExportAllDeps,
+): StepFunction<ExportAllCursor> {
+  if (!narrowed(options)) return createExportAllStep(deps);
+  const types = options.types;
+  const sources = types?.length ? deps.sources.filter((s) => types.includes(s.resourceType)) : deps.sources;
+  const filter: ApiFilter | undefined = options.missionIds?.length ? { missionIds: options.missionIds } : undefined;
+  const inner = createExportAllStep({ ...deps, sources, filterFor: filter ? () => filter : deps.filterFor });
+  const notes = exportAllOptionNotes(options);
+  return async (job, ctx) => {
+    const result = await inner(job, ctx);
+    if (result.done && result.report) {
+      result.report = { ...result.report, notes: [...(result.report.notes ?? []), ...notes] };
+    }
+    return result;
+  };
+}
+
+/**
  * The export-all step the runner registers (lib/fhir/jobs/api.ts). Database sources and storage
- * are loaded on first use, so importing this module touches neither.
+ * are loaded on first use, so importing this module touches neither. A job with narrowing
+ * options (Phase 8) gets a step built for them; one without runs the plain step as before.
  */
 export const exportAllStep: StepFunction = async (job, ctx) => {
-  if (!defaultStep) {
+  if (!defaultStep || !defaultDeps) {
     const [{ databaseSources }, storage] = await Promise.all([
       import("./sources"),
       storageServiceAdapter(),
     ]);
-    defaultStep = createExportAllStep({ sources: databaseSources(), storage });
+    defaultDeps = { sources: databaseSources(), storage };
+    defaultStep = createExportAllStep(defaultDeps);
   }
-  return defaultStep(job, ctx);
+  const options = exportAllOptionsOf(job);
+  if (!narrowed(options)) return defaultStep(job, ctx);
+  return createExportAllStepFor(options, defaultDeps)(job, ctx);
 };

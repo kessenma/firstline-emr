@@ -2,7 +2,8 @@
 // Route shapes for the admin data exchange API (P2-C builds them, P2-D calls them). Admin only.
 //
 //   POST /api/admin/data-exchange/jobs
-//        JSON { kind: "export_all" }                                   → JobResponse (201)
+//        JSON { kind: "export_all", missionIds?: uuid[], types?: string[] } → JobResponse (201)
+//             (Phase 8: optional narrowing; without it every chart and type, as before)
 //        multipart form: kind=import_file, file=<.json|.ndjson|.zip>,
 //                        missionId=<uuid, optional>                    → JobResponse (201)
 //   GET  /api/admin/data-exchange/jobs?limit=20                        → JobListResponse
