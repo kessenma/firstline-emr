@@ -203,9 +203,8 @@ async function readSessionFromRequest(
     isAuth: true,
     userId: claims.id,
     email: claims.email,
-    accountType: claims.accountType,
-    isAdmin: claims.isAdmin,
-    doctorSpecialty: claims.doctorSpecialty,
+    // Admin flag, account type and specialties: from the database only
+    // (applyCurrentAccountState), never from the token.
     firstName: claims.firstName,
     lastName: claims.lastName,
     bearerTokenVersion: claims.tokenVersion,

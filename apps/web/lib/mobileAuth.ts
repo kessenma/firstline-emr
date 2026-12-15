@@ -5,11 +5,14 @@
 import { NextRequest } from "next/server";
 import { accountFromAuthorizationHeader } from "@/lib/sessionTokenAccount";
 
+/**
+ * Whose token it is. Rights (admin, account type) are not taken from the
+ * token: routes that need them use verifySessionFromRequest (lib/dal.ts),
+ * which reads them from the database.
+ */
 export interface MobileTokenUser {
   id: string;
   email: string;
-  accountType?: string;
-  isAdmin?: boolean;
 }
 
 /**
@@ -26,8 +29,6 @@ export async function verifyMobileToken(
   return {
     id: found.claims.id,
     email: found.claims.email,
-    accountType: found.claims.accountType,
-    isAdmin: found.claims.isAdmin,
   };
 }
 

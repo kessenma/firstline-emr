@@ -47,7 +47,17 @@ export interface SessionTokenUser {
   doctorSpecialty?: string[];
 }
 
-export interface SessionTokenClaims extends SessionTokenUser {
+/**
+ * What a session token is read for: whose it is and which token version it
+ * carries. The admin flag, account type and specialties the token also
+ * carries are left out on purpose: they are a copy from sign-in, so rights
+ * are always read from the database (lib/dal.ts).
+ */
+export interface SessionTokenClaims {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
   /** Token version the token was issued with (0 for tokens without one). */
   tokenVersion: number;
   /** Issued before tokens named their purpose. */
@@ -122,15 +132,9 @@ export function readSessionToken(
   return {
     id: claims.id,
     email: typeof claims.email === "string" ? claims.email : "",
-    accountType:
-      typeof claims.accountType === "string" ? claims.accountType : undefined,
-    isAdmin: typeof claims.isAdmin === "boolean" ? claims.isAdmin : undefined,
     firstName:
       typeof claims.firstName === "string" ? claims.firstName : undefined,
     lastName: typeof claims.lastName === "string" ? claims.lastName : undefined,
-    doctorSpecialty: Array.isArray(claims.doctorSpecialty)
-      ? claims.doctorSpecialty.filter((s): s is string => typeof s === "string")
-      : undefined,
     tokenVersion:
       typeof claims.tv === "number" && Number.isInteger(claims.tv)
         ? claims.tv

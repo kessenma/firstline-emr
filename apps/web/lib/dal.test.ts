@@ -21,8 +21,18 @@ mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefine
 mock.module("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 mock.module("next-auth/next", () => ({ getServerSession: async () => null }));
 mock.module("@/lib/auth", () => ({ authOptions: {} }));
+let accountReads = 0;
 mock.module("@/db", () => ({
-  db: { query: { users: { findFirst: async () => ({ ...account }) } } },
+  db: {
+    query: {
+      users: {
+        findFirst: async () => {
+          accountReads += 1;
+          return { ...account };
+        },
+      },
+    },
+  },
 }));
 
 let verifySessionFromRequest: (req: Request) => Promise<{ userId: string; isAdmin?: boolean } | null>;
@@ -39,6 +49,9 @@ beforeAll(async () => {
 afterEach(() => {
   account.tokenVersion = 0;
   account.authorized = true;
+  account.admin = { id: "adm-1" };
+  account.accountType = "Doctor";
+  account.doctorSpecialty = [];
   setSystemTime();
 });
 
@@ -89,5 +102,61 @@ describe("Bearer session tokens on API routes", () => {
     const token = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
     account.authorized = false;
     expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+  });
+});
+
+describe("rights come from the database on every request, not from the token", () => {
+  const adminToken = () =>
+    signSessionToken(
+      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: "Doctor", doctorSpecialty: ["Spine"] },
+      0,
+    );
+  const post = (path: string, token: string, body: unknown) =>
+    new Request(`http://localhost${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  test("an admin removed after sign-in: the phone's token gets 403 on admin routes", async () => {
+    const token = adminToken();
+    expect((await verifySessionFromRequest(withBearer(token)))?.isAdmin).toBe(true);
+
+    account.admin = null;
+    expect((await verifySessionFromRequest(withBearer(token)))?.isAdmin).toBe(false);
+
+    const { requireAdmin } = await import("./org/http");
+    const refused = await requireAdmin(withBearer(token));
+    expect(refused instanceof Response && refused.status).toBe(403);
+
+    const { POST } = await import("@/app/api/admin/POST/sign-out-phones/route");
+    const { NextRequest } = await import("next/server");
+    const res = await POST(
+      new NextRequest(post("/api/admin/POST/sign-out-phones", token, { userId: account.id })),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  test("account type and specialties are the database's too", async () => {
+    account.accountType = "Triage";
+    account.doctorSpecialty = ["Hand"];
+    const session = (await verifySessionFromRequest(withBearer(adminToken()))) as Record<string, unknown> | null;
+    expect(session?.accountType).toBe("Triage");
+    expect(session?.doctorSpecialty).toEqual(["Hand"]);
+  });
+
+  test("one account read per request", async () => {
+    accountReads = 0;
+    await verifySessionFromRequest(withBearer(adminToken()));
+    expect(accountReads).toBe(1);
+  });
+
+  test("reading a token gives no rights to look at", async () => {
+    const { readSessionToken } = await import("./sessionToken");
+    const claims = readSessionToken(adminToken()) as Record<string, unknown> | null;
+    expect(claims?.id).toBe(account.id);
+    expect(Object.keys(claims ?? {})).not.toContain("isAdmin");
+    expect(Object.keys(claims ?? {})).not.toContain("accountType");
+    expect(Object.keys(claims ?? {})).not.toContain("doctorSpecialty");
   });
 });
