@@ -10,6 +10,7 @@ import { demoBlockedBody } from "@firstline/shared/demo";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
+import { isPublicStaticFile } from "@/lib/publicFiles";
 
 /** `/api/fhir` and everything under it, and nothing else that merely starts with the letters. */
 function isFhirApiPath(pathname: string): boolean {
@@ -141,8 +142,8 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // bearer token, see app/api/fhir/. Answers 404 everywhere until an admin registers a client.
     isFhirApiPath(pathname);
 
-  // Also allow static files
-  const isStaticFile = pathname.match(/\.(.*)$/);
+  // Also allow files from public/ (see lib/publicFiles.ts)
+  const isStaticFile = isPublicStaticFile(pathname);
 
   // Allow all public routes and static files to pass through
   if (isPublicRoute || isStaticFile) {
@@ -216,7 +217,9 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
 }
 
 // Routes Proxy should run on
-// Exclude: _next/static, _next/image, favicon, other static files
+// Exclude: _next/static, _next/image and the favicon. Other files (images
+// included) go through isPublicStaticFile above, so only real files skip the
+// session check.
 // File upload routes skip the proxy as well: while the proxy runs on a request,
 // Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
 // (10 MB). Each of those routes checks its own caller and size limit; only
@@ -225,6 +228,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
 // reads an upload and fails until its address is listed here.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|admin/data-exchange/jobs|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|admin/data-exchange/jobs|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",
   ],
 };
