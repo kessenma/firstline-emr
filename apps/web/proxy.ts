@@ -142,8 +142,8 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // bearer token, see app/api/fhir/. Answers 404 everywhere until an admin registers a client.
     isFhirApiPath(pathname);
 
-  // Also allow files from public/ (see lib/publicFiles.ts)
-  const isStaticFile = isPublicStaticFile(pathname);
+  // Also allow static files
+  const isStaticFile = isPublicStaticFile(pathname); // see lib/publicFiles.ts
 
   // Allow all public routes and static files to pass through
   if (isPublicRoute || isStaticFile) {
