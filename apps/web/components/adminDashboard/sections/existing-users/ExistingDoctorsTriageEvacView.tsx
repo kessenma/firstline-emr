@@ -2,7 +2,8 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Minus, Edit, Search, X, Download, Mail, FileText, Globe } from 'lucide-react';
+import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, Smartphone } from 'lucide-react';
+import { AlertDialog } from "@/components/ui/alert-dialog";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/Table/Table";
@@ -37,6 +38,7 @@ export default function ExistingDoctorsTriageEvacView() {
         searchedUsers,
         loadingExistingUsers,
         handleMoveToDenied,
+        handleSignOutPhones,
         isCountryVisible,
         isDoctorSpecialtyVisible,
         toggleCountryVisibility,
@@ -47,6 +49,7 @@ export default function ExistingDoctorsTriageEvacView() {
     } = useExistingDoctorsAndTriageViewModel();
 
     const [editingUser, setEditingUser] = useState<User | null>(null);
+    const [phoneSignOutUser, setPhoneSignOutUser] = useState<User | null>(null);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const [isLogsExpanded, setIsLogsExpanded] = useState(false);
     const [isCallLogsExpanded, setIsCallLogsExpanded] = useState(false);
@@ -202,7 +205,7 @@ export default function ExistingDoctorsTriageEvacView() {
             key: 'actions',
             header: 'Actions',
             render: (_: any, user: User) => (
-                <div className="flex space-x-2">
+                <div className="flex gap-2">
                     <Button
                         onClick={() => handleMoveToDenied(user._id?.toString() || '')}
                         variant="outline"
@@ -228,6 +231,16 @@ export default function ExistingDoctorsTriageEvacView() {
                         title="Assign Mission"
                     >
                         <Globe className="w-4 h-4" />
+                    </Button>
+                    <Button
+                        type="button"
+                        onClick={() => setPhoneSignOutUser(user)}
+                        variant="outline"
+                        size="sm"
+                        title="Sign out of all phones"
+                        aria-label="Sign out of all phones"
+                    >
+                        <Smartphone className="w-4 h-4" />
                     </Button>
                     {user?.accountType === 'Doctor' && (
                         <Button
@@ -433,6 +446,21 @@ export default function ExistingDoctorsTriageEvacView() {
                     </div>
                 </DialogContent>
             </Dialog>
+
+            {/* Sign out of all phones */}
+            <AlertDialog
+                isOpen={!!phoneSignOutUser}
+                onClose={() => setPhoneSignOutUser(null)}
+                title="Sign out of all phones?"
+                description={`${`${phoneSignOutUser?.firstName || ''} ${phoneSignOutUser?.lastName || ''}`.trim() || 'This user'} will be signed out of the Firstline app on every phone and asked to sign in again. Their web sign-ins stay open.`}
+                actionLabel="Sign out of all phones"
+                onAction={() => {
+                    const target = phoneSignOutUser;
+                    setPhoneSignOutUser(null);
+                    const id = target?._id?.toString() || (target as any)?.id?.toString() || '';
+                    handleSignOutPhones(id);
+                }}
+            />
 
             {/* Medical License Modal */}
             <MedicalLicenseModal

@@ -144,6 +144,47 @@ export function useExistingDoctorsAndTriageViewModel() {
         [isAdmin, setToast, moveToDeniedMutation]
     );
 
+    // Ends every phone session of the account (the phone asks to sign in again).
+    const signOutPhonesMutation = useMutation({
+        mutationFn: async (userId: string) => {
+            const res = await fetch('/api/admin/POST/sign-out-phones', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ userId }),
+            });
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                throw new Error(body.message || 'Could not sign this user out of their phones.');
+            }
+            return res.json();
+        },
+        onSuccess: () => {
+            setToast({
+                title: 'Signed out of all phones',
+                description: 'Their phones will ask them to sign in again.',
+                variant: 'default',
+            });
+        },
+        onError: (error: any) => {
+            setToast({
+                title: 'Error',
+                description: error.message || 'Could not sign this user out of their phones.',
+                variant: 'destructive',
+            });
+        },
+    });
+
+    const handleSignOutPhones = useCallback(
+        (userId: string) => {
+            if (!isAdmin || !userId) return;
+            signOutPhonesMutation.mutate(userId);
+        },
+        [isAdmin, signOutPhonesMutation]
+    );
+
     const toggleCountryVisibility = useCallback(() => setIsCountryVisible((prev) => !prev), []);
     const toggleDoctorSpecialtyVisibility = useCallback(() => setIsDoctorSpecialtyVisible((prev) => !prev), []);
 
@@ -296,6 +337,8 @@ export function useExistingDoctorsAndTriageViewModel() {
         toggleCountryVisibility,
         toggleDoctorSpecialtyVisibility,
         handleMoveToDenied,
+        handleSignOutPhones,
+        signingOutPhones: signOutPhonesMutation.isPending,
         handleEditUser,
         handleSendFollowUp,
         searchTerm,
