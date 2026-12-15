@@ -1,7 +1,6 @@
 // apps/web/lib/auth.ts
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import type { NextAuthOptions, User as NextAuthUser } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import type { Account, Profile } from "next-auth";
@@ -10,15 +9,16 @@ import type { Account, Profile } from "next-auth";
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
 import { db } from "@/db/connection";
-import { users, admins, userSettings, passkeyCredentials, totpCredentials } from "@/db/schema";
+import { users, admins, userSettings } from "@/db/schema";
 import { FeatureFlags } from "@/lib/featureFlags";
-import { eq, and, count as drizzleCount } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Languages } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
+import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { signSessionToken } from "@/lib/sessionToken";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
@@ -135,7 +135,7 @@ export const authOptions: NextAuthOptions = {
         if (!credentials) throw new Error("Missing credentials");
         const { email, password, passkeyToken } = credentials;
         const isDev = process.env.NODE_ENV !== "production";
-        if (isDev) console.log("🔐 Attempting login for:", email);
+        if (isDev) console.log("🔐 Sign-in attempt");
 
         // Find user by email (case-insensitive)
         const user = await db.query.users.findFirst({
@@ -147,12 +147,12 @@ export const authOptions: NextAuthOptions = {
         });
 
         if (!user) {
-          if (isDev) console.log("❌ User not found:", email);
+          if (isDev) console.log("❌ Sign-in refused: no such account");
           throw new Error("That email does not exist in our database.");
         }
 
         if (!user.authorized) {
-          if (isDev) console.log("❌ User not authorized:", email);
+          if (isDev) console.log("❌ Sign-in refused: account not approved");
           throw new Error("Your account has not been approved yet.");
         }
 
@@ -174,13 +174,13 @@ export const authOptions: NextAuthOptions = {
         // Password authentication path
         else if (password) {
           if (!user.password) {
-            if (isDev) console.log("❌ User has no password:", email);
+            if (isDev) console.log("❌ Sign-in refused: account has no password");
             throw new Error("Please reset your password.");
           }
 
           const isPasswordValid = await bcrypt.compare(password, user.password);
           if (!isPasswordValid) {
-            if (isDev) console.log("❌ Invalid password for:", email);
+            if (isDev) console.log("❌ Sign-in refused: wrong password");
             throw new Error("Invalid password");
           }
         }
@@ -189,83 +189,24 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Password or passkey token required");
         }
 
-        // 2FA enforcement for password-based logins
-        // Passkey logins already satisfy 2FA (biometric + possession)
-        // TOTP-verified logins come through as passkeyToken (same JWT format)
-        if (password && FeatureFlags.REQUIRE_2FA_LOGIN && !FeatureFlags.SKIP_2FA_IN_DEV) {
-          // Check if user has any 2FA methods configured
-          const [passkeyCount] = await db
-            .select({ count: drizzleCount() })
-            .from(passkeyCredentials)
-            .where(
-              and(
-                eq(passkeyCredentials.userId, user.id),
-                eq(passkeyCredentials.isActive, true),
-              ),
-            );
-          const [totpCount] = await db
-            .select({ count: drizzleCount() })
-            .from(totpCredentials)
-            .where(
-              and(
-                eq(totpCredentials.userId, user.id),
-                eq(totpCredentials.isActive, true),
-                eq(totpCredentials.isVerified, true),
-              ),
-            );
-
-          const hasPasskey = (passkeyCount?.count ?? 0) > 0;
-          const hasTotp = (totpCount?.count ?? 0) > 0;
-          // Approving in the staff Telegram bot counts as a second step (sign-in plan, D7).
-          const hasTelegram = await telegramSignInAvailable(user.id);
-          const has2FA = hasPasskey || hasTotp || hasTelegram;
-
-          if (has2FA) {
-            // User has 2FA configured — require verification
-            const methods: string[] = [];
-            if (hasTelegram) methods.push("telegram");
-            if (hasTotp) methods.push("totp");
-            if (hasPasskey) methods.push("passkey");
-
-            const loginToken = jwt.sign(
-              {
-                userId: user.id,
-                email: user.email,
-                purpose: "2fa_login",
-              },
-              JWT_SECRET,
-              { expiresIn: "5m" },
-            );
-
+        // Second step for password sign-ins (passkey and code sign-ins come
+        // through as passkeyToken). An account with an authenticator app is
+        // always asked; other second steps follow REQUIRE_2FA_LOGIN
+        // (lib/signInSecondStep.ts). During a setup period the password alone
+        // still signs in.
+        if (password) {
+          const step = await passwordSignInSecondStep(user, {
+            secret: JWT_SECRET,
+            telegram: telegramSignInAvailable,
+            gracePeriodDays: FeatureFlags.TWO_FA_GRACE_PERIOD_DAYS,
+          });
+          if (step.kind === "ask") {
             throw new Error(
-              `2FA_REQUIRED:${loginToken}:${methods.join(",")}`,
+              `2FA_REQUIRED:${step.loginToken}:${step.methods.join(",")}`,
             );
-          } else if (FeatureFlags.REQUIRE_2FA_LOGIN) {
-            // No 2FA configured but it's required — handle grace period
-            if (!user.twoFactorStatus) {
-              // First time: set grace period
-              const graceDeadline = new Date();
-              graceDeadline.setDate(
-                graceDeadline.getDate() + FeatureFlags.TWO_FA_GRACE_PERIOD_DAYS,
-              );
-              await db
-                .update(users)
-                .set({
-                  twoFactorStatus: "setup_pending",
-                  twoFactorGraceDeadline: graceDeadline,
-                  updatedAt: new Date(),
-                })
-                .where(eq(users.id, user.id));
-              // Allow login during grace period — handled below
-            } else if (
-              user.twoFactorStatus === "setup_pending" &&
-              user.twoFactorGraceDeadline &&
-              new Date() > user.twoFactorGraceDeadline
-            ) {
-              // Grace period expired — block login
-              throw new Error("2FA_SETUP_REQUIRED");
-            }
-            // During grace period: allow login (needs2FASetup will be set in session)
+          }
+          if (step.kind === "setup-required") {
+            throw new Error("2FA_SETUP_REQUIRED");
           }
         }
 
@@ -275,7 +216,7 @@ export const authOptions: NextAuthOptions = {
           .set({ lastLogin: new Date(), updatedAt: new Date() })
           .where(eq(users.id, user.id));
 
-        if (isDev) console.log("✅ Login successful for:", email);
+        if (isDev) console.log("✅ Sign-in finished");
 
         const isAdmin = !!user.admin;
 
@@ -353,10 +294,6 @@ export const authOptions: NextAuthOptions = {
 
         if (isDev) {
           console.log("🔑 JWT callback - Setting user ID:", sessionUser.id);
-          console.log(
-            "🔑 JWT callback - Setting user email:",
-            sessionUser.email,
-          );
         }
       }
 
@@ -463,7 +400,6 @@ export const authOptions: NextAuthOptions = {
       if (process.env.NODE_ENV !== "production") {
         console.log("--- SignIn Callback ---");
         console.log("Account:", account?.provider);
-        console.log("Profile email:", profile?.email);
       }
 
       return true; // Allow sign in for other providers

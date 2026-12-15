@@ -1,5 +1,6 @@
-// Phone sign-in (/api/auth/mobile-login and its verify-2fa step) with a stand-in
-// database: accounts with an authenticator get a second step, accounts without
+// Phone sign-in (/api/auth/mobile-login and its verify-2fa step) and web
+// sign-in (NextAuth credentials) with a stand-in database: accounts with an
+// authenticator get a second step whatever the settings say, accounts without
 // one sign in as before.
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import jwt from "jsonwebtoken";
@@ -86,6 +87,7 @@ mock.module("@/lib/confirmations/signIn", () => ({
 }));
 
 let login: (req: Request) => Promise<Response>;
+let webStep: (email: string) => Promise<{ kind: string; methods?: string[] }>;
 let verify2fa: (req: Request) => Promise<Response>;
 let totpSecret = "";
 let resetAttempts: () => void;
@@ -97,6 +99,12 @@ beforeAll(async () => {
   login = (req) => loginRoute.POST(new NextRequest(req));
   verify2fa = (req) => verifyRoute.POST(new NextRequest(req));
   resetAttempts = (await import("@/lib/totpAttempts"))._resetTotpFailures;
+  // Web sign-in (lib/auth.ts authorize) makes the same call after the password.
+  const { passwordSignInSecondStep } = await import("@/lib/signInSecondStep");
+  webStep = (email) => {
+    const u = state.users.find((x) => x.email === email)!;
+    return passwordSignInSecondStep(u, { secret: SECRET, gracePeriodDays: 14 });
+  };
 
   const { generateTotpSecret } = await import("@/lib/totp");
   const generated = generateTotpSecret("amal@example.test");
@@ -239,4 +247,68 @@ describe("phone sign-in with an authenticator", () => {
     expect(res.status).toBe(200);
     expect(typeof (await res.json()).authToken).toBe("string");
   });
+});
+
+// Settings that would otherwise let a password alone through.
+function withSettings(env: Record<string, string | undefined>, run: () => Promise<void>) {
+  return async () => {
+    const saved: Record<string, string | undefined> = {};
+    for (const k of Object.keys(env)) {
+      saved[k] = process.env[k];
+      if (env[k] === undefined) delete process.env[k];
+      else process.env[k] = env[k];
+    }
+    try {
+      await run();
+    } finally {
+      for (const k of Object.keys(saved)) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  };
+}
+
+const SKIPPING_SETTINGS = [
+  { name: "REQUIRE_2FA_LOGIN off", env: { REQUIRE_2FA_LOGIN: "false" } },
+  { name: "REQUIRE_2FA_LOGIN unset", env: { REQUIRE_2FA_LOGIN: undefined } },
+  { name: "SKIP_2FA_IN_DEV on", env: { REQUIRE_2FA_LOGIN: "true", SKIP_2FA_IN_DEV: "true" } },
+];
+
+describe("an account with an authenticator is always asked", () => {
+  for (const s of SKIPPING_SETTINGS) {
+    test(
+      `phone, ${s.name}`,
+      withSettings(s.env, async () => {
+        const res = await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }));
+        const body = await res.json();
+        expect(body.requires2FA).toBe(true);
+        expect(body.methods).toEqual(["totp"]);
+        expect(body.authToken).toBeUndefined();
+        expect(body.token).toBeUndefined();
+      }),
+    );
+
+    test(
+      `web, ${s.name}`,
+      withSettings(s.env, async () => {
+        const step = await webStep("amal@example.test");
+        expect(step.kind).toBe("ask");
+        expect(step.methods).toEqual(["totp"]);
+      }),
+    );
+  }
+
+  test(
+    "an account without one still signs in with the password when the setting is off",
+    withSettings({ REQUIRE_2FA_LOGIN: "false" }, async () => {
+      const res = await login(post("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password" }));
+      const body = await res.json();
+      expect(body.success).toBe(true);
+      expect(typeof body.authToken).toBe("string");
+
+      expect((await webStep("basim@example.test")).kind).toBe("none");
+    }),
+  );
+
 });
