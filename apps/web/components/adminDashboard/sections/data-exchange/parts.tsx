@@ -62,6 +62,18 @@ export function formatWhen(iso: string | null | undefined): string {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** A finish time after a start: the time alone on the same day, else the full date and time. */
+export function formatFinish(startIso: string | null | undefined, finishIso: string | null | undefined): string {
+  if (!finishIso) return "";
+  const end = new Date(finishIso);
+  if (Number.isNaN(end.getTime())) return "";
+  const start = startIso ? new Date(startIso) : null;
+  if (start && !Number.isNaN(start.getTime()) && start.toDateString() === end.toDateString()) {
+    return end.toLocaleTimeString(undefined, { timeStyle: "short" });
+  }
+  return formatWhen(finishIso);
+}
+
 const numCell = "px-3 py-2 text-right tabular-nums";
 
 /**

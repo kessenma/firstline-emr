@@ -4,7 +4,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { apiExportTitle, kindLabel, runSummary } from "./jobDisplay";
-import { formatWhen, Panel, StatusBadge } from "./parts";
+import { formatFinish, formatWhen, Panel, StatusBadge } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 
 export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
@@ -52,7 +52,7 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
                         <span className="font-medium">{api ? api.title : kindLabel(job.kind)}</span>
                         {api && (
                           <span className="text-xs text-muted-foreground">
-                            {job.finishedAt ? `${api.level} · finished ${formatWhen(job.finishedAt)}` : api.level}
+                            {job.finishedAt ? `${api.level} · finished ${formatFinish(job.createdAt, job.finishedAt)}` : api.level}
                           </span>
                         )}
                         {job.fileName && (
