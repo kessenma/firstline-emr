@@ -24,6 +24,24 @@ function noIndex(response: NextResponse): NextResponse {
 }
 
 /**
+ * Read the rest of the upload and drop it, keeping nothing in memory. A
+ * browser that is still sending when the answer comes and the connection
+ * closes reports a network error instead of the answer. Next reads the whole
+ * body for the proxy before the proxy answers, so this does the same.
+ */
+async function discardBody(req: Request): Promise<void> {
+  if (!req.body || req.bodyUsed) return;
+  try {
+    const reader = req.body.getReader();
+    while (!(await reader.read()).done) {
+      // dropped
+    }
+  } catch {
+    // The client went away: nothing left to answer.
+  }
+}
+
+/**
  * The answer to send instead of running the route, or null to run it.
  * On a demo, a request the policy blocks gets the contract's 403 and a
  * simulated one gets its success reply; one it lets through that can change
@@ -43,9 +61,11 @@ export async function demoBlockForUpload(
   const { pathname } = new URL(req.url);
   const decision = demoDecision(req.method, pathname);
   if (decision === "block") {
+    await discardBody(req);
     return noIndex(NextResponse.json(demoBlockedBody(), { status: 403 }));
   }
   if (decision === "simulate") {
+    await discardBody(req);
     return noIndex(
       NextResponse.json({ success: true, demo: true, message: "Not stored in the demo" }),
     );
