@@ -87,6 +87,10 @@ export const dataExchangeApi = {
   cancel: (id: string, token?: string) =>
     request<JobResponse>(`/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" }, token).then((r) => r.job),
 
+  /** "Leave for another admin": one notice to the other admins; the run keeps waiting. */
+  handOver: (id: string, token?: string) =>
+    request<{ job: JobView; notified: boolean }>(`/jobs/${encodeURIComponent(id)}/hand-over`, { method: "POST" }, token),
+
   /** Names of a send's patients (reopened from Past runs). A read; it writes no log row. */
   patientNames: (id: string, token?: string) =>
     request<PatientNamesResponse>(`/jobs/${encodeURIComponent(id)}/patient-names`, { method: "GET" }, token).then((r) => r.names),

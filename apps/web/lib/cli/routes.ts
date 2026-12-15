@@ -28,7 +28,7 @@ export const CLI_ROUTE_RULES: readonly CliRouteRule[] = [
   { route: `POST ${DX}/jobs/[id]/confirm`, scope: "any", note: "the job kind's scope, checked inside" },
   { route: `POST ${DX}/jobs/[id]/cancel`, scope: "any", note: "the job kind's scope, checked inside" },
   { route: `POST ${DX}/jobs/[id]/undo`, scope: "any", note: "import (a pull: import or openemr), checked inside" },
-  { route: `POST ${DX}/jobs/[id]/hand-over`, scope: "any", note: "CLI only; the job kind's scope, checked inside (CD16)" },
+  { route: `POST ${DX}/jobs/[id]/hand-over`, scope: "any", note: "the job kind's scope, checked inside; web admins too (CD16)" },
   { route: `GET ${DX}/jobs/[id]/files/[resourceType]`, scope: "export", note: "export files" },
   { route: `GET ${DX}/jobs/[id]/patient-names`, scope: "any", note: "a read-only lookup: names in a send's report (Kyle, 2026-12-15)" },
   // P8-0 additions.

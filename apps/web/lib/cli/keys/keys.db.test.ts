@@ -380,6 +380,31 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
       expect(view.handedOver).toBe(true);
     });
 
+    test("a web admin leaves it for another admin: one notice, not to themselves; CLI-only no more", async () => {
+      const other = await madeUpAdmin("other");
+      const jobId = await waitingJob();
+      const actor = { userId: admin.userId, name: admin.name };
+      const first = await service.handOverToAdmins(jobId, actor);
+      expect(first.notified).toBe(true);
+      expect(first.job.handedOver).toBe(true);
+      expect((await service.handOverToAdmins(jobId, actor)).notified).toBe(false);
+      const ns = await db.select().from(schema.notifications).where(eq(schema.notifications.sourceId, jobId));
+      expect(ns).toHaveLength(1);
+      expect(ns[0].message).toContain("left it for another admin");
+      const to = await db
+        .select({ userId: schema.userNotifications.userId })
+        .from(schema.userNotifications)
+        .where(eq(schema.userNotifications.notificationId, ns[0].id));
+      const ids = to.map((r) => r.userId);
+      expect(ids).toContain(other.userId);
+      expect(ids).not.toContain(admin.userId);
+      // Someone decides: every copy is dismissed.
+      await service.cancelJob(jobId, { userId: other.userId, name: other.name });
+      const c = await copies(jobId);
+      expect(c.length).toBeGreaterThan(0);
+      expect(c.every((x) => x.dismissed)).toBe(true);
+    });
+
     async function noticeFor(jobId: string, adminIds: string[]) {
       await helpers.createNotificationWithRecipients(
         { sourceId: jobId, message: "An import from the command line (Zz) is waiting.", type: "system_notification", subject: "Import waiting for an admin", redirectTo: "/admin" },

@@ -58,4 +58,16 @@ describe("hand-over notice (CD16)", () => {
     );
     expect(handOverNotice(job("pull", 1), null).title).toBe("Pull waiting for an admin");
   });
+  test("left by a web admin: their name, and not sent to them", () => {
+    const n = handOverNotice(job("import_file", 2), { admin: { userId: "u-1", name: "Amira Haddad" } });
+    expect(n.message).toBe(
+      "An import is waiting: 2 possible duplicates to decide in Data exchange. Amira Haddad left it for another admin.",
+    );
+    expect(n.excludeUserIds).toEqual(["u-1"]);
+    expect(n.title).toBe("Import waiting for an admin");
+    expect(handOverNotice(job("pull", 0), { admin: { userId: "u-2", name: null } }).message).toBe(
+      "A pull from OpenEMR is waiting: its preview is ready to review in Data exchange. An admin left it for another admin.",
+    );
+    expect(handOverNotice(job("pull", 1), { keyName: "nightly" }).excludeUserIds).toBeUndefined();
+  });
 });

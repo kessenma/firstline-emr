@@ -490,19 +490,20 @@ export async function cancelJob(id: string, actor: Actor): Promise<JobView> {
 // ── Hand-over (CD16) ──
 
 /**
- * An unattended command-line import or pull stopped on possible duplicates: one notice to the
- * admins (claimed with admin_notice_at), the job waits in Data exchange. Repeating it is harmless.
+ * Hands an import or pull waiting for confirmation over to the admins with one notice (CD16):
+ * from an unattended command-line run, or from a web admin's "Leave for another admin" (who
+ * doesn't get the notice; Kyle, 2026-12-15). Repeating it sends nothing new.
  */
-export async function handOverForCli(id: string, actor: Actor): Promise<{ job: JobView; notified: boolean }> {
+export async function handOverToAdmins(id: string, actor: Actor): Promise<{ job: JobView; notified: boolean }> {
   const job = await mustLoad(id);
-  if (!actor.cli) throw new JobApiError(403, "Only the command line hands a run over to the admins");
   if (job.kind !== "import_file" && job.kind !== "pull") {
     throw new JobApiError(409, "Only an import or a pull waiting for confirmation can be handed over");
   }
   if (job.status !== "awaiting_confirmation") {
     throw new JobApiError(409, "Only an import or a pull waiting for confirmation can be handed over");
   }
-  const notified = await handOverJob(db, job, actor.cli.keyName, { now: new Date() });
+  const by = actor.cli ? { keyName: actor.cli.keyName } : { admin: { userId: actor.userId, name: actor.name } };
+  const notified = await handOverJob(db, job, by, { now: new Date() });
   return { job: await viewOf((await loadJob(db as JobsDb, id)) ?? job), notified };
 }
 
