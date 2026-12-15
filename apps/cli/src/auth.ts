@@ -102,23 +102,24 @@ export class TokenSource {
   async get(force: boolean): Promise<string> {
     const now = this.rt.now().getTime();
     if (!force && this.cached && now < this.cached.validUntil) return this.cached.token;
-    const assertion = signAssertion(this.config.privateJwk, {
-      keyId: this.config.keyId,
-      audience: tokenAudience(this.config),
-      now: this.rt.now(),
-    });
     const res = await this.client.request<TokenResponse>("/api/cli/token", {
       method: "POST",
       auth: false,
-      // A new jti per call: retried only when the request can't have reached the app.
+      // A new jti per call: retried only when the request can't have reached the app, or after a
+      // 429 or a proxy's 502/503. The server records a jti before its rate limit answers, so
+      // every attempt signs a new assertion (a repeated one is refused as already used).
       idempotent: false,
-      form: {
+      form: () => ({
         grant_type: CLI_TOKEN_FORM.grantType,
         client_assertion_type: CLI_TOKEN_FORM.assertionType,
-        client_assertion: assertion,
+        client_assertion: signAssertion(this.config.privateJwk, {
+          keyId: this.config.keyId,
+          audience: tokenAudience(this.config),
+          now: this.rt.now(),
+        }),
         // Shown to admins as the key's CLI version (CD18 → last used).
         cli_version: CLI_VERSION,
-      },
+      }),
     });
     const answer = res.body;
     if (!answer || typeof answer.access_token !== "string") {

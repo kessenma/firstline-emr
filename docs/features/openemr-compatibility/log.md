@@ -1041,3 +1041,21 @@ Next:       lead merges; flip the status row to Available at the phase check.
 Watch out:  The compose docs don't list volumes, so the firstline-cli volume is named on the
             command-line page only. "1 possible duplicate need an admin's decision" (CLI grammar).
 
+
+## 2026-12-15 · Phase 8 check support · worker openemr-p8-check
+Did:        phase-8.ts covers the follow-up commands (auto-send status/on/missions/off, document
+            category, disconnect then connect and sign in again, api-clients with and without the
+            scope, the web's Leave for another admin through the hand-over route). CLI fix: a 429
+            (or a proxy's 502/503) from the token route was retried with the same signed assertion,
+            which the server had already recorded: exit 3 "already used"; each attempt signs anew.
+            phase-7.ts after phase-6.ts on one database: phase-6 restores a backup, and a `_since`
+            before the last restore makes a full export (RD10); the run now moves that restore row
+            back with its records (test state, not a product bug).
+Checked:    phase-8 38/38 twice in a row; phase-6 20/20 then phase-7 18/21 before the change and
+            21/21 after on one fresh DB (again 21/21 without a recent restore); cli 296/0 and types;
+            t2 at 108de53b: laptop CLI exports across two redeploys, every zip equal to its job's
+            counts (one started while t2 was down, one cut during its download), reseeded, key
+            revoked, no open session; commitlint.
+State:      branch openemr-p8-check pushed; scratch DBs, buckets, dev servers and keys removed.
+Watch out:  a t2 redeploy stops the whole old stack before it starts the new one (about 20 s down;
+            the web container takes its full 30 s stop timeout); no two web containers at once.

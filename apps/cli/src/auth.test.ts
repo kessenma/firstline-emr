@@ -105,6 +105,33 @@ describe("TokenSource", () => {
     expect(fl.state.lastAssertion?.payload.aud).toBe(`${fl.server}/api/cli/token`);
   });
 
+  test("a 429 from the token route is retried with a newly signed assertion (a used jti is refused)", async () => {
+    const t = testIo();
+    const fl = startFirstline({ now: () => t.io.now!() });
+    fake = fl.fake;
+    const { publicJwk, privateJwk } = makeKeyPair();
+    fl.state.publicJwk = publicJwk as never;
+    // As the real route: the assertion's jti is recorded before the 30-a-minute limit answers 429.
+    const original = fl.fake.routes.get("POST /api/cli/token")!;
+    const jtis: string[] = [];
+    fl.fake.on("POST /api/cli/token", (req, url, body) => {
+      const jti = String(part(new URLSearchParams(body).get("client_assertion") ?? "", 1).jti);
+      jtis.push(jti);
+      if (jtis.length === 1) {
+        fl.state.jtis.add(jti);
+        return json({ error: "rate_limited", error_description: "More than 30 token requests a minute." }, 429, { "Retry-After": "2" });
+      }
+      return original(req, url, body);
+    });
+    const rt = runtimeOf(t.io);
+    const config = { version: 1, server: fl.server, address: fl.server, keyId: fl.state.keyId, privateJwk } as ServerConfig;
+    const token = await new TokenSource(new HttpClient(fl.server, rt), config, rt, () => {}).get(false);
+    expect(token.startsWith("flc_")).toBe(true);
+    expect(jtis.length).toBe(2);
+    expect(jtis[1]).not.toBe(jtis[0]);
+    expect(t.sleeps).toEqual([2000]);
+  });
+
   test("a refused key is exit 3 with the server's words", async () => {
     const t = testIo();
     const fl = startFirstline({ now: () => t.io.now!(), expiresInDays: -1 });
