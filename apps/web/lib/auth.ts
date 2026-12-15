@@ -20,9 +20,16 @@ import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { signSessionToken } from "@/lib/sessionToken";
-import { requireCurrentWebSession } from "@/lib/webSessions";
+import { currentWebSessionRights } from "@/lib/webSessions";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
+
+/** The account type a session shows (the same fallback as sign-in). */
+function sessionAccountType(value: string | null | undefined): AccountType {
+  return value === "Doctor" || value === "Triage" || value === "Evac"
+    ? value
+    : "Triage";
+}
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -246,20 +253,11 @@ export const authOptions: NextAuthOptions = {
       const extendedToken = token as unknown as ExtendedJWT;
 
       // An existing session ends once the account's web session version has
-      // moved on (password change); NextAuth then clears the cookie.
-      if (!user) {
-        await requireCurrentWebSession(extendedToken);
-      }
-
-      if (trigger === "update" && session?.user?.doctorSpecialty) {
-        extendedToken.doctorSpecialty = (
-          session.user.doctorSpecialty as string[]
-        ).filter((specialty) =>
-          Object.values(DoctorSpecialtyList).includes(
-            specialty as DoctorSpecialtyList,
-          ),
-        ) as DoctorSpecialtyList[];
-      }
+      // moved on (password change); NextAuth then clears the cookie. The same
+      // read gives the account's current rights (below).
+      const currentRights = user
+        ? undefined
+        : await currentWebSessionRights(extendedToken);
 
       if (trigger === "update" && session?.user?.languages) {
         extendedToken.languages = (session.user.languages as string[]).filter(
@@ -370,14 +368,21 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
-      if (trigger === "update" && session?.user?.accountType) {
-        if (isDev) {
-          console.log(
-            "Update triggered. New account type:",
-            session.user.accountType,
-          );
-        }
-        extendedToken.accountType = session.user.accountType as AccountType;
+      // Admin flag, account type and specialties follow the database on every
+      // session read (the read above), so a promotion or removal reaches the
+      // cookie and useSession() without a new sign-in. A client's
+      // `update({ user: { accountType } })` only asks for this re-read: its
+      // values are not copied. Server checks read the account through
+      // lib/dal.ts; proxy.ts uses isAdmin only to pick a redirect.
+      if (currentRights) {
+        extendedToken.isAdmin = currentRights.isAdmin;
+        extendedToken.accountType = sessionAccountType(currentRights.accountType);
+        extendedToken.doctorSpecialty = currentRights.doctorSpecialty.filter(
+          (specialty): specialty is DoctorSpecialtyList =>
+            Object.values(DoctorSpecialtyList).includes(
+              specialty as DoctorSpecialtyList,
+            ),
+        );
       }
 
       return extendedToken as unknown as JWT;
