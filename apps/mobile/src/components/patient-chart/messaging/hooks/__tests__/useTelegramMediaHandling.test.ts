@@ -28,9 +28,24 @@ jest.mock('../../../../../services/OrgProfileService', () => ({
   orgProfileStore: { isDemo: jest.fn(() => false) },
 }));
 
+jest.mock('@dr.pogodin/react-native-fs', () => ({
+  CachesDirectoryPath: '/caches',
+  mkdir: jest.fn(async () => undefined),
+  exists: jest.fn(async () => false),
+  moveFile: jest.fn(async () => undefined),
+  unlink: jest.fn(async () => undefined),
+}));
+
+import { Image } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 import { installRecordingFormData, partsOf } from '../../../../../testing/recordingFormData';
+import { clearDemoMedia, demoMediaFor, demoMediaStore } from '../../../../../services/demoMedia';
+import { samplePhotoUri, sampleVoiceNoteUri } from '../../../../../services/demoSamples';
+import { orgProfileStore } from '../../../../../services/OrgProfileService';
 import { useTelegramMediaHandling } from '../useTelegramMediaHandling';
+
+const setDemo = (demo: boolean) => (orgProfileStore.isDemo as jest.Mock).mockReturnValue(demo);
+const fsMock = jest.requireMock('@dr.pogodin/react-native-fs') as { moveFile: jest.Mock };
 
 const powersync = jest.requireMock('../../../../../hooks/powersync').__state as {
   isConnected: boolean;
@@ -68,7 +83,9 @@ beforeAll(() => {
 
 afterAll(() => restoreFormData());
 
-beforeEach(() => {
+beforeEach(async () => {
+  setDemo(false);
+  await clearDemoMedia();
   jest.clearAllMocks();
   jest.spyOn(Date, 'now').mockReturnValue(NOW);
   powersync.isConnected = true;
@@ -230,5 +247,104 @@ describe('outside the demo: a voice note in the patient chat', () => {
       _id: `queued-audio-${NOW}`,
       type: 'audio',
     });
+  });
+
+  it('keeps nothing in the demo list', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ filePath: 'prod/telegram/knee.jpg', signedUrl: 'https://files.example.org/knee' }))
+      .mockResolvedValueOnce(jsonResponse({ message: { _id: 'msg-1' } }));
+    const { result } = renderMedia();
+
+    await act(async () => {
+      await result.current.sendImage(PHOTO);
+    });
+
+    expect(demoMediaStore.getSnapshot()).toEqual([]);
+    expect(fsMock.moveFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('in the demo: a photo or voice note in the patient chat stays on the phone', () => {
+  const PLACE = { kind: 'chat', telegramChatId: CHAT } as const;
+
+  /** Nothing went to the server, now or for later, and the thread was told nothing was sent. */
+  const expectNothingSentOrQueued = () => {
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(powersync.execute).not.toHaveBeenCalled();
+    expect(onMediaSent).not.toHaveBeenCalled();
+    expect(onMediaQueued).not.toHaveBeenCalled();
+  };
+
+  beforeEach(() => setDemo(true));
+
+  it('keeps a photo locally and makes no request', async () => {
+    const { result } = renderMedia();
+
+    await act(async () => {
+      await result.current.sendImage(PHOTO);
+    });
+
+    expectNothingSentOrQueued();
+    const kept = demoMediaFor(PLACE);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ type: 'image', sample: false });
+    expect(fsMock.moveFile).toHaveBeenCalledWith('/tmp/picked/knee.jpg', `/caches/demo-media/${kept[0].id}.jpg`);
+    expect(kept[0].uri).toBe(`file:///caches/demo-media/${kept[0].id}.jpg`);
+    expect(result.current.uploadError).toBeNull();
+    expect(result.current.isUploading).toBe(false);
+  });
+
+  it('keeps a voice note locally, with its length, and makes no request', async () => {
+    const { result } = renderMedia();
+
+    await act(async () => {
+      await result.current.sendAudio(VOICE, 7);
+    });
+
+    expectNothingSentOrQueued();
+    const kept = demoMediaFor(PLACE);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ type: 'audio', durationSeconds: 7, sample: false });
+    expect(kept[0].uri).toBe(`file:///caches/demo-media/${kept[0].id}.wav`);
+  });
+
+  it('queues nothing when offline either: no row for a later upload', async () => {
+    powersync.isConnected = false;
+    const { result } = renderMedia();
+
+    await act(async () => {
+      await result.current.sendImage(PHOTO);
+      await result.current.sendAudio(VOICE, 7);
+    });
+
+    expectNothingSentOrQueued();
+    expect(demoMediaFor(PLACE).map((item) => item.type)).toEqual(['image', 'audio']);
+  });
+
+  it('attaches the samples that ship with the app, left where the app keeps them', async () => {
+    const resolve = jest.spyOn(Image, 'resolveAssetSource');
+    resolve.mockReturnValue({ uri: 'file:///app/assets/demo-sample-photo.jpg', width: 1200, height: 900, scale: 1 });
+    const photo = samplePhotoUri()!;
+    resolve.mockReturnValue({ uri: 'file:///app/assets/demo-sample-voice-note.m4a', width: 0, height: 0, scale: 1 });
+    const voice = (await sampleVoiceNoteUri())!;
+    const { result } = renderMedia();
+
+    await act(async () => {
+      await result.current.sendImage(photo);
+      await result.current.sendAudio(voice, 8);
+    });
+
+    expectNothingSentOrQueued();
+    expect(fsMock.moveFile).not.toHaveBeenCalled();
+    expect(demoMediaFor(PLACE)).toEqual([
+      expect.objectContaining({ type: 'image', uri: photo, fileName: 'demo-sample-photo.jpg', sample: true }),
+      expect.objectContaining({
+        type: 'audio',
+        uri: voice,
+        fileName: 'demo-sample-voice-note.m4a',
+        durationSeconds: 8,
+        sample: true,
+      }),
+    ]);
   });
 });
