@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ExitCode } from "@firstline/shared/cli";
-import { HttpClient, backoffMs, exitCodeForStatus, retryAfterMs } from "./http";
+import { HttpClient, backoffMs, exitCodeForStatus, messageFrom, retryAfterMs } from "./http";
 import { CliError } from "./output";
 import { json, startFake, testIo, type Fake } from "./fakeServer.test";
 import { runtimeOf } from "./output";
@@ -50,6 +50,13 @@ describe("pure helpers", () => {
     expect(exitCodeForStatus(501)).toBe(ExitCode.NotSetUp);
     expect(exitCodeForStatus(503)).toBe(ExitCode.NotSetUp);
     expect(exitCodeForStatus(418)).toBe(ExitCode.Failed);
+  });
+  test("error text: the route's error with details; the token route's description over its code", () => {
+    expect(messageFrom(400, JSON.stringify({ error: "Bad file", details: ["line 3"] }))).toBe("Bad file (line 3)");
+    const refused = { error: "invalid_client", error_description: "This key was revoked. Make a new key in Data exchange." };
+    expect(messageFrom(401, JSON.stringify(refused))).toBe(refused.error_description);
+    expect(messageFrom(401, JSON.stringify({ error: "invalid_client" }))).toBe("invalid_client");
+    expect(messageFrom(502, "<html>proxy</html>")).toBe("Firstline answered 502");
   });
 });
 

@@ -93,10 +93,15 @@ export interface HttpClientOptions {
   userAgent?: string;
 }
 
-/** The error text of a route's answer: `{ error, details }` (lib/fhir/jobs/api.ts). */
+/**
+ * The error text of a route's answer: `{ error, details }` (lib/fhir/jobs/api.ts), or the token
+ * route's OAuth form `{ error: "invalid_client", error_description }`, whose description is the
+ * sentence to show ("This key expired on …"); the bare code says nothing to a person.
+ */
 export function messageFrom(status: number, text: string): string {
   try {
-    const body = JSON.parse(text) as { error?: unknown; details?: unknown };
+    const body = JSON.parse(text) as { error?: unknown; error_description?: unknown; details?: unknown };
+    if (typeof body.error_description === "string" && body.error_description.trim()) return body.error_description.trim();
     if (typeof body.error === "string" && body.error) {
       const details = Array.isArray(body.details) ? body.details.filter((d) => typeof d === "string") : [];
       return details.length ? `${body.error} (${details.join("; ")})` : body.error;
