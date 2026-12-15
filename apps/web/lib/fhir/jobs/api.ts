@@ -79,6 +79,16 @@ export interface JobListResponse {
   jobs: JobView[];
 }
 
+/**
+ * GET /api/admin/data-exchange/api-clients/exports?limit=20: API clients' bulk exports, newest
+ * first, for their own list under API clients (Kyle, 2026-12-15). Each carries `apiExport`; no
+ * report, file or download. `more`: older ones exist (ask again with a larger limit).
+ */
+export interface ApiExportListResponse {
+  exports: JobView[];
+  more: boolean;
+}
+
 /** A send's patients by id → "First Last"; patients removed since (or unnamed) are left out. */
 export interface PatientNamesResponse {
   names: Record<string, string>;

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0069_cli_keys
+-- covers-journal-through: 0070_cli_key_scope_api_clients
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1143,7 +1143,7 @@ CREATE TABLE "cli_keys" (
 	"last_cli_version" varchar(32),
 	"revoked_at" timestamp with time zone,
 	"revoked_by_id" uuid,
-	CONSTRAINT "cli_keys_scopes_known" CHECK ("cli_keys"."scopes" <@ ARRAY['export', 'import', 'openemr']::text[]),
+	CONSTRAINT "cli_keys_scopes_known" CHECK ("cli_keys"."scopes" <@ ARRAY['export', 'import', 'openemr', 'api-clients']::text[]),
 	CONSTRAINT "cli_keys_expiry_notice_stage" CHECK ("cli_keys"."expiry_notice_stage" BETWEEN 0 AND 4)
 );
 

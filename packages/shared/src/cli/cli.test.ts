@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   CLI_SCOPES,
+  DEFAULT_NEW_KEY_SCOPES,
   EXIT_CODE_MEANINGS,
   ExitCode,
   PAIR_CODE,
@@ -28,7 +29,10 @@ describe("scopes", () => {
   test("a named scope must be held", () => {
     expect(scopeAllows(["export"], "import")).toBe(false);
     expect(scopeAllows(["export", "import"], "import")).toBe(true);
-    expect(CLI_SCOPES).toEqual(["export", "import", "openemr"]);
+    expect(CLI_SCOPES).toEqual(["export", "import", "openemr", "api-clients"]);
+    // API clients decides who reads patient data: never ticked for a new key (Kyle, 2026-12-15).
+    expect(DEFAULT_NEW_KEY_SCOPES).toEqual(["export"]);
+    expect(scopeAllows(["export", "import", "openemr"], "api-clients")).toBe(false);
   });
   test("only flc_ bearers count as CLI tokens", () => {
     expect(isCliBearer("Bearer flc_abc")).toBe(true);

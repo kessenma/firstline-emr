@@ -539,7 +539,7 @@ export const cliKeys = pgTable(
     index("cli_keys_user_idx").on(t.userId),
     uniqueIndex("cli_keys_pair_handle_unique").on(t.pairHandle),
     index("cli_keys_expires_idx").on(t.expiresAt),
-    check("cli_keys_scopes_known", sql`${t.scopes} <@ ARRAY['export', 'import', 'openemr']::text[]`),
+    check("cli_keys_scopes_known", sql`${t.scopes} <@ ARRAY['export', 'import', 'openemr', 'api-clients']::text[]`),
     check("cli_keys_expiry_notice_stage", sql`${t.expiryNoticeStage} BETWEEN 0 AND 4`),
   ],
 );

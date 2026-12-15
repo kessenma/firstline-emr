@@ -6,7 +6,7 @@
 //
 // Command-line keys (OpenEMR plan, Phase 8 → CD5, CD12): these routes don't use withAdmin, so the
 // `flc_` branch is here too. A CLI token is checked first, for the scope its action allows
-// (CONNECTION_CLI_SCOPES: `openemr`, or none for what stays web only, Q147), then the run acts as
+// (CONNECTION_CLI_SCOPES: `openemr`, or none for the browser sign-in), then the run acts as
 // the key's admin with the key on the actor (CD6) and in the log rows (CD9).
 
 import { isCliBearer, type CliScope } from "@firstline/shared/cli";
@@ -48,9 +48,9 @@ export interface LogEntry {
 }
 
 /**
- * What a CLI token may do per action (CD12, Q147): status, connect, the certificate check, the
- * tests, pull, readiness and send take `openemr`; the sign-in (a browser step), the document
- * category and disconnecting stay in the web and refuse a CLI token.
+ * What a CLI token may do per action (CD12): status, connect, the certificate check, the tests,
+ * pull, readiness, send, the document category and disconnecting take `openemr` (the last two
+ * opened by Kyle, 2026-12-15); the sign-in is a browser step and refuses a CLI token.
  */
 export const CONNECTION_CLI_SCOPES: Record<ConnectionAction, CliScope | null> = {
   connection_view: "openemr",
@@ -58,8 +58,8 @@ export const CONNECTION_CLI_SCOPES: Record<ConnectionAction, CliScope | null> = 
   certificate_check: "openemr",
   connection_test: "openemr",
   sign_in: null,
-  connection_update: null,
-  disconnect: null,
+  connection_update: "openemr",
+  disconnect: "openemr",
   pull: "openemr",
   send_readiness: "openemr",
   send: "openemr",

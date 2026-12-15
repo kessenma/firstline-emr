@@ -469,6 +469,7 @@ async function logAutoSend(
       jobId: jobId ?? null,
       counts: counts ?? null,
       detail,
+      cliKeyId: actor.cli?.keyId ?? null,
     });
   } catch {
     console.error(`[auto-send] could not write the exchange log for ${detail}`);

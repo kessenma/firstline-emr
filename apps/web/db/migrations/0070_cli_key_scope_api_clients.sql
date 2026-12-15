@@ -1,0 +1,2 @@
+ALTER TABLE "cli_keys" DROP CONSTRAINT "cli_keys_scopes_known";--> statement-breakpoint
+ALTER TABLE "cli_keys" ADD CONSTRAINT "cli_keys_scopes_known" CHECK ("cli_keys"."scopes" <@ ARRAY['export', 'import', 'openemr', 'api-clients']::text[]);

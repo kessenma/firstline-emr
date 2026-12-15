@@ -45,7 +45,7 @@ function findRoutes(): FoundRoute[] {
 
 /** What the code asks of a CLI token: its cliScope, the guard action's scope, or none. */
 function scopeInCode(body: string): string | null {
-  const cli = /cliScope:\s*"(\w+)"/.exec(body);
+  const cli = /cliScope:\s*"([\w-]+)"/.exec(body);
   if (cli) return cli[1];
   const guard = /guard\(\s*request\s*,\s*"(\w+)"/.exec(body);
   if (guard) return CONNECTION_CLI_SCOPES[guard[1] as ConnectionAction] ?? null;

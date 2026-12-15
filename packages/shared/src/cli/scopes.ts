@@ -2,8 +2,12 @@
 // What a command-line key may do (OpenEMR plan, Phase 8 → CD5) and the fixed numbers of keys,
 // codes and tokens (CD3, CD4, Q144, Q145). Shared by the web routes and the `firstline` CLI.
 
-/** Scopes a command-line key can hold. Listing and reading jobs needs any of them. */
-export const CLI_SCOPES = ["export", "import", "openemr"] as const;
+/**
+ * Scopes a command-line key can hold. Listing and reading jobs needs any of them. `api-clients`
+ * registers and revokes FHIR API clients, so it decides which systems may read patient records;
+ * it is never ticked by default (Kyle, 2026-12-15).
+ */
+export const CLI_SCOPES = ["export", "import", "openemr", "api-clients"] as const;
 export type CliScope = (typeof CLI_SCOPES)[number];
 
 /** What a route asks of a CLI token: one scope, or "any" (a key with at least one scope). */

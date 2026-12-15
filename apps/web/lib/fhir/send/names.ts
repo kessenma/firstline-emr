@@ -15,7 +15,7 @@ import { db as appDb } from "@/db";
 import { patients } from "@/db/schema";
 import type { PatientNamesResponse } from "../jobs/api";
 import { JobApiError } from "../jobs/confirm";
-import { withAdmin, type AdminDeps } from "../jobs/http";
+import { withAdmin, type AdminDeps, type AdminOptions } from "../jobs/http";
 import { loadJob, type JobsDb } from "../jobs/runner";
 import type { JobReport } from "../jobs/types";
 import { MAX_SEND_PATIENTS } from "./job";
@@ -72,7 +72,7 @@ export interface PatientNamesRouteDeps extends AdminDeps {
 export async function patientNamesRoute(
   request: Request,
   jobId: string,
-  deps: Partial<PatientNamesRouteDeps> = {},
+  deps: Partial<PatientNamesRouteDeps> & Pick<AdminOptions, "cliScope"> = {},
 ): Promise<Response> {
   const { names = (id: string) => patientNamesForJob(id), ...admin } = deps;
   return withAdmin(
