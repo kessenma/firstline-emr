@@ -654,7 +654,7 @@ func recordStaffBotError(ctx context.Context, db *sql.DB, message string) {
 	_, err := db.ExecContext(ctx, `
 		INSERT INTO staff_bot_settings (id, bot_last_error, bot_last_error_at) VALUES (1, $1, now())
 		ON CONFLICT (id) DO UPDATE SET bot_last_error = $1, bot_last_error_at = now()`,
-		truncateRunes(message, 500))
+		truncateRunes(secrets.Clean(message), 500))
 	if err != nil {
 		log.Printf("⚠️ Staff bot: recording error: %v", err)
 	}

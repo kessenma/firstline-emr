@@ -95,8 +95,9 @@ func (c *APIClient) SaveMessage(ctx context.Context, chatID string, msg *Telegra
 		return nil, fmt.Errorf("read error: %w", err)
 	}
 
-	log.Printf("⬅️ Save response | chat: %s | status: %d | bytes: %d | body: %s",
-		chatID, resp.StatusCode, len(body), string(body))
+	// The answer repeats the saved message: log its size, not its text.
+	log.Printf("⬅️ Save response | chat: %s | status: %d | bytes: %d",
+		chatID, resp.StatusCode, len(body))
 
 	// Handle non-success status codes
 	if resp.StatusCode != http.StatusOK {
@@ -110,14 +111,14 @@ func (c *APIClient) SaveMessage(ctx context.Context, chatID string, msg *Telegra
 				chatID, errorResp.Error, errorResp.Details)
 			return nil, fmt.Errorf("save failed (%d): %s", resp.StatusCode, errorResp.Error)
 		}
-		log.Printf("❌ Save failed | chat: %s | status: %d | body: %s",
-			chatID, resp.StatusCode, string(body))
-		return nil, fmt.Errorf("save failed with status %d: %s", resp.StatusCode, string(body))
+		log.Printf("❌ Save failed | chat: %s | status: %d | bytes: %d",
+			chatID, resp.StatusCode, len(body))
+		return nil, fmt.Errorf("save failed with status %d", resp.StatusCode)
 	}
 
 	var result MessageSaveResponse
 	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, fmt.Errorf("decode error: %w | body: %s", err, string(body))
+		return nil, fmt.Errorf("decode error: %w", err)
 	}
 
 	if !result.Success {
