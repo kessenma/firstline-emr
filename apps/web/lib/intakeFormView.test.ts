@@ -1,6 +1,14 @@
 // apps/web/lib/intakeFormView.test.ts
 import { expect, test } from "bun:test";
-import { intakeFormPatientView } from "./intakeFormView";
+import { intakeFormAlreadySent, intakeFormPatientView } from "./intakeFormView";
+
+test("a form counts as sent once its link is used or the details are in", () => {
+  expect(intakeFormAlreadySent({ tokenSubmitted: false, hasSubmittedInfo: false })).toBe(false);
+  expect(intakeFormAlreadySent({ tokenSubmitted: null, hasSubmittedInfo: null })).toBe(false);
+  expect(intakeFormAlreadySent({})).toBe(false);
+  expect(intakeFormAlreadySent({ tokenSubmitted: true, hasSubmittedInfo: false })).toBe(true);
+  expect(intakeFormAlreadySent({ tokenSubmitted: false, hasSubmittedInfo: true })).toBe(true);
+});
 
 const record = {
   id: "11111111-1111-4111-8111-111111111111",

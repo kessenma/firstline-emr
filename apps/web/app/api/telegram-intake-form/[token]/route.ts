@@ -2,7 +2,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { isValidUuid } from "@/lib/validation";
-import { intakeFormPatientView } from "@/lib/intakeFormView";
+import { intakeFormAlreadySent, intakeFormPatientView } from "@/lib/intakeFormView";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
 import { toPatientLanguage } from "@firstline/shared/org";
 
@@ -115,7 +115,8 @@ export async function GET(
 /**
  * POST /api/telegram-intake-form/[token]
  *
- * Submits patient intake form data and marks the token as used.
+ * Submits patient intake form data and marks the token as used. A form is
+ * sent once: a second send answers 409.
  *
  * @param token - Secure token string (64-char hex)
  * @body Patient form data (firstName, lastName, etc.)
@@ -204,6 +205,24 @@ export async function POST(
       return NextResponse.json(
         { error: "Unauthorized", invalidId: true },
         { status: 401 },
+      );
+    }
+
+    // A form is sent once: the page shows its "already sent" screen from
+    // then on, and saving follows the same rule.
+    if (
+      intakeFormAlreadySent({
+        tokenSubmitted: tokenData.submitted,
+        hasSubmittedInfo: patient.hasSubmittedInfo,
+      })
+    ) {
+      return NextResponse.json(
+        {
+          error: "Form already sent",
+          message: "This form has already been sent.",
+          tokenSubmitted: true,
+        },
+        { status: 409 },
       );
     }
 

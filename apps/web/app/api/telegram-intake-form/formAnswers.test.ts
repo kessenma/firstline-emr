@@ -37,6 +37,23 @@ test("every answer of the form routes carries only the form's view of the patien
   }
 });
 
+test("saving asks whether the form was already sent before it reads what was sent", () => {
+  const source = readFileSync(join(dir, "[token]/route.ts"), "utf8");
+  const post = source.slice(source.indexOf("export async function POST("));
+  expect(post.length).toBeGreaterThan(1000);
+  const asked = post.indexOf("intakeFormAlreadySent(");
+  const bodyRead = post.indexOf("request.json()");
+  const saved = post.indexOf("hasSubmittedInfo: true");
+  expect(asked).toBeGreaterThan(0);
+  expect(bodyRead).toBeGreaterThan(asked);
+  expect(saved).toBeGreaterThan(asked);
+  // Both facts the page looks at, and its own answer.
+  const check = post.slice(asked, bodyRead);
+  expect(check).toContain("tokenSubmitted: tokenData.submitted");
+  expect(check).toContain("hasSubmittedInfo: patient.hasSubmittedInfo");
+  expect(check).toContain("status: 409");
+});
+
 test("the rule tells the cases apart", () => {
   expect(unshapedPatientAnswers("return json({\n  patient,\n  tokenSubmitted,\n});")).toEqual([
     "patient,",
