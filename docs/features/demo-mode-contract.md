@@ -125,3 +125,32 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 | `DEMO_REVIEWER_PASSWORD` | Optional, demo only. When set, every reset also creates the admin account `reviewer@demo.firstline.local` with this password (plan Q5). Clients need to know nothing about it: it signs in through the ordinary password form. |
 
 `isDemo()` in `apps/web/lib/demo/config.ts` is the only place that reads them.
+
+## 9. The patient's side
+
+Plan: [demo-telegram-plan.md](./demo-telegram-plan.md). Built so far: the patient form (its
+Phase 2B, web). The Telegram part is planned there and adds to this section when it is built.
+
+`POST /api/demo/intake`
+
+| | |
+| --- | --- |
+| Auth | A signed-in session, like any staff route. Every demo visitor has one. |
+| Body | None. |
+| 200 | `{ success: true, formPath, formUrl, patientId }` (`DemoIntakeStart` in `@firstline/shared/demo`) |
+| 401 | `{ error }` without a session |
+| 404 | Not a demo server. Same body as any unknown route. |
+| 429 | `{ error: "Too many tries. Wait a few minutes." }` after 5 from one address in 10 minutes |
+
+- The server makes a patient who has not filled in the form, a chat row and a form link, with
+  the product's own helpers. The chat id is made-up text (`demo-form-` and random hex), not a
+  number, so no Telegram account can have it. Nothing is sent to anyone.
+- `formPath` is the product's form page (`/telegram-patient/<token>`), which needs no session.
+  The web opens it in a new tab. `formUrl` is the same address in full, for a client that opens
+  a browser. The link works for a day.
+- The patient is an ordinary demo patient: every visitor sees it at once, without a name until
+  the form is sent, and the next reset removes it. At most 20 unfinished ones exist; the oldest
+  goes when a new one starts.
+- On a demo the form page shows a note, **Fill with sample data**, and a line after sending.
+  A form is sent once: a second send answers `409`.
+- The route marks the write itself (section 5), because the proxy leaves `/api/demo/` out.
