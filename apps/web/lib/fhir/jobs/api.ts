@@ -17,7 +17,8 @@
 //        Only for a done import_file / pull job; status becomes undone; report gains `undo`.
 //   POST /api/admin/data-exchange/jobs/{id}/cancel                     → JobResponse
 //   GET  /api/admin/data-exchange/jobs/{id}/files/{resourceType}       → 302 to a signed link (1 h)
-//        export_all only, once done.
+//        export_all only, once done. With ?stream=1 the NDJSON itself, streamed through the app
+//        (Phase 8, the command line).
 //   GET  /api/admin/data-exchange/jobs/{id}/patient-names              → PatientNamesResponse
 //        send only: names of the patients in its report, for a send reopened from Past runs.
 //        A read: no data_exchange_log row, and names are never logged (lib/fhir/send/names.ts).
