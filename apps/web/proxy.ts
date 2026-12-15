@@ -1,9 +1,46 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
+import { demoEnvOn, isDemo } from "@/lib/demo/config";
+import { demoDecision } from "@/lib/demo/policy";
+import { noteDemoWrite } from "@/lib/demo/activity";
+import { countsAsDemoWrite } from "@/lib/demo/resetPlan";
+import { demoBlockedBody } from "@firstline/shared/demo";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
 import { isPublicStaticFile } from "@/lib/publicFiles";
+
+/**
+ * Every request passes here first. On a demo server (and only there) it is
+ * checked against the demo policy before anything else: a request the demo
+ * doesn't allow is answered here and never reaches its route, and every
+ * answer is marked "noindex" (docs/features/demo-mode-contract.md, 3 and 7).
+ *
+ * Without DEMO_MODE this is one comparison and then the proxy as it always
+ * was: no database call, no header, no other change.
+ */
+export async function proxy(req: NextRequest) {
+  if (!demoEnvOn() || !(await isDemo())) return authProxy(req);
+
+  const decision = demoDecision(req.method, req.nextUrl.pathname);
+  if (decision === "block") {
+    return noIndex(NextResponse.json(demoBlockedBody(), { status: 403 }));
+  }
+  if (decision === "simulate") {
+    // Reported as done, and nothing is stored (registering a push device).
+    return noIndex(
+      NextResponse.json({ success: true, demo: true, message: "Not stored in the demo" }),
+    );
+  }
+  // Let through, and able to change data: the next reset has something to undo.
+  if (countsAsDemoWrite(req.method, req.nextUrl.pathname)) noteDemoWrite();
+  return noIndex(await authProxy(req));
+}
+
+function noIndex(response: NextResponse): NextResponse {
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
 
 /**
  * Proxy for optimistic authentication checks
@@ -16,7 +53,7 @@ import { isPublicStaticFile } from "@/lib/publicFiles";
  * For secure checks, use the Data Access Layer (DAL) in your API routes,
  * Server Components, and Server Actions.
  */
-export async function proxy(req: NextRequest) {
+async function authProxy(req: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = req.nextUrl;
   const isDev = process.env.NODE_ENV !== "production";
 
@@ -162,12 +199,13 @@ export async function proxy(req: NextRequest) {
 // Routes Proxy should run on
 // Exclude: _next/static, _next/image and the favicon. Other files (images
 // included) go through isPublicStaticFile above, so only real files skip the
-// session check.
-// File upload routes skip the proxy as well: while the proxy runs on a request,
+// session check. Every API address runs here too, whatever it ends in, so the
+// demo policy above sees it.
+// File upload routes are the one exception: while the proxy runs on a request,
 // Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
-// (10 MB). Each of those routes checks its own caller and size limit, and the
-// proxy lets /api requests through anyway. proxy.uploads.test.ts finds every
-// route that reads an upload and fails until its address is listed here.
+// (10 MB). Each of those routes checks its own caller and size limit.
+// proxy.uploads.test.ts finds every route that reads an upload and fails until
+// its address is listed here.
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",

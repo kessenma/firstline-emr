@@ -17,6 +17,7 @@ import { getBaseUrl, setServerServices } from '../config';
 import { storage } from '../utils/storage';
 import {
   APP_LOGO_SIZE,
+  demoInfoOf,
   interpretProfileResponse,
   isLogoFallbackUrl,
   logoCacheFileName,
@@ -27,6 +28,7 @@ import {
   type CachedOrgProfile,
 } from '../utils/orgProfile';
 import type { PublicOrgProfile } from '@firstline/shared/org';
+import type { DemoInfo } from '@firstline/shared/demo';
 
 type RNFSModule = typeof import('@dr.pogodin/react-native-fs');
 let _rnfs: RNFSModule | null = null;
@@ -165,6 +167,41 @@ class OrgProfileStore {
     if (serverKey === this.state.serverKey) return false;
     this.emit(this.stateFromCache(baseUrl));
     return true;
+  }
+
+  /**
+   * The demo block of the active server's profile, or null when that server isn't a demo
+   * (docs/features/demo-mode-contract.md, section 1). Code outside React asks here;
+   * components use `useOrgProfile().demo`. A profile without the field (older servers)
+   * is not a demo.
+   */
+  getDemo(): DemoInfo | null {
+    this.syncServer();
+    return demoInfoOf(this.state.profile);
+  }
+
+  /** True when the active server says it is a demo. */
+  isDemo(): boolean {
+    return this.getDemo() !== null;
+  }
+
+  /**
+   * Use a profile the server check has just fetched, without waiting for the next fetch.
+   * Entering the demo needs this: the banner and the demo rules must hold from the first
+   * signed-in screen, also when the follow-up fetch fails.
+   */
+  adopt(baseUrl: string, profile: PublicOrgProfile): void {
+    const serverKey = normalizeServerKey(baseUrl);
+    if (!serverKey) return;
+    const previous = this.readCache(serverKey);
+    const entry: CachedOrgProfile = {
+      profile,
+      logoFile: previous?.logoFile ?? null,
+      logoHash: previous?.logoHash ?? null,
+      fetchedAt: Date.now(),
+    };
+    this.writeCache(serverKey, entry);
+    this.applyIfCurrent(serverKey, baseUrl, entry);
   }
 
   /** Show the active server's cache, then fetch its profile again. */

@@ -14,6 +14,8 @@
 # Options (all optional; it asks for what it needs):
 #   --domain HOST            address for Firstline, e.g. emr.example.org
 #   --storage-domain HOST    address for file storage (default: storage.<domain>)
+#   --sync-domain HOST       address for offline sync (PowerSync), which the iPhone app needs;
+#                            turns sync on (default: off)
 #   --email EMAIL            admin email for a new Coolify (fresh servers only)
 #   --coolify-version VER    Coolify for a fresh server (default: the tested one; or "latest")
 #   --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
@@ -49,6 +51,7 @@ INSTALL_TXT="/root/firstline-install.txt"
 
 DOMAIN="${FIRSTLINE_DOMAIN:-}"
 STORAGE_DOMAIN="${FIRSTLINE_STORAGE_DOMAIN:-}"
+SYNC_DOMAIN="${FIRSTLINE_SYNC_DOMAIN:-}"
 ADMIN_EMAIL="${FIRSTLINE_EMAIL:-}"
 STAFF_BOT_TOKEN="${FIRSTLINE_STAFF_BOT_TOKEN:-}"
 PATIENT_BOT_TOKEN="${FIRSTLINE_PATIENT_BOT_TOKEN:-}"
@@ -79,6 +82,8 @@ Firstline installer. Run on the server as root:
 
   --domain HOST            address for Firstline, e.g. emr.example.org
   --storage-domain HOST    address for file storage (default: storage.<domain>)
+  --sync-domain HOST       address for offline sync (PowerSync), which the iPhone app needs;
+                           turns sync on (default: off)
   --email EMAIL            admin email for a new Coolify (fresh servers only)
   --coolify-version VER    Coolify for a fresh server (default: the tested one; or "latest")
   --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
@@ -103,6 +108,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
     --storage-domain) STORAGE_DOMAIN="$2"; shift 2 ;;
+    --sync-domain) SYNC_DOMAIN="$2"; shift 2 ;;
     --email) ADMIN_EMAIL="$2"; shift 2 ;;
     --staff-bot-token) STAFF_BOT_TOKEN="$2"; shift 2 ;;
     --patient-bot-token) PATIENT_BOT_TOKEN="$2"; shift 2 ;;
@@ -592,7 +598,9 @@ if [ "$CHECK_ONLY" = 1 ]; then
   step "Checks passed"
   info "Point your two addresses at this server with A records at your domain registrar:"
   printf '\n      %-6s %-40s %s\n' "A" "${DOMAIN:-emr.example.org}" "$PUBLIC_IP"
-  printf '      %-6s %-40s %s\n\n' "A" "${STORAGE_DOMAIN:-storage.${DOMAIN:-emr.example.org}}" "$PUBLIC_IP"
+  printf '      %-6s %-40s %s\n' "A" "${STORAGE_DOMAIN:-storage.${DOMAIN:-emr.example.org}}" "$PUBLIC_IP"
+  [ -z "$SYNC_DOMAIN" ] || printf '      %-6s %-40s %s\n' "A" "$SYNC_DOMAIN" "$PUBLIC_IP"
+  echo
   exit 0
 fi
 
@@ -607,6 +615,7 @@ while ! valid_host "$DOMAIN"; do
 done
 [ -n "$STORAGE_DOMAIN" ] || ask STORAGE_DOMAIN "Address for file storage:" "storage.$DOMAIN"
 valid_host "$STORAGE_DOMAIN" || fail "'$STORAGE_DOMAIN' isn't a domain name"
+[ -z "$SYNC_DOMAIN" ] || valid_host "$SYNC_DOMAIN" || fail "'$SYNC_DOMAIN' isn't a domain name"
 if [ "$NEW_COOLIFY" = 1 ]; then
   [ -n "$ADMIN_EMAIL" ] || ask ADMIN_EMAIL "Your email (for the Coolify admin account):"
   printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[^@ ]+@[^@ ]+\.[^@ ]+$' || fail "A valid email is needed for the Coolify admin account (--email)"
@@ -671,15 +680,20 @@ resolve() {
     getent ahostsv4 "$1" 2>/dev/null | awk '{print $1; exit}'
   fi
 }
-dns_ok() { [ "$(resolve "$DOMAIN")" = "$PUBLIC_IP" ] && [ "$(resolve "$STORAGE_DOMAIN")" = "$PUBLIC_IP" ]; }
+dns_ok() {
+  [ "$(resolve "$DOMAIN")" = "$PUBLIC_IP" ] && [ "$(resolve "$STORAGE_DOMAIN")" = "$PUBLIC_IP" ] &&
+    { [ -z "$SYNC_DOMAIN" ] || [ "$(resolve "$SYNC_DOMAIN")" = "$PUBLIC_IP" ]; }
+}
 if dns_ok; then
-  ok "$DOMAIN and $STORAGE_DOMAIN point here"
+  ok "$DOMAIN, $STORAGE_DOMAIN${SYNC_DOMAIN:+ and $SYNC_DOMAIN} point here"
 elif [ "$SKIP_DNS" = 1 ]; then
   warn "DNS doesn't point here yet (--skip-dns): certificates come once it does"
 else
   warn "Add these DNS records at your domain registrar:"
   printf '\n      %-6s %-40s %s\n' "A" "$DOMAIN" "$PUBLIC_IP"
-  printf '      %-6s %-40s %s\n\n' "A" "$STORAGE_DOMAIN" "$PUBLIC_IP"
+  printf '      %-6s %-40s %s\n' "A" "$STORAGE_DOMAIN" "$PUBLIC_IP"
+  [ -z "$SYNC_DOMAIN" ] || printf '      %-6s %-40s %s\n' "A" "$SYNC_DOMAIN" "$PUBLIC_IP"
+  echo
   info "Waiting for them (Ctrl+C to stop; run again with --skip-dns to go ahead without)."
   for _ in $(seq 1 90); do dns_ok && break; sleep 10; printf '.'; done; echo
   dns_ok || fail "DNS still doesn't point here after 15 minutes."
@@ -846,6 +860,24 @@ else
   ok "resource 'firstline' (web, database, storage, notifications)"
 fi
 
+# Offline sync: route the powersync service at --sync-domain. Coolify keeps a domain only for
+# a service it has already seen in the compose file, so an older resource (made before the
+# file had the service) gets its compose file reloaded from the repository first.
+if [ -n "$SYNC_DOMAIN" ]; then
+  sync_routed() { [ "$(cq "select coalesce(nullif(docker_compose_domains, ''), '{}')::jsonb ? 'powersync' from applications where uuid = '$APP_UUID'")" = t ]; }
+  if ! sync_routed; then
+    if [ "$(cq "select coalesce(docker_compose_raw, '') ~ '(^|\n)\s+powersync:\s*(\n|$)' from applications where uuid = '$APP_UUID'")" != t ]; then
+      tinker "App\\Models\\Application::where(\"uuid\", \"$APP_UUID\")->firstOrFail()->loadComposeFile(); echo \"RELOADED\";" 2>&1 |
+        grep -q RELOADED || fail "Couldn't reload docker-compose.yaml from the repository (Coolify → firstline → Reload Compose File)."
+    fi
+    body="$(jq -nc --arg web "https://$DOMAIN:3000" --arg storage "https://$STORAGE_DOMAIN:9100" --arg sync "https://$SYNC_DOMAIN:6061" \
+      '{docker_compose_domains: [{name: "web", domain: $web}, {name: "rustfs-server", domain: $storage}, {name: "powersync", domain: $sync}]}')"
+    api PATCH "/applications/$APP_UUID" "$body" >/dev/null || fail "Couldn't set the sync address (HTTP $API_STATUS)"
+    sync_routed || fail "Coolify didn't keep the sync address: the branch's docker-compose.yaml has no powersync service."
+  fi
+  ok "offline sync at https://$SYNC_DOMAIN"
+fi
+
 set_env() { # set_env KEY VALUE: create or update one variable on the resource
   [ -n "$2" ] || return 0
   local body
@@ -870,6 +902,7 @@ if [ -n "$env_uuid" ]; then
   set_env FIRSTLINE_COOLIFY_RESOURCE_PATH "/project/$PROJECT_UUID/environment/$env_uuid/application/$APP_UUID"
 fi
 set_env TELEGRAM_BOT_TOKEN "$PATIENT_BOT_TOKEN"
+[ -z "$SYNC_DOMAIN" ] || set_env PUBLIC_POWERSYNC_URL "https://$SYNC_DOMAIN"
 set_env NEXT_PUBLIC_TELEGRAM_BOT_NAME "$PATIENT_BOT_NAME"
 set_env RESEND_API_KEY "$RESEND_KEY"
 set_env EMAIL_FROM_ADDRESS "$EMAIL_FROM"
@@ -917,6 +950,7 @@ umask 077
   echo "Open:        https://$DOMAIN/setup"
   echo "Setup code:  $SETUP_CODE"
   echo "Storage:     https://$STORAGE_DOMAIN"
+  [ -z "$SYNC_DOMAIN" ] || echo "Sync:        https://$SYNC_DOMAIN"
   echo "Coolify:     $COOLIFY_URL (project '$PROJECT', resource 'firstline')"
   if [ "$NEW_COOLIFY" = 1 ] && [ "$COOLIFY_LOGGED_IN" = 1 ]; then
     echo "Coolify login: $ADMIN_EMAIL (with the password you chose)"
@@ -936,6 +970,7 @@ bot_line() { # bot_line TOKEN NAME OFF_TEXT
 }
 printf '  Patient bot %s\n' "$(bot_line "$PATIENT_BOT_TOKEN" "$PATIENT_BOT_NAME" "${R}off: patients can't message you. Add TELEGRAM_BOT_TOKEN and NEXT_PUBLIC_TELEGRAM_BOT_NAME in Coolify${N}")"
 printf '  Staff bot   %s\n' "$(bot_line "$STAFF_BOT_TOKEN" "$STAFF_BOT_NAME" "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
+printf '  Sync        %s\n' "$([ -n "$SYNC_DOMAIN" ] && echo "on (https://$SYNC_DOMAIN)" || echo "off: the iPhone app needs it (run again with --sync-domain)")"
 printf '  Email       %s\n\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
 info "Saved to $INSTALL_TXT (only root can read it)."
 echo

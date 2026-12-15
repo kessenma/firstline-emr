@@ -18,6 +18,13 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { useAudioRecorder } from '../../notes/voice-dictation/useAudioRecorder';
 import { saveRecordingToFile } from '../../../../utils/audioFileUtils';
+import { useIsDemo } from '../../../../hooks/useOrgProfile';
+import {
+  SAMPLE_UNAVAILABLE_MESSAGE,
+  SAMPLE_VOICE_NOTE_SECONDS,
+  samplePhotoUri,
+  sampleVoiceNoteUri,
+} from '../../../../services/demoSamples';
 
 type RecordingState = 'idle' | 'recording' | 'processing';
 
@@ -56,6 +63,9 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
   placeholder = 'Type a message...',
 }) => {
   const colors = useThemeColors();
+  // Demo server: the camera, the gallery and the recorder work as usual (what they make
+  // stays on this phone, see useTelegramMediaHandling), and "Use a sample" sits under them.
+  const isDemo = useIsDemo();
   const inputRef = useRef<TextInput>(null);
   const [showMediaOptions, setShowMediaOptions] = useState(false);
   const [recordingState, setRecordingState] = useState<RecordingState>('idle');
@@ -164,6 +174,30 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
     }
   }, [startRecording]);
 
+  // Demo only: the made-up photo that ships with the app. Opens no camera or gallery, so
+  // it asks for no permission.
+  const handleSamplePhoto = () => {
+    const uri = samplePhotoUri();
+    if (!uri) {
+      Alert.alert(SAMPLE_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    onSendImage(uri);
+    setShowMediaOptions(false);
+  };
+
+  // Demo only: the made-up voice note that ships with the app. The recorder isn't started,
+  // so the microphone isn't asked for.
+  const handleSampleVoiceNote = async () => {
+    const uri = await sampleVoiceNoteUri();
+    if (!uri) {
+      Alert.alert(SAMPLE_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    onSendAudio?.(uri, SAMPLE_VOICE_NOTE_SECONDS);
+    setShowMediaOptions(false);
+  };
+
   // Stop recording and save
   const handleStopRecording = useCallback(async () => {
     if (maxTimerRef.current) {
@@ -252,6 +286,33 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
           >
             <X size={20} color={colors.textSecondary} />
           </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Demo server only: a made-up photo or voice note instead of the camera or the microphone */}
+      {isDemo && showMediaOptions && recordingState === 'idle' && (
+        <View style={[styles.sampleRow, { backgroundColor: colors.backgroundSecondary }]}>
+          <Text style={[styles.sampleTitle, { color: colors.textSecondary }]}>Use a sample</Text>
+          <TouchableOpacity
+            style={[styles.sampleButton, { backgroundColor: colors.surface }]}
+            onPress={handleSamplePhoto}
+            accessibilityRole="button"
+            accessibilityLabel="Use a sample photo"
+          >
+            <ImageIcon size={16} color={colors.primary} />
+            <Text style={[styles.mediaButtonText, { color: colors.text }]}>Photo</Text>
+          </TouchableOpacity>
+          {onSendAudio && (
+            <TouchableOpacity
+              style={[styles.sampleButton, { backgroundColor: colors.surface }]}
+              onPress={handleSampleVoiceNote}
+              accessibilityRole="button"
+              accessibilityLabel="Use a sample voice note"
+            >
+              <Mic size={16} color={colors.primary} />
+              <Text style={[styles.mediaButtonText, { color: colors.text }]}>Voice note</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -450,6 +511,30 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  sampleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+    borderRadius: borderRadius.lg,
+    marginHorizontal: spacing.md,
+  },
+  sampleTitle: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.medium,
+    marginRight: spacing.xs,
+  },
+  sampleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.md,
+    gap: spacing.xs,
   },
   inputRow: {
     flexDirection: 'row',

@@ -3,6 +3,7 @@
 
 import { getApiUrl } from '../config';
 import { getStoredToken } from '../utils/storage';
+import { assertUploadAllowed } from './demoUploads';
 import {
   getSignedUrl as mediaGetSignedUrl,
   fetchMedia,
@@ -35,6 +36,7 @@ export async function downloadAndCachePatientPhoto(
 /**
  * Upload a patient photo via the API.
  * Returns { filePath, signedUrl } on success.
+ * On a demo server the file is not sent: throws DemoBlockedError ("Not available in the demo").
  */
 export async function uploadPatientPhoto(
   patientId: string,
@@ -42,6 +44,7 @@ export async function uploadPatientPhoto(
   fileName?: string,
 ): Promise<{ filePath: string; signedUrl: string } | null> {
   if (!patientId || !fileUri) return null;
+  assertUploadAllowed();
 
   try {
     const token = await getStoredToken();
