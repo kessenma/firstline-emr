@@ -69,6 +69,7 @@ import type { FeedbackPrefill } from './components/FeedbackSheet';
 import { usePowerSyncQuery, useSyncStatus } from '../../hooks/powersync';
 import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
+import { useIsDemo } from '../../hooks/useOrgProfile';
 
 interface ProfileScreenViewProps {
   onLogout?: () => void;
@@ -79,6 +80,7 @@ export default function ProfileScreenView({
 }: ProfileScreenViewProps) {
   const { theme } = useTheme();
   const { user, logout } = useAuth();
+  const isDemo = useIsDemo();
   const { downloads, isAnyDownloading, totalProgress, downloadCount } = useDownloadProgress();
   const styles = createStyles(theme);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -742,7 +744,9 @@ export default function ProfileScreenView({
             </View>
           )}
 
-          {/* Security Section */}
+          {/* Security Section. Not on a demo: its accounts are shared, so there are no
+              passkeys or authenticator apps to set up. */}
+          {!isDemo && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Security</Text>
             <View style={styles.sectionContent}>
@@ -821,6 +825,7 @@ export default function ProfileScreenView({
               )}
             </View>
           </View>
+          )}
 
           {/* AI Model Downloads Section */}
           {(FeatureFlags.OFFLINE_TRANSLATION || FeatureFlags.VOICE_DICTATION) && (
