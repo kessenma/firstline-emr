@@ -3,7 +3,8 @@ import { StyleSheet, TouchableOpacity } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { contrastRatio } from '@firstline/shared/org';
 import { lightColors, darkColors } from '../../../utils/colors';
-import type { ButtonVariant } from '../../../utils/buttonColors';
+import { palette, brandColors } from '@firstline/shared/theme';
+import { BUTTON_FILLS, type ButtonVariant } from '../../../utils/buttonColors';
 import { Button } from '../Button';
 
 // The Button reads its colors from the theme; swap the theme per test.
@@ -52,11 +53,7 @@ const VARIANTS: ButtonVariant[] = [
   'purpleOutline', 'pink', 'pinkOutline', 'submit',
 ];
 
-// Colored fills whose cream label is below 4.5:1 (same in both themes): 3.13:1 to 4.14:1.
-// Listed so the check covers every other button; the list must shrink when one is fixed.
-const KNOWN_LOW_CONTRAST_FILLS: ButtonVariant[] = [
-  'destructive', 'teal', 'blue', 'red', 'green', 'purple', 'pink',
-];
+const BRIGHT_FILLS: ButtonVariant[] = ['teal', 'blue', 'green', 'purple', 'pink'];
 
 /** The label color and the button's own fill as the Button renders them. */
 function rendered(variant: ButtonVariant) {
@@ -86,14 +83,24 @@ describe('Button contrast, every variant', () => {
 
     it(`${name}: every button label reaches 4.5:1 on what is behind it`, () => {
       mockColors = colors;
-      const low = VARIANTS.filter((v) => worst(v) < 4.5);
-      expect(low).toEqual(KNOWN_LOW_CONTRAST_FILLS);
+      const low = VARIANTS.filter((v) => worst(v) < 4.5).map((v) => `${v} ${worst(v).toFixed(2)}`);
+      expect(low).toEqual([]);
     });
 
-    it(`${name}: the known low-contrast fills still reach 3:1`, () => {
+    it(`${name}: teal, blue, green, purple and pink buttons carry a dark label`, () => {
       mockColors = colors;
-      for (const v of KNOWN_LOW_CONTRAST_FILLS) {
-        expect(worst(v)).toBeGreaterThanOrEqual(3);
+      for (const v of BRIGHT_FILLS) {
+        expect(rendered(v).label).toBe(brandColors.black);
+      }
+    });
+
+    it(`${name}: red and destructive buttons use the darker red under a cream label`, () => {
+      mockColors = colors;
+      for (const v of ['red', 'destructive'] as const) {
+        const { label, fill } = rendered(v);
+        expect(fill).toBe(palette.red[600]);
+        expect(fill).toBe(BUTTON_FILLS[v]);
+        expect(label).toBe('#FFF9F4');
       }
     });
 
