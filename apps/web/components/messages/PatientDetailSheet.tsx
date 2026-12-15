@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { getAnonymizedName } from "@firstline/shared/patient-utils";
+import { formatDob, getAnonymizedName } from "@firstline/shared/patient-utils";
 import {
   ExternalLink,
   Loader2,
@@ -119,9 +119,7 @@ export function PatientDetailSheet({ open, onOpenChange, patientId }: PatientDet
     ? `${patient.phone.countryCode || ""} ${patient.phone.phoneNumber || ""}`.trim()
     : null;
 
-  const dobDisplay = patient?.dob
-    ? new Date(patient.dob).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-    : null;
+  const dobDisplay = formatDob(patient?.dob) || null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

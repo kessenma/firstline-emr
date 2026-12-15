@@ -23,6 +23,7 @@ import {
   isPatientCallNote,
   isProcedureNote,
   isSubjectiveNote,
+  noteTypeLabel,
   type NoteBase as Note,
   type NoteEditBase as NoteEdit,
 } from "@firstline/shared/patient";
@@ -242,7 +243,7 @@ export function PreviousNotesView({
                           )}
                         </motion.button>
                         <h3 className="text-center bg-primary border-2 p-2 text-primary-foreground inline-block ml-12 font-medium">
-                          {note.noteType || "Note Type Unavailable"}
+                          {noteTypeLabel(note.noteType, "Note Type Unavailable")}
                         </h3>
                       </div>
                     </div>
@@ -418,7 +419,7 @@ export function PreviousNotesView({
                         )}
                       </motion.button>
                       <h3 className="text-center bg-primary border-2 p-2 text-primary-foreground inline-block ml-12 font-medium">
-                        {note.noteType || "Note Type Unavailable"}
+                        {noteTypeLabel(note.noteType, "Note Type Unavailable")}
                       </h3>
                     </div>
                     <div className="flex items-center gap-1">

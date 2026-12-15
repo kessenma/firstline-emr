@@ -130,6 +130,12 @@ export const NOTE_TYPE_LABELS: Record<NoteType, string> = {
   patient_call: 'Patient Call',
 };
 
+/** Title for a note card: the type's label ("SOAP" for 'subjective'), never the raw type id. */
+export function noteTypeLabel(noteType: string | null | undefined, fallback = 'Note'): string {
+  if (!noteType) return fallback;
+  return NOTE_TYPE_LABELS[noteType as NoteType] ?? noteType;
+}
+
 /** Header shown on every rendering of a machine transcript, without exception. */
 export const MACHINE_TRANSCRIPT_DISCLAIMER =
   'Machine transcript — not reviewed.';

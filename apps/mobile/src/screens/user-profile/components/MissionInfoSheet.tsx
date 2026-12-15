@@ -37,6 +37,7 @@ import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
 import type { MissionOption, MissionHospital } from '../../../hooks/useMissions';
 import { useSyncStatus } from '../../../hooks/powersync';
+import { formatDob } from '@firstline/shared/patient-utils';
 
 interface MissionMember {
   id: string;
@@ -201,8 +202,9 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     }
   };
 
+  // Mission dates are calendar dates (stored as UTC midnight): format without a time-zone shift.
   const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString('en-US', {
+    formatDob(d, 'en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',

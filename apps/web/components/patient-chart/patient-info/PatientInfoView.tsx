@@ -13,7 +13,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormField } from '@/components/form/PhoneFormField';
 import { CountriesList } from '@/data/countries.enum';
 import { LanguagesList } from '@/data/languages.enum';
-import { format } from 'date-fns';
+import { dobToLocalDate } from '@firstline/shared/patient-utils';
+import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
 import { PatientConsentLine } from './PatientConsentLine';
@@ -92,7 +93,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         return expandedDetails
             ? {
                 ...expandedDetails,
-                dob: expandedDetails.dob ? new Date(expandedDetails.dob) : undefined,
+                dob: dobToLocalDate(expandedDetails.dob) ?? undefined,
             }
             : {};
     }, [expandedDetails]);
@@ -118,6 +119,8 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                 city: data.city || '', // Ensure city is always a string
                 country: data.country || '', // Ensure country is always a string
                 gender: data.gender || 'Not specified', // Provide a default value for gender
+                // Calendar date, so the server stores that day (not this browser's local midnight).
+                dob: dobForApi(data.dob) ?? undefined,
             };
 
             // Send the updated data to your backend using PATCH request
@@ -131,7 +134,10 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                 .then((response) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
-                        setPatientInfo(patientData as PatientInfo); // Type assertion to ensure compatibility
+                        setPatientInfo({
+                            ...patientData,
+                            dob: dobToLocalDate(patientData.dob) ?? expandedDetails?.dob,
+                        } as PatientInfo); // Type assertion to ensure compatibility
                     } else {
                         console.error("Error updating patient:", response.statusText);
                         alert("Error: " + response.statusText);
@@ -176,7 +182,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"
-                                    value={expandedDetails?.dob ? format(new Date(expandedDetails.dob), 'PPP') : 'N/A'}
+                                    value={dobDisplay(expandedDetails?.dob)}
                                 />
                             }
                         </div>
