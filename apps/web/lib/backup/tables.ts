@@ -26,6 +26,14 @@ import {
  * (counts only) and `fhir_deleted_resources` (deletion records; a `_since` export from before a
  * restore sends everything anyway). For the same reason `api_client_id` on `fhir_jobs` and
  * `data_exchange_log` is not in their column maps: a restored row has no client.
+ *
+ * Command-line keys (Phase 8) are left out the same way: `cli_keys` (a restore must not bring
+ * back a key revoked since, and on a new server the admin pairs again), `cli_tokens` and
+ * `cli_assertions` (short-lived). `cli_key_id` on `fhir_jobs` and `data_exchange_log` is not in
+ * their column maps either (a restored row has no key), nor is `fhir_jobs.admin_notice_at` (a
+ * notice already sent; a restored waiting job is not announced again). A destructive restore
+ * that includes `users` truncates it with CASCADE, which also empties `cli_keys` (and with it
+ * the tokens and assertions): every key must be paired again after such a restore.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",

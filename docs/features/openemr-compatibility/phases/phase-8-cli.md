@@ -1,9 +1,10 @@
 # Phase 8: a command line for exchange work (`firstline`)
 
 > Planned 2026-12-14 from a read of `openemr` at 57b46b8, the OpenEMR 8.6.0 test container
-> (`bin/console list`, run read-only) and OpenEMR's source at `e2066ce`. Questions Q142–Q150
-> carry defaults. Built after Phase 7: it reuses P7-0's export filter, P7-A's key and assertion
-> checks and P7-C's streaming read. Packages start after P8-0.
+> (`bin/console list`, run read-only) and OpenEMR's source at `e2066ce`. Kyle answered Q142–Q150
+> on 2026-12-14 (questions.md → eleventh round; folded in below). Built after Phase 7: it reuses
+> P7-0's export filter, P7-A's key and assertion checks and P7-C's streaming read. Packages start
+> after P8-0.
 
 Kyle (2026-12-14): "After we get the manual route setup… I do think it would be good to also tie
 into the openEMR CLI and then also build out a barebones CLI for the firstline app to help with
@@ -20,7 +21,8 @@ server itself they run `firstline login https://emr.example.org` and type the co
 and `firstline openemr send --mission <name>` do what the Data exchange screens do, through the
 same routes, with the same preview, report, undo and log rows, and without a browser tab kept
 open. On the OpenEMR side, `firstline openemr recipe` prints the settings to turn on for that
-server, as Docker variables or SQL, so whoever runs OpenEMR can script them.
+server, as Docker variables or SQL, and `firstline openemr recipe --script` writes a shell script
+that whoever runs OpenEMR can read and run on that host to turn them on.
 
 - Depends on: Phases 2 and 3 (job and connection routes), Phase 7 (P7-0 `ApiFilter` on export
   sources, P7-A key parsing and assertion checks, P7-C streaming read). The IT admin guide for
@@ -32,8 +34,8 @@ server, as Docker variables or SQL, so whoever runs OpenEMR can script them.
   scripts set up"; skill `firstline-web-verify`.
 - Not in this phase: anything outside data exchange (users, missions, backups, server settings);
   disconnecting OpenEMR, automatic sending settings, API clients, the document category (web only,
-  Q147); a binary or npm release (Q142); running against the database; commands that run on the
-  OpenEMR server.
+  Q147); a binary or npm release (Q142); running against the database; the Firstline CLI running
+  anything on the OpenEMR server (the setup script is handed to whoever runs OpenEMR, CD11).
 
 ## Goal
 
@@ -50,7 +52,7 @@ screens (`openemr/connect.mdx`):
 
 | # | Step today | Where | After Phase 8 |
 |---|---|---|---|
-| 1 | Turn on three API settings and the site address | OpenEMR → Admin → Config → Connectors | Four Docker variables or one SQL statement, printed by `firstline openemr recipe` |
+| 1 | Turn on three API settings and the site address | OpenEMR → Admin → Config → Connectors | Four Docker variables or one SQL statement, printed by `firstline openemr recipe`, or a script for the OpenEMR host (`recipe --script`) |
 | 2 | Enter the address, CA or trusted certificate, check and connect | Firstline → Data exchange | `firstline openemr connect` |
 | 3 | Enable **Firstline (pull)** | OpenEMR → Admin → System → API Clients | Stays a click (CD11) |
 | 4 | Enable **Firstline (send)**, add the prescription permission | same | Stays a click (CD11) |
@@ -66,14 +68,18 @@ screens (`openemr/connect.mdx`):
 - Every run shows up in **Past runs** and the exchange log with the admin's name and "from the
   command line (<key name>)", exactly like a web run.
 - `--json` and exit codes make it usable from scripts; nothing printed holds a token or a key.
-- Whoever runs OpenEMR can set it up from a script, apart from enabling the two clients and the
-  sign-in, which stay in OpenEMR's own screens on purpose.
+- Whoever runs OpenEMR can set it up from a script Firstline writes for them, apart from enabling
+  the two clients and the sign-in, which stay in OpenEMR's own screens on purpose.
+- A key about to expire, and an unattended run waiting for a person, are noticed before anyone
+  wonders why the nightly job stopped.
+- `firstline --help` and `firstline <command> --help` list every command and every option.
 
 ## Non-goals
 
 - A general admin CLI (users, missions, backups, settings, restarts).
 - Writing to Firstline's database directly, or a mode that skips the routes.
-- Running OpenEMR commands for the admin, or connecting to the OpenEMR server over SSH.
+- Running OpenEMR commands for the admin, or connecting to the OpenEMR server over SSH. The
+  setup script (CD11) is a file the OpenEMR host's admin reads and runs themselves.
 - A FHIR write API (README non-goals); the CLI uses admin routes, not `/api/fhir`.
 - A FHIR reader for other systems. Read-only automation by another system uses Phase 7's API
   with its own key and mission scope (its sample client is `scripts/fhir-api-client/`). The CLI
@@ -99,6 +105,9 @@ screens (`openemr/connect.mdx`):
 | CF13 | `data_exchange_log` has `user_id`, `connection_id`, `job_id`, counts, detail; Phase 7 adds `api_client_id` | `db/schema/dataExchange.ts` | Add `cli_key_id` there and on `fhir_jobs` (CD9) |
 | CF14 | Phase 7 plans key-set parsing, assertion checks (`jti`, `aud`, `exp`, `kid`) and hashed 5-minute tokens | `phase-7-fhir-api.md` → RD3–RD5 | CLI tokens reuse that code with their own route and tables (CD4) |
 | CF15 | The test harness already scripts OpenEMR's side: `OPENEMR_SETTING_*` in compose, clients enabled with SQL | `scripts/openemr-test/docker-compose.yml`, `register-clients.ts`, `v8-old-image.sh` | The recipe is proven on 8.6.0 and 7.0.0; enabling clients stays in the screen for real servers (CD11) |
+| CF16 | Phase 6's "stuck" notice (Q118) is an in-app notice to every admin: `notificationService.sendToAdmins` with `type: "system_notification"`, `redirectTo: "/admin"`, `sourceId` = the connection, sent once per episode by claiming `fhir_auto_send.stuck_notified_at` with a conditional update. The import summary uses the same call. Nothing dismisses a notice for everyone yet; `dismissNotification` does one user | `lib/fhir/autosend/tick.ts` (`defaultNotify`, `stuckBookkeeping`), `lib/fhir/jobs/service.ts` (`afterTransition`), `lib/notification-helpers.ts` | Key expiry and duplicate-stop notices reuse it (CD15, CD16); clearing needs one small "dismiss by source" helper, not a new channel |
+| CF17 | The notifications server calls the tick route every 15 s whether or not automatic sending is on | `apps/notifications-server/autosend.go` (`autoSendEvery`), `app/api/data-exchange/internal/auto-send/tick/route.ts` | Something already wakes the server regularly: the expiry check rides on it (CD15) |
+| CF18 | The client address behind the reverse proxy is read by `clientIpFrom` (first `X-Forwarded-For` hop, else `X-Real-IP`) | `lib/rx-access-policy.ts` | `last_used_ip` uses it; best effort, as the proxy reports it (Q149) |
 
 ## What OpenEMR's command line offers
 
@@ -126,36 +135,42 @@ Checked 2026-12-14: `php bin/console list` in the test container (OpenEMR 8.6.0,
 
 | # | Decision | Why | Rejected |
 |---|---|---|---|
-| CD1 | **One bundled JS file.** Source in a new `apps/cli` workspace (TypeScript; only Node built-ins: `fetch`, `node:crypto`, `node:fs`, `node:zlib`), built with `bun build` to `firstline.mjs`, which runs on Node 20+ or Bun. Shipped two ways: in the web image with a `firstline` wrapper on `PATH` (`docker exec <web> firstline …`), and served by each server at `<server>/cli/firstline.mjs`, so the CLI always matches its server | CF8 (the image has `bun`), CF11; nothing to publish; no version drift | npm package (publish pipeline, versions drift from servers); Go binary (a second language for the same wire types, a release pipeline the repo lacks); `bun build --compile` binaries (tens of MB per platform, needs releases). Either can come later (Q142) |
+| CD1 | **One bundled JS file** (Q142; Kyle, 2026-12-14). Source in a new `apps/cli` workspace (TypeScript; only Node built-ins: `fetch`, `node:crypto`, `node:fs`, `node:zlib`), built with `bun build` to `firstline.mjs`, which runs on Node 20+ or Bun. Shipped two ways: in the web image with a `firstline` wrapper on `PATH` (`docker exec <web> firstline …`), and served by each server at `<server>/cli/firstline.mjs`, so the CLI always matches its server | CF8 (the image has `bun`), CF11; nothing to publish; no version drift | npm package (publish pipeline, versions drift from servers); Go binary (a second language for the same wire types, a release pipeline the repo lacks); `bun build --compile` binaries (tens of MB per platform, needs releases). Either can come later (Q142) |
 | CD2 | **A client of the existing HTTP routes, never the database.** Same validation, preview, report, undo and log rows as the web | CF2, CF8; one code path to test | A container mode against the database (no sources in the image; would skip the routes' checks and logs; needs database credentials) |
-| CD3 | **Command-line keys, paired from the web.** An admin creates a key in Data exchange (name, scopes, expiry) and gets a one-time code (a 4-character handle and a 10-character secret; 10 minutes, single use). `firstline login <server>` makes an ES384 key pair, prompts for the code (never a flag), and sends the public key with it. The private key stays in a file only its owner can read; the server keeps the public key (Q143) | No secret is ever shown or stored on the server; the code moves from a signed-in admin to the terminal, so nobody can get an admin to approve someone else's key | Device-flow approval in the browser (approving a key someone else started can be phished; needs unauthenticated pending rows); pasted bearer tokens (long-lived secrets in shell history and cron files); mobile login with a password in the terminal (a 30-day session with every right the user has); the service key (CF9; no person in the log); Phase 7 API clients (read-only by design, D18, and no admin behind them) |
+| CD3 | **Command-line keys, paired from the web.** An admin creates a key in Data exchange (name, scopes, expiry) and gets a one-time code (a 4-character handle and a 10-character secret; 10 minutes, single use). `firstline login <server>` makes an ES384 key pair, prompts for the code (never a flag), and sends the public key with it. The private key stays in a file only its owner can read; the server keeps the public key (Q143; Kyle, 2026-12-14) | No secret is ever shown or stored on the server; the code moves from a signed-in admin to the terminal, so nobody can get an admin to approve someone else's key | Device-flow approval in the browser (approving a key someone else started can be phished; needs unauthenticated pending rows); pasted bearer tokens (long-lived secrets in shell history and cron files); mobile login with a password in the terminal (a 30-day session with every right the user has); the service key (CF9; no person in the log); Phase 7 API clients (read-only by design, D18, and no admin behind them) |
 | CD4 | **5-minute tokens from signed assertions.** The CLI signs a JWT (`iss` = `sub` = key id, `aud` = the token URL, `exp` ≤ 5 minutes, `jti`) and posts it to `POST /api/cli/token`; the answer is an opaque `flc_`-prefixed token, stored hashed. P7-A's key and assertion checks are reused; the route and tables are its own (nothing shared with `/api/oidc` or `/api/fhir/auth/token`). Every request re-reads the key and its user | CF14; RD2's reasoning; revocation and losing admin rights apply at once | Long-lived tokens; reusing the Phase 7 token route (mixes system clients with admin rights) |
-| CD5 | **Tokens work only on data-exchange routes that ask for a scope.** `withAdmin(request, handler, { cliScope })` checks a `flc_` bearer first, then the session as today. Scopes: `export`, `import`, `openemr`; listing and reading jobs needs any. Every other admin route refuses a CLI token | Least privilege: a backup host holds `export` only (Q145) | One "admin" scope for everything |
+| CD5 | **Tokens work only on data-exchange routes that ask for a scope.** `withAdmin(request, handler, { cliScope })` checks a `flc_` bearer first, then the session as today. Scopes: `export`, `import`, `openemr`; listing and reading jobs needs any. Every other admin route refuses a CLI token | Least privilege: a backup host holds `export` only (Q145; Kyle, 2026-12-14) | One "admin" scope for everything |
 | CD6 | **A CLI run acts as the key's admin.** `created_by`, log user and report are that person; Past runs and the log add "from the command line (<key name>)" | One audit story with the web | A separate "system" actor (nobody to ask afterwards) |
 | CD7 | **The CLI steps its own jobs**: step, honour `Retry-After`, repeat until done, waiting for a decision, or failed. Ctrl-C stops stepping and leaves the job (`firstline jobs watch <id>` or the web continues it). Network errors and 5xx retried with backoff for up to 2 minutes, then exit 8 with the resume line | CF3; D7 unchanged; a deploy loses nothing | A worker process (F13); cancelling on Ctrl-C (an interrupted apply should finish, not vanish) |
-| CD8 | **Import and pull keep the preview.** Interactive: the preview is printed and the admin confirms; possible duplicates are asked one by one (merge or new), with the same labels as the web. Not interactive: applies only when there are no possible duplicates, or when `--duplicates new` is given; otherwise exit 10 and the job waits for an admin (Q146). `--dry-run` previews and cancels. Nothing merges without a person | README Flows ("nothing merges on its own") | `--yes` merging everything; applying with duplicates silently treated as new |
+| CD8 | **Import and pull keep the preview.** Interactive: the preview is printed and the admin confirms; possible duplicates are asked one by one (merge or new), with the same labels as the web. Not interactive: applies only when there are no possible duplicates, or when `--duplicates new` is given; otherwise the job is handed to the admins (one notice, CD16) and the CLI exits 10 (Q146; Kyle, 2026-12-14). `--dry-run` previews and cancels. Nothing merges without a person | README Flows ("nothing merges on its own") | `--yes` merging everything; applying with duplicates silently treated as new |
 | CD9 | **Logged like the web (D19).** `data_exchange_log.cli_key_id` and `fhir_jobs.cli_key_id`; new actions `cli_key_created`, `cli_key_paired`, `cli_key_revoked`, and failed pairing attempts counted per hour. No patient content; tokens and keys never printed or logged | CF13 | One log row per CLI request (floods the log; Phase 7 RD13 counts instead) |
-| CD10 | **Output.** Human text on stdout, progress on stderr, `--quiet` for errors only. `--json` prints one JSON object: the `JobView` and report shapes of `lib/fhir/jobs/api.ts` plus a `cli` block (command, exit code, files written). Exit codes below. Files are written owner-only, never over an existing file without `--force`; patient data isn't written to a terminal (Q150) | Scripts read one shape; the shapes already exist | A new report format for the CLI |
-| CD11 | **OpenEMR's side is documented and printed, not shipped as a script that changes OpenEMR.** `firstline openemr recipe` prints, for the connected server: the four `OPENEMR_SETTING_*` lines for Docker, or one `UPDATE globals` for other installs and 7.x, and the screen steps to enable both clients and add the prescription permission. Enabling stays in OpenEMR's screen because it writes OpenEMR's own audit entry (OF9) | OF3, OF8, OF9; the OpenEMR server usually belongs to someone else (Q148) | Running commands on the OpenEMR server from the Firstline CLI (other credentials, other owner); SQL enabling for real servers (skips OpenEMR's audit; our test harness uses it, CF15); OpenEMR's developer commands (OF4, OF5) |
-| CD12 | **OpenEMR commands are thin**: each calls one connection route. The OpenEMR sign-in stays in a browser: the CLI prints the Firstline link, then polls the status for up to 10 minutes. Not in the CLI: disconnect, automatic sending settings, API clients, document category (Q147) | CF2; fewer ways to break a connection from a script | Re-implementing the sign-in in a terminal (OpenEMR's login and consent forms; that is what our test harness does, not something to ship) |
+| CD10 | **Output.** Human text on stdout, progress on stderr, `--quiet` for errors only. `--json` prints one JSON object: the `JobView` and report shapes of `lib/fhir/jobs/api.ts` plus a `cli` block (command, exit code, files written, warnings such as a key about to expire). Exit codes below. Files are written owner-only, never over an existing file without `--force`; patient data isn't written to a terminal unless `--force` is given (Q150; Kyle, 2026-12-14) | Scripts read one shape; the shapes already exist | A new report format for the CLI |
+| CD11 | **OpenEMR's side is printed, and offered as a script the OpenEMR host's admin runs; Firstline never runs it** (Q148 "both"; Kyle, 2026-12-14). `firstline openemr recipe` prints, for the connected server: the four `OPENEMR_SETTING_*` lines for Docker, or one `UPDATE globals` for other installs and 7.x, and the screen steps to enable both clients and add the prescription permission. `firstline openemr recipe --script > setup-openemr.sh` writes a POSIX shell script for the OpenEMR host (below): it detects Docker or a plain install, shows what it would change (a dry run unless `--apply`), and with `--apply` turns on the four API settings. It touches only those four `globals` rows, never patient data, and reads OpenEMR's database login on that host, never from Firstline. Enabling the two clients and the prescription permission stays in OpenEMR's screen in both forms, because that writes OpenEMR's own audit entry (OF9) | OF3, OF8, OF9; the OpenEMR server usually belongs to someone else, who can read the script before running it | The Firstline CLI running commands on the OpenEMR server (other credentials, other owner); editing a compose file automatically (layouts vary; a bad edit stops OpenEMR); SQL enabling of the clients for real servers (skips OpenEMR's audit; our test harness uses it, CF15); OpenEMR's developer commands (OF4, OF5) |
+| CD12 | **OpenEMR commands are thin**: each calls one connection route. The OpenEMR sign-in stays in a browser: the CLI prints the Firstline link, then polls the status for up to 10 minutes. Not in the CLI: disconnect, automatic sending settings, API clients, document category (Q147; Kyle, 2026-12-14) | CF2; fewer ways to break a connection from a script | Re-implementing the sign-in in a terminal (OpenEMR's login and consent forms; that is what our test harness does, not something to ship) |
 | CD13 | **Version handshake.** `GET /api/cli/info` (no sign-in, no data): CLI contract version and the server's short commit. A CLI with a different contract major stops with "Download the CLI again: <server>/cli/firstline.mjs" (exit 2) | CD1 serves the matching file | Silent mismatches |
 | CD14 | **Nothing new is reachable without a key.** The token route refuses unknown keys; pairing needs a code a signed-in admin made. No env var needed (D12) | D12 | A server switch for the CLI |
+| CD15 | **Expiry warnings at 7 days, 3 days, 24 hours and at expiry** (Q144 note; Kyle, 2026-12-14). In the CLI: every command run inside the last 7 days prints one line on stderr, even with `--quiet` ("This key expires in 3 days (2027-03-14). Make a new key in Data exchange and run firstline login again."), and `--json` carries it in `cli.warnings`; the date comes from the token answer (`key_expires_at`), not the config file. For admins: one in-app notice per step through Phase 6's notice (CF16): `sendToAdmins`, `system_notification`, `redirectTo: "/admin"`, `sourceId` = the key id, content-free text naming the key and the date. Each step is claimed once with `cli_keys.expiry_notice_stage` (0 none, 1 = 7 days, 2 = 3 days, 3 = 24 hours, 4 = expired; `UPDATE … SET stage = n WHERE stage < n`, as `stuck_notified_at`). Checked after each tick of the notifications server (at most once an hour per process, CF17), on each token request and when the keys panel loads, so a server without the notifications server still warns through the panel and the CLI. Only the newest step is sent when several passed at once (a server that was off). Revoked keys get none, and revoking dismisses the key's notices. The panel row shows "Expires in 3 days" | Kyle asked for a week, 3-day, 24-hour and expiry notice; a cron job's output is often unread, so admins hear it too; one mechanism for exchange notices | A new notification channel (email, a banner system); warning only in the CLI (nobody reads cron output); a notice on every token request (noise) |
+| CD16 | **An unattended run that stops for possible duplicates tells the admins** (Q146 note; Kyle, 2026-12-14). Before exiting 10, the CLI calls `POST /jobs/{id}/hand-over`; the server sends one notice (CF16; `sourceId` = the job id; claimed with `fhir_jobs.admin_notice_at`): "An import from the command line (<key name>) is waiting: 2 possible duplicates to decide in Data exchange." Counts and the key name only. When an admin decides (confirms or cancels the job, in the web or the CLI), every admin's copy is dismissed by a small "dismiss by source" helper next to `dismissNotification`. Past runs shows the job as "Waiting for an admin" | The job otherwise waits silently; the notice clears itself so the bell doesn't fill with settled runs | The server guessing that a run was unattended from the preview alone (it can't know whether a person is at the terminal); a notice per duplicate |
+| CD17 | **Help lists everything** (Q150 note; Kyle, 2026-12-14). `firstline --help` (and `firstline help`) lists every command with one line each; `firstline <command> --help` lists every option of that command and the global ones, each with a one-line description and its default. Help and the parser read the same command table in `apps/cli/src/main.ts`, and a test fails when an option the parser accepts is missing from the help text | Scripts and cron jobs are written from `--help`; one table can't drift from itself | Hand-written help text beside the parser |
+| CD18 | **Each key shows the address it was last used from** (Q149; Kyle, 2026-12-14). `cli_keys.last_used_ip`, set with `last_used_at` on each token request from `clientIpFrom` (CF18); shown to admins in the keys panel and `firstline whoami`. Overwritten each time; not logged per request, not in backups | Spotting a key used from somewhere unexpected; one column, no history | An address history per key (more personal data kept for little gain) |
 
 ## Commands
 
 Global options: `--server <url>` (or `FIRSTLINE_SERVER`; default: the only paired server),
 `--config <dir>` (or `FIRSTLINE_CONFIG`), `--json`, `--quiet`, `--no-color`, `--help`,
 `--version`. `--yes` answers "yes" to confirmations; it never chooses for duplicates (CD8).
+`firstline --help` lists every command below; `firstline <command> --help` lists every option
+of that command with a one-line description (CD17).
 
 | Command | What it does | Calls | Scope |
 |---|---|---|---|
 | `firstline login <server>` | Asks for the code, makes the key pair, saves the config | `POST /api/cli/pair`, `GET /api/cli/info` | — |
 | `firstline logout` | Revokes the key on the server and deletes it here | `DELETE /api/cli/keys/self` | any |
-| `firstline whoami` | Server, admin name, key name, scopes, expiry | `GET /api/cli/keys/self` | any |
+| `firstline whoami` | Server, admin name, key name, scopes, expiry, last used (time and address) | `GET /api/cli/keys/self` | any |
 | `firstline doctor` | Read-only checks (below) | several reads | any |
 | `firstline export patient <id or record no.> [--out file.json\|-]` | One chart as a FHIR Bundle, the same file as **Export → FHIR** | `GET /api/admin/data-exchange/patients/{ref}/bundle` (new) | export |
 | `firstline export all [--mission <id or name>]… [--types Patient,Condition] [--out file.zip\|dir/\|-]` | Export-all job, stepped to the end, files downloaded; zip by default (the import accepts it) | `POST /jobs` (`export_all`, new options), step, files (`?stream=1`) | export |
-| `firstline import <file> [--mission <id or name>] [--dry-run] [--duplicates ask\|new] [--yes]` | Upload, preview, confirm, apply, report | `POST /jobs` (multipart), step, confirm | import |
+| `firstline import <file> [--mission <id or name>] [--dry-run] [--duplicates ask\|new] [--yes]` | Upload, preview, confirm, apply, report; not interactive with possible duplicates: hand the job to the admins and exit 10 (CD16) | `POST /jobs` (multipart), step, confirm, `POST /jobs/{id}/hand-over` | import |
 | `firstline import undo <job> [--yes]` | Undo a done import or pull | `POST /jobs/{id}/undo` | import |
 | `firstline jobs [--kind …] [--limit 20]` | Recent jobs, newest first | `GET /jobs` | any |
 | `firstline jobs show <id>` | One job with its report | `GET /jobs/{id}` | any |
@@ -166,10 +181,11 @@ Global options: `--server <url>` (or `FIRSTLINE_SERVER`; default: the only paire
 | `firstline openemr connect <address> [--private-network] [--ca-file ca.pem] [--trust-certificate [--fingerprint sha256:…]]` | Step 1 of Connect; a trusted certificate shows its fingerprint and asks (or must match `--fingerprint` when not interactive) | `POST /connection`, `/connection/certificate` | openemr |
 | `firstline openemr test pull\|send` | The Test pulling / Test sending checks | `POST /connection/test` | openemr |
 | `firstline openemr sign-in` | Prints the sign-in link, waits until the status shows signed in | `GET /connection` (poll) | openemr |
-| `firstline openemr pull [--mission …] [--dry-run] [--duplicates ask\|new] [--yes]` | Pull job with the import's preview rules | `POST /connection/pull`, step, confirm | openemr |
+| `firstline openemr pull [--mission …] [--dry-run] [--duplicates ask\|new] [--yes]` | Pull job with the import's preview rules (and its hand-over, CD16) | `POST /connection/pull`, step, confirm, `POST /jobs/{id}/hand-over` | openemr |
 | `firstline openemr readiness (--patients <ids or record nos.> \| --mission …)` | Who can be sent and why not | `POST /connection/readiness` | openemr |
 | `firstline openemr send (--patients … \| --mission …) [--overwrite-changed] [--yes]` | Readiness, then a send job, stepped; per-patient results | `POST /connection/send`, step | openemr |
 | `firstline openemr recipe [--docker\|--sql]` | Prints the OpenEMR-side steps for this connection (below) | `GET /connection` | openemr |
+| `firstline openemr recipe --script [--out setup-openemr.sh]` | Writes the setup script for the OpenEMR host (below); stdout by default, so `> setup-openemr.sh` works | `GET /connection` | openemr |
 
 All paths are under `/api/admin/data-exchange/`. Missions are given by id or exact name; an
 ambiguous name stops with the matching ids (exit 2). Record numbers and mission names are
@@ -195,7 +211,7 @@ and automatic sending state. Each line says what to do; it changes nothing.
 | 7 | Done with problems: some records refused, not ready or failed (the report says which) |
 | 8 | Server unreachable, TLS failure, or 5xx after retries; the job id and resume line are printed |
 | 9 | OpenEMR needs a person: sign in again, certificate changed, client disabled |
-| 10 | Needs a decision: possible duplicates; the job waits in Data exchange |
+| 10 | Needs a decision: possible duplicates; the job waits in Data exchange and the admins got a notice (CD16) |
 | 130 | Interrupted (Ctrl-C); the job is left as it was |
 
 **Idempotency.** Running `import` or `openemr pull` twice adds nothing twice (README Flows:
@@ -226,13 +242,37 @@ UPDATE globals SET gl_value = 'https://openemr.example.org' WHERE gl_name = 'sit
 # 4. Back here: firstline openemr test pull && firstline openemr sign-in && firstline openemr test send
 ```
 
-- Documented on the docs page and printed by the command; no script that writes into OpenEMR
-  ships with Firstline (CD11, Q148).
+- Documented on the docs page and printed by the command (CD11).
 - The SQL needs the OpenEMR database user; OpenEMR's own guide for configuration changes uses the
   same tools ([Configuration_Export_Import.md](https://github.com/openemr/openemr/blob/master/Documentation/Configuration_Export_Import.md)).
 - The password grant stays off: nothing here needs it (OF10).
 - If OF13's `install` command ships, a new OpenEMR can turn the APIs on at install; P8-D checks
   and adds it to the recipe then.
+
+### The setup script (`recipe --script`, Q148 "both")
+
+`firstline openemr recipe --script > setup-openemr.sh` writes a POSIX `sh` script (no bash-only
+syntax; checked with `dash` and BusyBox `sh`) for whoever runs OpenEMR. They read it, copy it to
+the OpenEMR host and run it there. Firstline never runs it, and it holds nothing secret: only the
+OpenEMR address from the connection (for `site_addr_oath`), the Firstline server's address and
+commit in a comment header, and the four setting names.
+
+| Step | What the script does |
+|---|---|
+| Detect | Docker: a running container from an `openemr/openemr` image (`docker ps`), or `--container <name>`; more than one → lists them and stops. Plain install: `sites/default/sqlconf.php` under `--openemr-dir` or the usual paths (`/var/www/openemr`, `/var/www/html/openemr`, `/var/www/localhost/htdocs/openemr`). Neither → prints the SQL and stops (exit 2). Reads the OpenEMR version (`version.php`) to tell 7.x from 8.x |
+| Database login | From the host only: inside the container, or from `sqlconf.php` on a plain install; else asks. Passed to `mysql` through `MYSQL_PWD` in the environment, never on the command line; never printed. Nothing from Firstline |
+| Dry run (default) | Reads the four `globals` rows and prints each as "now → would be"; says "nothing to change" when they already match (exit 0). Changes nothing |
+| `--apply`, Docker 8.x | Edits no files: prints the four `OPENEMR_SETTING_*` lines to add to the compose file by hand (they win over the screen at every restart, OF8). Then offers, behind a confirm (`--yes` skips it), `docker exec <container> mysql … UPDATE globals …` so the settings work now without a restart |
+| `--apply`, Docker 7.x | The 7.x image ignores `OPENEMR_SETTING_*` (OF8), so only the `docker exec … mysql` update, behind the same confirm |
+| `--apply`, plain install | `mysql … UPDATE globals …` on the host, behind the confirm |
+| After | Reads the four rows back and prints them; then the screen steps (enable both clients, add the prescription permission, CD11) and the next Firstline command (`firstline openemr test pull`) |
+
+Rules: it writes only `UPDATE globals … WHERE gl_name IN (<the four names>)`, nothing else and no
+patient table; it stops on the first error (`set -eu`); exit 0 done or nothing to change, 1
+failed, 2 can't tell what to change (prints the SQL instead), 3 declined at the confirm. Running it
+twice changes nothing the second time. **Verify** in P8-D: that the 8.6.0 and 7.0.0 images have a
+`mysql` client inside, which login variables they carry, and whether `sqlconf.php` is readable by
+the user the admin runs `docker exec` as.
 
 ## Security
 
@@ -244,7 +284,11 @@ UPDATE globals SET gl_value = 'https://openemr.example.org' WHERE gl_name = 'sit
   (`firstline login <server> < code.txt`), for provisioning scripts. Tokens live in memory only.
 - **Least privilege.** Scopes per key (CD5), expiry 90 days by default, 365 at most (Q144); one
   key per machine; revoke in the web or with `firstline logout`. Losing admin rights, being
-  deactivated or deleted stops every key at once (CD4).
+  deactivated or deleted stops every key at once (CD4). Warnings 7 days, 3 days and 24 hours
+  before expiry and at expiry, in the CLI and as an admin notice (CD15).
+- **Last used.** Each key keeps the time, CLI version and address it was last used from
+  (`last_used_ip`, CD18), shown to admins only. The address is the one the reverse proxy reports
+  (CF18); a key used from an unexpected address is a reason to revoke it.
 - **TLS always.** No option to switch verification off. `--ca-file` adds an organization's CA for
   that server only (the same idea as D12's own-CA option).
 - **Brute force.** A code is a short handle naming the key plus a secret of about 50 bits. It
@@ -272,20 +316,33 @@ UPDATE globals SET gl_value = 'https://openemr.example.org' WHERE gl_name = 'sit
 | `public_jwk`, `fingerprint` | null until paired |
 | `pair_handle`, `pair_secret_hash`, `pair_expires_at`, `pair_failures` | cleared once paired |
 | `expires_at` | required (Q144) |
-| `created_by_id`, `created_at`, `paired_at`, `last_used_at`, `last_cli_version` | for the list |
+| `expiry_notice_stage` | smallint, default 0: the last expiry notice sent (0 none, 1 = 7 days, 2 = 3 days, 3 = 24 hours, 4 = expired); claimed with `WHERE stage < n` (CD15) |
+| `created_by_id`, `created_at`, `paired_at`, `last_used_at`, `last_used_ip`, `last_cli_version` | for the list; `last_used_ip` text, set on each token request (CD18) |
 | `revoked_at`, `revoked_by_id` | revoked rows stay listed, greyed |
 
 `cli_tokens` (server-only): `token_hash` (primary key), `key_id` (cascade), `scopes`, `expires_at`,
 `created_at`. `cli_assertions`: `key_id`, `jti` (unique together), `expires_at`. Both pruned in
 bounded batches on the next token request, like Phase 7.
 
-Changes: `fhir_jobs.cli_key_id` and `data_exchange_log.cli_key_id` (uuid, set null).
+Changes: `fhir_jobs.cli_key_id` and `data_exchange_log.cli_key_id` (uuid, set null);
+`fhir_jobs.admin_notice_at` (timestamptz, null: when the duplicate-stop notice went out, CD16;
+once per job).
+
+Notices store nothing new: they are ordinary `notifications` rows (`system_notification`,
+`source_id` = the key or the job), as Phase 6's stuck notice (CF16).
 
 Checklist (README → "Checklist for every new table"): migration and journal, baseline: yes.
 `TABLE_COLUMN_MAPS` and restore: no for the three tables (a restore must not bring back a revoked
-key; say so in `lib/backup/tables.ts`); the two columns ride along. **Verify** in P8-0 what a
-restore does to `cli_keys` rows whose user is restored or removed. Sync rules, phone schema,
-upload route: no. Patient cascade: none. Seed: none. PDF, mapper, `support.ts`: no.
+key; said in `lib/backup/tables.ts`). The new columns don't ride along either: `cli_key_id` would
+point at a key the restored server doesn't have (as `api_client_id`), and `admin_notice_at` is a
+notice already sent. Checked in P8-0 (scratch DB, rolled back): a destructive restore that
+includes `users` runs `TRUNCATE users CASCADE`, which empties `cli_keys` (and its tokens and
+assertions), so every key must be paired again; a non-destructive restore doesn't touch
+`cli_keys` (read in `lib/backup/restoreService.ts`, not run). The same TRUNCATE also empties
+`fhir_connections`, `fhir_auto_send` and `fhir_api_clients` (Phases 3, 6, 7): reported to the
+lead. Sync rules, phone schema, upload route: no. Patient cascade: none. Seed: none. PDF, mapper,
+`support.ts`: no. `rate_tokens`/`rate_at` on `cli_keys` hold the per-key token budget (Security →
+Brute force), added in P8-0 so P8-A needs no second migration.
 
 ## Routes
 
@@ -297,11 +354,14 @@ upload route: no. Patient cascade: none. Seed: none. PDF, mapper, `support.ts`: 
 | `GET`, `DELETE /api/cli/keys/self` | CLI token | whoami, logout |
 | `GET`, `POST /api/admin/data-exchange/cli-keys`, `DELETE …/cli-keys/{id}` | web admin only | list, create (answers the code once), revoke |
 | `GET /api/admin/data-exchange/patients/{ref}/bundle` | admin or CLI `export` | one chart by id or record number; the same builder and log row as the chart route |
-| `GET /api/admin/data-exchange/lookup?mission=…` | admin or CLI any | mission id by exact name; patient ids by record numbers |
-| `POST /api/admin/data-exchange/jobs` | + CLI `export`/`import` | `export_all` gains optional `missionIds` and `types` (P7-0 filter) |
+| `GET /api/admin/data-exchange/lookup?patient=…&mission=…` | admin or CLI any | repeatable; patient ids by id or record number, missions by id or exact name (all matches, so the CLI can stop on a shared name); a read, no log row (`lib/fhir/jobs/lookup.ts`) |
+| `POST /api/admin/data-exchange/jobs/{id}/hand-over` | CLI, the job kind's scope | an unattended import or pull waiting on duplicates: one admin notice (CD16); 409 unless the job is `awaiting_confirmation`; repeating it is harmless |
+| `POST /api/admin/data-exchange/jobs` | + CLI `export`/`import` | `export_all` gains optional `missionIds` and `types` (P7-0 filter; `lib/fhir/jobs/exportOptions.ts`, `createExportAllStepFor`). One route serves two scopes, so P8-A gives it `cliScope: "any"` and checks `export` or `import` per kind inside |
 | `GET …/jobs/{id}/files/{type}?stream=1` | + CLI `export` | streamed through the app (P7-C), no signed link |
 
 Every existing data-exchange route gets its `cliScope` in P8-A; the web keeps working unchanged.
+The connection routes (`connection/**`) don't use `withAdmin`: they go through
+`app/api/admin/data-exchange/connection/_lib/guard.ts`, which needs the same `flc_` branch.
 
 ## Flows
 
@@ -333,21 +393,37 @@ CLI → /api/admin/data-exchange/... with Bearer flc_…
 ```
 create job → step until awaiting_confirmation → print preview (stderr) / JSON (stdout)
   → no possible duplicates, or --duplicates new → confirm → step until done → report, exit 0 or 7
-  → possible duplicates and neither → exit 10; the job waits in Data exchange for an admin
+  → possible duplicates and neither → POST /jobs/{id}/hand-over → one notice to admins
+    (fhir_jobs.admin_notice_at) → exit 10; the job waits in Data exchange
+admin confirms or cancels it (web or CLI) → the notice is dismissed for every admin
+```
+
+**Key expiry (CD15)**
+
+```
+tick (after runTick, ≤ once an hour) / token request / keys panel load
+  → active, paired, unrevoked keys with expires_at within 7 days (or past)
+  → stage due now: 1 (≤ 7 d), 2 (≤ 3 d), 3 (≤ 24 h), 4 (expired)
+  → UPDATE cli_keys SET expiry_notice_stage = n WHERE id = … AND expiry_notice_stage < n
+  → row claimed → sendToAdmins("Command-line key "backup host" expires on 14 Mar") (one, newest step)
+CLI: token answer key_expires_at within 7 days → stderr warning on every command; --json cli.warnings
 ```
 
 ## Admin screen
 
 A **Command-line keys** panel in Data exchange, under API clients:
 
-- List: name, admin, scopes, created, last used, CLI version, expires, state (waiting for
-  pairing, active, expired, revoked).
+- List: name, admin, scopes, created, last used (time and address), CLI version, expires
+  ("Expires in 3 days" inside the last week, CD15), state (waiting for pairing, active,
+  expired, revoked).
 - **New key**: name; what it may do (Export ticked; Import and OpenEMR unticked, Q145); expiry
   (30, 90 or 365 days; 90 chosen). Saving shows the code once, the command to type, and a line
   pointing to the docs page. A key not paired within 10 minutes shows "Code expired"; make a new
   one.
 - **Revoke** (confirm naming the key). Admins see every admin's keys and may revoke any; each
   admin creates keys only for themselves.
+- Notices (CD15, CD16) arrive in the usual notification list and open the admin dashboard; a
+  job handed over by the CLI shows "Waiting for an admin" in Past runs until someone decides.
 - Deliberately not there: showing or copying a private key (the server never has it), changing a
   key's scopes after pairing (make a new key), keys for non-admins, a "never expires" choice.
 
@@ -373,12 +449,16 @@ docker exec <web container> firstline export all --out - > /srv/exports/firstlin
 | Keys | Code typed wrong 5 times | Code dies; the admin makes a new key | A |
 | | Code not used within 10 minutes | "Code expired"; the row shows it; make a new key | A |
 | | Key expires | Exit 3 "This key expired on <date>. Make a new key in Data exchange and run firstline login" | A, B |
+| | Key inside its last 7 days | Warning on stderr for every command (also with `--quiet`), `cli.warnings` in `--json`; admin notices at 7 days, 3 days, 24 hours and expiry, one each (CD15) | A, B |
+| | Server off across two notice steps | Only the newest step's notice is sent | A |
+| | Key revoked while a notice is out | No further notices; its notices are dismissed | A |
+| | No notifications server (no ticks) | Notices still go out on the next token request or keys panel load | A |
 | | Admin loses admin rights, is deactivated or deleted | Next token request refused, exit 3; deleted user's keys go with them | A |
-| | Key file copied to a second machine | Works (it is a credential); docs say one key per machine and to revoke a lost one; the list shows last use and CLI version | A, G |
+| | Key file copied to a second machine | Works (it is a credential); docs say one key per machine and to revoke a lost one; the list shows last use (time and address) and CLI version | A, G |
 | | Config file readable by others | Refused, exit 3, with the `chmod` to run | B |
 | | CLI host clock off by more than a minute | Token refused "check the clock"; `doctor` shows the difference | A, B |
 | | Server address changes | `aud` no longer matches: exit 3 "run firstline login again"; keys stay valid on the server | A, B |
-| | Backup restored | Keys aren't in backups; on a new server the admin pairs again (**verify** same-server behaviour in P8-0) | 0 |
+| | Backup restored | Keys aren't in backups; on a new server the admin pairs again. On the same server a destructive restore that includes users empties `cli_keys` (checked in P8-0): pair again | 0 ✓ |
 | Jobs | Web page and CLI step the same job | The step lock answers `Retry-After`; the CLI waits | B |
 | | Ctrl-C during an apply | Stepping stops, exit 130, the job is left; `jobs watch` or the web finishes it | B |
 | | Deploy during a run | 5xx or refused connections retried up to 2 minutes; then exit 8 with the resume line | B |
@@ -390,7 +470,9 @@ docker exec <web container> firstline export all --out - > /srv/exports/firstlin
 | | Disk fills while writing | Partial file deleted, exit 1 | C |
 | | Export is mistaken for a backup | Docs and `--help` say what it holds and point to Backups | C, G |
 | | Mission name matches two missions | Exit 2 listing their ids | C |
-| Import | Possible duplicates, not interactive | Exit 10; the job waits (CD8, Q146) | C |
+| Import | Possible duplicates, not interactive | Hand-over notice to admins, exit 10; the job waits (CD8, CD16) | A, C |
+| | Hand-over called twice (a cron rerun on the same job) | One notice (`admin_notice_at`) | A |
+| | Admin decides in the web, or cancels | The notice is dismissed for every admin | A |
 | | `--dry-run` | Preview printed, job cancelled, uploaded file deleted | C |
 | | Same file imported twice | Matched, nothing new (README Flows) | C |
 | OpenEMR | `FHIR_CONNECTION_KEY` not set | Exit 6 naming the setting | D |
@@ -399,6 +481,13 @@ docker exec <web container> firstline export all --out - > /srv/exports/firstlin
 | | `connect --trust-certificate` without a terminal or `--fingerprint` | Refused, exit 2; a fingerprint is never accepted blindly | D |
 | | Automatic sending on, CLI sends the same patient | Phase 6's patient lock; no duplicate | D |
 | | OpenEMR 8.4 or older | `send` refused with the version it found, as the web | D |
+| Setup script | Neither Docker nor a known install path found | Prints the SQL to run by hand, exit 2 | D |
+| | Two OpenEMR containers on the host | Lists them, asks for `--container`, exit 2 | D |
+| | Settings already on | Dry run says "nothing to change", exit 0; `--apply` changes nothing | D |
+| | Docker 8.x, env lines not added to compose | The `docker exec` update works now; the screen value stays until someone changes it; the script says the compose lines keep it across rebuilds | D |
+| | No `mysql` client on a plain host | Prints the SQL and stops, exit 2 | D |
+| | Admin declines the confirm | Nothing changed, exit 3 | D |
+| Help | An option parsed but not in `--help` | Test fails (CD17) | 0, B |
 | Versions | CLI from another contract version | Exit 2 "Download the CLI again" (CD13) | B, E |
 | | Node older than 20 | The file says which version it needs and stops | E |
 
@@ -406,11 +495,11 @@ docker exec <web container> firstline export all --out - > /srv/exports/firstlin
 
 | Id | Title | Lane | Runs | Owns |
 |---|---|---|---|---|
-| P8-0 | Contract: tables, scopes, wire types, guard shape, routes as stubs, lookup, export options, `apps/cli` skeleton | lead | after the Phase 7 check | schema, migration, baseline, `lib/backup/tables.ts` comment, `packages/shared/src/cli/` (types, scopes, exit codes, contract version), `lib/fhir/jobs/http.ts` (`cliScope` option; the CLI branch a stub), `app/api/cli/**` stubs (501), `lookup` and `patients/[ref]/bundle` routes, `export_all` options, `apps/cli/package.json` + `src/main.ts` (argument parsing, help) |
-| P8-A | Keys: create, pair, token, revoke, guard, admin panel | auth + web UI | after 0 | `lib/cli/keys/**` (reusing P7-A's `lib/fhir/api/auth/**` checks), `app/api/cli/**`, `app/api/admin/data-exchange/cli-keys/**`, `cliScope` on every data-exchange route, `components/adminDashboard/sections/data-exchange/CliKeys*.tsx`, ViewModel |
+| P8-0 | Contract: tables, scopes, wire types, guard shape, routes as stubs, lookup, export options, `apps/cli` skeleton | lead | after the Phase 7 check | schema, migration, baseline, `lib/backup/tables.ts` comment, `packages/shared/src/cli/` (types, scopes, exit codes, contract version, notice stages), `lib/fhir/jobs/http.ts` (`cliScope` option; the CLI branch a stub), `app/api/cli/**` and `jobs/[id]/hand-over` stubs (501), `lookup` and `patients/[ref]/bundle` routes, `export_all` options, `apps/cli/package.json` + `src/main.ts` (command table, argument parsing, full help) |
+| P8-A | Keys: create, pair, token, revoke, guard, admin panel, notices | auth + web UI | after 0 | `lib/cli/keys/**` (reusing P7-A's `lib/fhir/api/auth/**` checks), `lib/cli/notices.ts` (expiry and hand-over notices, CD15/CD16; the dismiss-by-source helper in `lib/notification-helpers.ts`; the hook after `runTick` in the tick route), `app/api/cli/**`, `app/api/admin/data-exchange/cli-keys/**`, `jobs/[id]/hand-over`, `cliScope` on every data-exchange route, `components/adminDashboard/sections/data-exchange/CliKeys*.tsx`, ViewModel |
 | P8-B | CLI core: config, login, token cache, HTTP client, output, exit codes, step loop, `jobs`, `doctor`, `whoami`, `logout` | cli | after 0 | `apps/cli/src/{config,auth,http,output,jobs,doctor}.ts` and tests |
 | P8-C | Export and import commands | cli | after B's HTTP client lands (or a stub) | `apps/cli/src/commands/{export,import}.ts`, zip writer on `node:zlib` (no new dependency; confirm CRC support on Node 20), `?stream=1` on the files route |
-| P8-D | OpenEMR commands and the recipe | cli | with C | `apps/cli/src/commands/openemr.ts`, recipe text; OF13 check |
+| P8-D | OpenEMR commands, the recipe and the setup script | cli | with C | `apps/cli/src/commands/openemr.ts`, recipe text, `apps/cli/src/recipe/setupScript.ts` (the `--script` template); OF13 check |
 | P8-E | Packaging | build | after B | `apps/web/Dockerfile` (bundle and wrapper in the runner image), `public/cli/firstline.mjs` built in the image, `proxy.ts` `publicRoutes` entry and test (CF12), `docker-compose.web.yml` named volume for the CLI config, `/api/cli/info` |
 | P8-F | End to end | test infra | after A–E | `scripts/openemr-test/e2e/phase-8.ts`, `phase-8-test-install.sh`; reports for `testing.md` |
 | P8-G | Docs | docs | with F | `openemr/command-line.mdx`, IT admin guide section, admin data-exchange line, security checklist and backups lines (below) |
@@ -419,17 +508,32 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 
 ### P8-0 · Contract (lead)
 
-- [ ] Tables and columns above; one migration; baseline; `db:check`.
-- [ ] `packages/shared/src/cli/`: `CliScope`, `CLI_CONTRACT`, `ExitCode`, `CliInfo`,
-  `PairRequest`/`PairResponse`, `TokenResponse`, `CliKeyView`, `CliResult` (the `--json` shape:
-  `JobView` + `cli` block). Types only.
-- [ ] `withAdmin(request, handler, { cliScope })`: the option and the `flc_` branch as a stub that
-  answers 401; behaviour without a CLI token unchanged (route tests still pass).
-- [ ] Lookup route; `patients/{ref}/bundle` reusing the chart route's builder and log row;
-  `export_all` options passed to P7-0's filter (export-all with no options byte-identical).
-- [ ] `apps/cli` workspace (lead adds it; `package.json` is single-writer): `bun build` script,
-  `main.ts` with the command table and `--help` only.
-- **Done when:** merged; types at baseline; tests pass; `firstline --help` lists every command.
+- [x] Tables and columns above (incl. `cli_keys.last_used_ip`, `cli_keys.expiry_notice_stage`,
+  `fhir_jobs.admin_notice_at`); one migration (`0069_cli_keys`); baseline; `db:check`.
+- [x] `packages/shared/src/cli/` (`@firstline/shared/cli`): `scopes.ts` (`CliScope`, pairing-code
+  rules, `flc_` prefix, token lifetimes), `exitCodes.ts` (`ExitCode`, `EXIT_CODE_MEANINGS`),
+  `expiry.ts` (`ExpiryStage`, `expiryStageAt`, `expiryNoticeDue`), `contract.ts`
+  (`CLI_CONTRACT`), `types.ts` (`CliInfo`, `PairRequest`/`PairResponse`, `TokenResponse` with
+  `key_expires_at`, `CliKeyView` with `lastUsedIp` and `expiryNoticeStage`, `LookupResponse`,
+  `ExportAllOptions`, `HandOverResponse`, `CliWarning`, `CliResult` = `--json` shape). Types,
+  constants and three small pure helpers both sides need.
+- [x] `withAdmin(request, handler, { cliScope })` (`lib/fhir/jobs/http.ts`): a `flc_` bearer is
+  checked by `verifyCli` before the session; refused (401) on routes without `cliScope`; the
+  default `verifyCli` is the stub (401) P8-A replaces. `Actor.cli` carries the key (CD6).
+  Without a CLI token nothing changed (route tests pass).
+- [x] Lookup route (`lib/fhir/jobs/lookup.ts`); `patients/{ref}/bundle` and the chart route share
+  `lib/fhir/export/chartBundle.ts` (same Bundle, file name, log row); `export_all` options
+  (`lib/fhir/jobs/exportOptions.ts`, `createExportAllStepFor`) through P7-0's filter. Without
+  options the job takes the old path: byte-identical files (unit test, and a live run against
+  `origin/openemr` on one seeded scratch DB, normal and small batches).
+- [x] `app/api/cli/{info,pair,token,keys/self}` and `jobs/{id}/hand-over` as 501 stubs.
+- [x] `apps/cli` workspace: `bun build` script (`dist/firstline.mjs`, ~22 KB), `src/commands.ts`
+  (the command table), `src/args.ts` (parser), `src/help.ts`, `src/main.ts` (`run`, a
+  `HANDLERS` map packages fill), `src/bin.ts` (Node 20 check). Tests: the table equals this
+  plan's commands, every parsed option is in its command's help and the parser accepts nothing
+  else (CD17).
+- **Done when:** merged; types at baseline; tests pass; `firstline --help` lists every command
+  and `firstline <command> --help` every option.
 
 ### P8-A · Keys
 
@@ -437,11 +541,19 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
   without look-alikes; the secret stored hashed), pair,
   token (RD5 checks via P7-A's code; 300 s; `jti` table), revoke, `keys/self`; rate limits in the
   database; log rows (CD9).
-- [ ] The `flc_` branch in `withAdmin`; `cliScope` on every data-exchange route (a test lists the
+- [ ] The `flc_` branch in `withAdmin` (replace the `verifyCli` stub) and in the connection
+  routes' `connection/_lib/guard.ts`; `cliScope` on every data-exchange route (a test lists the
   routes and fails on one without a scope).
-- [ ] Panel per "Admin screen"; browser pass light and dark, as admin and non-admin (403).
+- [ ] Panel per "Admin screen" (incl. last used address and the expiry line); browser pass light
+  and dark, as admin and non-admin (403).
+- [ ] Notices (CD15, CD16): expiry check after `runTick` in the tick route (at most hourly), on
+  token requests and on the keys list; `jobs/{id}/hand-over`; dismiss-by-source on confirm,
+  cancel and revoke. Reuse `notificationService.sendToAdmins` as Phase 6 does; no new channel.
 - [ ] Tests: wrong code ×5; expired code; reused code; revoked key; expired key; user no longer
-  admin; missing scope → 403; replayed `jti`; token on a non-exchange admin route → 401.
+  admin; missing scope → 403; replayed `jti`; token on a non-exchange admin route → 401;
+  `last_used_ip` set from `X-Forwarded-For`; expiry stages 1–4 sent once each with an injected
+  clock, only the newest after a gap, none for a revoked key; hand-over twice → one notice;
+  confirm and cancel dismiss it for every admin.
 - **Done when:** a key made in the panel pairs from a script and calls `GET /jobs`; revoking it
   stops the next call.
 
@@ -449,8 +561,9 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 
 - [ ] Config per server (600, refuse wider), login (prompt or stdin), token cache in memory,
   retries (CD7), human and `--json` output, exit codes, step loop, `jobs`, `doctor`, `whoami`,
-  `logout`.
-- [ ] Unit tests against a fake server (`Bun.serve`): every exit code, `Retry-After`, Ctrl-C.
+  `logout`; the expiry warning from `key_expires_at` (CD15); the hand-over call before exit 10.
+- [ ] Unit tests against a fake server (`Bun.serve`): every exit code, `Retry-After`, Ctrl-C,
+  the warning at 7/3/1 days (and in `--json`), every option of every command in its `--help`.
 - **Done when:** `firstline doctor` against a scratch stack shows every check green, and red
   with the right line when `FHIR_CONNECTION_KEY` or storage is missing.
 
@@ -466,12 +579,19 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 ### P8-D · OpenEMR
 
 - [ ] `status`, `connect` (CA file, trusted certificate with fingerprint), `test`, `sign-in`
-  (print and poll), `pull`, `readiness`, `send`, `recipe`.
+  (print and poll), `pull`, `readiness`, `send`, `recipe`, `recipe --script`.
 - [ ] Recipe checked on a fresh test OpenEMR 8.6.0 container: the Docker lines turn the four
   settings on after a restart (read back from `globals`); the SQL on the 7.0.0 image.
+- [ ] Setup script (per "The setup script"): `sh -n` and a run under `dash` and BusyBox `sh`;
+  on the 8.6.0 container: dry run lists the changes and changes nothing (globals read before and
+  after), `--apply` with the confirm sets the four rows, a second run says "nothing to change";
+  on the 7.0.0 image: the `docker exec` path; a plain-install run against a made-up
+  `sqlconf.php` and a scratch MariaDB. Grep the script for any table other than `globals`
+  (none). Use a reset or throwaway OpenEMR, never one another worker is using.
 - [ ] Check OF13 (how OpenEMR's `install` command is run, if at all) and note it.
 - **Done when:** connect, pull and send against the local test OpenEMR run from the CLI alone,
-  except enabling the clients and the sign-in, done in a browser.
+  except enabling the clients and the sign-in, done in a browser; the setup script turns the
+  settings on in a fresh 8.6.0 and 7.0.0 container.
 
 ### P8-E · Packaging
 
@@ -496,8 +616,9 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 ### P8-G · Docs
 
 - [ ] `openemr/command-line.mdx` (IT and admins; may carry code; shots `fhircli-*`): what it is
-  for, making a key, `firstline login`, the commands, `--json` and exit codes, the automation
-  examples, the recipe, what it doesn't do, "a FHIR export isn't a backup".
+  for, making a key, `firstline login`, the commands, `--help`, `--json` and exit codes, expiry
+  warnings and notices, the automation examples, the recipe and the setup script, what it
+  doesn't do, "a FHIR export isn't a backup".
   `<Source path="packages/shared/src/cli/exitCodes.ts" />` (name settled in P8-0).
 - [ ] IT admin guide (the manual setup page, being written on `openemr-it-admin-guide`): a short
   "From the command line" section linking here, with the recipe.
@@ -525,23 +646,31 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
   `x.zip` on another scratch server with preview and undo, and both runs show in Past runs and the
   log as theirs, "from the command line".
 - `firstline openemr pull` and `send` work against the test OpenEMR, and an unattended pull with a
-  possible duplicate stops with exit 10, leaving the job for the web.
-- The recipe's Docker lines turn the settings on in a fresh OpenEMR 8.6.0.
+  possible duplicate stops with exit 10, leaving the job for the web with one admin notice that
+  clears when an admin decides.
+- The recipe's Docker lines turn the settings on in a fresh OpenEMR 8.6.0, and the setup script
+  does so in 8.6.0 and 7.0.0 after a dry run and a confirm.
 - A revoked key, an expired key, and a key whose owner lost admin rights all get exit 3 on their
-  next command.
+  next command; a key in its last week warns on every command and admins get the 7-day, 3-day,
+  24-hour and expiry notices once each.
+- `firstline --help` lists every command and `firstline <command> --help` every option.
+
+## Decisions from Kyle (eleventh round)
+
+| # | Question | Decision | Where |
+|---|---|---|---|
+| Q142 | How admins get the CLI | One JS file served by each server, also inside the web image (Kyle, 2026-12-14) | CD1 |
+| Q143 | How a machine gets access | A one-time code from Data exchange; the key stays on that machine (Kyle, 2026-12-14) | CD3 |
+| Q144 | How long a key lasts | 90 days by default; 30, 90 or 365; no "never". Notices 7 days, 3 days, 24 hours before and at expiry (Kyle, 2026-12-14) | CD15 |
+| Q145 | What a new key may do | Export ticked; Import and OpenEMR unticked until chosen (Kyle, 2026-12-14) | CD5 |
+| Q146 | Unattended import or pull with possible duplicates | Stop, leave the job for an admin, never merge; plus an admin notice (Kyle, 2026-12-14) | CD8, CD16 |
+| Q147 | Disconnect, automatic sending, API clients from the CLI | No, web only (Kyle, 2026-12-14) | CD12 |
+| Q148 | OpenEMR's side | Both: printed recipe and a setup script for the OpenEMR host (Kyle, 2026-12-14) | CD11 |
+| Q149 | Show the address a key was last used from | Yes (Kyle, 2026-12-14) | CD18 |
+| Q150 | Patient data to a terminal; help | Refused unless `--force`; `--help` lists every option (Kyle, 2026-12-14) | CD10, CD17 |
 
 ## Open questions (in questions.md)
 
-| # | Question | Default being used | Needed by |
-|---|---|---|---|
-| Q142 | How admins get the CLI | One JS file served by each Firstline server (`/cli/firstline.mjs`, Node 20+ or Bun) and the same file inside the web container (`docker exec … firstline`). No npm package or binaries for now | P8-0 |
-| Q143 | How a machine gets access | A key made in Data exchange shows a one-time code; `firstline login` asks for it and keeps its private key on the machine. No passwords or pasted tokens | P8-A |
-| Q144 | How long a key lasts | 90 days by default; 30, 90 or 365; no "never" | P8-A |
-| Q145 | What a new key may do | Export ticked; Import and OpenEMR unticked until chosen | P8-A |
-| Q146 | Unattended imports and pulls with possible duplicates | Stop (exit 10) and leave the job for an admin; `--duplicates new` only when given; never merge without a person | P8-C |
-| Q147 | Should the CLI also disconnect OpenEMR, change automatic sending, manage API clients or the document category? | No, web only | P8-D |
-| Q148 | OpenEMR's side: ship a script that changes OpenEMR, or document it? | Document it and print it (`firstline openemr recipe`): settings as Docker variables or SQL; enabling the two clients stays in OpenEMR's screen so OpenEMR keeps its own audit entry | P8-D |
-| Q149 | Show the address a key was last used from? | No: last used time and CLI version only | P8-A |
-| Q150 | Writing patient data to a terminal (`--out -` with no file or pipe) | Refused unless `--force` | P8-C |
+None open for Phase 8. New ones go in `questions.md` with a default.
 
 ---

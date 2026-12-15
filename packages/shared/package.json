@@ -31,7 +31,8 @@
     "./staff-bot": "./src/staff-bot/index.ts",
     "./server-config": "./src/server-config/index.ts",
     "./clinical": "./src/clinical/index.ts",
-    "./visits": "./src/visits/index.ts"
+    "./visits": "./src/visits/index.ts",
+    "./cli": "./src/cli/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0"

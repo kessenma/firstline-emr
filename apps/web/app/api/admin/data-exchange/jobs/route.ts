@@ -49,7 +49,11 @@ export async function POST(request: Request) {
       return errorResponse(400, "Send JSON { kind } or a multipart form");
     }
     const kind = body && typeof body === "object" ? (body as { kind?: unknown }).kind : undefined;
-    const job = await createExportAllJob(actor, kind);
+    const { missionIds, types } = (body && typeof body === "object" ? body : {}) as {
+      missionIds?: unknown;
+      types?: unknown;
+    };
+    const job = await createExportAllJob(actor, kind, { missionIds, types });
     return NextResponse.json({ job } satisfies JobResponse, { status: 201 });
   });
 }

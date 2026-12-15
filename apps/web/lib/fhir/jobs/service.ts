@@ -18,6 +18,7 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { IMPORT_LIMITS, type JobView, type PractitionerView } from "./api";
 import type { FhirJobKind, FhirJobStatus, JobReport } from "./types";
 import { JobApiError, parseConfirmBody, resolveDecisions } from "./confirm";
+import { parseExportAllOptions } from "./exportOptions";
 import { FHIR_JOB_KINDS } from "./types";
 import { AVAILABLE_KINDS } from "./registry";
 import { loadJob, stepJob, undoJob, type JobsDb, type StepOutcome, type Transition } from "./runner";
@@ -46,6 +47,8 @@ export { JobApiError };
 export interface Actor {
   userId: string;
   name: string | null;
+  /** Set when the request came from the `firstline` CLI (Phase 8, CD6, CD9). */
+  cli?: { keyId: string; keyName: string };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,6 +96,7 @@ export async function logExchange(
       outcome: entry.outcome,
       userId: actor?.userId ?? null,
       userName: actor?.name ?? null,
+      cliKeyId: actor?.cli?.keyId ?? null,
       jobId: entry.jobId,
       counts: entry.counts ? numericCounts(entry.counts) : null,
       detail: entry.detail ?? null,
@@ -185,20 +189,39 @@ function rejectUnavailableKind(kind: unknown): asserts kind is FhirJobKind {
   }
 }
 
-export async function createExportAllJob(actor: Actor, kind: unknown): Promise<JobView> {
+/**
+ * Starts an export of all charts. `narrowing` is the request's optional `missionIds` / `types`
+ * (Phase 8); without them the job is stored with `options: {}` exactly as before.
+ */
+export async function createExportAllJob(
+  actor: Actor,
+  kind: unknown,
+  narrowing: { missionIds?: unknown; types?: unknown } = {},
+): Promise<JobView> {
   rejectUnavailableKind(kind);
   if (kind !== "export_all") {
     throw new JobApiError(400, "Send an import file as a multipart form with kind=import_file");
   }
+  const options = await parseExportAllOptions(narrowing, {
+    existingMissionIds: async (ids) =>
+      (await db.select({ id: missions.id }).from(missions).where(inArray(missions.id, ids))).map((m) => m.id),
+    exportableTypes,
+  });
   if (!storageConfigured()) {
     throw new JobApiError(400, "Object storage is not set up on this server, so exports can't be stored");
   }
   const [job] = await db
     .insert(fhirJobs)
-    .values({ kind: "export_all", createdById: actor.userId, options: {} })
+    .values({ kind: "export_all", createdById: actor.userId, options, cliKeyId: actor.cli?.keyId ?? null })
     .returning();
   await logExchange(actor, { action: "export_all", outcome: "started", jobId: job.id });
   return viewOf(job);
+}
+
+/** Resource types export-all writes, in file order (its sources' types). */
+async function exportableTypes(): Promise<string[]> {
+  const { databaseSources } = await import("../export/sources");
+  return [...new Set(databaseSources().map((s) => s.resourceType))];
 }
 
 export async function createImportJob(

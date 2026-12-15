@@ -17,6 +17,7 @@ import {
   bigserial,
   doublePrecision,
   primaryKey,
+  smallint,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users";
@@ -29,6 +30,7 @@ import type {
   StartChoice,
 } from "../../lib/fhir/autosend/types";
 import type { ApiInteraction, PatientScope } from "../../lib/fhir/api/types";
+import type { CliScope } from "@firstline/shared/cli";
 
 /**
  * Links a Firstline row to its id on another server. Import uses it to recognise records it has
@@ -85,6 +87,8 @@ export const dataExchangeLog = pgTable(
     connectionId: uuid("connection_id"),
     // The API client that acted (Phase 7), or whose registration an admin changed.
     apiClientId: uuid("api_client_id").references(() => fhirApiClients.id, { onDelete: "set null" }),
+    // The command-line key a run came through (Phase 8, CD9); the user is still user_id.
+    cliKeyId: uuid("cli_key_id").references(() => cliKeys.id, { onDelete: "set null" }),
     jobId: uuid("job_id"),
     // Counts only (e.g. { patients: 12, conditions: 40, failed: 1 }); no patient content.
     counts: jsonb("counts").$type<Record<string, number>>(),
@@ -148,6 +152,10 @@ export const fhirJobs = pgTable(
     connectionId: uuid("connection_id"),
     // The API client that started an api_export job (Phase 7).
     apiClientId: uuid("api_client_id").references(() => fhirApiClients.id, { onDelete: "set null" }),
+    // The command-line key that started it (Phase 8, CD9); created_by_id is the key's admin.
+    cliKeyId: uuid("cli_key_id").references(() => cliKeys.id, { onDelete: "set null" }),
+    // When the CLI handed this job to the admins and the notice went out (CD16); once per job.
+    adminNoticeAt: timestamp("admin_notice_at", { withTimezone: true }),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
     // Short, content-free error class or message for the admin.
     error: text("error"),
@@ -480,6 +488,101 @@ export const fhirDeletedResources = pgTable(
   ],
 );
 
+// ── Command-line keys (OpenEMR plan, Phase 8 → Data model) ──
+// None of these is in backups (a restore must not bring back a revoked key; lib/backup/tables.ts)
+// or synced to phones.
+
+/**
+ * A key the `firstline` command uses to act as one admin (CD3–CD6). Made in Data exchange with a
+ * one-time pairing code; once paired it holds only the public key. Revoked rows stay listed.
+ */
+export const cliKeys = pgTable(
+  "cli_keys",
+  {
+    // Also the assertion's iss/sub.
+    id: uuid("id").primaryKey().defaultRandom(),
+    // The admin the key acts as; their keys go when the account is deleted.
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    // Shown in lists and logs ("backup host").
+    name: text("name").notNull(),
+    scopes: text("scopes").array().$type<CliScope[]>().default(sql`'{}'::text[]`).notNull(),
+    // The ES384 public key (JWK) and its SHA-256 fingerprint; null until paired.
+    publicJwk: jsonb("public_jwk").$type<Record<string, unknown>>(),
+    fingerprint: text("fingerprint"),
+    // The pairing code: a short handle naming the key and a hash of its secret. Cleared once
+    // paired; the code dies after its time or PAIR_CODE.maxFailures wrong secrets.
+    pairHandle: varchar("pair_handle", { length: 8 }),
+    pairSecretHash: text("pair_secret_hash"),
+    pairExpiresAt: timestamp("pair_expires_at", { withTimezone: true }),
+    pairFailures: integer("pair_failures").default(0).notNull(),
+    // Required (Q144): 30, 90 or 365 days from creation.
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // The last expiry notice sent to admins: 0 none, 1 = 7 days, 2 = 3 days, 3 = 24 hours,
+    // 4 = expired (CD15). Raised with `WHERE expiry_notice_stage < n`, so each goes out once.
+    expiryNoticeStage: smallint("expiry_notice_stage").default(0).notNull(),
+    // Token budget per key (Phase 7 RD12 style): tokens left and when they were last counted.
+    rateTokens: doublePrecision("rate_tokens").default(30).notNull(),
+    rateAt: timestamp("rate_at", { withTimezone: true }),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    pairedAt: timestamp("paired_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    // The address of the last token request, as the reverse proxy reports it (CD18, Q149).
+    lastUsedIp: text("last_used_ip"),
+    lastCliVersion: varchar("last_cli_version", { length: 32 }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedById: uuid("revoked_by_id").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("cli_keys_user_idx").on(t.userId),
+    uniqueIndex("cli_keys_pair_handle_unique").on(t.pairHandle),
+    index("cli_keys_expires_idx").on(t.expiresAt),
+    check("cli_keys_scopes_known", sql`${t.scopes} <@ ARRAY['export', 'import', 'openemr']::text[]`),
+    check("cli_keys_expiry_notice_stage", sql`${t.expiryNoticeStage} BETWEEN 0 AND 4`),
+  ],
+);
+
+/** CLI access tokens (`flc_…`, 300 s): only their SHA-256 is kept (CD4). */
+export const cliTokens = pgTable(
+  "cli_tokens",
+  {
+    // SHA-256 of the token, hex.
+    tokenHash: text("token_hash").primaryKey(),
+    keyId: uuid("key_id")
+      .references(() => cliKeys.id, { onDelete: "cascade" })
+      .notNull(),
+    // The key's scopes when the token was made; the key row is still read on every request.
+    scopes: text("scopes").array().$type<CliScope[]>().default(sql`'{}'::text[]`).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("cli_tokens_key_idx").on(t.keyId, t.createdAt),
+    index("cli_tokens_expires_idx").on(t.expiresAt),
+  ],
+);
+
+/** Assertion ids already used, so a replayed assertion is refused (CD4). */
+export const cliAssertions = pgTable(
+  "cli_assertions",
+  {
+    keyId: uuid("key_id")
+      .references(() => cliKeys.id, { onDelete: "cascade" })
+      .notNull(),
+    jti: text("jti").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.keyId, t.jti] }),
+    index("cli_assertions_expires_idx").on(t.expiresAt),
+  ],
+);
+
+export type CliKeyRow = typeof cliKeys.$inferSelect;
+export type NewCliKeyRow = typeof cliKeys.$inferInsert;
+export type CliTokenRow = typeof cliTokens.$inferSelect;
 export type FhirApiClientRow = typeof fhirApiClients.$inferSelect;
 export type NewFhirApiClientRow = typeof fhirApiClients.$inferInsert;
 export type FhirApiTokenRow = typeof fhirApiTokens.$inferSelect;

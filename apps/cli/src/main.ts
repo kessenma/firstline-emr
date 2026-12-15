@@ -1,0 +1,73 @@
+// apps/cli/src/main.ts
+// `firstline` entry logic: parse, print help or version, dispatch. In P8-0 only parsing and help
+// exist; each command's work arrives with its package (P8-B core, P8-C export/import, P8-D
+// OpenEMR), which register a handler in HANDLERS. Returns the exit code (ExitCode).
+
+import { ExitCode, type ExitCodeValue } from "@firstline/shared/cli";
+import { parseArgv, UsageError, type Parsed } from "./args";
+import { commandName, COMMANDS, type CommandSpec } from "./commands";
+import { commandHelp, groupHelp, mainHelp, versionText } from "./help";
+
+export interface Io {
+  out(text: string): void;
+  err(text: string): void;
+  env: Record<string, string | undefined>;
+}
+
+export type Handler = (parsed: Parsed & { command: CommandSpec }, io: Io) => Promise<ExitCodeValue>;
+
+/** Command name ("export all") → its handler. Packages add theirs; none in P8-0. */
+export const HANDLERS: Record<string, Handler> = {};
+
+export function processIo(): Io {
+  return {
+    out: (t) => void process.stdout.write(t),
+    err: (t) => void process.stderr.write(t),
+    env: process.env,
+  };
+}
+
+export async function run(argv: readonly string[], io: Io = processIo()): Promise<ExitCodeValue> {
+  let parsed: Parsed;
+  try {
+    parsed = parseArgv(argv, io.env);
+  } catch (err) {
+    if (err instanceof UsageError) {
+      const see = err.command ? `firstline ${commandName(err.command)} --help` : "firstline --help";
+      io.err(`${err.message}\nSee ${see}\n`);
+      return err.exitCode;
+    }
+    throw err;
+  }
+
+  if (parsed.version && !parsed.command) {
+    io.out(versionText());
+    return ExitCode.Ok;
+  }
+  if (!parsed.command) {
+    if (parsed.group) {
+      const known = COMMANDS.some((c) => c.path[0] === parsed.group![0]);
+      if (!known) {
+        io.err(`Unknown command "${parsed.group[0]}". Run firstline --help\n`);
+        return ExitCode.Usage;
+      }
+      (parsed.help ? io.out : io.err)(groupHelp(parsed.group[0]));
+      return parsed.help ? ExitCode.Ok : ExitCode.Usage;
+    }
+    // `firstline` alone is a usage error; `firstline --help` is not.
+    (parsed.help ? io.out : io.err)(mainHelp());
+    return parsed.help ? ExitCode.Ok : ExitCode.Usage;
+  }
+  if (parsed.help) {
+    io.out(commandHelp(parsed.command));
+    return ExitCode.Ok;
+  }
+
+  const name = commandName(parsed.command);
+  const handler = HANDLERS[name];
+  if (!handler) {
+    io.err(`firstline ${name} isn't built yet in this version (${versionText().trim()}).\n`);
+    return ExitCode.Failed;
+  }
+  return handler(parsed as Parsed & { command: CommandSpec }, io);
+}
