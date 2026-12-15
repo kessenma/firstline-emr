@@ -680,7 +680,6 @@ Total files analyzed: 772
 | LanguageState | 1 | stores/useLanguageStore.ts |
 | PatientFormState | 1 | stores/usePatientFormStore.ts |
 | ThemeStore | 1 | stores/useThemeStore.ts |
-| JwtPayload | 1 | utils/adminAPI.ts |
 | SpecialtyNotificationResponse | 1 | utils/client/notifyDoctorsOfSpecialty.ts |
 
 ### form (18 components, 77 total uses)

@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     console.log(`Found ${pendingUsers.length} pending users`);
     pendingUsers.forEach((user) => {
       console.log(
-        `User: ${user.firstName} ${user.lastName}, ID: ${user.id}, accountType: ${user.accountType}`,
+        `User ID: ${user.id}, accountType: ${user.accountType}`,
       );
     });
 

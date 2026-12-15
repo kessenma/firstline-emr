@@ -3,9 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { users } from "@/db/schema";
+import { accountFromSessionToken } from "@/lib/sessionTokenAccount";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -29,41 +27,26 @@ export async function POST(request: NextRequest) {
 
     console.log("🔄 [PowerSync Refresh] Token refresh requested");
 
-    // Verify the auth token
-    let decoded: any;
-    try {
-      decoded = jwt.verify(authToken, JWT_SECRET);
-      console.log(
-        "✅ [PowerSync Refresh] Auth token verified for user:",
-        decoded.email,
-      );
-    } catch (error) {
-      console.log(
-        "❌ [PowerSync Refresh] Invalid or expired auth token:",
-        error,
-      );
+    // Verify the auth token (signature, purpose, token version). Only approved
+    // accounts may sync patient data: the auth token is long-lived and is also
+    // issued to pending accounts (for the waiting room), and an account can be
+    // denied after approval.
+    const found = await accountFromSessionToken(authToken, { allowPending: true });
+    if (!found) {
+      console.log("❌ [PowerSync Refresh] Invalid or expired auth token");
       return NextResponse.json(
         { success: false, error: "Invalid or expired authentication token" },
         { status: 401 },
       );
     }
-
-    // Only approved accounts may sync patient data. Check the database, not the
-    // token: the auth token is long-lived and is also issued to pending accounts
-    // (for the waiting room), and an account can be denied after approval.
-    const account = decoded?.id
-      ? await db.query.users.findFirst({
-          where: eq(users.id, decoded.id),
-          columns: { id: true, authorized: true },
-        })
-      : undefined;
-    if (!account?.authorized) {
-      console.log("❌ [PowerSync Refresh] Account not approved:", decoded?.id);
+    if (!found.account.authorized) {
+      console.log("❌ [PowerSync Refresh] Account not approved");
       return NextResponse.json(
         { success: false, error: "Account not approved" },
         { status: 403 },
       );
     }
+    const decoded = found.claims;
 
     // Generate new PowerSync token (24 hours)
     // This token includes all required claims: sub, aud, iss, and custom kid header
@@ -85,10 +68,7 @@ export async function POST(request: NextRequest) {
       },
     );
 
-    console.log(
-      "✅ [PowerSync Refresh] New PowerSync token generated for:",
-      decoded.email,
-    );
+    console.log("✅ [PowerSync Refresh] New PowerSync token issued");
 
     return NextResponse.json({
       success: true,

@@ -8,7 +8,28 @@ import {
   setVerificationCode,
   checkRateLimit,
 } from "@/lib/auth-db-helpers";
+import { errorSummary } from "@/lib/errorSummary";
 import CryptoJS from "crypto-js";
+
+/** The answer for every address, with an account or without. */
+const CODE_REQUESTED_MESSAGE =
+  "If the email exists, a verification code has been sent.";
+
+/**
+ * Send the code. Runs after the answer: how long the mail service takes, and
+ * whether it fails, must not change the answer, which is the same for every
+ * address. A failure is logged here.
+ */
+async function sendCode(user: { id: string; email: string }, code: string) {
+  try {
+    await sendVerificationEmail(user.email, code, await describeLinkedTelegram(user.id));
+  } catch (error) {
+    console.error(
+      `Forgot password: the verification email to user ${user.id} failed:`,
+      errorSummary(error),
+    );
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -25,7 +46,7 @@ export async function POST(request: Request) {
 
     const { email } = await request.json();
 
-    if (!email) {
+    if (!email || typeof email !== "string") {
       console.log("Forgot password: Email not provided");
       return NextResponse.json(
         { message: "Email is required" },
@@ -34,40 +55,21 @@ export async function POST(request: Request) {
     }
 
     const user = await findUserByEmail(email);
-    if (!user) {
-      // Don't reveal if user exists or not (security best practice)
-      return NextResponse.json(
-        { message: "If the email exists, a verification code has been sent." },
-        { status: 200 },
-      );
+    if (user) {
+      // Generate a 6-character hex code
+      const tempCode = CryptoJS.lib.WordArray.random(3)
+        .toString(CryptoJS.enc.Hex)
+        .toUpperCase();
+
+      // Save the code with 30-minute expiry
+      await setVerificationCode(email, tempCode, 30);
+
+      void sendCode(user, tempCode);
     }
 
-    // Generate a 6-character hex code
-    const tempCode = CryptoJS.lib.WordArray.random(3)
-      .toString(CryptoJS.enc.Hex)
-      .toUpperCase();
-
-    // Save the code with 30-minute expiry
-    await setVerificationCode(email, tempCode, 30);
-
-    try {
-      await sendVerificationEmail(user.email, tempCode, await describeLinkedTelegram(user.id));
-    } catch (error) {
-      console.error(
-        `Forgot password: Error sending verification email to ${email}:`,
-        error,
-      );
-      return NextResponse.json(
-        { message: "Error sending verification email" },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json({
-      message: "If the email exists, a verification code has been sent.",
-    });
+    return NextResponse.json({ message: CODE_REQUESTED_MESSAGE }, { status: 200 });
   } catch (error) {
-    console.error("Forgot password: Unexpected error:", error);
+    console.error("Forgot password: Unexpected error:", errorSummary(error));
     return NextResponse.json(
       { message: "An unexpected error occurred" },
       { status: 500 },

@@ -15,7 +15,7 @@ export async function DELETE(
   try {
     // Support both NextAuth session (web) and Bearer token (mobile)
     const session = await getServerSession(authOptions);
-    const userId = getUserIdFromRequest(request, session);
+    const userId = await getUserIdFromRequest(request, session);
 
     if (!userId) {
       return NextResponse.json(

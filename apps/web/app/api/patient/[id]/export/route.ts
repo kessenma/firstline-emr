@@ -110,7 +110,7 @@ export async function GET(
     }
 
     const patient = patientDoc[0];
-    console.log("[Debug] Patient found:", patient.firstName, patient.lastName);
+    console.log("[Debug] Patient found:", patient.id);
 
     // Fetch Med Orders
     const patientMedOrders = await db

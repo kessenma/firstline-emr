@@ -88,8 +88,10 @@ describe("mobileSessionBody", () => {
   });
 
   test("the API token carries the account and lasts 30 days", () => {
-    const body = mobileSessionBody(account({ doctorSpecialty: ["Spine"], accountType: "Doctor" }));
-    const claims = jwt.verify(body.authToken, SECRET) as Record<string, unknown>;
+    const body = mobileSessionBody(
+      account({ doctorSpecialty: ["Spine"], accountType: "Doctor", tokenVersion: 3 }),
+    );
+    const claims = jwt.verify(body.authToken, SECRET, { algorithms: ["HS256"] }) as Record<string, unknown>;
     expect(Object.keys(claims)).toEqual([
       "id",
       "email",
@@ -98,9 +100,13 @@ describe("mobileSessionBody", () => {
       "firstName",
       "lastName",
       "doctorSpecialty",
+      "purpose",
+      "tv",
       "iat",
       "exp",
     ]);
+    expect(claims.purpose).toBe("api_session");
+    expect(claims.tv).toBe(3);
     expect(claims.id).toBe("00000000-0000-4000-8000-000000000001");
     expect(claims.isAdmin).toBe(true);
     expect(claims.accountType).toBe("Doctor");

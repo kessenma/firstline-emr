@@ -76,7 +76,7 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
         </div>
       `,
         });
-        console.log(`Welcome email sent successfully to: ${email}`);
+        console.log("Welcome email sent");
     } catch (error) {
         console.error('Error sending welcome email:', error);
         throw error;

@@ -60,8 +60,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
   // 1. Define public routes that don't require authentication
   const publicRoutes = [
     "/api/auth",
-    "/api/mobile-auth",
-    "/api/test-mobile-auth",
     "/auth",
     "/rx-order",
     "/create-med-evac-patient",

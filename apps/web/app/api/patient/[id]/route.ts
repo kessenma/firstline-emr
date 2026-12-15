@@ -112,12 +112,6 @@ export async function GET(
       return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
     }
 
-    console.log(
-      "[Debug] Patient found:",
-      patient[0].firstName,
-      patient[0].lastName,
-    );
-
     // Fetch patient media. `id` is required by the client — without it the
     // gallery cannot address a single photo for deletion.
     const photos = await db
@@ -528,7 +522,7 @@ export async function DELETE(
     }
 
     await db.delete(patients).where(eq(patients.id, id));
-    console.log("[Debug] Patient deleted:", patient.firstName, patient.lastName);
+    console.log("[Debug] Patient deleted");
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,

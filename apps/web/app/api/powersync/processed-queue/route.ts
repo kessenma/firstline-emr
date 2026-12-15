@@ -71,9 +71,6 @@ export async function GET(request: NextRequest) {
         id: logs[0].id,
         userId: logs[0].userId,
         changedBy: logs[0].changedBy,
-        userEmail: logs[0].userEmail,
-        userFirstName: logs[0].userFirstName,
-        userLastName: logs[0].userLastName,
         changes: logs[0].changes,
         changedAt: logs[0].changedAt,
         createdAt: logs[0].createdAt,
@@ -100,9 +97,6 @@ export async function GET(request: NextRequest) {
       // Debug each field
       console.log(`[ProcessedQueue API] Formatting log ${log.id}:`, {
         userId: log.userId,
-        userEmail: log.userEmail,
-        firstName: log.userFirstName,
-        lastName: log.userLastName,
         changes: log.changes,
         source,
       });

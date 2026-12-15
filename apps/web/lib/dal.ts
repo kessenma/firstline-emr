@@ -4,7 +4,11 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { verifyMobileToken } from "@/lib/mobileAuth";
+import {
+  bearerToken,
+  readSessionToken,
+  tokenVersionIsCurrent,
+} from "@/lib/sessionToken";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -110,6 +114,12 @@ export async function verifySessionFromRequest(
   return current;
 }
 
+/** A session read from the request, before the account is checked. */
+type RequestSession = UserSession & {
+  /** Set when the session came from a Bearer session token. */
+  bearerTokenVersion?: number;
+};
+
 /**
  * Re-read the account from the database on every request.
  *
@@ -121,9 +131,11 @@ export async function verifySessionFromRequest(
  * - Accounts that are not approved get no session, unless the route opts in with
  *   `allowPending` (only the waiting-room endpoints do).
  * - Admin flag, account type and specialties come from the database, not the token.
+ * - A Bearer session token must carry the account's current token version
+ *   (raised on password change and denial; see lib/sessionToken.ts).
  */
 async function applyCurrentAccountState(
-  session: UserSession,
+  session: RequestSession,
   allowPending: boolean,
 ): Promise<UserSession | null> {
   const user = await db.query.users.findFirst({
@@ -133,15 +145,26 @@ async function applyCurrentAccountState(
       authorized: true,
       accountType: true,
       doctorSpecialty: true,
+      tokenVersion: true,
     },
     with: { admin: true },
   });
 
   if (!user) return null;
   if (!user.authorized && !allowPending) return null;
+  if (
+    session.bearerTokenVersion !== undefined &&
+    !tokenVersionIsCurrent(
+      { tokenVersion: session.bearerTokenVersion },
+      user.tokenVersion,
+    )
+  ) {
+    return null;
+  }
 
+  const { bearerTokenVersion: _version, ...rest } = session;
   return {
-    ...session,
+    ...rest,
     accountType: user.accountType,
     isAdmin: !!user.admin,
     doctorSpecialty: user.doctorSpecialty ?? undefined,
@@ -150,7 +173,7 @@ async function applyCurrentAccountState(
 
 async function readSessionFromRequest(
   request: Request,
-): Promise<UserSession | null> {
+): Promise<RequestSession | null> {
   // Try NextAuth session first (web clients)
   const session = await getServerSession(authOptions);
 
@@ -168,78 +191,24 @@ async function readSessionFromRequest(
     };
   }
 
-  // Try JWT token from Authorization header (mobile clients)
-  const authHeader = request.headers.get("authorization");
+  // Bearer session token (phone app): HS256 only, purpose "api_session"
+  // (older tokens without a purpose until the cutoff in lib/sessionToken.ts).
+  const token = bearerToken(request.headers.get("authorization"));
+  if (!token) return null;
 
-  console.log("🔍 [DAL] Checking JWT token...");
-  console.log("  - Authorization header present:", !!authHeader);
+  const claims = readSessionToken(token);
+  if (!claims) return null;
 
-  if (!authHeader) {
-    console.log("  - No authorization header found");
-    return null;
-  }
-
-  // Extract and verify JWT token
-  const token = authHeader.startsWith("Bearer ")
-    ? authHeader.substring(7)
-    : authHeader;
-
-  console.log("  - Token extracted, length:", token.length);
-
-  try {
-    const jwt = require("jsonwebtoken");
-    const JWT_SECRET =
-      process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
-
-    if (!JWT_SECRET) {
-      console.error("❌ [DAL] JWT_SECRET not configured");
-      return null;
-    }
-
-    console.log("  - JWT_SECRET configured, length:", JWT_SECRET.length);
-
-    // JWT_SECRET is not base64-encoded
-    console.log("  - Verifying JWT token...");
-    const decoded = jwt.verify(token, JWT_SECRET) as any;
-
-    console.log("  - JWT verified successfully!");
-    console.log("  - decoded.id:", decoded.id);
-    console.log("  - decoded.sub:", decoded.sub);
-    console.log("  - decoded.user_id:", decoded.user_id);
-    console.log("  - decoded.email:", decoded.email);
-    console.log("  - decoded.isAdmin:", decoded.isAdmin);
-
-    // Get userId from the 'id' field (from mobile-auth/login)
-    // Note: PowerSync tokens use 'sub' but should NOT be used for API auth
-    const userId = decoded.id;
-
-    // Validate that userId exists
-    if (!userId) {
-      console.error("❌ [DAL] JWT token missing 'id' field - user needs to re-login with auth token");
-      return null;
-    }
-
-    const session: UserSession = {
-      isAuth: true,
-      userId: userId,
-      email: decoded.email,
-      accountType: decoded.accountType,
-      isAdmin: decoded.isAdmin,
-      doctorSpecialty: decoded.doctorSpecialty,
-      firstName: decoded.firstName,
-      lastName: decoded.lastName,
-    };
-
-    console.log("  - Returning session with userId:", session.userId);
-
-    return session;
-  } catch (error) {
-    console.error(
-      "❌ [DAL] JWT verification failed:",
-      error instanceof Error ? error.message : "Unknown error",
-    );
-    return null;
-  }
+  return {
+    isAuth: true,
+    userId: claims.id,
+    email: claims.email,
+    // Admin flag, account type and specialties: from the database only
+    // (applyCurrentAccountState), never from the token.
+    firstName: claims.firstName,
+    lastName: claims.lastName,
+    bearerTokenVersion: claims.tokenVersion,
+  };
 }
 
 /**
@@ -256,10 +225,7 @@ export async function requireAdmin(
   const userSession = session || (await verifySession({ noRedirect: true }));
 
   if (!userSession || !userSession.isAdmin) {
-    console.log(
-      "❌ [DAL] Admin access denied for:",
-      userSession?.email || "unknown user",
-    );
+    console.log("❌ [DAL] Admin access denied");
 
     if (options?.noRedirect) {
       throw new Error("Unauthorized: Admin access required");
