@@ -11,21 +11,40 @@ phase that needs the answer and the default you used. Numbers are never reused.
 
 | # | Question | Default being used | Needed by |
 |---|---|---|---|
-| Q139 | Phase 7: how long deletion records (record type, id, patient id, mission, time; no content) are kept | 365 days; a "changes since" export older than that gets a note to run a full export | P7-C |
-| Q140 | Phase 7: records that disappear without being deleted (a cleared diagnosis or smoking answer, a care team's last member removed, a staff account deactivated, a medicine-order line removed): list them as deleted too? | No, only records deleted outright; the docs say a copy should run a full export now and then | P7-C |
-| Q141 | Phase 7: patients moving between missions, for a client that reads chosen missions or a mission (Group) export: tell the client? | No: a patient who leaves a mission isn't listed as deleted, and one who joins sends only records changed since the client's last export; documented; a full mission export now and then catches both | P7-C |
-| Q142 | Phase 8: how admins get the `firstline` command | One JS file served by each Firstline server (`/cli/firstline.mjs`, runs with Node 20+ or Bun) and the same file inside the web container (`docker exec … firstline`); no npm package or binaries for now | P8-0 |
-| Q143 | Phase 8: how a machine gets access | A key made in Data exchange shows a one-time code; `firstline login` asks for it and keeps its private key on that machine; no passwords or pasted tokens | P8-A |
-| Q144 | Phase 8: how long a command-line key lasts | 90 days by default; 30, 90 or 365; no "never" | P8-A |
-| Q145 | Phase 8: what a new key may do | Export ticked; Import and OpenEMR unticked until chosen | P8-A |
-| Q146 | Phase 8: an unattended import or pull finds possible duplicates | Stop (exit 10) and leave the job for an admin in Data exchange; `--duplicates new` only when given; never merge without a person | P8-C |
-| Q147 | Phase 8: should the command line also disconnect OpenEMR, change automatic sending, manage API clients or the document category? | No, web only | P8-D |
-| Q148 | Phase 8: OpenEMR's side, ship a script that changes OpenEMR or document it? | Document it and print it (`firstline openemr recipe`): settings as Docker variables or SQL; enabling the two clients stays in OpenEMR's screen, so OpenEMR keeps its own audit entry | P8-D |
-| Q149 | Phase 8: show the address a key was last used from? | No: last used time and CLI version only | P8-A |
-| Q150 | Phase 8: write patient data to a terminal screen (`--out -` with no file or pipe)? | Refused unless `--force` | P8-C |
-| Q151 | Phase 7: Q132 kept staff and care-team lists off by default, but the records themselves name staff as text (a note's author, a visit's or problem's recorder, a prescription's prescriber), as in the FHIR file export. Leave those names in for API clients without Staff ticked? | Yes, leave them (same as the file export); the docs and the privacy row say records carry staff names. The other choice is dropping those names unless Staff is ticked | Phase 7 check |
 
 ## Answered
+
+Kyle's answers on 2026-12-14 (eleventh round):
+
+From the survey page.
+
+- **Q139** (Phase 7: how long deletion records are kept): Kyle, 2026-12-14: 365 days; older 'changes since' exports get a note to run a full export.
+- **Q140** (Phase 7: records that disappear without being deleted): Kyle, 2026-12-14: Not listed; the docs advise an occasional full export.
+- **Q141** (Phase 7: patients moving between missions): Kyle, 2026-12-14: Not listed as deleted when they leave; documented.
+- **Q142** (Phase 8: how admins get the 'firstline' command): Kyle, 2026-12-14: One file served by each Firstline server, also inside the web image.
+- **Q143** (Phase 8: how a machine gets command-line access): Kyle, 2026-12-14: A one-time code from Data exchange; the key stays on that machine.
+- **Q144** (Phase 8: how long a command-line key lasts): Kyle, 2026-12-14: 90 days by default; 30, 90 or 365; no 'never'. Note: When a key is about to die some sort of week and then 3 day and then 24 hour notice and then when it dies would be good.
+- **Q145** (Phase 8: what a new key may do): Kyle, 2026-12-14: Export ticked; Import and OpenEMR unticked until chosen.
+- **Q146** (Phase 8: unattended import or pull finds possible duplicates): Kyle, 2026-12-14: Stop and leave the job for an admin; never merge. Note: Could also setup some sort of notification logic right?
+- **Q147** (Phase 8: disconnect, automatic sending, API clients from the command line): Kyle, 2026-12-14: No, web only.
+- **Q148** (Phase 8: OpenEMR's side): Kyle, 2026-12-14: I think both options would be good.
+- **Q149** (Phase 8: show the address a key was last used from): Kyle, 2026-12-14: Yes, show it.
+- **Q150** (Phase 8: patient data to a terminal screen): Kyle, 2026-12-14: Refused unless --force. Note: I also want to make sure there is a --help tag with all the options.
+- **Q151** (Phase 7: staff names inside records over the API): Kyle, 2026-12-14: Keep them, as in the file export.
+
+What changed because of them (lead):
+- Q144 note: a command-line key warns before it expires: 7 days, 3 days and 24 hours before, and
+  when it expires. The CLI prints the warning on every command in that window, and admins see it
+  in Data exchange through the notice mechanism Phase 6 already has.
+- Q146 note: an unattended import or pull that stops for possible duplicates (exit 10) also raises
+  an admin notice in Data exchange, through the same mechanism.
+- Q148 "both": `firstline openemr recipe` prints the steps as planned, and `--script` writes a
+  shell script for the OpenEMR host (Docker or SQL) that turns on the four API settings after a
+  dry run and a confirm. Enabling the two API clients and the prescription permission stays in
+  OpenEMR's screen, because that writes OpenEMR's own audit entry.
+- Q149: each key shows the address it was last used from (not the default).
+- Q150 note: `firstline --help` and `firstline <command> --help` list every option.
+- Q139-Q143, Q145, Q147, Q151 confirm the defaults already built or planned.
 
 Kyle's answers on 2026-12-14 (tenth round):
 
