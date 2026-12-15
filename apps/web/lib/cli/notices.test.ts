@@ -15,15 +15,17 @@ describe("expiry notices (CD15)", () => {
     expect(expiryNotice(KEY, 1).sourceId).toBe(KEY.id);
   });
 
-  test("after ticks: at most once an hour per process", async () => {
+  test("after ticks: at most once a day per process", async () => {
     resetTickExpiryCheck();
     let runs = 0;
     const run = async () => void runs++;
     const t0 = new Date("2027-03-01T00:00:00Z");
+    const hour = 60 * 60_000;
     expect(await maybeCheckExpiryAfterTick(t0, run)).toBe(true);
     expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 15_000), run)).toBe(false);
-    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 59 * 60_000), run)).toBe(false);
-    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 60 * 60_000), run)).toBe(true);
+    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + hour), run)).toBe(false);
+    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 24 * hour - 1), run)).toBe(false);
+    expect(await maybeCheckExpiryAfterTick(new Date(t0.getTime() + 24 * hour), run)).toBe(true);
     expect(runs).toBe(2);
     resetTickExpiryCheck();
   });

@@ -7,7 +7,7 @@
 //
 //   Expiry (CD15): 7 days, 3 days, 24 hours before and at expiry; only the newest step when several
 //   passed at once; none for revoked or unpaired keys. Checked after notifications-server ticks (at
-//   most once an hour per process), on each token request (that key) and when the keys panel loads.
+//   most once a day per process), on each token request (that key) and when the keys panel loads.
 //   Hand-over (CD16): an unattended import or pull waiting on possible duplicates; one notice per
 //   job, dismissed for every admin once an admin confirms or cancels the job.
 
@@ -118,12 +118,16 @@ export async function checkExpiryNotices(
   return sent;
 }
 
-const HOUR_MS = 60 * 60 * 1000;
+/** How often the tick hook runs the full check (Kyle, 2026-12-15: "daily is enough"). */
+export const TICK_EXPIRY_CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 let lastTickCheckAt = 0;
 
-/** After a notifications-server tick: the full check, at most once an hour per process. */
+/**
+ * After a notifications-server tick: the full check, at most once a day per process. Token
+ * requests and the keys panel still check (and claim stages) every time.
+ */
 export async function maybeCheckExpiryAfterTick(now = new Date(), run?: () => Promise<unknown>): Promise<boolean> {
-  if (lastTickCheckAt && now.getTime() - lastTickCheckAt < HOUR_MS) return false;
+  if (lastTickCheckAt && now.getTime() - lastTickCheckAt < TICK_EXPIRY_CHECK_EVERY_MS) return false;
   lastTickCheckAt = now.getTime();
   try {
     if (run) await run();
