@@ -6,4 +6,9 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!(\\.pnpm|react-native|@react-native|@react-native-community)/)',
   ],
+  // The preset turns bundled images into a stub; sounds are not in its list. The demo's
+  // sample voice note (src/assets/demo) is the app's first bundled sound.
+  transform: {
+    '^.+\\.(m4a)$': require.resolve('react-native/jest/assetFileTransformer.js'),
+  },
 };

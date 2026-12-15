@@ -1,5 +1,6 @@
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../storage'; // Fix import path
+import { demoBlockedMessage } from '../demoBlocked';
 
 /**
  * Check if the admin API is accessible and returning valid responses
@@ -40,6 +41,14 @@ export async function checkAdminApiHealth(): Promise<{
       '[API Debug] Content-Type:',
       response.headers.get('content-type'),
     );
+
+    // A demo server's "not allowed" is a 403 too, and says nothing about the sign-in.
+    if (
+      response.status === 403 &&
+      demoBlockedMessage(403, await response.text().catch(() => ''))
+    ) {
+      return { isAccessible: true, hasAuth: true };
+    }
 
     if (response.status === 401 || response.status === 403) {
       return {

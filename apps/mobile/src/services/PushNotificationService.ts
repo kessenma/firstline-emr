@@ -14,6 +14,7 @@ import { TokenStorage } from './TokenStorage';
 import { getApiUrl } from '../config';
 import { apnsDiagnostics } from './APNsDiagnostics';
 import { serverSupportsApplePush } from './StaffBotService';
+import { orgProfileStore } from './OrgProfileService';
 
 // Navigation ref for handling notification taps
 let navigationRef: any = null;
@@ -128,6 +129,12 @@ class PushNotificationService {
   async registerDeviceToken(options?: {
     force?: boolean;
   }): Promise<string | null> {
+    // A demo server sends no push: don't ask iOS for a token or register one there,
+    // whoever calls (sign-in, the waiting room, the device registration tool).
+    if (orgProfileStore.isDemo()) {
+      console.log('ℹ️ Demo server; skipping device token registration');
+      return null;
+    }
     try {
       console.log('🔄 registerDeviceToken called with options:', options);
       console.log('📱 Platform:', Platform.OS);
@@ -463,6 +470,7 @@ class PushNotificationService {
   }
 
   async sendTokenToBackend(token: string) {
+    if (orgProfileStore.isDemo()) return;
     try {
       const authToken = TokenStorage.getAuthToken();
       console.log('📤 Sending device token to backend...');

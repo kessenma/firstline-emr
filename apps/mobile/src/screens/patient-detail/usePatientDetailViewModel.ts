@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
+import { assertUploadAllowed } from '../../services/demoUploads';
 
 export interface PatientInfo {
   id: string;
@@ -539,6 +540,7 @@ export function usePatientDetailViewModel(
   const uploadMedia = useCallback(
     async (uri: string, type: 'image' | 'video' | 'document') => {
       try {
+        assertUploadAllowed();
         const token = getAuthToken();
 
         console.log('📤 Uploading media for patient:', patientId);

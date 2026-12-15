@@ -1,0 +1,227 @@
+// apps/web/lib/demo/seed.test.ts
+//
+// The seed without a database: a stand-in transaction records what would be
+// inserted. Two fresh databases are compared for real in the checks listed in
+// docs/features/demo-mode-testing.md; this keeps the same promises in CI.
+import { describe, expect, test } from "bun:test";
+import bcrypt from "bcryptjs";
+import { getTableName } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  DEMO_ADMIN_KEY,
+  DEMO_ORGANIZATION,
+  DEMO_REVIEWER_EMAIL,
+  SEED_VERSION,
+  seedDemo,
+  seedId,
+  writeDemoMarker,
+  type SeedTx,
+} from "./seed";
+
+type Row = Record<string, unknown>;
+
+/** Records every insert and hands the rows back, as `.returning()` would. */
+function recordingTx() {
+  const inserted = new Map<string, Row[]>();
+  const done = <T>(value: T) => ({
+    then: (resolve: (v: T) => unknown, reject?: (e: unknown) => unknown) =>
+      Promise.resolve(value).then(resolve, reject),
+  });
+  const tx = {
+    insert(table: Parameters<typeof getTableName>[0]) {
+      const name = getTableName(table);
+      return {
+        values(values: Row | Row[]) {
+          const rows = Array.isArray(values) ? values : [values];
+          inserted.set(name, [...(inserted.get(name) ?? []), ...rows]);
+          return {
+            ...done(undefined),
+            returning: () => Promise.resolve(rows),
+            onConflictDoUpdate: () => Promise.resolve(),
+          };
+        },
+      };
+    },
+    update() {
+      return { set: () => ({ where: () => Promise.resolve() }) };
+    },
+  };
+  return { tx: tx as unknown as SeedTx, inserted };
+}
+
+const idsOf = (inserted: Map<string, Row[]>) =>
+  Object.fromEntries(
+    [...inserted].map(([table, rows]) => [table, rows.map((r) => r.id as string).sort()]),
+  );
+
+const UUID_V5 = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+describe("seedId", () => {
+  test("is a version-5 UUID, the same every time, different per table and key", () => {
+    const a = seedId("users", "amira");
+    expect(a).toMatch(UUID_V5);
+    expect(seedId("users", "amira")).toBe(a);
+    expect(seedId("users", "omar")).not.toBe(a);
+    expect(seedId("admins", "amira")).not.toBe(a);
+  });
+});
+
+describe("seedDemo", () => {
+  test("every row has an id, and two runs write the same ids", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const shared = { password: { mode: "shared" as const, password: "a-test-password" } };
+    const result = await seedDemo(first.tx, shared);
+    await seedDemo(second.tx, shared);
+
+    let rows = 0;
+    for (const [table, list] of first.inserted) {
+      for (const row of list) {
+        rows += 1;
+        // staff_bot_settings is the one-row table with id 1.
+        if (table === "staff_bot_settings") expect(row.id).toBe(1);
+        else expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
+      }
+      const ids = list.map((r) => r.id);
+      expect(`${table}: ${new Set(ids).size}`).toBe(`${table}: ${ids.length}`);
+    }
+    expect(first.inserted.size).toBeGreaterThanOrEqual(24);
+    expect(rows).toBeGreaterThanOrEqual(136);
+    expect(idsOf(second.inserted)).toEqual(idsOf(first.inserted));
+
+    // Ids come from keys, not from the order rows happen to be written in.
+    const users = first.inserted.get("users")!;
+    expect(users.find((u) => u.email === "amira@demo.firstline.local")!.id).toBe(
+      seedId("users", "amira"),
+    );
+    expect(result.staff.length).toBe(users.length);
+    expect(result.patients).toBe(first.inserted.get("patients")!.length);
+  });
+
+  test("shared mode: one password for every account, and it signs in", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    const hashes = inserted.get("users")!.map((u) => u.password as string);
+    expect(new Set(hashes).size).toBe(1);
+    expect(await bcrypt.compare("a-test-password", hashes[0])).toBe(true);
+    expect(await bcrypt.compare("firstline-demo", hashes[0])).toBe(false);
+  });
+
+  test("random mode: a different password per account, never handed back", async () => {
+    const { tx, inserted } = recordingTx();
+    const logged: string[] = [];
+    const real = { log: console.log, warn: console.warn, error: console.error };
+    console.log = console.warn = console.error = (...args: unknown[]) => {
+      logged.push(args.map(String).join(" "));
+    };
+    let result;
+    try {
+      result = await seedDemo(tx, { password: { mode: "random" } });
+    } finally {
+      Object.assign(console, real);
+    }
+    const hashes = inserted.get("users")!.map((u) => u.password as string);
+    expect(new Set(hashes).size).toBe(hashes.length);
+    for (const hash of hashes) expect(hash.startsWith("$2")).toBe(true);
+    // The published script password opens none of them.
+    expect(await bcrypt.compare("firstline-demo", hashes[0])).toBe(false);
+    // Nothing in the result or the logs could be a password.
+    expect(JSON.stringify(result)).not.toContain("password");
+    expect(logged).toEqual([]);
+  }, 20_000);
+
+  test("the local script's seed has no reviewer and leaves the organization unset", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    expect(inserted.has("organization_profile")).toBe(false);
+    expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
+  });
+
+  test("a demo server's seed names the made-up organization", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, organization: true });
+    const rows = inserted.get("organization_profile")!;
+    expect(rows.length).toBe(1);
+    expect(rows[0].id).toBe(1);
+    expect(rows[0].name).toBe("Firstline Demo Clinic");
+    expect(rows[0].name).toBe(DEMO_ORGANIZATION.name);
+    expect(String(rows[0].primaryColor)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(String(rows[0].secondaryColor)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(rows[0].updatedBy).toBe(seedId("users", DEMO_ADMIN_KEY));
+    // No logo: nothing is stored on a demo.
+    expect(rows[0].logoKeys).toBeUndefined();
+    expect(rows[0].logoHash).toBeUndefined();
+  });
+
+  test("a reviewer password adds one admin account, the same row every time", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = {
+      password: { mode: "random" as const },
+      reviewerPassword: "a-reviewer-test-password",
+    };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+
+    const reviewers = first.inserted.get("users")!.filter((u) => u.email === DEMO_REVIEWER_EMAIL);
+    expect(reviewers.length).toBe(1);
+    const reviewer = reviewers[0];
+    expect(DEMO_REVIEWER_EMAIL).toBe("reviewer@demo.firstline.local");
+    expect(reviewer.id).toBe(seedId("users", "reviewer"));
+    expect(reviewer.authorized).toBe(true);
+    // Hashed like any other account, and the password opens it.
+    expect(String(reviewer.password).startsWith("$2")).toBe(true);
+    expect(await bcrypt.compare("a-reviewer-test-password", reviewer.password as string)).toBe(true);
+    expect(await bcrypt.compare("firstline-demo", reviewer.password as string)).toBe(false);
+    // An admin, with a settings row like every seeded account.
+    expect(
+      first.inserted.get("admins")!.filter((a) => a.userId === reviewer.id).map((a) => a.id),
+    ).toEqual([seedId("admins", "reviewer")]);
+    expect(
+      first.inserted.get("user_settings")!.filter((s) => s.userId === reviewer.id).length,
+    ).toBe(1);
+    expect(idsOf(second.inserted)).toEqual(idsOf(first.inserted));
+
+    // One account more than without it, and nothing else differs in the ids.
+    const plain = recordingTx();
+    await seedDemo(plain.tx, { password: { mode: "random" } });
+    expect(first.inserted.get("users")!.length).toBe(plain.inserted.get("users")!.length + 1);
+    expect(idsOf(first.inserted).patients).toEqual(idsOf(plain.inserted).patients);
+  }, 20_000);
+
+  test("no reviewer password, or an empty one: no reviewer account", async () => {
+    for (const reviewerPassword of [undefined, null, ""]) {
+      const { tx, inserted } = recordingTx();
+      await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, reviewerPassword });
+      expect(inserted.get("users")!.some((u) => u.email === DEMO_REVIEWER_EMAIL)).toBe(false);
+      expect(inserted.get("users")!.some((u) => u.id === seedId("users", "reviewer"))).toBe(false);
+    }
+  });
+
+  test("writeDemoMarker records the seed version in demo_state", async () => {
+    const { tx, inserted } = recordingTx();
+    await writeDemoMarker(tx);
+    expect(inserted.get("demo_state")).toEqual([{ id: 1, seedVersion: SEED_VERSION }]);
+  });
+});
+
+describe("the seed is a library", () => {
+  const source = readFileSync(join(import.meta.dir, "seed.ts"), "utf8");
+
+  test("imports nothing from scripts/ and reads no environment", () => {
+    // Only what lib/ imports reaches the production image.
+    expect(source).not.toMatch(/from\s+["'][^"']*scripts\//);
+    expect(source).not.toContain("process.env");
+    expect(source).not.toContain("process.exit");
+  });
+
+  test("lets the database pick no ids", () => {
+    expect(source).not.toContain("randomUUID");
+  });
+
+  test("has a version", () => {
+    expect(SEED_VERSION.length).toBeGreaterThan(0);
+    expect(SEED_VERSION.length).toBeLessThanOrEqual(64); // demo_state.seed_version
+  });
+});

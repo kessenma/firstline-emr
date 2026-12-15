@@ -13,6 +13,8 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { MediaGrid } from "@/components/ui/MediaGrid";
 import type { MediaItem } from "@firstline/shared/media";
+import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
+import { DemoSampleRow } from "@/components/demo/DemoSampleRow";
 
 interface PatientImageGalleryViewProps {
     patientId: string;
@@ -30,16 +32,25 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
         clearPendingUploads,
         removePendingUpload,
         deletePhoto,
-        retryFailedUpload
+        retryFailedUpload,
+        isDemo,
+        addSamplePhoto,
     } = usePatientImageGalleryViewModel({ patientId });
 
     const [isFullScreen, setIsFullScreen] = useState(false);
-    const [selectedMedia, setSelectedMedia] = useState<{ url: string; type?: "image" | "video" | "pdf" } | null>(null);
+    const [selectedMedia, setSelectedMedia] = useState<{ url: string; type?: "image" | "video" | "pdf"; fileName?: string } | null>(null);
     const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
     const [uploadingPhotosState, setUploadingPhotos] = useState<UploadingPhoto[]>(uploadingPhotos);
 
-    const openFullScreen = (photo: { url: string; mediaType?: "image" | "pdf" }, index: number) => {
-        setSelectedMedia({ url: photo.url, type: photo.mediaType || "image" });
+    // What the viewer needs from a gallery photo. Only a photo kept on a demo
+    // carries a file name; a saved one is shown exactly as before.
+    const viewerMedia = (photo: { url: string; mediaType?: "image" | "pdf"; fileName?: string }) =>
+        photo.fileName
+            ? { url: photo.url, type: photo.mediaType || "image", fileName: photo.fileName }
+            : { url: photo.url, type: photo.mediaType || "image" };
+
+    const openFullScreen = (photo: { url: string; mediaType?: "image" | "pdf"; fileName?: string }, index: number) => {
+        setSelectedMedia(viewerMedia(photo));
         setCurrentPhotoIndex(index);
         setIsFullScreen(true);
     };
@@ -53,7 +64,7 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
         if (directPhotos.length <= 1) return;
         const nextIndex = (currentPhotoIndex + 1) % directPhotos.length;
         const next = directPhotos[nextIndex];
-        setSelectedMedia({ url: next.url, type: next.mediaType || "image" });
+        setSelectedMedia(viewerMedia(next));
         setCurrentPhotoIndex(nextIndex);
     };
 
@@ -61,7 +72,7 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
         if (directPhotos.length <= 1) return;
         const prevIndex = (currentPhotoIndex - 1 + directPhotos.length) % directPhotos.length;
         const prev = directPhotos[prevIndex];
-        setSelectedMedia({ url: prev.url, type: prev.mediaType || "image" });
+        setSelectedMedia(viewerMedia(prev));
         setCurrentPhotoIndex(prevIndex);
     };
 
@@ -72,7 +83,9 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
     const handleDeleteSaved = async () => {
         const photo = directPhotos[currentPhotoIndex];
         if (!photo) return;
+        // A photo kept on a demo was never saved: removing it asks nothing.
         if (
+            !photo.demoLocal &&
             !window.confirm(
                 "Delete this photo from the patient chart? This cannot be undone.",
             )
@@ -96,7 +109,7 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
         } else {
             const nextIndex = Math.min(currentPhotoIndex, directPhotos.length - 2);
             const next = directPhotos.filter((p) => p.id !== photo.id)[nextIndex];
-            setSelectedMedia({ url: next.url, type: next.mediaType || "image" });
+            setSelectedMedia(viewerMedia(next));
             setCurrentPhotoIndex(nextIndex);
         }
     };
@@ -124,6 +137,13 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
         })),
         [directPhotos],
     );
+
+    // Demo only: which thumbnails were kept on this device instead of uploaded.
+    const demoPhotoIds = useMemo(
+        () => new Set(directPhotos.filter((photo) => photo.demoLocal).map((photo) => photo.id)),
+        [directPhotos],
+    );
+    const selectedIsDemo = Boolean(directPhotos[currentPhotoIndex]?.demoLocal);
 
     return (
         <div className="bg-card rounded-xl shadow-md p-6 mt-4">
@@ -167,6 +187,11 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                     onItemPress={(index) => openFullScreen(directPhotos[index], index)}
                     isLoading={isLoading}
                     emptyText="No files uploaded yet"
+                    itemNote={
+                        demoPhotoIds.size > 0
+                            ? (item) => (demoPhotoIds.has(item.id) ? DEMO_MEDIA_LABEL : undefined)
+                            : undefined
+                    }
                 />
             ) : null}
 
@@ -183,6 +208,11 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                         <div className="border border-border rounded-lg overflow-hidden">
                             <div className="bg-muted px-4 py-2 border-b border-border">
                                 <h3 className="font-medium text-sm">Uploads</h3>
+                                {isDemo && (
+                                    <p className="text-xs text-muted-foreground" data-demo-media-label>
+                                        {DEMO_MEDIA_LABEL}
+                                    </p>
+                                )}
                             </div>
                             <div className="divide-y">
                                 <AnimatePresence>
@@ -354,6 +384,10 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                         )}
                     </motion.div>
                 </div>
+
+                {/* Demo only (it renders nothing anywhere else): try it without a
+                    camera or a file of your own. */}
+                <DemoSampleRow kinds={["photo"]} onSample={addSamplePhoto} className="mt-3" />
             </motion.div>
 
             {/* Full-Screen View */}
@@ -366,6 +400,13 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                     hasMultiple={directPhotos.length > 1}
                     currentIndex={currentPhotoIndex + 1}
                     totalItems={directPhotos.length}
+                    footer={
+                        selectedIsDemo ? (
+                            <p className="text-sm text-foreground" data-demo-media-label>
+                                {DEMO_MEDIA_LABEL}
+                            </p>
+                        ) : undefined
+                    }
                     headerActions={
                         <button
                             type="button"
@@ -373,7 +414,11 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                             disabled={deleting}
                             className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
                             aria-label="Delete photo"
-                            title="Delete this photo from the chart"
+                            title={
+                                selectedIsDemo
+                                    ? "Remove this photo. It was never uploaded."
+                                    : "Delete this photo from the chart"
+                            }
                         >
                             <Trash2 size={18} />
                         </button>

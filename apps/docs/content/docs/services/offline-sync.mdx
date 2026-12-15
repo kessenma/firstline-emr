@@ -1,16 +1,16 @@
 ---
 title: "Service: offline sync (PowerSync)"
-description: How the iPhone app keeps working offline, and why it isn't supported on self-hosted installs yet.
+description: How the iPhone app keeps working offline, and how to turn it on for your server.
 ---
 
 Offline sync copies records from PostgreSQL into an **encrypted database on each staff iPhone**, and
 sends changes made offline back when the phone reconnects. It's what lets the iPhone app work without
 a connection. It uses [PowerSync](https://www.powersync.com).
 
-<Callout type="info" title="Not yet supported on self-hosted installs">
-  Offline sync runs on Firstline's own server today. A self-hosted install doesn't set up the database
-  pieces it needs, so the iPhone app can't be used with your server yet. Use the web app, which
-  doesn't depend on this service. Support for self-hosted sync is on the [Roadmap](/about/roadmap/).
+<Callout type="info" title="Off until you turn it on">
+  The [quick install](/self-hosting/quick-install/) includes offline sync, switched off: it needs a
+  third address and about 400 MB of memory. Turn it on as below before staff use the iPhone app with
+  your server: without it the app signs in but has no patients to show. The web app doesn't need it.
 </Callout>
 
 <Shot id="sync-01-powersync-service" where="web" alt="The PowerSync Service section of the admin dashboard, Overview tab">
@@ -19,17 +19,39 @@ a connection. It uses [PowerSync](https://www.powersync.com).
   Overview tab, showing the service as connected.
 </Shot>
 
-## What a self-hosted install is missing
+## Turning it on (quick install)
 
-- **Database setup.** A fresh install's schema doesn't include what sync reads from: logical
-  replication turned on (`wal_level=logical`), a database role allowed to replicate, the
-  publication (`powersync_publication`), and the `powersync_views` schema used by the sync rules.
-  Scripts for parts of this exist (<Source path="scripts/configure-postgresql-for-powersync.sh" />,
-  <Source path="apps/powersync-server/custom-functions/user-functions.sql" />), but no install step
-  runs them, and they'd need adapting to your server.
-- **A hostname.** The compose file's Caddy label names `sync.firstline.care`.
-- **A way for staff to connect.** The app can only switch servers after signing in to Firstline's own
-  server first (see [The iPhone app with your server](/self-hosting/mobile-app/)).
+1. Add an A record for the sync address, e.g. `sync.emr.example.org`, pointing at the server.
+2. Either run the installer again with `--sync-domain sync.emr.example.org` (it keeps every
+   password and only adds the address), or do the same by hand in Coolify: give the `powersync`
+   service the domain `https://sync.emr.example.org:6061`, set `PUBLIC_POWERSYNC_URL` to
+   `https://sync.emr.example.org` on the **firstline** resource, and press **Redeploy**.
+3. Check `https://sync.emr.example.org/probes/liveness` answers 200. The app learns the address from
+   your server (`/api/org/profile`), so staff don't type it.
+
+On every start the `powersync` service prepares PostgreSQL itself
+(<Source path="apps/powersync-server/setup-database.sh" />):
+
+- a role that may only read the app's tables and replicate (`powersync_replication`, with its own
+  generated password),
+- the publication PowerSync reads (`powersync_publication`) and the `powersync_views` schema used by
+  the sync rules,
+- a separate database for PowerSync's own working data (`powersync_storage`).
+
+PostgreSQL in the quick install always runs with `wal_level=logical`, which costs nothing while sync
+is off. To turn sync off again, clear `PUBLIC_POWERSYNC_URL` and redeploy: the service then only
+waits, and removes its replication slot so PostgreSQL doesn't keep old changes for it.
+
+## Separate resources
+
+If you run each service as its own Coolify resource (<Source path="docker-compose.powersync.yml" />),
+give its `powersync` service the domain `https://sync.emr.example.org:6061` in Coolify, set the
+variables listed at the top of that file, and set `PUBLIC_POWERSYNC_URL` on the web app. PostgreSQL
+must already run with `wal_level=logical`. With `POWERSYNC_SETUP_DATABASE_URL` set, the service
+prepares the same database pieces as in the quick install on every start. Without it you set them up
+yourself: a replication role, the publication and
+<Source path="apps/powersync-server/custom-functions/user-functions.sql" />
+(<Source path="scripts/configure-postgresql-for-powersync.sh" /> helps).
 
 ## What's in the repository
 
@@ -42,16 +64,21 @@ a connection. It uses [PowerSync](https://www.powersync.com).
 
 The start script reads only these variables: `DATABASE_URL`, `JWT_SECRET` (must match the web app's),
 `POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME`,
-`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`. Other variables in `.env.powersync.example`
-aren't used.
+`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
+itself also `POWERSYNC_SETUP_DATABASE_URL`, `POWERSYNC_STORAGE_URL` and `PUBLIC_POWERSYNC_URL` (in the
+quick install sync stays off while it's empty). Other variables in `.env.powersync.example` aren't
+used.
 
 ## Worth knowing before you plan for it
 
 - **Every staff phone receives every patient and every clinical note** for now. What each person
   sees is decided in the app. See [Working offline](/leadership/offline/).
-- PowerSync keeps its own working data **inside the same PostgreSQL database**.
-- Each redeploy of this stack resets replication, so **every phone downloads everything again**.
-  Deploy it outside clinic hours.
+- PowerSync keeps its working data in a database of its own (`powersync_storage`) on the same
+  PostgreSQL when `POWERSYNC_STORAGE_URL` is set, as the quick install does; otherwise **inside the
+  app database**.
+- A redeploy or restart picks up where replication stopped, so phones keep what they have. **Every
+  phone downloads everything again** only when the sync rules change, or when the replication slot
+  or PowerSync's working data is removed.
 - The on-device database is encrypted, with its key kept in the iPhone's Keychain.
 
 ## Related

@@ -23,6 +23,9 @@ scripts/install/test/session.sh end        # resume paused apps (run.sh does thi
 - `run.sh` pauses the apps in `TEST_PAUSE_MATCH` with `docker stop` and starts
   the same containers again on exit, after cleanup. Pass `--keep` to leave
   everything up; then finish with `cleanup.sh` and `session.sh end`.
+- `run.sh install` also turns on offline sync (PowerSync) at
+  `https://<name>-sync.testing.firstline.care` with `install.sh --sync-domain`, and checks its
+  `/probes/liveness` over HTTPS. `--no-sync` leaves it off.
 - Each run uses a new hostname (`t<MMDDHHMM>.testing.firstline.care`) so the
   Let's Encrypt limit of 5 certificates per exact name per week is never hit.
   Keep it to about 20 test certificates a week: the 50 per week limit for
