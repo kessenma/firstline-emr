@@ -268,7 +268,7 @@ For a person to check on the web (after the items under "For a person to check" 
       gets fresh data: right for how the demo will be shown?
 - [ ] After the deploy: the reviewer account signs in on the real address, and the nightly task
       shows up in Coolify's task log with `200`.
-- [ ] Paste the two notes from `demo-mode-claude-md-changes.md` into the CLAUDE.md files.
+- [x] The agent notes are in the CLAUDE.md files (15 Dec 2026).
 
 ## Found along the way (not fixed)
 
