@@ -18,6 +18,7 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { useAudioRecorder } from '../../notes/voice-dictation/useAudioRecorder';
 import { saveRecordingToFile } from '../../../../utils/audioFileUtils';
+import { demoUploadNotice } from '../../../../services/demoUploads';
 
 type RecordingState = 'idle' | 'recording' | 'processing';
 
@@ -95,6 +96,7 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
 
   // Pick image from gallery
   const handleImagePick = async () => {
+    if (demoUploadNotice()) return;
     try {
       const result = await launchImageLibrary({
         mediaType: 'photo',
@@ -128,6 +130,7 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
 
   // Take photo with camera
   const handleTakePhoto = async () => {
+    if (demoUploadNotice()) return;
     try {
       const result = await launchCamera({
         mediaType: 'photo',
@@ -158,6 +161,7 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
   // Start audio recording
   const handleStartRecording = useCallback(async () => {
     setShowMediaOptions(false);
+    if (demoUploadNotice()) return;
     const started = await startRecording();
     if (started) {
       setRecordingState('recording');

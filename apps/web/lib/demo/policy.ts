@@ -1,0 +1,349 @@
+// apps/web/lib/demo/policy.ts
+//
+// What a demo server lets a request do, as data plus one pure function.
+// It is the "Admin and user experience" table of
+// docs/features/demo-mode-plan.md, route by route. Nothing here knows whether
+// the server is a demo: the caller asks isDemo() first.
+//
+// The rules of the list:
+//   - Under /api/admin, a write (anything but GET/HEAD) is BLOCKED unless a
+//     rule allows it, and a read is allowed unless a rule blocks it. A new
+//     admin route is therefore safe before anyone thinks of the demo.
+//   - Every route under /api/admin must still have a rule here, and every
+//     route that stores a file must be blocked: policy.test.ts walks
+//     app/api and fails otherwise. Adding a route means adding its rule in
+//     the same change.
+//   - Outside /api/admin everything is allowed unless listed.
+//
+// The senders have their own guards (email, Telegram, push, file storage), so
+// a route missed here still can't reach the outside world.
+
+/**
+ * - allow: the route runs. What it changes is real and the next reset undoes it.
+ * - block: answer 403 with the body from the contract; the route never runs.
+ * - simulate: answer success without running the route, so the client carries
+ *   on and nothing is stored.
+ */
+export type DemoDecision = "allow" | "block" | "simulate";
+
+export interface DemoRule {
+  /**
+   * The route as its folder is named under app/, e.g.
+   * "/api/admin/GET/backups/[id]". "[x]" stands for one path segment,
+   * "[...x]" for one or more. Some admin routes live under folders literally
+   * named GET and POST; those segments are part of the address.
+   */
+  route: string;
+  /** GET and HEAD. Unset: allowed. */
+  read?: DemoDecision;
+  /** Every other method. Unset: blocked under /api/admin, allowed elsewhere. */
+  write?: DemoDecision;
+  /** Why, in a few words. For whoever edits this list; never shown. */
+  why: string;
+}
+
+const WHY = {
+  clinical: "Patient and clinical data: real, the reset undoes it",
+  people: "Signups, staff lists, feedback, profile requests: real, on seeded people",
+  denyWaiting:
+    "Denying a signup: real, for people waiting for approval. The route refuses any other account on a demo",
+  feedbackText:
+    "Feedback as text: real. The route refuses a request that carries a file on a demo",
+  missions: "Missions, intake settings, med orders, care team: real",
+  announcements: "Announcements and notices: real inside the app; push and Telegram are off at the senders",
+  clearTestData: "Clear Test Data: real, the reset brings the patient back",
+  accounts: "Creates accounts, sends email or handles password links",
+  lockOut: "Could lock other visitors out until the reset",
+  orgView: "Shown to everyone before sign-in: view only",
+  backups: "A restore replaces the database; backups hold the real server's data",
+  server: "Describes or operates the real server",
+  tokens: "Holds or uses real bot and push tokens",
+  storageView: "Image storage: view only",
+  upload: "No file reaches a demo server",
+  signUp: "Sign-up is off on the demo",
+  password: "Shared accounts: no password reset or change",
+  secondFactor: "Shared accounts: no authenticator or passkey setup",
+  ownProfile: "Shared accounts: the profile photo and Telegram link stay as seeded",
+  pushDevice: "Registering a push device succeeds and stores nothing",
+  patientBot: "Called by the patient bot, which a demo doesn't run; it messages a patient",
+} as const;
+
+const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
+  route,
+  read: decision,
+  why,
+});
+const write = (route: string, decision: DemoDecision, why: string): DemoRule => ({
+  route,
+  write: decision,
+  why,
+});
+const both = (
+  route: string,
+  readDecision: DemoDecision,
+  writeDecision: DemoDecision,
+  why: string,
+): DemoRule => ({ route, read: readDecision, write: writeDecision, why });
+
+/** Every route under /api/admin, one rule each. */
+const ADMIN_RULES: DemoRule[] = [
+  // ── Reads ──────────────────────────────────────────────────────────────────
+  read("/api/admin/GET/admin-mgmt-search", "allow", WHY.people),
+  read("/api/admin/GET/admin-notifications", "allow", WHY.announcements),
+  read("/api/admin/GET/auth-migration/status", "block", WHY.server),
+  read("/api/admin/GET/backups", "block", WHY.backups),
+  read("/api/admin/GET/backups/[id]", "block", WHY.backups),
+  read("/api/admin/GET/backups/[id]/auth-preflight", "block", WHY.backups),
+  read("/api/admin/GET/backups/[id]/preview", "block", WHY.backups),
+  read("/api/admin/GET/backups/storage-files", "block", WHY.backups),
+  read("/api/admin/GET/call-logs", "allow", WHY.people),
+  read("/api/admin/GET/central-notifications", "allow", WHY.announcements),
+  read("/api/admin/GET/confirmed-users", "allow", WHY.people),
+  read("/api/admin/GET/denied-users", "allow", WHY.people),
+  read("/api/admin/GET/doctor-specialty-breakdown", "allow", WHY.people),
+  read("/api/admin/GET/existing-admins", "allow", WHY.people),
+  read("/api/admin/GET/existing-users", "allow", WHY.people),
+  read("/api/admin/GET/forgot-password/user-search", "block", WHY.accounts),
+  read("/api/admin/GET/image-storage/list", "allow", WHY.storageView),
+  read("/api/admin/GET/image-storage/owner", "allow", WHY.storageView),
+  read("/api/admin/GET/image-storage/signed-url", "allow", WHY.storageView),
+  read("/api/admin/GET/image-storage/stats", "allow", WHY.storageView),
+  read("/api/admin/GET/legal-documents", "allow", WHY.orgView),
+  read("/api/admin/GET/med-orders", "allow", WHY.missions),
+  read("/api/admin/GET/mission-members", "allow", WHY.missions),
+  read("/api/admin/GET/mission-requests", "allow", WHY.missions),
+  read("/api/admin/GET/missions", "allow", WHY.missions),
+  read("/api/admin/GET/new-users", "allow", WHY.people),
+  read("/api/admin/GET/org-profile", "allow", WHY.orgView),
+  read("/api/admin/GET/patient-intake", "allow", WHY.missions),
+  read("/api/admin/GET/search-users", "allow", WHY.people),
+  read("/api/admin/GET/server-links", "block", WHY.server),
+  read("/api/admin/GET/server-report", "block", WHY.server),
+  read("/api/admin/GET/server-setup", "block", WHY.server),
+  read("/api/admin/GET/setup-checklist", "block", WHY.server),
+  read("/api/admin/GET/statistics/doctor-specialty-spread", "allow", WHY.people),
+  read("/api/admin/GET/statistics/patient-specialty-spread", "allow", WHY.clinical),
+  read("/api/admin/GET/user-notifications", "allow", WHY.announcements),
+  read("/api/admin/get-medical-license", "allow", WHY.people),
+  read("/api/admin/notifications/validate-apns", "block", WHY.tokens),
+  read("/api/admin/patients/search", "allow", WHY.clearTestData),
+  read("/api/admin/profile-update-requests", "allow", WHY.people),
+  read("/api/admin/push-devices", "block", WHY.tokens),
+  read("/api/admin/staff-bot/deliveries", "block", WHY.tokens),
+
+  // ── Writes that really happen ─────────────────────────────────────────────
+  write("/api/admin/POST/approve-users", "allow", WHY.people),
+  write("/api/admin/POST/re-approve-users", "allow", WHY.people),
+  write("/api/admin/POST/assign-mission-members", "allow", WHY.missions),
+  write("/api/admin/POST/create-mission", "allow", WHY.missions),
+  write("/api/admin/POST/update-mission", "allow", WHY.missions),
+  write("/api/admin/POST/delete-mission", "allow", WHY.missions),
+  write("/api/admin/POST/review-mission-request", "allow", WHY.missions),
+  write("/api/admin/POST/set-active-intake-mission", "allow", WHY.missions),
+  write("/api/admin/POST/patient-intake", "allow", WHY.missions),
+  write("/api/admin/POST/notifications", "allow", WHY.announcements),
+  write("/api/admin/patients/delete", "allow", WHY.clearTestData),
+  write("/api/admin/profile-update-requests/[requestId]", "allow", WHY.people),
+
+  // deny-users takes any user id; on a demo the route itself lets only
+  // people who are waiting for approval be denied (plan Q14).
+  write("/api/admin/POST/deny-users", "allow", WHY.denyWaiting),
+
+  // ── Writes that are blocked ───────────────────────────────────────────────
+  write("/api/admin/POST/deny-existing-users", "block", WHY.lockOut),
+  write("/api/admin/POST/admin-mgmt-add", "block", WHY.lockOut),
+  write("/api/admin/POST/admin-mgmt-remove", "block", WHY.lockOut),
+  both("/api/admin/management", "allow", "block", WHY.lockOut),
+  write("/api/admin/POST/create-user", "block", WHY.accounts),
+  write("/api/admin/POST/send-user-email", "block", WHY.accounts),
+  write("/api/admin/POST/send-password-reset-email", "block", WHY.accounts),
+  write("/api/admin/POST/forgot-password-link", "block", WHY.accounts),
+  write("/api/admin/POST/clear-expired-password-links", "block", WHY.accounts),
+  write("/api/admin/get-token-expiry", "block", WHY.accounts),
+  write("/api/admin/validate-verification-access", "block", WHY.accounts),
+  write("/api/admin/verify-user-code", "block", WHY.accounts),
+  write("/api/admin/POST/org-profile", "block", WHY.orgView),
+  write("/api/admin/POST/org-logo", "block", WHY.orgView),
+  write("/api/admin/POST/legal-documents", "block", WHY.orgView),
+  write("/api/admin/POST/backups/create-server", "block", WHY.backups),
+  write("/api/admin/POST/backups/upload", "block", WHY.backups),
+  write("/api/admin/POST/backups/upload-encrypted", "block", WHY.backups),
+  write("/api/admin/POST/backups/restore", "block", WHY.backups),
+  write("/api/admin/POST/backups/[id]/delete", "block", WHY.backups),
+  write("/api/admin/POST/backups/[id]/download-encrypted", "block", WHY.backups),
+  write("/api/admin/POST/setup-checklist", "block", WHY.server),
+  write("/api/admin/push-devices/[id]", "block", WHY.tokens),
+  write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
+  both("/api/admin/staff-bot", "block", "block", WHY.tokens),
+  write("/api/admin/staff-bot/actions", "block", WHY.tokens),
+];
+
+/** Routes outside /api/admin that a demo doesn't run as usual. */
+const OTHER_RULES: DemoRule[] = [
+  // ── Files: every route that stores one ────────────────────────────────────
+  write("/api/patient/[id]/upload-photo", "block", WHY.upload),
+  write("/api/telegram-thread/[telegramChatId]/upload-photo", "block", WHY.upload),
+  write("/api/telegram-thread/[telegramChatId]/upload-audio", "block", WHY.upload),
+  write("/api/internal-messages/[id]/upload-photo", "block", WHY.upload),
+  write("/api/internal-messages/[id]/upload-audio", "block", WHY.upload),
+  write("/api/internal-messages/[id]/upload-document", "block", WHY.upload),
+  write("/api/missions/[missionId]/upload-attachment", "block", WHY.upload),
+  write("/api/missions/[missionId]/upload-hospital-image", "block", WHY.upload),
+  write("/api/notifications/admin/upload-image", "block", WHY.upload),
+  write("/api/video-call/capture", "block", WHY.upload),
+  write("/api/video-call/[sessionId]/upload-audio", "block", WHY.upload),
+  write("/api/user/upload-photo", "block", WHY.upload),
+  write("/api/upload-license", "block", WHY.upload),
+  // Sending feedback can carry a screenshot. The text goes through; the
+  // route refuses a request with a file (plan Q13, FILES_REFUSED_IN_ROUTE).
+  write("/api/feedback", "allow", WHY.feedbackText),
+  write("/api/setup/upload-and-preview", "block", WHY.backups),
+  write("/api/setup/restore", "block", WHY.backups),
+
+  // ── Accounts ──────────────────────────────────────────────────────────────
+  write("/api/auth/signup", "block", WHY.signUp),
+  write("/api/auth/email/welcome", "block", WHY.signUp),
+  write("/api/admin-signup/confirm-account", "block", WHY.signUp),
+  write("/api/admin-signup/validate-token", "block", WHY.signUp),
+  write("/api/admin-signup/send-follow-up", "block", WHY.accounts),
+  write("/api/auth/forgot-password/admin-pw-reset", "block", WHY.password),
+  write("/api/auth/forgot-password/reset-password", "block", WHY.password),
+  write("/api/auth/forgot-password/send-verification-code", "block", WHY.password),
+  write("/api/auth/forgot-password/verify-code", "block", WHY.password),
+  write("/api/auth/forgot-password/verify-security-answer", "block", WHY.password),
+  read("/api/auth/forgot-password/get-security-questions", "block", WHY.password),
+  read("/api/auth/forgot-password/validate-code", "block", WHY.password),
+  write("/api/auth/totp/setup", "block", WHY.secondFactor),
+  write("/api/auth/totp/verify-setup", "block", WHY.secondFactor),
+  write("/api/auth/webauthn/register/options", "block", WHY.secondFactor),
+  write("/api/auth/webauthn/register/verify", "block", WHY.secondFactor),
+  write("/api/auth/webauthn/passkeys/[id]", "block", WHY.secondFactor),
+  write("/api/user/delete-photo", "block", WHY.ownProfile),
+  write("/api/staff-bot/link-token", "block", WHY.ownProfile),
+  write("/api/staff-bot/link", "block", WHY.ownProfile),
+  write("/api/staff-bot/confirm", "block", WHY.ownProfile),
+  write("/api/staff-bot/test", "block", WHY.tokens),
+
+  // ── Push ──────────────────────────────────────────────────────────────────
+  write("/api/user/device-token", "simulate", WHY.pushDevice),
+
+  // ── The patient bot's own routes ──────────────────────────────────────────
+  write("/api/telegram-thread/new-thread", "block", WHY.patientBot),
+
+  // ── Admin tools that live outside /api/admin ──────────────────────────────
+  both("/api/powersync/pending-queue", "block", "block", WHY.server),
+  read("/api/powersync/processed-queue", "block", WHY.server),
+  read("/api/powersync/sync-stats", "block", WHY.server),
+  read("/api/powersync/account-switches", "block", WHY.server),
+  write("/api/powersync/clear-completed-queue", "block", WHY.server),
+  write("/api/powersync/retry-all-failed", "block", WHY.server),
+  read("/api/notifications/stats", "block", WHY.server),
+  read("/api/notifications/health", "block", WHY.server),
+  read("/api/notifications/gorush-health", "block", WHY.server),
+  read("/api/translation/cache/stats", "block", WHY.server),
+  write("/api/translation/cache/clear", "block", WHY.server),
+];
+
+export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];
+
+/**
+ * Files outside app/api that store a file, and the routes that reach them.
+ * policy.test.ts fails when another one appears, or when one of these routes
+ * stops being blocked.
+ */
+export const INDIRECT_UPLOADERS: Readonly<Record<string, readonly string[]>> = {
+  "lib/org/logo.ts": ["/api/admin/POST/org-logo"],
+};
+
+/**
+ * Routes that can store a file and are allowed all the same, because on a
+ * demo the route itself refuses a request that carries one (with the
+ * contract's 403) and lets the rest of the request through. Every other
+ * route that stores a file is blocked whole. policy.test.ts checks that each
+ * route named here really has that refusal.
+ */
+export const FILES_REFUSED_IN_ROUTE: readonly string[] = ["/api/feedback"];
+
+/**
+ * Admin routes that are allowed and narrow what they accept on a demo inside
+ * the route (the policy sees only the method and the address). policy.test.ts
+ * checks that each still asks isDemo().
+ */
+export const NARROWED_IN_ROUTE: readonly string[] = ["/api/admin/POST/deny-users"];
+
+const ADMIN_PREFIX = ["api", "admin"];
+
+/** "/api/admin/x/?a=1" → ["api", "admin", "x"]. Encoded segments are decoded. */
+function segmentsOf(pathname: string): string[] {
+  const path = pathname.split(/[?#]/, 1)[0];
+  return path
+    .split("/")
+    .filter((segment) => segment !== "" && segment !== ".")
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return segment;
+      }
+    });
+}
+
+const startsWith = (segments: string[], prefix: string[]) =>
+  prefix.every((part, i) => segments[i] === part);
+
+interface CompiledRule {
+  rule: DemoRule;
+  parts: string[];
+  /** Literal segments: the more, the more specific. */
+  literals: number;
+}
+
+const isParam = (part: string) => part.startsWith("[") && part.endsWith("]");
+const isCatchAll = (part: string) => part.startsWith("[...");
+
+const COMPILED: CompiledRule[] = DEMO_RULES.map((rule) => {
+  const parts = rule.route.split("/").filter(Boolean);
+  return { rule, parts, literals: parts.filter((p) => !isParam(p)).length };
+});
+
+function matches(parts: string[], segments: string[]): boolean {
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (isCatchAll(part)) return segments.length > i;
+    if (i >= segments.length) return false;
+    if (!isParam(part) && part !== segments[i]) return false;
+  }
+  return parts.length === segments.length;
+}
+
+/** The rule for an address, or undefined. A literal route beats a "[param]" one. */
+export function demoRuleFor(pathname: string): DemoRule | undefined {
+  const segments = segmentsOf(pathname);
+  let best: CompiledRule | undefined;
+  for (const candidate of COMPILED) {
+    if (!matches(candidate.parts, segments)) continue;
+    if (!best || candidate.literals > best.literals) best = candidate;
+  }
+  return best?.rule;
+}
+
+/**
+ * What a demo server does with this request. Pure: it does not check whether
+ * the server is a demo, and it reads only the method and the path.
+ */
+export function demoDecision(method: string, pathname: string): DemoDecision {
+  const segments = segmentsOf(pathname);
+  if (segments[0] !== "api") return "allow";
+
+  const verb = method.toUpperCase();
+  // A preflight carries no action of its own.
+  if (verb === "OPTIONS") return "allow";
+  const kind = verb === "GET" || verb === "HEAD" ? "read" : "write";
+
+  const explicit = demoRuleFor(pathname)?.[kind];
+  if (explicit) return explicit;
+
+  // No rule, or the rule says nothing about this kind of request.
+  if (startsWith(segments, ADMIN_PREFIX)) return kind === "write" ? "block" : "allow";
+  return "allow";
+}

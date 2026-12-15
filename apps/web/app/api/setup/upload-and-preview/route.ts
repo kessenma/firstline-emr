@@ -16,6 +16,7 @@ import {
   CLINICAL_BACKUP_TABLES,
   FULL_MIGRATION_TABLES,
 } from "@firstline/shared/admin";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
   try {
@@ -141,6 +142,9 @@ export async function POST(request: Request) {
       adminCount: adminsInBackup.length,
     });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("Setup upload-and-preview error:", error);
     return NextResponse.json(
       { message: "Failed to process backup file" },

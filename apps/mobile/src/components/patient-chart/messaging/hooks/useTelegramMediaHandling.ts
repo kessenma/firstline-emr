@@ -8,6 +8,7 @@ import { getStoredToken } from '../../../../utils/storage';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
 import { TABLES } from '../../../../db';
 import { getCachedMedia } from '../../../../services/TelegramMediaCacheService';
+import { demoUploadNotice } from '../../../../services/demoUploads';
 import type { TelegramMessage } from '../utils/telegramTypes';
 
 interface UseTelegramMediaHandlingParams {
@@ -83,6 +84,8 @@ export function useTelegramMediaHandling({
   const sendImage = useCallback(
     async (uri: string, caption?: string) => {
       if (!uri || !telegramChatId) return;
+      // Demo server: the photo isn't sent, and isn't queued for later either.
+      if (demoUploadNotice()) return;
 
       // ── Offline path: queue for later upload ──
       if (isOffline) {
@@ -192,6 +195,8 @@ export function useTelegramMediaHandling({
   const sendAudio = useCallback(
     async (uri: string, duration: number) => {
       if (!uri || !telegramChatId) return;
+      // Demo server: the voice note isn't sent, and isn't queued for later either.
+      if (demoUploadNotice()) return;
 
       // ── Offline path: queue for later upload ──
       if (isOffline) {

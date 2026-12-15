@@ -9,6 +9,8 @@ import { usePatientChart } from '../../PatientChartContext';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
 import { TABLES } from '../../../../db/powerSyncSchema';
 import { uploadPatientPhoto } from '../../../../services/PatientMediaService';
+import { demoUploadNotice, uploadsBlockedInDemo } from '../../../../services/demoUploads';
+import { DEMO_BLOCKED_MESSAGE } from '../../../../utils/demoBlocked';
 
 export interface UploadingItem {
   id: string;
@@ -42,6 +44,16 @@ export function useMediaUpload(): UseMediaUploadReturn {
   const processUpload = useCallback(
     async (item: UploadingItem) => {
       if (!patientId) return;
+
+      // Demo server: the file isn't sent, and isn't queued for later either.
+      if (uploadsBlockedInDemo()) {
+        setUploadingItems(prev =>
+          prev.map(i =>
+            i.id === item.id ? { ...i, status: 'error' as const, error: DEMO_BLOCKED_MESSAGE } : i,
+          ),
+        );
+        return;
+      }
 
       // Update status to uploading
       setUploadingItems(prev =>
@@ -147,6 +159,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
   );
 
   const pickFromCamera = useCallback(async () => {
+    if (demoUploadNotice()) return;
     try {
       const result = await launchCamera({
         mediaType: 'photo',
@@ -177,6 +190,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
   }, [handleFilesSelected]);
 
   const pickFromGallery = useCallback(async () => {
+    if (demoUploadNotice()) return;
     try {
       const result = await launchImageLibrary({
         mediaType: 'photo',
@@ -210,6 +224,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
   }, [handleFilesSelected]);
 
   const pickDocument = useCallback(async () => {
+    if (demoUploadNotice()) return;
     try {
       const [doc] = await pick({
         type: ['application/pdf'],

@@ -17,9 +17,12 @@ import DeviceInfo from 'react-native-device-info';
 import { getApiUrl } from '../config';
 import { getStoredToken } from '../utils/storage';
 import { staffCallKit } from '../services/StaffCallKit';
+import { orgProfileStore } from '../services/OrgProfileService';
 
 async function registerVoipToken(token: string): Promise<void> {
   if (!token) return;
+  // A demo server rings nobody: this device isn't registered there.
+  if (orgProfileStore.isDemo()) return;
 
   try {
     const authToken = await getStoredToken();
