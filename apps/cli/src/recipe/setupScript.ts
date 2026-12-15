@@ -132,7 +132,7 @@ SQL_READ="SELECT gl_name, gl_value FROM globals WHERE gl_name IN (${inList}) ORD
 SQL_UPDATE="UPDATE globals SET gl_value = '1' WHERE gl_name IN (${API_SWITCHES.map((n) => `'${n}'`).join(", ")}); UPDATE globals SET gl_value = '$SITE_ADDRESS' WHERE gl_name = '${SITE_ADDRESS_SETTING}';"
 
 print_sql() {
-  say "Run this in OpenEMR's database (as its own database user), then restart nothing:"
+  say "Run this in OpenEMR's database (as its own database user); no restart is needed:"
   say ''
   say "  UPDATE globals SET gl_value = '1'"
   say "    WHERE gl_name IN (${API_SWITCHES.map((n) => `'${n}'`).join(", ")});"
@@ -225,7 +225,7 @@ TARGET_DIR=auto
 if [ -n "$CONTAINER" ]; then
   MODE=docker
 elif [ -z "$OPENEMR_DIR" ] && command -v docker >/dev/null 2>&1; then
-  if LIST=$(docker ps --format '{{.Names}} {{.Image}}' 2>/dev/null); then
+  if LIST=$(docker ps --format '{{.Names}} {{.Image}}' </dev/null 2>/dev/null); then
     FOUND=$(printf '%s\n' "$LIST" | while read -r name image; do
       case "$image" in (openemr/openemr*|*/openemr/openemr*) printf '%s\n' "$name" ;; esac
     done)
@@ -339,7 +339,7 @@ fi
 ENV_HAS_ALL=0
 if [ "$MODE" = docker ] && [ "$ENV_SETTINGS" = yes ]; then
   # The four OPENEMR_SETTING_* lines the container already has (names and values of these four only).
-  ENVSET=$(docker exec "$CONTAINER" sh -c 'printenv' 2>/dev/null | grep -E '^OPENEMR_SETTING_(${RECIPE_SETTINGS.join("|")})=' || true)
+  ENVSET=$(docker exec "$CONTAINER" sh -c 'printenv' </dev/null 2>/dev/null | grep -E '^OPENEMR_SETTING_(${RECIPE_SETTINGS.join("|")})=' || true)
   CONFLICT=''
   ENV_HAS_ALL=1
   for s in $SETTINGS; do
@@ -372,7 +372,7 @@ if [ "$CHANGES" = 0 ]; then
 fi
 
 if [ "$APPLY" = 0 ]; then
-  say 'Dry run: nothing was changed. To make these changes: sh setup-openemr.sh --apply'
+  say "Dry run: nothing was changed. To make these changes: sh $0 --apply"
   if [ "$ENV_HINT" = 1 ]; then
     say 'With Docker, also add these to the OpenEMR service environment so they stay after a rebuild:'
     docker_lines
