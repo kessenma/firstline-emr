@@ -1,6 +1,7 @@
 // apps/web/app/api/telegram-thread/[telegramChatId]/upload-photo/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { demoBlockedResponse } from "@/lib/demo/http";
@@ -36,6 +37,8 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ telegramChatId: string }> },
 ) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
     const session = await verifySessionFromRequest(req);
     if (!session) {

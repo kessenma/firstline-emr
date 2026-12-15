@@ -8,6 +8,7 @@ import { demoBlockedBody } from "@firstline/shared/demo";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
+import { isPublicStaticFile } from "@/lib/publicFiles";
 
 /**
  * Every request passes here first. On a demo server (and only there) it is
@@ -112,11 +113,17 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // First-run setup wizard. The page itself sends visitors to sign-in once
     // the database has users, and its API routes check the same thing.
     pathname === "/setup" ||
+    // Admin sign-in for outside services such as Zitadel. The page reads
+    // ?interaction= and its API (/api/oidc/interaction) checks the sign-in.
+    pathname === "/oidc/login" ||
+    // Sign-in check opened from the phone in the system browser, which has no
+    // web session; each check on the page proves itself (passkey, code, ...).
+    pathname === "/verify-auth" ||
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health";
 
   // Also allow static files
-  const isStaticFile = pathname.match(/\.(.*)$/);
+  const isStaticFile = isPublicStaticFile(pathname); // see lib/publicFiles.ts
 
   // Allow all public routes and static files to pass through
   if (isPublicRoute || isStaticFile) {
@@ -190,13 +197,18 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
 }
 
 // Routes Proxy should run on
-// Exclude: _next/static, _next/image, favicon, other static files
+// Exclude: _next/static, _next/image and the favicon. Other files (images
+// included) go through isPublicStaticFile above, so only real files skip the
+// session check. Every API address runs here too, whatever it ends in, so the
+// demo policy above sees it.
+// File upload routes are the one exception: while the proxy runs on a request,
+// Next holds the whole body in memory and cuts it at proxyClientMaxBodySize
+// (10 MB). Each of those routes checks its own caller and size limit, and asks
+// the demo policy itself (demoBlockForUpload in lib/demo/uploadGate.ts).
+// proxy.uploads.test.ts finds every route that reads an upload and fails until
+// its address is listed here; uploadGate.test.ts fails until it calls that check.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$).*)",
-    // Every API address, whatever it ends in: the demo policy above must see
-    // a request even when its last segment looks like an image name. The
-    // proxy itself lets such a request straight through, as before.
-    "/api/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|api/(?:feedback|upload-license|setup/upload-and-preview|user/upload-photo|video-call/capture|admin/POST/(?:backups/upload|backups/upload-encrypted|org-logo)|notifications/admin/upload-image|patient/[^/]+/upload-photo|internal-messages/[^/]+/upload-(?:audio|document|photo)|missions/[^/]+/upload-(?:attachment|hospital-image)|telegram-thread/[^/]+/upload-(?:audio|photo)|video-call/[^/]+/upload-audio)/?$).*)",
   ],
 };

@@ -2,6 +2,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { db } from "@/db";
@@ -19,6 +20,8 @@ import { demoBlockedResponse } from "@/lib/demo/http";
  * @returns File path, signed URL, and metadata
  */
 export async function POST(req: NextRequest) {
+  const demoBlock = await demoBlockForUpload(req);
+  if (demoBlock) return demoBlock;
   try {
     // Verify authentication
     const session = await verifySessionFromRequest(req);

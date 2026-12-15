@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { getOrgProfile, updateOrgProfile, logoUrls } from "@/lib/org/profile";
 import {
   LogoError,
@@ -17,6 +18,8 @@ import { requireAdmin } from "@/lib/org/http";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   const session = await requireAdmin(request);
   if (session instanceof NextResponse) return session;
 
@@ -74,6 +77,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   const session = await requireAdmin(request);
   if (session instanceof NextResponse) return session;
   try {

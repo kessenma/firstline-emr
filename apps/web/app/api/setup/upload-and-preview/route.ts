@@ -4,6 +4,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import crypto from "crypto";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -19,6 +20,8 @@ import {
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: Request) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     // Guard: only works when DB has no users
     const [{ count: userCount }] = await db

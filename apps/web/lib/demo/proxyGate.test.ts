@@ -5,6 +5,8 @@
 // passed in, so no database is needed. The same is checked for real, on a
 // production build, in docs/features/demo-mode-testing.md.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "child_process";
+import { join } from "path";
 import { NextRequest } from "next/server";
 import { isDemoBlocked } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
@@ -161,8 +163,43 @@ describe("proxy on a server that isn't a demo", () => {
   });
 });
 
+/**
+ * `config.matcher` compiled by Next's own code, in a child process (loading
+ * Next's build code into the test run breaks later proxy tests).
+ */
+function compiledMatcher(): RegExp[] {
+  const code =
+    'const { getMiddlewareMatchers } = require("next/dist/build/analysis/get-page-static-info");' +
+    "console.log(JSON.stringify(getMiddlewareMatchers(JSON.parse(process.env.MATCHER), {}).map((m) => m.regexp)));";
+  const run = spawnSync(process.execPath, ["-e", code], {
+    cwd: join(import.meta.dir, "..", ".."),
+    env: { ...process.env, MATCHER: JSON.stringify(config.matcher) },
+    encoding: "utf8",
+  });
+  if (run.status !== 0) throw new Error(run.stderr);
+  return (JSON.parse(run.stdout) as string[]).map((r) => new RegExp(r));
+}
+
 describe("where the proxy runs", () => {
+  const matchers = compiledMatcher();
+  const runs = (path: string) => matchers.some((m) => m.test(path));
+
   test("on every API address, whatever it ends in", () => {
-    expect(config.matcher).toContain("/api/:path*");
+    for (const path of [
+      "/api",
+      "/api/admin/POST/create-user",
+      "/api/admin/push-devices/abc.png",
+      "/api/admin/something-new/abc.json",
+      "/api/user/device-token",
+      "/api/feedback/x1",
+    ]) {
+      expect(`${path}: ${runs(path)}`).toBe(`${path}: true`);
+    }
+  });
+
+  test("except the upload routes, which ask the policy themselves (uploadGate.test.ts)", () => {
+    for (const path of ["/api/feedback", "/api/admin/POST/backups/upload", "/api/patient/abc/upload-photo"]) {
+      expect(`${path}: ${runs(path)}`).toBe(`${path}: false`);
+    }
   });
 });

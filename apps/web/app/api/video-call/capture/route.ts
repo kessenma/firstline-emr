@@ -16,6 +16,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -33,6 +34,8 @@ import {
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
+  const demoBlock = await demoBlockForUpload(request);
+  if (demoBlock) return demoBlock;
   try {
     const authHeader = request.headers.get("authorization") || "";
     const rawToken = authHeader.startsWith("Bearer ")
