@@ -15,7 +15,6 @@ You now have a fully functional patient chart with:
 components/patient-chart/
 ├── PatientChartContext.tsx      # State management
 ├── PatientChartView.tsx          # Main tabbed UI
-├── index.ts                      # Exports
 │
 ├── patient-info/                 # ✅ Basic implementation
 ├── notes/                        # ✅ Full example (NotesView.tsx)

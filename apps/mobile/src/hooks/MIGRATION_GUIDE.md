@@ -19,12 +19,13 @@ This guide explains how to migrate from legacy HTTP-based hooks to PowerSync-bas
 | Hook | Legacy | PowerSync | Status | Priority |
 |------|--------|-----------|--------|----------|
 | `useMessages` | ✅ | ✅ | **Migrated** | High |
-| `useMessagesWithCache` | ✅ | ✅ (replaced) | **Deprecated** | High |
 | `usePatients` | ❌ | ✅ | **New** | High |
 | `useNotes` | ❌ | ✅ | **New** | High |
 | `useMediaManager` | ✅ | ⏳ | Pending | Medium |
-| `useErrorHandler` | ✅ | ✅ (compatible) | No changes | Low |
-| `useViewModel` | ✅ | ⏳ | Pending | Low |
+
+The legacy `useMessagesWithCache` (with `MessageCacheService`), the interim
+`useMessagesPowerSync`, `useErrorHandler`, `useViewModel` and `useOfflineQueueSync` have been
+removed; `useMessages` is the PowerSync messages hook.
 
 ---
 
@@ -71,13 +72,13 @@ export function useMessages() {
 }
 ```
 
-**After (PowerSync):**
+**After (PowerSync, simplified from the current `useMessages.ts`):**
 ```typescript
-// useMessagesPowerSync.ts
+// useMessages.ts
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
 
-export function useMessagesPowerSync() {
+export function useMessages() {
   const query = usePowerSyncQuery(
     `SELECT * FROM ${TABLES.INTERNAL_MESSAGE_THREADS}
      WHERE status = ?
@@ -110,94 +111,7 @@ export function useMessagesPowerSync() {
 
 ---
 
-### Pattern 2: HTTP Hook with Manual Caching → PowerSync (No Cache Needed)
-
-**Before (Legacy with Couchbase Lite):**
-```typescript
-// useMessagesWithCache.ts
-import { useState, useEffect } from 'react';
-import { MessageCacheService } from '../services/MessageCacheService';
-
-export function useMessagesWithCache() {
-  const [threads, setThreads] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isFromCache, setIsFromCache] = useState(false);
-
-  useEffect(() => {
-    // Load from cache first
-    const loadCache = async () => {
-      const cached = await MessageCacheService.get();
-      if (cached) {
-        setThreads(cached);
-        setIsFromCache(true);
-        setLoading(false);
-      }
-    };
-
-    // Then fetch from network
-    const fetchNetwork = async () => {
-      try {
-        const response = await fetch(...);
-        const data = await response.json();
-        
-        // Update cache
-        await MessageCacheService.set(data);
-        
-        setThreads(data);
-        setIsFromCache(false);
-      } catch (err) {
-        // If network fails, keep using cache
-        if (!threads.length) {
-          setError(err);
-        }
-      }
-    };
-
-    loadCache();
-    fetchNetwork();
-  }, []);
-
-  return { threads, loading, isFromCache };
-}
-```
-
-**After (PowerSync - No Cache Needed!):**
-```typescript
-// useMessagesPowerSync.ts
-import { usePowerSyncQuery } from './powersync';
-import { TABLES } from '@/db';
-
-export function useMessagesPowerSync() {
-  const query = usePowerSyncQuery(
-    `SELECT * FROM ${TABLES.INTERNAL_MESSAGE_THREADS}
-     WHERE status = ?
-     ORDER BY last_activity DESC`,
-    ['active']
-  );
-
-  // That's it! PowerSync handles:
-  // - Caching automatically
-  // - Offline/online detection
-  // - Real-time updates
-  // - Sync in background
-
-  return {
-    threads: query.data || [],
-    loading: query.isLoading,
-    error: query.error,
-  };
-}
-```
-
-**Benefits:**
-- ✅ Remove entire caching layer (1000+ lines of code!)
-- ✅ PowerSync handles cache automatically
-- ✅ Simpler, more maintainable
-- ✅ Better offline support
-
----
-
-### Pattern 3: Creating New Entity Hooks
+### Pattern 2: Creating New Entity Hooks
 
 **Creating a new hook for patients:**
 
@@ -205,9 +119,13 @@ export function useMessagesPowerSync() {
 // usePatients.ts
 import { useMemo } from 'react';
 import { usePowerSyncQuery } from './powersync';
-import { TABLES, buildSelectQuery } from '@/db';
-import { rowToEntity } from '@/utils/fieldMapping';
+import { TABLES } from '@/db';
 import type { Patient } from '@/types/patient';
+
+// Map snake_case SQLite columns to the camelCase type (see mapRowToPatient in usePatients.ts)
+function mapRowToPatient(row: any): Patient {
+  return { id: row.id, firstName: row.first_name, lastName: row.last_name, /* ... */ } as Patient;
+}
 
 export function usePatients(options = {}) {
   const { filters = {}, limit = 100 } = options;
@@ -245,10 +163,10 @@ export function usePatients(options = {}) {
     refetchInterval: 30000,
   });
 
-  // Convert to typed objects with field mapping
+  // Convert to typed objects
   const patients = useMemo(() => {
     if (!query.data) return [];
-    return query.data.map(row => rowToEntity<Patient>(row));
+    return query.data.map(mapRowToPatient);
   }, [query.data]);
 
   return {
@@ -297,15 +215,20 @@ const query = usePowerSyncQuery(
 );
 ```
 
-### Step 4: Add Field Mapping
+### Step 4: Map Rows to Types
+
+Each hook maps its own rows (e.g. `mapRowToPatient` in `usePatients.ts`): there is no generic
+field-mapping utility.
 
 ```typescript
-import { rowToEntity } from '@/utils/fieldMapping';
-
 // Convert snake_case database rows to camelCase TypeScript
+function mapRowToItem(row: any): YourType {
+  return { id: row.id, createdAt: row.created_at /* ... */ };
+}
+
 const items = useMemo(() => {
   if (!query.data) return [];
-  return query.data.map(row => rowToEntity<YourType>(row));
+  return query.data.map(mapRowToItem);
 }, [query.data]);
 ```
 
@@ -313,13 +236,13 @@ const items = useMemo(() => {
 
 ```typescript
 import { usePowerSyncMutation } from './powersync';
-import { entityToRow } from '@/utils/fieldMapping';
 
 export function useYourMutations() {
   const mutation = usePowerSyncMutation();
 
   const updateItem = async (id, data) => {
-    const dbRow = entityToRow(data);
+    // snake_case column names, e.g. { first_name: data.firstName }
+    const dbRow = { first_name: data.firstName };
     const fields = Object.keys(dbRow);
     const values = Object.values(dbRow);
     
@@ -338,23 +261,13 @@ export function useYourMutations() {
 
 ### Step 6: Update Components
 
-**Before:**
+Keep the hook's name and return shape when you migrate it, so components don't change:
+
 ```tsx
 import { useMessages } from '@/hooks/useMessages';
 
 function MyComponent() {
   const { threads, loading, refresh } = useMessages();
-  
-  return <ThreadList threads={threads} onRefresh={refresh} />;
-}
-```
-
-**After:**
-```tsx
-import { useMessagesPowerSync } from '@/hooks/useMessagesPowerSync';
-
-function MyComponent() {
-  const { threads, loading, refresh } = useMessagesPowerSync();
   
   return <ThreadList threads={threads} onRefresh={refresh} />;
 }
@@ -374,9 +287,8 @@ function MyComponent() {
 Once confirmed working:
 1. Delete old hook file
 2. Update all imports
-3. Remove Couchbase Lite services (if no longer needed)
-4. Remove HTTP polling logic
-5. Update documentation
+3. Remove HTTP polling logic
+4. Update documentation
 
 ---
 
@@ -440,7 +352,7 @@ export function usePatientsWithCoordinators() {
 ### Pattern: Aggregate Queries (COUNT, SUM, etc.)
 
 ```typescript
-export function usePatientStats() {
+export function usePatientStatusCounts() { // example
   const query = usePowerSyncQuery(`
     SELECT 
       status,
@@ -464,7 +376,7 @@ export function usePatientStats() {
 ### Pattern: Debounced Search
 
 ```typescript
-export function usePatientSearch(searchTerm, debounceMs = 300) {
+export function useDebouncedPatientSearch(searchTerm, debounceMs = 300) { // example
   const [debouncedTerm, setDebouncedTerm] = useState(searchTerm);
 
   useEffect(() => {
@@ -491,7 +403,7 @@ export function usePatientSearch(searchTerm, debounceMs = 300) {
 
 ## 🚨 Common Pitfalls & Solutions
 
-### Pitfall 1: Forgetting Field Mapping
+### Pitfall 1: Forgetting to Map Rows
 
 **Problem:**
 ```typescript
@@ -501,10 +413,8 @@ const name = patient.first_name; // TypeScript error!
 
 **Solution:**
 ```typescript
-// ✅ Correct: Use field mapping
-import { rowToEntity } from '@/utils/fieldMapping';
-
-const patient = rowToEntity<Patient>(row);
+// ✅ Correct: Map the row in the hook (see mapRowToPatient in usePatients.ts)
+const patient = mapRowToPatient(row);
 const name = patient.firstName; // camelCase!
 ```
 
@@ -659,14 +569,13 @@ usePowerSyncQuery(sql, params, {
 ### Pre-Migration
 - [ ] PowerSync service is running
 - [ ] Schema is defined for your data
-- [ ] Field mapping is configured
 - [ ] Sync rules are set up
 - [ ] Test data is synced
 
 ### During Migration
 - [ ] Identify legacy hook to migrate
 - [ ] Write PowerSync equivalent
-- [ ] Add field mapping
+- [ ] Map rows to types
 - [ ] Test offline functionality
 - [ ] Test real-time updates
 - [ ] Update components
@@ -690,7 +599,7 @@ usePowerSyncQuery(sql, params, {
 | `usePowerSyncQuery` | Basic query | `hooks/powersync/usePowerSyncQuery.ts` |
 | `usePowerSyncMutation` | Create/Update/Delete | `hooks/powersync/usePowerSyncMutation.ts` |
 | `useSyncStatus` | Sync monitoring | `hooks/powersync/useSyncStatus.ts` |
-| `useMessagesPowerSync` | Messages with real-time | `hooks/useMessagesPowerSync.ts` |
+| `useMessages` | Messages with real-time | `hooks/useMessages.ts` |
 | `usePatients` | Patient queries | `hooks/usePatients.ts` |
 | `useNotes` | Clinical notes | `hooks/useNotes.ts` |
 
@@ -698,8 +607,6 @@ usePowerSyncQuery(sql, params, {
 
 | Function | Purpose | Import From |
 |----------|---------|-------------|
-| `rowToEntity` | DB row → TypeScript object | `@/utils/fieldMapping` |
-| `entityToRow` | TypeScript object → DB row | `@/utils/fieldMapping` |
 | `parseJsonField` | Parse JSON safely | `@/db` |
 | `generateId` | Create UUID | `@/db` |
 | `dateToIsoString` | Date → ISO string | `@/db` |
@@ -707,9 +614,7 @@ usePowerSyncQuery(sql, params, {
 ### Documentation Links
 
 - [PowerSync Schema](../db/README.md)
-- [Field Mapping Guide](../utils/fieldMapping/README.md)
-- [PowerSync Hooks API](./powersync/README.md)
-- [Migration Plan](../../docs/sql-transtion/SQL_MOBILE_TRANSITION.md)
+- PowerSync hooks: `./powersync/` (`usePowerSyncQuery.ts`, `usePowerSyncMutation.ts`, `useSyncStatus.ts`)
 
 ---
 

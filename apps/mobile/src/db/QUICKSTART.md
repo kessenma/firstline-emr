@@ -80,10 +80,12 @@ async function createPatient(data) {
 }
 ```
 
-### 4. Field Mapping (snake_case ↔ camelCase)
+### 4. Row Mapping (snake_case ↔ camelCase)
+
+Queries return snake_case columns. Each hook maps its own rows to the camelCase type
+(e.g. `mapRowToPatient` in `src/hooks/usePatients.ts`); there is no generic mapping utility.
 
 ```typescript
-import { rowToEntity, entityToRow } from '@/utils/fieldMapping';
 import { TABLES } from '@/db';
 import type { Patient } from '@/types/patient';
 
@@ -94,12 +96,8 @@ const row = await powerSync.get(
 );
 
 // Convert to camelCase TypeScript object
-const patient: Patient = rowToEntity<Patient>(row);
+const patient = { id: row.id, firstName: row.first_name, lastName: row.last_name /* ... */ } as Patient;
 console.log(patient.firstName); // ✅ camelCase
-
-// Convert back for database
-const dbRow = entityToRow(patient);
-console.log(dbRow.first_name); // ✅ snake_case
 ```
 
 ---
@@ -299,8 +297,10 @@ Complete example of a patient search screen:
 import React, { useState } from 'react';
 import { usePowerSyncWatchedQuery } from '@powersync/react-native';
 import { TABLES, buildSelectQuery } from '@/db';
-import { rowToEntity } from '@/utils/fieldMapping';
 import type { Patient } from '@/types/patient';
+
+// Row → Patient mapping, as mapRowToPatient in src/hooks/usePatients.ts
+declare function mapRowToPatient(row: any): Patient;
 
 function PatientSearchScreen() {
   const [filters, setFilters] = useState({
@@ -329,7 +329,7 @@ function PatientSearchScreen() {
   const { data: rows, isLoading, error } = usePowerSyncWatchedQuery(sql, params);
 
   // Convert to typed objects
-  const patients: Patient[] = (rows || []).map(row => rowToEntity<Patient>(row));
+  const patients: Patient[] = (rows || []).map(mapRowToPatient);
 
   if (isLoading) return <LoadingSpinner />;
   if (error) return <ErrorMessage error={error} />;
@@ -378,8 +378,8 @@ const metadata = await powerSync.get(
 console.log('Last sync:', metadata?.last_sync_at);
 ```
 
-### Issue: Field mapping errors
-**Solution:** Ensure all fields are mapped in `src/utils/fieldMapping/config.ts`
+### Issue: Fields are undefined on the typed object
+**Solution:** Check the hook's row mapping (e.g. `mapRowToPatient` in `src/hooks/usePatients.ts`) maps the snake_case column
 
 ### Issue: JSON parse errors
 **Solution:** Always provide default values:

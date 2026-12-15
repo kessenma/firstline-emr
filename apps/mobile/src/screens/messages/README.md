@@ -2,22 +2,18 @@
 
 ## Overview
 
-The Messages screen has been refactored to follow the **View/ViewModel pattern**, similar to the Patient Dashboard. It now includes full **light/dark mode support**, **offline-first message caching with Couchbase Lite**, and **smooth screen transitions without white flash**. The screen is organized into a clean, maintainable structure.
+The Messages screen has been refactored to follow the **View/ViewModel pattern**, similar to the Patient Dashboard. It includes full **light/dark mode support**, offline-first data through the PowerSync-backed `useMessages` hook, and **smooth screen transitions without white flash**. The screen is organized into a clean, maintainable structure.
 
 ## Directory Structure
 
 ```
 messages/
 ├── README.md                                # This file
-├── MESSAGE_CACHING.md                       # Caching implementation details
-├── WHITE_FLASH_FIX_AND_CACHING.md          # Complete implementation guide
-├── SCREEN_TRANSITION_FIX.md                 # Transition animation details
-├── index.ts                                 # Main exports
+├── GESTURE_IMPLEMENTATION.md                # Swipe-back gesture details
 ├── MessagesScreenView.tsx                   # View component (UI)
 ├── useMessagesViewModel.ts                  # View model (business logic)
 └── threads/                                 # Thread detail subdirectory
-    ├── ThreadDetailScreen.tsx               # Main export
-    ├── ThreadDetailScreenView.tsx           # View component (UI)
+    ├── ThreadDetailScreenView.tsx           # View component (UI), rendered by MessagesScreenView
     └── useThreadDetailViewModel.ts          # View model (business logic)
 ```
 
@@ -52,7 +48,7 @@ messages/
 #### `MessagesScreenView.tsx`
 - **Purpose**: Displays list of message threads
 - **Theme Support**: ✅ Full light/dark mode
-- **Caching**: ✅ Offline-first with Couchbase Lite
+- **Data**: Offline-first with PowerSync (`useMessages`)
 - **Features**:
   - Group conversations section
   - Patient messages section
@@ -61,13 +57,11 @@ messages/
   - Pull-to-refresh
   - Loading states
   - Error handling
-  - **Cache-first loading** - Instant display from cache
-  - **Background refresh** - Silent network updates
-  - **Offline support** - Full message access without internet
+  - **Offline support** - Threads come from the local PowerSync database
   - **Smooth transitions** - No white flash between screens
 
 #### `useMessagesViewModel.ts`
-- **Purpose**: Manages messages list logic (original, network-only)
+- **Purpose**: Manages messages list logic (data from `useMessages`, PowerSync)
 - **Provides**:
   - `groupThreads` - Internal group threads
   - `telegramThreads` - Patient telegram threads
@@ -77,16 +71,6 @@ messages/
   - `handleBackFromThread` - Back navigation
   - `onRefresh` - Pull-to-refresh handler
   - Helper functions for display names, messages, etc.
-
-#### `useMessagesWithCache` Hook (Enhanced)
-- **Purpose**: Cache-first messages with offline support
-- **Location**: `src/hooks/useMessagesWithCache.ts`
-- **Provides**:
-  - All features from `useMessagesViewModel`
-  - `isFromCache` - Boolean indicating cached data
-  - `lastFetchTime` - Last successful network fetch timestamp
-- **Strategy**: Load from cache instantly, refresh from network in background
-- **Offline**: Falls back to cached data with user notification
 
 ### 2. Thread Detail Screen
 
@@ -168,93 +152,6 @@ import Animated, { useSharedValue, withSpring } from 'react-native-reanimated';
 </View>
 ```
 
-See `SCREEN_TRANSITION_FIX.md` for detailed explanation.
-
-## Message Caching System
-
-### Overview
-
-Messages use **Couchbase Lite** for local caching, providing:
-- ⚡ **Instant loading** (0-50ms vs 500-2000ms)
-- 📦 **Offline support** - Full message access without internet
-- 🔄 **Background refresh** - Silent updates from network
-- 🖼️ **Image URL tracking** - Handles 30-minute signed URL expiry
-- 🧹 **Automatic cleanup** - Removes expired cache entries
-
-### Cache Architecture
-
-```
-User Opens Messages
-        ↓
-Load from Cache (Instant - 0-50ms) ⚡
-        ↓
-Display Messages Immediately ✅
-        ↓
-Fetch from Network (Background) 🌐
-        ↓
-Update Cache & UI Silently ✅
-```
-
-### Collections
-
-1. **cached_threads** - Thread metadata
-2. **cached_messages** - Individual messages with expiry tracking
-3. **image_cache** - Image URL expiry management
-
-### Cache TTL
-
-| Data Type | TTL | Purpose |
-|-----------|-----|---------|
-| Thread List | 5 minutes | Frequent updates |
-| Messages | 5 minutes | Real-time communication |
-| Image URLs | 30 minutes | Matches signed URL expiry |
-| Staleness Check | 2 minutes | Background refresh trigger |
-
-### Image URL Management
-
-**Problem**: Signed URLs from backend expire after 30 minutes
-
-**Solution**: 
-- Cache tracks URL expiry timestamp
-- Automatically detects expired URLs
-- Refetches new signed URLs when needed
-- Works offline for valid URLs
-
-```
-Message Cached → Store signedUrl + expiryTime (now + 30min)
-User Opens Thread (20min later) → URL valid → Display ✅
-User Opens Thread (35min later) → URL expired → Fetch new URL ✅
-```
-
-### Enabling Caching
-
-In `MessagesScreenView.tsx`:
-```tsx
-const USE_CACHE = true; // Set to false to disable
-```
-
-### Usage
-
-```tsx
-import { useMessagesWithCache } from '../../hooks/useMessagesWithCache';
-
-const {
-  threads,         // All threads
-  loading,         // Loading state
-  isFromCache,     // True if showing cached data
-  lastFetchTime,   // Last network fetch timestamp
-  refresh,         // Force refresh
-} = useMessagesWithCache();
-```
-
-### Offline Behavior
-
-- **With cache**: Messages display instantly, shows "Using cached data" warning
-- **No cache**: Shows error, prompts user to connect
-- **Intermittent connection**: Gracefully handles network drops
-
-See `MESSAGE_CACHING.md` for complete documentation.
-
 ## Theme Integration
 
 All components use the centralized theme system:
@@ -298,19 +195,10 @@ import MessagesScreen from '../screens/MessagesScreen';
 <MessagesScreen user={currentUser} onBack={handleBack} />
 ```
 
-### Importing Thread Detail Screen
+### Thread Detail Screen
 
-```tsx
-// If you need to use ThreadDetail independently
-import ThreadDetailScreen from '../screens/ThreadDetailScreen';
-
-// Usage
-<ThreadDetailScreen
-  thread={selectedThread}
-  currentUserId={user.id}
-  onBack={handleBack}
-/>
-```
+`threads/ThreadDetailScreenView.tsx` has no screen wrapper: `MessagesScreenView` renders it
+for the selected thread (`import { ThreadDetailScreenView } from './threads/ThreadDetailScreenView'`).
 
 ### Using ViewModel Directly (for testing)
 
@@ -342,7 +230,7 @@ const viewModel = useMessagesViewModel();
 ┌─────────────────────────────────────────────────┐
 │       useMessagesViewModel.ts                   │
 │          (Business Logic)                       │
-│  • Fetches threads via useMessages hook         │
+│  • Reads threads via useMessages hook           │
 │  • Manages state                                │
 │  • Provides helper functions                    │
 └──────────────────┬──────────────────────────────┘
@@ -350,8 +238,8 @@ const viewModel = useMessagesViewModel();
                    ▼
 ┌─────────────────────────────────────────────────┐
 │            useMessages hook                     │
-│         (API Integration)                       │
-│  • Fetches from backend                         │
+│     (PowerSync local database + API writes)     │
+│  • Reads threads from local SQLite              │
 │  • Returns threads data                         │
 └─────────────────────────────────────────────────┘
 ```
@@ -560,29 +448,15 @@ const SWIPE_THRESHOLD = 100; // Adjust threshold
 const springConfig = { damping: 20 }; // Adjust animation feel
 ```
 
-## Performance Benefits
-
-| Metric | Before Cache | With Cache | Improvement |
-|--------|--------------|------------|-------------|
-| Initial Load | 500-2000ms | 0-50ms | **40x faster** |
-| Offline Access | ❌ None | ✅ Full | **∞** |
-| Network Usage | High | Optimized | **60% less** |
-| User Experience | Waiting | Instant | **5-star** |
-
 ## Future Enhancements
 
 ### Phase 1 ✅ (Complete)
-- ✅ Cache-first message loading
-- ✅ Offline support
-- ✅ Image URL expiry tracking
 - ✅ White flash elimination
 - ✅ Smooth screen transitions
 
 ### Phase 2 🚀 (Planned)
 - [ ] Local image storage (eliminate URL expiry issue)
-- [ ] Push notification cache invalidation
 - [ ] Selective sync (recent threads only)
-- [ ] Cache size management
 - [ ] Message composition UI
 - [ ] Real-time message updates via WebSocket
 
@@ -608,25 +482,11 @@ const springConfig = { damping: 20 }; // Adjust animation feel
 - Check API endpoints in `useThreadDetailViewModel`
 - Verify `useMessages` hook is working
 - Check network requests in console
-- If using cache: Check console for "✅ MessageCacheService initialized"
 
 ### White flash still visible?
 - Verify all container views have `backgroundColor: colors.backgroundSecondary`
 - Check both MessagesScreenView and ThreadDetailScreenView
 - Ensure theme colors are properly applied
-- See `WHITE_FLASH_FIX_AND_CACHING.md` for details
-
-### Cache not working?
-- Check `USE_CACHE = true` in MessagesScreenView
-- Look for "📦 Loading threads from cache..." in console
-- Verify Couchbase Lite is initialized (check logs)
-- Try clearing app data and reloading
-
-### Images not loading offline?
-- Check if image URLs have expired (> 30 min old)
-- Expired URLs require network connection to refresh
-- Valid URLs will display from cache
-- See `MESSAGE_CACHING.md` for URL expiry details
 
 ### Media not displaying?
 - Ensure `useMediaManager` hook is working
@@ -644,15 +504,12 @@ const springConfig = { damping: 20 }; // Adjust animation feel
 ## Documentation Files
 
 - **`README.md`** (this file) - Architecture overview
-- **`MESSAGE_CACHING.md`** - Detailed caching implementation
-- **`WHITE_FLASH_FIX_AND_CACHING.md`** - Complete implementation guide
-- **`SCREEN_TRANSITION_FIX.md`** - Animation and transition details
+- **`GESTURE_IMPLEMENTATION.md`** - Swipe-back gesture details
 
 ---
 
 **Last Updated:** December 2024  
 **Status:** ✅ Production Ready  
 **Pattern:** View/ViewModel with Theme Support  
-**Caching:** ✅ Offline-first with Couchbase Lite  
-**Performance:** ⚡ 40x faster initial load  
+**Data:** Offline-first with PowerSync  
 **Animations:** 🎨 Smooth, no white flash

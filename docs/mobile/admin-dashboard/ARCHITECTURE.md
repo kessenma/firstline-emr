@@ -111,7 +111,7 @@ apps/mobile/src/
 │       │   │   └── CreateUserForm.tsx     │
 │       │   ├── newSignups/                │
 │       │   │   ├── NewSignupsView.tsx     │
-│       │   │   └── NewSignupCard.tsx      │
+│       │   │   └── index.ts               │
 │       │   ├── existingUsers/             │
 │       │   ├── deniedUsers/               │
 │       │   ├── adminManagement/           │
@@ -170,7 +170,7 @@ AdminDashboardScreen
                 │   └── NewSignupsView
                 │       ├── BulkActionBar
                 │       └── FlatList
-                │           └── NewSignupCard (x N)
+                │           └── UserCard (shared, x N)
                 ├── AccordionItem (Existing Users)
                 │   └── ExistingUsersView
                 │       ├── FilterTabs

@@ -400,22 +400,6 @@ export const useAdmin = (): AdminContextType => {
 };
 
 /**
- * Hook to check if user is admin (convenience)
- */
-export const useIsAdmin = (): boolean => {
-  const { isAdmin } = useAdmin();
-  return isAdmin;
-};
-
-/**
- * Hook to check if admin session is active (convenience)
- */
-export const useIsAdminSessionActive = (): boolean => {
-  const { isAdminSessionActive } = useAdmin();
-  return isAdminSessionActive;
-};
-
-/**
  * Fetch admin permissions from API
  * TODO: Replace with actual API call
  */

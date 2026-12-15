@@ -30,7 +30,7 @@ Section 3.1 implements the **New Signups Section** - a complete mobile interface
    - Confirmation dialogs
    - Success/error alerts
 
-3. **NewSignupCard.tsx** (257 lines)
+3. **NewSignupCard.tsx** (257 lines; since removed, the section uses the shared `UserCard`)
    - Individual user card display
    - Selection indicator (checkbox style)
    - User info (name, email, country, specialty)
@@ -191,7 +191,7 @@ apps/mobile/src/
 │   └── useNewSignupsViewModel.ts          (247 lines)
 └── components/admin/sections/newSignups/
     ├── NewSignupsView.tsx                 (514 lines)
-    ├── NewSignupCard.tsx                  (257 lines)
+    ├── NewSignupCard.tsx                  (257 lines, since removed)
     └── index.ts                           (5 lines)
 ```
 

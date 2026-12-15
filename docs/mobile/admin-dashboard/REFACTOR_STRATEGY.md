@@ -184,7 +184,7 @@ export const adminApi = {
 **Files to Create**:
 1. `apps/mobile/src/viewModels/admin/useNewSignupsViewModel.ts`
 2. `apps/mobile/src/components/admin/sections/newSignups/NewSignupsView.tsx`
-3. `apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx`
+3. `apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx` (since removed)
 
 **ViewModel Features**:
 ```typescript

@@ -297,7 +297,6 @@ const MyScreen = () => {
 - See full documentation: `/docs/THEME_GUIDE.md`
 - See form components: `/docs/FORM_COMPONENTS.md`
 - See migration guide: `/docs/THEME_MIGRATION_TODO.md`
-- Check examples: `/src/components/form/FormComponentsExample.tsx`
 
 ---
 

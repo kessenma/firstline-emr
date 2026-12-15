@@ -59,7 +59,7 @@ enum AdminPermission {
 #### Easy-to-Use Hooks
 ```typescript
 // Simple admin check
-const isAdmin = useIsAdmin();
+const { isAdmin } = useAdmin();
 
 // Full context access
 const { 

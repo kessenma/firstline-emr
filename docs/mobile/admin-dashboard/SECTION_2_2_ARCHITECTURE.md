@@ -203,7 +203,7 @@ AdminDashboardView
 ```
 Section Component
     │
-    ├── useViewModel(sectionId)
+    ├── use<Name>ViewModel()
     │   ├── useQuery for data fetching
     │   ├── Loading states
     │   ├── Error handling

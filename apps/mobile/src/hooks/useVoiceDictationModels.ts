@@ -20,10 +20,6 @@ import {
   MMKV_KEYS,
 } from '../components/patient-chart/notes/voice-dictation/constants';
 
-// STT uses native platform APIs — always available, no download required.
-export function isVoiceSTTModelDownloaded(): boolean {
-  return true;
-}
 export function isVoiceLLMModelDownloaded(): boolean {
   return storage.getString(MMKV_KEYS.LLM_STATUS) === 'ready';
 }

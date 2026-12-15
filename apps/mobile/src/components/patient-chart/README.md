@@ -7,16 +7,19 @@ This directory contains the mobile app's patient chart interface, organized into
 ```
 patient-chart/
 ├── README.md                      # This file
-├── index.ts                       # Barrel exports
 ├── PatientChartContext.tsx        # Context provider for patient data
 ├── PatientChartView.tsx           # Main tabbed interface
+├── PatientChartDashboardView.tsx  # Dashboard (cards) layout of the chart
 ├── patient-info/                  # Patient information section
 ├── notes/                         # Clinical notes section
 ├── medications/                   # Medications & prescriptions section
-├── images/                        # Images & documents section
+├── media-gallery/                 # Images & documents section
 ├── messaging/                     # Patient messaging section
-└── video/                         # Video consultations section
+├── video-call/                    # Video consultations section
+└── hooks/                         # Chart-specific hooks
 ```
+
+There is no barrel file at the top of this folder: import from the file itself.
 
 ## Usage
 
@@ -25,7 +28,8 @@ patient-chart/
 The patient chart is accessed via the `PatientChartScreen` which wraps the view with the context provider:
 
 ```tsx
-import { PatientChartProvider, PatientChartView } from '../components/patient-chart';
+import { PatientChartProvider } from '../components/patient-chart/PatientChartContext';
+import { PatientChartView } from '../components/patient-chart/PatientChartView';
 
 <PatientChartProvider patientId={patientId}>
   <PatientChartView onBack={handleBack} />
@@ -37,7 +41,7 @@ import { PatientChartProvider, PatientChartView } from '../components/patient-ch
 Access patient data and operations from any component within the provider:
 
 ```tsx
-import { usePatientChart } from '../components/patient-chart';
+import { usePatientChart } from '../components/patient-chart/PatientChartContext';
 
 function MyComponent() {
   const {
@@ -132,20 +136,8 @@ The context uses your mobile app's API configuration:
 
 ## Compatibility
 
-This structure maintains compatibility with:
-- Existing `PatientViewModelContext.tsx` (can be deprecated)
-- Web app's patient chart structure
-- Current navigation patterns
-- Existing type definitions
-
-## Migration from Old Structure
-
-If you're migrating from the old `patient-detail` screens:
-
-1. The new context replaces `usePatientDetailViewModel`
-2. Data structure is similar but organized by section
-3. Navigation is now tab-based instead of accordion
-4. All components are now properly organized by feature
+This structure follows the web app's patient chart structure and the existing type definitions.
+The old `PatientViewModelContext` and `screens/patient-detail` screens it replaced have been removed.
 
 ## Next Steps
 
@@ -160,7 +152,6 @@ If you're migrating from the old `patient-detail` screens:
 ## Related Files
 
 - `/screens/PatientChartScreen.tsx` - Screen wrapper
-- `/contexts/PatientViewModelContext.tsx` - Legacy context (can be deprecated)
 - `/types/patient.ts` - Patient type definitions
 - `/types/notes.ts` - Note type definitions
 - `/types/medOrders.ts` - Medication order type definitions
