@@ -336,6 +336,13 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
     await token(id, key, { ip: "192.0.2.44" });
     const view = await store.selfKeyView(db, id, now());
     expect(view).toMatchObject({ id, state: "active", scopes: ["export", "openemr"], lastUsedIp: "192.0.2.44", lastCliVersion: "0.1.0" });
+    // keys/self's readiness reads the connection and its settings (no connection on a seed DB).
+    const { serverReadiness } = await import("../readiness");
+    expect(await serverReadiness(db as never, { objectStorage: () => true, connectionKey: () => true })).toEqual({
+      objectStorage: true,
+      connectionKey: true,
+      autoSend: null,
+    });
     const out = await store.revokeSelf(db, { userId: admin.userId, keyId: id, keyName: view.name, scopes: ["export"] }, { now: now(), notifier });
     expect(out.state).toBe("revoked");
   });
