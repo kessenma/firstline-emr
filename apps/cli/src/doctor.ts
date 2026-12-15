@@ -7,6 +7,7 @@
 
 import {
   CLI_CONTRACT,
+  CLI_DOWNLOAD_PATH,
   contractsMatch,
   daysLeft,
   ExitCode,
@@ -83,7 +84,7 @@ async function runChecks(ctx: CommandContext, add: (c: DoctorCheck) => void): Pr
     add({
       id: "contract",
       status: "fail",
-      message: `This CLI speaks contract ${CLI_CONTRACT}; the server speaks ${info?.contract ?? "nothing"}. Download the CLI again: ${config.server}/cli/firstline.mjs`,
+      message: `This CLI speaks contract ${CLI_CONTRACT}; the server speaks ${info?.contract ?? "nothing"}. Download the CLI again: ${config.server}${CLI_DOWNLOAD_PATH}`,
       exitCode: ExitCode.Usage,
     });
     return;
@@ -171,15 +172,16 @@ async function runChecks(ctx: CommandContext, add: (c: DoctorCheck) => void): Pr
   // 8–9. FHIR_CONNECTION_KEY and the OpenEMR connection. The connection route answers 503
   // without the setting; it needs the openemr scope.
   let connection = null as ConnectionAnswer | null;
-  let connectionKeyMissing: string | null = readiness && !readiness.connectionKey ? "FHIR_CONNECTION_KEY isn't set on the server" : null;
+  // One line of our own whichever way it was learned (readiness, or the route's 503 text).
+  let connectionKeyMissing = !!readiness && !readiness.connectionKey;
   let connectionUnknown = scopes.includes("openemr") ? "" : "needs a key with the openemr scope";
   if (scopes.includes("openemr")) {
     try {
       connection = (await api.request<ConnectionAnswer>("/api/admin/data-exchange/connection")).body;
-      if (connection?.configured === false) connectionKeyMissing = "FHIR_CONNECTION_KEY isn't set on the server";
+      if (connection?.configured === false) connectionKeyMissing = true;
     } catch (err) {
       if (isAbort(err)) throw err;
-      if (err instanceof CliError && err.exitCode === ExitCode.NotSetUp) connectionKeyMissing = err.message;
+      if (err instanceof CliError && err.exitCode === ExitCode.NotSetUp) connectionKeyMissing = true;
       else connectionUnknown = errorText(err);
     }
   }
@@ -187,7 +189,8 @@ async function runChecks(ctx: CommandContext, add: (c: DoctorCheck) => void): Pr
     add({
       id: "connection-key",
       status: "fail",
-      message: `${connectionKeyMissing}. Whoever runs the server sets FHIR_CONNECTION_KEY and restarts it (needed to connect to OpenEMR).`,
+      message:
+        "FHIR_CONNECTION_KEY isn't set on the server, so it can't connect to OpenEMR. Whoever runs the server sets it (a random string of at least 32 characters) and restarts it.",
       exitCode: ExitCode.NotSetUp,
     });
   } else if (readiness?.connectionKey || connection) {

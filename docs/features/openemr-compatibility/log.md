@@ -888,3 +888,40 @@ Checked:    web types 1 (old); web 1635/0 fail, shared 231/0; DB groups CLI_KEYS
 Next:       lead merges; P8-B reads `warning` and `key_expires_at` from the token answer.
 Watch out:  The assertion header's kid must be the key id. /api/cli/info is still P8-E's stub.
 
+
+## 2026-12-15 · P8-E packaging and A↔B integration · worker openemr-p8-packaging
+Did:        Gaps between P8-A and P8-B: `GET /api/cli/info` answers `{ contract, commit }` (commit
+            from SOURCE_COMMIT, else the image's build commit; no sign-in, no DB, a Date header);
+            keys/self adds `readiness { objectStorage, connectionKey, autoSend }` (booleans,
+            `lib/cli/readiness.ts`, no log row); `warning` is on the shared TokenResponse; pair,
+            token, whoami and the panel's login line share `cliServerUrl()` (the configured
+            address as a URL origin, never request headers), so the CLI's aud matches behind a
+            proxy; the CLI sends `cli_version` and `User-Agent: firstline/<v>` (it sent
+            `firstline-cli/<v>`, which the server didn't read); `GET /jobs?kind=` (400 for an
+            unknown kind); GET /connection already had `openemr` (no change). doctor prints one
+            plain line when FHIR_CONNECTION_KEY is missing (it doubled the route's sentence).
+            Packaging: a `cli` Dockerfile stage bundles apps/cli; the runner serves it at
+            `/cli/firstline.mjs` (exact public route in proxy.ts, `CLI_DOWNLOAD_PATH`) and puts
+            `/usr/local/bin/firstline` (apps/cli/container/firstline) on PATH: it runs that file
+            with bun against 127.0.0.1:$PORT and keeps keys in /var/lib/firstline-cli (700,
+            nextjs), a named volume `firstline-cli` in docker-compose.web.yml and the starter
+            docker-compose.yaml.
+Checked:    web types 1 (old); web 1655/217 skip/0 fail, shared 231/0, cli 123/0; CLI_KEYS DB
+            group 21/0 (lib/cli 94/0 with it); proxy tests 23/0; commitlint. Live, scratch stack
+            on :3483: the file downloaded from /cli/firstline.mjs without a cookie (same bytes),
+            key made through the admin route, `firstline login` from stdin, doctor all green
+            (exit 0), red with exit 6 and the right line without FHIR_CONNECTION_KEY and without
+            object storage (dev server restarted each time), whoami, jobs (--kind filters),
+            logout then whoami exit 3; token and keys/self with X-Forwarded-Host/Proto give 200
+            and the same server. `node firstline.mjs --version` and `--help` on node:20-alpine,
+            node:22-alpine and Node 26; node:18-alpine stops with "needs Node 20" (exit 2).
+            Image (docker build, runner target): 709 MB before (2ea8613e) and after; the three
+            new layers are 86 kB (the file), 20.5 kB (wrapper), 16.4 kB (keys folder). In the
+            built image: `firstline --version`, `--help`, and a container on the scratch DB:
+            `docker exec -i <web> firstline login` (code on stdin), doctor all green through
+            127.0.0.1:3000 with aud the public address, key kept after recreating the container
+            on the same volume, logout. No `flc_`, code or key name in the dev or container logs.
+Next:       lead merges; P8-F's test-install run checks `docker exec <web> firstline doctor` on t2.
+Watch out:  A key paired inside the container names NEXTAUTH_URL's origin; if that address
+            changes, pair again (as on a laptop). Coolify may not pass SOURCE_COMMIT as a build
+            arg; the container's runtime SOURCE_COMMIT covers /api/cli/info then.

@@ -5,6 +5,12 @@
 
 export const CLI_CONTRACT = "1.0";
 
+/**
+ * Where each server offers the CLI that matches it (CD1, P8-E): built into the web image's
+ * public/cli/, a public route in apps/web/proxy.ts. "Download the CLI again" points here.
+ */
+export const CLI_DOWNLOAD_PATH = "/cli/firstline.mjs";
+
 /** The major part of a contract version ("1.0" → 1); NaN when it isn't one. */
 export function contractMajor(version: string): number {
   const m = /^(\d+)\.(\d+)$/.exec(version.trim());

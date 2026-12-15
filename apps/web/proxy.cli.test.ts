@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
 import { proxy } from "./proxy";
+import { CLI_DOWNLOAD_PATH } from "@firstline/shared/cli";
 import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/words";
 
 const through = (res: Response) => res.headers.get("x-middleware-next") === "1";
@@ -32,4 +33,18 @@ describe("proxy and command-line tokens", () => {
   test("a session bearer on an admin route still passes through", async () => {
     expect(through(await proxy(withBearer("/api/admin/GET/existing-users", "eyJ.mobile.token")))).toBe(true);
   });
+});
+
+// The CLI file (P8-E, CF12): downloaded before anyone has a key, so no session; nothing else
+// under /cli opens.
+describe("proxy and the CLI download", () => {
+  test(`${CLI_DOWNLOAD_PATH} passes through without a session`, async () => {
+    expect(CLI_DOWNLOAD_PATH).toBe("/cli/firstline.mjs");
+    expect(through(await proxy(new NextRequest(`http://localhost${CLI_DOWNLOAD_PATH}`)))).toBe(true);
+  });
+  for (const path of ["/cli", "/cli/", "/cli/firstline"]) {
+    test(`${path} still needs a session`, async () => {
+      expect((await proxy(new NextRequest(`http://localhost${path}`))).status).toBe(307);
+    });
+  }
 });

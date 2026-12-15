@@ -8,6 +8,7 @@ import { createPrivateKey, generateKeyPairSync, randomUUID, sign, type JsonWebKe
 import {
   CLI_ASSERTION_MAX_SECONDS,
   CLI_CONTRACT,
+  CLI_DOWNLOAD_PATH,
   CLI_TOKEN_FORM,
   ExitCode,
   contractsMatch,
@@ -25,7 +26,8 @@ const ASSERTION_SECONDS = Math.min(240, CLI_ASSERTION_MAX_SECONDS);
 /** A cached token is replaced this long before it runs out. */
 const TOKEN_MARGIN_MS = 30_000;
 
-export const USER_AGENT = `firstline-cli/${CLI_VERSION}`;
+/** The server reads the CLI version from `cli_version` (token form) or `firstline/<v>` here. */
+export const USER_AGENT = `firstline/${CLI_VERSION}`;
 
 export function makeKeyPair(): { publicJwk: CliPublicJwk; privateJwk: JsonWebKey } {
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-384" });
@@ -79,7 +81,7 @@ export async function handshake(client: HttpClient, server: string): Promise<Han
   if (!contractsMatch(CLI_CONTRACT, info.contract)) {
     throw new CliError(
       ExitCode.Usage,
-      `This firstline speaks contract ${CLI_CONTRACT}; ${server} speaks ${info.contract}. Download the CLI again: ${server}/cli/firstline.mjs`,
+      `This firstline speaks contract ${CLI_CONTRACT}; ${server} speaks ${info.contract}. Download the CLI again: ${server}${CLI_DOWNLOAD_PATH}`,
     );
   }
   return { info, date: res.headers.get("date") };
@@ -114,6 +116,8 @@ export class TokenSource {
         grant_type: CLI_TOKEN_FORM.grantType,
         client_assertion_type: CLI_TOKEN_FORM.assertionType,
         client_assertion: assertion,
+        // Shown to admins as the key's CLI version (CD18 → last used).
+        cli_version: CLI_VERSION,
       },
     });
     const answer = res.body;

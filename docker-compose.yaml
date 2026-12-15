@@ -166,6 +166,10 @@ services:
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}
       - FIRSTLINE_UPDATE_CHECK=${FIRSTLINE_UPDATE_CHECK:-}
       - FIRSTLINE_UPDATE_REPO=${FIRSTLINE_UPDATE_REPO:-}
+    volumes:
+      # Keys of the `firstline` command line run inside this container (docker exec <web>
+      # firstline …), kept across deploys.
+      - firstline-cli:/var/lib/firstline-cli
     healthcheck:
       test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 15s
@@ -239,3 +243,4 @@ services:
 volumes:
   postgres-data:
   rustfs-data:
+  firstline-cli:

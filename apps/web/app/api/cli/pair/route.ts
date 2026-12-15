@@ -8,13 +8,13 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { answer, NO_STORE, readSmallJson } from "@/lib/cli/keys/http";
 import { pairCliKey } from "@/lib/cli/keys/store";
-import { getServerBaseUrl } from "@/lib/org/serverUrl";
+import { cliServerUrl } from "@/lib/cli/serverAddress";
 
 export async function POST(request: Request) {
   try {
     const body = await readSmallJson(request);
     if (body === null) return NextResponse.json({ error: "Send JSON { code, publicJwk, cliVersion }" }, { status: 400, headers: NO_STORE });
-    return answer(await pairCliKey(db, body, { now: new Date(), serverUrl: getServerBaseUrl() }));
+    return answer(await pairCliKey(db, body, { now: new Date(), serverUrl: cliServerUrl() }));
   } catch (err) {
     console.error(`[cli-keys] pair failed: ${(err as Error)?.name ?? "Error"}`);
     return NextResponse.json({ error: "Something went wrong" }, { status: 500, headers: NO_STORE });

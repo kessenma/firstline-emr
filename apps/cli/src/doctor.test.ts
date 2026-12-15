@@ -120,6 +120,9 @@ describe("firstline doctor", () => {
     expect(code).toBe(ExitCode.NotSetUp);
     expect(by("connection-key")!.status).toBe("fail");
     expect(by("connection-key")!.message).toContain("FHIR_CONNECTION_KEY");
+    // One line of the CLI's own, not the route's sentence glued to it.
+    expect(by("connection-key")!.message).not.toContain("Ask whoever runs it");
+    expect(by("connection-key")!.message).not.toContain("..");
     expect(by("openemr")!.status).toBe("unknown");
   });
 

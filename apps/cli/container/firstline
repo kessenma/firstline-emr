@@ -1,0 +1,12 @@
+#!/bin/sh
+# /usr/local/bin/firstline in the Firstline web image (OpenEMR plan, Phase 8 → P8-E):
+#   docker exec -it <web container> firstline login https://<your server>
+#   docker exec <web container> firstline export all --out - > firstline.zip
+# Requests go to this container's own port; the key still names the server's public address
+# (the token's aud), so a key made here works like one made on a laptop. Keys live in
+# /var/lib/firstline-cli, a named volume in the compose files, so a redeploy keeps them.
+# The CLI is the same file the server offers at /cli/firstline.mjs.
+FIRSTLINE_CONNECT_URL="${FIRSTLINE_CONNECT_URL:-http://127.0.0.1:${PORT:-3000}}"
+FIRSTLINE_CONFIG="${FIRSTLINE_CONFIG:-/var/lib/firstline-cli}"
+export FIRSTLINE_CONNECT_URL FIRSTLINE_CONFIG
+exec bun /app/public/cli/firstline.mjs "$@"

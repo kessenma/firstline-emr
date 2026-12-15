@@ -13,7 +13,7 @@ import { NO_STORE, readSmallJson } from "@/lib/cli/keys/http";
 import { createCliKey, listCliKeys } from "@/lib/cli/keys/store";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
 import { withAdmin } from "@/lib/fhir/jobs/http";
-import { getServerBaseUrl } from "@/lib/org/serverUrl";
+import { cliServerUrl } from "@/lib/cli/serverAddress";
 
 export async function GET(request: Request) {
   return withAdmin(request, async () => {
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   return withAdmin(request, async (actor) => {
     const body = await readSmallJson(request);
     if (body === null) throw new JobApiError(400, "Send JSON { name, scopes, expiresInDays }");
-    const created = await createCliKey(db, actor, body, { now: new Date(), serverUrl: getServerBaseUrl() });
+    const created = await createCliKey(db, actor, body, { now: new Date(), serverUrl: cliServerUrl() });
     return NextResponse.json(created, { status: 201, headers: NO_STORE });
   });
 }
