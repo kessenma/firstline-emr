@@ -32,7 +32,7 @@ export const PAIR_CODE = {
    * Crockford's base 32 (no I, L, O, U): 5 bits a character, so the secret holds 50 bits.
    * Typed input is read case-blind with O as 0 and I or L as 1 (`normalizePairCode`).
    */
-  alphabet: "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
+  alphabet: "0123456789" + "ABCDEFGHJKMNPQRSTVWXYZ",
   ttlMinutes: 10,
   maxFailures: 5,
 } as const;
