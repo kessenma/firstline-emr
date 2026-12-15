@@ -1,0 +1,58 @@
+// apps/web/lib/demo/config.ts
+//
+// Is this server a demo? The only place that reads the DEMO_MODE switch and
+// the demo_state marker (docs/features/demo-mode-contract.md, section 8).
+// Every demo check in the app goes through isDemo(): no hostname checks, no
+// NODE_ENV checks.
+//
+// A server is a demo only with both keys: DEMO_MODE=true and the demo_state
+// row. Without the switch isDemo() answers false at once and never touches the
+// database, which is the case on every organization's server.
+
+import { createDemoCheck, type DemoCheck } from "./demoCheck";
+
+/** The switch on its own. Says nothing about the marker: prefer isDemo(). */
+export function demoEnvOn(): boolean {
+  return process.env.DEMO_MODE === "true";
+}
+
+type MarkerLookup = () => Promise<boolean>;
+
+/** Does demo_state have its row? Throws when the database can't say. */
+async function markerRowExists(): Promise<boolean> {
+  // Imported here, not at the top: the senders import this file, and most of
+  // them never need a database connection for it.
+  const { getPool } = await import("@/db/connection");
+  const result = await getPool().query("select 1 from demo_state where id = 1 limit 1");
+  return (result.rowCount ?? 0) > 0;
+}
+
+let lookup: MarkerLookup = markerRowExists;
+let check: DemoCheck = createDemoCheck({ envOn: demoEnvOn, markerExists: () => lookup() });
+
+/**
+ * True when this server is a demo. Cached for about a minute; never throws.
+ * When the database can't be read, the last answer it gave stands (false if
+ * it never gave one).
+ */
+export function isDemo(): Promise<boolean> {
+  return check.isDemo();
+}
+
+/** Forget the cached answer. The reset calls this after it rewrites the data. */
+export function clearDemoCache(): void {
+  check.clear();
+}
+
+/**
+ * Tests only: answer the marker question without a database. Pass null to go
+ * back to the real lookup. Starts from a clean slate either way (no cached
+ * answer, the "marker missing" warning not yet given).
+ */
+export function setDemoMarkerLookupForTests(
+  fake: MarkerLookup | null,
+  warn?: (message: string) => void,
+): void {
+  lookup = fake ?? markerRowExists;
+  check = createDemoCheck({ envOn: demoEnvOn, markerExists: () => lookup(), warn });
+}
