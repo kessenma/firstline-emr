@@ -116,6 +116,59 @@ export async function loadOrCreateStoredSigningKey(db: Db = appDb): Promise<KeyO
   }
 }
 
+/** A stored-key row as carried in a backup (still encrypted). */
+export interface BackedUpSigningKey {
+  encryptedPrivateKey: string;
+  iv: string;
+  tag: string;
+}
+
+type RestoreDb = Pick<NodePgDatabase<Record<string, never>>, 'insert'>;
+
+function decryptsToUsableKey(row: BackedUpSigningKey): boolean {
+  try {
+    const key = createPrivateKey(decryptSecret(row.encryptedPrivateKey, row.iv, row.tag));
+    return key.asymmetricKeyType === 'rsa' && (key.asymmetricKeyDetails?.modulusLength ?? 0) >= MIN_RSA_BITS;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Restore the stored signing key from a backup (the authentication bundle).
+ * - 'kept': this server's TOTP_ENCRYPTION_KEY decrypts it, so it becomes the
+ *   stored key again and earlier admin sign-ins stay valid.
+ * - 'replaced': it can't be decrypted here; a new key is generated and stored
+ *   instead (admin sign-in then publishes the new key).
+ * - 'none': the backup has no signing key (made before it was included).
+ */
+export async function restoreStoredSigningKey(
+  backedUp: BackedUpSigningKey | null | undefined,
+  db: RestoreDb = appDb,
+): Promise<'kept' | 'replaced' | 'none'> {
+  if (!backedUp) return 'none';
+
+  let row = backedUp;
+  let outcome: 'kept' | 'replaced' = 'kept';
+  if (!decryptsToUsableKey(backedUp)) {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: MIN_RSA_BITS });
+    const sealed = encryptSecret(privateKey.export({ type: 'pkcs8', format: 'pem' }).toString());
+    row = { encryptedPrivateKey: sealed.encrypted, iv: sealed.iv, tag: sealed.tag };
+    outcome = 'replaced';
+    console.log('[oidc] backup signing key could not be decrypted with this server\'s key; generated a new signing key');
+  }
+
+  await db
+    .insert(oidcSigningKeys)
+    .values({ id: STORED_SIGNING_KEY_ID, encryptedPrivateKey: row.encryptedPrivateKey, iv: row.iv, tag: row.tag })
+    .onConflictDoUpdate({
+      target: oidcSigningKeys.id,
+      set: { encryptedPrivateKey: row.encryptedPrivateKey, iv: row.iv, tag: row.tag, createdAt: new Date() },
+    });
+  resetOidcSigningKeyCache();
+  return outcome;
+}
+
 /** Resolves the signing key without caching (tests call this directly). */
 export async function resolveOidcSigningKey(db: Db = appDb): Promise<OidcSigningKey> {
   const configured = process.env.OIDC_SIGNING_KEY?.trim();
@@ -124,6 +177,11 @@ export async function resolveOidcSigningKey(db: Db = appDb): Promise<OidcSigning
 }
 
 let cached: Promise<OidcSigningKey> | null = null;
+
+/** Forget the key this process loaded (after a restore replaced the stored one). */
+export function resetOidcSigningKeyCache(): void {
+  cached = null;
+}
 
 /** The signing key for this process; a failed lookup is retried on the next call. */
 export function getOidcSigningKey(): Promise<OidcSigningKey> {
