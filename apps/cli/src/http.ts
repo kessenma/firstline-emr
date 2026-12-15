@@ -68,8 +68,8 @@ export interface RequestOptions {
   method?: string;
   /** Sent as JSON. */
   json?: unknown;
-  /** Sent as an urlencoded form. */
-  form?: Record<string, string>;
+  /** Sent as an urlencoded form; a function is called again for each attempt (a fresh value). */
+  form?: Record<string, string> | (() => Record<string, string>);
   /** Sent as multipart/form-data (an upload); fetch sets the boundary. */
   multipart?: FormData;
   /** Default: true for GET, HEAD and DELETE, false for other methods. */
@@ -175,7 +175,7 @@ export class HttpClient {
         body = JSON.stringify(options.json);
       } else if (options.form) {
         headers["content-type"] = "application/x-www-form-urlencoded";
-        body = new URLSearchParams(options.form).toString();
+        body = new URLSearchParams(typeof options.form === "function" ? options.form() : options.form).toString();
       } else if (options.multipart) {
         body = options.multipart;
       }
