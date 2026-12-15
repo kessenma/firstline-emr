@@ -63,9 +63,10 @@ export function keyBadge(v: Pick<CliKeyView, "state" | "expiresAt">, now: Date):
   }
 }
 
+/** The date under the row's "Expires" / "Expired" / "Revoked" label. */
 export function expiryText(v: Pick<CliKeyView, "state" | "expiresAt" | "revokedAt">, now: Date): string {
-  if (v.state === "revoked") return v.revokedAt ? `Revoked ${dateText(v.revokedAt)}` : "Revoked";
-  if (v.state === "expired") return `Expired ${dateText(v.expiresAt)}`;
+  if (v.state === "revoked") return v.revokedAt ? dateText(v.revokedAt) : "—";
+  if (v.state === "expired") return dateText(v.expiresAt);
   if (expiresSoon(v, now)) return `${dateText(v.expiresAt)} (in ${plural(daysLeft(v.expiresAt, now), "day")})`;
   return dateText(v.expiresAt);
 }

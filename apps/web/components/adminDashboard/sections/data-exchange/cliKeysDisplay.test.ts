@@ -70,6 +70,8 @@ describe("command-line keys panel words", () => {
 
   test("expiry line and last use (time, address, CLI version)", () => {
     expect(expiryText(key({ expiresAt: new Date(NOW.getTime() + 2 * DAY).toISOString() }), NOW)).toContain("(in 2 days)");
+    expect(expiryText(key({ state: "expired" }), NOW)).not.toContain("Expired");
+    expect(expiryText(key({ state: "revoked", revokedAt: null }), NOW)).toBe("—");
     expect(lastUsedLine(key(), (s) => s)).toBe("Never");
     expect(
       lastUsedLine(key({ lastUsedAt: "2027-02-28T02:15:00Z", lastUsedIp: "203.0.113.9", lastCliVersion: "0.1.0" }), () => "28 Feb"),
