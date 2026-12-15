@@ -8,6 +8,7 @@ import { parseArgv, UsageError, type Parsed } from "./args";
 import { commandName, COMMANDS, type CommandSpec } from "./commands";
 import { commandHelp, groupHelp, mainHelp, versionText } from "./help";
 import { KEY_HANDLERS } from "./commands/keys";
+import { JOB_HANDLERS } from "./commands/jobs";
 
 export interface Io {
   out(text: string): void;
@@ -31,7 +32,7 @@ export interface Io {
 export type Handler = (parsed: Parsed & { command: CommandSpec }, io: Io) => Promise<ExitCodeValue>;
 
 /** Command name ("export all") → its handler. Each package adds its own table here. */
-export const HANDLERS: Record<string, Handler> = { ...KEY_HANDLERS };
+export const HANDLERS: Record<string, Handler> = { ...KEY_HANDLERS, ...JOB_HANDLERS };
 
 export function processIo(): Io {
   return {
