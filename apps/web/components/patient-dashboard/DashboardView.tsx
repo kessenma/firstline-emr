@@ -36,6 +36,7 @@ import useDashboardStore from "@/stores/useDashboardStore";
 import { useConflictCount } from "@/hooks/useConflictCount";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle } from "lucide-react";
+import { DemoPatientSideCard } from "@/components/demo/DemoPatientSideCard";
 
 interface Props {
   session: Session | null;
@@ -287,6 +288,9 @@ const DashboardView: React.FC<Props> = ({
             </div>
           </div>
         </div>
+
+        {/* Demo only: open the patient form and watch the patient arrive below */}
+        <DemoPatientSideCard />
 
         {/* Preset chips + Filter bar + Result count */}
         {!showAlternativeView && (
