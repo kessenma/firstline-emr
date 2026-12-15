@@ -325,3 +325,43 @@ describe("firstline jobs watch: waiting for a decision (CD8, CD16)", () => {
     expect(await run(["jobs", "watch", "job-1"], io.io)).toBe(ExitCode.WrongState);
   });
 });
+
+describe("firstline jobs cancel", () => {
+  test("--yes cancels without asking; the job id goes to stderr; --json has the job", async () => {
+    const seen = jobRoutes({ answers: [{ job: job({ kind: "export_all", status: "running" }) }] });
+    const io = newIo();
+    expect(await run(["jobs", "cancel", "job-1", "--yes", "--json"], io.io)).toBe(ExitCode.Ok);
+    expect(seen.cancel).toBe(1);
+    expect(io.stderr()).toContain("Job job-1");
+    const r = JSON.parse(io.stdout()) as CliResult;
+    expect(r.cli.command).toBe("jobs cancel");
+    expect((r.job as JobLike).status).toBe("cancelled");
+  });
+
+  test("without --yes and no terminal: refused before any call (exit 2)", async () => {
+    const seen = jobRoutes({ answers: [{ job: job() }] });
+    const io = newIo();
+    expect(await run(["jobs", "cancel", "job-1"], io.io)).toBe(ExitCode.Usage);
+    expect(seen.cancel).toBe(0);
+    expect(io.stderr()).toContain("--yes");
+  });
+
+  test("on a terminal: asks; no leaves the job (exit 1), yes cancels", async () => {
+    const seen = jobRoutes({ answers: [{ job: job() }] });
+    const no = newIo({ tty: true, answers: ["n"] });
+    expect(await run(["jobs", "cancel", "job-1"], no.io)).toBe(ExitCode.Failed);
+    expect(seen.cancel).toBe(0);
+    const yes = newIo({ tty: true, answers: ["y"] });
+    expect(await run(["jobs", "cancel", "job-1"], yes.io)).toBe(ExitCode.Ok);
+    expect(seen.cancel).toBe(1);
+  });
+
+  test("a job that can't be cancelled now: exit 5; an unknown job: exit 4", async () => {
+    fl.fake.on(`POST ${BASE}/job-1/cancel`, () => json({ error: "This job can't be cancelled now" }, 409));
+    const io = newIo();
+    expect(await run(["jobs", "cancel", "job-1", "--yes"], io.io)).toBe(ExitCode.WrongState);
+    expect(io.stderr()).toContain("can't be cancelled now");
+    const gone = newIo();
+    expect(await run(["jobs", "cancel", "job-404", "--yes"], gone.io)).toBe(ExitCode.NotFound);
+  });
+});

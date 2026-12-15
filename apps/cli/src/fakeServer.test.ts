@@ -181,9 +181,12 @@ export function startFirstline(opts: { now?: () => Date; expiresInDays?: number;
     const jti = String(payload.jti ?? "");
     if (!jti || state.jtis.has(jti)) return json({ error: "Assertion replayed" }, 401);
     state.jtis.add(jti);
-    if (state.revoked) return json({ error: "This key was revoked. Make a new key in Data exchange." }, 401);
+    // Refused keys answer as the real token route does (lib/cli/keys/store.ts → tokenError): the
+    // OAuth code in `error`, the sentence for the person in `error_description`.
+    const refuse = (description: string) => json({ error: "invalid_client", error_description: description }, 401);
+    if (state.revoked) return refuse("This key was revoked. Make a new key in Data exchange and run firstline login again.");
     if (new Date(state.expiresAt).getTime() <= now().getTime()) {
-      return json({ error: `This key expired on ${state.expiresAt.slice(0, 10)}. Make a new key in Data exchange and run firstline login` }, 401);
+      return refuse(`This key expired on ${state.expiresAt.slice(0, 10)}. Make a new key in Data exchange and run firstline login again.`);
     }
     state.tokenCount++;
     const token = `${CLI_TOKEN_PREFIX}made-up-${state.tokenCount}`;

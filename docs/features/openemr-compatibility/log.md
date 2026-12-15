@@ -996,3 +996,31 @@ Checked:    web types 1 (old); cli 290/0, shared 231/0; DB groups CLI_KEYS, API_
 Next:       lead merges; questions.md Q147 still reads "web only" (the lead moves answers).
 Watch out:  No CLI command uses the patient-names or practitioners lookups yet; they are only
             opened. Pausing, resuming, retrying and the queue lists stay web only.
+
+## 2026-12-15 · P8-F end to end · worker openemr-p8-e2e
+Did:        `scripts/openemr-test/e2e/phase-8.ts` (30 steps): the built CLI run as a cron job would
+            (stdin not a terminal, clean env, own config folder) on two scratch stacks and the
+            local test OpenEMR, every command with --json (one object, cli.exitCode = exit code).
+            Pairing through the admin route (code on stdin; a used code exit 3), whoami, doctor;
+            export all from A (zip lines = job counts), export patient; import into B: dry run,
+            hand-over (exit 10, one notice, twice handed over still one), `jobs watch
+            --duplicates new` (notice dismissed for both admins), undo (B's tables as before);
+            Past runs and log rows carry the key on both servers; exit 5 and 130 on an export
+            another caller holds (job left as it was), then finished by `jobs watch`; OpenEMR
+            connect (fingerprint), test 9 → clients enabled → 0, sign-in (harness browser step),
+            recipe, a pull with a made-up duplicate (exit 10, decided in the web, notice cleared),
+            readiness, send and a second send (unchanged); a key in its last week warns (also
+            with --quiet) and one admin notice goes out; expired, revoked and lost-admin keys exit
+            3 with their sentence; logout. Logs and CLI output: no names, no `flc_`.
+            `phase-8-test-install.sh` (+ `phase-8-keys.ts`): docker exec login, doctor and an
+            export to the host; laptop download (same bytes as the image's copy), login, whoami,
+            doctor and export over HTTPS; keys revoked; no `flc_` in the web log.
+            CLI fixes found by the run: `jobs cancel` had no handler; refused keys printed the
+            bare `invalid_client` instead of the token route's sentence.
+Checked:    phase-8 30/30 twice in a row; t2 at b948ec2 (deploy, reseed) phase-8-test-install 11/11,
+            reseeded, no open session; phases 1 20/20, 2 11/11, 3 24/24, 4 24/24, 5 13/13, 6 20/20
+            on one fresh stack, 7 21/21 on a fresh DB (18/21 right after phase-6 on the same DB);
+            cli 267/0 and types; commitlint.
+Next:       lead merges; P8-F boxes and testing.md lines from the report.
+Watch out:  Next 16 runs one dev server per apps/web: stack B needs a second checkout. phase-8.ts
+            disconnects A's earlier OpenEMR connection (web route) and connects again each run.
