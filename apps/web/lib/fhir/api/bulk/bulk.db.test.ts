@@ -271,6 +271,25 @@ describe.skipIf(!url)("FHIR API bulk export on a scratch database", () => {
       .where(eq(schema.dataExchangeLog.apiClientId, c.id));
     expect(log.map((r) => `${r.action}:${r.outcome}`).sort()).toEqual(["api_export:started", "api_export:succeeded"]);
     expect(log.find((r) => r.outcome === "succeeded")?.counts?.Patient).toBe(n);
+
+    // Past runs list it (P7-PAST-RUNS): client name, level, counts; no report, file or step, and
+    // an admin can neither step nor cancel it.
+    const service = await import("../../jobs/service");
+    const jobId = jobIdOf(status);
+    const view = (await service.listJobViews(100)).find((j) => j.id === jobId);
+    expect(view).toMatchObject({
+      kind: "api_export",
+      status: "done",
+      needsStep: false,
+      report: null,
+      fileName: null,
+      apiExport: { clientName: "Zz made-up API client", level: "system" },
+    });
+    expect(view!.counts.Patient).toBe(n);
+    expect(view!.finishedAt).toBeTruthy();
+    expect(JSON.stringify(view)).not.toContain("fhir-api-export");
+    await expect(service.stepJobForUser(jobId, { userId: randomUUID(), name: null })).rejects.toMatchObject({ status: 409 });
+    await expect(service.cancelJob(jobId, { userId: randomUUID(), name: null })).rejects.toMatchObject({ status: 409 });
   });
 
   test("only the starting client sees the status, files and DELETE; polls too close get 429", async () => {

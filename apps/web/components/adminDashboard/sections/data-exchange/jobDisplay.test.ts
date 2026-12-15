@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { JobView } from "@/lib/fhir/jobs/api";
 import type { JobReport } from "@/lib/fhir/jobs/types";
 import {
+  apiExportTitle,
   importAddedNothing,
   largeImportWarning,
   VERY_LARGE_IMPORT_LINE,
@@ -98,6 +99,34 @@ describe("describeJob", () => {
       detail: "Not a FHIR file",
     });
     expect(describeJob(job({ status: "undone" }), { live: true }).label).toBe("Undone");
+  });
+});
+
+describe("API client exports in past runs (P7-PAST-RUNS)", () => {
+  const api = (over: Partial<JobView> = {}) =>
+    job({ kind: "api_export", apiExport: { clientName: "District reporting server", level: "group" }, ...over });
+
+  test("running: exporting, never paused or asking for this page, whatever the page does", () => {
+    for (const live of [true, false]) {
+      expect(describeJob(api({ status: "running" }), { live })).toEqual({ label: "Exporting", tone: "working", paused: false });
+    }
+    expect(describeJob(api({ status: "done" }), { live: false }).label).toBe("Done");
+    expect(describeJob(api({ status: "cancelled" }), { live: false }).label).toBe("Cancelled");
+  });
+
+  test("title with the client's name and the level", () => {
+    expect(apiExportTitle(api())).toEqual({ title: "FHIR API export · District reporting server", level: "Mission level" });
+    expect(apiExportTitle(api({ apiExport: { clientName: null, level: "system" } }))).toEqual({
+      title: "FHIR API export · a removed system",
+      level: "System level",
+    });
+    expect(apiExportTitle(api({ apiExport: { clientName: "Warehouse", level: "patient" } })).level).toBe("Patient level");
+  });
+
+  test("result: lines per record type in chart order, then deleted entries", () => {
+    expect(runSummary(api({ counts: { Condition: 7, Patient: 3, deleted: 2 } }))).toBe("Patients 3 · Problems 7 · 2 deleted");
+    expect(runSummary(api({ counts: { deleted: 1 } }))).toBe("1 deleted");
+    expect(runSummary(api({ counts: {} }))).toBe("");
   });
 });
 

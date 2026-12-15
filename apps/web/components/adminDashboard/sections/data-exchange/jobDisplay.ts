@@ -71,6 +71,10 @@ export function describeJob(
   job: Pick<JobView, "kind" | "status" | "needsStep" | "error">,
   step: StepState,
 ): JobStatusView {
+  if (job.kind === "api_export" && isSteppable(job)) {
+    // The client's status polls move its export; this page never does, so it never pauses here.
+    return { label: "Exporting", tone: "working", paused: false };
+  }
   if (isSteppable(job)) {
     if (step.stoppedError) {
       return { label: "Stopped", tone: "bad", paused: true, detail: step.stoppedError };
@@ -115,9 +119,29 @@ export function kindLabel(kind: JobView["kind"]): string {
       return "Pull";
     case "send":
       return "Send";
+    case "api_export":
+      return "FHIR API export";
     default:
       return kind;
   }
+}
+
+const API_EXPORT_LEVEL_LABELS: Record<NonNullable<JobView["apiExport"]>["level"], string> = {
+  system: "System level",
+  patient: "Patient level",
+  group: "Mission level",
+};
+
+/**
+ * The past runs line for an API client's export: "FHIR API export · District reporting server"
+ * and "Mission level" (a removed client reads "a removed system").
+ */
+export function apiExportTitle(job: Pick<JobView, "apiExport">): { title: string; level: string } {
+  const name = job.apiExport?.clientName?.trim() || "a removed system";
+  return {
+    title: `${kindLabel("api_export")} · ${name}`,
+    level: API_EXPORT_LEVEL_LABELS[job.apiExport?.level ?? "system"],
+  };
 }
 
 // ── Resource types ──
@@ -279,6 +303,13 @@ export function countsLine(counts: JobCounts | null | undefined): string {
 
 /** One short line for the past runs list: preview words while open, outcome words once ended. */
 export function runSummary(job: Pick<JobView, "kind" | "status" | "counts" | "report">): string {
+  if (job.kind === "api_export") {
+    // Lines per record type, then the `deleted` file's entries (a `_since` export).
+    const { deleted, ...types } = job.counts ?? {};
+    const parts = [countsLine(types)].filter(Boolean);
+    if (typeof deleted === "number" && deleted > 0) parts.push(`${deleted.toLocaleString()} deleted`);
+    return parts.join(" · ");
+  }
   if (job.kind === "export_all") {
     const files = job.report?.files ?? [];
     const lines = files.length

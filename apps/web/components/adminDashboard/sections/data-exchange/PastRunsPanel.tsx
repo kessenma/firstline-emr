@@ -3,7 +3,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { kindLabel, runSummary } from "./jobDisplay";
+import { apiExportTitle, kindLabel, runSummary } from "./jobDisplay";
 import { formatWhen, Panel, StatusBadge } from "./parts";
 import type { DataExchangeViewModel } from "./DataExchangeViewModel";
 
@@ -11,7 +11,7 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
   return (
     <Panel
       title="Past runs"
-      description="Exports, imports, pulls and sends on this server, newest first."
+      description="Exports, imports, pulls and sends on this server, and other systems' exports over the FHIR API, newest first."
       actions={
         <Button type="button" variant="ghost" size="sm" onClick={() => void vm.reloadJobs()}>
           Refresh
@@ -43,11 +43,18 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
                 const status = vm.statusFor(job);
                 const open = job.kind === "import_file" || job.kind === "pull" || job.kind === "send";
                 const isOpen = vm.currentImport?.id === job.id || vm.openSendId === job.id;
+                // An API client's export: its files belong to that system, so no Open or download.
+                const api = job.kind === "api_export" ? apiExportTitle(job) : null;
                 return (
-                  <tr key={job.id} className="border-t border-border align-top">
+                  <tr key={job.id} className="border-t border-border align-top" data-kind={job.kind}>
                     <td className="px-3 py-2">
                       <div className="flex flex-col">
-                        <span className="font-medium">{kindLabel(job.kind)}</span>
+                        <span className="font-medium">{api ? api.title : kindLabel(job.kind)}</span>
+                        {api && (
+                          <span className="text-xs text-muted-foreground">
+                            {job.finishedAt ? `${api.level} · finished ${formatWhen(job.finishedAt)}` : api.level}
+                          </span>
+                        )}
                         {job.fileName && (
                           <span className="max-w-[16rem] truncate text-xs text-muted-foreground" title={job.fileName}>
                             {job.fileName}

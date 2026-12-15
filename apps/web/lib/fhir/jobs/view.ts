@@ -2,11 +2,17 @@
 // fhir_jobs row → the JobView the admin API returns (api.ts). Pure.
 
 import type { FhirJob } from "@/db/schema/dataExchange";
-import type { JobView } from "./api";
+import type { ApiExportView, JobView } from "./api";
 import type { JobReport } from "./types";
 import { STEPPABLE_STATUSES } from "./types";
 
-export function toJobView(job: FhirJob, createdByName: string | null, now: Date): JobView {
+export function toJobView(
+  job: FhirJob,
+  createdByName: string | null,
+  now: Date,
+  apiClientName: string | null = null,
+): JobView {
+  if (job.kind === "api_export") return apiExportView(job, apiClientName);
   const lockedByOther = !!job.lockedUntil && job.lockedUntil.getTime() > now.getTime();
   return {
     id: job.id,
@@ -25,6 +31,36 @@ export function toJobView(job: FhirJob, createdByName: string | null, now: Date)
     finishedAt: job.finishedAt?.toISOString() ?? null,
     needsStep: STEPPABLE_STATUSES.includes(job.status) && !lockedByOther,
     ...(job.kind === "import_file" || job.kind === "pull" ? { missionId: jobMissionId(job) } : {}),
+  };
+}
+
+const API_EXPORT_LEVELS = ["system", "patient", "group"] as const;
+
+/**
+ * An API client's bulk export as Past runs shows it (P7-PAST-RUNS): client, level, status, counts
+ * (lines per record type, `deleted` entries), start and finish. No report (it lists the client's
+ * file keys), no file name, never `needsStep`: the client's status polls move it, not this page.
+ */
+function apiExportView(job: FhirJob, clientName: string | null): JobView {
+  const raw = (job.options as Record<string, unknown> | null)?.level;
+  const level = (API_EXPORT_LEVELS as readonly unknown[]).includes(raw) ? (raw as ApiExportView["level"]) : "system";
+  return {
+    id: job.id,
+    kind: job.kind,
+    status: job.status,
+    counts: numericCounts(job.counts),
+    report: null,
+    fileName: null,
+    fileSize: null,
+    error: job.error,
+    steps: job.steps,
+    createdById: null,
+    createdByName: null,
+    createdAt: job.createdAt.toISOString(),
+    startedAt: job.startedAt?.toISOString() ?? null,
+    finishedAt: job.finishedAt?.toISOString() ?? null,
+    needsStep: false,
+    apiExport: { clientName, level },
   };
 }
 

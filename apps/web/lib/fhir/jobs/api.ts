@@ -47,6 +47,17 @@ export interface JobView {
   needsStep: boolean;
   /** Import and pull: the mission chosen for the patients it creates, if any (Q55). */
   missionId?: string | null;
+  /**
+   * A FHIR API client's bulk export (kind `api_export`, P7-PAST-RUNS): which client and at which
+   * level. Its files belong to that client: no download, no report, never stepped from the page.
+   */
+  apiExport?: ApiExportView;
+}
+
+/** The API export's client (null once the client row is gone) and level. */
+export interface ApiExportView {
+  clientName: string | null;
+  level: "system" | "patient" | "group";
 }
 
 export interface JobResponse {
