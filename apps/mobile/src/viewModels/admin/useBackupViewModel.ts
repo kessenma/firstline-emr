@@ -10,6 +10,7 @@ import {
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
+import { assertUploadAllowed } from '../../services/demoUploads';
 import { powerSyncService } from '../../services/powersync/PowerSyncService';
 import {
   CLINICAL_BACKUP_TABLES,
@@ -121,6 +122,9 @@ export function useBackupViewModel() {
     const tempPath = `${TemporaryDirectoryPath}/backup-${Date.now()}.json`;
 
     try {
+      // Demo server: a backup is a file upload and isn't sent. Before any data is read.
+      assertUploadAllowed();
+
       // Phase 1: Read data from PowerSync
       const tablesData: Record<string, { columns: string[]; records: any[] }> = {};
       const manifest: BackupTableManifest[] = [];

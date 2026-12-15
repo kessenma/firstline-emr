@@ -3,7 +3,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import LoginForm from "@/components/auth/LoginForm";
 import ResetPasswordView from "@/components/form/forgotPassword/ResetPasswordView";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import ForgotPasswordForm from "@/components/auth/forgotPassword/ForgotPasswordForm";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { EnterDemoCard, DEMO_LANDING_PATH } from "@/components/demo/EnterDemoCard";
+import { useDemo } from "@/components/demo/useDemo";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +34,12 @@ export default function LoginPage() {
   const [isSignupLoading, setIsSignupLoading] = useState(false);
   const [isTermsLoading, setIsTermsLoading] = useState(false);
   const [isPrivacyLoading, setIsPrivacyLoading] = useState(false);
+  // On a demo server: a one-click way in above the form, and no sign-up or
+  // password reset (both are off there). The form stays for the reviewer account.
+  const demo = useDemo();
+  // Set when the visitor clicks "Enter the demo": they land on the patient
+  // dashboard rather than the home page.
+  const enteringDemo = useRef(false);
 
   useEffect(() => {
     console.log("🔐 Login page - Session status:", status);
@@ -52,7 +60,7 @@ export default function LoginPage() {
       if (window.location.pathname === "/auth/login") {
         console.log("🔐 Login page - Executing FORCED redirect...");
         // Use window.location.href for a hard redirect that can't be cancelled
-        window.location.href = "/home";
+        window.location.href = enteringDemo.current ? DEMO_LANDING_PATH : "/home";
       }
     }
   }, [status, session]);
@@ -81,6 +89,14 @@ export default function LoginPage() {
       <AuroraBackground auroraStyle={"none"} className="bg-background">
         <div className="bg-background text-foreground flex flex-col items-center justify-center min-h-screen p-4">
           <div className="w-full max-w-md">
+          <div className="relative z-[60] pointer-events-auto">
+            <EnterDemoCard
+              onEntering={() => {
+                enteringDemo.current = true;
+              }}
+            />
+          </div>
+          {!demo && (
           <div className="relative z-[60] mb-12 text-center pointer-events-auto">
             <p className="text-md text-foreground">
               Do not have an account?{" "}
@@ -102,10 +118,13 @@ export default function LoginPage() {
               </Button>
             </p>
           </div>
+          )}
           <LoginForm />
+          {!demo && (
           <div className={"mt-12 object-center text-center"}>
             <ForgotPasswordForm />
           </div>
+          )}
 
           <div className="flex justify-center gap-4 text-xs mt-12">
             <a

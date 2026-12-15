@@ -23,6 +23,8 @@ import { MediaGrid } from '../../ui/MediaGrid';
 import { FullScreenMediaViewer } from '../../ui/FullScreenMediaViewer';
 import { Tabs, TabsList, TabsTrigger } from '../../ui/Tabs';
 import { ExpandableFAB } from './ExpandableFAB';
+import { DemoMediaTile, type DemoAwareMediaItem } from '../../demo/DemoMediaLabel';
+import { useIsDemo } from '../../../hooks/useOrgProfile';
 import { usePatientPhotosViewModel } from './hooks/usePatientPhotosViewModel';
 import { useMediaUpload, type UploadingItem } from './hooks/useMediaUpload';
 
@@ -55,11 +57,17 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
     pickFromCamera,
     pickFromGallery,
     pickDocument,
+    addSamplePhoto,
     uploadingItems,
     isUploading,
     cancelUpload,
     retryUpload,
   } = useMediaUpload();
+
+  // Demo server only: "Use a sample" next to the camera, and the demo label on the photos
+  // the visitor tried. On every other server neither exists and the grid is drawn as before.
+  const isDemo = useIsDemo();
+  const hasDemoPhotos = photos.some(p => p.demoLocal);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -136,6 +144,17 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
         refreshing={refreshing}
         ListHeaderComponent={renderListHeader()}
         FlatListComponent={insideBottomSheet ? BottomSheetFlatList : undefined}
+        renderThumbnail={
+          hasDemoPhotos
+            ? ({ item, index, isSelected }) => (
+                <DemoMediaTile
+                  item={item as DemoAwareMediaItem}
+                  isSelected={isSelected}
+                  onPress={() => openFullScreen(index)}
+                />
+              )
+            : undefined
+        }
       />
 
       {/* Expandable Upload FAB */}
@@ -143,6 +162,7 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
         onCamera={pickFromCamera}
         onGallery={pickFromGallery}
         onDocument={pickDocument}
+        onSample={isDemo ? addSamplePhoto : undefined}
         disabled={isUploading}
       />
 

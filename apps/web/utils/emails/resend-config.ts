@@ -1,6 +1,8 @@
 // utils/emails/resend-config.ts
 import { Resend } from 'resend';
+import { randomUUID } from 'crypto';
 import { BRAND_NAME, BRAND_DOMAIN } from '@firstline/shared/constants';
+import { isDemo } from '@/lib/demo/config';
 
 let _resend: Resend | null = null;
 const getResend = () => {
@@ -22,6 +24,13 @@ export interface EmailParams {
 }
 
 export const sendEmail = async ({ to, subject, html }: EmailParams) => {
+    // A demo server sends no email (docs/features/demo-mode-plan.md, D5). It
+    // reports success, so the action that asked for the email carries on.
+    if (await isDemo()) {
+        console.log('[demo] Email not sent: this server is a demo.');
+        return { id: `demo-${randomUUID()}` };
+    }
+
     const { data, error } = await getResend().emails.send({
         from: FROM_ADDRESS,
         to: [to],

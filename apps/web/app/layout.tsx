@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
+import { demoProfileField } from "@/lib/demo/info";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -39,7 +40,9 @@ export default async function RootLayout({
     cs.get("themeMode")?.value,
   );
   const { className: initialHtmlClass, dataTheme: initialDataTheme } = initialHtmlTheme(bootMode);
-  const org = toPublicProfile(await getOrgProfile());
+  // `demo` is present only on a demo server; it drives the banner and the
+  // "Enter the demo" card.
+  const org = { ...toPublicProfile(await getOrgProfile()), ...(await demoProfileField()) };
 
   return (
     <ClientLayout

@@ -1,6 +1,9 @@
 // apps/mobile/src/components/patient-chart/messaging/hooks/useTelegramMediaHandling.ts
 // Hook for handling media uploads (images, audio) for Telegram messages
 // Supports offline queuing: stores local file URI in offline_queue for later upload
+//
+// On a demo server (demo plan D10) a photo or voice note is kept on this phone instead:
+// it shows in the thread with the demo label and is neither uploaded nor queued.
 
 import { useState, useCallback } from 'react';
 import { getApiUrl } from '../../../../config';
@@ -8,6 +11,13 @@ import { getStoredToken } from '../../../../utils/storage';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
 import { TABLES } from '../../../../db';
 import { getCachedMedia } from '../../../../services/TelegramMediaCacheService';
+import { uploadsBlockedInDemo } from '../../../../services/demoUploads';
+import { keepDemoMedia } from '../../../../services/demoMedia';
+import {
+  SAMPLE_PHOTO_NAME,
+  SAMPLE_VOICE_NOTE_NAME,
+  isDemoSampleUri,
+} from '../../../../services/demoSamples';
 import type { TelegramMessage } from '../utils/telegramTypes';
 
 interface UseTelegramMediaHandlingParams {
@@ -83,6 +93,19 @@ export function useTelegramMediaHandling({
   const sendImage = useCallback(
     async (uri: string, caption?: string) => {
       if (!uri || !telegramChatId) return;
+      // Demo server: the photo stays on this phone. Before the offline branch on purpose,
+      // so it is never queued for later either.
+      if (uploadsBlockedInDemo()) {
+        const sample = isDemoSampleUri(uri);
+        await keepDemoMedia({
+          type: 'image',
+          place: { kind: 'chat', telegramChatId },
+          uri,
+          fileName: sample ? SAMPLE_PHOTO_NAME : undefined,
+          sample,
+        });
+        return;
+      }
 
       // ── Offline path: queue for later upload ──
       if (isOffline) {
@@ -192,6 +215,20 @@ export function useTelegramMediaHandling({
   const sendAudio = useCallback(
     async (uri: string, duration: number) => {
       if (!uri || !telegramChatId) return;
+      // Demo server: the voice note stays on this phone. Before the offline branch on
+      // purpose, so it is never queued for later either.
+      if (uploadsBlockedInDemo()) {
+        const sample = isDemoSampleUri(uri);
+        await keepDemoMedia({
+          type: 'audio',
+          place: { kind: 'chat', telegramChatId },
+          uri,
+          fileName: sample ? SAMPLE_VOICE_NOTE_NAME : undefined,
+          durationSeconds: duration,
+          sample,
+        });
+        return;
+      }
 
       // ── Offline path: queue for later upload ──
       if (isOffline) {

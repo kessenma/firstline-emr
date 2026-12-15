@@ -12,11 +12,13 @@ import {
   getTelegramThreadByChatId,
   addMessageToThread,
 } from "@/lib/telegram-db-helpers";
+import {
+  callTelegramBotApi,
+  telegramSendAvailable,
+} from "@/lib/telegram-send";
 import type { TelegramMessage } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
-
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
 export async function POST(
   request: Request,
@@ -94,7 +96,7 @@ export async function POST(
     );
 
     // Check Telegram bot token
-    if (!TELEGRAM_BOT_TOKEN) {
+    if (!(await telegramSendAvailable())) {
       console.error(
         "[POST /api/telegram-thread/:telegramChatId/send-photo] Telegram bot token is missing",
       );
@@ -104,20 +106,17 @@ export async function POST(
       );
     }
 
-    // Send photo to Telegram Bot API
-    const TELEGRAM_API_URL = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`;
-
-    const telegramResponse = await fetch(TELEGRAM_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    // Send photo to Telegram Bot API. This route has always used Telegram's
+    // own servers, whatever TELEGRAM_BOT_API_URL says; kept as it was.
+    const telegramResponse = await callTelegramBotApi(
+      "sendPhoto",
+      {
         chat_id: telegramChatId,
         photo: mediaUrl,
         caption: updatedCaption,
-      }),
-    });
+      },
+      { ignoreApiUrlSetting: true },
+    );
 
     if (!telegramResponse.ok) {
       const errorText = await telegramResponse.text();
