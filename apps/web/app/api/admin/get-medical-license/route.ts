@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
     }
 
     console.log(
-      `Found user: ${user.firstName} ${user.lastName}, accountType: ${user.accountType}`,
+      `Found user ${user.id}, accountType: ${user.accountType}`,
     );
 
     // Check for both old and new license formats

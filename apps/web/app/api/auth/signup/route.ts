@@ -127,7 +127,7 @@ export async function POST(request: Request) {
         })
         .returning();
 
-      console.log(`✅ User created: ${newUser.id} (${newUser.email})`);
+      console.log(`✅ User created: ${newUser.id}`);
       console.log(`   Authorized: ${newUser.authorized}`);
 
       // Store TOTP credential if provided (from 2FA setup during signup)
@@ -259,7 +259,7 @@ export async function POST(request: Request) {
       });
     }
 
-    console.log(`🎉 Signup successful for ${email} (${accountType})`);
+    console.log(`🎉 Signup successful (${accountType})`);
     if (isFirstUser) {
       console.log("👑 First user - Admin privileges granted automatically");
     }

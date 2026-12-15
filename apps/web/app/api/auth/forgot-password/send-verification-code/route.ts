@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       await sendVerificationEmail(user.email, tempCode, await describeLinkedTelegram(user.id));
     } catch (error) {
       console.error(
-        `Forgot password: Error sending verification email to ${email}:`,
+        `Forgot password: Error sending verification email to user ${user.id}:`,
         error,
       );
       return NextResponse.json(

@@ -231,8 +231,8 @@ export async function PATCH(request: NextRequest) {
 
     const payload = await request.json();
     console.log(
-      "[Debug] Incoming PATCH payload:",
-      JSON.stringify(payload, null, 2),
+      "[Debug] Incoming PATCH fields:",
+      Object.keys(payload ?? {}).join(","),
     );
 
     const {
@@ -316,11 +316,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    console.log(
-      "[Debug] Existing patient found:",
-      existingPatient[0].firstName,
-      existingPatient[0].lastName,
-    );
+    console.log("[Debug] Existing patient found:", existingPatient[0].id);
 
     // Build update object with only provided fields
     const updateData: any = {
@@ -397,7 +393,7 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    console.log("[Debug] Update data:", JSON.stringify(updateData, null, 2));
+    console.log("[Debug] Updating fields:", Object.keys(updateData).join(","));
 
     // Perform update
     const updatedPatient = await db
@@ -498,8 +494,8 @@ export async function POST(request: NextRequest) {
 
     const payload = await request.json();
     console.log(
-      "[Debug] Incoming POST payload:",
-      JSON.stringify(payload, null, 2),
+      "[Debug] Incoming POST fields:",
+      Object.keys(payload ?? {}).join(","),
     );
 
     const {
@@ -613,8 +609,8 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(
-      "[Debug] Creating patient with data:",
-      JSON.stringify(patientData, null, 2),
+      "[Debug] Creating patient, fields:",
+      Object.keys(patientData).join(","),
     );
 
     // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent)
@@ -656,7 +652,7 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error: any) {
-    console.error("[Error] Failed to create patient:", error.message, error.detail || "", error.code || "");
+    console.error("[Error] Failed to create patient:", error.message, error.code || "");
     return NextResponse.json(
       { message: "Failed to create patient.", error: error.message },
       { status: 500 },

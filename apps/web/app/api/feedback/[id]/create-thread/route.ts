@@ -102,7 +102,7 @@ export async function POST(
     });
 
     console.log(
-      `[feedback] Admin ${session.email} created chat thread for feedback ${id}`,
+      `[feedback] Admin ${session.userId} created chat thread for feedback ${id}`,
     );
 
     return NextResponse.json({

@@ -113,7 +113,7 @@ export async function POST(
     let requestData;
     try {
       requestData = await request.json();
-      console.log("[Debug] Request body received:", requestData);
+      console.log("[Debug] Request body fields:", Object.keys(requestData ?? {}).join(","));
     } catch (error) {
       console.error("[Error] Failed to parse request body:", error);
       return NextResponse.json(
@@ -134,11 +134,7 @@ export async function POST(
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    console.log(
-      "[Debug] Patient found:",
-      patient[0].firstName,
-      patient[0].lastName,
-    );
+    console.log("[Debug] Patient found:", patient[0].id);
 
     const {
       doctorSpecialty,
@@ -176,7 +172,7 @@ export async function POST(
       );
 
     if (!isValid) {
-      console.error("[Error] Invalid med order data:", requestData);
+      console.error("[Error] Invalid med order data, fields:", Object.keys(requestData ?? {}).join(","));
       return NextResponse.json(
         { error: "Invalid med order data" },
         { status: 400 },

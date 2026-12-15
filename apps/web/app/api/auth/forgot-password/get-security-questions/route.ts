@@ -17,9 +17,7 @@ export async function GET(request: Request) {
     const questionData = await getRandomSecurityQuestion(email);
 
     if (!questionData) {
-      console.error(
-        `No security questions found for user with email: ${email}`,
-      );
+      console.error("No security questions found for this account");
       return NextResponse.json(
         { error: "No security questions found for this user" },
         { status: 400 },

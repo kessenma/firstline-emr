@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
       .returning();
 
     console.log(
-      `[feedback] New feedback from ${session.email}: "${title}" (${category}) with ${attachments.length} attachment(s)`,
+      `[feedback] New feedback from user ${session.userId} (${category}) with ${attachments.length} attachment(s)`,
     );
 
     // Notify admins about new feedback

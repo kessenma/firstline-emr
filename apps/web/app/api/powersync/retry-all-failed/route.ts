@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
 
     console.log(
       "[RetryAllFailed API] Retry all failed items requested by:",
-      session.email,
+      session.userId,
     );
 
     // In a real implementation, you would:

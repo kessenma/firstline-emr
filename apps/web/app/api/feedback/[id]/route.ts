@@ -193,7 +193,7 @@ export async function PATCH(
     }
 
     console.log(
-      `[feedback] Admin ${session.email} updated feedback ${id}: status=${status || "unchanged"}`,
+      `[feedback] Admin ${session.userId} updated feedback ${id}: status=${status || "unchanged"}`,
     );
 
     return NextResponse.json({ success: true, feedback: updated });

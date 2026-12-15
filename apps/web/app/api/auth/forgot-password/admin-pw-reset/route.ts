@@ -13,11 +13,6 @@ export async function POST(request: NextRequest) {
   try {
     const { code, newPassword } = await request.json();
 
-    console.log("Received reset request:", {
-      code,
-      newPasswordLength: newPassword?.length,
-    });
-
     if (!code || !newPassword) {
       return NextResponse.json(
         { message: "Reset code and new password are required" },
@@ -26,17 +21,10 @@ export async function POST(request: NextRequest) {
     }
 
     const resetLink = `${BASE_URL}/reset-password?code=${code}`;
-    console.log("Searching for reset link:", resetLink);
 
     // Find the user with the reset link and ensure the link has not expired
     const user = await findUserByResetLink(resetLink);
 
-    console.log("User found:", !!user);
-    if (user) {
-      console.log("User email:", user.email);
-      console.log("Stored reset link:", user.adminResetPasswordLink);
-      console.log("Reset link expiry:", user.adminResetLinkExpiry);
-    }
 
     if (!user) {
       return NextResponse.json(
@@ -58,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log("Password reset successfully for user:", user.email);
+    console.log("Password reset by link for user:", user.id);
 
     return NextResponse.json(
       { message: "Password reset successfully" },
