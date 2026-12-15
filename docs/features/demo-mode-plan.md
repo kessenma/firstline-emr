@@ -105,9 +105,13 @@ server by mistake changes nothing and logs a warning. Rejected: env var alone.
 
 **D3. No password to enter.**
 `POST /api/demo/session` (only answers in demo) signs the visitor in as a seeded person. Seeded
-accounts get random passwords that are never printed. Password sign-in, sign-up, password reset,
-2FA setup and passkeys are off on the demo. Rejected: a shared password on the sign-in page; people
-change it, and it invites scripted logins.
+accounts get random passwords that are never printed. Sign-up, password reset, 2FA setup and
+passkeys are off on the demo. The password form stays for one account only: the private reviewer
+account (Q5), created by hand on the server and kept by resets. Rejected: a shared password on the
+sign-in page; people change it, and it invites scripted logins.
+
+The interface between server, web and phone is in [the contract](./demo-mode-contract.md). What
+was checked is in [the testing checklist](./demo-mode-testing.md).
 
 **D4. One shared sandbox, reset on a schedule.**
 Everyone sees the same data. It resets nightly, and at the next entry when the last activity was
