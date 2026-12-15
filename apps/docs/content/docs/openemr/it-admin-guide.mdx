@@ -15,7 +15,7 @@ screenshots are replaced with `example.org`; keys, client ids and staff names ar
 | **Address** | An HTTPS address Firstline's server can reach | Its own public address in `NEXTAUTH_URL`: OpenEMR sends the browser back there |
 | **Certificate** | From a public authority, from your own certificate authority, or one the server made for itself | Nothing extra for a public one; the other two are switches in step 3 |
 | **Settings** | The APIs turned on (step 1) | `FHIR_CONNECTION_KEY` (step 2) and object storage for pulled files |
-| **People** | An OpenEMR admin, and an OpenEMR account for sending (step 5) | A Firstline admin |
+| **People** | An OpenEMR admin, and a service account for sending (step 5) | A Firstline admin |
 
 ## 1. OpenEMR: turn on the APIs
 
@@ -102,14 +102,15 @@ Back in Firstline, click **Test pulling**.
 
 ## 5. Sign in for sending
 
-Sending acts as one OpenEMR user. In Firstline, click **Sign in to OpenEMR**, sign in, leave
-**Allow Offline Access** ticked and press **Authorize**.
+Sending acts as one OpenEMR user. Use a **service account**: an ordinary OpenEMR user kept for
+Firstline alone, for example "Firstline Sync". In Firstline, click **Sign in to OpenEMR**, sign
+in as it, leave **Allow Offline Access** ticked and press **Authorize**.
 
 - **The account needs write access** to Patients → Demographics, Medical/History, Prescriptions
   and Documents, and to Encounters → Authorized and Notes. On 8.6.0's default groups,
   **Physicians** and **Administrators** have all six; **Clinicians** can't add visits.
-- **It becomes the provider** of every visit Firstline sends. A separate account (for example
-  "Firstline Sync") makes those visits easy to tell apart.
+- **It becomes the provider** of every visit Firstline sends, so with a service account those
+  visits are easy to tell apart. Nobody else signs in with it.
 - **The sign-in lasts three months** on 8.6.0 (the end date is on the consent page). After that,
   or if someone revokes it, sign in again.
 
