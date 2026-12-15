@@ -333,9 +333,16 @@ Notices store nothing new: they are ordinary `notifications` rows (`system_notif
 
 Checklist (README → "Checklist for every new table"): migration and journal, baseline: yes.
 `TABLE_COLUMN_MAPS` and restore: no for the three tables (a restore must not bring back a revoked
-key; say so in `lib/backup/tables.ts`); the two columns ride along. **Verify** in P8-0 what a
-restore does to `cli_keys` rows whose user is restored or removed. Sync rules, phone schema,
-upload route: no. Patient cascade: none. Seed: none. PDF, mapper, `support.ts`: no.
+key; said in `lib/backup/tables.ts`). The new columns don't ride along either: `cli_key_id` would
+point at a key the restored server doesn't have (as `api_client_id`), and `admin_notice_at` is a
+notice already sent. Checked in P8-0 (scratch DB, rolled back): a destructive restore that
+includes `users` runs `TRUNCATE users CASCADE`, which empties `cli_keys` (and its tokens and
+assertions), so every key must be paired again; a non-destructive restore doesn't touch
+`cli_keys` (read in `lib/backup/restoreService.ts`, not run). The same TRUNCATE also empties
+`fhir_connections`, `fhir_auto_send` and `fhir_api_clients` (Phases 3, 6, 7): reported to the
+lead. Sync rules, phone schema, upload route: no. Patient cascade: none. Seed: none. PDF, mapper,
+`support.ts`: no. `rate_tokens`/`rate_at` on `cli_keys` hold the per-key token budget (Security →
+Brute force), added in P8-0 so P8-A needs no second migration.
 
 ## Routes
 
@@ -347,12 +354,14 @@ upload route: no. Patient cascade: none. Seed: none. PDF, mapper, `support.ts`: 
 | `GET`, `DELETE /api/cli/keys/self` | CLI token | whoami, logout |
 | `GET`, `POST /api/admin/data-exchange/cli-keys`, `DELETE …/cli-keys/{id}` | web admin only | list, create (answers the code once), revoke |
 | `GET /api/admin/data-exchange/patients/{ref}/bundle` | admin or CLI `export` | one chart by id or record number; the same builder and log row as the chart route |
-| `GET /api/admin/data-exchange/lookup?mission=…` | admin or CLI any | mission id by exact name; patient ids by record numbers |
+| `GET /api/admin/data-exchange/lookup?patient=…&mission=…` | admin or CLI any | repeatable; patient ids by id or record number, missions by id or exact name (all matches, so the CLI can stop on a shared name); a read, no log row (`lib/fhir/jobs/lookup.ts`) |
 | `POST /api/admin/data-exchange/jobs/{id}/hand-over` | CLI, the job kind's scope | an unattended import or pull waiting on duplicates: one admin notice (CD16); 409 unless the job is `awaiting_confirmation`; repeating it is harmless |
-| `POST /api/admin/data-exchange/jobs` | + CLI `export`/`import` | `export_all` gains optional `missionIds` and `types` (P7-0 filter) |
+| `POST /api/admin/data-exchange/jobs` | + CLI `export`/`import` | `export_all` gains optional `missionIds` and `types` (P7-0 filter; `lib/fhir/jobs/exportOptions.ts`, `createExportAllStepFor`). One route serves two scopes, so P8-A gives it `cliScope: "any"` and checks `export` or `import` per kind inside |
 | `GET …/jobs/{id}/files/{type}?stream=1` | + CLI `export` | streamed through the app (P7-C), no signed link |
 
 Every existing data-exchange route gets its `cliScope` in P8-A; the web keeps working unchanged.
+The connection routes (`connection/**`) don't use `withAdmin`: they go through
+`app/api/admin/data-exchange/connection/_lib/guard.ts`, which needs the same `flc_` branch.
 
 ## Flows
 
@@ -449,7 +458,7 @@ docker exec <web container> firstline export all --out - > /srv/exports/firstlin
 | | Config file readable by others | Refused, exit 3, with the `chmod` to run | B |
 | | CLI host clock off by more than a minute | Token refused "check the clock"; `doctor` shows the difference | A, B |
 | | Server address changes | `aud` no longer matches: exit 3 "run firstline login again"; keys stay valid on the server | A, B |
-| | Backup restored | Keys aren't in backups; on a new server the admin pairs again (**verify** same-server behaviour in P8-0) | 0 |
+| | Backup restored | Keys aren't in backups; on a new server the admin pairs again. On the same server a destructive restore that includes users empties `cli_keys` (checked in P8-0): pair again | 0 ✓ |
 | Jobs | Web page and CLI step the same job | The step lock answers `Retry-After`; the CLI waits | B |
 | | Ctrl-C during an apply | Stepping stops, exit 130, the job is left; `jobs watch` or the web finishes it | B |
 | | Deploy during a run | 5xx or refused connections retried up to 2 minutes; then exit 8 with the resume line | B |
@@ -499,21 +508,30 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
 
 ### P8-0 · Contract (lead)
 
-- [ ] Tables and columns above (incl. `cli_keys.last_used_ip`, `cli_keys.expiry_notice_stage`,
-  `fhir_jobs.admin_notice_at`); one migration; baseline; `db:check`.
-- [ ] `packages/shared/src/cli/`: `CliScope`, `CLI_CONTRACT`, `ExitCode`, `CliInfo`,
-  `PairRequest`/`PairResponse`, `TokenResponse` (with `key_expires_at`), `CliKeyView` (with
-  `lastUsedIp`, `expiryNoticeStage`), `ExpiryStage` and the stage thresholds, `CliWarning`,
-  `CliResult` (the `--json` shape: `JobView` + `cli` block with `warnings`). Types and constants
-  only.
-- [ ] `withAdmin(request, handler, { cliScope })`: the option and the `flc_` branch as a stub that
-  answers 401; behaviour without a CLI token unchanged (route tests still pass).
-- [ ] Lookup route; `patients/{ref}/bundle` reusing the chart route's builder and log row;
-  `export_all` options passed to P7-0's filter (export-all with no options byte-identical).
-- [ ] `app/api/cli/**` and `jobs/{id}/hand-over` as 501 stubs.
-- [ ] `apps/cli` workspace (lead adds it; `package.json` is single-writer): `bun build` script,
-  `main.ts` with the command table, argument parsing and full help (CD17; a test checks every
-  parsed option appears in help).
+- [x] Tables and columns above (incl. `cli_keys.last_used_ip`, `cli_keys.expiry_notice_stage`,
+  `fhir_jobs.admin_notice_at`); one migration (`0069_cli_keys`); baseline; `db:check`.
+- [x] `packages/shared/src/cli/` (`@firstline/shared/cli`): `scopes.ts` (`CliScope`, pairing-code
+  rules, `flc_` prefix, token lifetimes), `exitCodes.ts` (`ExitCode`, `EXIT_CODE_MEANINGS`),
+  `expiry.ts` (`ExpiryStage`, `expiryStageAt`, `expiryNoticeDue`), `contract.ts`
+  (`CLI_CONTRACT`), `types.ts` (`CliInfo`, `PairRequest`/`PairResponse`, `TokenResponse` with
+  `key_expires_at`, `CliKeyView` with `lastUsedIp` and `expiryNoticeStage`, `LookupResponse`,
+  `ExportAllOptions`, `HandOverResponse`, `CliWarning`, `CliResult` = `--json` shape). Types,
+  constants and three small pure helpers both sides need.
+- [x] `withAdmin(request, handler, { cliScope })` (`lib/fhir/jobs/http.ts`): a `flc_` bearer is
+  checked by `verifyCli` before the session; refused (401) on routes without `cliScope`; the
+  default `verifyCli` is the stub (401) P8-A replaces. `Actor.cli` carries the key (CD6).
+  Without a CLI token nothing changed (route tests pass).
+- [x] Lookup route (`lib/fhir/jobs/lookup.ts`); `patients/{ref}/bundle` and the chart route share
+  `lib/fhir/export/chartBundle.ts` (same Bundle, file name, log row); `export_all` options
+  (`lib/fhir/jobs/exportOptions.ts`, `createExportAllStepFor`) through P7-0's filter. Without
+  options the job takes the old path: byte-identical files (unit test, and a live run against
+  `origin/openemr` on one seeded scratch DB, normal and small batches).
+- [x] `app/api/cli/{info,pair,token,keys/self}` and `jobs/{id}/hand-over` as 501 stubs.
+- [x] `apps/cli` workspace: `bun build` script (`dist/firstline.mjs`, ~22 KB), `src/commands.ts`
+  (the command table), `src/args.ts` (parser), `src/help.ts`, `src/main.ts` (`run`, a
+  `HANDLERS` map packages fill), `src/bin.ts` (Node 20 check). Tests: the table equals this
+  plan's commands, every parsed option is in its command's help and the parser accepts nothing
+  else (CD17).
 - **Done when:** merged; types at baseline; tests pass; `firstline --help` lists every command
   and `firstline <command> --help` every option.
 
@@ -523,7 +541,8 @@ A and B at once; C and D after B's HTTP client; E after B; F after all; G with F
   without look-alikes; the secret stored hashed), pair,
   token (RD5 checks via P7-A's code; 300 s; `jti` table), revoke, `keys/self`; rate limits in the
   database; log rows (CD9).
-- [ ] The `flc_` branch in `withAdmin`; `cliScope` on every data-exchange route (a test lists the
+- [ ] The `flc_` branch in `withAdmin` (replace the `verifyCli` stub) and in the connection
+  routes' `connection/_lib/guard.ts`; `cliScope` on every data-exchange route (a test lists the
   routes and fails on one without a scope).
 - [ ] Panel per "Admin screen" (incl. last used address and the expiry line); browser pass light
   and dark, as admin and non-admin (403).
