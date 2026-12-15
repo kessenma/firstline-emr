@@ -10,6 +10,7 @@ import { spacing, typography } from '../../../utils/theme';
 import { MediaGrid } from '../../ui/MediaGrid';
 import { FullScreenMediaViewer } from '../../ui/FullScreenMediaViewer';
 import { Tabs, TabsList, TabsTrigger } from '../../ui/Tabs';
+import { DemoMediaTile } from '../../demo/DemoMediaLabel';
 import { useTelegramMediaViewModel, type TelegramMediaFilter } from './hooks/useTelegramMediaViewModel';
 
 const EMPTY_TEXT: Record<TelegramMediaFilter, string> = {
@@ -43,6 +44,8 @@ export const TelegramMediaGalleryView: React.FC<TelegramMediaGalleryViewProps> =
     openFullScreen,
     closeFullScreen,
   } = useTelegramMediaViewModel(mediaCacheEnabled);
+
+  const hasDemoItems = items.some(item => item.demoLocal);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -84,6 +87,18 @@ export const TelegramMediaGalleryView: React.FC<TelegramMediaGalleryViewProps> =
         refreshing={refreshing}
         ListHeaderComponent={renderListHeader()}
         FlatListComponent={insideBottomSheet ? BottomSheetFlatList : undefined}
+        // Demo server only: the demo label on what the visitor tried in the chat.
+        renderThumbnail={
+          hasDemoItems
+            ? ({ item, index, isSelected }) => (
+                <DemoMediaTile
+                  item={item}
+                  isSelected={isSelected}
+                  onPress={() => openFullScreen(index)}
+                />
+              )
+            : undefined
+        }
       />
 
       {/* Fullscreen viewer */}

@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
  * POST /api/internal-messages/[id]/upload-document
@@ -99,6 +100,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error(
       "[upload-document] Error in internal-messages upload-document route:",
       error.message,

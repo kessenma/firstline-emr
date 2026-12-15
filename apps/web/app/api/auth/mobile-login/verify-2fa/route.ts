@@ -6,8 +6,7 @@ import { db } from "@/db/connection";
 import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
-import { JWT_CONFIG } from "@/lib/jwt-config";
-import { signSessionToken } from "@/lib/sessionToken";
+import { mobileSessionBody } from "@/lib/mobileSession";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import {
   TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
@@ -137,70 +136,8 @@ export async function POST(request: NextRequest) {
       .set({ lastLogin: new Date(), updatedAt: new Date() })
       .where(eq(users.id, user.id));
 
-    const accountType =
-      user.accountType === "Doctor" ||
-      user.accountType === "Triage" ||
-      user.accountType === "Evac"
-        ? user.accountType
-        : "Triage";
-
-    const authToken = signSessionToken(
-      {
-        id: user.id,
-        email: user.email,
-        accountType,
-        isAdmin: !!user.admin,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        doctorSpecialty: user.doctorSpecialty || [],
-      },
-      user.tokenVersion ?? 0,
-      JWT_SECRET,
-    );
-
-    const powerSyncToken = user.authorized
-      ? jwt.sign(
-          {
-            sub: user.id,
-            aud: JWT_CONFIG.AUDIENCE,
-            user_id: user.id,
-            email: user.email,
-          },
-          JWT_SECRET,
-          {
-            expiresIn: JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY,
-            issuer: JWT_CONFIG.ISSUER,
-            header: { kid: JWT_CONFIG.KID, alg: JWT_CONFIG.ALG },
-          },
-        )
-      : null;
-
-    const responseUser = {
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      accountType,
-      city: "",
-      countries: user.countries || [],
-      languages: user.languages || [],
-      doctorSpecialty: user.doctorSpecialty || [],
-      image: user.image,
-      isAdmin: !!user.admin,
-      dob: user.dob,
-      gender: user.gender,
-      userSettingsId: user.settings?.id,
-      authorized: !!user.authorized,
-      approvalDate: user.approvalDate ? user.approvalDate.toISOString() : null,
-    };
-
-    return NextResponse.json({
-      success: true,
-      authToken,
-      powerSyncToken,
-      token: authToken,
-      user: responseUser,
-    });
+    // Same body as a sign-in without a second step (lib/mobileSession.ts).
+    return NextResponse.json(mobileSessionBody(user));
   } catch (error) {
     console.error("❌ [Mobile Auth] 2FA verify error:", error);
     return NextResponse.json(

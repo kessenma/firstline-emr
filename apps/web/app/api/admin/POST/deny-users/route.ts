@@ -5,10 +5,12 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { inArray } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { disconnectStaffBot } from "@/lib/staff-bot/linking";
 import { nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { isDemo } from "@/lib/demo/config";
+import { demoBlocked } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,6 +31,18 @@ export async function POST(request: NextRequest) {
         { message: "Invalid or missing user IDs" },
         { status: 400 },
       );
+    }
+
+    // On a demo only people still waiting for approval can be denied, so a
+    // visitor can't lock the demo's own accounts. Any other target refuses
+    // the whole request. Everywhere else this check doesn't run.
+    if (await isDemo()) {
+      const wanted = new Set<string>(userIds.map((id: unknown) => String(id)));
+      const waiting = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(inArray(users.id, [...wanted]), isNull(users.authorized)));
+      if (waiting.length !== wanted.size) return demoBlocked();
     }
 
     // Update users to set authorized to false and add denialDate

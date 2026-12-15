@@ -1,87 +1,51 @@
 version: "3.8"
 
-# 🔧 TROUBLESHOOTING: If you encounter replication lock errors or 502 errors,
-# see docs/power-sync/TROUBLESHOOTING.md for step-by-step resolution
-
-# Required environment variables:
-#   DATABASE_URL - PostgreSQL connection string (e.g., postgres://user:pass@host:port/db)
-#   JWT_SECRET - JWT signing secret (must match web app)
+# Offline sync (PowerSync) as its own Coolify resource, next to docker-compose.web.yml.
+# New installs get the same service from the starter stack (docker-compose.yaml) instead.
 #
-# Optional environment variables (with defaults):
-#   NEXTAUTH_URL - Base URL for auth (default: https://firstline.care)
-#   NODE_ENV - Environment (default: production)
-#   POWERSYNC_LOG_LEVEL - Log level (default: info)
-#   POWERSYNC_PORT - PowerSync port (default: 6061)
-#   POWERSYNC_SLOT_NAME - Replication slot name (default: powersync_slot)
-#   POWERSYNC_PUBLICATION - Publication name (default: powersync_publication)
+# In Coolify: New resource → Public repository → this repo → Build pack "Docker Compose" →
+# compose file /docker-compose.powersync.yml. Give the powersync service a domain with its
+# port (https://sync.example.org:6061), set the variables below and deploy. Coolify's proxy
+# routes the domain and keeps open sync connections alive across its reloads; this file has
+# no proxy labels of its own. Then set PUBLIC_POWERSYNC_URL on the web app and restart it.
+#
+# Variables on this resource:
+#   JWT_SECRET                    required  The web app's JWT_SECRET (its NEXTAUTH_SECRET when
+#                                           the web app has no JWT_SECRET).
+#   DATABASE_URL                  required  The connection PowerSync replicates with:
+#                                           postgres://powersync_replication:PASSWORD@HOST:5432/DB
+#   POWERSYNC_SETUP_DATABASE_URL  optional  The database owner's connection (the web app's
+#                                           DATABASE_URL). When set, every start prepares
+#                                           Postgres first (apps/powersync-server/setup-database.sh):
+#                                           the role named in DATABASE_URL with that password,
+#                                           the publication, the powersync_views schema and the
+#                                           storage database. Postgres must already run with
+#                                           wal_level=logical. Unset: you prepare all of it.
+#   POWERSYNC_STORAGE_URL         with the  PowerSync's own working database:
+#                                 above     postgres://powersync_replication:PASSWORD@HOST:5432/powersync_storage
+#                                           Unset (and no setup): it works inside DATABASE_URL.
+#   POWERSYNC_LOG_LEVEL, POWERSYNC_PORT, POWERSYNC_PUBLICATION   optional
+#
+# A redeploy or restart carries on where replication stopped: phones keep what they have.
+# They download everything again only when sync-rules.yaml changes, or after someone drops the
+# replication slot or the storage database (see docs/features/demo-mode-sync-steps.md).
 
 services:
-  # Cleanup service - runs before PowerSync to clear stale locks and connections
-  powersync-cleanup:
-    image: postgres:17-alpine
-    environment:
-      DATABASE_URL: ${DATABASE_URL}
-    networks:
-      - coolify
-    entrypoint: /bin/sh
-    command: >
-      -c "
-      echo '🧹 Cleaning up PowerSync locks and connections...' &&
-
-      # Parse DATABASE_URL to extract components
-      DB_URL=\"$DATABASE_URL\" &&
-      DB_URL_NO_PROTO=\"$${DB_URL#postgres://}\" &&
-      DB_URL_NO_PROTO=\"$${DB_URL_NO_PROTO#postgresql://}\" &&
-      USER_PASS=\"$${DB_URL_NO_PROTO%%@*}\" &&
-      DB_USER=\"$${USER_PASS%%:*}\" &&
-      DB_PASS=\"$${USER_PASS#*:}\" &&
-      HOST_PORT_DB=\"$${DB_URL_NO_PROTO#*@}\" &&
-      HOST_PORT=\"$${HOST_PORT_DB%%/*}\" &&
-      DB_HOST=\"$${HOST_PORT%%:*}\" &&
-      DB_PORT=\"$${HOST_PORT#*:}\" &&
-      DB_NAME=\"$${HOST_PORT_DB#*/}\" &&
-      DB_NAME=\"$${DB_NAME%%\\?*}\" &&
-
-      export PGPASSWORD=\"$$DB_PASS\" &&
-      echo \"Connecting to $$DB_HOST:$$DB_PORT as $$DB_USER...\" &&
-
-      psql -h \"$$DB_HOST\" -p \"$$DB_PORT\" -U \"$$DB_USER\" -d \"$$DB_NAME\" -c \"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name LIKE '%powersync%';\" &&
-      echo 'Waiting 3 seconds for connections to close...' &&
-      sleep 3 &&
-      psql -h \"$$DB_HOST\" -p \"$$DB_PORT\" -U \"$$DB_USER\" -d \"$$DB_NAME\" -c \"SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name LIKE '%powersync%';\" 2>/dev/null || true &&
-      psql -h \"$$DB_HOST\" -p \"$$DB_PORT\" -U \"$$DB_USER\" -d \"$$DB_NAME\" -c \"UPDATE powersync.sync_rules SET state = 'STOPPED' WHERE state = 'ACTIVE';\" 2>/dev/null || true &&
-      psql -h \"$$DB_HOST\" -p \"$$DB_PORT\" -U \"$$DB_USER\" -d \"$$DB_NAME\" -c \"DELETE FROM powersync.locks;\" 2>/dev/null || true &&
-      echo '✅ Cleanup complete! Waiting 15 seconds for PostgreSQL to fully release resources...' &&
-      sleep 15 &&
-      echo '🎉 Ready for PowerSync to start!'
-      "
-    restart: "no"
-
   powersync:
-    depends_on:
-      powersync-cleanup:
-        condition: service_completed_successfully
     build:
       context: ./apps/powersync-server
       dockerfile: Dockerfile
     restart: always
-    labels:
-      # Caddy reverse proxy configuration for sync.firstline.care
-      # Caddy natively handles WebSocket upgrades via reverse_proxy
-      caddy: sync.firstline.care
-      caddy.reverse_proxy: "{{upstreams 6061}}"
-      # Caddy kills upgraded (WebSocket) connections on every config reload,
-      # and caddy-docker-proxy reloads on any container churn (e.g. deploys).
-      # Let established sync streams survive reloads for up to 24h.
-      caddy.reverse_proxy.stream_close_delay: 24h
-      caddy.encode: gzip
     environment:
-      # Database connection (parsed by entrypoint.sh)
       DATABASE_URL: ${DATABASE_URL}
+      POWERSYNC_SETUP_DATABASE_URL: ${POWERSYNC_SETUP_DATABASE_URL:-}
+      POWERSYNC_STORAGE_URL: ${POWERSYNC_STORAGE_URL:-}
+      # The starter stack keeps sync off while this is empty. This resource exists only to
+      # run sync, so it is always on here.
+      PUBLIC_POWERSYNC_URL: ${PUBLIC_POWERSYNC_URL:-on}
 
-      # Authentication
+      # Must be the secret the web app signs sync tokens with
       JWT_SECRET: ${JWT_SECRET}
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-https://firstline.care}
 
       # PowerSync configuration
       POWERSYNC_PORT: ${POWERSYNC_PORT:-6061}
@@ -90,16 +54,14 @@ services:
       POWERSYNC_PUBLICATION: ${POWERSYNC_PUBLICATION:-powersync_publication}
       POWERSYNC_SYNC_RULES_PATH: /config/sync-rules.yaml
 
-      # Environment
       NODE_ENV: ${NODE_ENV:-production}
-
-    volumes:
-      - powersync-data:/data
 
     # Internal only (no public port on the host)
     expose:
       - "${POWERSYNC_PORT:-6061}"
 
+    # The shared network, where the database and the web app are. The alias is the name the
+    # web app checks the service's health at (http://powersync:6061).
     networks:
       coolify:
         aliases:
@@ -110,12 +72,9 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
-
-volumes:
-  powersync-data:
-    driver: local
+      start_period: 60s
 
 networks:
   coolify:
+    name: coolify
     external: true

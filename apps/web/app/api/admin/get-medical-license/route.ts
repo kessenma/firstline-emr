@@ -41,6 +41,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    if (!session.isAdmin && session.userId !== userId) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
     // Find the user
     console.log(`Looking for user with ID: ${userId}`);
     const [user] = await db

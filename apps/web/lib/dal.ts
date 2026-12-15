@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { noteDemoActivity } from "@/lib/demo/activity";
 
 /**
  * User session information
@@ -50,6 +51,8 @@ export const verifySession = cache(
     const session = await getServerSession(authOptions);
 
     if (session?.user?.id) {
+      // A demo server notes that someone is using it (nothing happens anywhere else).
+      noteDemoActivity();
       return {
         isAuth: true,
         userId: session.user.id,
@@ -104,7 +107,11 @@ export async function verifySessionFromRequest(
 ): Promise<UserSession | null> {
   const session = await readSessionFromRequest(request);
   if (!session) return null;
-  return applyCurrentAccountState(session, options?.allowPending === true);
+  const current = await applyCurrentAccountState(session, options?.allowPending === true);
+  // A demo server notes that someone is using it, at most once a minute
+  // (lib/demo/activity.ts). Without DEMO_MODE this returns at once.
+  if (current) noteDemoActivity();
+  return current;
 }
 
 /** A session read from the request, before the account is checked. */

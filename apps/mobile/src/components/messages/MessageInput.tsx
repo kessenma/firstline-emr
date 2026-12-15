@@ -16,6 +16,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { useAudioRecorder } from '../patient-chart/notes/voice-dictation/useAudioRecorder';
 import { saveRecordingToFile } from '../../utils/audioFileUtils';
+import { demoUploadNotice } from '../../services/demoUploads';
 
 type RecordingState = 'idle' | 'recording' | 'processing';
 
@@ -98,6 +99,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
 
   // Start audio recording
   const handleStartRecording = useCallback(async () => {
+    if (demoUploadNotice()) return;
     const started = await startRecording();
     if (started) {
       setRecordingState('recording');

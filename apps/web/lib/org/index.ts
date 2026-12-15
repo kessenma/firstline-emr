@@ -17,10 +17,18 @@ export {
 
 import { getStaffDocumentVersionIds } from "./legal";
 import { getOrgProfile, toPublicProfile } from "./profile";
+import { demoProfileField } from "@/lib/demo/info";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 
-/** What GET /api/org/profile returns. */
+/**
+ * What GET /api/org/profile returns. On a demo server it also carries `demo`
+ * (docs/features/demo-mode-contract.md); everywhere else the field is absent.
+ */
 export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
-  const [profile, versions] = await Promise.all([getOrgProfile(), getStaffDocumentVersionIds()]);
-  return toPublicProfile(profile, versions);
+  const [profile, versions, demo] = await Promise.all([
+    getOrgProfile(),
+    getStaffDocumentVersionIds(),
+    demoProfileField(),
+  ]);
+  return { ...toPublicProfile(profile, versions), ...demo };
 }

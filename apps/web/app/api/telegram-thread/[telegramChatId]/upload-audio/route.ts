@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { storageService } from "@/lib/storage";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
  * POST /api/telegram-thread/[telegramChatId]/upload-audio
@@ -124,6 +125,9 @@ export async function POST(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("[upload-audio] Error:", error.message);
     return NextResponse.json(
       { error: "Failed to upload audio" },

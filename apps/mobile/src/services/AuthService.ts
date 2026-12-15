@@ -1,4 +1,6 @@
+import type { DemoRole } from '@firstline/shared/demo';
 import { storageUtils } from '../utils/storage';
+import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { pushNotificationService } from './PushNotificationService';
 
@@ -43,6 +45,27 @@ interface LoginResponse {
   loginToken?: string;
   methods?: string[];
 }
+
+/** Why entering the demo failed (POST /api/demo/session). */
+export type DemoSessionFailure =
+  /** 404: this server isn't a demo. */
+  | 'not_demo'
+  /** 429: too many tries from this address. */
+  | 'rate_limited'
+  /** No answer within the time allowed, or no connection. */
+  | 'network'
+  /** Anything else: a role the demo doesn't offer, a server error, an unusable answer. */
+  | 'refused';
+
+export interface DemoSessionResponse extends LoginResponse {
+  reason?: DemoSessionFailure;
+}
+
+// Entering may reset the demo's data first, so allow longer than a normal request
+// (docs/features/demo-mode-contract.md, section 2).
+const DEMO_SESSION_TIMEOUT_MS = 20_000;
+const DEMO_RATE_LIMITED_MESSAGE = 'Too many tries. Wait a minute.';
+const DEMO_UNREACHABLE_MESSAGE = "Couldn't reach the demo. Check your connection and try again.";
 
 export class AuthService {
   private baseUrl: string;
@@ -146,59 +169,7 @@ export class AuthService {
         throw new Error(responseData.error || 'Login failed');
       }
 
-      // Extract both tokens from response
-      const authToken = responseData.authToken || responseData.token; // Fallback for backward compatibility
-      const powerSyncToken = responseData.powerSyncToken;
-
-      if (!authToken) {
-        throw new Error('No authentication token received from server');
-      }
-
-      // Store user data (without tokens for security)
-      const user: SessionUser = {
-        ...responseData.user,
-        // Don't store tokens in user object - use TokenStorage instead
-      };
-
-      // Store tokens separately using new TokenStorage
-      try {
-        console.log('📦 Storing authentication tokens...');
-
-        // Store long-lived auth token (30 days) for API calls
-        TokenStorage.setAuthToken(authToken);
-        console.log('✅ Auth token stored (30-day expiry)');
-
-        // Store short-lived PowerSync token (24 hours) if available
-        // IMPORTANT: Only store the powerSyncToken if it was explicitly provided.
-        // The authToken cannot be used as a fallback because it lacks the 'kid' header
-        // and 'aud' claim that PowerSync requires for JWT validation.
-        if (powerSyncToken) {
-          TokenStorage.setPowerSyncToken(powerSyncToken);
-          console.log('✅ PowerSync token stored (24-hour expiry)');
-        } else {
-          console.log(
-            'ℹ️ No PowerSync token received (user may not be authorized yet)',
-          );
-          // Clear any stale PowerSync token that might exist
-          TokenStorage.clearPowerSyncToken();
-        }
-
-        TokenStorage.setUser(user);
-        this.currentUser = user;
-
-        console.log('✅ User data saved to secure storage');
-        console.log('👤 User:', user.email);
-        console.log('🔐 Auth token length:', authToken.length);
-        if (powerSyncToken) {
-          console.log('🔐 PowerSync token length:', powerSyncToken.length);
-        }
-
-        // Also update legacy storage for backward compatibility
-        storageUtils.setUser({ ...user, token: authToken });
-      } catch (storageError) {
-        console.error('❌ Failed to save tokens to storage:', storageError);
-        throw new Error('Failed to save authentication data');
-      }
+      const user = this.storeSignIn(responseData);
 
       console.log('✅ Mobile login successful for:', user.email);
 
@@ -294,52 +265,7 @@ export class AuthService {
         throw new Error(responseData.error || 'Passkey login failed');
       }
 
-      // Extract both tokens from response
-      const authToken = responseData.authToken || responseData.token;
-      const powerSyncToken = responseData.powerSyncToken;
-
-      if (!authToken) {
-        throw new Error('No authentication token received from server');
-      }
-
-      // Store user data (without tokens for security)
-      const user: SessionUser = {
-        ...responseData.user,
-      };
-
-      // Store tokens using TokenStorage
-      try {
-        console.log('📦 Storing authentication tokens...');
-
-        TokenStorage.setAuthToken(authToken);
-        console.log('✅ Auth token stored (30-day expiry)');
-
-        // IMPORTANT: Only store the powerSyncToken if it was explicitly provided.
-        // The authToken cannot be used as a fallback because it lacks the 'kid' header
-        // and 'aud' claim that PowerSync requires for JWT validation.
-        if (powerSyncToken) {
-          TokenStorage.setPowerSyncToken(powerSyncToken);
-          console.log('✅ PowerSync token stored (24-hour expiry)');
-        } else {
-          console.log(
-            'ℹ️ No PowerSync token received (user may not be authorized yet)',
-          );
-          // Clear any stale PowerSync token that might exist
-          TokenStorage.clearPowerSyncToken();
-        }
-
-        TokenStorage.setUser(user);
-        this.currentUser = user;
-
-        console.log('✅ User data saved to secure storage');
-        console.log('👤 User:', user.email);
-
-        // Also update legacy storage for backward compatibility
-        storageUtils.setUser({ ...user, token: authToken });
-      } catch (storageError) {
-        console.error('❌ Failed to save tokens to storage:', storageError);
-        throw new Error('Failed to save authentication data');
-      }
+      const user = this.storeSignIn(responseData);
 
       console.log('✅ Mobile passkey login successful for:', user.email);
 
@@ -354,6 +280,133 @@ export class AuthService {
         success: false,
         error: error instanceof Error ? error.message : 'Passkey login failed',
       };
+    }
+  }
+
+  /**
+   * Keep a successful sign-in answer: `{ success: true, authToken, powerSyncToken, user }`
+   * from /api/auth/mobile-login. Password, passkey and demo sign-ins all end here.
+   * Throws when the answer has no token or can't be stored.
+   */
+  private storeSignIn(responseData: any): SessionUser {
+    // Extract both tokens from response
+    const authToken = responseData.authToken || responseData.token; // Fallback for backward compatibility
+    const powerSyncToken = responseData.powerSyncToken;
+
+    if (!authToken) {
+      throw new Error('No authentication token received from server');
+    }
+
+    // Store user data (without tokens for security)
+    const user: SessionUser = {
+      ...responseData.user,
+      // Don't store tokens in user object - use TokenStorage instead
+    };
+
+    // Store tokens separately using new TokenStorage
+    try {
+      console.log('📦 Storing authentication tokens...');
+
+      // Store long-lived auth token (30 days) for API calls
+      TokenStorage.setAuthToken(authToken);
+      console.log('✅ Auth token stored (30-day expiry)');
+
+      // Store short-lived PowerSync token (24 hours) if available
+      // IMPORTANT: Only store the powerSyncToken if it was explicitly provided.
+      // The authToken cannot be used as a fallback because it lacks the 'kid' header
+      // and 'aud' claim that PowerSync requires for JWT validation.
+      if (powerSyncToken) {
+        TokenStorage.setPowerSyncToken(powerSyncToken);
+        console.log('✅ PowerSync token stored (24-hour expiry)');
+      } else {
+        console.log(
+          'ℹ️ No PowerSync token received (user may not be authorized yet)',
+        );
+        // Clear any stale PowerSync token that might exist
+        TokenStorage.clearPowerSyncToken();
+      }
+
+      TokenStorage.setUser(user);
+      this.currentUser = user;
+
+      console.log('✅ User data saved to secure storage');
+      console.log('👤 User:', user.email);
+      console.log('🔐 Auth token length:', authToken.length);
+      if (powerSyncToken) {
+        console.log('🔐 PowerSync token length:', powerSyncToken.length);
+      }
+
+      // Also update legacy storage for backward compatibility
+      storageUtils.setUser({ ...user, token: authToken });
+    } catch (storageError) {
+      console.error('❌ Failed to save tokens to storage:', storageError);
+      throw new Error('Failed to save authentication data');
+    }
+
+    return user;
+  }
+
+  /**
+   * Enter the demo: POST /api/demo/session (docs/features/demo-mode-contract.md, section 2).
+   * No password. A demo server answers with the same body as a password sign-in, which is
+   * stored the same way; any other server answers 404. Never throws.
+   */
+  async demoSession(role?: DemoRole): Promise<DemoSessionResponse> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), DEMO_SESSION_TIMEOUT_MS);
+
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}/api/demo/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        // `role` is optional: the server enters as the first role it offers.
+        body: JSON.stringify(role ? { role } : {}),
+        signal: controller.signal,
+      });
+    } catch (fetchError) {
+      console.warn(
+        '[Demo] Could not reach the demo:',
+        fetchError instanceof Error ? fetchError.name : 'unknown error',
+      );
+      return { success: false, reason: 'network', error: DEMO_UNREACHABLE_MESSAGE };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    if (response.status === 404) {
+      return { success: false, reason: 'not_demo', error: DEMO_UNAVAILABLE_MESSAGE };
+    }
+
+    const data = await response.json().catch(() => null);
+    const serverText =
+      data && typeof data.error === 'string' && data.error.trim() ? data.error : null;
+
+    if (response.status === 429) {
+      return {
+        success: false,
+        reason: 'rate_limited',
+        error: serverText ?? DEMO_RATE_LIMITED_MESSAGE,
+      };
+    }
+
+    if (!response.ok || !data || data.success !== true || !data.user) {
+      console.warn('[Demo] Entering the demo was refused:', response.status);
+      return {
+        success: false,
+        reason: 'refused',
+        // A 400 says which role isn't offered; a server error says nothing a visitor can use.
+        error: response.status === 400 && serverText ? serverText : DEMO_UNAVAILABLE_MESSAGE,
+      };
+    }
+
+    try {
+      const user = this.storeSignIn(data);
+      console.log('✅ Entered the demo as:', user.email);
+      return { success: true, user };
+    } catch (storeError) {
+      console.error('[Demo] Could not keep the demo session:', storeError);
+      return { success: false, reason: 'refused', error: DEMO_UNAVAILABLE_MESSAGE };
     }
   }
 

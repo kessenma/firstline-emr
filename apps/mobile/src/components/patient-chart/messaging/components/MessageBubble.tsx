@@ -6,6 +6,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { Avatar } from '../../../ui/Avatar';
+import { DemoMediaLabel } from '../../../demo/DemoMediaLabel';
 import { MessageRenderer } from './MessageRenderer';
 import type { TelegramMessage } from '../utils/telegramTypes';
 
@@ -84,6 +85,14 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
           isSelf={isSelf}
         />
 
+        {/* Demo server: a photo or voice note the visitor tried */}
+        {message.demoLocal && (
+          <DemoMediaLabel
+            color={isSelf ? colors.textInverse : colors.textSecondary}
+            style={styles.demoLabel}
+          />
+        )}
+
         {/* Timestamp */}
         <Text
           style={[
@@ -154,6 +163,9 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs,
     marginTop: spacing.xs,
     alignSelf: 'flex-end',
+  },
+  demoLabel: {
+    marginTop: spacing.xs,
   },
 });
 

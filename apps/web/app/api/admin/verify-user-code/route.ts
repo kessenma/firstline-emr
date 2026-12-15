@@ -1,4 +1,9 @@
 // app/api/admin/verify-user-code/route.ts
+//
+// The verification step of an admin-created account's invitation: the email
+// plus the six-character code from the invitation email. There is no session
+// yet, so the route is listed as public in proxy.ts; wrong codes are limited
+// per account (lib/verificationCodeLimit.ts).
 
 export const dynamic = "force-dynamic";
 
@@ -6,17 +11,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
+import {
+  VERIFICATION_CODE_WAIT_MINUTES,
+  clearWrongCodes,
+  recordWrongCode,
+  tooManyWrongCodes,
+  verificationCodeKey,
+  verificationCodeMatches,
+} from "@/lib/verificationCodeLimit";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const { email, verificationCode } = await request.json();
 
-  if (!email || !verificationCode) {
+  if (
+    !email ||
+    !verificationCode ||
+    typeof email !== "string" ||
+    typeof verificationCode !== "string"
+  ) {
     return NextResponse.json(
       {
         success: false,
         error: "Email and verification code are required",
       },
       { status: 400 },
+    );
+  }
+
+  // While an account waits after too many wrong codes, no code is looked at.
+  const limitKey = verificationCodeKey(email);
+  if (tooManyWrongCodes(limitKey)) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `Too many wrong codes. Try again in ${VERIFICATION_CODE_WAIT_MINUTES} minutes.`,
+      },
+      { status: 429 },
     );
   }
 
@@ -63,12 +93,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     // Check if the code matches
-    if (user.verificationCode !== verificationCode) {
+    if (!verificationCodeMatches(user.verificationCode, verificationCode)) {
+      recordWrongCode(limitKey);
       return NextResponse.json(
         { success: false, error: "Invalid verification code" },
         { status: 401 },
       );
     }
+    clearWrongCodes(limitKey);
 
     // Set session expiry (30 minutes to complete the form after verification)
     const sessionExpiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
