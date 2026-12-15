@@ -1,6 +1,8 @@
 # Demo: plan
 
-Status: draft, nothing built. No branch yet. Kyle answered Q1-Q12 on 14 and 15 Dec 2026 (see Decisions).
+Status: Phase 0 (groundwork) is built on branch `feat/demo-mode`, not merged; nothing a visitor
+can see yet. Kyle answered Q1-Q12 on 14 and 15 Dec 2026 (see Decisions). Q13-Q16 are new, each
+with a default (Open questions).
 
 ## Goal
 
@@ -72,14 +74,14 @@ So: the web demo needs a server either way, and we already run one. Option A add
 | # | Finding | Where | Consequence |
 | --- | --- | --- | --- |
 | F1 | The test server's database holds 10 users and 16 patients; all 10 users are seeded demo accounts. | `select count(*)` on the Coolify postgres, 14 Dec 2026 | It is already a demo in all but name. Option A is hardening plus an easy way in, not a new deployment. |
-| F2 | The seeder refuses `NODE_ENV=production`, a non-local database host, and a non-empty database. It lets the database generate most ids. | `apps/web/scripts/seed-demo.ts` (`checkTarget`, 6 × `.returning()`) | It can't reset a running server, and every re-seed changes every id, which would break open sessions and links. |
+| F2 | The seeder refuses `NODE_ENV=production`, a non-local database host, and a non-empty database. It let the database generate most ids. | `apps/web/scripts/seed-demo.ts` (`checkTarget`) | It can't reset a running server, and every re-seed changed every id. Phase 0 moved the data to `lib/demo/seed.ts` with ids worked out from keys; the script keeps the refusals. |
 | F3 | Only web, postgres, object-storage, docs and site are deployed. No PowerSync, notifications server, LiveKit or translation. `sync.firstline.care` has no DNS record. Postgres runs `wal_level = replica`. | `coolify resource list`, `dig`, `show wal_level` | The phone demo needs PowerSync first: `wal_level = logical` (a Postgres restart) and the sync service. Same prerequisite as the on-demand admin tools plan. |
 | F4 | The server has 3.7 GiB RAM, about 2.4 GiB available, 2 CPUs. | `free -h` | Room for PowerSync. Measure after adding it. Not room for LiveKit and translation as well. |
 | F5 | The production image carries only Next's standalone output: no `scripts/`, no seeder. | `apps/web/Dockerfile` (runner stage), `ls /app` in the container | Reset has to run inside the web app, from `lib/`, not as a script. |
 | F6 | On the phone, clinical screens read local SQLite (27 synced tables). The admin dashboard, sending messages, media and notifications call the API. | `apps/mobile/src/services/powersync/CLAUDE.md`, `utils/admin/adminApi.ts` (29 methods) | A phone demo against a real server needs nothing special in those screens. |
 | F7 | The phone app has no single place API calls go through: 183 `fetch(` calls in 76 `.ts`/`.tsx` files, 15 calls through `apiClient` in 4 files. | grep of `apps/mobile/src` | This is what makes option B expensive. |
 | F8 | The web app has 302 API route files, 81 of them under `/api/admin`. Auth is checked per route (four helpers across 219 files), not in one place. | `apps/web/app/api`, `apps/web/lib/dal.ts` | Demo rules can't live in the auth helpers alone. Every request does pass `apps/web/proxy.ts`. |
-| F9 | Outside-world actions each have one sender: `sendEmail` (`utils/emails/resend-config.ts`), `lib/telegram-send.ts` plus three routes that call Telegram directly, `storageService.upload()` (`lib/storage/storage-service.ts`), `lib/delivery` for push. | grep for `api.telegram.org`, `sendEmail` | Few places to guard. The three direct Telegram routes get moved onto the sender in Phase 0. |
+| F9 | Outside-world actions each have one sender: `sendEmail` (`utils/emails/resend-config.ts`), `lib/telegram-send.ts` plus three routes that call Telegram directly, `storageService.upload()` (`lib/storage/storage-service.ts`), `lib/delivery` for push. Found in Phase 0: four more places send to patients through the `node-telegram-bot-api` package (`utils/telegram/signupConfirmation.ts`, `utils/telegram/sendPatientDeletionMessage.ts`, and the bot-facing routes `telegram-thread/new-thread` and `telegram-thread/[telegramChatId]/new-patient`), VoIP pushes have their own sender (`lib/voipPush.ts`), and the admin "test push" route calls the push server itself. | grep for `api.telegram.org`, `node-telegram-bot-api`, `sendEmail`, `/api/push/` | Few places to guard. Phase 0 moved the three direct routes onto the sender and gave every other one its own guard; a test keeps the list closed. Moving the four package users onto the sender is Phase 1. |
 | F10 | `/api/org/profile` is public, and the phone app already reads it before sign-in to show "Is this your organization?". It also carries the sync address (`services`). | `apps/web/app/api/org/profile/route.ts`, `ServerSwitchService.ts` | One more field there (`demo`) tells both clients they are on a demo. No hostname checks in the app. |
 | F11 | Switching server on the phone already clears the local database and handles unsent changes. | `apps/mobile/src/services/LocalDataGuard.ts` | Entering and leaving the demo reuses it. Demo data never mixes with an organization's. |
 | F12 | The app's built-in server is `app.firstline.care`, described in code as "Firstline's test server, not an organization". | `apps/mobile/src/config/index.ts` (`PRODUCTION_URLS`) | The demo address is one constant. |
@@ -89,7 +91,7 @@ So: the web demo needs a server either way, and we already run one. Option A add
 | F16 | `app.firstline.care` is used in three places: the phone app's built-in address (`PRODUCTION_URLS`, three lines, on `main` and every open branch); the deployed web app's proxy rule and settings (`NEXTAUTH_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID`, `OIDC_ISSUER_URL`); and the marketing site on two unmerged branches (`apps/site/lib/links.ts`, `apps/site/app/not-found.tsx` on `feat/app-invite-links` and `feat/staff-bot`). Docs, site and file storage have their own addresses. | grep of `apps/` on `main` and the worktrees; `docker inspect` on the server, 14 Dec 2026 | Moving to `demo.` is a settings change and a rebuild (`NEXT_PUBLIC_*` are fixed at build time). Installed TestFlight builds keep calling `app.` until they update. |
 | F17 | Kyle, 14 Dec 2026: there is no live data on any Firstline server. | Q9 answer | The test database can be emptied, re-seeded and restarted without a maintenance window. |
 | F18 | The phone translates on the device. It downloads its models through `/api/translation-models/download-url`, which signs a link to object storage. Object storage is deployed. | `apps/mobile/src/services/TranslationModelService.ts`, `apps/web/app/api/translation-models/download-url/route.ts` | Phone translation may work in the demo with no extra server. Not checked: whether the model files are in the deployed storage. |
-| F19 | 18 routes and `lib/org/logo.ts` write files through `storageService.upload()`. The phone has a local-only `media_cache` table. | grep of `apps/web`; `apps/mobile/src/db/powerSyncSchema.ts` | One guard covers every upload (D5). The phone has a place for a file that never leaves it; confirm it fits in Phase 3B. |
+| F19 | 18 routes and `lib/org/logo.ts` write files through `storageService.upload()` (counted again by `lib/demo/policy.test.ts`). The phone has a local-only `media_cache` table. | grep of `apps/web`; `apps/mobile/src/db/powerSyncSchema.ts` | One guard covers every upload (D5). The phone has a place for a file that never leaves it; confirm it fits in Phase 3B. |
 | F20 | The app has no account deletion today, on phone or web. | grep of `apps/` for delete-account wording | Nothing to block in the demo yet. Planned separately (Coordinating with). |
 
 ## Architecture decisions
@@ -184,11 +186,17 @@ One new table, web only, never synced to phones:
 
 Checklist for the new table:
 
-- [ ] Drizzle schema + generated migration, listed in `_journal.json`
-- [ ] Baseline (`pnpm db:baseline`, `pnpm db:baseline:check`)
-- [ ] Not in PowerSync sync rules or the mobile schema
-- [ ] Excluded from admin backups and restore previews
-- [ ] Reset leaves it in place; "Clear Test Data" doesn't touch it
+- [x] Drizzle schema + generated migration, listed in `_journal.json` (Phase 0; the migration
+      number is in the testing checklist, renumber at merge)
+- [x] Baseline (`pnpm db:baseline`, `pnpm db:baseline:check`)
+- [x] Not in PowerSync sync rules or the mobile schema
+- [x] Excluded from admin backups and restore previews (the backup lists are allow-lists; a test
+      fails if `demo_state` appears in one)
+- [x] "Clear Test Data" doesn't touch it (no foreign keys)
+- [ ] Reset leaves it in place (Phase 1, with the reset)
+
+Who writes the row: `pnpm db:seed-demo`, in the same transaction as the data, and only because the
+script has just checked the database was empty. The reset will update it.
 
 No columns added to existing tables.
 
@@ -245,7 +253,7 @@ What the demo admin can do. "Real" means it really happens and the next reset un
 | Patients, charts, notes, orders, prescriptions, triage, care team | Real | The point of the demo |
 | Staff messages, notifications inbox | Real, in-app only | |
 | Patient Telegram chat | Simulated send (D9) | No real bot, no real patients |
-| New signups, approve / deny, user breakdown, feedback, profile requests | Real, on seeded people | |
+| New signups, approve / deny, user breakdown, feedback, profile requests | Real, on seeded people. Two exceptions today: **deny** is blocked (the route takes any user id, so it could deny the demo's own accounts, Q14), and **sending** feedback is blocked (it can carry a file, Q13) | |
 | Missions, patient intake settings, med orders, care team conflicts | Real | |
 | Admin announcements | Real in-app, no push or Telegram | D5 |
 | Clear Test Data (delete a patient) | Real | Reset brings it back |
@@ -277,6 +285,10 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 | `demo_state` restored into a real server from a backup | The table is excluded from backups; env switch still needed | 1 |
 | A new admin route is added and nobody thinks of the demo | Blocked by default (D5); the test fails until it's classified | 0 |
 | A route calls a sender directly instead of through the seam | The sender itself refuses in demo | 0 |
+| New code calls the Telegram Bot API, or the Telegram package, outside the sender | `lib/telegramBoundary.test.ts` fails | 0 |
+| The database can't be read for a moment on the demo | `isDemo()` keeps the last answer the database gave, so the guards stay on; it asks again after 5 seconds. With no earlier answer it says "not a demo" | 0 |
+| The web app's code is loaded more than once in one process (per route, hot reload) | One answer and one cache per process, kept on `globalThis` | 0 |
+| The notifications server (Go) sends staff-bot notices and pushes and has no demo check | The demo doesn't run it (F3). If that changes, it needs its own check first | later |
 | Someone scripts `/api/demo/session` or the reset-on-entry | Rate limit per address; reset-on-entry at most once per 30 min and only when idle | 1 |
 | A visitor types real patient data | Banner; nightly reset; nothing leaves the server; said plainly on the docs page | 1 |
 | A visitor writes something offensive that another visitor sees | Only possible while both are in the demo: idle reset (D4), no files (D10), name and logo locked (D11). The rest is accepted (Q11) | 1 |
@@ -293,6 +305,9 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 | Reset fails halfway | One transaction: the old data stays | 1 |
 | PowerSync and bulk deletes | Use `DELETE`, not `TRUNCATE`, unless PowerSync is confirmed to replicate truncates (verify in Phase 2) | 2 |
 | A deploy with a new migration | Reset seeds through the current schema; `seed_version` changes when the seed data changes, forcing a reset after deploy | 1 |
+| Someone changes the seed data and forgets `SEED_VERSION` | It is bumped by hand (`lib/demo/seed.ts`). Forgetting it only delays the new data until the nightly reset | 0 |
+| Another branch edited `scripts/seed-demo.ts` before the move | Merge the rename commit first, then the rest of the branch: git then carries the edits into `lib/demo/seed.ts` (rehearsed, see the testing checklist) | 0 |
+| A row is added to the seed with a key that already exists in its table | The second gets a counter in its id, so ids stay unique and stable | 0 |
 
 **Clients**
 
@@ -316,15 +331,20 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 
 ### Phase 0: groundwork, no behaviour change
 
-- [ ] `apps/web/lib/demo/config.ts`: `isDemo()` (env **and** marker, cached), off by default
-- [ ] Move the data from `scripts/seed-demo.ts` into `lib/demo/seed.ts` with ids derived from keys;
-      the script stays as a thin caller with its current checks
-- [ ] `lib/demo/policy.ts` with the table above, and the route-classification test
-- [ ] `isDemo()` checks in the senders (F9); move the three routes that call Telegram directly
-      onto `lib/telegram-send.ts`
-- [ ] `DEMO_MODE` in the server-config registry (`lib/server-config/`) so the diagnostic report
-      and env audit know it
-- [ ] `pnpm --filter web test` passes; `pnpm db:seed-demo` on an empty local database gives the
+- [x] `apps/web/lib/demo/config.ts`: `isDemo()` (env **and** marker, cached), off by default.
+      The rule itself is in `lib/demo/demoCheck.ts`, tested without a database
+- [x] `demo_state` table and migration (Data model checklist). Moved here from Phase 1: it is
+      groundwork
+- [x] Move the data from `scripts/seed-demo.ts` into `lib/demo/seed.ts` with ids derived from keys;
+      the script stays as a thin caller with its current checks. Also: `seedDemo(tx, options)` with
+      a `random` password mode for the reset, `SEED_VERSION`, and `writeDemoMarker()`
+- [x] `lib/demo/policy.ts` with the table above, and the route-classification test
+- [x] `isDemo()` checks in the senders (F9); move the three routes that call Telegram directly
+      onto `lib/telegram-send.ts`. Also guarded: the four places that use the Telegram package,
+      VoIP pushes and the admin "test push" route; `lib/telegramBoundary.test.ts` keeps it closed
+- [x] `DEMO_MODE` in the server-config registry (`packages/shared/src/server-config/registry.ts`)
+      and the starter `docker-compose.yaml`, so the diagnostic report and env audit know it
+- [x] `pnpm --filter web test` passes; `pnpm db:seed-demo` on an empty local database gives the
       same data as before, twice in a row with the same ids
 
 **Done when:** a local server without `DEMO_MODE` behaves exactly as today, and seeding twice
@@ -332,7 +352,8 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 
 ### Phase 1: web demo
 
-- [ ] `demo_state` table and migration (Data model checklist)
+- [ ] Turn `DemoBlockedError` (thrown by `storageService.upload()`) into the contract's 403 where
+      routes catch upload errors; move the four Telegram-package senders onto `lib/telegram-send.ts`
 - [ ] `lib/demo/reset.ts`, `POST /api/demo/reset` (service key), reset-on-entry, the table-list test
 - [ ] `demo` field in `/api/org/profile`; `POST /api/demo/session`; NextAuth "demo" provider in
       `lib/auth.ts`; rate limit
@@ -435,7 +456,15 @@ Answered on the question page (board `demo-mode`), 14 Dec 2026.
 
 ## Open questions
 
-None open. New ones go on the question page (board `demo-mode`), each with a default.
+Raised while building Phase 0 (15 Dec 2026). Not on the question page (board `demo-mode`) yet.
+Each has a default, so nothing waits.
+
+| # | Question | Default |
+| --- | --- | --- |
+| Q13 | Sending feedback is blocked in the demo, because the same request can carry attached files. D11 expects feedback to work. Allow it? | Yes, in Phase 1: let the text through and refuse only the file. Blocked until then. |
+| Q14 | Denying a new signup is blocked in the demo: the route accepts any user id, so a visitor could deny the demo's own accounts. Allow it for people waiting for approval only? | Yes, in Phase 1, with that check in the route. Blocked until then. |
+| Q15 | Sending a photo to a patient always uses Telegram's own servers, even when `TELEGRAM_BOT_API_URL` names another one (text and audio follow the setting). Kept as it was in Phase 0. Make it follow the setting? | Yes, as its own small fix, not part of the demo. |
+| Q16 | `pnpm db:seed-demo` now also writes the `demo_state` row, so any database it filled becomes a demo once `DEMO_MODE=true` is set. Is that the intended second key (D2)? | Yes. Without `DEMO_MODE` the row does nothing. |
 
 ## Rules for agents working on this
 
@@ -444,7 +473,12 @@ None open. New ones go on the question page (board `demo-mode`), each with a def
   regenerated.
 - Nothing about the demo goes into PowerSync sync rules or the mobile schema.
 - Every demo check goes through `isDemo()`. No hostname checks, no `NODE_ENV` checks.
-- New admin routes must be classified in `lib/demo/policy.ts` in the same PR.
+- New admin routes must be classified in `lib/demo/policy.ts` in the same PR, and so must any
+  route that stores a file (`lib/demo/policy.test.ts` fails otherwise).
+- Messages to Telegram go through `callTelegramBotApi()` in `lib/telegram-send.ts`. Nothing else
+  names the Bot API or imports the Telegram package.
+- Change the seed data in `lib/demo/seed.ts`, give each new row an `id: id("<table>", "<key>")`,
+  and bump `SEED_VERSION`.
 - User-facing docs for the demo ship in the phase that makes it live, not before. After moving
   `seed-demo.ts` content, run `node apps/docs/scripts/code-refs.mjs`.
 - No credentials for the demo or the reviewer account in the repository.
@@ -467,11 +501,12 @@ None open. New ones go on the question page (board `demo-mode`), each with a def
 
 | Phase | Status |
 | --- | --- |
-| 0 Groundwork | Not started |
+| 0 Groundwork | Built on `feat/demo-mode` (15 Dec 2026), not merged |
 | 1 Web demo | Not started |
 | 2 Sync on the server | Not started |
 | 3 Phone app | Not started |
 | 3B Try a photo or voice note | Not started |
 | 4 For clinicians | Not started |
 
-Next task: Phase 0. No open question blocks it.
+Next task: Phase 1 (web demo), starting with `lib/demo/reset.ts` and the policy in `proxy.ts`.
+No open question blocks it; Q13 and Q14 have defaults that Phase 1 carries out.
