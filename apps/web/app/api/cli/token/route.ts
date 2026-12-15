@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { answer, NO_STORE } from "@/lib/cli/keys/http";
 import { issueCliToken, TOKEN_BODY_MAX_BYTES } from "@/lib/cli/keys/store";
-import { getServerBaseUrl } from "@/lib/org/serverUrl";
+import { cliServerUrl } from "@/lib/cli/serverAddress";
 import { clientIpFrom } from "@/lib/rx-access-policy";
 
 function oauthError(status: number, error: string, description: string): Response {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     return answer(
       await issueCliToken(db, text, {
         now: new Date(),
-        serverUrl: getServerBaseUrl(),
+        serverUrl: cliServerUrl(),
         ip: clientIpFrom(request.headers),
         userAgent: request.headers.get("user-agent"),
       }),

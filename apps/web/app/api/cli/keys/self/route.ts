@@ -11,12 +11,12 @@ import { db } from "@/db";
 import { NO_STORE, withCli } from "@/lib/cli/keys/http";
 import { revokeSelf, selfKeyView } from "@/lib/cli/keys/store";
 import { serverReadiness } from "@/lib/cli/readiness";
-import { getServerBaseUrl } from "@/lib/org/serverUrl";
+import { cliServerUrl } from "@/lib/cli/serverAddress";
 
 export async function GET(request: Request) {
   return withCli(request, "any", async (caller) => {
     const body: CliKeySelfResponse = {
-      server: getServerBaseUrl(),
+      server: cliServerUrl(),
       key: await selfKeyView(db, caller.keyId, new Date()),
       readiness: await serverReadiness(db),
     };
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
 export async function DELETE(request: Request) {
   return withCli(request, "any", async (caller) => {
-    const body: CliKeySelfResponse = { server: getServerBaseUrl(), key: await revokeSelf(db, caller, { now: new Date() }) };
+    const body: CliKeySelfResponse = { server: cliServerUrl(), key: await revokeSelf(db, caller, { now: new Date() }) };
     return NextResponse.json(body, { headers: NO_STORE });
   });
 }
