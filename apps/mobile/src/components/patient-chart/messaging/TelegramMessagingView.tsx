@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/messaging/TelegramMessagingView.tsx
 // Main view component for Telegram messaging — with offline state support
 
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -81,6 +81,15 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   const colors = useThemeColors();
   const { notifyOfflineSave } = useOfflineSaveNotification();
   const [refreshing, setRefreshing] = useState(false);
+  // Where this view starts on the screen. KeyboardAvoidingView works out the overlap from
+  // its own height, so it needs to be told how far down the screen it begins.
+  const frameRef = useRef<View>(null);
+  const [topInWindow, setTopInWindow] = useState(90);
+  const measureTop = useCallback(() => {
+    frameRef.current?.measureInWindow((_x, y) => {
+      if (Number.isFinite(y) && y >= 0) setTopInWindow(y);
+    });
+  }, []);
   const [showModelSheet, setShowModelSheet] = useState(false);
 
   const [isTranslatingForSend, setIsTranslatingForSend] = useState(false);
@@ -231,10 +240,11 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   }
 
   return (
+    <View ref={frameRef} style={styles.frame} onLayout={measureTop} collapsable={false}>
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? topInWindow : 0}
     >
       {/* Header */}
       <TelegramHeader
@@ -320,10 +330,14 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
         onClose={() => setShowModelSheet(false)}
       />
     </KeyboardAvoidingView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  frame: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },
