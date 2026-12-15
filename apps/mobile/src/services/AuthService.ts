@@ -750,6 +750,9 @@ export class AuthService {
     }
   }
 
+  /** Reset token from the last code entered (forgot password). */
+  private passwordResetToken: { email: string; token: string } | null = null;
+
   /**
    * Verify a password reset code
    */
@@ -775,6 +778,11 @@ export class AuthService {
         return { success: false, error: data.error || 'Invalid verification code' };
       }
 
+      // The reset step sends this back to show the code was entered.
+      this.passwordResetToken =
+        typeof data.resetToken === 'string'
+          ? { email: email.toLowerCase().trim(), token: data.resetToken }
+          : null;
       return { success: true };
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
@@ -800,7 +808,14 @@ export class AuthService {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.toLowerCase().trim(), newPassword }),
+          body: JSON.stringify({
+            email: email.toLowerCase().trim(),
+            newPassword,
+            resetToken:
+              this.passwordResetToken?.email === email.toLowerCase().trim()
+                ? this.passwordResetToken.token
+                : undefined,
+          }),
           signal: controller.signal,
         },
       );

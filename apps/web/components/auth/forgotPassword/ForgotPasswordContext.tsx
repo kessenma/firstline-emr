@@ -118,6 +118,7 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
     };
 
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+    const [resetToken, setResetToken] = useState<string | null>(null);
 
     const handleVerificationStep = async (tempCode: string) => {
         try {
@@ -139,6 +140,8 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
                 throw new Error(errorData.error || 'Invalid verification code.');
             }
 
+            const verified = await verifyResponse.json().catch(() => ({}));
+            setResetToken(typeof verified.resetToken === 'string' ? verified.resetToken : null);
             setVerifiedEmail(email);
             setStep(4);
         } catch (error) {
@@ -172,7 +175,7 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ email: verifiedEmail, newPassword: data.newPassword }),
+                body: JSON.stringify({ email: verifiedEmail, newPassword: data.newPassword, resetToken }),
             });
 
             const result = await response.json();

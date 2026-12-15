@@ -2,11 +2,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { findUserByEmail, resetPasswordWithCode } from "@/lib/auth-db-helpers";
+import {
+  recordWrongCode,
+  resetAllowed,
+  resetDone,
+  tooManyWrongCodes,
+} from "@/lib/passwordResetProof";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, newPassword } = body;
+    const { email, newPassword, resetToken, tempCode } = body;
 
     if (!email || !newPassword) {
       return NextResponse.json(
@@ -38,6 +44,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The code from the email must have been entered: the reset token from
+    // verify-code, the code itself, or (older phone builds) a code entered on
+    // this server in the last 15 minutes (lib/passwordResetProof.ts).
+    if (tooManyWrongCodes(email)) {
+      return NextResponse.json(
+        { message: "Too many wrong codes. Wait 15 minutes, then try again." },
+        { status: 429 },
+      );
+    }
+    if (
+      !resetAllowed({
+        email,
+        storedCode: user.tempPasswordResetCode,
+        resetToken,
+        code: tempCode,
+      })
+    ) {
+      if (typeof tempCode === "string" && tempCode) recordWrongCode(email);
+      return NextResponse.json(
+        { message: "Enter the code from the email first." },
+        { status: 400 },
+      );
+    }
+
     // Hash the new password
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
@@ -51,16 +81,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    resetDone(email);
     return NextResponse.json(
       { message: "Password reset successfully" },
       { status: 200 },
     );
   } catch (error) {
     console.error("Password reset error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { message: "Internal server error", error: errorMessage },
+      { message: "Internal server error" },
       { status: 500 },
     );
   }
