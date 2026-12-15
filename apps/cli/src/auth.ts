@@ -8,6 +8,7 @@ import { createPrivateKey, generateKeyPairSync, randomUUID, sign, type JsonWebKe
 import {
   CLI_ASSERTION_MAX_SECONDS,
   CLI_CONTRACT,
+  CLI_DOWNLOAD_PATH,
   CLI_TOKEN_FORM,
   ExitCode,
   contractsMatch,
@@ -80,7 +81,7 @@ export async function handshake(client: HttpClient, server: string): Promise<Han
   if (!contractsMatch(CLI_CONTRACT, info.contract)) {
     throw new CliError(
       ExitCode.Usage,
-      `This firstline speaks contract ${CLI_CONTRACT}; ${server} speaks ${info.contract}. Download the CLI again: ${server}/cli/firstline.mjs`,
+      `This firstline speaks contract ${CLI_CONTRACT}; ${server} speaks ${info.contract}. Download the CLI again: ${server}${CLI_DOWNLOAD_PATH}`,
     );
   }
   return { info, date: res.headers.get("date") };

@@ -1,6 +1,6 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
-import { isCliBearer } from "@firstline/shared/cli";
+import { CLI_DOWNLOAD_PATH, isCliBearer } from "@firstline/shared/cli";
 import { CLI_NOT_ON_THIS_ROUTE, cliTokenAllowedPath } from "@/lib/cli/words";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
@@ -90,6 +90,10 @@ export async function proxy(req: NextRequest) {
     pathname === "/setup" ||
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health" ||
+    // The `firstline` command line (OpenEMR plan, Phase 8 → CD1, CF12): the bundled file built into
+    // the image's public/cli/, downloaded before anyone has a key. Holds no data or settings.
+    // Exact, so nothing else under /cli opens.
+    pathname === CLI_DOWNLOAD_PATH ||
     // Read-only FHIR API (OpenEMR plan, Phase 7): server-to-server; each request checks its own
     // bearer token, see app/api/fhir/. Answers 404 everywhere until an admin registers a client.
     isFhirApiPath(pathname);

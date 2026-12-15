@@ -7,6 +7,7 @@
 
 import {
   CLI_CONTRACT,
+  CLI_DOWNLOAD_PATH,
   contractsMatch,
   daysLeft,
   ExitCode,
@@ -83,7 +84,7 @@ async function runChecks(ctx: CommandContext, add: (c: DoctorCheck) => void): Pr
     add({
       id: "contract",
       status: "fail",
-      message: `This CLI speaks contract ${CLI_CONTRACT}; the server speaks ${info?.contract ?? "nothing"}. Download the CLI again: ${config.server}/cli/firstline.mjs`,
+      message: `This CLI speaks contract ${CLI_CONTRACT}; the server speaks ${info?.contract ?? "nothing"}. Download the CLI again: ${config.server}${CLI_DOWNLOAD_PATH}`,
       exitCode: ExitCode.Usage,
     });
     return;
