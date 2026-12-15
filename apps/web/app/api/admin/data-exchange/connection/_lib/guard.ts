@@ -3,8 +3,16 @@
 // admin (403, the same check as the Phase 2 data-exchange routes), FHIR_CONNECTION_KEY set (503
 // with the setting's name), then the handler. Errors become api.ts's error shape; a failure is
 // logged (D19) under the route's action. Dependencies are passed in so it can be unit tested.
+//
+// Command-line keys (OpenEMR plan, Phase 8 → CD5, CD12): these routes don't use withAdmin, so the
+// `flc_` branch is here too. A CLI token is checked first, for the scope its action allows
+// (CONNECTION_CLI_SCOPES: `openemr`, or none for what stays web only, Q147), then the run acts as
+// the key's admin with the key on the actor (CD6) and in the log rows (CD9).
 
+import { isCliBearer, type CliScope } from "@firstline/shared/cli";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
+import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/keys/code";
+import type { CliCaller, CliRefusal } from "@/lib/fhir/jobs/http";
 import type { NotSetUpResponse } from "@/lib/fhir/remote/api";
 import { RemoteError } from "@/lib/fhir/remote/types";
 import { FHIR_CONNECTION_KEY_SETTING, SecretsNotConfiguredError } from "@/lib/fhir/secrets";
@@ -13,6 +21,8 @@ import { explainFailure, statusForRemote } from "./rules";
 export interface GuardActor {
   userId: string;
   name: string | null;
+  /** Set when a command-line key made the request (Phase 8, CD6). */
+  cli?: { keyId: string; keyName: string; scopes: CliScope[] };
 }
 
 export type ConnectionAction =
@@ -37,8 +47,28 @@ export interface LogEntry {
   detail?: string | null;
 }
 
+/**
+ * What a CLI token may do per action (CD12, Q147): status, connect, the certificate check, the
+ * tests, pull, readiness and send take `openemr`; the sign-in (a browser step), the document
+ * category and disconnecting stay in the web and refuse a CLI token.
+ */
+export const CONNECTION_CLI_SCOPES: Record<ConnectionAction, CliScope | null> = {
+  connection_view: "openemr",
+  connect: "openemr",
+  certificate_check: "openemr",
+  connection_test: "openemr",
+  sign_in: null,
+  connection_update: null,
+  disconnect: null,
+  pull: "openemr",
+  send_readiness: "openemr",
+  send: "openemr",
+};
+
 export interface GuardDeps {
   verify(request: Request): Promise<{ userId: string; isAdmin: boolean } | null>;
+  /** Checks a `flc_` token for a scope (lib/fhir/jobs/http.ts → verifyCliRequest). */
+  verifyCli?(request: Request, scope: CliScope): Promise<CliCaller | CliRefusal>;
   configured(): boolean;
   actor(userId: string): Promise<GuardActor>;
   log(actor: GuardActor | null, entry: LogEntry): Promise<void>;
@@ -79,10 +109,18 @@ export function makeGuard(deps: GuardDeps) {
   return async function guard(request: Request, action: ConnectionAction, handler: ConnectionHandler): Promise<Response> {
     let actor: GuardActor | null = null;
     try {
-      const session = await deps.verify(request);
-      if (!session) return errorJson(401, "Sign in first");
-      if (!session.isAdmin) return errorJson(403, "Admins only");
-      actor = await deps.actor(session.userId);
+      if (isCliBearer(request.headers.get("authorization"))) {
+        const scope = CONNECTION_CLI_SCOPES[action];
+        if (!scope || !deps.verifyCli) return errorJson(401, CLI_NOT_ON_THIS_ROUTE);
+        const cli = await deps.verifyCli(request, scope);
+        if ("refused" in cli) return errorJson(cli.refused === "forbidden" ? 403 : 401, cli.message);
+        actor = { ...(await deps.actor(cli.userId)), cli: { keyId: cli.keyId, keyName: cli.keyName, scopes: cli.scopes } };
+      } else {
+        const session = await deps.verify(request);
+        if (!session) return errorJson(401, "Sign in first");
+        if (!session.isAdmin) return errorJson(403, "Admins only");
+        actor = await deps.actor(session.userId);
+      }
       if (!deps.configured()) {
         await deps.log(actor, { action, outcome: "failed", detail: "not set up" });
         return notSetUpResponse();

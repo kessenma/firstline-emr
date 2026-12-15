@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { dataExchangeLog, fhirConnections, type FhirConnection } from "@/db/schema/dataExchange";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { JobApiError } from "@/lib/fhir/jobs/confirm";
+import { verifyCliRequest } from "@/lib/fhir/jobs/http";
 import { actorFor } from "@/lib/fhir/jobs/service";
 import type {
   CertificateCheckRequest,
@@ -64,6 +65,7 @@ export async function logConnection(actor: GuardActor | null, entry: LogEntry): 
       outcome: entry.outcome,
       userId: actor?.userId ?? null,
       userName: actor?.name ?? null,
+      cliKeyId: actor?.cli?.keyId ?? null,
       connectionId: entry.connectionId ?? null,
       jobId: entry.jobId ?? null,
       counts: entry.counts ?? null,
@@ -79,6 +81,7 @@ export const guard = makeGuard({
     const s = await verifySessionFromRequest(request);
     return s ? { userId: s.userId, isAdmin: !!s.isAdmin } : null;
   },
+  verifyCli: verifyCliRequest,
   configured: isConfigured,
   actor: actorFor,
   log: logConnection,

@@ -53,6 +53,16 @@ export interface JobView {
    * level. Its files belong to that client: no download, no report, never stepped from the page.
    */
   apiExport?: ApiExportView;
+  /**
+   * Started from the `firstline` command line (Phase 8, CD6): the key's name, shown as "from the
+   * command line (<key name>)" next to the admin. Null once the key is gone.
+   */
+  commandLine?: { keyName: string | null };
+  /**
+   * An unattended command-line import or pull handed to the admins because of possible duplicates
+   * (CD16): Past runs shows "Waiting for an admin" until someone confirms or cancels it.
+   */
+  handedOver?: boolean;
 }
 
 /** The API export's client (null once the client row is gone) and level. */

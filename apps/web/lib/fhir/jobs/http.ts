@@ -2,13 +2,14 @@
 // Shared pieces of the admin data-exchange routes: the admin check (same as other admin routes:
 // verifySessionFromRequest → session.isAdmin) and turning errors into api.ts's error shape.
 //
-// Command-line keys (OpenEMR plan, Phase 8 → CD5): a route that the `firstline` CLI may call
+// Command-line keys (OpenEMR plan, Phase 8 → CD4, CD5): a route that the `firstline` CLI may call
 // passes `{ cliScope }`. A `Bearer flc_…` token is then checked by `verifyCli` before any session
-// check; a route without `cliScope` refuses such a token. P8-0 ships `verifyCli` as a stub that
-// accepts nothing (401); P8-A replaces it. Requests without a CLI token behave as before.
+// check (lib/cli/keys/store.ts → verifyCliToken: token, key and user read fresh on every request);
+// a route without `cliScope` refuses such a token. Requests without a CLI token behave as before.
 
 import { NextResponse } from "next/server";
-import { isCliBearer, type CliScopeRequirement } from "@firstline/shared/cli";
+import { isCliBearer, type CliScope, type CliScopeRequirement } from "@firstline/shared/cli";
+import { CLI_NOT_ON_THIS_ROUTE } from "@/lib/cli/keys/code";
 import { JobApiError, actorFor, type Actor } from "./service";
 
 export type AdminHandler = (actor: Actor) => Promise<Response>;
@@ -18,6 +19,8 @@ export interface CliCaller {
   userId: string;
   keyId: string;
   keyName: string;
+  /** What the key may do; routes that serve several kinds check the kind's scope with it. */
+  scopes: CliScope[];
 }
 
 /**
@@ -45,19 +48,44 @@ export interface AdminOptions extends Partial<AdminDeps> {
   cliScope?: CliScopeRequirement;
 }
 
-/** P8-0 stub answer: no CLI token is accepted until P8-A provides the check. */
-export const CLI_NOT_AVAILABLE = "Command-line keys aren't available on this server yet";
-export const CLI_NOT_ON_THIS_ROUTE = "A command-line key can't be used here";
+export { CLI_NOT_ON_THIS_ROUTE };
+
+/** The real CLI check (lib/cli/keys), loaded on first use so unit tests stay without a database. */
+export async function verifyCliRequest(request: Request, scope: CliScopeRequirement): Promise<CliCaller | CliRefusal> {
+  const [{ verifyCliToken }, { cliBearer }, { db }] = await Promise.all([
+    import("@/lib/cli/keys/store"),
+    import("@/lib/cli/keys/code"),
+    import("@/db"),
+  ]);
+  const token = cliBearer(request.headers.get("authorization"));
+  if (!token) return { refused: "unauthorized", message: CLI_NOT_ON_THIS_ROUTE };
+  return verifyCliToken(db, token, scope, new Date());
+}
 
 // `@/lib/dal` is loaded on first use: it is server-only, and unit tests pass their own verify.
 const defaultDeps: AdminDeps = {
   verify: async (request) => (await import("@/lib/dal")).verifySessionFromRequest(request),
   actor: actorFor,
-  verifyCli: async () => ({ refused: "unauthorized", message: CLI_NOT_AVAILABLE }),
+  verifyCli: verifyCliRequest,
 };
 
 export function errorResponse(status: number, error: string, details?: string[]) {
   return NextResponse.json(details?.length ? { error, details } : { error }, { status });
+}
+
+/**
+ * The scope a CLI caller needs for a job of this kind (step, confirm, cancel, undo, hand-over):
+ * export for exports, import for imports, openemr for pulls and sends. A web admin passes.
+ */
+export function requireJobScope(actor: Actor, kind: string, also: readonly CliScope[] = []): void {
+  if (!actor.cli) return;
+  const need: CliScope | null =
+    kind === "export_all" ? "export" : kind === "import_file" ? "import" : kind === "pull" || kind === "send" ? "openemr" : null;
+  const allowed = [...(need ? [need] : []), ...also];
+  if (!allowed.some((s) => actor.cli!.scopes.includes(s))) {
+    const words = allowed.map((s) => (s === "openemr" ? "work with OpenEMR" : s)).join(" or ");
+    throw new JobApiError(403, allowed.length ? `This key may not ${words}. Make a new key that may, in Data exchange.` : "A command-line key can't do this");
+  }
 }
 
 /**
@@ -73,7 +101,7 @@ export async function withAdmin(request: Request, handler: AdminHandler, options
       const cli = await verifyCli(request, cliScope);
       if ("refused" in cli) return errorResponse(cli.refused === "forbidden" ? 403 : 401, cli.message);
       const who = await actor(cli.userId);
-      return await handler({ ...who, cli: { keyId: cli.keyId, keyName: cli.keyName } });
+      return await handler({ ...who, cli: { keyId: cli.keyId, keyName: cli.keyName, scopes: cli.scopes } });
     }
     const session = await verify(request);
     if (!session) return errorResponse(401, "Sign in first");
