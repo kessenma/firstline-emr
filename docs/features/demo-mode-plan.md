@@ -182,7 +182,7 @@ One new table, web only, never synced to phones:
 
 | Table | Columns | Notes |
 | --- | --- | --- |
-| `demo_state` | `id` (always 1), `seed_version`, `seeded_at`, `last_reset_at`, `last_activity_at`, `entries_today`, `entries_day` | Its existence is the marker in D2. |
+| `demo_state` | `id` (always 1), `seed_version`, `seeded_at`, `last_reset_at`, `last_activity_at`, `last_write_at`, `entries_today`, `entries_day` | Its existence is the marker in D2. `last_write_at` later than `last_reset_at` means visitors changed something (Phase 1). |
 
 Checklist for the new table:
 
@@ -193,10 +193,17 @@ Checklist for the new table:
 - [x] Excluded from admin backups and restore previews (the backup lists are allow-lists; a test
       fails if `demo_state` appears in one)
 - [x] "Clear Test Data" doesn't touch it (no foreign keys)
-- [ ] Reset leaves it in place (Phase 1, with the reset)
+- [x] Reset leaves it in place (`KEEP_TABLES` in `lib/demo/resetPlan.ts`)
+- [x] `last_write_at` added in Phase 1 (`0054_demo_state_last_write`, one nullable column;
+      renumber at merge like 0053)
 
 Who writes the row: `pnpm db:seed-demo`, in the same transaction as the data, and only because the
-script has just checked the database was empty. The reset will update it.
+script has just checked the database was empty; and `POST /api/demo/reset` when `DEMO_MODE` is on
+and every table it would empty is empty (the first seed of a new demo). The reset updates it.
+
+What a reset keeps: `demo_state` (the marker), and `icd10_codes` and `cpt_codes` (lists the code
+search reads, which no route writes and the seed doesn't own). It empties the other 70 tables.
+Drizzle's migration bookkeeping lives in its own schema and is never touched.
 
 No columns added to existing tables.
 
@@ -231,10 +238,22 @@ First screen → "Try the demo"
 Nightly (Coolify scheduled task → POST /api/demo/reset with the service key)
 or on entry when idle > 30 min
   → check DEMO_MODE and demo_state (D2), take an advisory lock
-  → one transaction: empty the "wipe" tables, seed again with the same ids
+  → nothing changed since the last reset, same seed, under 20 hours old: stop ("clean")
+  → one transaction: empty the "wipe" tables (DELETE, children first), seed again with the same ids
   → update demo_state
 Phones pick the change up through sync. Web pages get it on next load.
 ```
+
+A reset is about 300 row changes (140 seeded rows deleted and inserted again, plus whatever
+visitors added), and every one is replayed to syncing phones. So a reset runs only when there is
+something to undo: `last_write_at` is later than `last_reset_at`, `SEED_VERSION` changed, or the
+last reset is more than 20 hours old (seeded dates are relative to the time of seeding, so
+untouched data still drifts; 20 rather than 24 so a call scheduled every 24 hours finds last
+night's reset old enough). `proxy.ts` sets `last_write_at` when a request that can change data
+passes the policy: any method but GET, HEAD and OPTIONS under `/api`, except signing in, the
+demo's own routes and the lookups in `POSTS_THAT_ONLY_READ`. A visit that only looks causes no
+reset. Writing only the rows that differ was looked at and left: nearly every seeded row carries
+a date relative to the time of seeding, so almost all of them differ from one day to the next.
 
 **Blocked action**
 
@@ -281,7 +300,8 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| `DEMO_MODE=true` set on a real server | No `demo_state` row: every demo feature stays off, a warning is logged, the setup checklist shows it | 1 |
+| `DEMO_MODE=true` set on a real server | No `demo_state` row: every demo feature stays off, a warning is logged, the admin Server setup section shows a failed check, and the reset call refuses (409) because the database holds data | 1 |
+| The database is empty and `DEMO_MODE` is on, before the first seed | The server is not a demo yet, so the first-run `/setup` page is open: whoever creates the first account becomes an admin, and the first seed then refuses. Set `FIRSTLINE_SETUP_CODE` and run the two deploy commands back to back, or use the way without an empty database (Phase 1, Deploy, step 5) | 1 |
 | `demo_state` restored into a real server from a backup | The table is excluded from backups; env switch still needed | 1 |
 | A new admin route is added and nobody thinks of the demo | Blocked by default (D5); the test fails until it's classified | 0 |
 | A route calls a sender directly instead of through the seam | The sender itself refuses in demo | 0 |
@@ -302,6 +322,11 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 | Session of a visitor after a reset | Still valid: ids are stable (D7) | 0 |
 | Phone has unsent changes for records that were reset | The server rejects them; confirm the upload pipeline drops rejected changes rather than retrying forever | 3 |
 | Two resets at once (schedule and entry) | Advisory lock; the second one skips | 1 |
+| A reset with nothing to undo (nobody came, or visitors only looked) | Skipped: the scheduled call answers `reason: "clean"`, entering resets nothing. Each reset costs syncing phones about 300 row changes | 1 |
+| Nobody changes anything for days | Seeded dates drift. A reset runs anyway once the last one is more than 20 hours old | 1 |
+| A screen sends a lookup by POST on every page load | It would count as a change on every visit. Listed in `POSTS_THAT_ONLY_READ` (`lib/demo/resetPlan.ts`); a test fails if a listed route gains a write | 1 |
+| A request that passes the policy but writes nothing (refused by its route, a POST that reads) | Counts as a change: one reset that wasn't needed. The other mistake, a change nobody noticed, would leave one visitor's data for the next | 1 |
+| A database row is changed by hand with SQL | The server can't see it. It is undone at the next reset that runs for another reason, at the latest 20 hours after the previous one | 1 |
 | Reset fails halfway | One transaction: the old data stays | 1 |
 | PowerSync and bulk deletes | Use `DELETE`, not `TRUNCATE`, unless PowerSync is confirmed to replicate truncates (verify in Phase 2) | 2 |
 | A deploy with a new migration | Reset seeds through the current schema; `seed_version` changes when the seed data changes, forcing a reset after deploy | 1 |
@@ -352,24 +377,168 @@ The banner (web and phone): one line, always visible, with **Leave the demo** on
 
 ### Phase 1: web demo
 
-- [ ] Turn `DemoBlockedError` (thrown by `storageService.upload()`) into the contract's 403 where
-      routes catch upload errors; move the four Telegram-package senders onto `lib/telegram-send.ts`
-- [ ] `lib/demo/reset.ts`, `POST /api/demo/reset` (service key), reset-on-entry, the table-list test
-- [ ] `demo` field in `/api/org/profile`; `POST /api/demo/session`; NextAuth "demo" provider in
-      `lib/auth.ts`; rate limit
-- [ ] Policy enforced in `apps/web/proxy.ts`; `noindex` header
-- [ ] **Enter the demo** card on `app/auth/login`; banner in `app/ClientLayout.tsx`; "Not
-      available in the demo" note in the blocked admin sections (`components/adminDashboard`)
-- [ ] Simulated Telegram send (D9)
-- [ ] Deploy: DNS for `demo.firstline.care`; the web app answers on `demo.` and `app.`; its
-      settings move to `demo.` (F16) and it is rebuilt; `DEMO_MODE=true`; the database is emptied
-      and seeded fresh (F17); made-up organization "Firstline Demo Clinic" with logo and colours;
-      nightly scheduled task in Coolify
-- [ ] Browser pass over every admin section as the demo admin
+- [x] Turn `DemoBlockedError` (thrown by `storageService.upload()`) into the contract's 403 where
+      routes catch upload errors: upload routes are blocked in the proxy first, and
+      `demoBlockedResponse()` in `lib/demo/http.ts` answers the 403 from the catch block of the
+      18 routes that store a file, should one be reached anyway
+- [ ] Move the four Telegram-package senders onto `lib/telegram-send.ts`. Left as they are: each
+      has its own demo guard since Phase 0, and the boundary test keeps the list closed
+- [x] `lib/demo/reset.ts`, `POST /api/demo/reset` (service key), reset-on-entry, the table-list
+      test (`lib/demo/resetPlan.ts`, `resetPlan.test.ts`). The same call seeds an empty database
+      for the first time. A reset with nothing to undo is skipped (Flows, Reset)
+- [x] `demo` field in `/api/org/profile`; `POST /api/demo/session`; NextAuth "demo" provider in
+      `lib/auth.ts`; rate limit (20 entries a minute per address)
+- [x] Policy enforced in `apps/web/proxy.ts`; `noindex` header. The proxy runs on the Node.js
+      runtime and reads the marker through the app's own database pool; proven on the standalone
+      production build (testing checklist)
+- [x] **Enter the demo** card on `app/auth/login`; banner in `app/ClientLayout.tsx`; "Not
+      available in the demo" note in the blocked admin sections (`components/adminDashboard`),
+      driven by `lib/demo/adminSections.ts`
+- [x] Simulated Telegram send (D9): the Phase 0 sender guard does it; the thread shows the message
+- [x] Organization "Firstline Demo Clinic" with its own colours, written by the seed through
+      `lib/org`. No logo and no seeded images yet: they need a way to put files into storage
+      that visitors can't use (Phase 4)
+- [x] Reviewer account (Q5): with `DEMO_REVIEWER_PASSWORD` set, every reset also creates the
+      admin `reviewer@demo.firstline.local` with that password
+- [x] Q13 and Q14 defaults: feedback as text; denying only people who wait for approval
+- [x] Browser pass over every admin section as the demo admin (26 sections, light and dark)
+- [ ] Deploy. **Not done**: nothing was merged, deployed or changed on any server. Steps below
 
-**Done when:** in a private browser window, `demo.firstline.care` leads to the admin dashboard in
-one click; each blocked action shows the note and changes nothing; after `POST /api/demo/reset` a
-deleted patient is back and the session still works.
+**Done when:** in a private browser window, `demo.firstline.care` leads to the patient dashboard
+in one click; each blocked action shows the note and changes nothing; after a visitor's change,
+`POST /api/demo/reset` puts a deleted patient back and the session still works.
+
+#### Deploy (not done)
+
+For the Coolify server, where the web app builds from `docker-compose.web.yml` (`env_file:
+./.env`, and a one-shot `migrate` service that must finish before `web` starts). Settings are
+named, never shown. Step 5, both ways, the health checks and the scheduled command were rehearsed
+on a local database (testing checklist, Phase 1). Nothing here was run against a server.
+
+1. **Merge** `feat/demo-mode` into `main`. Before deploying, check that `apps/web/Dockerfile` on
+   `main` has the line `COPY apps/web/proxy.ts ./` (this branch carries the commit "include
+   proxy.ts in the web image"). Without it the image has no proxy, and the demo blocks nothing.
+2. **Address.** DNS record for `demo.firstline.care` pointing at the server. Add the domain to the
+   web app in Coolify next to `app.firstline.care`; both keep answering (D12).
+3. **Settings** of the web app in Coolify:
+   - change to the `demo.` address: `NEXTAUTH_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`,
+     `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID`, `OIDC_ISSUER_URL` (F16). `NEXT_PUBLIC_*` are fixed at
+     build time, so this needs the rebuild in step 4
+   - add `DEMO_MODE` with the value `true`
+   - add `DEMO_REVIEWER_PASSWORD`: a new generated password, kept where the review notes are
+     kept, never in the repository
+   - check `FIRSTLINE_SERVICE_KEY` is set (without it the reset answers 401 to everyone)
+   - set `FIRSTLINE_SETUP_CODE` if it isn't (it closes the first-run page during step 5A)
+4. **Deploy** (a full rebuild). The `migrate` service applies `0053_demo_state` and
+   `0054_demo_state_last_write`; both only add, so the gate reports no risky statements. The
+   server now runs the new code with `DEMO_MODE` on and no marker, which means it behaves exactly
+   as before: the old seeded accounts still sign in and nothing is blocked. Check before going on:
+   - `https://demo.firstline.care/api/health` answers 200
+   - `https://demo.firstline.care/api/org/profile` has no `demo` key yet
+   - `curl -s -o /dev/null -w '%{http_code}' https://demo.firstline.care/admin` prints `307` (the
+     proxy is in the image)
+5. **Make the database a clean demo.** The first seed refuses a database that holds data (it
+   answers 409 and names the tables), and the server's database holds the 10 users of the old
+   seeder under other ids. Two ways; each was rehearsed and both end with the same ids.
+
+   **5A. Empty it, then seed.** On the server, in one line so the two run back to back:
+
+   ```
+   docker exec -i <postgres container> psql -U <user> -d <database> -v ON_ERROR_STOP=1 \
+     < empty-database.sql \
+   && curl -fsS -X POST -H "Authorization: Bearer <FIRSTLINE_SERVICE_KEY>" \
+     https://demo.firstline.care/api/demo/reset
+   ```
+
+   Expected: `0 | 0 | 0` from the SQL, then `{"ok":true,"reset":true}`. `empty-database.sql` is
+   the block below: one transaction that deletes the rows of the 70 tables a reset empties,
+   children before parents, the same list and order the reset uses. It drops nothing.
+
+   ```sql
+   BEGIN;
+   DO $$
+   DECLARE t text;
+   BEGIN
+     FOREACH t IN ARRAY ARRAY[
+       'admin_notifications', 'admin_setup_checklist', 'admins', 'backup_restores',
+       'call_participants', 'care_team_conflicts', 'internal_message_thread_participants',
+       'internal_messages', 'med_orders', 'mission_attachments', 'mission_requests',
+       'note_edits', 'notification_deliveries', 'notification_recipients',
+       'oidc_access_tokens', 'oidc_authorization_codes', 'oidc_backchannel_auth_requests',
+       'oidc_client_credentials', 'oidc_device_codes', 'oidc_grants', 'oidc_interactions',
+       'oidc_pushed_authorization_requests', 'oidc_refresh_tokens', 'oidc_replay_detection',
+       'oidc_sessions', 'organization_profile', 'passkey_credentials', 'patient_care_team',
+       'patient_consents', 'patient_drafts', 'patient_follow_ups', 'patient_intakes',
+       'patient_media', 'patient_message_notices', 'pending_link_attempts', 'push_devices',
+       'rx_order_access', 'rx_order_access_attempts', 'security_questions',
+       'staff_bot_link_tokens', 'staff_bot_links', 'staff_bot_settings', 'staff_confirmations',
+       'telegram_link_codes', 'telegram_messages', 'telegram_thread_participants',
+       'totp_credentials', 'user_agreements', 'user_feedback', 'user_follow_up_emails',
+       'user_messages', 'user_notifications', 'user_profile_logs',
+       'user_profile_update_requests', 'user_settings', 'visits', 'backups', 'calls', 'notes',
+       'telegram_intake_tokens', 'video_call_sessions', 'rx_orders', 'telegram_threads',
+       'legal_document_versions', 'notifications', 'legal_documents', 'patients', 'missions',
+       'internal_message_threads', 'users'
+     ] LOOP
+       EXECUTE format('DELETE FROM %I', t);
+     END LOOP;
+   END $$;
+   SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM patients) AS patients,
+          (SELECT count(*) FROM demo_state) AS marker;  -- expect 0, 0, 0
+   COMMIT;
+   ```
+
+   What must stay, and does: the schema `drizzle` (the migration bookkeeping: with it gone the
+   next deploy's `migrate` service would try to install the whole schema over the existing tables
+   and fail the deploy), every table itself, and the rows of `icd10_codes` and `cpt_codes`. So
+   no `DROP SCHEMA`, no `DROP DATABASE`, no recreating the database in Coolify, no `TRUNCATE`.
+   If the list has gone stale (a table added since), the delete stops on a foreign key, the
+   transaction rolls back and nothing is changed: regenerate the list from `WIPE_TABLES` and
+   `planWipeOrder` in `apps/web/lib/demo/resetPlan.ts`.
+
+   The window: between the `COMMIT` and the seed call the database is empty and the server is
+   not a demo yet, so the first-run `/setup` page is public. An account created there in that
+   moment would be an admin, and the seed call would then refuse. Running the two as one line
+   keeps it to about a second, and with `FIRSTLINE_SETUP_CODE` set the page asks for the code as
+   well. If the seed call answers 409, run the line again.
+
+   **5B. No empty database at all.** Write the marker by hand, then make the ordinary call:
+
+   ```
+   docker exec -i <postgres container> psql -U <user> -d <database> -v ON_ERROR_STOP=1 \
+     -c "INSERT INTO demo_state (id, seed_version) VALUES (1, 'before-the-demo')" \
+   && curl -fsS -X POST -H "Authorization: Bearer <FIRSTLINE_SERVICE_KEY>" \
+     https://demo.firstline.care/api/demo/reset
+   ```
+
+   The marker makes the server a demo, and the seed version that doesn't match makes the call
+   empty and seed the database in its own single transaction. One statement, no table list, no
+   window. It is a person saying by hand "this database may be wiped": only ever on this server.
+6. **Check it.**
+   - `https://demo.firstline.care/api/org/profile` has `"demo":{"roles":["admin"],"notice":…}`
+     and the name "Firstline Demo Clinic"
+   - `curl -s -X POST https://demo.firstline.care/api/demo/session` answers 200 with
+     `"success":true`
+   - `curl -s -i -X POST https://demo.firstline.care/api/admin/POST/create-user` answers 403 with
+     `{"error":"Not available in the demo","demo":true,"code":"demo_blocked"}` and the header
+     `X-Robots-Tag: noindex, nofollow`
+   - in a private window, **Enter the demo** opens the patient dashboard, and the reviewer account
+     signs in through the password form
+7. **Nightly call.** A scheduled task on the web app in Coolify, container `web`, at `0 3 * * *`.
+   The image has no curl, so Bun makes the request, and the key comes from the container's own
+   settings:
+
+   ```
+   bun -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/demo/reset', { method: 'POST', headers: { authorization: 'Bearer ' + process.env.FIRSTLINE_SERVICE_KEY } }).then(async (r) => { console.log(r.status, await r.text()); process.exit(r.ok ? 0 : 1); }, (e) => { console.error(String(e)); process.exit(1); })"
+   ```
+
+   It prints `200 {"ok":true,"reset":true}` after a day with changes, or after 20 hours without,
+   and `200 {"ok":true,"reset":false,"reason":"clean"}` when there is nothing to do; it exits 1 on
+   anything else. The same as a cron line on the server, with the key in a root-only file:
+   `0 3 * * * curl -fsS -X POST -H "Authorization: Bearer $(cat /root/.firstline-demo-key)" https://demo.firstline.care/api/demo/reset`
+8. **Afterwards.** Tell Kyle the database was replaced (F17). `app.firstline.care` keeps answering
+   until a phone build with the new address is out (Phase 3). Passkeys and web sessions made on
+   the old address stop working; only seeded accounts existed.
 
 ### Phase 2: sync on the server (shared with the on-demand admin tools plan)
 
@@ -453,16 +622,17 @@ Answered on the question page (board `demo-mode`), 14 Dec 2026.
 | Q10 | Plan in-app account deletion now? | Yes, now, alongside the demo. Its own plan: `account-deletion-plan.md`. |
 | Q11 | Two visitors at the same moment can read each other's text until the reset. Close that too? | No, accept it (15 Dec). |
 | Q12 | How should trying a photo or voice note work? | Both: the real camera and microphone, kept on the device, plus a **Use a sample** button (15 Dec). |
+| Q13 | Sending feedback in the demo? | Default carried out in Phase 1 (not answered by Kyle): feedback as text works; a request that carries a file is refused whole with the demo's 403, in the route, before anything is saved. |
+| Q14 | Denying a new signup in the demo? | Default carried out in Phase 1 (not answered by Kyle): it works for people waiting for approval; the route refuses any other account with the demo's 403. Outside a demo the route is unchanged. |
 
 ## Open questions
 
 Raised while building Phase 0 (15 Dec 2026). Not on the question page (board `demo-mode`) yet.
-Each has a default, so nothing waits.
+Each has a default, so nothing waits. Q13 and Q14 moved to the table above when Phase 1 carried
+out their defaults.
 
 | # | Question | Default |
 | --- | --- | --- |
-| Q13 | Sending feedback is blocked in the demo, because the same request can carry attached files. D11 expects feedback to work. Allow it? | Yes, in Phase 1: let the text through and refuse only the file. Blocked until then. |
-| Q14 | Denying a new signup is blocked in the demo: the route accepts any user id, so a visitor could deny the demo's own accounts. Allow it for people waiting for approval only? | Yes, in Phase 1, with that check in the route. Blocked until then. |
 | Q15 | Sending a photo to a patient always uses Telegram's own servers, even when `TELEGRAM_BOT_API_URL` names another one (text and audio follow the setting). Kept as it was in Phase 0. Make it follow the setting? | Yes, as its own small fix, not part of the demo. |
 | Q16 | `pnpm db:seed-demo` now also writes the `demo_state` row, so any database it filled becomes a demo once `DEMO_MODE=true` is set. Is that the intended second key (D2)? | Yes. Without `DEMO_MODE` the row does nothing. |
 
@@ -477,6 +647,10 @@ Each has a default, so nothing waits.
   route that stores a file (`lib/demo/policy.test.ts` fails otherwise).
 - Messages to Telegram go through `callTelegramBotApi()` in `lib/telegram-send.ts`. Nothing else
   names the Bot API or imports the Telegram package.
+- An admin section whose routes are all blocked goes into `lib/demo/adminSections.ts` (the
+  dashboard shows the note instead of mounting it). A new table goes into `WIPE_TABLES` or
+  `KEEP_TABLES` in `lib/demo/resetPlan.ts`. A lookup that uses POST and runs while someone only
+  looks around goes into `POSTS_THAT_ONLY_READ` there.
 - Change the seed data in `lib/demo/seed.ts`, give each new row an `id: id("<table>", "<key>")`,
   and bump `SEED_VERSION`.
 - User-facing docs for the demo ship in the phase that makes it live, not before. After moving
@@ -494,6 +668,11 @@ Each has a default, so nothing waits.
 - **Account deletion** (`docs/features/account-deletion-plan.md`, draft): needed for the
   same App Store submission (F15, F20). The demo's accounts are shared, so deletion is blocked in
   demo; classify its routes in `lib/demo/policy.ts` when they exist.
+- **Sign-in hardening** (`fix-mobile-auth`): every demo visitor is the same seeded account.
+  Anything that ends an account's other sessions (password change, "sign out everywhere") must
+  be blocked in demo when that branch merges, or one visitor signs all the others out.
+- **`fix-web-image-and-logs`**: carries the same "include proxy.ts in the web image" commit this
+  branch cherry-picked. Identical change, so the two merge cleanly.
 - **Branches that carry `app.firstline.care`** (F16): `feat/app-invite-links` and `feat/staff-bot`
   use it in `apps/site`. Whichever merges after Phase 1 points those links at the new address.
 
@@ -502,11 +681,11 @@ Each has a default, so nothing waits.
 | Phase | Status |
 | --- | --- |
 | 0 Groundwork | Built on `feat/demo-mode` (15 Dec 2026), not merged |
-| 1 Web demo | Not started |
+| 1 Web demo | Built on `feat/demo-mode` (15 Dec 2026), not merged, **not deployed** |
 | 2 Sync on the server | Not started |
 | 3 Phone app | Not started |
 | 3B Try a photo or voice note | Not started |
 | 4 For clinicians | Not started |
 
-Next task: Phase 1 (web demo), starting with `lib/demo/reset.ts` and the policy in `proxy.ts`.
-No open question blocks it; Q13 and Q14 have defaults that Phase 1 carries out.
+Next task: deploy Phase 1 by the steps under "Phase 1, Deploy" (a person or the lead; nothing
+on a server was touched while building it). Then Phase 2. Q15 and Q16 keep their defaults.

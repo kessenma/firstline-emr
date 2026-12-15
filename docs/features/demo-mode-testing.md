@@ -52,8 +52,86 @@ about the seed writing the same ids every time.
 | Docs references | `node apps/docs/scripts/code-refs.mjs` | 109 references in 26 pages resolve |
 | Commit messages | `commitlint --from origin/main --to HEAD` | Clean |
 
+### Phase 1 (15 Dec 2026, branch `feat/demo-mode`)
+
+Phase 1 makes a server with both keys a demo. The checks are about three things: a demo refuses
+what it should and nothing leaves it; a reset puts back exactly the seed; and a server without
+`DEMO_MODE` is the server it was. Nothing was deployed: every run below is local.
+
+| What | How | Result |
+| --- | --- | --- |
+| Types | `pnpm check-types` in `apps/web`, before every commit | 1 error, the one from the baseline |
+| Unit tests, web | `pnpm test` in `apps/web` | 265 pass, 0 fail, 30 files (178 before; 87 new) |
+| Unit tests, shared | `pnpm test` in `packages/shared` | 47 pass, 0 fail |
+| Every table is emptied or kept on purpose | `lib/demo/resetPlan.test.ts` against the Drizzle schema | 73 tables: 70 emptied, 3 kept (`demo_state`, `icd10_codes`, `cpt_codes`), none in both, none in neither |
+| No kept table points at an emptied one | Same file, foreign keys read from the baseline (93) | None. The reset checks again against the live database before it deletes |
+| Delete order | `planWipeOrder` on the baseline's foreign keys | Children first for all 93; a cycle is refused by name |
+| Phone sign-in answer unchanged | The route before and after the shared builder, same requests, bodies compared byte for byte | 6 of 6 equal (2 accounts: signed in, wrong password, missing field) |
+| Migration is only the new column | Read `0054_demo_state_last_write.sql`; `drizzle-kit generate` again | One `ALTER TABLE … ADD COLUMN`; "No schema changes" |
+| Baseline | `pnpm db:baseline:check` | Current, covers `0054_demo_state_last_write` |
+| Migration on a database that is already a demo | Deploy gate (`check-migrations.ts --apply`) on a seeded demo database at 0053 | "No risky statements", applied, marker and data untouched |
+| End to end, dev server | A script against a fresh database and `next dev`: 11 steps (below), run twice in a row on two fresh databases | 153 of 153 checks, 11 of 11 steps, both runs |
+| Production build | `next build` as the Dockerfile runs it, then `bun server.js` on the standalone output, `DEMO_MODE` on and then unset on the same database | 32 of 32 checks in 4 steps. The proxy is built for the Node.js runtime (`functions-config-manifest.json`), reads the marker, blocks straight after the first seed, and records changes |
+| Deploy steps | A database like the server's (old seed data, no marker, ids the seed doesn't know); both ways of step 5, the health list, the scheduled command | 23 of 23 checks. Both ways end with the same ids in every table; migration bookkeeping and code lists untouched |
+| Browser, every admin section | Local browser on the dev server, entered through the card; each of the 26 sections opened in light and in dark | 10 show the note and send no request; 16 load with no failed request and no error message |
+| Browser, the rest | Sign-in page, one-click entry, banner, a chart, a chat message, refused actions | Listed under "Browser pass" below |
+| Docs references | `node apps/docs/scripts/code-refs.mjs` | 109 references in 26 pages resolve |
+| Commit messages | `commitlint --from origin/main --to HEAD` | Clean |
+
+The 11 steps of the end-to-end run, `DEMO_MODE=true` unless said:
+
+| Step | Checks |
+| --- | --- |
+| Switch on, no marker: nothing about the demo is on | 4 |
+| First seed refused when users exist and there is no marker (409, tables named, nothing changed); 401 without the key | 7 |
+| Empty database + reset call = first seed; profile has `demo`; "Firstline Demo Clinic"; `noindex` | 9 |
+| `/api/demo/session` answers what `/api/auth/mobile-login` answers (keys and their order); the token works; web sign-in through the "demo" provider; entering is not a change | 20 |
+| 23 blocked requests answer the contract's 403 with `noindex`: create user, admin add and remove, backups, server setup and report, organization save, three uploads, sign-up, password reset, authenticator and passkey setup, an unknown admin route, feedback with a file, denying anyone but a waiting signup. Row counts equal in all 73 tables before and after | 52 |
+| Allowed things work: create a patient, write a note, approve a waiting signup, feedback as text, a chat message (stored, shown in the thread), an announcement, Clear Test Data | 9 |
+| Nothing left the server: mail, Telegram and push addresses point at a local stand-in that logs requests | 2 (0 requests) |
+| Reset: the deleted patient is back with its id, the visitor's rows are gone, primary keys equal the first seed in all 72 tables (140 rows), old token and old web session still work, reviewer account recreated; a second call answers `clean` and writes nothing | 17 |
+| Two resets at once | 3 (one ran, one `locked`) |
+| Reset on entry: after 31 quiet minutes with a change; not twice in 30 minutes; not while someone is active; forced by a different seed version; not when nothing was changed; after 21 hours even when nothing was changed | 16 |
+| `DEMO_MODE` unset, same database with its marker: session and reset 404, no `demo` key, no `noindex`, the "demo" sign-in gone, blocked routes reach their own checks. Control: the same chat message now reaches the Telegram stand-in | 14 |
+
+One reset, measured with Postgres's row counters on a database with 167 rows (the seed's 140 plus
+a visitor's): 166 deleted, 140 inserted, 8 updated. With nothing to undo: 0.
+
+Browser pass (screenshots were kept outside the repository; the list went to the lead):
+
+- Sign-in page: the card above the form, no sign-up and no forgot-password link, banner on top.
+  Light and dark.
+- **Enter the demo**: one click, lands on the patient dashboard as the seeded admin, banner on.
+- A visit that only looks (home, dashboard, a chart, messages, notifications, profile, admin):
+  `last_write_at` stays unset, so the next reset call answers `clean`.
+- A chart, and a message typed into the patient chat: shown as sent in the thread, stored, and
+  no request reached the Telegram stand-in.
+- Refused actions: **Set Up Authenticator**, **Add Passkey** and a profile photo each show
+  "Not available in the demo" (the banner turns dark with the server's message for six seconds;
+  the photo dialog also shows it in place). No sign-out, no crash.
+- Admin, Notifications: the two push parts show the note instead of a raw "403 Forbidden".
+
+Not checked in Phase 1:
+
+- Anything on a real server: no DNS, no deploy, no Coolify scheduled task, no image built by
+  Docker. The standalone build was run with `bun server.js` on a Mac, not inside the image; the
+  deploy steps include the one-line check that the proxy is in the image.
+- The sync service. The reset was written for it (DELETE, one transaction, no dropped tables,
+  skipped when there is nothing to undo), and the lead's measurements with the real service were
+  made on a seeded database from this branch, not by these runs.
+- The docs site build (`pnpm build` in `apps/docs`). One table row was added; the reference check
+  ran.
+- Feedback with a file from the feedback form in the browser (checked by request only).
+- Two server processes sharing one database. The change mark repeats at most once a minute for
+  that case; only one process was ever run.
+
+To run it again: `~/.hermes/cache/scratch/demo-w2/` on the build machine holds `e2e.py` (the
+end-to-end run), `standalone-proof.py`, `deploy-rehearsal.py` and the scripts they call. They
+need a throwaway Postgres and made-up settings, and take about four minutes each.
+
 Notes for the merge:
 
+- Phase 1 added **0054** (`0054_demo_state_last_write`): same renumbering as 0053 below.
 - The migration got number **0053** (`0053_demo_state`). Other open branches also hold 0053 and
   0054: renumber at merge by regenerating, not by hand.
 - Bring another branch's edits to the seeder across in two steps: merge the commit "move the demo
@@ -79,6 +157,21 @@ To run the database checks again: an empty throwaway Postgres, `bun scripts/chec
       Server setup section reads this list): "Only for a public demo server that holds made-up patients. Leave it unset
       on your server; on its own it changes nothing." Text in
       `packages/shared/src/server-config/registry.ts`.
+- [ ] Wording on the sign-in page of a demo: "Look around the demo", "No account needed. You come
+      in as an admin of a made-up clinic and can open everything.", button **Enter the demo**.
+      `apps/web/components/demo/EnterDemoCard.tsx`
+- [ ] Wording of the note in a section the demo doesn't run, and the one line on what each of the
+      10 sections and 2 parts does. `apps/web/lib/demo/adminSections.ts`,
+      `components/adminDashboard/shared/DemoBlockedSection.tsx`
+- [ ] The banner: thin, grey, on every page, and dark for six seconds with "Not available in the
+      demo. Nothing was changed." when something is refused. Is it visible enough, or too much?
+- [ ] Colours of "Firstline Demo Clinic" (teal `#0f766e`, amber `#b45309`) and the short name
+      "Demo Clinic". `DEMO_ORGANIZATION` in `apps/web/lib/demo/seed.ts`
+- [ ] Twenty hours before untouched data is reset anyway, and 30 quiet minutes before a visitor
+      gets fresh data: right for how the demo will be shown?
+- [ ] After the deploy: the reviewer account signs in on the real address, and the nightly task
+      shows up in Coolify's task log with `200`.
+- [ ] Paste the two notes from `demo-mode-claude-md-changes.md` into the CLAUDE.md files.
 
 ## Found along the way (not fixed)
 
@@ -88,20 +181,32 @@ To run the database checks again: an empty throwaway Postgres, `bun scripts/chec
   servers; text and audio follow the setting. Kept as it was (plan Q15).
   `apps/web/app/api/telegram-thread/[telegramChatId]/send-photo/route.ts`
 - Four places still send through the `node-telegram-bot-api` package rather than
-  `lib/telegram-send.ts`. Each has a demo guard now; moving them is Phase 1.
+  `lib/telegram-send.ts`. Each has a demo guard; they were left as they are in Phase 1.
   `apps/web/utils/telegram/signupConfirmation.ts`, `utils/telegram/sendPatientDeletionMessage.ts`,
   `app/api/telegram-thread/new-thread/route.ts`,
   `app/api/telegram-thread/[telegramChatId]/new-patient/route.ts`
 - Under `bun test`, importing `node-telegram-bot-api` makes later imports load fresh copies of
   every module. Tests that need those helpers run them in a child process.
   `apps/web/lib/demo/senders.test.ts`
-- Sending feedback is blocked in the demo policy because the request can carry a file; the plan
-  expects feedback to work (plan Q13). `apps/web/app/api/feedback/route.ts`
-- Denying a new signup is blocked in the demo policy because the route accepts any user id (plan
-  Q14). `apps/web/app/api/admin/POST/deny-users/route.ts`
 - The notifications server (Go) has no demo check. The demo doesn't run it today.
   `apps/notifications-server/`
-- `storageService.upload()` now throws `DemoBlockedError` on a demo. Routes that catch upload
-  errors will answer their usual 500 until Phase 1 turns it into the contract's 403.
 - The plan counts 302 API routes; the walk in `lib/demo/policy.test.ts` finds 304 (81 under
   `/api/admin`, as planned).
+- `main`'s web image doesn't copy `proxy.ts`, so its redirects (and, with this branch, the demo
+  policy) don't run in the image. The fix is on `fix-web-image-and-logs`; this branch
+  cherry-picked it. `apps/web/Dockerfile`
+- 72 of the 190 route files that change data don't use the session check in `lib/dal.ts` (their
+  own check, `getServerSession`, `requireAdmin`, or none because they are public). A demo's
+  "someone is active" time is recorded only by the ones that do; the "something changed" time is
+  recorded in the proxy for that reason. `apps/web/lib/dal.ts`, `apps/web/app/api/`
+- **Set Up Authenticator** and **Add Passkey** sit inside the profile form without
+  `type="button"`, so a click also submits the form and logs "Validation failed".
+  `apps/web/components/user-profile/UserProfileView.tsx`
+- With no translation service (the demo server runs none), `/api/translate` answers 500 and the
+  chat's "Translate to Arabic?" dialog shows the untranslated text as the translation.
+  `apps/web/app/api/translate/route.ts`
+- The chat shows large empty circles where sender pictures would be; no pictures are seeded.
+- A chart's top buttons (Care Team, Send to Chat, Export PDF) slide under the fixed header
+  icons when the page is scrolled. `apps/web/components/patient-chart/`
+- The demo's entry limit and the forgot-password limit count per address in memory, in one
+  process: a restart clears them. `apps/web/lib/auth-db-helpers.ts`

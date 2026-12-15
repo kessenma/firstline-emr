@@ -88,7 +88,10 @@ voice notes on the device and never send them (plan D10, Phase 3B).
 ## 5. Reset
 
 `POST /api/demo/reset`, `Authorization: Bearer <FIRSTLINE_SERVICE_KEY>`.
-`200 { ok: true, reset: true | false, reason?: "locked" }`. `404` when not a demo.
+`200 { ok: true, reset: true | false, reason?: "locked" | "clean" }`. `404` when not a demo.
+`reason: "clean"`: nothing was changed since the last reset and the data is under 20 hours old,
+so the call did nothing (every reset is replayed to syncing phones, so one with nothing to undo
+is skipped). `reason: "locked"`: another reset is running.
 Clients never call it. After a reset every seeded record has the same id as before, and sessions
 stay valid. A record a visitor created is gone: a save to it answers `404` or `409`, and the client
 shows "The demo was reset. Reload to continue." when `demo` is set.
@@ -117,5 +120,6 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 | --- | --- |
 | `DEMO_MODE` | `true` turns the demo on, but only together with the `demo_state` row (plan D2). Anything else, or unset: off. |
 | `FIRSTLINE_SERVICE_KEY` | Existing. Authorizes `/api/demo/reset`. |
+| `DEMO_REVIEWER_PASSWORD` | Optional, demo only. When set, every reset also creates the admin account `reviewer@demo.firstline.local` with this password (plan Q5). Clients need to know nothing about it: it signs in through the ordinary password form. |
 
 `isDemo()` in `apps/web/lib/demo/config.ts` is the only place that reads them.
