@@ -41,6 +41,10 @@ func main() {
 		log.Fatalf("❌ Configuration error: %v", err)
 	}
 
+	// From here on, no log line carries a bot token or a key (logsafe.go).
+	secrets = newSecretRedactor(config.TelegramToken, config.StaffBotToken, config.ServiceKey, config.StorageSecret)
+	log.SetOutput(secrets.Writer(os.Stderr))
+
 	// Initialize API client
 	apiClient = NewAPIClient(config)
 
@@ -247,7 +251,8 @@ func extractLinkCode(text string) string {
 // handleLinkCode attempts to link a patient via code
 // Returns true if the code was handled (success or pending), false to fall through
 func handleLinkCode(ctx context.Context, b *bot.Bot, msg *models.Message, chatID, code string) bool {
-	log.Printf("🔗 Link code detected | chat: %s | code: %s", chatID, code)
+	// A code links a chat to a patient's record: it stays out of the log.
+	log.Printf("🔗 Link code detected | chat: %s", chatID)
 
 	result, err := apiClient.LinkPatient(ctx, code, chatID)
 	if err != nil {
@@ -268,8 +273,7 @@ func handleLinkCode(ctx context.Context, b *bot.Bot, msg *models.Message, chatID
 			ChatID: msg.Chat.ID,
 			Text:   welcomeMsg,
 		})
-		log.Printf("✅ Patient linked | chat: %s | patient: %s (%s)",
-			chatID, result.PatientName, result.PatientID)
+		log.Printf("✅ Patient linked | chat: %s | patient: %s", chatID, result.PatientID)
 		return true
 	}
 
@@ -283,7 +287,7 @@ func handleLinkCode(ctx context.Context, b *bot.Bot, msg *models.Message, chatID
 			ChatID: msg.Chat.ID,
 			Text:   pendingMsg,
 		})
-		log.Printf("⏳ Link code pending | chat: %s | code: %s", chatID, code)
+		log.Printf("⏳ Link code pending | chat: %s", chatID)
 		return true
 	}
 
@@ -306,61 +310,33 @@ func handleLinkCode(ctx context.Context, b *bot.Bot, msg *models.Message, chatID
 	}
 
 	// Invalid/expired code — fall through to normal flow
-	log.Printf("⚠️ Invalid link code | chat: %s | code: %s | error: %s",
-		chatID, code, result.Error)
+	log.Printf("⚠️ Invalid link code | chat: %s | error: %s", chatID, result.Error)
 	return false
 }
 
+// logIncomingMessage notes that a message arrived: its kind, its chat and its
+// size. Who wrote it and what it says stay out of the log.
 func logIncomingMessage(msg *models.Message) {
-	userInfo := "Unknown"
-	if msg.From != nil {
-		userInfo = fmt.Sprintf("%s (@%s, ID: %d)",
-			msg.From.FirstName,
-			msg.From.Username,
-			msg.From.ID)
-	}
-
 	kind := "unknown"
-	extra := ""
+	size := len([]rune(msg.Text))
 	if msg.Text != "" {
+		kind = "text"
 		if strings.HasPrefix(msg.Text, "/") {
-			fields := strings.Fields(msg.Text)
-			cmd := ""
-			args := ""
-			if len(fields) > 0 {
-				cmd = fields[0]
-				if len(fields) > 1 {
-					args = strings.Join(fields[1:], " ")
-				}
-			}
 			kind = "command"
-			if args != "" {
-				extra = fmt.Sprintf(" | Command: %s | Args: '%s'", cmd, args)
-			} else {
-				extra = fmt.Sprintf(" | Command: %s", cmd)
-			}
-		} else {
-			kind = "text"
-			extra = fmt.Sprintf(" | Text: '%s'", msg.Text)
 		}
-	} else if msg.Photo != nil && len(msg.Photo) > 0 {
+	} else if len(msg.Photo) > 0 {
 		kind = "photo"
-		if msg.Caption != "" {
-			extra = fmt.Sprintf(" | Caption: '%s'", msg.Caption)
-		}
+		size = len([]rune(msg.Caption))
 	} else if msg.Video != nil {
 		kind = "video"
-		if msg.Caption != "" {
-			extra = fmt.Sprintf(" | Caption: '%s'", msg.Caption)
-		}
+		size = len([]rune(msg.Caption))
 	} else if msg.Audio != nil {
 		kind = "audio"
 	} else if msg.Voice != nil {
 		kind = "voice"
 	}
 
-	log.Printf("📨 Type: %s | From %s | Chat: %d%s",
-		kind, userInfo, msg.Chat.ID, extra)
+	log.Printf("📨 Type: %s | Chat: %d | Characters: %d", kind, msg.Chat.ID, size)
 }
 
 // saveTelegramThread is a helper to create/update threads

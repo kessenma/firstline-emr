@@ -52,13 +52,12 @@ function isRateLimited(chatId: string): boolean {
  */
 export async function POST(request: NextRequest) {
   try {
-    // Auth: FIRSTLINE_SERVICE_KEY or session/JWT
-    const session = await verifySessionFromRequest(request);
+    // Auth: FIRSTLINE_SERVICE_KEY only. The bot service is the one caller.
     const authHeader = request.headers.get("authorization");
     const hasBearerToken = authHeader?.startsWith("Bearer ");
 
     let isSystemAuth = false;
-    if (hasBearerToken && !session) {
+    if (hasBearerToken) {
       const token = authHeader!.substring(7);
       if (token !== process.env.FIRSTLINE_SERVICE_KEY) {
         return NextResponse.json({ error: "Invalid token" }, { status: 401 });
@@ -66,7 +65,7 @@ export async function POST(request: NextRequest) {
       isSystemAuth = true;
     }
 
-    if (!session && !isSystemAuth) {
+    if (!isSystemAuth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
