@@ -1,6 +1,8 @@
 // apps/web/app/api/upload-license/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
+import { isAccountId, licenseUploadGrant } from "@/lib/licenseUploadAccess";
 import { storageService } from "@/lib/storage";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -12,6 +14,10 @@ import { demoBlockedResponse } from "@/lib/demo/http";
  *
  * Uploads a medical license file to RustFS object storage and saves metadata to database.
  * Supports PDF and image file types.
+ *
+ * Accepted from the account's own signed-in session, from an admin, and from
+ * the sign-up step right after the account was made (it has no session yet,
+ * so the route is public in proxy.ts). The rule is lib/licenseUploadAccess.ts.
  *
  * Uses the shared StorageService for consistent upload handling.
  * See: apps/web/lib/storage/storage-service.ts
@@ -98,6 +104,36 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Who is this file for, and may this caller add it? Decided before
+    // anything is stored.
+    const caller = await verifySessionFromRequest(req);
+    const [account] = isAccountId(userId)
+      ? await db
+          .select({
+            id: users.id,
+            accountType: users.accountType,
+            authorized: users.authorized,
+            isAdminCreated: users.isAdminCreated,
+            createdAt: users.createdAt,
+            lastLogin: users.lastLogin,
+            doctorSpecialty: users.doctorSpecialty,
+            medicalLicenses: users.medicalLicenses,
+          })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1)
+      : [];
+    const grant = licenseUploadGrant(caller, account ?? null, specialty);
+    if (!grant) {
+      if (caller?.isAdmin && !account) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+      }
+      return NextResponse.json(
+        { error: "A license can't be uploaded for this account from here." },
+        { status: 403 },
+      );
+    }
+
     // Clean specialty name for folder (remove spaces, special chars)
     const cleanSpecialty = specialty
       .replace(/[^a-zA-Z0-9]/g, "_")
@@ -168,6 +204,13 @@ export async function POST(req: NextRequest) {
 
     let updatedLicenses;
     if (existingLicenseIndex >= 0) {
+      // The sign-up step only fills an empty slot; a signed-in upload replaces.
+      if (grant === "signup") {
+        return NextResponse.json(
+          { error: "A license can't be uploaded for this account from here." },
+          { status: 403 },
+        );
+      }
       // Update existing license
       updatedLicenses = [...currentLicenses];
       updatedLicenses[existingLicenseIndex] = licenseData;

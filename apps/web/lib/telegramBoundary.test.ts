@@ -33,8 +33,6 @@ const MAY_USE_THE_PACKAGE: Record<string, RegExp> = {
   "utils/telegram/signupConfirmation.ts": /if \(await isDemo\(\)\) return;/,
   "utils/telegram/sendPatientDeletionMessage.ts": /if \(await isDemo\(\)\) return;/,
   "app/api/telegram-thread/new-thread/route.ts": /if \(await isDemo\(\)\) \{\s*return NextResponse\.json\(demoBlockedBody\(\)/,
-  "app/api/telegram-thread/[telegramChatId]/new-patient/route.ts":
-    /if \(await isDemo\(\)\) \{\s*return NextResponse\.json\(demoBlockedBody\(\)/,
 };
 
 function sourceFiles(): string[] {

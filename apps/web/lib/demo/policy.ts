@@ -229,7 +229,6 @@ const OTHER_RULES: DemoRule[] = [
 
   // ── The patient bot's own routes ──────────────────────────────────────────
   write("/api/telegram-thread/new-thread", "block", WHY.patientBot),
-  write("/api/telegram-thread/[telegramChatId]/new-patient", "block", WHY.patientBot),
 
   // ── Admin tools that live outside /api/admin ──────────────────────────────
   both("/api/powersync/pending-queue", "block", "block", WHY.server),
