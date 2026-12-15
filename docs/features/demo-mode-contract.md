@@ -83,7 +83,9 @@ The server accepts these and reports success, and nothing leaves it:
 | Registering a push device | `200`, nothing stored (the phone should not ask for push permission in demo anyway) |
 
 File uploads are **not** in this list: they answer the 403 above. Clients keep demo photos and
-voice notes on the device and never send them (plan D10, Phase 3B).
+voice notes on the device and never send them (plan D10, Phase 3B). They show such an item with
+the words "Demo: kept on this device, not uploaded". The chat's `send-photo` and `send-audio`
+requests, which would point a message at an uploaded file, answer the same 403.
 
 ## 5. Reset
 
