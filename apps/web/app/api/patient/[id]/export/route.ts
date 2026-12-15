@@ -89,7 +89,6 @@ export async function GET(
     const modeParam = request.nextUrl.searchParams.get("mode");
     const mode = modeParam === "anon" ? "anon" : "full";
 
-    console.log("[Debug] Exporting patient data:", patientId, "mode:", mode);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -114,7 +113,6 @@ export async function GET(
     }
 
     const patient = patientDoc[0];
-    console.log("[Debug] Patient found:", patient.id);
 
     // Fetch Med Orders
     const patientMedOrders = await db
@@ -122,7 +120,6 @@ export async function GET(
       .from(medOrders)
       .where(eq(medOrders.patientId, patientId));
 
-    console.log("[Debug] Found", patientMedOrders.length, "med orders");
 
     const serializedMedOrders = patientMedOrders.map((order) => {
       const base = {
@@ -154,7 +151,6 @@ export async function GET(
       .from(rxOrders)
       .where(eq(rxOrders.patientId, patientId));
 
-    console.log("[Debug] Found", patientRxOrders.length, "rx orders");
 
     const serializedRxOrders = patientRxOrders.map((rx) => ({
       ...rx,
@@ -172,7 +168,6 @@ export async function GET(
       .from(notes)
       .where(eq(notes.patientId, patientId));
 
-    console.log("[Debug] Found", patientNotes.length, "notes");
 
     const serializedNotes = patientNotes.map((note) => ({
       ...note,
@@ -214,10 +209,6 @@ export async function GET(
       }
     }
 
-    console.log(
-      "[Debug] Telegram thread:",
-      telegramThread ? "found" : "not found",
-    );
 
     const telegram = telegramThread
       ? {
@@ -245,7 +236,6 @@ export async function GET(
       telegram,
     };
 
-    console.log("[Debug] Export payload prepared successfully");
 
     return NextResponse.json(payload, { status: 200 });
   } catch (error) {
