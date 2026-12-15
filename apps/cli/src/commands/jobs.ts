@@ -16,7 +16,7 @@ async function list(ctx: CommandContext): Promise<ExitCodeValue> {
   const query = new URLSearchParams({ limit: String(limit) });
   if (kind) query.set("kind", kind);
   const res = await s.api.request<{ jobs: JobLike[] }>(`${JOBS_PATH}?${query}`);
-  // The list route may not filter by kind; filter here as well.
+  // The list route filters by ?kind= (P8-E on); older servers ignore it, so filter here as well.
   const jobs = (res.body.jobs ?? []).filter((j) => !kind || j.kind === kind).slice(0, limit);
   if (!jobs.length) ctx.out.line("No jobs.");
   for (const j of jobs) ctx.out.line(jobRow(j));

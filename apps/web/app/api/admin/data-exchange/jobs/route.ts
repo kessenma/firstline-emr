@@ -1,5 +1,6 @@
 // app/api/admin/data-exchange/jobs/route.ts
-// POST: start an export of all charts (JSON) or an import (multipart upload). GET: recent jobs.
+// POST: start an export of all charts (JSON) or an import (multipart upload). GET: recent jobs
+// (`?limit=`, `?kind=` one job kind).
 // Admin only, or a command-line key: listing needs any scope; POST serves two scopes, so it asks
 // "any" and checks export (export_all) or import (an upload) inside. Shapes: lib/fhir/jobs/api.ts.
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ import {
   createExportAllJob,
   createImportJob,
   listJobViews,
+  parseJobKindFilter,
 } from "@/lib/fhir/jobs/service";
 
 /** Next's default `proxyClientMaxBodySize`. */
@@ -63,8 +65,9 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   return withAdmin(request, async () => {
-    const limit = Number(new URL(request.url).searchParams.get("limit") ?? "20");
-    const jobs = await listJobViews(limit);
+    const params = new URL(request.url).searchParams;
+    const limit = Number(params.get("limit") ?? "20");
+    const jobs = await listJobViews(limit, parseJobKindFilter(params.get("kind")));
     return NextResponse.json({ jobs } satisfies JobListResponse);
   }, { cliScope: "any" });
 }

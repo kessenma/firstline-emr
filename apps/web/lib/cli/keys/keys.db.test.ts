@@ -426,5 +426,19 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
       const view = await service.getJobView(job.id);
       expect(view.commandLine?.keyName).toMatch(/^Zz key /);
     });
+
+    test("GET /jobs?kind= lists only that kind; an unknown kind is 400", async () => {
+      await db.insert(schema.fhirJobs).values({ kind: "export_all", status: "cancelled", createdById: admin.userId });
+      const imports = await service.listJobViews(100, "import_file");
+      expect(imports.length).toBeGreaterThan(0);
+      expect(imports.every((j) => j.kind === "import_file")).toBe(true);
+      const exports = await service.listJobViews(100, service.parseJobKindFilter("export_all"));
+      expect(exports.length).toBeGreaterThan(0);
+      expect(exports.every((j) => j.kind === "export_all")).toBe(true);
+      expect(new Set((await service.listJobViews(100)).map((j) => j.kind)).size).toBeGreaterThan(1);
+      expect(service.parseJobKindFilter(null)).toBeNull();
+      expect(service.parseJobKindFilter("")).toBeNull();
+      expect(() => service.parseJobKindFilter("everything")).toThrow(/Unknown job kind/);
+    });
   });
 });

@@ -171,7 +171,16 @@ export async function getJobView(id: string): Promise<JobView> {
   return viewOf(await mustLoad(id));
 }
 
-export async function listJobViews(limit: number): Promise<JobView[]> {
+/** `?kind=` on GET /jobs (`firstline jobs --kind`): a job kind, or null for every kind; 400 otherwise. */
+export function parseJobKindFilter(raw: string | null): FhirJobKind | null {
+  if (raw === null || raw === "") return null;
+  if (!(FHIR_JOB_KINDS as readonly string[]).includes(raw)) {
+    throw new JobApiError(400, `Unknown job kind. Use one of: ${FHIR_JOB_KINDS.join(", ")}`);
+  }
+  return raw as FhirJobKind;
+}
+
+export async function listJobViews(limit: number, kind: FhirJobKind | null = null): Promise<JobView[]> {
   try {
     await sweepExpiredFiles(db as JobsDb, new Date());
   } catch {
@@ -183,7 +192,12 @@ export async function listJobViews(limit: number): Promise<JobView[]> {
   const jobs = await db
     .select()
     .from(fhirJobs)
-    .where(sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false`)
+    .where(
+      and(
+        sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false`,
+        kind ? eq(fhirJobs.kind, kind) : undefined,
+      ),
+    )
     .orderBy(desc(fhirJobs.createdAt))
     .limit(n);
   return viewsFor(jobs);
