@@ -2,16 +2,18 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { isValidUuid } from "@/lib/validation";
+import { intakeFormPatientView } from "@/lib/intakeFormView";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
 import { toPatientLanguage } from "@firstline/shared/org";
 
 /**
  * GET /api/telegram-intake-form/[token]
  *
- * Validates an intake token and returns the associated patient data.
+ * Validates an intake token and returns what the form shows about its patient
+ * (lib/intakeFormView.ts).
  *
  * @param token - Secure token string (64-char hex)
- * @returns Patient data and token submission status
+ * @returns The form's view of the patient and token submission status
  *
  * @example
  * curl "http://localhost:3000/api/telegram-intake-form/abc123..."
@@ -96,9 +98,9 @@ export async function GET(
 
     console.log("[telegram-intake-form][GET] Success - Returning patient data");
 
-    // Return patient data along with token submission status
+    // Only what the form shows, along with token submission status
     return NextResponse.json({
-      patient,
+      patient: intakeFormPatientView(patient),
       tokenSubmitted: submitted,
     });
   } catch (error) {
@@ -117,7 +119,7 @@ export async function GET(
  *
  * @param token - Secure token string (64-char hex)
  * @body Patient form data (firstName, lastName, etc.)
- * @returns Updated patient data and token submission status
+ * @returns The form's view of the updated patient and token submission status
  *
  * @example
  * curl -X POST "http://localhost:3000/api/telegram-intake-form/abc123..." \
@@ -342,7 +344,7 @@ export async function POST(
     );
 
     return NextResponse.json({
-      patient: updatedPatient,
+      patient: intakeFormPatientView(updatedPatient),
       tokenSubmitted: true,
     });
   } catch (error) {
