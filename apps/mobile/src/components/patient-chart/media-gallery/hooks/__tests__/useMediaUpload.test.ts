@@ -41,12 +41,25 @@ jest.mock('../../../../../services/OrgProfileService', () => ({
   orgProfileStore: { isDemo: jest.fn(() => false) },
 }));
 
-import { Alert } from 'react-native';
+jest.mock('@dr.pogodin/react-native-fs', () => ({
+  CachesDirectoryPath: '/caches',
+  mkdir: jest.fn(async () => undefined),
+  exists: jest.fn(async () => false),
+  moveFile: jest.fn(async () => undefined),
+  unlink: jest.fn(async () => undefined),
+}));
+
+import { Alert, Image } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { pick } from '@react-native-documents/picker';
 import { uploadPatientPhoto } from '../../../../../services/PatientMediaService';
+import { clearDemoMedia, demoMediaFor, demoMediaStore } from '../../../../../services/demoMedia';
+import { orgProfileStore } from '../../../../../services/OrgProfileService';
 import { useMediaUpload } from '../useMediaUpload';
+
+const setDemo = (demo: boolean) => (orgProfileStore.isDemo as jest.Mock).mockReturnValue(demo);
+const fsMock = jest.requireMock('@dr.pogodin/react-native-fs') as { moveFile: jest.Mock };
 
 const powersync = jest.requireMock('../../../../../hooks/powersync').__state as {
   isConnected: boolean;
@@ -64,9 +77,14 @@ const upload = uploadPatientPhoto as jest.Mock;
 const SHOT = { uri: 'file:///tmp/camera/shot.jpg', fileName: 'shot.jpg', fileSize: 120_000 };
 
 let alert: jest.SpyInstance;
+let fetchMock: jest.Mock;
 
-beforeEach(() => {
+beforeEach(async () => {
+  setDemo(false);
+  await clearDemoMedia();
   jest.clearAllMocks();
+  fetchMock = jest.fn();
+  (globalThis as any).fetch = fetchMock;
   // The hook removes a finished upload row after 1.5 s; no test waits for that.
   jest.useFakeTimers();
   powersync.isConnected = true;
@@ -163,5 +181,169 @@ describe('outside the demo: a photo for the chart', () => {
 
     expect(documentPicker).toHaveBeenCalledWith({ type: ['application/pdf'], allowMultiSelection: false });
     expect(upload).toHaveBeenCalledWith('patient-1', 'file:///tmp/docs/referral.pdf', 'referral.pdf');
+  });
+
+  it('keeps nothing in the demo list, and offers no sample', async () => {
+    camera.mockResolvedValue({ assets: [SHOT] });
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.pickFromCamera();
+      await result.current.addSamplePhoto();
+    });
+
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(demoMediaStore.getSnapshot()).toEqual([]);
+    expect(fsMock.moveFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('in the demo: a photo for the chart stays on the phone', () => {
+  const CHART = { kind: 'chart', patientId: 'patient-1' } as const;
+
+  /** Nothing went to the server, now or for later. */
+  const expectNothingSentOrQueued = () => {
+    expect(upload).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(powersync.execute).not.toHaveBeenCalled();
+    expect(chart.setPatientPhotos).not.toHaveBeenCalled();
+  };
+
+  beforeEach(() => setDemo(true));
+
+  it('opens the camera as usual, keeps the picture locally and uploads nothing', async () => {
+    camera.mockResolvedValue({ assets: [SHOT] });
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.pickFromCamera();
+    });
+
+    expect(camera).toHaveBeenCalledWith({
+      mediaType: 'photo',
+      quality: 0.8,
+      cameraType: 'back',
+      saveToPhotos: false,
+    });
+    expectNothingSentOrQueued();
+    expect(alert).not.toHaveBeenCalled();
+
+    const kept = demoMediaFor(CHART);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ type: 'image', fileName: 'shot.jpg', sample: false });
+    // Moved out of the camera's folder into the demo folder.
+    expect(fsMock.moveFile).toHaveBeenCalledWith('/tmp/camera/shot.jpg', `/caches/demo-media/${kept[0].id}.jpg`);
+    expect(kept[0].uri).toBe(`file:///caches/demo-media/${kept[0].id}.jpg`);
+    expect(result.current.uploadingItems).toEqual([]);
+  });
+
+  it('queues nothing when offline either', async () => {
+    powersync.isConnected = false;
+    camera.mockResolvedValue({ assets: [SHOT] });
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.pickFromCamera();
+    });
+
+    expectNothingSentOrQueued();
+    expect(alert).not.toHaveBeenCalled();
+    expect(demoMediaFor(CHART)).toHaveLength(1);
+  });
+
+  it('keeps every picture chosen from the gallery', async () => {
+    gallery.mockResolvedValue({
+      assets: [
+        { uri: 'file:///tmp/picked/a.jpg', fileName: 'a.jpg', fileSize: 1000 },
+        { uri: 'file:///tmp/picked/b.jpg', fileName: 'b.jpg', fileSize: 2000 },
+      ],
+    });
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.pickFromGallery();
+    });
+
+    expect(gallery).toHaveBeenCalledWith({ mediaType: 'photo', quality: 0.8, selectionLimit: 5 });
+    expectNothingSentOrQueued();
+    expect(demoMediaFor(CHART).map((item) => item.fileName)).toEqual(['a.jpg', 'b.jpg']);
+  });
+
+  it('"Use a sample" attaches the bundled photo without the camera or the picker', async () => {
+    jest.spyOn(Image, 'resolveAssetSource').mockReturnValue({
+      uri: 'file:///app/assets/src/assets/demo/demo-sample-photo.jpg',
+      width: 1200,
+      height: 900,
+      scale: 1,
+    });
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.addSamplePhoto();
+    });
+
+    expect(camera).not.toHaveBeenCalled();
+    expect(gallery).not.toHaveBeenCalled();
+    expect(documentPicker).not.toHaveBeenCalled();
+    expectNothingSentOrQueued();
+    expect(demoMediaFor(CHART)).toEqual([
+      expect.objectContaining({
+        type: 'image',
+        uri: 'file:///app/assets/src/assets/demo/demo-sample-photo.jpg',
+        fileName: 'demo-sample-photo.jpg',
+        sample: true,
+      }),
+    ]);
+    // The sample stays inside the app; only the visitor's own files are moved.
+    expect(fsMock.moveFile).not.toHaveBeenCalled();
+  });
+
+  it('with camera access refused: the usual message, and the sample still works', async () => {
+    camera.mockResolvedValue({ errorCode: 'permission' });
+    jest.spyOn(Image, 'resolveAssetSource').mockReturnValue({
+      uri: 'file:///app/assets/src/assets/demo/demo-sample-photo.jpg',
+      width: 1200,
+      height: 900,
+      scale: 1,
+    });
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.pickFromCamera();
+    });
+    expect(alert).toHaveBeenCalledWith('Error', 'Failed to take photo. Please try again.');
+    expect(demoMediaFor(CHART)).toEqual([]);
+
+    await act(async () => {
+      await result.current.addSamplePhoto();
+    });
+    expect(camera).toHaveBeenCalledTimes(1);
+    expect(demoMediaFor(CHART)).toHaveLength(1);
+    expectNothingSentOrQueued();
+  });
+
+  it('says so when the sample cannot be opened', async () => {
+    jest.spyOn(Image, 'resolveAssetSource').mockReturnValue(undefined as any);
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.addSamplePhoto();
+    });
+
+    expect(alert).toHaveBeenCalledWith("The sample couldn't be opened.");
+    expect(demoMediaFor(CHART)).toEqual([]);
+  });
+
+  it('a document is still not available, and the picker does not open', async () => {
+    const { result } = renderHook(() => useMediaUpload());
+
+    await act(async () => {
+      await result.current.pickDocument();
+    });
+
+    expect(alert).toHaveBeenCalledWith('Not available in the demo');
+    expect(documentPicker).not.toHaveBeenCalled();
+    expectNothingSentOrQueued();
+    expect(demoMediaStore.getSnapshot()).toEqual([]);
   });
 });

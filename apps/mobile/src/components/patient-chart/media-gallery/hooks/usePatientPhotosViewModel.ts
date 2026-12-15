@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/media-gallery/hooks/usePatientPhotosViewModel.ts
 // ViewModel for patient photos: resolves signed URLs, manages fullscreen state
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { usePatientChart } from '../../PatientChartContext';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
 import {
@@ -9,6 +9,8 @@ import {
   downloadAndCachePatientPhoto,
 } from '../../../../services/PatientMediaService';
 import { getCachedMedia } from '../../../../services/TelegramMediaCacheService';
+import { DEMO_MEDIA_LABEL, type DemoMediaItem } from '../../../../services/demoMedia';
+import { useDemoChartMedia } from '../../../../hooks/useDemoMedia';
 import type { MediaThumbnailItem } from '../../../ui/MediaThumbnail';
 import { inferMediaTypeFromUrl } from '@firstline/shared/media';
 
@@ -20,6 +22,27 @@ function inferMediaType(photo: { url: string; type?: string }): 'image' | 'pdf' 
 
 interface ResolvedPhoto extends MediaThumbnailItem {
   originalUrl: string;
+  /** For the viewer: names the format when the address has no extension. */
+  fileName?: string;
+  /** A photo a demo visitor tried: on this phone only, never uploaded. */
+  demoLocal?: boolean;
+}
+
+/**
+ * A demo visitor's photo as a grid item. It is already a file on this phone (or a sample
+ * inside the app), so it never goes through the signed-address lookup the stored photos
+ * use, and its path is never put into a request.
+ */
+function demoPhoto(item: DemoMediaItem): ResolvedPhoto {
+  return {
+    id: item.id,
+    uri: item.uri,
+    type: 'image',
+    originalUrl: '',
+    fileName: item.fileName,
+    caption: DEMO_MEDIA_LABEL,
+    demoLocal: true,
+  };
 }
 
 interface UsePatientPhotosViewModelReturn {
@@ -134,8 +157,19 @@ export function usePatientPhotosViewModel(
     setSelectedIndex(null);
   }, []);
 
+  // Demo server only: what the visitor tried for this patient, newest first, ahead of the
+  // stored photos (which are newest first too). Empty on every other server.
+  const demoItems = useDemoChartMedia(patientId);
+  const photos = useMemo(
+    () =>
+      demoItems.length > 0
+        ? [...demoItems.map(demoPhoto).reverse(), ...resolvedPhotos]
+        : resolvedPhotos,
+    [demoItems, resolvedPhotos],
+  );
+
   return {
-    photos: resolvedPhotos,
+    photos,
     isLoading: loadingMedia || isResolving,
     error,
     refresh,

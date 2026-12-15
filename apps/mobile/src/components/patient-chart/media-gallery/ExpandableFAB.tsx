@@ -17,7 +17,7 @@ import Animated, {
   Easing,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Plus, Camera, Images, File } from 'lucide-react-native';
+import { Plus, Camera, Images, File, ImagePlus } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 
@@ -25,6 +25,8 @@ interface ExpandableFABProps {
   onCamera: () => void;
   onGallery: () => void;
   onDocument: () => void;
+  /** Demo server only: a fourth option, "Use a sample". Absent everywhere else. */
+  onSample?: () => void;
   disabled?: boolean;
 }
 
@@ -49,6 +51,7 @@ export const ExpandableFAB: React.FC<ExpandableFABProps> = ({
   onCamera,
   onGallery,
   onDocument,
+  onSample,
   disabled = false,
 }) => {
   const colors = useThemeColors();
@@ -86,11 +89,16 @@ export const ExpandableFAB: React.FC<ExpandableFABProps> = ({
   const row1Style = useRowStyle(progress, 0);
   const row2Style = useRowStyle(progress, 1);
   const row3Style = useRowStyle(progress, 2);
+  const row4Style = useRowStyle(progress, 3);
 
   const options = [
     { label: 'Camera', icon: Camera, onPress: onCamera, style: row1Style },
     { label: 'Gallery', icon: Images, onPress: onGallery, style: row2Style },
     { label: 'Document', icon: File, onPress: onDocument, style: row3Style },
+    // Above the others, so the usual three stay where they are.
+    ...(onSample
+      ? [{ label: 'Use a sample', icon: ImagePlus, onPress: onSample, style: row4Style }]
+      : []),
   ];
 
   return (
