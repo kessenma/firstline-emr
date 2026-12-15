@@ -52,6 +52,12 @@ async function onDb<T>(db: string, fn: (c: Client) => Promise<T>): Promise<T> {
 }
 
 let copies: string[] = [];
+
+async function dropCopy(db: string): Promise<void> {
+  await admin((c) => c.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`));
+  copies = copies.filter((d) => d !== db);
+}
+
 async function copyTemplate(name: string): Promise<string> {
   const db = `${templateDb()}_${name}_${process.pid}`;
   await admin(async (c) => {
@@ -115,7 +121,10 @@ async function both(name: string, args: RunArgs) {
   const newDb = await copyTemplate(`${name}_new`);
   const oldRun = run("reference", oldDb, args);
   const newRun = run("stream", newDb, args);
-  return { oldRun, newRun, oldDump: await dump(oldDb), newDump: await dump(newDb) };
+  const result = { oldRun, newRun, oldDump: await dump(oldDb), newDump: await dump(newDb) };
+  await dropCopy(oldDb);
+  await dropCopy(newDb);
+  return result;
 }
 
 let dir = "";
@@ -190,12 +199,9 @@ describe.skipIf(!TEMPLATE_URL)("streaming restore matches the in-memory restore"
   });
 
   afterAll(async () => {
-    await admin(async (c) => {
-      for (const db of copies) await c.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`);
-    });
-    copies = [];
+    for (const db of [...copies]) await dropCopy(db);
     if (dir) rmSync(dir, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   const all = [...FULL_MIGRATION_TABLES] as string[];
 
@@ -298,5 +304,6 @@ describe.skipIf(!TEMPLATE_URL)("streaming restore matches the in-memory restore"
       expect(res.errorType).toBe("BackupFileError");
       expect(await dump(db)).toEqual(before);
     }
+    await dropCopy(db);
   }, 120_000);
 });
