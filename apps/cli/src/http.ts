@@ -70,6 +70,8 @@ export interface RequestOptions {
   json?: unknown;
   /** Sent as an urlencoded form. */
   form?: Record<string, string>;
+  /** Sent as multipart/form-data (an upload); fetch sets the boundary. */
+  multipart?: FormData;
   /** Default: true for GET, HEAD and DELETE, false for other methods. */
   idempotent?: boolean;
   /** Send the bearer token (default: when the client has one). */
@@ -92,7 +94,7 @@ export interface HttpClientOptions {
 }
 
 /** The error text of a route's answer: `{ error, details }` (lib/fhir/jobs/api.ts). */
-function messageFrom(status: number, text: string): string {
+export function messageFrom(status: number, text: string): string {
   try {
     const body = JSON.parse(text) as { error?: unknown; details?: unknown };
     if (typeof body.error === "string" && body.error) {
@@ -162,13 +164,15 @@ export class HttpClient {
       if (this.rt.signal.aborted) throw this.rt.signal.reason ?? new DOMException("Aborted", "AbortError");
       const headers: Record<string, string> = { accept: "application/json" };
       if (this.opts.userAgent) headers["user-agent"] = this.opts.userAgent;
-      let body: string | undefined;
+      let body: string | FormData | undefined;
       if (options.json !== undefined) {
         headers["content-type"] = "application/json";
         body = JSON.stringify(options.json);
       } else if (options.form) {
         headers["content-type"] = "application/x-www-form-urlencoded";
         body = new URLSearchParams(options.form).toString();
+      } else if (options.multipart) {
+        body = options.multipart;
       }
       if (useAuth && this.opts.authorize) headers.authorization = `Bearer ${await this.opts.authorize(refreshed)}`;
 
