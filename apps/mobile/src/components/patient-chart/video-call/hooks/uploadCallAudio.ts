@@ -15,6 +15,7 @@ import { getApiUrl } from '../../../../config';
 import { getStoredToken } from '../../../../utils/storage';
 import { updateJob, type TranscriptionJob } from './useCallTranscriptionJobs';
 import { isBlockedByWifiOnlyPolicy } from '../../../../utils/networkPreferences';
+import { uploadsBlockedInDemo } from '../../../../services/demoUploads';
 
 async function uploadOne(
   sessionId: string,
@@ -42,6 +43,9 @@ async function uploadOne(
 }
 
 export async function uploadCallAudio(job: TranscriptionJob): Promise<void> {
+  // Demo server: no audio leaves the phone. Silent, like every other skip of this backup:
+  // the transcript is made from the local file either way.
+  if (uploadsBlockedInDemo()) return;
   try {
     // ~9 MB for a 25-minute consult. Respect the clinician's data preference:
     // this is a backup, not something worth spending a cellular plan on.

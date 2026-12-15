@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { assertUploadAllowed } from '../../../services/demoUploads';
 import type { MedicalLicense } from '../types';
 
 interface UseProfileMedicalLicenseReturn {
@@ -81,6 +82,8 @@ export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
       try {
         setIsUploading(true);
         setError(null);
+        // Demo server: the document isn't sent ("Not available in the demo").
+        assertUploadAllowed();
 
         const token = TokenStorage.getAuthToken();
         if (!token) {

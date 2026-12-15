@@ -1,4 +1,6 @@
+import { DEMO_NOTICE } from '@firstline/shared/demo';
 import {
+  demoInfoOf,
   FIRSTLINE_NAME,
   hasOrgName,
   interpretProfileResponse,
@@ -7,6 +9,7 @@ import {
   normalizeServerKey,
   orgProfileStorageKey,
   parseCachedOrgProfile,
+  parseDemoInfo,
   parseOrgProfile,
   parseServerServices,
   resolveServerUrl,
@@ -188,5 +191,45 @@ describe('hasOrgName', () => {
     expect(hasOrgName(parseOrgProfile(fullProfile))).toBe(true);
     expect(hasOrgName(parseOrgProfile({ ...fullProfile, name: 'Firstline' }))).toBe(false);
     expect(hasOrgName(null)).toBe(false);
+  });
+});
+
+describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
+  const demo = { roles: ['admin'], notice: 'Demo. Made-up patients.' };
+
+  it('is not a demo when the field is missing: every older server', () => {
+    const profile = parseOrgProfile(fullProfile);
+    expect(profile).not.toBeNull();
+    expect(profile && 'demo' in profile).toBe(false);
+    expect(demoInfoOf(profile)).toBeNull();
+    expect(demoInfoOf(null)).toBeNull();
+    expect(demoInfoOf(undefined)).toBeNull();
+  });
+
+  it('is not a demo when the field is null or not the agreed shape', () => {
+    for (const value of [null, true, 'yes', 1, [], {}, { notice: 'Demo' }, { roles: 'admin' }]) {
+      expect(demoInfoOf(parseOrgProfile({ ...fullProfile, demo: value }))).toBeNull();
+    }
+  });
+
+  it('is a demo when the server says so, with its roles and banner line', () => {
+    const profile = parseOrgProfile({ ...fullProfile, demo });
+    expect(demoInfoOf(profile)).toEqual(demo);
+  });
+
+  it('leaves out roles this version does not know and fills a missing notice', () => {
+    expect(parseDemoInfo({ roles: ['admin', 'owner', 7, 'triage'] })).toEqual({
+      roles: ['admin', 'triage'],
+      notice: DEMO_NOTICE,
+    });
+    expect(parseDemoInfo({ roles: [], notice: '   ' })).toEqual({ roles: [], notice: DEMO_NOTICE });
+  });
+
+  it('survives the per-server cache, and so does "not a demo"', () => {
+    const cached = (profile: unknown) =>
+      parseCachedOrgProfile(JSON.stringify({ profile, logoFile: null, logoHash: null, fetchedAt: 1 }));
+    expect(demoInfoOf(cached({ ...fullProfile, demo })?.profile)).toEqual(demo);
+    expect(demoInfoOf(cached(fullProfile)?.profile)).toBeNull();
+    expect(demoInfoOf(cached(null)?.profile)).toBeNull();
   });
 });
