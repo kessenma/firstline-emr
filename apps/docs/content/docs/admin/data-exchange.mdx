@@ -20,7 +20,7 @@ app. The phone app's admin screen doesn't show it.
 | **OpenEMR status** | The server and its version, last pull, last send, how many records are linked, the last problem, the document category for notes, **Pull from OpenEMR**, **Disconnect**, and what isn't sent | [Connect an OpenEMR server](/openemr/connect/#disconnect) |
 | **Automatic sending** | Off, all patients or chosen missions; what is waiting, sent, or needs a person (**Send by hand**, **Retry**); **Pause** and **Resume** | [Send patients to OpenEMR → Automatic sending](/openemr/send/#automatic-sending) |
 | **API clients** | Other systems that may read records over FHIR: **Register a system**, **Connection details** (what to give them), **Edit**, **Revoke**, each one's use in the last 24 hours, and the bulk exports they ran | [FHIR API](/openemr/api/) |
-| **Command-line keys** | Keys that let the `firstline` command do this page's work from a terminal or a scheduled job, as the admin who made them: **New key**, the one-time code, last use, **Revoke** | [The command line](/openemr/command-line/) |
+| **Command-line keys** | Keys that let the `firstline` command do this page's work from a terminal or a scheduled job, as the admin who made them: **New key**, the one-time code, last use, **Revoke** | [Command line](/command-line/) |
 | **Send to OpenEMR** | Pick patients or a mission, check they are ready, send, and read the results per patient | [Send patients to OpenEMR](/openemr/send/) |
 | **Export all charts** | Every chart as FHIR files, one per record type. Download links last one hour; the files are deleted after 7 days | [Export charts as FHIR](/openemr/export/#all-charts) |
 | **Import a file** | Bring patients in from a FHIR file, with a preview, possible-duplicate choices, a report and an undo. A pull shows here too | [Import patients](/openemr/import/) |
@@ -57,7 +57,7 @@ works. See [Connect an OpenEMR server](/openemr/connect/#for-whoever-runs-the-se
 
 - **New key** makes a key for you, for one machine: what it may do (Export, Import, OpenEMR,
   API clients) and 30, 90 or 365 days. It shows a one-time code to type into `firstline login`
-  on that machine. Step by step: [The command line](/openemr/command-line/#make-a-key).
+  on that machine. Step by step: [Keys](/command-line/keys/#make-a-key).
 - Runs started with a key show in **Past runs** as yours, "from the command line" with the
   key's name.
   An unattended import or pull that finds possible duplicates waits there as **Waiting for an

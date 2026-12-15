@@ -1,0 +1,97 @@
+---
+title: Commands
+description: Every firstline command except the OpenEMR ones, grouped by what they do, with examples and the rules they all share.
+---
+
+`firstline --help` lists every command; `firstline <command> --help` lists its options and which
+key permission it needs. The OpenEMR commands have [their own page](/openemr/command-line/).
+
+## Key and account
+
+| Command | Does |
+| --- | --- |
+| `login <server>` | Pair this machine with a code from Data exchange ([Keys](/command-line/keys/)) |
+| `whoami` | The server, admin, key, what it may do, expiry and last use |
+| `doctor` | Checks this machine, the key and the server's exchange setup. Changes nothing |
+| `logout` | Revokes this machine's key and deletes it here |
+
+## Export and import
+
+| Command | Does |
+| --- | --- |
+| `export all` | Every chart as FHIR files: a zip, a folder (ends in `/`) or `-` for stdout. `--mission`, `--types` narrow it |
+| `export patient <id or record no.>` | One chart as a FHIR Bundle |
+| `import <file>` | Upload, preview, confirm, apply, report. A `.json`, `.ndjson`, `.ndjson.gz` or `.zip`, 200 MB at most |
+| `import undo <job>` | Undo a finished import or pull |
+
+```sh
+firstline export all --out charts.zip
+firstline export all --mission "Clinic A" --types Patient,Condition --out clinic-a/
+firstline export patient <record no.> --out chart.json
+firstline import charts.zip --mission "Clinic B" --dry-run
+firstline import charts.zip --mission "Clinic B"
+```
+
+- `--dry-run` shows the preview, then cancels: nothing is written.
+- `--mission` on an import says where new patients go.
+- Possible duplicates are asked one by one on a terminal (merge or new). Without a terminal the
+  run stops and waits for an admin (exit 10). `--duplicates new` adds them all as new patients.
+  Nothing merges without a person choosing.
+
+## Jobs
+
+Exports, imports, pulls and sends run as jobs on the server, the same ones listed in **Past
+runs**.
+
+| Command | Does |
+| --- | --- |
+| `jobs` | Recent jobs, newest first. `--kind pull`, `--limit 50` |
+| `jobs show <job>` | One job and its report |
+| `jobs watch <job>` | Carries a job on to the end or to its next decision, e.g. after a dropped connection |
+| `jobs download <job>` | The files of a finished export |
+| `jobs cancel <job>` | Cancel a job |
+
+```sh
+firstline jobs --kind import_file --limit 5
+firstline jobs watch <job>
+```
+
+Job kinds are `export_all`, `import_file`, `pull`, `send` and `api_export`.
+
+## API clients
+
+Systems that read Firstline over the [FHIR API](/openemr/api/). Needs a key with **API clients**,
+which is [never ticked for you](/command-line/keys/#make-a-key).
+
+| Command | Does |
+| --- | --- |
+| `api-clients list` | The registered systems |
+| `api-clients add` | Register a system; prints the client id, FHIR base and token URL to give it |
+| `api-clients edit <client>` | Change its name, contact, key, record types, patients or bulk export |
+| `api-clients revoke <client>` | Revoke it at once: its sign-ins end and a running export is deleted |
+
+```sh
+firstline api-clients add --name "District lab" --contact "lab IT" \
+  --key-url https://lab.example.org/jwks.json --mission "Clinic A"
+firstline api-clients edit "District lab" --bulk no
+firstline api-clients revoke "District lab"
+```
+
+- Give exactly one of `--key-file` (a JWK or JWK set) or `--key-url` (https). Check the key with
+  whoever runs the system.
+- `--all-patients` lets it read every patient on the server. It asks first; `--yes` without a
+  terminal.
+- A revoked system can't be turned back on; register it again.
+
+## Rules every command follows
+
+- Missions go by id or exact name; patients by id or record number.
+- Files are written owner-only and never over an existing file without `--force`. Patient data
+  isn't printed to a terminal without `--force`.
+- A command that starts a job prints its id on stderr first. If a job of the same kind is
+  running, it stops with exit 5; `--wait` waits instead.
+- Confirmations (revoking, all patients, disconnecting) need a terminal or `--yes`. `--yes` never
+  chooses for possible duplicates.
+- With several servers paired, pick one with `--server` (or `FIRSTLINE_SERVER`). Keys live in
+  `--config` (or `FIRSTLINE_CONFIG`).
+- `--json`, `--quiet` and exit codes: [Scripts and scheduled jobs](/command-line/automation/).

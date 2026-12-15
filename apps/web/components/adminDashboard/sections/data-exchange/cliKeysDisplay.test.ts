@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { CliKeyView } from "@firstline/shared/cli";
 import {
+  CLI_DOCS_URL,
   draftToCreateRequest,
   emptyCliKeyDraft,
   expiryText,
@@ -46,6 +47,10 @@ describe("command-line keys panel words", () => {
     expect(emptyCliKeyDraft().scopes).not.toContain("api-clients");
     expect(SCOPE_LABELS["api-clients"].caution).toContain("who can read patient data");
     expect(scopesText(["api-clients", "export"])).toBe("Export, API clients");
+  });
+
+  test("the pairing code links to the keys page of the docs", () => {
+    expect(CLI_DOCS_URL).toBe("https://docs.firstline.care/command-line/keys/");
   });
 
   test("the form's checks", () => {

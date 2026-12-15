@@ -38,7 +38,7 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   Automatic sending's settings and queue are left out too, and so are the
   [FHIR API](/openemr/api/)'s clients, their tokens, usage counts, deletion records and export
   files: after a restore onto a new server, register the clients again (they keep their keys and
-  get new client ids). [Command-line keys](/openemr/command-line/) are left out as well: on a new
+  get new client ids). [Command-line keys](/command-line/keys/) are left out as well: on a new
   server, make a key and run `firstline login` again.
 - **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)
   adds staff passkeys and authenticator-app secrets, plus a dump of the Zitadel database if you run

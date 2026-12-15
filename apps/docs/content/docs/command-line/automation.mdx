@@ -1,0 +1,93 @@
+---
+title: Scripts and scheduled jobs
+description: Run firstline from cron or a script. --json output, exit codes that never change meaning, nightly export examples, and what to do when a run waits for a decision (exit 10).
+---
+
+Every command runs without a terminal. In a script, read the exit code and, if you need more,
+the `--json` output.
+
+## `--json` and `--quiet`
+
+`--json` prints one JSON object on stdout: a `cli` block (`command`, `exitCode`, `files`,
+`warnings`, `jobId`) plus the job or list the command read. `--quiet` prints only errors and
+warnings.
+
+```sh
+firstline export all --out charts.zip --json --quiet | jq .cli.exitCode
+```
+
+## Exit codes
+
+| Code | Means |
+| --- | --- |
+| 0 | Done |
+| 1 | Failed (a job failed, or something unexpected) |
+| 2 | Usage: bad option, file missing or too large, ambiguous mission, CLI version mismatch |
+| 3 | Firstline refused the key: not paired, expired, revoked, missing permission, no longer an admin |
+| 4 | Not found: job, patient, mission |
+| 5 | Wrong state: a job of the same kind is running, or the job can't do that now |
+| 6 | Not set up on the server: `FHIR_CONNECTION_KEY`, object storage, no OpenEMR connection |
+| 7 | Done with problems: some records refused, not ready or failed (the report says which) |
+| 8 | Server unreachable, TLS failure, or server errors after 2 minutes of retries |
+| 9 | OpenEMR needs a person: sign in again, certificate changed, client disabled |
+| 10 | Needs a decision: possible duplicates; the job waits in Data exchange |
+| 130 | Interrupted (Ctrl-C); the job is left as it was |
+
+The numbers never change meaning: <Source path="packages/shared/src/cli/exitCodes.ts" />.
+
+## A nightly export
+
+On a backup host with an **Export** key, kept 14 days:
+
+```sh
+# crontab -e   (% must be written \% in a crontab)
+PATH=/usr/local/bin:/usr/bin:/bin
+15 2 * * * firstline export all --out /srv/exports/firstline-$(date +\%F).zip --quiet && find /srv/exports -name 'firstline-*.zip' -mtime +14 -delete
+```
+
+The same on the Firstline server itself, without installing anything:
+
+```sh
+docker exec <web container> firstline export all --out - > /srv/exports/firstline.zip
+```
+
+`--quiet` keeps cron mail to errors and warnings, so the line about a key's last 7 days still
+arrives. A FHIR export isn't a backup of the server: see [Backups and restore](/self-hosting/backups/).
+
+## When a run waits for a decision (exit 10)
+
+An import or pull that finds possible duplicates asks on a terminal. Without one, the job stops
+and waits for an admin, the command ends with exit 10, and admins get a notice. Nothing merges
+without a person choosing.
+
+```sh
+#!/bin/sh
+# /usr/local/bin/firstline-nightly-import, run from cron
+firstline import /srv/incoming/charts.zip --mission "Clinic A" --json >> /var/log/firstline-import.jsonl
+code=$?
+case $code in
+  0) ;;
+  10) echo "A possible duplicate waits in Data exchange; an admin decides." ;;
+  3) echo "The key was refused: make a new key and run firstline login again." ;;
+  8) echo "Server unreachable: run it again later, or firstline jobs watch <job>." ;;
+  *) echo "firstline import ended with exit $code" ;;
+esac
+exit $code
+```
+
+- A waiting run shows as **Waiting for an admin** in Past runs. Deciding there, or with
+  `firstline jobs watch <job>` on a terminal, clears the notice for every admin.
+- If every possible duplicate should simply be a new patient, `--duplicates new` says so up front
+  and the run doesn't wait.
+- Running the same import or pull twice adds nothing twice.
+
+The same pattern for pulling from OpenEMR:
+[OpenEMR from the command line](/openemr/command-line/#an-unattended-pull).
+
+## Tips
+
+- One key per machine, with the least it needs: a backup host needs **Export** only.
+- Keys expire after 30, 90 or 365 days, with notices before:
+  [When a key is about to expire](/command-line/keys/#when-a-key-is-about-to-expire).
+- A job id is printed on stderr before the job starts, so a log keeps it even if the run is cut
+  short.
