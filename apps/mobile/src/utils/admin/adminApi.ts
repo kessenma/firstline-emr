@@ -1,6 +1,7 @@
 // apps/mobile/src/utils/admin/adminApi.ts
 import { storageUtils } from '../../utils/storage';
 import { getApiUrl } from '../../config';
+import { DemoBlockedError, demoBlockedMessage } from '../demoBlocked';
 import {
   buildQueryParams,
   validatePagination,
@@ -63,6 +64,9 @@ class AdminApiClient {
     });
     if (!response.ok) {
       const text = await response.text();
+      // A demo server's "not allowed": its plain text, not the raw JSON body.
+      const demoMessage = demoBlockedMessage(response.status, text);
+      if (demoMessage) throw new DemoBlockedError(demoMessage);
       throw new Error(
         text || `Request failed: ${response.status} ${response.statusText}`,
       );
