@@ -30,6 +30,7 @@ import {
   PHOTO_CAPTURE_MAX_BYTES,
   isInviteExpired,
 } from "@firstline/shared/video-call";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
   try {
@@ -152,6 +153,9 @@ export async function POST(request: NextRequest) {
       height,
     });
   } catch (error) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error("[video-call/capture] failed:", error);
     return NextResponse.json(
       { error: "Failed to save the photo" },

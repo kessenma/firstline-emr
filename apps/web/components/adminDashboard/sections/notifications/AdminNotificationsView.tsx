@@ -26,8 +26,15 @@ import { CentralNotificationsView } from "@/components/adminDashboard/sections/n
 import PushNotificationsMonitorView from "./PushNotificationsMonitorView";
 import { AdminPushDevicesView } from "@/components/adminDashboard/sections/notifications/AdminPushDevicesView";
 import { Plus, X, Upload, Image as ImageIcon, List, ListOrdered, Link as LinkIcon } from "lucide-react";
+import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection";
+import { useDemo } from "@/components/demo/useDemo";
+import { demoBlockedPart } from "@/lib/demo/adminSections";
 
 export function AdminNotificationsView() {
+  // On a demo the two push parts show a note instead (lib/demo/adminSections.ts).
+  const demo = useDemo();
+  const pushMonitoringOff = demo ? demoBlockedPart("notifications/push-monitoring") : null;
+  const pushDevicesOff = demo ? demoBlockedPart("notifications/push-devices") : null;
   const {
     message,
     setMessage,
@@ -331,14 +338,22 @@ export function AdminNotificationsView() {
         <AccordionItem value="push-monitoring">
           <AccordionTrigger>Push Notifications Monitoring</AccordionTrigger>
           <AccordionContent>
-            <PushNotificationsMonitorView />
+            {pushMonitoringOff ? (
+              <DemoBlockedSection section={pushMonitoringOff} />
+            ) : (
+              <PushNotificationsMonitorView />
+            )}
           </AccordionContent>
         </AccordionItem>
 
         <AccordionItem value="push-devices">
           <AccordionTrigger>Push Devices Management</AccordionTrigger>
           <AccordionContent>
-            <AdminPushDevicesView />
+            {pushDevicesOff ? (
+              <DemoBlockedSection section={pushDevicesOff} />
+            ) : (
+              <AdminPushDevicesView />
+            )}
           </AccordionContent>
         </AccordionItem>
       </Accordion>

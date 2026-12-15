@@ -6,6 +6,7 @@ import { Alert, Platform } from 'react-native';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { profilePhotoDeleteRequest } from '../../../utils/profilePhoto';
+import { assertUploadAllowed } from '../../../services/demoUploads';
 import type { PhotoUploadResult } from '../types';
 
 interface UseProfilePhotoReturn {
@@ -27,6 +28,8 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
       try {
         setIsUploading(true);
         setError(null);
+        // Demo server: the photo isn't sent ("Not available in the demo").
+        assertUploadAllowed();
 
         const token = TokenStorage.getAuthToken();
         if (!token) {

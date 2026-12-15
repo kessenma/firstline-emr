@@ -7,6 +7,7 @@ import { storageService } from "@/lib/storage";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { eq } from "drizzle-orm";
+import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
  * POST /api/user/upload-photo
@@ -71,6 +72,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
+    // On a demo the storage guard refuses the file: say so plainly.
+    const demoBlocked = demoBlockedResponse(error);
+    if (demoBlocked) return demoBlocked;
     console.error(
       "[user-upload-photo] Error in user upload-photo route:",
       error.message

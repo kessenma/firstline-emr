@@ -108,6 +108,14 @@ You can change anything the installer set up:
 
 **Admin → Server Setup** shows every server setting and which of the two places it lives in.
 
+## Offline sync for the iPhone app
+
+The iPhone app works from a copy of the records on the phone, which offline sync (PowerSync) keeps
+up to date. The install includes it switched off, because it needs a third address and about 400 MB
+of memory. To turn it on, add an A record such as `sync.emr.example.org` and run the installer
+(again) with `--sync-domain sync.emr.example.org`. Details and the way to do it in Coolify:
+[Offline sync](/services/offline-sync/).
+
 ## Options
 
 For scripts and cloud-init, every question has an option, and `--non-interactive` never asks:

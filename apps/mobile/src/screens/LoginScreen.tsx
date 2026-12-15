@@ -40,24 +40,36 @@ import { storageUtils } from '../utils/storage';
 import { hostLabel, isFirstlineCloud } from '../utils/serverAddress';
 import { TelegramApprovalPanel } from '../components/auth/TelegramApprovalPanel';
 import { firstTwoFactorMethod } from '../utils/telegramApproval';
+import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
+import type { DemoStart } from './ServerChoiceScreen';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
   onNavigateToSignup?: () => void;
   /** Back to "Your organization's address" (ServerChoiceScreen). */
   onChangeServer?: () => void;
+  /**
+   * Coming straight from a demo server's confirm card: 'enter' goes in at once, 'account'
+   * opens the sign-in form. Ignored unless the server says it is a demo.
+   */
+  demoStart?: DemoStart | null;
 }
 
 export default function LoginScreen({
   onLoginSuccess,
   onNavigateToSignup,
   onChangeServer,
+  demoStart,
 }: LoginScreenProps) {
   // Read the active server fresh on each mount so switching servers (Settings →
   // Server) takes effect on the next login instead of using a stale import-time value.
   const BASE_URL = API_CONFIG.current.BASE_URL;
+  const org = useOrgProfile();
+  // A demo server (its profile says so): one button to enter, and no sign-up, password
+  // reset or passkeys. The form stays reachable for an account that exists on it.
+  const isDemo = org.isDemo;
   // Passkeys only work for firstline.care: the app's webcredentials entitlement names it.
-  const passkeysForServer = isFirstlineCloud(BASE_URL);
+  const passkeysForServer = isFirstlineCloud(BASE_URL) && !isDemo;
   // Label and icon color inside a teal button (dark on the teal fill, muted when disabled).
   const themeColors = useThemeColors();
   const tealContent = (disabled: boolean) => buttonContentColor('teal', themeColors, disabled);
@@ -86,7 +98,13 @@ export default function LoginScreen({
   const showTelegram =
     !!twoFAState && firstTwoFactorMethod(twoFAState.methods) === 'telegram' && !useCodeInstead;
   const [termsDrawerOpen, setTermsDrawerOpen] = useState(false);
-  const org = useOrgProfile();
+  // Demo: the entry panel comes first; the form only after "Sign in with an account instead".
+  const [demoView, setDemoView] = useState<'panel' | 'form'>(
+    demoStart === 'account' ? 'form' : 'panel',
+  );
+  const [demoEntering, setDemoEntering] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const showDemoPanel = isDemo && demoView === 'panel';
 
   // The server may have changed (Settings → Server signs out to here): show its
   // organization, fetching again unless that was done moments ago.
@@ -169,6 +187,36 @@ export default function LoginScreen({
     authService.setBaseUrl(BASE_URL);
   }, []);
 
+  /**
+   * After the server accepted a sign-in and AuthService stored its tokens: settle the local
+   * data, start the session (AuthContext, PowerSync) and leave the screen. False when the
+   * person cancelled at the local-data question. Password and demo sign-ins both end here.
+   */
+  const finishSignIn = async (signedInUser: any): Promise<boolean> => {
+    if (!(await confirmLocalData(signedInUser))) return false;
+
+    // Tokens are now stored separately in TokenStorage by AuthService
+    // Notify AuthContext to initialize PowerSync for admin users
+    const powerSyncToken = TokenStorage.getPowerSyncToken();
+    if (powerSyncToken) {
+      console.log('[LoginScreen] Notifying AuthContext of login...');
+      await login(powerSyncToken, signedInUser);
+    } else {
+      console.warn('[LoginScreen] No PowerSync token found after login');
+    }
+
+    // Initialize push notifications (will only register if token changed)
+    setTimeout(() => {
+      pushNotificationService.initialize().catch(err => {
+        console.warn('Failed to initialize push notifications:', err);
+      });
+    }, 1000);
+
+    // Play exit animation, then call onLoginSuccess
+    playExitAnimation(signedInUser);
+    return true;
+  };
+
   const handleLogin = async () => {
     // Validation
     if (!email.trim() || !password.trim()) {
@@ -210,27 +258,7 @@ export default function LoginScreen({
 
       if (response.success && response.user) {
         console.log('✅ Login successful:', response.user.email);
-        if (!(await confirmLocalData(response.user))) return;
-
-        // Tokens are now stored separately in TokenStorage by AuthService
-        // Notify AuthContext to initialize PowerSync for admin users
-        const powerSyncToken = TokenStorage.getPowerSyncToken();
-        if (powerSyncToken) {
-          console.log('[LoginScreen] Notifying AuthContext of login...');
-          await login(powerSyncToken, response.user);
-        } else {
-          console.warn('[LoginScreen] No PowerSync token found after login');
-        }
-
-        // Initialize push notifications (will only register if token changed)
-        setTimeout(() => {
-          pushNotificationService.initialize().catch(err => {
-            console.warn('Failed to initialize push notifications:', err);
-          });
-        }, 1000);
-
-        // Play exit animation, then call onLoginSuccess
-        playExitAnimation(response.user);
+        await finishSignIn(response.user);
       } else {
         if (toastFunction) {
           toastFunction({ title: response.error || 'Invalid credentials', variant: 'destructive' });
@@ -248,6 +276,41 @@ export default function LoginScreen({
       setIsLoading(false);
     }
   };
+
+  /**
+   * Enter the demo (POST /api/demo/session). Its answer is a sign-in like any other and is
+   * finished by finishSignIn, the same as a password sign-in.
+   */
+  const handleEnterDemo = async () => {
+    if (demoEntering) return;
+    setDemoEntering(true);
+    setDemoError(null);
+    try {
+      // Pinned on mount too; set again so an entry on mount can't use the launch-time server.
+      authService.setBaseUrl(BASE_URL);
+      const response = await authService.demoSession();
+      if (response.success && response.user) {
+        await finishSignIn(response.user);
+      } else {
+        setDemoError(response.error || DEMO_UNAVAILABLE_MESSAGE);
+      }
+    } catch (error) {
+      console.error('[LoginScreen] Entering the demo failed:', error);
+      setDemoError(DEMO_UNAVAILABLE_MESSAGE);
+    } finally {
+      setDemoEntering(false);
+    }
+  };
+
+  // From the demo's confirm card: go straight in, no second tap.
+  const enterOnOpenRef = useRef(demoStart === 'enter');
+  useEffect(() => {
+    if (!enterOnOpenRef.current || !isDemo) return;
+    enterOnOpenRef.current = false;
+    void handleEnterDemo();
+    // Once, when the screen opens knowing it is a demo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDemo]);
 
   const handlePasskeyLogin = async () => {
     // Email is optional - if not provided, uses discoverable credentials mode
@@ -615,6 +678,48 @@ export default function LoginScreen({
                 </Button>
               )}
             </View>
+          ) : showDemoPanel ? (
+            <View style={styles.form}>
+              <Text style={styles.demoNotice}>{org.demo?.notice}</Text>
+
+              {demoError ? (
+                <Text style={styles.demoError} accessibilityLiveRegion="polite">
+                  {demoError}
+                </Text>
+              ) : null}
+
+              <Button
+                variant="teal"
+                onPress={handleEnterDemo}
+                disabled={demoEntering}
+                style={styles.demoButton}
+              >
+                {demoEntering ? (
+                  <ActivityIndicator color={tealContent(true)} />
+                ) : (
+                  <View style={styles.buttonContent}>
+                    <Text style={[styles.buttonText, { color: tealContent(false) }]}>Enter the demo</Text>
+                  </View>
+                )}
+              </Button>
+
+              <TouchableOpacity
+                onPress={() => setDemoView('form')}
+                style={styles.methodSwitch}
+                disabled={demoEntering}
+                accessibilityRole="link"
+              >
+                <Text style={styles.methodSwitchText}>Sign in with an account instead</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.legalLink}
+                onPress={() => setTermsDrawerOpen(true)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.legalLinkText}>Privacy Policy & Terms of Service</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
             <View style={styles.form}>
               <View style={styles.inputContainer}>
@@ -659,12 +764,17 @@ export default function LoginScreen({
                 </View>
               </View>
 
-              <TouchableOpacity
-                style={styles.forgotPassword}
-                onPress={() => setForgotPasswordOpen(true)}
-              >
-                <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-              </TouchableOpacity>
+              {/* Not on a demo: its accounts are shared, so there is no password to reset. */}
+              {isDemo ? (
+                <View style={styles.forgotPasswordSpacer} />
+              ) : (
+                <TouchableOpacity
+                  style={styles.forgotPassword}
+                  onPress={() => setForgotPasswordOpen(true)}
+                >
+                  <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+                </TouchableOpacity>
+              )}
 
               <Button
                 variant="teal"
@@ -715,7 +825,18 @@ export default function LoginScreen({
                 Test Connection
               </Button>
 
-              {onNavigateToSignup && (
+              {isDemo && (
+                <TouchableOpacity
+                  onPress={() => setDemoView('panel')}
+                  style={styles.methodSwitch}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.methodSwitchText}>Back to the demo</Text>
+                </TouchableOpacity>
+              )}
+
+              {/* No sign-up on a demo. */}
+              {onNavigateToSignup && !isDemo && (
                 <TouchableOpacity
                   style={styles.signupLink}
                   onPress={onNavigateToSignup}
@@ -908,6 +1029,25 @@ const styles = StyleSheet.create({
   forgotPassword: {
     alignSelf: 'flex-end',
     marginBottom: 24,
+  },
+  forgotPasswordSpacer: {
+    height: 4,
+  },
+  demoNotice: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: 'rgba(255,255,255,0.85)',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  demoButton: {
+    marginBottom: 12,
+  },
+  demoError: {
+    fontSize: 14,
+    color: palette.orange[300],
+    textAlign: 'center',
+    marginBottom: 12,
   },
   forgotPasswordText: {
     color: palette.teal[400],

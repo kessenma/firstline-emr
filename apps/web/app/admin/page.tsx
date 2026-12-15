@@ -1,10 +1,13 @@
 import React from 'react';
 import AdminPageClient from './AdminPageClient';
+import { isDemo } from '@/lib/demo/config';
 
 export const dynamic = 'force-dynamic';
 
-const AdminPage = () => {
-    const analyticsPassphrase = process.env.ANALYTICS_PASSPHRASE;
+const AdminPage = async () => {
+    // The analytics passphrase is a secret of the real server. On a demo every
+    // visitor is an admin, so it is never sent to the page there.
+    const analyticsPassphrase = (await isDemo()) ? undefined : process.env.ANALYTICS_PASSPHRASE;
 
     return (
         <AdminPageClient analyticsPassphrase={analyticsPassphrase} />

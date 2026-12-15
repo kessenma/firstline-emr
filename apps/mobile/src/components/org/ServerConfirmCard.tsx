@@ -20,6 +20,11 @@ interface ServerConfirmCardProps {
   server: UsableServer;
   /** Shown above the buttons, e.g. "You'll be signed out of Clinic A." */
   warning?: string | null;
+  /**
+   * The server is a demo (its profile says so): its one-line notice, shown in place of the
+   * "check that this is your organization's address" line.
+   */
+  demoNotice?: string | null;
   continueLabel?: string;
   changeLabel?: string;
   busy?: boolean;
@@ -30,6 +35,7 @@ interface ServerConfirmCardProps {
 export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
   server,
   warning,
+  demoNotice,
   continueLabel = 'Continue',
   changeLabel = 'Change',
   busy = false,
@@ -66,9 +72,15 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
           Not encrypted (http). Only for a server on your own network.
         </Text>
       )}
-      <Text style={[styles.note, { color: colors.textSecondary }]}>
-        Check that this is your organization's address before you sign in.
-      </Text>
+      {demoNotice ? (
+        <Text style={[styles.demoNotice, { color: colors.text, borderColor: colors.border }]}>
+          {demoNotice}
+        </Text>
+      ) : (
+        <Text style={[styles.note, { color: colors.textSecondary }]}>
+          Check that this is your organization's address before you sign in.
+        </Text>
+      )}
 
       {warning ? (
         <View style={[styles.warning, { borderColor: colors.warning }]}>
@@ -120,6 +132,15 @@ const styles = StyleSheet.create({
   note: {
     fontSize: typography.fontSize.sm,
     textAlign: 'center',
+  },
+  demoNotice: {
+    fontSize: typography.fontSize.base,
+    textAlign: 'center',
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginTop: spacing.sm,
+    alignSelf: 'stretch',
   },
   warning: {
     flexDirection: 'row',

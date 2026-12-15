@@ -490,3 +490,49 @@ export const authOptions: NextAuthOptions = {
     signIn: "/auth/login",
   },
 };
+
+/**
+ * The same options plus the "demo" provider: one click signs a visitor in as
+ * the seeded demo admin (docs/features/demo-mode-contract.md, section 2).
+ *
+ * Only the NextAuth route uses this, and only when the server is a demo, so
+ * an organization's server never lists or accepts the provider. The provider
+ * also checks for itself and refuses anywhere else.
+ *
+ * The session is filled by the callbacks above, exactly as for a password
+ * sign-in.
+ */
+export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
+  return {
+    ...options,
+    providers: [
+      ...options.providers,
+      CredentialsProvider({
+        id: "demo",
+        name: "Demo",
+        credentials: {
+          role: { label: "Role", type: "text" },
+        },
+        async authorize(credentials, req): Promise<SessionUser | null> {
+          // Imported here so the demo code (and its seed data) is loaded only
+          // when someone actually enters a demo.
+          const { authorizeDemoVisitor } = await import("@/lib/demo/session");
+          const user = await authorizeDemoVisitor(credentials?.role, {
+            get: (name) => {
+              const value = (req?.headers as Record<string, unknown> | undefined)?.[name];
+              return typeof value === "string" ? value : null;
+            },
+          });
+          if (!user) return null;
+          const accountType: AccountType =
+            user.accountType === "Doctor" ||
+            user.accountType === "Triage" ||
+            user.accountType === "Evac"
+              ? user.accountType
+              : "Triage";
+          return createSessionUser(user, !!user.admin, accountType, user.settings);
+        },
+      }),
+    ],
+  };
+}

@@ -1,8 +1,45 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
+import { demoEnvOn, isDemo } from "@/lib/demo/config";
+import { demoDecision } from "@/lib/demo/policy";
+import { noteDemoWrite } from "@/lib/demo/activity";
+import { countsAsDemoWrite } from "@/lib/demo/resetPlan";
+import { demoBlockedBody } from "@firstline/shared/demo";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
+
+/**
+ * Every request passes here first. On a demo server (and only there) it is
+ * checked against the demo policy before anything else: a request the demo
+ * doesn't allow is answered here and never reaches its route, and every
+ * answer is marked "noindex" (docs/features/demo-mode-contract.md, 3 and 7).
+ *
+ * Without DEMO_MODE this is one comparison and then the proxy as it always
+ * was: no database call, no header, no other change.
+ */
+export async function proxy(req: NextRequest) {
+  if (!demoEnvOn() || !(await isDemo())) return authProxy(req);
+
+  const decision = demoDecision(req.method, req.nextUrl.pathname);
+  if (decision === "block") {
+    return noIndex(NextResponse.json(demoBlockedBody(), { status: 403 }));
+  }
+  if (decision === "simulate") {
+    // Reported as done, and nothing is stored (registering a push device).
+    return noIndex(
+      NextResponse.json({ success: true, demo: true, message: "Not stored in the demo" }),
+    );
+  }
+  // Let through, and able to change data: the next reset has something to undo.
+  if (countsAsDemoWrite(req.method, req.nextUrl.pathname)) noteDemoWrite();
+  return noIndex(await authProxy(req));
+}
+
+function noIndex(response: NextResponse): NextResponse {
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
 
 /**
  * Proxy for optimistic authentication checks
@@ -15,7 +52,7 @@ import type { NextRequest } from "next/server";
  * For secure checks, use the Data Access Layer (DAL) in your API routes,
  * Server Components, and Server Actions.
  */
-export async function proxy(req: NextRequest) {
+async function authProxy(req: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = req.nextUrl;
   const isDev = process.env.NODE_ENV !== "production";
 
@@ -157,5 +194,9 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$).*)",
+    // Every API address, whatever it ends in: the demo policy above must see
+    // a request even when its last segment looks like an image name. The
+    // proxy itself lets such a request straight through, as before.
+    "/api/:path*",
   ],
 };
