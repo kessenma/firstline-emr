@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { users, missions } from "@/db/schema";
 import {
   dataExchangeLog,
+  fhirApiClients,
   fhirJobs,
   importedPractitioners,
   type FhirJob,
@@ -117,8 +118,27 @@ async function viewsFor(jobs: FhirJob[]): Promise<JobView[]> {
     const a = await actorFor(id);
     if (a.name) names.set(id, a.name);
   }
+  // API exports are named after their client (the name an admin gave it when registering).
+  const clientIds = [
+    ...new Set(jobs.filter((j) => j.kind === "api_export").map((j) => j.apiClientId).filter((x): x is string => !!x)),
+  ];
+  const clientNames = new Map<string, string>();
+  if (clientIds.length) {
+    const rows = await db
+      .select({ id: fhirApiClients.id, name: fhirApiClients.name })
+      .from(fhirApiClients)
+      .where(inArray(fhirApiClients.id, clientIds));
+    for (const r of rows) clientNames.set(r.id, r.name);
+  }
   const now = new Date();
-  return jobs.map((j) => toJobView(j, j.createdById ? (names.get(j.createdById) ?? null) : null, now));
+  return jobs.map((j) =>
+    toJobView(
+      j,
+      j.createdById ? (names.get(j.createdById) ?? null) : null,
+      now,
+      j.apiClientId ? (clientNames.get(j.apiClientId) ?? null) : null,
+    ),
+  );
 }
 
 async function viewOf(job: FhirJob): Promise<JobView> {
@@ -143,14 +163,12 @@ export async function listJobViews(limit: number): Promise<JobView[]> {
     console.error("[fhir-jobs] file retention sweep failed");
   }
   const n = Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 20, 1), 100);
-  // The job that automatic sending records its links under stays out of Past runs, and so do
-  // API clients' bulk exports (the API clients panel shows those, Phase 7).
+  // The job that automatic sending records its links under stays out of Past runs. API clients'
+  // bulk exports are listed (P7-PAST-RUNS), as client, level, status and counts only.
   const jobs = await db
     .select()
     .from(fhirJobs)
-    .where(
-      sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false AND ${fhirJobs.kind} <> 'api_export'`,
-    )
+    .where(sql`coalesce((${fhirJobs.options}->>'automatic')::boolean, false) = false`)
     .orderBy(desc(fhirJobs.createdAt))
     .limit(n);
   return viewsFor(jobs);
@@ -285,6 +303,11 @@ export async function stepJobForUser(
   actor: Actor,
 ): Promise<{ job: JobView; outcome: StepOutcome; retryAfter: number | null }> {
   assertUuid(id);
+  const existing = await loadJob(db as JobsDb, id);
+  if (existing?.kind === "api_export") {
+    // The client's own status polls move its export; an admin page never does.
+    throw new JobApiError(409, "An API export moves on when its system checks on it");
+  }
   const result = await stepJob(id, {
     db: db as JobsDb,
     steps: defaultSteps,
@@ -369,6 +392,9 @@ const CANCELLABLE: FhirJobStatus[] = ["queued", "running", "awaiting_confirmatio
 
 export async function cancelJob(id: string, actor: Actor): Promise<JobView> {
   const job = await mustLoad(id);
+  if (job.kind === "api_export") {
+    throw new JobApiError(409, "An API export is stopped by its system, or by revoking the system under API clients");
+  }
   if (job.status === "applying") {
     throw new JobApiError(409, "An import being written can't be cancelled. Let it finish, then undo it.");
   }

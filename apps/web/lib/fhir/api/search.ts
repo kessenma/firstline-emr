@@ -8,7 +8,8 @@
 // parameters are ANDed, comma-separated values ORed. An unknown parameter, a modifier or an
 // unsupported `_lastUpdated` prefix answers 400 naming it, unless `Prefer: handling=lenient`
 // (then it is ignored and named in an `outcome` entry). Searches list current records only;
-// deletions are followed with `$export?_since` (RD20).
+// deletions are followed with `$export?_since` (RD20). Each resource carries `meta.versionId`
+// (version.ts), as a read gives it.
 //
 // Paging is keyset: sources in their export order, each by row id. A cursor holds the source,
 // the last row read in full and how many resources of a row read in part were sent, plus a hash
@@ -46,6 +47,7 @@ import { resolveResource } from "./resolve";
 import { pageSize, preferLenient } from "./rules";
 import { mapperContext } from "./read";
 import type { ApiFilter, ApiResourceType } from "./types";
+import { withVersionIds } from "./version";
 
 /** At most this many `_id` values in one search. */
 export const MAX_IDS = 100;
@@ -400,7 +402,7 @@ export function createSearchHandler(deps: SearchDeps = {}): ApiHandler<"search">
         fhirBase: hctx.fhirBase,
         self: searchUrl(hctx.fhirBase, route.type, params, parsed.query.cursorRaw),
         next: page.next ? searchUrl(hctx.fhirBase, route.type, params, encodeCursor(page.next)) : null,
-        resources: page.resources,
+        resources: withVersionIds(page.resources),
         outcome,
       }),
     );

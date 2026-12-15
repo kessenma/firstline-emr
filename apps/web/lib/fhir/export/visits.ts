@@ -5,7 +5,7 @@
 // can't disagree. Pure.
 
 import type { Observation } from "fhir/r4";
-import { bmiForVisit } from "@firstline/shared/visits";
+import { bmiForVisit, VITAL_SIGNS } from "@firstline/shared/visits";
 import type { MapperContext } from "../jobs/types";
 import type { Timestamp } from "../types";
 import { parseTimestamp } from "../dates";
@@ -14,20 +14,31 @@ import { bmiToFhir, type ObservationRowInput } from "../mappers/observation";
 
 type BmiObservation = Pick<
   ObservationRowInput,
-  "id" | "encounterId" | "code" | "valueNum" | "unit" | "status" | "effectiveAt"
+  "id" | "encounterId" | "code" | "valueNum" | "unit" | "status" | "effectiveAt" | "updatedAt"
 >;
 
 function iso(value: Timestamp | null | undefined): string {
   return parseTimestamp(value ?? null)?.toISOString() ?? "";
 }
 
+/** The later of the visit's and its height and weight readings' last change, if any is known. */
+function lastChange(values: Array<Timestamp | null | undefined>): string | undefined {
+  let best: Date | undefined;
+  for (const v of values) {
+    const d = parseTimestamp(v ?? null);
+    if (d && (!best || d > best)) best = d;
+  }
+  return best?.toISOString();
+}
+
 /**
  * One BMI Observation (39156-5) per visit that has a height and a weight it can compute from
  * (`bmiForVisit`: the latest of each, units converted). Removed visits get none. Its time is the
- * later of the two measurements. Files only: never sent to OpenEMR (E2).
+ * later of the two measurements; its `meta.lastUpdated` the latest change of the visit or its
+ * height and weight readings (the rows it is built from). Files only: never sent to OpenEMR (E2).
  */
 export function visitBmiObservations(
-  encounters: readonly Pick<EncounterRowInput, "id" | "patientId" | "status">[],
+  encounters: readonly Pick<EncounterRowInput, "id" | "patientId" | "status" | "updatedAt">[],
   observations: readonly BmiObservation[],
   ctx: MapperContext,
 ): Observation[] {
@@ -49,9 +60,15 @@ export function visitBmiObservations(
       .filter((r) => r.id === bmi.heightObservationId || r.id === bmi.weightObservationId)
       .map((r) => r.effectiveAt)
       .sort();
+    const changed = lastChange([
+      e.updatedAt,
+      ...observations
+        .filter((o) => o.encounterId === e.id && (o.code === VITAL_SIGNS.height.code || o.code === VITAL_SIGNS.weight.code))
+        .map((o) => o.updatedAt),
+    ]);
     out.push(
       bmiToFhir(
-        { patientId: e.patientId, encounterId: e.id, bmi, effectiveAt: times[times.length - 1] ?? "" },
+        { patientId: e.patientId, encounterId: e.id, bmi, effectiveAt: times[times.length - 1] ?? "", updatedAt: changed },
         ctx,
       ),
     );

@@ -5,11 +5,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
 import { dataExchangeApi, DataExchangeError, type JobView } from "./dataExchangeApi";
+import type { AutoSendStatus } from "@/lib/fhir/autosend/api";
+import { backgroundStartRun } from "./autoSendTiming";
 import { describeJob, isSteppable, pickCurrentImport, type StepState } from "./jobDisplay";
+import { AUTO_SEND_KEY } from "./useAutoSendViewModel";
 import { usePageVisible } from "./usePageVisible";
 
 const JOBS_KEY = ["admin", "data-exchange", "jobs"] as const;
@@ -154,7 +157,14 @@ export function useDataExchangeViewModel() {
     (job: JobView): StepState => ({ live: visible && !sessionExpired, stoppedError: stopped[job.id] ?? null }),
     [visible, sessionExpired, stopped],
   );
-  const statusFor = useCallback((job: JobView) => describeJob(job, stepStateFor(job)), [stepStateFor]);
+  // The automatic sending card's status (it fetches and polls it; this only reads its copy): the
+  // "send existing patients" run says it goes on in the background while the notifications
+  // server runs (P6P-PANEL).
+  const autoSend = useQuery<AutoSendStatus>({ queryKey: AUTO_SEND_KEY, queryFn: skipToken }).data ?? null;
+  const statusFor = useCallback(
+    (job: JobView) => describeJob(job, stepStateFor(job), backgroundStartRun(job, autoSend)),
+    [stepStateFor, autoSend],
+  );
 
   // ── Export all ──
 

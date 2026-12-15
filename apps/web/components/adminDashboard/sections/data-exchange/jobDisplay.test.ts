@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { JobView } from "@/lib/fhir/jobs/api";
 import type { JobReport } from "@/lib/fhir/jobs/types";
 import {
+  apiExportTitle,
   importAddedNothing,
   largeImportWarning,
   VERY_LARGE_IMPORT_LINE,
@@ -91,6 +92,24 @@ describe("describeJob", () => {
     expect(s.paused).toBe(false);
   });
 
+  test("the send-existing run the background sender moves: never 'Paused · Open this page' (P6P-PANEL)", () => {
+    const background = { done: 12, total: 40, remaining: 28, percent: 30 };
+    const send = (needsStep: boolean) => job({ kind: "send", status: "running", needsStep });
+    for (const [needsStep, live] of [[true, false], [true, true], [false, true], [false, false]] as const) {
+      expect(describeJob(send(needsStep), { live }, background)).toEqual({
+        label: "Sending in the background",
+        tone: "working",
+        paused: false,
+        detail: "12 of 40 · 30%",
+      });
+    }
+    // A step that failed on this page still says so.
+    expect(describeJob(send(true), { live: true, stoppedError: "Network down" }, background).label).toBe("Stopped");
+    // Without the background sender: the usual words.
+    expect(describeJob(send(true), { live: false }, null).detail).toBe("Open this page to continue.");
+    expect(describeJob(job({ kind: "send", status: "done" }), { live: false }, background).label).toBe("Done");
+  });
+
   test("final and waiting statuses", () => {
     expect(describeJob(job({ status: "awaiting_confirmation" }), { live: true }).label).toBe("Ready to review");
     expect(describeJob(job({ status: "failed", error: "Not a FHIR file" }), { live: true })).toMatchObject({
@@ -98,6 +117,34 @@ describe("describeJob", () => {
       detail: "Not a FHIR file",
     });
     expect(describeJob(job({ status: "undone" }), { live: true }).label).toBe("Undone");
+  });
+});
+
+describe("API client exports in past runs (P7-PAST-RUNS)", () => {
+  const api = (over: Partial<JobView> = {}) =>
+    job({ kind: "api_export", apiExport: { clientName: "District reporting server", level: "group" }, ...over });
+
+  test("running: exporting, never paused or asking for this page, whatever the page does", () => {
+    for (const live of [true, false]) {
+      expect(describeJob(api({ status: "running" }), { live })).toEqual({ label: "Exporting", tone: "working", paused: false });
+    }
+    expect(describeJob(api({ status: "done" }), { live: false }).label).toBe("Done");
+    expect(describeJob(api({ status: "cancelled" }), { live: false }).label).toBe("Cancelled");
+  });
+
+  test("title with the client's name and the level", () => {
+    expect(apiExportTitle(api())).toEqual({ title: "FHIR API export · District reporting server", level: "Mission level" });
+    expect(apiExportTitle(api({ apiExport: { clientName: null, level: "system" } }))).toEqual({
+      title: "FHIR API export · a removed system",
+      level: "System level",
+    });
+    expect(apiExportTitle(api({ apiExport: { clientName: "Warehouse", level: "patient" } })).level).toBe("Patient level");
+  });
+
+  test("result: lines per record type in chart order, then deleted entries", () => {
+    expect(runSummary(api({ counts: { Condition: 7, Patient: 3, deleted: 2 } }))).toBe("Patients 3 · Problems 7 · 2 deleted");
+    expect(runSummary(api({ counts: { deleted: 1 } }))).toBe("1 deleted");
+    expect(runSummary(api({ counts: {} }))).toBe("");
   });
 });
 

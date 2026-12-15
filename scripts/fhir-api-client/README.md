@@ -55,4 +55,5 @@ API end to end with it.
 - Searches return 50 records a page by default (`_count` up to 200); follow the `next` link.
 - A deleted record answers `410 Gone` on read. To follow deletions, run exports with `_since`
   and read the `deleted` files.
-- Too many requests answer `429` with `Retry-After`; wait that many seconds.
+- Too many requests answer `429` with `Retry-After` (error `rate_limited` from the token URL,
+  issue code `throttled` elsewhere); wait that many seconds.

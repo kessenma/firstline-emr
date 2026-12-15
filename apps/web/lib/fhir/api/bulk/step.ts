@@ -4,7 +4,8 @@
 // step over the sources of the requested types, with the client's filter worked out again at
 // every step (a client narrowed or revoked mid-export applies at once, RD6); then, in the step
 // that finishes the output, the `deleted` file (`_since` exports only, S9) and the information
-// lines (`error` file). Files go under `fhir-api-export/<job>/` (storage.ts).
+// lines (`error` file). Files go under `fhir-api-export/<job>/` (storage.ts). Each line carries
+// `meta.versionId` (version.ts), as a read gives the resource.
 
 import { and, asc, eq, gt, inArray, isNotNull, lte } from "drizzle-orm";
 import type { OperationOutcome } from "fhir/r4";
@@ -15,6 +16,7 @@ import { DELETED_FILE_NAME, ERROR_FILE_NAME, deletedBundles, deletionVisible, re
 import type { ApiClient, ApiFilter, DeletionRecord } from "../types";
 import { loadJobClient, optionsOf, type BulkDb, type StoredExportOptions } from "./jobs";
 import { forExportStep, jobBasePath, readLines, type BulkStorage } from "./storage";
+import { withVersionIds } from "../version";
 
 export interface ApiExportCursor extends Record<string, unknown> {
   phase: "output" | "finish";
@@ -48,6 +50,17 @@ export function filterForJob(
     missionIds,
     ...(options.since ? { since: new Date(options.since) } : {}),
     until: new Date(options.until ?? options.transactionTime),
+  };
+}
+
+/** A source whose resources carry `meta.versionId`, as reads and searches give them. */
+export function versionedSource(source: ExportSource): ExportSource {
+  return {
+    ...source,
+    async fetch(afterId, limit, ctx, filter) {
+      const rows = await source.fetch(afterId, limit, ctx, filter);
+      return rows.map((row) => ({ ...row, resources: withVersionIds(row.resources) }));
+    },
   };
 }
 
@@ -149,7 +162,7 @@ export function createApiExportStep(deps: ApiExportStepDeps): StepFunction<ApiEx
 
     if (cursor.phase === "output") {
       const all = await deps.sources();
-      const sources = all.filter((s) => options.types.includes(s.resourceType));
+      const sources = all.filter((s) => options.types.includes(s.resourceType)).map(versionedSource);
       const inner = createExportAllStep({
         sources,
         storage: forExportStep(storage),

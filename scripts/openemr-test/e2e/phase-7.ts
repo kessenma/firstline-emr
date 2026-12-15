@@ -13,8 +13,9 @@
 // Group level with `_since` after deleting a made-up patient (it and its problems are in
 // `deleted`, only changed records in `output`), and without `_since` (Organization present, no
 // `deleted`); revoking a client mid-export (next poll 401, its files gone from storage); the rate
-// limit (429 with Retry-After, counted as refused in the admin list); and the API off again once
-// the last client is revoked.
+// limit (429 with Retry-After, counted as refused in the admin list; the token route's 429 says
+// `rate_limited`); version ids and ETags on reads (304 for an unchanged record); and the API off
+// again once the last client is revoked.
 //
 // THE TEN-MINUTE OVERLAP IS SHORTENED BY SQL: an export's transactionTime is the kick-off minus 10
 // minutes (RD10), so a deletion is listed only once it is 10 minutes old. Instead of waiting, the
@@ -291,6 +292,24 @@ await step("read a patient and its problems; search the problems", async () => {
   eq([one.status, one.body?.type], [200, "searchset"], "search Bundle");
 });
 
+await step("versions: meta.versionId and a weak ETag; If-None-Match answers 304 until the record changes", async () => {
+  const a = made.a;
+  const c = need(m, "client");
+  const first = await c.read("Patient", a.id);
+  const v = first.body?.meta?.versionId as string | undefined;
+  expect(typeof v === "string" && v.length > 0, "no meta.versionId on the read");
+  eq(first.headers.get("etag"), `W/"${v}"`, "ETag");
+  const same = await c.get(`Patient/${a.id}`, { "If-None-Match": `W/"${v}"` });
+  eq([same.status, same.text, same.headers.get("etag")], [304, "", `W/"${v}"`], "If-None-Match with the current version");
+  const s = await c.search("Patient", { _id: a.id });
+  eq(s.body?.entry?.[0]?.resource?.meta?.versionId, v, "the search gives the read's version");
+  expect((await c.search("Condition", { patient: a.id })).body?.entry?.every((e: any) => e.search?.mode !== "match" || typeof e.resource?.meta?.versionId === "string"), "a search entry without versionId");
+  await sql`UPDATE patients SET updated_at = now() WHERE id = ${a.id}`;
+  const changed = await c.get(`Patient/${a.id}`, { "If-None-Match": `W/"${v}"` });
+  eq(changed.status, 200, "If-None-Match after a change");
+  expect(changed.body?.meta?.versionId && changed.body.meta.versionId !== v, "the version didn't change");
+});
+
 await step("paging: Condition?patient=…&_count=1 through next links, each record once", async () => {
   const a = made.a;
   const pages = await need(m, "client").searchAll("Condition", { patient: a.id, _count: "1" });
@@ -456,6 +475,7 @@ await step("rate limit: a burst past 60 answers 429 with Retry-After; refused re
   const limited = results.filter((r) => r.status === 429);
   expect(limited.length > 0, `no 429 in ${results.length} requests (${[...new Set(results.map((r) => r.status))].join(",")})`);
   expect(limited.every((r) => Number(r.headers.get("retry-after")) >= 1), "a 429 without Retry-After");
+  expect(limited.every((r) => r.body?.issue?.[0]?.code === "throttled"), "a 429 whose OperationOutcome isn't throttled");
   expect(results.every((r) => r.status === 200 || r.status === 429), `other statuses: ${[...new Set(results.map((r) => r.status))].join(",")}`);
   const list = await call("GET", CLIENTS);
   const v = list.json.clients.find((x: any) => x.id === clients.all);
@@ -464,6 +484,17 @@ await step("rate limit: a burst past 60 answers 429 with Retry-After; refused re
   expect(v.lastUsedAt && v.lastTokenAt, "last used / last token not set");
   const vm = list.json.clients.find((x: any) => x.id === clients.m);
   eq(vm.state, "revoked", "the revoked client stays listed");
+});
+
+await step("token rate limit: past 30 tokens a minute answers 429 rate_limited with Retry-After", async () => {
+  const c = need(all, "client");
+  const answers: Awaited<ReturnType<FhirApiClient["requestToken"]>>[] = [];
+  for (let wave = 0; wave < 4; wave++) answers.push(...(await Promise.all(Array.from({ length: 10 }, () => c.requestToken()))));
+  const limited = answers.filter((r) => r.status === 429);
+  expect(limited.length > 0, `no 429 in ${answers.length} token requests (${[...new Set(answers.map((r) => r.status))].join(",")})`);
+  expect(answers.every((r) => r.status === 200 || r.status === 429), `other statuses: ${[...new Set(answers.map((r) => r.status))].join(",")}`);
+  expect(limited.every((r) => r.body?.error === "rate_limited" && /30 token requests/.test(r.body?.error_description ?? "")), "a 429 without error rate_limited and its description");
+  expect(limited.every((r) => Number(r.retryAfter) >= 1), "a token 429 without Retry-After");
 });
 
 await step("revoking the last client: every /api/fhir path answers 404 again", async () => {

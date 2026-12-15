@@ -186,6 +186,8 @@ export interface BmiInput {
   encounterId: string;
   bmi: VisitBmi;
   effectiveAt: Timestamp;
+  /** The latest change of the rows it is built from (the visit, its height and weight). */
+  updatedAt?: Timestamp | null;
 }
 
 /**
@@ -198,7 +200,7 @@ export function bmiToFhir(input: BmiInput, ctx: MapperContext): Observation {
   const obs: Observation = {
     resourceType: "Observation",
     id: bmiObservationId(input.encounterId),
-    meta: resourceMeta(ctx),
+    meta: resourceMeta(ctx, input.updatedAt),
     status: "final",
     category: [conceptOf(CATEGORY.vitalSigns)],
     code: { coding: [{ system: LOINC_SYSTEM, code: def.code, display: def.display }], text: def.label },

@@ -106,6 +106,31 @@ describe("toJobView", () => {
     expect(v.counts).toEqual({});
     expect(v.createdByName).toBe("Amira Haddad");
   });
+  test("an API client's export: client and level, counts, no report, file or step (P7-PAST-RUNS)", () => {
+    const running = job({
+      kind: "api_export",
+      status: "running",
+      fileName: null,
+      options: { level: "group", group: "00000000-0000-4000-8000-0000000000aa", types: ["Patient"] },
+      counts: { Patient: 3, Condition: 7, deleted: 1 },
+      report: { byType: {}, files: [{ resourceType: "Patient", key: "dev/fhir-api-export/x/Patient.ndjson", lines: 3 }] } as never,
+      createdById: "00000000-0000-4000-8000-0000000000bb",
+      startedAt: new Date("2026-12-13T10:00:01Z"),
+    });
+    const v = toJobView(running, "Amira", now, "District reporting server");
+    expect(v.apiExport).toEqual({ clientName: "District reporting server", level: "group" });
+    expect(v.needsStep).toBe(false);
+    expect(v.report).toBeNull();
+    expect(v.fileName).toBeNull();
+    expect(v.createdByName).toBeNull();
+    expect(v.counts).toEqual({ Patient: 3, Condition: 7, deleted: 1 });
+    expect(v.startedAt).toBe("2026-12-13T10:00:01.000Z");
+    // A client row that is gone, and an unknown level.
+    const gone = toJobView(job({ kind: "api_export", status: "done", options: { level: "everything" } }), null, now);
+    expect(gone.apiExport).toEqual({ clientName: null, level: "system" });
+    // Other kinds carry no apiExport.
+    expect(toJobView(job(), null, now, "District reporting server").apiExport).toBeUndefined();
+  });
 });
 
 describe("summary and log helpers", () => {

@@ -7,7 +7,8 @@
 // The one usage counter: the guard's usage hook (`countUsage`, wired in handlers.ts) and the token
 // route (`recordUsage`) both write through it, so refusals are counted the same way everywhere
 // (a refused request adds to `requests` and to its reason). The bulk sweep calls `sweepUsage` to
-// drop rows older than USAGE_KEEP_DAYS.
+// drop rows older than USAGE_KEEP_DAYS, and the token route calls `maybeSweepUsage` (at most once
+// a minute per process), so a client that never exports doesn't keep old counts (P7-USAGE-SWEEP).
 
 import { sql } from "drizzle-orm";
 import { db as appDb } from "@/db";
@@ -56,4 +57,34 @@ export async function sweepUsage(db: UsageDb, now: Date, limit = 1000): Promise<
     DELETE FROM fhir_api_usage WHERE ctid IN (
       SELECT ctid FROM fhir_api_usage WHERE hour < ${cutoff}::timestamptz LIMIT ${limit})`);
   return result.rowCount ?? 0;
+}
+
+// ── Throttled sweep for the token route (per process) ──
+
+const USAGE_SWEEP_EVERY_MS = 60_000;
+let lastUsageSweep = 0;
+let usageSweepRunning: Promise<unknown> | null = null;
+
+/**
+ * Runs `sweepUsage` when the last run in this process was over a minute ago (the bulk sweep's
+ * pace). Never throws: a failed sweep is logged without detail and tried again a minute later.
+ */
+export async function maybeSweepUsage(db: UsageDb, now: Date, sweep: typeof sweepUsage = sweepUsage): Promise<void> {
+  if (usageSweepRunning || now.getTime() - lastUsageSweep < USAGE_SWEEP_EVERY_MS) return;
+  lastUsageSweep = now.getTime();
+  usageSweepRunning = (async () => {
+    try {
+      await sweep(db, now);
+    } catch (err) {
+      console.error("[fhir-api] usage sweep failed:", err instanceof Error ? err.name : "error");
+    } finally {
+      usageSweepRunning = null;
+    }
+  })();
+  await usageSweepRunning;
+}
+
+/** Tests: forget when the last usage sweep ran. */
+export function resetUsageSweepThrottle(): void {
+  lastUsageSweep = 0;
 }

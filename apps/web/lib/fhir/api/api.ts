@@ -62,7 +62,11 @@ export interface TokenResponse {
 }
 
 export interface TokenError {
-  error: "invalid_client" | "invalid_scope" | "invalid_request" | "unsupported_grant_type";
+  /**
+   * OAuth 2.0 codes, plus `rate_limited` (an extension code; OAuth has none for this) with 429
+   * and Retry-After when a client asks for more than TOKEN_RATE_PER_MIN tokens a minute.
+   */
+  error: "invalid_client" | "invalid_scope" | "invalid_request" | "unsupported_grant_type" | "rate_limited";
   /** Short and content-free; never key material. */
   error_description?: string;
 }

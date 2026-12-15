@@ -157,6 +157,24 @@ describe("vital or lab → Observation", () => {
     ]);
     expect(obs.encounter).toEqual({ reference: `Encounter/${visit.id}` });
   });
+
+  test("BMI's meta.lastUpdated: the latest change of its visit or its height and weight", async () => {
+    const { visitBmiObservations } = await import("../export/visits");
+    const h = byCode("8302-2");
+    const w = byCode("29463-7");
+    const others = observations.filter((o) => o !== h && o !== w);
+    const at = (iso: string) => new Date(iso);
+    const make = (visitAt: string, hAt: string, wAt: string, otherAt = "2026-12-20T00:00:00.000Z") =>
+      visitBmiObservations(
+        [{ ...visit, updatedAt: at(visitAt) }],
+        [{ ...h, updatedAt: at(hAt) }, { ...w, updatedAt: at(wAt) }, ...others.map((o) => ({ ...o, updatedAt: at(otherAt) }))],
+        ctx,
+      )[0].meta?.lastUpdated;
+    // A later temperature or lab of the same visit doesn't change the BMI.
+    expect(make("2026-12-08T09:50:00.000Z", "2026-12-08T09:21:00.000Z", "2026-12-08T09:22:00.000Z")).toBe("2026-12-08T09:50:00.000Z");
+    expect(make("2026-12-08T09:50:00.000Z", "2026-12-09T10:00:00.000Z", "2026-12-08T09:22:00.000Z")).toBe("2026-12-09T10:00:00.000Z");
+    expect(make("2026-12-08T09:50:00.000Z", "2026-12-08T09:21:00.000Z", "2026-12-10T11:00:00.000Z")).toBe("2026-12-10T11:00:00.000Z");
+  });
 });
 
 describe("prescription rows → MedicationRequest orders", () => {

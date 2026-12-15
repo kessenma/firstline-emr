@@ -88,6 +88,9 @@ Or `cli.ts problems <patient id>` and `cli.ts search Condition patient=<patient 
   `category`; Patient by `identifier` (the record number); missions (`Group`) by `name`. Full
   list: `<base>/metadata` (<Source path="apps/web/lib/fhir/api/capability.ts" />).
 - 50 records a page (`_count` up to 200); follow the `next` link.
+- Every record carries `meta.versionId`, which changes whenever the record does (in searches
+  and export files too). A read sends it as `ETag: W/"<versionId>"`; send that back in
+  `If-None-Match` and an unchanged record answers 304 with no body. Old versions aren't kept.
 - Not offered: `_include`, `_sort`, chained searches, name or birth-date search, `_history`, XML.
 - A record outside the client's patients answers 404, like one that doesn't exist.
 
@@ -123,7 +126,8 @@ curl -i -H "Authorization: Bearer <token>" https://<your server>/api/fhir/bulk/<
 
 ## Limits
 
-- 300 requests a minute per client (bursts of 60), 30 tokens a minute; then 429 with `Retry-After`.
+- 300 requests a minute per client (bursts of 60), 30 tokens a minute; then 429 with `Retry-After`
+  (`throttled` in the OperationOutcome; `rate_limited` from the token URL).
 - One running export per client, two per server; polls at most every 2 seconds.
 - Export files are kept 24 hours. Bulk export needs object storage; reading doesn't.
 
@@ -168,14 +172,14 @@ curl -i -H "Authorization: Bearer <token>" https://<your server>/api/fhir/bulk/<
 | `invalid_client`: … must be signed with RS384 or ES384. | RS256 isn't accepted |
 | `invalid_client`: Couldn't fetch the client's key set. | Firstline's server can't reach the key set URL |
 | `invalid_scope`: None of the requested scopes is allowed for this client. | Ask for types the admin ticked, or `system/*.rs` |
-| `invalid_request`: More than 30 token requests in a minute … | Reuse a token until it expires |
+| 429 `rate_limited`: More than 30 token requests in a minute … | Reuse a token until it expires; wait `Retry-After` seconds |
 | 401: The access token is missing, expired or revoked. | Get a new token |
 | 403: This client may not read this record type. | Ask the admin to tick it |
 | 410: This record was deleted. | Remove it from your copy |
 | 400: Unknown or unsupported parameter: … | Leave it out, or send `Prefer: handling=lenient` |
 | 400: Send the header Prefer: respond-async. | Add it to the export request |
 | 429: An export is already running … | Wait, or `DELETE` the running one |
-| 429: Too many requests. Try again later. | Wait `Retry-After` seconds |
+| 429 `throttled`: Too many requests. … 300 requests a minute … | Wait `Retry-After` seconds; spread requests out |
 | 501: Bulk export needs object storage. | Set up [object storage](/self-hosting/overview/) on the server |
 | In the panel: Paste the public key only … | Paste the public part; the private key stays with the other system |
 
