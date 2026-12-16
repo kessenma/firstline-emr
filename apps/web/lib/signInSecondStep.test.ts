@@ -25,6 +25,15 @@ describe("secondStepRequired", () => {
     expect(secondStepRequired(none, true)).toBe(false);
     expect(secondStepRequired(none, false)).toBe(false);
   });
+
+  test("an administrator's temporary code waiting is always asked for", () => {
+    expect(secondStepRequired({ ...none, hasPendingReset: true }, false)).toBe(true);
+    expect(secondStepRequired({ ...none, hasPendingReset: true }, true)).toBe(true);
+  });
+
+  test("backup codes alone don't add a second step", () => {
+    expect(secondStepRequired({ ...none, hasRecoveryCode: true }, false)).toBe(false);
+  });
 });
 
 describe("secondStepMethods", () => {
@@ -35,6 +44,14 @@ describe("secondStepMethods", () => {
       "passkey",
     ]);
     expect(secondStepMethods({ ...none, hasTotp: true })).toEqual(["totp"]);
+  });
+
+  test("offers a recovery code last when the account has one", () => {
+    expect(secondStepMethods({ ...none, hasTotp: true, hasRecoveryCode: true })).toEqual([
+      "totp",
+      "recovery",
+    ]);
+    expect(secondStepMethods({ ...none, hasPendingReset: true })).toEqual(["recovery"]);
   });
 });
 

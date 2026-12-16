@@ -51,6 +51,7 @@ export const WIPE_TABLES = [
   "user_feedback",
   "passkey_credentials",
   "totp_credentials",
+  "two_factor_recovery_codes",
   "staff_confirmations",
   "push_devices",
   // The identity provider's sessions, grants and tokens (they name accounts)

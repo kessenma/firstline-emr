@@ -435,6 +435,13 @@
       "when": 1797355603486,
       "tag": "0061_backup_file_size_bigint",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797410670327,
+      "tag": "0062_two_factor_recovery_codes",
+      "breakpoints": true
     }
   ]
 }
