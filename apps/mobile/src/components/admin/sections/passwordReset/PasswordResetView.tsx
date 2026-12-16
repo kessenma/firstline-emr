@@ -9,9 +9,11 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  Clipboard,
   StyleSheet,
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {
   Search,
   Key,
@@ -25,7 +27,9 @@ import {
   MapPin,
   Briefcase,
   X,
+  ShieldCheck,
 } from 'lucide-react-native';
+import { formatRecoveryCode } from '@firstline/shared/2fa';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import {
   spacing,
@@ -35,6 +39,16 @@ import {
 } from '../../../../utils/theme';
 import { usePasswordResetViewModel } from '../../../../viewModels/admin/usePasswordResetViewModel';
 import { LoadingState, EmptyState } from '../../shared';
+import { BottomSheet } from '../../../BottomSheet';
+import { Button, buttonContentColor } from '../../../ui/Button';
+import { CheckboxField } from '../../../form/CheckboxField';
+import {
+  RESET_CONFIRM_LABEL,
+  RESET_GIVE_CODE_LINE,
+  RESET_SELF_NOTE,
+  resetExplanation,
+  twoFactorSummaryLines,
+} from '../../../../utils/admin/twoFactorReset';
 
 export const PasswordResetView: React.FC = () => {
   const colors = useThemeColors();
@@ -53,9 +67,41 @@ export const PasswordResetView: React.FC = () => {
     clearExpiredLinks,
     clearSelectedUser,
     isLinkExpired,
+    twoFactor,
+    isLoadingTwoFactor,
+    twoFactorError,
+    isResettingTwoFactor,
+    twoFactorReset,
+    resetTwoFactor,
+    clearTwoFactorReset,
   } = usePasswordResetViewModel();
 
   const [linkCopied, setLinkCopied] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [identityConfirmed, setIdentityConfirmed] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+
+  const openResetConfirm = () => {
+    setIdentityConfirmed(false);
+    setConfirmOpen(true);
+  };
+
+  const closeResetConfirm = () => {
+    setConfirmOpen(false);
+    setIdentityConfirmed(false);
+  };
+
+  const handleResetTwoFactor = async () => {
+    if (!identityConfirmed) return;
+    if (await resetTwoFactor()) closeResetConfirm();
+  };
+
+  const handleCopyCode = () => {
+    if (!twoFactorReset) return;
+    Clipboard.setString(formatRecoveryCode(twoFactorReset.code));
+    setCodeCopied(true);
+    setTimeout(() => setCodeCopied(false), 2000);
+  };
 
   const handleSearch = () => {
     if (!searchQuery.trim()) {
@@ -450,6 +496,90 @@ export const PasswordResetView: React.FC = () => {
         </View>
       )}
 
+      {/* Two-factor sign-in of the person found */}
+      {selectedUser && !isSearching && (
+        <View
+          style={[styles.card, { backgroundColor: colors.surface }, shadows.sm]}
+        >
+          <View style={styles.twoFactorHeader}>
+            <ShieldCheck size={20} color={colors.primary} />
+            <Text style={[styles.twoFactorTitle, { color: colors.text }]}>
+              Two-factor sign-in
+            </Text>
+          </View>
+
+          {isLoadingTwoFactor && !twoFactor ? (
+            <ActivityIndicator color={colors.primary} style={styles.twoFactorSpinner} />
+          ) : null}
+
+          {twoFactor &&
+            twoFactorSummaryLines(twoFactor, (iso) => formatDateTime(iso)).map((line) => (
+              <Text key={line} style={[styles.twoFactorLine, { color: colors.text }]}>
+                {line}
+              </Text>
+            ))}
+
+          {twoFactorError && !confirmOpen ? (
+            <View
+              style={[styles.errorBanner, { backgroundColor: colors.error + '15' }]}
+            >
+              <AlertCircle size={16} color={colors.error} />
+              <Text style={[styles.errorText, { color: colors.error }]}>
+                {twoFactorError}
+              </Text>
+            </View>
+          ) : null}
+
+          {twoFactorReset && (
+            <View
+              style={[styles.codeBox, { backgroundColor: colors.backgroundSecondary }]}
+            >
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
+                Temporary code
+              </Text>
+              <Text
+                style={[styles.codeText, { color: colors.text }]}
+                selectable
+                accessibilityLabel={`Temporary code ${formatRecoveryCode(twoFactorReset.code).split('').join(' ')}`}
+              >
+                {formatRecoveryCode(twoFactorReset.code)}
+              </Text>
+              <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
+                Works until {formatDateTime(twoFactorReset.expiresAt)}
+              </Text>
+              <Text style={[styles.codeNote, { color: colors.text }]}>
+                {RESET_GIVE_CODE_LINE}
+              </Text>
+              <View style={styles.codeButtons}>
+                <Button variant="outline" onPress={handleCopyCode} style={styles.codeButton}>
+                  {codeCopied ? 'Copied' : 'Copy'}
+                </Button>
+                <Button variant="ghost" onPress={clearTwoFactorReset} style={styles.codeButton}>
+                  Done
+                </Button>
+              </View>
+            </View>
+          )}
+
+          {twoFactor && !twoFactorReset && (
+            twoFactor.isSelf ? (
+              <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
+                {RESET_SELF_NOTE}
+              </Text>
+            ) : (
+              <Button
+                variant="destructive"
+                onPress={openResetConfirm}
+                disabled={isResettingTwoFactor}
+                style={styles.resetButton}
+              >
+                Reset two-factor sign-in
+              </Button>
+            )
+          )}
+        </View>
+      )}
+
       {/* Maintenance Section */}
       <View
         style={[styles.card, { backgroundColor: colors.surface }, shadows.sm]}
@@ -485,6 +615,57 @@ export const PasswordResetView: React.FC = () => {
           message="Search for a user by email to generate a password reset link or send a reset email"
         />
       )}
+
+      <BottomSheet
+        visible={confirmOpen}
+        onClose={closeResetConfirm}
+        title="Reset two-factor sign-in"
+        snapPoint={70}
+        showHandle
+        showCloseButton
+      >
+        <Text style={[styles.confirmText, { color: colors.text }]}>
+          {resetExplanation(
+            selectedUser ? `${selectedUser.firstName ?? ''} ${selectedUser.lastName ?? ''}` : '',
+          )}
+        </Text>
+        <CheckboxField
+          label={RESET_CONFIRM_LABEL}
+          value={identityConfirmed}
+          onValueChange={setIdentityConfirmed}
+          disabled={isResettingTwoFactor}
+        />
+        {twoFactorError && confirmOpen ? (
+          <Text style={[styles.errorText, styles.confirmError, { color: colors.error }]}>
+            {twoFactorError}
+          </Text>
+        ) : null}
+        <View style={styles.codeButtons}>
+          <Button
+            variant="outline"
+            onPress={closeResetConfirm}
+            disabled={isResettingTwoFactor}
+            style={styles.codeButton}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onPress={handleResetTwoFactor}
+            disabled={!identityConfirmed || isResettingTwoFactor}
+            style={styles.codeButton}
+          >
+            {isResettingTwoFactor ? (
+              <ActivityIndicator
+                size="small"
+                color={buttonContentColor('destructive', colors, true)}
+              />
+            ) : (
+              'Reset'
+            )}
+          </Button>
+        </View>
+      </BottomSheet>
     </ScrollView>
   );
 };
@@ -640,5 +821,60 @@ const styles = StyleSheet.create({
   warningText: {
     fontSize: typography.fontSize.sm,
     flex: 1,
+  },
+  twoFactorHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  twoFactorTitle: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+  },
+  twoFactorSpinner: {
+    marginVertical: spacing.md,
+  },
+  twoFactorLine: {
+    fontSize: typography.fontSize.base,
+    lineHeight: 24,
+  },
+  resetButton: {
+    marginTop: spacing.md,
+  },
+  codeBox: {
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+  },
+  codeText: {
+    fontSize: 32,
+    fontWeight: typography.fontWeight.bold,
+    letterSpacing: 2,
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    marginVertical: spacing.sm,
+  },
+  codeNote: {
+    fontSize: typography.fontSize.sm,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+  },
+  codeButtons: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    alignSelf: 'stretch',
+  },
+  codeButton: {
+    flex: 1,
+  },
+  confirmText: {
+    fontSize: typography.fontSize.base,
+    lineHeight: 22,
+    marginBottom: spacing.lg,
+  },
+  confirmError: {
+    marginTop: spacing.sm,
   },
 });

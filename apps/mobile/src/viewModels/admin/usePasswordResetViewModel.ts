@@ -1,10 +1,13 @@
 // apps/mobile/src/viewModels/admin/usePasswordResetViewModel.ts
 // ViewModel for password reset functionality in admin dashboard
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import type { ForgotPasswordUserSearchResponse } from '../../types/admin';
+import type { AdminTwoFactorResetResult, AdminTwoFactorSummary } from '@firstline/shared/2fa';
+import { adminApi } from '../../utils/admin/adminApi';
+import { adminErrorText, isTwoFactorSummary } from '../../utils/admin/twoFactorReset';
 
 interface UsePasswordResetViewModelReturn {
   // Search state
@@ -32,6 +35,18 @@ interface UsePasswordResetViewModelReturn {
   
   // Computed
   isLinkExpired: boolean;
+
+  // Two-factor sign-in of the person found
+  twoFactor: AdminTwoFactorSummary | null;
+  isLoadingTwoFactor: boolean;
+  twoFactorError: string | null;
+  isResettingTwoFactor: boolean;
+  /** The temporary code from the last reset (shown once). */
+  twoFactorReset: AdminTwoFactorResetResult | null;
+  loadTwoFactor: () => Promise<void>;
+  /** Reset the person's second step. False (and twoFactorError set) when it failed. */
+  resetTwoFactor: () => Promise<boolean>;
+  clearTwoFactorReset: () => void;
 }
 
 export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
@@ -42,6 +57,43 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [isClearingLinks, setIsClearingLinks] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [twoFactor, setTwoFactor] = useState<AdminTwoFactorSummary | null>(null);
+  const [isLoadingTwoFactor, setIsLoadingTwoFactor] = useState(false);
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
+  const [isResettingTwoFactor, setIsResettingTwoFactor] = useState(false);
+  const [twoFactorReset, setTwoFactorReset] = useState<AdminTwoFactorResetResult | null>(null);
+  // The person the two-factor answers belong to: a late answer for someone else is dropped.
+  const twoFactorUserRef = useRef<string | null>(null);
+
+  const fetchTwoFactor = useCallback(async (userId: string) => {
+    twoFactorUserRef.current = userId;
+    setIsLoadingTwoFactor(true);
+    setTwoFactorError(null);
+    try {
+      const summary = await adminApi.getTwoFactorSummary(userId);
+      if (twoFactorUserRef.current !== userId) return;
+      if (!isTwoFactorSummary(summary)) {
+        setTwoFactor(null);
+        setTwoFactorError("Couldn't read two-factor sign-in.");
+        return;
+      }
+      setTwoFactor(summary);
+    } catch (err) {
+      if (twoFactorUserRef.current !== userId) return;
+      setTwoFactor(null);
+      setTwoFactorError(adminErrorText(err, "Couldn't read two-factor sign-in."));
+    } finally {
+      if (twoFactorUserRef.current === userId) setIsLoadingTwoFactor(false);
+    }
+  }, []);
+
+  const forgetTwoFactor = useCallback(() => {
+    twoFactorUserRef.current = null;
+    setTwoFactor(null);
+    setTwoFactorError(null);
+    setTwoFactorReset(null);
+    setIsLoadingTwoFactor(false);
+  }, []);
 
   // Get API base URL and token
   const getAuthHeaders = useCallback(() => {
@@ -67,6 +119,7 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
     try {
       setIsSearching(true);
       setError(null);
+      forgetTwoFactor();
 
       const headers = getAuthHeaders();
       const baseUrl = getBaseUrl();
@@ -86,11 +139,14 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
         throw new Error(`Failed to search user: ${response.status}`);
       }
 
+      // The server answers `user.id` (the web once read `_id`; the phone always used id).
       const data = await response.json();
       setSelectedUser(data.user || null);
-      
+
       if (!data.user) {
         setError(new Error('User not found'));
+      } else if (data.user.id) {
+        fetchTwoFactor(data.user.id);
       }
     } catch (err) {
       const error = err as Error;
@@ -100,7 +156,36 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
     } finally {
       setIsSearching(false);
     }
-  }, [searchQuery, getAuthHeaders]);
+  }, [searchQuery, getAuthHeaders, forgetTwoFactor, fetchTwoFactor]);
+
+  const loadTwoFactor = useCallback(async () => {
+    if (selectedUser?.id) await fetchTwoFactor(selectedUser.id);
+  }, [selectedUser, fetchTwoFactor]);
+
+  const resetTwoFactor = useCallback(async (): Promise<boolean> => {
+    const userId = selectedUser?.id;
+    if (!userId || isResettingTwoFactor) return false;
+    setIsResettingTwoFactor(true);
+    setTwoFactorError(null);
+    try {
+      const result = await adminApi.resetTwoFactor(userId);
+      if (!result || typeof result.code !== 'string' || !result.code) {
+        setTwoFactorError("The server gave an answer the app doesn't understand.");
+        return false;
+      }
+      setTwoFactorReset(result);
+      // Shows the temporary code waiting and what is left (nothing).
+      fetchTwoFactor(userId);
+      return true;
+    } catch (err) {
+      setTwoFactorError(adminErrorText(err, "Couldn't reset two-factor sign-in."));
+      return false;
+    } finally {
+      setIsResettingTwoFactor(false);
+    }
+  }, [selectedUser, isResettingTwoFactor, fetchTwoFactor]);
+
+  const clearTwoFactorReset = useCallback(() => setTwoFactorReset(null), []);
 
   // Generate password reset link
   const generateResetLink = useCallback(async () => {
@@ -231,7 +316,8 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
     setSelectedUser(null);
     setSearchQuery('');
     setError(null);
-  }, []);
+    forgetTwoFactor();
+  }, [forgetTwoFactor]);
 
   // Check if reset link is expired
   const isLinkExpired = useCallback(() => {
@@ -254,5 +340,13 @@ export function usePasswordResetViewModel(): UsePasswordResetViewModelReturn {
     clearExpiredLinks,
     clearSelectedUser,
     isLinkExpired,
+    twoFactor,
+    isLoadingTwoFactor,
+    twoFactorError,
+    isResettingTwoFactor,
+    twoFactorReset,
+    loadTwoFactor,
+    resetTwoFactor,
+    clearTwoFactorReset,
   };
 }

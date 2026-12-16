@@ -42,6 +42,10 @@ import type {
   StorageCategoryId,
   StorageCategoryGroup,
 } from '@firstline/shared/admin';
+import type {
+  AdminTwoFactorResetResult,
+  AdminTwoFactorSummary,
+} from '@firstline/shared/2fa';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -247,6 +251,19 @@ class AdminApiClient {
     return this.request('/admin/POST/send-password-reset-email', {
       method: 'POST',
       body: JSON.stringify(req),
+    });
+  }
+
+  /** A person's second sign-in step, as an administrator sees it. */
+  async getTwoFactorSummary(userId: string): Promise<AdminTwoFactorSummary> {
+    return this.request(`/admin/GET/two-factor?userId=${encodeURIComponent(userId)}`);
+  }
+
+  /** Reset a person's second sign-in step; the answer holds one temporary code. */
+  async resetTwoFactor(userId: string): Promise<AdminTwoFactorResetResult> {
+    return this.request('/admin/POST/reset-two-factor', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
     });
   }
 

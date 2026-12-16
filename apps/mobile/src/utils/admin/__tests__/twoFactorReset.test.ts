@@ -1,0 +1,85 @@
+import { DemoBlockedError } from '../../demoBlocked';
+import {
+  RESET_CONFIRM_LABEL,
+  RESET_GIVE_CODE_LINE,
+  RESET_SELF_NOTE,
+  adminErrorText,
+  isTwoFactorSummary,
+  resetExplanation,
+  twoFactorSummaryLines,
+} from '../twoFactorReset';
+
+const summary = {
+  hasAuthenticator: true,
+  passkeyCount: 2,
+  telegramSignIn: false,
+  backupCodesLeft: 6,
+  pendingReset: null,
+  isSelf: false,
+};
+
+describe('twoFactorSummaryLines', () => {
+  it('says what the person has in a few short lines', () => {
+    expect(twoFactorSummaryLines(summary, (iso) => iso)).toEqual([
+      'Authenticator app: yes',
+      'Passkeys: 2',
+      'Telegram sign-in: no',
+      'Backup codes left: 6',
+    ]);
+  });
+
+  it('adds the waiting temporary code with its local end time', () => {
+    const lines = twoFactorSummaryLines(
+      {
+        ...summary,
+        hasAuthenticator: false,
+        passkeyCount: 0,
+        backupCodesLeft: 0,
+        pendingReset: { expiresAt: '2026-12-17T10:00:00Z', createdAt: '2026-12-16T10:00:00Z' },
+      },
+      () => 'Dec 17, 10:00 AM',
+    );
+    expect(lines[0]).toBe('Authenticator app: no');
+    expect(lines[lines.length - 1]).toBe('Temporary code waiting until Dec 17, 10:00 AM');
+  });
+});
+
+describe('isTwoFactorSummary', () => {
+  it('accepts the server answer and refuses others', () => {
+    expect(isTwoFactorSummary(summary)).toBe(true);
+    expect(isTwoFactorSummary({ ...summary, isSelf: undefined })).toBe(false);
+    expect(isTwoFactorSummary(null)).toBe(false);
+  });
+});
+
+describe('reset wording', () => {
+  it('explains what happens, with the 24 hours', () => {
+    const text = resetExplanation('Ana Haddad');
+    expect(text).toContain("Ana Haddad's authenticator app, passkeys and backup codes stop working");
+    expect(text).toContain('signed out everywhere');
+    expect(text).toContain('24 hours');
+    expect(resetExplanation('  ')).toMatch(/^This person's/);
+  });
+
+  it('keeps the fixed lines as agreed', () => {
+    expect(RESET_CONFIRM_LABEL).toBe(
+      'I confirmed who this person is, in person, on a video call, or on a phone number already on file.',
+    );
+    expect(RESET_GIVE_CODE_LINE).toBe('Give this code to the person. It is shown only once.');
+    expect(RESET_SELF_NOTE).toBe('Ask another administrator to reset your own.');
+  });
+});
+
+describe('adminErrorText', () => {
+  it("takes the server's error out of the raw body adminApi throws", () => {
+    const err = new Error(JSON.stringify({ error: "You can't reset your own two-factor sign-in. Ask another administrator." }));
+    expect(adminErrorText(err, 'x')).toBe("You can't reset your own two-factor sign-in. Ask another administrator.");
+    expect(adminErrorText(new Error('{"message":"Unauthorized access"}'), 'x')).toBe('Unauthorized access');
+  });
+
+  it("shows the demo's plain text, or the fallback", () => {
+    expect(adminErrorText(new DemoBlockedError(), 'x')).toBe('Not available in the demo');
+    expect(adminErrorText(new Error('<html>oops</html>'), 'Try again.')).toBe('Try again.');
+    expect(adminErrorText('nope', 'Try again.')).toBe('Try again.');
+  });
+});
