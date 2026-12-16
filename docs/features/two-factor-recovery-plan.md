@@ -172,8 +172,8 @@ Read from Kyle's notes; the follow-ups (Q6, Q7) are on the board with these defa
 | Part | Status |
 | --- | --- |
 | Server: table, sign-in step, routes, limits | Done |
-| Round 2 (D10-D12, Telegram notice) | D10, D11 done (`feat/2fa-set-up-again`); D12 and the notice in progress |
+| Round 2: D10, D11 (set up again, keeping codes) | Done |
 | Web: sign-in, admin sign-in, profile, admin section | Done |
-| Phone: sign-in, profile, admin section | Done (merged into this branch) |
+| Phone: sign-in, profile, admin section | Done |
 | Docs: clinicians getting started, admin users | Done (screenshot `users-04`) |
-| D12 setting and two-admin requests, Q1 Telegram notice | Done on `feat/2fa-reset-policy` (server, web, phone; checklist [two-factor-reset-policy-testing.md](./two-factor-reset-policy-testing.md)) |
+| Round 2: D12 setting and two-admin requests, Q1 Telegram notice | Done (checklist [two-factor-reset-policy-testing.md](./two-factor-reset-policy-testing.md)) |
