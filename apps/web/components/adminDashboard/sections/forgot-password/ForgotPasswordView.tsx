@@ -9,10 +9,12 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/componen
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useForgotPasswordViewModel } from './ForgotPasswordViewModel'
+import { TwoFactorResetCard } from './TwoFactorResetCard'
 import { Search, Loader2, Key, Trash2, LogOut } from 'lucide-react'
 
 export default function ForgotPasswordView() {
     const {
+        token,
         searchQuery,
         setSearchQuery,
         selectedUser,
@@ -33,7 +35,7 @@ export default function ForgotPasswordView() {
         <div className="container mx-auto px-4 py-8 space-y-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Forgot Password - Admin Reset</CardTitle>
+                    <CardTitle>Password and sign-in reset</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="space-y-4">
@@ -144,8 +146,15 @@ export default function ForgotPasswordView() {
                         </Button>
                     </CardFooter>
                 </Card>
+            )}
 
-
+            {selectedUser && !loading && (
+                <TwoFactorResetCard
+                    key={selectedUser.id}
+                    userId={selectedUser.id}
+                    name={`${selectedUser.firstName} ${selectedUser.lastName}`}
+                    token={token}
+                />
             )}
 
             <Card>

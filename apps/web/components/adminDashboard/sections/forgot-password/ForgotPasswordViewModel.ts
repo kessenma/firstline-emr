@@ -6,7 +6,7 @@ import { useToast } from '@/components/hooks/useToast';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 
 interface User {
-    _id: string;
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
@@ -67,7 +67,7 @@ export function useForgotPasswordViewModel() {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ userId: selectedUser._id }),
+                body: JSON.stringify({ userId: selectedUser.id }),
             });
             if (!response.ok) throw new Error('Failed to generate reset link');
             return response.json();
@@ -151,7 +151,7 @@ export function useForgotPasswordViewModel() {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ userId: selectedUser._id }),
+                body: JSON.stringify({ userId: selectedUser.id }),
             });
             if (!response.ok) throw new Error('Failed to send password reset email');
             return response.json();
@@ -173,6 +173,7 @@ export function useForgotPasswordViewModel() {
     });
 
     return {
+        token,
         searchQuery,
         setSearchQuery,
         selectedUser,
