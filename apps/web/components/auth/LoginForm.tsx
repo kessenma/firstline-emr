@@ -17,6 +17,8 @@ import { Eye, EyeOff, Fingerprint, KeyRound, ShieldCheck, ArrowLeft } from "luci
 import { usePasskey } from "@/hooks/usePasskey";
 import Link from "next/link";
 import type { TwoFactorMethod } from "@firstline/shared/2fa";
+import { looksLikeRecoveryCode } from "@firstline/shared/2fa";
+import { profilePathAfterRecovery } from "@/components/user-profile/twoFactorNotice";
 import { TelegramApproval } from "./TelegramApproval";
 
 const loginSchema = z.object({
@@ -69,7 +71,15 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
   const [twoFASubmitting, setTwoFASubmitting] = useState(false);
   // Telegram approval is offered first; this switches to the authenticator code.
   const [useCode, setUseCode] = useState(false);
-  const showTelegram = !!twoFAState?.methods.includes("telegram") && !useCode;
+  // A backup code or an administrator's temporary code instead. When the
+  // temporary code is the only second step left, it is shown straight away.
+  const [recoveryChosen, setRecoveryChosen] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const recoveryOffered = !!twoFAState?.methods.includes("recovery");
+  const recoveryOnly =
+    !!twoFAState && twoFAState.methods.length > 0 && twoFAState.methods.every((m) => m === "recovery");
+  const showRecovery = recoveryOffered && (recoveryChosen || recoveryOnly);
+  const showTelegram = !!twoFAState?.methods.includes("telegram") && !useCode && !showRecovery;
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -202,7 +212,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
 
   // Handle 2FA TOTP verification
   // Finish sign-in with a second-step token (authenticator code or Telegram).
-  const finishWithToken = async (token: string) => {
+  const finishWithToken = async (token: string, destination?: string) => {
     if (!twoFAState) return;
     setTwoFASubmitting(true);
     try {
@@ -216,7 +226,8 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
         if (onSuccessfulLogin) {
           onSuccessfulLogin();
         } else {
-          setTimeout(() => { window.location.href = postLoginPath(); }, 100);
+          const to = destination ?? postLoginPath();
+          setTimeout(() => { window.location.href = to; }, 100);
         }
       } else {
         setToast({
@@ -263,6 +274,43 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
       setToast({
         title: "Error",
         description: "Failed to verify code. Please try again.",
+        variant: "destructive",
+      });
+      setTwoFASubmitting(false);
+    }
+  };
+
+  // A backup code or an administrator's temporary code. Afterwards the
+  // profile says what to do next (set up the authenticator again, or how many
+  // backup codes are left).
+  const handleRecoveryVerify = async () => {
+    if (!twoFAState || !looksLikeRecoveryCode(recoveryCode)) return;
+    setTwoFASubmitting(true);
+    try {
+      const res = await fetch("/api/auth/2fa/recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: twoFAState.email,
+          code: recoveryCode,
+          loginToken: twoFAState.loginToken,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.verified) {
+        setToast({
+          title: "Code not accepted",
+          description: data.error || "Check the code and try again.",
+          variant: "destructive",
+        });
+        setTwoFASubmitting(false);
+        return;
+      }
+      await finishWithToken(data.token, profilePathAfterRecovery(data));
+    } catch {
+      setToast({
+        title: "Error",
+        description: "Failed to check the code. Please try again.",
         variant: "destructive",
       });
       setTwoFASubmitting(false);
@@ -376,7 +424,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
           <div className="space-y-4">
             <button
               type="button"
-              onClick={() => { setTwoFAState(null); setTotpCode(""); setUseCode(false); }}
+              onClick={() => { setTwoFAState(null); setTotpCode(""); setUseCode(false); setRecoveryChosen(false); setRecoveryCode(""); }}
               className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -387,9 +435,13 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
               <ShieldCheck className="h-10 w-10 text-primary mx-auto mb-2" />
               <h2 className="text-lg font-semibold text-foreground">Two-Factor Authentication</h2>
               <p className="text-sm text-muted-foreground mt-1">
-                {showTelegram
-                  ? "Confirm it's you in Telegram"
-                  : "Enter the 6-digit code from your authenticator app"}
+                {showRecovery
+                  ? recoveryOnly
+                    ? "Enter the temporary code your administrator gave you"
+                    : "Enter one of your backup codes, or a temporary code from your administrator"
+                  : showTelegram
+                    ? "Confirm it's you in Telegram"
+                    : "Enter the 6-digit code from your authenticator app"}
               </p>
             </div>
 
@@ -405,14 +457,59 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
               </>
             )}
 
-            {!showTelegram && twoFAState.methods.includes("telegram") && (
+            {!showTelegram && !showRecovery && twoFAState.methods.includes("telegram") && (
               <Button type="button" variant="link" className="w-full" onClick={() => setUseCode(false)}>
                 Approve in Telegram instead
               </Button>
             )}
 
+            {/* Recovery code (backup code or temporary code) */}
+            {showRecovery && (
+              <div>
+                <label
+                  htmlFor="recovery-code"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Code
+                </label>
+                <input
+                  id="recovery-code"
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={16}
+                  placeholder="ABCDE-FGHJK"
+                  value={recoveryCode}
+                  onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => { if (e.key === "Enter" && looksLikeRecoveryCode(recoveryCode)) handleRecoveryVerify(); }}
+                  className="mt-1 block w-full px-3 py-2 rounded-md shadow-xs border border-border bg-background text-foreground text-center text-xl tracking-widest font-mono placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring focus:border-primary"
+                />
+                <Button
+                  type="button"
+                  onClick={handleRecoveryVerify}
+                  disabled={!looksLikeRecoveryCode(recoveryCode) || twoFASubmitting}
+                  variant="default"
+                  className="w-full mt-3"
+                >
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  {twoFASubmitting ? "Checking..." : "Use Code"}
+                </Button>
+                {!recoveryOnly && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="w-full"
+                    onClick={() => { setRecoveryChosen(false); setRecoveryCode(""); }}
+                  >
+                    Back to the other options
+                  </Button>
+                )}
+              </div>
+            )}
+
             {/* TOTP Code Input */}
-            {!showTelegram && twoFAState.methods.includes("totp") && (
+            {!showTelegram && !showRecovery && twoFAState.methods.includes("totp") && (
               <div>
                 <label
                   htmlFor="totp-code"
@@ -446,7 +543,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
             )}
 
             {/* Passkey alternative */}
-            {twoFAState.methods.includes("passkey") && passkeySupported && (
+            {!showRecovery && twoFAState.methods.includes("passkey") && passkeySupported && (
               <>
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
@@ -467,6 +564,22 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
                   {twoFASubmitting ? "Authenticating..." : "Use Passkey Instead"}
                 </Button>
               </>
+            )}
+
+            {!showRecovery && recoveryOffered && (
+              <Button
+                type="button"
+                variant="link"
+                className="w-full text-sm"
+                onClick={() => setRecoveryChosen(true)}
+              >
+                Use a backup or temporary code
+              </Button>
+            )}
+            {!recoveryOffered && (
+              <p className="text-xs text-center text-muted-foreground">
+                Lost your phone? Ask an administrator to reset your two-factor sign-in.
+              </p>
             )}
 
             {twoFASubmitting && (
