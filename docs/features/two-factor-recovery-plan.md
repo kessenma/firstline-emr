@@ -64,9 +64,9 @@ Listed in the demo reset's `WIPE_TABLES`. Not in backup lists (D7).
 
 | Route | Who | What |
 | --- | --- | --- |
-| `POST /api/auth/2fa/recovery` `{email, loginToken, code}` | after the password | Second-step token (`authMethod: "recovery"`), plus `kind`, `remaining`, `setUpAgain` |
-| `POST /api/auth/mobile-login/verify-2fa` `{loginToken, recoveryCode}` | phone, after the password | Session body plus `recovery: {kind, remaining, setUpAgain}` |
-| `GET /api/user/recovery-codes` | signed in | `{remaining, createdAt}` |
+| `POST /api/auth/2fa/recovery` `{email, loginToken, code}` | after the password | Second-step token (`authMethod: "recovery"`), plus `kind`, `remaining`, `setUpAgain`, `setUpBy` |
+| `POST /api/auth/mobile-login/verify-2fa` `{loginToken, recoveryCode}` | phone, after the password | Session body plus `recovery: {kind, remaining, setUpAgain, setUpBy}` |
+| `GET /api/user/recovery-codes` | signed in | `{remaining, createdAt, setUpAgain: {setUpBy, overdue} \| null}`; in the last 24 hours of a window, also sends the reminder once (D10) |
 | `POST /api/user/recovery-codes` `{password}` | signed in | `{codes, createdAt}`, shown once; replaces the old set |
 | `GET /api/admin/GET/two-factor?userId=` | admin | What the account has set up, and a waiting code |
 | `POST /api/admin/POST/reset-two-factor` `{userId}` | admin, not self | `{code, expiresAt, removed}` |
@@ -94,9 +94,36 @@ Read from Kyle's notes; the follow-ups (Q6, Q7) are on the board with these defa
   still have the phone), as does setting up a new authenticator. When the window is over, the next
   sign-in goes to authenticator setup before the app (Q6). Worked out from the codes table and the
   credentials' `last_used_at` / `created_at`, so no new column.
+  - **Built** (branch `feat/2fa-set-up-again`). Rule: `@firstline/shared/2fa` `setUpAgain.ts`;
+    server: `apps/web/lib/setUpAgain.ts`. The window starts at the *first* backup code used since
+    the last sign of life (an authenticator or passkey sign-in or creation, a used temporary code),
+    so more backup codes don't extend it.
+  - Sign-in with a backup code now answers `setUpAgain: true` plus `setUpBy` (ISO). Once the window
+    is over, it answers `setUpBy: null` and the account gets the D5 treatment (`setup_pending`,
+    setup period over), so both clients route to setup as after a temporary code.
+  - Web: `components/auth/SetUpAgainBanner.tsx` across the top of signed-in pages ("Set up your
+    authenticator again by <date>." + "Set up now" → `/my-profile?twoFactor=again`). When the window
+    is over, every page goes to the profile's two-factor part first. The profile's authenticator
+    part has **Set up on a new phone** (replaces the authenticator; needs the session, D8).
+  - Phone: the sign-in toast names the date; the home screen shows a notice with "Set up now",
+    which opens the authenticator sheet (also with **Set up on a new phone**). When the window is
+    over, the sheet opens by itself once per visit of the home screen (a soft gate: it can be
+    closed).
+  - **Reminder**: the web app has no job runner (the notifications server's follow-up cron isn't
+    scheduled either), so the reminder is sent on the first `GET /api/user/recovery-codes` inside
+    the last 24 hours. Both clients read it after sign-in and when the app opens (web: each page
+    change; phone: home screen and return to the front). One `notifications` row
+    (`system_notification`, `source_id` = the window's first backup code) dedupes it; it goes out
+    through `NotificationService` (in the app, push, staff bot if linked). Someone who doesn't open
+    Firstline in the last day gets no reminder; the next sign-in after the window goes to setup.
 - **D11. Keeping backup codes.** The phone shares the codes as a `.txt` file (so "Save to Files"
   shows), keeps Copy, and says: "Save the file, or take a screenshot and add it to Favorites in
   Photos." The web keeps Download and adds the same line.
+  - **Built**: phone **Save file** writes `backup-codes.txt` to the temporary folder and opens the
+    share sheet with it on iPhone; on Android it copies the file into Downloads
+    (`react-native-blob-util` MediaStore). Either falls back to sharing the text; the file is
+    removed afterwards. No new native dependency. Web: "Save the file, or take a screenshot."
+    under the codes. File text: `@firstline/shared/2fa` `backupCodesFile.ts`.
 - **D12. Who may reset two-factor sign-in** (Admin → Organization, `two_factor_reset_policy`):
   - **Any admin** (default): as built, not their own account.
   - **Two admins**: the first admin confirms the person's identity and asks; every other admin
@@ -119,7 +146,7 @@ Read from Kyle's notes; the follow-ups (Q6, Q7) are on the board with these defa
 | Part | Status |
 | --- | --- |
 | Server: table, sign-in step, routes, limits | Done |
-| Round 2 (D10-D12, Telegram notice) | In progress |
+| Round 2 (D10-D12, Telegram notice) | D10, D11 done (`feat/2fa-set-up-again`); D12 and the notice in progress |
 | Web: sign-in, admin sign-in, profile, admin section | Done |
 | Phone: sign-in, profile, admin section | Done (merged into this branch) |
 | Docs: clinicians getting started, admin users | Done (screenshot `users-04`) |

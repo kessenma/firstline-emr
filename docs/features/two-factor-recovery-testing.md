@@ -30,6 +30,23 @@ Plan: [two-factor-recovery-plan.md](./two-factor-recovery-plan.md). Branch `feat
 - Phone: type check 0 errors; jest 477 of 481 pass, the same 4 old failures as before (App,
   AdminContext, adminApi, SharedComponents mocks).
 
+### Set up again after a backup code (D10) and keeping codes (D11)
+
+- Shared: `src/2fa/setUpAgain.test.ts`, `src/2fa/backupCodesFile.test.ts`. Web:
+  `twoFactorNotice.test.ts`, `signInSecondStep.test.ts`; database: `lib/setUpAgain.db.test.ts`
+  (same `RECOVERY_TEST_DATABASE_URL`, changes the seeded account "karim"): 5 pass (three days, not
+  extended by more codes; ended by an authenticator sign-in, a new authenticator or a passkey
+  sign-in; over → setup first; temporary codes unchanged; one reminder from four parallel reads).
+- End to end against a dev server (14 checks): phone and web second step answer the date, the
+  status route, the reminder (none before the last day, one in it, text and link, in-app row), a
+  later backup code keeps the first date, over → `setUpBy: null` and `setup_pending`, an
+  authenticator sign-in clears it.
+- Browser (light and dark): the banner, "Set up now" → profile notice, **Set up on a new phone**
+  replacing the authenticator with the browser session (banner gone afterwards), and the redirect
+  to the profile once the days are over.
+- Phone: jest 491 of 495 (the same 4 old failures); `utils/setUpAgain`, `utils/backupCodesFile`,
+  `recoverySignIn` and `backupCodes` tests. Not run on a simulator or phone.
+
 ## For a person
 
 - [ ] Sign in on the web with a real authenticator, then with a backup code from the profile.
@@ -40,6 +57,11 @@ Plan: [two-factor-recovery-plan.md](./two-factor-recovery-plan.md). Branch `feat
       needs a registered client.
 - [ ] Wording: the sign-in hint ("Lost your phone? Ask an administrator…"), the reset dialog, the
       profile notices.
+- [ ] Phone (D10/D11): the home screen notice and the authenticator sheet opening by itself after
+      the 3 days; **Save file** on an iPhone ("Save to Files") and on Android (Downloads; when that
+      fails, e.g. on older Android, it shares the text instead).
+- [ ] The reminder's push and staff bot message on a server with both set up (checked in the app
+      only; push had no device here).
 
 ## Things to know
 
