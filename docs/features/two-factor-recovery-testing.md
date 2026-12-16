@@ -23,13 +23,19 @@ Plan: [two-factor-recovery-plan.md](./two-factor-recovery-plan.md). Branch `feat
 - Browser (local, dark and light): the second step with "Use a backup or temporary code", the
   temporary-code-only screen, the profile notice and scroll, making a set of codes, the admin card,
   dialog and shown-once code, and the password reset link button.
+- iPhone simulator (Release build of this branch, against the local server): sign-in with a backup
+  code, sign-in with only a temporary code (field shown straight away, then the "set up again"
+  notice), setting up an authenticator in the profile with the session sent, making backup codes
+  there, and the admin section's two-factor card, confirmation and shown-once code.
+- Phone: type check 0 errors; jest 477 of 481 pass, the same 4 old failures as before (App,
+  AdminContext, adminApi, SharedComponents mocks).
 
 ## For a person
 
 - [ ] Sign in on the web with a real authenticator, then with a backup code from the profile.
 - [ ] As an admin, reset a colleague's two-factor sign-in; give them the code by phone; they sign in
       and set up the authenticator again. Check the email they get (needs `RESEND_API_KEY`).
-- [ ] The same on the iPhone app once `feat/2fa-recovery-mobile` is merged and built.
+- [ ] On a real iPhone once this branch is merged and built (checked on the simulator only).
 - [ ] Admin sign-in for the identity provider (`/oidc/login`) with a backup code. Not run here: it
       needs a registered client.
 - [ ] Wording: the sign-in hint ("Lost your phone? Ask an administrator…"), the reset dialog, the
@@ -50,6 +56,14 @@ Plan: [two-factor-recovery-plan.md](./two-factor-recovery-plan.md). Branch `feat
 
 - The admin password section's **Generate Reset Link** and **Send Password Reset Email** sent no
   user id (the search answers `id`, the page read `_id`), so both failed.
+- Phone: every toast and dialog with a second line drew it on top of the first (`lineHeight` 1.75
+  read as points). Fixed in `useToast` and `ui/Dialog`.
+
+## Found along the way (not fixed)
+
+- No endpoint removes an authenticator app: the profile's trash button (web and phone) only
+  changes what the screen shows.
+- `/api/auth/2fa/status` answers by email without a session (the profile uses it).
 
 ## Rerun the automatic checks
 

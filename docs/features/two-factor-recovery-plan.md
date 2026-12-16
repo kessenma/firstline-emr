@@ -1,6 +1,6 @@
 # Two-factor recovery: backup codes and admin reset
 
-Branch `feat/2fa-recovery` (built on `main-next`); phone side on `feat/2fa-recovery-mobile`.
+Branch `feat/2fa-recovery` (built on `main-next`; web, server and phone).
 Testing checklist: [two-factor-recovery-testing.md](./two-factor-recovery-testing.md).
 
 ## Goal
@@ -93,5 +93,5 @@ Also on the question board `two-factor-recovery`.
 | --- | --- |
 | Server: table, sign-in step, routes, limits | Done |
 | Web: sign-in, admin sign-in, profile, admin section | Done |
-| Phone: sign-in, profile, admin section | `feat/2fa-recovery-mobile` |
+| Phone: sign-in, profile, admin section | Done (merged into this branch) |
 | Docs: clinicians getting started, admin users | Done (screenshot `users-04`) |
