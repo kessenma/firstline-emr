@@ -11,6 +11,8 @@
 // The server makes and checks codes (apps/web/lib/recoveryCodes.ts). Both
 // clients use the helpers here to tidy what was typed and to show codes.
 
+import type { SetUpAgainStatus } from "./setUpAgain";
+
 /** Backup codes in one set. */
 export const RECOVERY_CODE_COUNT = 10;
 
@@ -64,6 +66,12 @@ export interface RecoveryCodesStatus {
   remaining: number;
   /** When the current set was made; null when there is none. */
   createdAt: string | null;
+  /**
+   * After a sign-in with a backup code: until when to set up the
+   * authenticator again (D10, setUpAgain.ts). Null when nothing is asked;
+   * missing from older servers.
+   */
+  setUpAgain?: SetUpAgainStatus | null;
 }
 
 /** POST /api/user/recovery-codes (signed in), body `{ password }` */
@@ -84,8 +92,17 @@ export interface RecoveryCodeSignIn {
   kind: RecoveryCodeKind;
   /** Backup codes left after this one. */
   remaining: number;
-  /** True after an administrator's temporary code: set up a new authenticator now. */
+  /**
+   * Set up a new authenticator: true after an administrator's temporary
+   * code, and after a backup code (D10).
+   */
   setUpAgain: boolean;
+  /**
+   * After a backup code: until when (ISO). Null when it's needed now (a
+   * temporary code, or the days after an earlier backup code are over).
+   * Missing from older servers.
+   */
+  setUpBy?: string | null;
 }
 
 export interface RecoveryCodeVerifyResponse extends RecoveryCodeSignIn {

@@ -18,6 +18,15 @@ export const TOTP_PERIOD = 30; // seconds
 export const LOGIN_TOKEN_EXPIRY_SECONDS = 300; // 5 minutes
 export const GRACE_PERIOD_DAYS = 14;
 
+/**
+ * After signing in with a backup code, days to set up the authenticator again
+ * (D10 in docs/features/two-factor-recovery-plan.md). See setUpAgain.ts.
+ */
+export const SET_UP_AGAIN_DAYS = 3;
+
+/** A reminder goes out once, this many hours before those days end. */
+export const SET_UP_AGAIN_REMINDER_HOURS = 24;
+
 export const HIPAA_2FA_NOTICE =
   "Two-factor authentication is required to comply with HIPAA security standards for protecting electronic health information.";
 
