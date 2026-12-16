@@ -36,6 +36,7 @@ import {
   type RecoveryCodesCreated,
   type RecoveryCodesStatus,
 } from "@firstline/shared/2fa";
+import { askForSetupNow, setUpAgainAfterBackupCode } from "@/lib/setUpAgain";
 import { nextTokenVersion } from "@/lib/sessionTokenAccount";
 import { nextWebSessionVersion } from "@/lib/webSessions";
 
@@ -194,18 +195,15 @@ export async function redeemRecoveryCode(
     .returning({ id: twoFactorRecoveryCodes.id });
   if (claimed.length === 0) return null;
 
-  const setUpAgain = match.kind === "admin_reset";
-  if (setUpAgain) {
-    // Ask for a new second step: under REQUIRE_2FA_LOGIN the setup period is
-    // already over, so the next password-only sign-in goes to setup.
-    await db
-      .update(users)
-      .set({
-        twoFactorStatus: "setup_pending",
-        twoFactorGraceDeadline: now,
-        updatedAt: now,
-      })
-      .where(eq(users.id, userId));
+  const temporary = match.kind === "admin_reset";
+  // A temporary code: set up a new second step now (D5). A backup code: within
+  // SET_UP_AGAIN_DAYS, or now when those days are already over (D10).
+  let again: { setUpAgain: boolean; setUpBy: string | null };
+  if (temporary) {
+    await askForSetupNow(userId, now);
+    again = { setUpAgain: true, setUpBy: null };
+  } else {
+    again = await setUpAgainAfterBackupCode(userId, now);
   }
 
   await db.insert(userProfileLogs).values({
@@ -216,7 +214,7 @@ export async function redeemRecoveryCode(
       {
         field: "twoFactor",
         oldValue: null,
-        newValue: setUpAgain
+        newValue: temporary
           ? "Signed in with an administrator's temporary code"
           : "Signed in with a backup code",
       },
@@ -224,7 +222,7 @@ export async function redeemRecoveryCode(
   });
 
   const status = await backupCodesStatus(userId);
-  return { kind: match.kind, remaining: status.remaining, setUpAgain };
+  return { kind: match.kind, remaining: status.remaining, ...again };
 }
 
 export interface AdminResetSummaryFacts {

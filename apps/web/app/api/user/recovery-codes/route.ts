@@ -1,7 +1,9 @@
 // app/api/user/recovery-codes/route.ts
 //
 // A signed-in person's backup codes (lib/recoveryCodes.ts).
-// - GET: how many are left and when the set was made.
+// - GET: how many are left, when the set was made, and after a sign-in with a
+//   backup code until when to set up the authenticator again (`setUpAgain`,
+//   lib/setUpAgain.ts; reading it also sends the reminder near the end).
 // - POST { password }: make a new set of ten (the old set stops working). The
 //   password is asked again so a phone or browser left signed in can't be
 //   used to make codes; wrong ones count like on change-password
@@ -16,6 +18,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { backupCodesStatus, createBackupCodes } from "@/lib/recoveryCodes";
+import { loadSetUpAgainWindow, remindToSetUpAgain } from "@/lib/setUpAgain";
+import { setUpAgainStatusOf, type RecoveryCodesStatus } from "@firstline/shared/2fa";
 import {
   clearWrongCurrentPasswords,
   recordWrongCurrentPassword,
@@ -27,7 +31,15 @@ export async function GET(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
   if (!session) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   try {
-    return NextResponse.json(await backupCodesStatus(session.userId));
+    // After a sign-in with a backup code: until when to set up the
+    // authenticator again, and the reminder near the end (lib/setUpAgain.ts).
+    const window = await loadSetUpAgainWindow(session.userId);
+    await remindToSetUpAgain(session.userId, window);
+    const answer: RecoveryCodesStatus = {
+      ...(await backupCodesStatus(session.userId)),
+      setUpAgain: setUpAgainStatusOf(window),
+    };
+    return NextResponse.json(answer);
   } catch (error) {
     console.error("Backup code status error:", error instanceof Error ? error.name : "unknown");
     return NextResponse.json({ error: "Failed to read your backup codes" }, { status: 500 });

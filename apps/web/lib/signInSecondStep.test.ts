@@ -34,6 +34,15 @@ describe("secondStepRequired", () => {
   test("backup codes alone don't add a second step", () => {
     expect(secondStepRequired({ ...none, hasRecoveryCode: true }, false)).toBe(false);
   });
+
+  test("after a backup code sign-in (D10, Q6) the second step is still asked; setup comes after it", () => {
+    // The days to set up again don't change who is asked: an account that
+    // still has its (lost) authenticator signs in with another backup code,
+    // and lib/setUpAgain.ts then sends it to setup (setUpAgain, no setUpBy).
+    const lostPhone = { ...none, hasTotp: true, hasRecoveryCode: true };
+    expect(secondStepRequired(lostPhone, false)).toBe(true);
+    expect(secondStepMethods(lostPhone)).toEqual(["totp", "recovery"]);
+  });
 });
 
 describe("secondStepMethods", () => {

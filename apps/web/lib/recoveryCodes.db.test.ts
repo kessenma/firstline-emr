@@ -51,7 +51,8 @@ describe.skipIf(!url)("recovery codes (database)", () => {
 
     const typed = made.codes[3].toLowerCase().replace("-", " ");
     const used = await lib.redeemRecoveryCode(userId, typed);
-    expect(used).toEqual({ kind: "backup", remaining: 9, setUpAgain: false });
+    expect(used).toMatchObject({ kind: "backup", remaining: 9, setUpAgain: true });
+    expect(typeof used?.setUpBy).toBe("string");
     expect(await lib.redeemRecoveryCode(userId, made.codes[3])).toBeNull();
     expect(await lib.redeemRecoveryCode(userId, "ABCDE-FGHJK")).toBeNull();
     expect(await lib.redeemRecoveryCode(userId, "123456")).toBeNull();
@@ -128,7 +129,7 @@ describe.skipIf(!url)("recovery codes (database)", () => {
     expect(log).toEqual({ changed_by: adminId, is_admin_action: true });
 
     const used = await lib.redeemRecoveryCode(userId, reset.code);
-    expect(used).toEqual({ kind: "admin_reset", remaining: 0, setUpAgain: true });
+    expect(used).toEqual({ kind: "admin_reset", remaining: 0, setUpAgain: true, setUpBy: null });
     expect(await lib.redeemRecoveryCode(userId, reset.code)).toBeNull();
     const user = await one<{ two_factor_status: string; overdue: boolean }>(
       "select two_factor_status, two_factor_grace_deadline <= now() overdue from users where id = $1",
