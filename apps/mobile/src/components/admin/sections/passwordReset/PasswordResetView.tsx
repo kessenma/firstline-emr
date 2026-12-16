@@ -611,15 +611,15 @@ export const PasswordResetView: React.FC = () => {
       {!selectedUser && !isSearching && !error && searchQuery.length === 0 && (
         <EmptyState
           icon={Key}
-          title="Password Reset"
-          message="Search for a user by email to generate a password reset link or send a reset email"
+          title="Password & 2FA Reset"
+          message="Search for someone by email to reset their password or two-factor sign-in"
         />
       )}
 
       <BottomSheet
         visible={confirmOpen}
         onClose={closeResetConfirm}
-        title="Reset two-factor sign-in"
+        title="Reset two-factor?"
         snapPoint={70}
         showHandle
         showCloseButton

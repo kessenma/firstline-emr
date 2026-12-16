@@ -122,8 +122,8 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   },
   {
     id: 'pwReset',
-    title: 'Password Reset',
-    subtitle: 'Reset user passwords',
+    title: 'Password & 2FA Reset',
+    subtitle: 'Reset a password or two-factor sign-in',
     icon: RotateCcw,
   },
   {
@@ -561,7 +561,7 @@ export default function AdminDashboardView({
               New Signups - Review and approve pending user registrations{'\n'}•
               Existing Users - View and manage active users{'\n'}• Denied Users
               - Manage rejected signups{'\n'}• Admin Management - Add or remove
-              admin privileges{'\n'}• Password Reset - Reset user passwords
+              admin privileges{'\n'}• Password & 2FA Reset - Reset a password or two-factor sign-in
               {'\n'}• Notifications - Send system notifications{'\n'}• Medical
               Orders - View medical order history{'\n'}• Statistics - View
               system statistics{'\n'}• Analytics - Access detailed analytics
