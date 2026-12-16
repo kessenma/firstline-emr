@@ -35,7 +35,7 @@ export default function ForgotPasswordView() {
         <div className="container mx-auto px-4 py-8 space-y-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Password and sign-in reset</CardTitle>
+                    <CardTitle>Password & 2FA Reset</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="space-y-4">

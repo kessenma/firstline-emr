@@ -57,9 +57,16 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         setIs2faExpanded(true)
     }, [isAdmin])
     useEffect(() => {
-        if (twoFactorNotice && is2faExpanded) {
-            document.getElementById("manage-2fa")?.scrollIntoView({ behavior: "smooth", block: "start" })
-        }
+        if (!twoFactorNotice || !is2faExpanded) return
+        // The section appears once the profile has loaded.
+        let tries = 0
+        const timer = window.setInterval(() => {
+            const el = document.getElementById("manage-2fa")
+            tries += 1
+            if (el || tries > 50) window.clearInterval(timer)
+            el?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }, 200)
+        return () => window.clearInterval(timer)
     }, [twoFactorNotice, is2faExpanded])
     const [isPasswordExpanded, setIsPasswordExpanded] = useState(false)
     const [passwordChanged, setPasswordChanged] = useState<string | null>(null)
@@ -400,7 +407,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                         <ShieldCheck className="h-5 w-5 text-primary" />
                                         <div className="text-left">
                                             <h3 className="text-lg font-medium text-foreground">Manage 2FA</h3>
-                                            <p className="text-sm text-muted-foreground">Passkeys & authenticator app</p>
+                                            <p className="text-sm text-muted-foreground">Passkeys, authenticator app and backup codes</p>
                                         </div>
                                     </div>
                                     {is2faExpanded ? (

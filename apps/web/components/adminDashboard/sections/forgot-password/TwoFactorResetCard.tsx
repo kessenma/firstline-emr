@@ -195,7 +195,8 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
 
             <Dialog open={confirmOpen} onOpenChange={(open) => { setConfirmOpen(open); if (!open) setConfirmed(false) }}>
                 <DialogContent size="md">
-                    <DialogHeader>
+                    <div className="flex flex-col gap-5">
+                    <DialogHeader className="flex flex-col gap-2">
                         <DialogTitle>Reset two-factor sign-in for {name}?</DialogTitle>
                         <DialogDescription>
                             Their authenticator app, passkeys and backup codes stop working, and they are signed
@@ -216,7 +217,7 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                         </span>
                     </label>
                     {resetError && <p className="text-sm text-red-700 dark:text-red-400">{resetError}</p>}
-                    <DialogFooter className="gap-2">
+                    <DialogFooter className="gap-2 pt-2">
                         <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>
                             Cancel
                         </Button>
@@ -225,6 +226,7 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                             Reset and make code
                         </Button>
                     </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
         </Card>
