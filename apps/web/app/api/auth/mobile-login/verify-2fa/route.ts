@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     if (!totpCode && !passkeyToken && !recoveryCode) {
       return NextResponse.json(
-        { success: false, error: "TOTP code or passkey token is required" },
+        { success: false, error: "An authenticator code, passkey or recovery code is required" },
         { status: 400 },
       );
     }
