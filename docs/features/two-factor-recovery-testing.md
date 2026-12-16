@@ -57,9 +57,11 @@ Plan: [two-factor-recovery-plan.md](./two-factor-recovery-plan.md). Branch `feat
       needs a registered client.
 - [ ] Wording: the sign-in hint ("Lost your phone? Ask an administrator…"), the reset dialog, the
       profile notices.
-- [ ] Phone (D10/D11): the home screen notice and the authenticator sheet opening by itself after
-      the 3 days; **Save file** on an iPhone ("Save to Files") and on Android (Downloads; when that
-      fails, e.g. on older Android, it shares the text instead).
+- [ ] Phone (D10/D11): the authenticator sheet opening by itself after the 3 days, and **Save file**
+      on Android (Downloads; when that fails, e.g. on older Android, it shares the text instead).
+      Checked on the iPhone simulator: the home notice and "Set up now", "Set up on a new phone",
+      making a set, and Save file opening the share sheet with `backup-codes.txt` and "Save to
+      Files".
 - [ ] The reminder's push and staff bot message on a server with both set up (checked in the app
       only; push had no device here).
 

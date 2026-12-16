@@ -34,11 +34,12 @@ Plan: D12 and Q1 in [two-factor-recovery-plan.md](./two-factor-recovery-plan.md)
   adminApi, SharedComponents mocks). New tests: `utils/admin/__tests__/twoFactorReset.test.ts`
   (`twoFactorResetMode`), `viewModels/admin/__tests__/usePasswordResetViewModel.test.ts` (list,
   ask, approve, make code, refusals).
+- iPhone simulator (this branch's bundle, local server, `two_admins`): omar asked by API; amira saw
+  the waiting list, opened Huda, approved in the sheet, made the code (shown once).
 
 ## For a person
 
-- [ ] Phone: the section under each setting on the simulator or a phone (not run: no simulator
-      pass in this round). Check the waiting list, the Approve sheet and the shown-once code.
+- [ ] Phone: `off` and `any_admin` on the simulator or a phone (only `two_admins` was run).
 - [ ] A real staff bot: the request notice's button opens the person in the admin section (web),
       and the reset/password notices arrive for a linked account.
 - [ ] Wording of the setting's choices and the request lines.
