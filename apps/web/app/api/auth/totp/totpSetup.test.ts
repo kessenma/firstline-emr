@@ -1,23 +1,46 @@
 // Authenticator setup (/api/auth/totp/setup + verify-setup) with a stand-in
 // database: first-time setup works without signing in (signup, the setup page
 // after sign-in asks for one); replacing an authenticator the account already
-// uses needs that account to be signed in.
+// uses, or adding one to an account with another second step (a passkey, an
+// administrator's temporary code waiting), needs that account to be signed in.
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import { TOTP } from "otpauth";
+import { getTableName } from "drizzle-orm";
 
 const SECRET = "test-jwt-secret-for-totp-setup-0123456789";
 process.env.JWT_SECRET = SECRET;
 process.env.TOTP_ENCRYPTION_KEY = "b".repeat(64);
 
 const USER = { id: "44444444-4444-4444-8444-444444444444", email: "rami@example.test", authorized: true, tokenVersion: 0, accountType: "Doctor", doctorSpecialty: [], admin: null };
-const state = { credential: null as null | { id: string }, inserted: 0 };
+const state = {
+  credential: null as null | { id: string },
+  inserted: 0,
+  passkeys: 0,
+  pendingReset: 0,
+};
 
 const fakeDb = {
   query: {
     users: { findFirst: async () => ({ ...USER }) },
     totpCredentials: { findFirst: async () => state.credential },
   },
+  // Counts for lib/signInSecondStep.ts loadSecondStepFacts.
+  select: () => ({
+    from: (table: unknown) => {
+      const name = getTableName(table as never);
+      const n =
+        name === "totp_credentials"
+          ? state.credential ? 1 : 0
+          : name === "passkey_credentials"
+            ? state.passkeys
+            : name === "two_factor_recovery_codes"
+              ? state.pendingReset
+              : 0;
+      const rows = [{ count: n }];
+      return { where: () => Object.assign(Promise.resolve(rows), { limit: async () => [] }) };
+    },
+  }),
   update: () => ({ set: () => ({ where: async () => [] }) }),
   insert: () => ({
     values: async () => {
@@ -52,6 +75,8 @@ beforeAll(async () => {
 beforeEach(() => {
   state.credential = null;
   state.inserted = 0;
+  state.passkeys = 0;
+  state.pendingReset = 0;
 });
 
 const post = (path: string, body: unknown, bearer?: string) =>
@@ -95,5 +120,27 @@ describe("authenticator setup for an existing account", () => {
     const res = await enrol(sessionToken(USER.id));
     expect(res.status).toBe(200);
     expect(state.inserted).toBe(1);
+  });
+
+  test("adding one to a passkey account without signing in is refused", async () => {
+    state.passkeys = 1;
+    const res = await enrol();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("Sign in first");
+    expect(state.inserted).toBe(0);
+  });
+
+  test("the signed-in passkey account can add one", async () => {
+    state.passkeys = 1;
+    const res = await enrol(sessionToken(USER.id));
+    expect(res.status).toBe(200);
+    expect(state.inserted).toBe(1);
+  });
+
+  test("while an administrator's temporary code waits, setup needs a sign-in", async () => {
+    state.pendingReset = 1;
+    const res = await enrol();
+    expect(res.status).toBe(403);
+    expect(state.inserted).toBe(0);
   });
 });

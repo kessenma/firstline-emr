@@ -7,6 +7,8 @@ import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { loadSecondStepFacts } from "@/lib/signInSecondStep";
+import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -61,26 +63,28 @@ export async function POST(request: NextRequest) {
         });
 
         if (existingUser) {
-          // Replacing an authenticator the account already uses needs that
-          // account to be signed in. First-time setup (signup, the setup page
-          // after sign-in asks for one, the profile when none is set) works
-          // as before.
-          const current = await db.query.totpCredentials.findFirst({
-            where: and(
-              eq(totpCredentials.userId, existingUser.id),
-              eq(totpCredentials.isActive, true),
-              eq(totpCredentials.isVerified, true),
-            ),
+          // Replacing an authenticator the account already uses, or adding
+          // one to an account that has another second step (passkey,
+          // Telegram approval, an administrator's temporary code waiting),
+          // needs that account to be signed in: otherwise the password alone
+          // would be enough to add a second step of one's own. First-time
+          // setup on an account with no second step at all (signup, the setup
+          // page after sign-in asks for one) works as before.
+          const facts = await loadSecondStepFacts(existingUser.id, {
+            telegram: telegramSignInAvailable,
           });
-          if (current) {
+          const hasSecondStep =
+            facts.hasTotp || facts.hasPasskey || facts.hasTelegram || facts.hasPendingReset;
+          if (hasSecondStep) {
             const session = await verifySessionFromRequest(request, {
               allowPending: true,
             });
             if (session?.userId !== existingUser.id) {
               return NextResponse.json(
                 {
-                  error:
-                    "This account already has an authenticator. Sign in to change it.",
+                  error: facts.hasTotp
+                    ? "This account already has an authenticator. Sign in to change it."
+                    : "Sign in first, then set up your authenticator in your profile.",
                 },
                 { status: 403 },
               );
