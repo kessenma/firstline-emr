@@ -52,6 +52,9 @@ export const organizationProfile = pgTable(
     // Who opens a mission's files besides its members and admins
     // (@firstline/shared/media canOpenMissionFiles): "open_missions" (default) or "members".
     missionFileAccess: varchar("mission_file_access", { length: 16 }).default("open_missions").notNull(),
+    // Who may reset someone's two-factor sign-in (@firstline/shared/2fa resetPolicy.ts):
+    // "any_admin" (default), "two_admins" or "off".
+    twoFactorResetPolicy: varchar("two_factor_reset_policy", { length: 16 }).default("any_admin").notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

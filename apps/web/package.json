@@ -43,6 +43,7 @@
     "backfill:notifications": "~/.bun/bin/bun scripts/backfill-notification-assignments.ts",
     "test:notifications-api": "~/.bun/bin/bun scripts/test-notifications-api.ts",
     "check:user": "~/.bun/bin/bun scripts/check-user.ts",
+    "2fa:reset": "~/.bun/bin/bun scripts/reset-two-factor.ts",
     "test:login": "~/.bun/bin/bun scripts/test-login.ts",
     "scan:auth": "~/.bun/bin/bun scripts/scan-mobile-auth.js",
     "scan:client-pages": "bash scripts/find-client-pages.sh",

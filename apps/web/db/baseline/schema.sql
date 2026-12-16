@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0062_two_factor_recovery_codes
+-- covers-journal-through: 0063_two_factor_reset_policy
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -621,6 +621,18 @@ CREATE TABLE "two_factor_recovery_codes" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "two_factor_reset_requests" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"requested_by" uuid,
+	"approved_by" uuid,
+	"declined_by" uuid,
+	"status" varchar(16) DEFAULT 'pending' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"decided_at" timestamp with time zone,
+	"expires_at" timestamp with time zone NOT NULL
+);
+
 CREATE TABLE "oidc_access_tokens" (
 	"id" varchar(255) PRIMARY KEY NOT NULL,
 	"grant_id" varchar(255),
@@ -984,6 +996,7 @@ CREATE TABLE "organization_profile" (
 	"brand_patient_pages" boolean DEFAULT false NOT NULL,
 	"show_powered_by" boolean DEFAULT true NOT NULL,
 	"mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL,
+	"two_factor_reset_policy" varchar(16) DEFAULT 'any_admin' NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
@@ -1190,6 +1203,10 @@ ALTER TABLE "passkey_credentials" ADD CONSTRAINT "passkey_credentials_user_id_us
 ALTER TABLE "totp_credentials" ADD CONSTRAINT "totp_credentials_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "two_factor_recovery_codes" ADD CONSTRAINT "two_factor_recovery_codes_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "two_factor_recovery_codes" ADD CONSTRAINT "two_factor_recovery_codes_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_requested_by_users_id_fk" FOREIGN KEY ("requested_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_approved_by_users_id_fk" FOREIGN KEY ("approved_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_declined_by_users_id_fk" FOREIGN KEY ("declined_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "missions" ADD CONSTRAINT "missions_group_chat_thread_id_internal_message_threads_id_fk" FOREIGN KEY ("group_chat_thread_id") REFERENCES "public"."internal_message_threads"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "missions" ADD CONSTRAINT "missions_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "mission_attachments" ADD CONSTRAINT "mission_attachments_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
@@ -1345,6 +1362,8 @@ CREATE INDEX "passkey_credentials_user_id_active_idx" ON "passkey_credentials" U
 CREATE INDEX "passkey_credentials_credential_id_idx" ON "passkey_credentials" USING btree ("credential_id");
 CREATE INDEX "totp_credentials_user_id_active_idx" ON "totp_credentials" USING btree ("user_id","is_active");
 CREATE INDEX "two_factor_recovery_codes_user_id_idx" ON "two_factor_recovery_codes" USING btree ("user_id");
+CREATE INDEX "two_factor_reset_requests_user_id_idx" ON "two_factor_reset_requests" USING btree ("user_id");
+CREATE INDEX "two_factor_reset_requests_status_idx" ON "two_factor_reset_requests" USING btree ("status");
 CREATE INDEX "oidc_access_tokens_expires_idx" ON "oidc_access_tokens" USING btree ("expires_at");
 CREATE INDEX "oidc_access_tokens_grant_id_idx" ON "oidc_access_tokens" USING btree ("grant_id");
 CREATE INDEX "oidc_auth_codes_expires_idx" ON "oidc_authorization_codes" USING btree ("expires_at");

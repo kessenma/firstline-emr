@@ -442,6 +442,13 @@
       "when": 1797410670327,
       "tag": "0062_two_factor_recovery_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797455356677,
+      "tag": "0063_two_factor_reset_policy",
+      "breakpoints": true
     }
   ]
 }

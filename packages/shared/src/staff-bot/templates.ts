@@ -75,6 +75,15 @@ export const STAFF_BOT_TEMPLATES: Record<string, Template> = {
   },
   new_user_signup: { minimal: "A new sign-up needs review", standard: titleOr("A new sign-up needs review") },
   system_notification: { minimal: "You have a new notification", standard: titleOr("You have a new notification") },
+  // Two-factor resets that need a second administrator (two-factor recovery plan, D12)
+  two_factor_reset_request: {
+    minimal: "A two-factor reset needs a second administrator",
+    standard: titleOr("A two-factor reset needs a second administrator"),
+  },
+  two_factor_reset_decided: {
+    minimal: "Your two-factor reset request was answered",
+    standard: titleOr("Your two-factor reset request was answered"),
+  },
 
   // Push types (pushData.type)
   notification: PATIENT, // new case for a specialty

@@ -11,6 +11,8 @@ export interface StaffBotTextContext {
 }
 
 const from = (ctx?: StaffBotTextContext) => (ctx?.org ? ` from ${ctx.org}` : "");
+const at = (ctx?: StaffBotTextContext) => (ctx?.org ? ` at ${ctx.org}` : "");
+const NOT_YOU = "If you didn't ask for this, tell an administrator straight away.";
 
 export const staffBotText = {
   // Replies while linking (sent by the bot in answer to /start or a code)
@@ -37,6 +39,15 @@ export const staffBotText = {
   appSetup: (ctx?: StaffBotTextContext) =>
     `Open this on your phone to install the app and connect it${ctx?.org ? ` to ${ctx.org}` : ""}.`,
   appSetupButton: () => "Set up the app",
+
+  // Account notices (two-factor recovery plan, Q1): an administrator changed
+  // how this person signs in. Only to the person; never with a code or link.
+  adminResetTwoFactor: (ctx?: StaffBotTextContext) =>
+    `An administrator${at(ctx)} reset your two-factor sign-in.\n\n${NOT_YOU}`,
+  adminSentPasswordResetEmail: (ctx?: StaffBotTextContext) =>
+    `An administrator${at(ctx)} sent a password reset code to your email.\n\n${NOT_YOU}`,
+  adminMadePasswordResetLink: (ctx?: StaffBotTextContext) =>
+    `An administrator${at(ctx)} made a password reset link for your account.\n\n${NOT_YOU}`,
 
   // Sign-in confirmations (organization sign-in plan, D6). Never include the
   // number shown on the sign-in screen: that's what proves it's the same person.
