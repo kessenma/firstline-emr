@@ -2,8 +2,14 @@
 //
 // Two-factor sign-in for the account found in the password reset section:
 // what it has set up, and a reset for someone who lost or replaced their
-// phone (POST /api/admin/POST/reset-two-factor). The administrator confirms
-// who the person is first; the temporary code is shown once.
+// phone. What the reset looks like follows the organization setting
+// (lib/twoFactorResetPolicy.ts):
+//   - any_admin: reset at once (POST /api/admin/POST/reset-two-factor).
+//   - two_admins: ask a second administrator, who approves or declines here;
+//     then the one who asked (or approved) makes the code.
+//   - off: a line saying resets are turned off.
+// The administrator confirms who the person is first; the temporary code is
+// shown once.
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
@@ -22,8 +28,13 @@ import {
 import { Loader2, ShieldAlert } from 'lucide-react'
 import {
     ADMIN_RESET_CODE_HOURS,
-    type AdminTwoFactorResetResult,
+    TWO_FACTOR_RESETS_OFF,
+    TWO_FACTOR_RESET_NEEDS_SECOND_ADMIN,
+    TWO_FACTOR_RESET_REQUEST_HOURS,
+    requestStatusLine,
+    type AdminTwoFactorPolicySummary,
     type AdminTwoFactorSummary,
+    type TwoFactorResetCodeResult,
 } from '@firstline/shared/2fa'
 import { DEMO_BLOCKED_MESSAGE, isDemoBlocked } from '@firstline/shared/demo'
 
@@ -31,18 +42,24 @@ interface Props {
     userId: string
     name: string
     token?: string
+    /** Called after a request was made or answered, so a list elsewhere can refresh. */
+    onRequestsChanged?: () => void
 }
 
-const yesNo = (v: boolean) => (v ? 'Yes' : 'No')
+type Summary = AdminTwoFactorSummary & AdminTwoFactorPolicySummary
 
-export function TwoFactorResetCard({ userId, name, token }: Props) {
-    const [summary, setSummary] = useState<AdminTwoFactorSummary | null>(null)
+const yesNo = (v: boolean) => (v ? 'Yes' : 'No')
+const when = (iso: string) => new Date(iso).toLocaleString()
+
+export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: Props) {
+    const [summary, setSummary] = useState<Summary | null>(null)
     const [loadError, setLoadError] = useState<string | null>(null)
     const [confirmOpen, setConfirmOpen] = useState(false)
+    const [approveOpen, setApproveOpen] = useState(false)
     const [confirmed, setConfirmed] = useState(false)
-    const [resetting, setResetting] = useState(false)
-    const [resetError, setResetError] = useState<string | null>(null)
-    const [result, setResult] = useState<AdminTwoFactorResetResult | null>(null)
+    const [busy, setBusy] = useState(false)
+    const [actionError, setActionError] = useState<string | null>(null)
+    const [result, setResult] = useState<TwoFactorResetCodeResult | null>(null)
 
     const headers = useCallback(
         (): Record<string, string> => ({
@@ -64,7 +81,7 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                 return
             }
             if (!res.ok) throw new Error(data.error || 'Failed')
-            setSummary(data as AdminTwoFactorSummary)
+            setSummary(data as Summary)
         } catch {
             setLoadError("Couldn't load two-factor sign-in for this account.")
         }
@@ -76,34 +93,79 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
         load()
     }, [load])
 
-    const reset = async () => {
-        setResetting(true)
-        setResetError(null)
+    /** POST and return the answer, or null with the error shown. */
+    const send = async (path: string, body: unknown): Promise<Record<string, unknown> | null> => {
+        setBusy(true)
+        setActionError(null)
         try {
-            const res = await fetch('/api/admin/POST/reset-two-factor', {
-                method: 'POST',
-                headers: headers(),
-                body: JSON.stringify({ userId }),
-            })
+            const res = await fetch(path, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
             const data = await res.json().catch(() => ({}))
             if (isDemoBlocked(res.status, data)) {
-                setResetError(DEMO_BLOCKED_MESSAGE)
-                return
+                setActionError(DEMO_BLOCKED_MESSAGE)
+                return null
             }
             if (!res.ok) {
-                setResetError(data.error || "Couldn't reset. Try again.")
-                return
+                setActionError(data.error || "Couldn't do that. Try again.")
+                return null
             }
-            setResult(data as AdminTwoFactorResetResult)
-            setConfirmOpen(false)
-            setConfirmed(false)
-            load()
+            return data
         } catch {
-            setResetError('Network error. Try again.')
+            setActionError('Network error. Try again.')
+            return null
         } finally {
-            setResetting(false)
+            setBusy(false)
         }
     }
+
+    const closeDialogs = () => {
+        setConfirmOpen(false)
+        setApproveOpen(false)
+        setConfirmed(false)
+    }
+
+    // any_admin: reset at once. two_admins: ask a second administrator.
+    const resetOrAsk = async () => {
+        if (summary?.policy === 'two_admins') {
+            const data = await send('/api/admin/POST/two-factor-reset-requests', {
+                userId,
+                identityConfirmed: true,
+            })
+            if (!data) return
+            closeDialogs()
+            onRequestsChanged?.()
+            load()
+            return
+        }
+        const data = await send('/api/admin/POST/reset-two-factor', { userId })
+        if (!data) return
+        setResult(data as unknown as TwoFactorResetCodeResult)
+        closeDialogs()
+        load()
+    }
+
+    const decide = async (decision: 'approve' | 'decline') => {
+        const requestId = summary?.request?.id
+        if (!requestId) return
+        const data = await send('/api/admin/POST/two-factor-reset-requests/decide', { requestId, decision })
+        if (!data) return
+        closeDialogs()
+        onRequestsChanged?.()
+        load()
+    }
+
+    const makeCode = async () => {
+        const requestId = summary?.request?.id
+        if (!requestId) return
+        const data = await send('/api/admin/POST/two-factor-reset-requests/code', { requestId })
+        if (!data) return
+        setResult(data as unknown as TwoFactorResetCodeResult)
+        onRequestsChanged?.()
+        load()
+    }
+
+    const policy = summary?.policy ?? 'any_admin'
+    const request = summary?.request ?? null
+    const openRequest = !!request && (request.status === 'pending' || request.status === 'approved')
 
     const nothingToReset =
         !!summary &&
@@ -143,8 +205,20 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
 
                 {summary?.pendingReset && !result && (
                     <p className="text-sm text-foreground">
-                        A temporary code is waiting until {new Date(summary.pendingReset.expiresAt).toLocaleString()}.
-                        Resetting again replaces it.
+                        {`A temporary code is waiting until ${when(summary.pendingReset.expiresAt)}.`}
+                        {policy === 'any_admin' ? ' Resetting again replaces it.' : ''}
+                    </p>
+                )}
+
+                {summary && policy === 'off' && (
+                    <p className="text-sm text-foreground" data-testid="two-factor-resets-off">
+                        {TWO_FACTOR_RESETS_OFF}
+                    </p>
+                )}
+
+                {summary && policy === 'two_admins' && request && !result && (
+                    <p className="text-sm text-foreground" data-testid="two-factor-request-status">
+                        {requestStatusLine(request, when)}
                     </p>
                 )}
 
@@ -158,7 +232,7 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                             <CopyButton textToCopy={result.code} label="Temporary code" size="icon" variant="ghost" />
                         </div>
                         <p className="text-sm text-foreground">
-                            Works once, until {new Date(result.expiresAt).toLocaleString()}.
+                            {`Works once, until ${when(result.expiresAt)}.`}
                         </p>
                         <p className="text-sm text-muted-foreground">
                             Give this code to the person yourself (in person or on a call). It is shown only now.
@@ -166,23 +240,53 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                         </p>
                     </div>
                 )}
+
+                {actionError && !confirmOpen && !approveOpen && (
+                    <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>
+                )}
             </CardContent>
-            {summary && (
+
+            {summary && policy !== 'off' && !result && (
                 <CardFooter className="flex flex-col items-start gap-2">
                     {summary.isSelf ? (
                         <p className="text-sm text-muted-foreground">
                             This is your own account. Ask another administrator to reset it.
                         </p>
+                    ) : policy === 'two_admins' && openRequest ? (
+                        request?.canDecide ? (
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    disabled={busy}
+                                    onClick={() => { setApproveOpen(true); setActionError(null) }}
+                                >
+                                    <ShieldAlert className="mr-2 h-4 w-4" />
+                                    Approve reset
+                                </Button>
+                                <Button type="button" variant="outline" disabled={busy} onClick={() => decide('decline')}>
+                                    Decline
+                                </Button>
+                            </div>
+                        ) : request?.canMakeCode ? (
+                            <Button type="button" disabled={busy} onClick={makeCode}>
+                                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                Make temporary code
+                            </Button>
+                        ) : null
                     ) : (
                         <>
                             <Button
                                 type="button"
                                 variant="destructive"
-                                onClick={() => { setConfirmOpen(true); setResetError(null) }}
+                                onClick={() => { setConfirmOpen(true); setActionError(null) }}
                             >
                                 <ShieldAlert className="mr-2 h-4 w-4" />
-                                Reset two-factor sign-in
+                                {policy === 'two_admins' ? 'Ask to reset two-factor sign-in' : 'Reset two-factor sign-in'}
                             </Button>
+                            {policy === 'two_admins' && (
+                                <p className="text-xs text-muted-foreground">{TWO_FACTOR_RESET_NEEDS_SECOND_ADMIN}</p>
+                            )}
                             {nothingToReset && (
                                 <p className="text-xs text-muted-foreground">
                                     This account has no second step set up. A reset still makes a temporary code.
@@ -197,11 +301,18 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                 <DialogContent size="md">
                     <div className="flex flex-col gap-5">
                     <DialogHeader className="flex flex-col gap-2">
-                        <DialogTitle>Reset two-factor sign-in for {name}?</DialogTitle>
+                        <DialogTitle>
+                            {policy === 'two_admins'
+                                ? `Ask to reset two-factor sign-in for ${name}?`
+                                : `Reset two-factor sign-in for ${name}?`}
+                        </DialogTitle>
                         <DialogDescription>
-                            Their authenticator app, passkeys and backup codes stop working, and they are signed
-                            out on every phone and browser. You get one temporary code that works for{' '}
-                            {ADMIN_RESET_CODE_HOURS} hours.
+                            {policy === 'two_admins'
+                                ? `Another administrator is asked to approve within ${TWO_FACTOR_RESET_REQUEST_HOURS} hours. ` +
+                                  'When they do, the authenticator app, passkeys and backup codes stop working, the ' +
+                                  'person is signed out everywhere, and you can make one temporary code for them.'
+                                : 'Their authenticator app, passkeys and backup codes stop working, and they are signed ' +
+                                  `out on every phone and browser. You get one temporary code that works for ${ADMIN_RESET_CODE_HOURS} hours.`}
                         </DialogDescription>
                     </DialogHeader>
                     <label className="flex items-start gap-3 text-sm text-foreground cursor-pointer">
@@ -216,14 +327,40 @@ export function TwoFactorResetCard({ userId, name, token }: Props) {
                             already on file. Not only by email or chat.
                         </span>
                     </label>
-                    {resetError && <p className="text-sm text-red-700 dark:text-red-400">{resetError}</p>}
+                    {actionError && <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
                     <DialogFooter className="gap-2 pt-2">
                         <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="button" variant="destructive" onClick={reset} disabled={!confirmed || resetting}>
-                            {resetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Reset and make code
+                        <Button type="button" variant="destructive" onClick={resetOrAsk} disabled={!confirmed || busy}>
+                            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            {policy === 'two_admins' ? 'Ask a second administrator' : 'Reset and make code'}
+                        </Button>
+                    </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={approveOpen} onOpenChange={setApproveOpen}>
+                <DialogContent size="md">
+                    <div className="flex flex-col gap-5">
+                    <DialogHeader className="flex flex-col gap-2">
+                        <DialogTitle>{`Approve the reset for ${name}?`}</DialogTitle>
+                        <DialogDescription>
+                            {`${request?.requestedBy?.name ?? 'Another administrator'} confirmed who this person is and asked. ` +
+                                'Approving resets it now: their authenticator app, passkeys and backup codes stop working, ' +
+                                'and they are signed out everywhere. Then the administrator who asked, or you, can make ' +
+                                `the temporary code within ${TWO_FACTOR_RESET_REQUEST_HOURS} hours.`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {actionError && <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
+                    <DialogFooter className="gap-2 pt-2">
+                        <Button type="button" variant="outline" onClick={() => setApproveOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button type="button" variant="destructive" onClick={() => decide('approve')} disabled={busy}>
+                            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Approve and reset
                         </Button>
                     </DialogFooter>
                     </div>

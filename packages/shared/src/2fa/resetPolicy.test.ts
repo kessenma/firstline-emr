@@ -98,7 +98,7 @@ describe("requestStatusLine", () => {
   const fmt = (iso: string) => iso.slice(0, 10);
 
   test("names who asked and who decided", () => {
-    expect(requestStatusLine(view({ canDecide: true }), fmt)).toContain("Amira Hassan asked");
+    expect(requestStatusLine(view({ canDecide: true }), fmt)).toContain("Amira Hassan confirmed who this person is and asked");
     expect(requestStatusLine(view({}), fmt)).toContain("Waiting for another administrator");
     const approved = view({ status: "approved", decidedBy: { id: APPROVER, name: "Omar" } });
     expect(requestStatusLine({ ...approved, canMakeCode: true }, fmt)).toContain("Make the temporary code by 2026-12-17");

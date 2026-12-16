@@ -162,7 +162,7 @@ export function requestStatusLine(
   switch (request.status) {
     case "pending":
       return request.canDecide
-        ? `${asker} asked to reset this person's two-factor sign-in. Approve only if you agree.`
+        ? `${asker} confirmed who this person is and asked to reset their two-factor sign-in.`
         : `Waiting for another administrator to approve (until ${formatTime(request.expiresAt)}).`;
     case "approved":
       return request.canMakeCode

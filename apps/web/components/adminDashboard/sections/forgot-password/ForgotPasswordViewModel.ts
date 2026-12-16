@@ -30,13 +30,14 @@ export function useForgotPasswordViewModel() {
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(false);
 
-    // Search for user by email
-    const handleSearch = useCallback(async () => {
-        if (!searchQuery) return;
+    // Search for user by email (the typed one, or one given, e.g. from a notification link)
+    const handleSearch = useCallback(async (email?: string) => {
+        const query = (email ?? searchQuery).trim();
+        if (!query) return;
 
         setLoading(true);
         try {
-            const res = await fetch(`/api/admin/GET/forgot-password/user-search?email=${searchQuery}`, {
+            const res = await fetch(`/api/admin/GET/forgot-password/user-search?email=${encodeURIComponent(query)}`, {
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
