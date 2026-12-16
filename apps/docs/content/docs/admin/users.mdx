@@ -122,9 +122,26 @@ What a reset does:
 
 - Their authenticator app, passkeys and backup codes stop working.
 - They are signed out on every phone and browser.
-- They get an email saying an administrator reset it, when email is set up.
+- They get an email saying an administrator reset it, when email is set up, and a message from the
+  staff Telegram bot if they connected it. They also get that message when you send them a password
+  reset email or make a reset link.
 - You can't reset your own account. Ask another administrator.
 - Telegram sign-in approval stays connected.
+
+### Who can reset two-factor sign-in
+
+Choose it in **Organization Profile** → **Two-factor resets**. Password resets aren't affected.
+
+- **Any administrator** (default): as above.
+- **Two administrators**: you click **Ask to reset two-factor sign-in** after confirming who the
+  person is. The other administrators get a notification (and a Telegram message if connected).
+  One of them opens the person in **Password & 2FA Reset** and clicks **Approve reset** or
+  **Decline**. Approving resets the account. Then you, or the one who approved, click **Make
+  temporary code** within 24 hours. Requests lapse after 24 hours. Requests still waiting are listed
+  at the top of the section.
+- **Nobody in the app**: the section says resets are turned off. Backup codes still work. For
+  someone without any, whoever runs the server can reset the account with `pnpm 2fa:reset <email>`
+  in `apps/web`, which prints the temporary code.
 
 ## Related
 

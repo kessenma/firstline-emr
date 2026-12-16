@@ -60,6 +60,16 @@ without weakening sign-in for everyone else.
 set null), `expires_at` (temporary codes), `used_at`, `created_at`.
 Listed in the demo reset's `WIPE_TABLES`. Not in backup lists (D7).
 
+D12 (migration `0063_two_factor_reset_policy`):
+
+- `organization_profile.two_factor_reset_policy`: `any_admin` (default) | `two_admins` | `off`.
+  Backed up with the rest of the profile; read fresh for every reset step.
+- `two_factor_reset_requests`: `id`, `user_id` (cascade), `requested_by`, `approved_by`,
+  `declined_by` (all set null), `status` (`pending` | `approved` | `declined` | `expired` | `used`),
+  `created_at`, `decided_at`, `expires_at` (pending: when it lapses, 24 h after asking; approved:
+  when the code must be made by, 24 h after approval). Server-only like the codes: in `WIPE_TABLES`,
+  not backed up.
+
 ## API
 
 | Route | Who | What |
@@ -69,11 +79,27 @@ Listed in the demo reset's `WIPE_TABLES`. Not in backup lists (D7).
 | `GET /api/user/recovery-codes` | signed in | `{remaining, createdAt, setUpAgain: {setUpBy, overdue} \| null}`; in the last 24 hours of a window, also sends the reminder once (D10) |
 | `POST /api/user/recovery-codes` `{password}` | signed in | `{codes, createdAt}`, shown once; replaces the old set |
 | `GET /api/admin/GET/two-factor?userId=` | admin | What the account has set up, and a waiting code |
-| `POST /api/admin/POST/reset-two-factor` `{userId}` | admin, not self | `{code, expiresAt, removed}` |
+| `POST /api/admin/POST/reset-two-factor` `{userId}` | admin, not self; setting `any_admin` | `{code, expiresAt, removed}`; 403 under `two_admins` or `off` |
+| `GET /api/admin/GET/two-factor-reset-requests` | admin | `{policy, requests}`: open requests, each with `canDecide` / `canMakeCode` |
+| `POST /api/admin/POST/two-factor-reset-requests` `{userId, identityConfirmed: true}` | admin, not the person; `two_admins` | `{request, notified}`; tells the other active admins (app, push, staff bot) |
+| `POST .../two-factor-reset-requests/decide` `{requestId, decision}` | another admin, not the asker or the person | `{request}`; on approve the reset happens (a code nobody knows waits) |
+| `POST .../two-factor-reset-requests/code` `{requestId}` | the asker or the approver, once, within 24 h of approval | `{code, expiresAt}`; replaces the waiting code |
 
-Shared types and helpers: `packages/shared/src/2fa/recovery.ts`. Server logic:
-`apps/web/lib/recoveryCodes.ts`. Demo: the profile and admin writes are blocked
-(`lib/demo/policy.ts`).
+`GET /api/admin/GET/two-factor` also answers `policy` and the person's latest `request`. The
+setting is saved through `POST /api/admin/POST/org-profile` `{twoFactorResetPolicy}`; a change is
+logged on the admin's record and the other admins are told. Under `off` every reset step answers
+403 "Two-factor resets are turned off for this organization." The server operator's
+`pnpm 2fa:reset <email>` (`apps/web/scripts/reset-two-factor.ts`, run in `apps/web` with
+`DATABASE_URL`) works under any setting and closes open requests.
+
+Q1: after an admin resets someone's two-factor sign-in (either way), sends a password reset code or
+makes a reset link, the person gets a staff bot message when linked
+(`lib/staff-bot/accountNotices.ts`, texts in `staffBotText`); never fails the reset.
+
+Shared types and helpers: `packages/shared/src/2fa/recovery.ts` and `resetPolicy.ts`. Server
+logic: `apps/web/lib/recoveryCodes.ts` and `lib/twoFactorResetPolicy.ts`. Every step is logged in
+`user_profile_logs`. Demo: the profile and admin writes, and the request routes, are blocked
+(`lib/demo/policy.ts`); the setting can't be changed there.
 
 ## Decisions from Kyle (2026-12-16)
 
@@ -150,3 +176,4 @@ Read from Kyle's notes; the follow-ups (Q6, Q7) are on the board with these defa
 | Web: sign-in, admin sign-in, profile, admin section | Done |
 | Phone: sign-in, profile, admin section | Done (merged into this branch) |
 | Docs: clinicians getting started, admin users | Done (screenshot `users-04`) |
+| D12 setting and two-admin requests, Q1 Telegram notice | Done on `feat/2fa-reset-policy` (server, web, phone; checklist [two-factor-reset-policy-testing.md](./two-factor-reset-policy-testing.md)) |
