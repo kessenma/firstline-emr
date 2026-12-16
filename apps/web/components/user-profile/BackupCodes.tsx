@@ -10,7 +10,10 @@ import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/CopyButton"
 import { Download, KeyRound, Loader2 } from "lucide-react"
 import {
+    BACKUP_CODES_FILE_NAME,
+    BACKUP_CODES_SAVE_HINT_WEB,
     RECOVERY_CODE_COUNT,
+    backupCodesFileText,
     type RecoveryCodesCreated,
     type RecoveryCodesStatus,
 } from "@firstline/shared/2fa"
@@ -72,17 +75,11 @@ export function BackupCodes() {
 
     const download = () => {
         if (!made) return
-        const text = [
-            "Backup codes for two-factor sign-in",
-            "Each code works once.",
-            "",
-            ...made.codes,
-            "",
-        ].join("\n")
+        const text = backupCodesFileText(made.codes)
         const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }))
         const a = document.createElement("a")
         a.href = url
-        a.download = "backup-codes.txt"
+        a.download = BACKUP_CODES_FILE_NAME
         a.click()
         URL.revokeObjectURL(url)
     }
@@ -129,6 +126,7 @@ export function BackupCodes() {
                     <p className="text-xs text-muted-foreground">
                         Keep them somewhere safe, not only on your phone. The old set no longer works.
                     </p>
+                    <p className="text-xs text-muted-foreground">{BACKUP_CODES_SAVE_HINT_WEB}</p>
                     <div className="flex flex-wrap gap-2">
                         <CopyButton textToCopy={made.codes.join("\n")} label="Backup codes" size="sm" />
                         <Button type="button" variant="outline" size="sm" onClick={download}>

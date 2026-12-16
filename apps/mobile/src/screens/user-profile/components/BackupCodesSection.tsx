@@ -1,7 +1,8 @@
 // apps/mobile/src/screens/user-profile/components/BackupCodesSection.tsx
 // "Backup codes" in the authenticator sheet: how many are left, and making a new set of ten
-// after asking for the password again. The codes are shown once (Copy / Share), and are
-// forgotten when the sheet closes. Requests and wording: utils/backupCodes.ts.
+// after asking for the password again. The codes are shown once (Copy / Save file as .txt, D11),
+// and are forgotten when the sheet closes. Requests and wording: utils/backupCodes.ts; the file:
+// utils/backupCodesFile.ts.
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -14,8 +15,10 @@ import {
   View,
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
+import { TemporaryDirectoryPath, unlink, writeFile } from '@dr.pogodin/react-native-fs';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 import { KeyRound } from 'lucide-react-native';
-import type { RecoveryCodesStatus } from '@firstline/shared/2fa';
+import { BACKUP_CODES_SAVE_HINT_PHONE, type RecoveryCodesStatus } from '@firstline/shared/2fa';
 import { Button, buttonContentColor } from '../../../components/ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { getApiUrl } from '../../../config';
@@ -30,6 +33,7 @@ import {
   hasBackupCodeSet,
   makeBackupCodes,
 } from '../../../utils/backupCodes';
+import { SAVED_TO_DOWNLOADS, saveBackupCodesFile } from '../../../utils/backupCodesFile';
 
 const SIGNED_OUT = 'Your session has ended. Sign in again, then try once more.';
 const MONO = Platform.OS === 'ios' ? 'Courier' : 'monospace';
@@ -61,6 +65,8 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
   const [error, setError] = useState('');
   const [codes, setCodes] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedNote, setSavedNote] = useState('');
 
   const load = useCallback(async () => {
     const token = TokenStorage.getAuthToken();
@@ -88,6 +94,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
       setError('');
       setCodes([]);
       setCopied(false);
+      setSavedNote('');
     }
   }, [visible, load]);
 
@@ -123,13 +130,37 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const shareAll = () => {
-    Share.share({ message: backupCodesText(codes, userEmail) }).catch(() => {});
+  const saveFile = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSavedNote('');
+    const outcome = await saveBackupCodesFile(codes, userEmail, {
+      platform: Platform.OS,
+      tempDir: TemporaryDirectoryPath,
+      writeFile: (path, text) => writeFile(path, text, 'utf8'),
+      removeFile: (path) => unlink(path),
+      shareFile: async (path) => {
+        await Share.share({ url: `file://${path}` });
+      },
+      saveToDownloads: async (path, name) => {
+        await ReactNativeBlobUtil.MediaCollection.copyToMediaStore(
+          { name, parentFolder: '', mimeType: 'text/plain' },
+          'Download',
+          path,
+        );
+      },
+      shareText: async (text) => {
+        await Share.share({ message: text }).catch(() => {});
+      },
+    }).catch(() => null);
+    setSaving(false);
+    if (outcome === 'downloads') setSavedNote(SAVED_TO_DOWNLOADS);
   };
 
   const finish = () => {
     setCodes([]);
     setCopied(false);
+    setSavedNote('');
     setStep('idle');
   };
 
@@ -237,10 +268,12 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
             <Button variant="outline" onPress={copyAll} style={styles.rowButton}>
               {copied ? 'Copied' : 'Copy'}
             </Button>
-            <Button variant="outline" onPress={shareAll} style={styles.rowButton}>
-              Share
+            <Button variant="outline" onPress={saveFile} disabled={saving} style={styles.rowButton}>
+              Save file
             </Button>
           </View>
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>{BACKUP_CODES_SAVE_HINT_PHONE}</Text>
+          {savedNote ? <Text style={[styles.hint, { color: colors.text }]}>{savedNote}</Text> : null}
           <Button variant="default" onPress={finish} style={styles.button}>
             Done
           </Button>
@@ -280,6 +313,12 @@ const styles = StyleSheet.create({
   note: {
     fontSize: 12,
     marginTop: spacing.xs,
+  },
+  // lineHeight in points: fontSize 13 x 1.4.
+  hint: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: spacing.sm,
   },
   error: {
     fontSize: 12,
