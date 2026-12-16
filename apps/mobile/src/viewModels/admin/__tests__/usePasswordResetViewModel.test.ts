@@ -14,6 +14,10 @@ jest.mock('../../../utils/admin/adminApi', () => ({
   adminApi: {
     getTwoFactorSummary: jest.fn(),
     resetTwoFactor: jest.fn(),
+    getTwoFactorResetRequests: jest.fn(),
+    askTwoFactorReset: jest.fn(),
+    decideTwoFactorReset: jest.fn(),
+    makeTwoFactorResetCode: jest.fn(),
   },
 }));
 
@@ -23,6 +27,10 @@ import { adminApi } from '../../../utils/admin/adminApi';
 const api = adminApi as unknown as {
   getTwoFactorSummary: jest.Mock;
   resetTwoFactor: jest.Mock;
+  getTwoFactorResetRequests: jest.Mock;
+  askTwoFactorReset: jest.Mock;
+  decideTwoFactorReset: jest.Mock;
+  makeTwoFactorResetCode: jest.Mock;
 };
 
 // Low-entropy on purpose (secret scanners).
@@ -60,6 +68,7 @@ describe('usePasswordResetViewModel two-factor part', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     answerSearch();
+    api.getTwoFactorResetRequests.mockResolvedValue({ policy: 'any_admin', requests: [] });
   });
 
   it('loads the summary for the id the search answered', async () => {
@@ -136,5 +145,104 @@ describe('usePasswordResetViewModel two-factor part', () => {
     expect(result.current.selectedUser).toBeNull();
     expect(result.current.twoFactor).toBeNull();
     expect(result.current.twoFactorReset).toBeNull();
+  });
+});
+
+describe('usePasswordResetViewModel with two administrators', () => {
+  const REQUEST_ID = '66666666-7777-4888-8999-000000000000';
+  const request = (over: Record<string, unknown>) => ({
+    id: REQUEST_ID,
+    status: 'pending',
+    requestedBy: { id: 'a', name: 'Omar Khalil' },
+    decidedBy: null,
+    createdAt: '2026-12-16T10:00:00Z',
+    decidedAt: null,
+    expiresAt: '2026-12-17T10:00:00Z',
+    canDecide: false,
+    canMakeCode: false,
+    ...over,
+  });
+  const waitingItem = {
+    ...request({ canDecide: true }),
+    user: { id: USER_ID, name: 'Ana Haddad', email: 'ana@example.org' },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    answerSearch();
+    api.getTwoFactorResetRequests.mockResolvedValue({ policy: 'two_admins', requests: [waitingItem] });
+  });
+
+  it('lists the requests waiting, and opens a person from the list', async () => {
+    api.getTwoFactorSummary.mockResolvedValue({ ...summary, policy: 'two_admins', request: request({ canDecide: true }) });
+    const { result } = renderHook(() => usePasswordResetViewModel());
+    await waitFor(() => expect(result.current.resetRequests).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.searchUser('ana@example.org');
+    });
+    expect(result.current.searchQuery).toBe('ana@example.org');
+    expect((globalThis as any).fetch.mock.calls[0][0]).toBe(
+      'https://clinic.example.test/api/admin/GET/forgot-password/user-search?email=ana%40example.org',
+    );
+    await waitFor(() => expect(result.current.twoFactor?.request?.canDecide).toBe(true));
+  });
+
+  it('asks, approves and makes the code through the request routes', async () => {
+    api.getTwoFactorSummary.mockResolvedValue({ ...summary, policy: 'two_admins', request: null });
+    const { result } = await findAna();
+    await waitFor(() => expect(result.current.twoFactor).not.toBeNull());
+
+    api.askTwoFactorReset.mockResolvedValue({ request: request({}), notified: 2 });
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.askTwoFactorReset();
+    });
+    expect(ok).toBe(true);
+    expect(api.askTwoFactorReset).toHaveBeenCalledWith(USER_ID);
+    expect(api.resetTwoFactor).not.toHaveBeenCalled();
+
+    api.getTwoFactorSummary.mockResolvedValue({ ...summary, policy: 'two_admins', request: request({ canDecide: true }) });
+    await act(async () => {
+      await result.current.loadTwoFactor();
+    });
+    api.decideTwoFactorReset.mockResolvedValue({ request: request({ status: 'approved' }) });
+    await act(async () => {
+      ok = await result.current.decideTwoFactorReset(true);
+    });
+    expect(ok).toBe(true);
+    expect(api.decideTwoFactorReset).toHaveBeenCalledWith(REQUEST_ID, 'approve');
+
+    api.getTwoFactorSummary.mockResolvedValue({
+      ...summary,
+      policy: 'two_admins',
+      request: request({ status: 'approved', canMakeCode: true }),
+    });
+    await act(async () => {
+      await result.current.loadTwoFactor();
+    });
+    const made = { code: 'ABCDE-FGHJK', expiresAt: '2026-12-17T10:00:00Z' };
+    api.makeTwoFactorResetCode.mockResolvedValue(made);
+    await act(async () => {
+      ok = await result.current.makeTwoFactorCode();
+    });
+    expect(ok).toBe(true);
+    expect(api.makeTwoFactorResetCode).toHaveBeenCalledWith(REQUEST_ID);
+    expect(result.current.twoFactorReset).toEqual(made);
+  });
+
+  it("shows the server's reason when a step is refused", async () => {
+    api.getTwoFactorSummary.mockResolvedValue({ ...summary, policy: 'two_admins', request: request({ canDecide: true }) });
+    const { result } = await findAna();
+    await waitFor(() => expect(result.current.twoFactor).not.toBeNull());
+    api.decideTwoFactorReset.mockRejectedValue(
+      new Error(JSON.stringify({ error: 'This request is no longer waiting.' })),
+    );
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.decideTwoFactorReset(false);
+    });
+    expect(ok).toBe(false);
+    expect(result.current.twoFactorError).toBe('This request is no longer waiting.');
   });
 });

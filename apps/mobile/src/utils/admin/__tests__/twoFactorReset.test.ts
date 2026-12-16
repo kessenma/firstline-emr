@@ -4,7 +4,10 @@ import {
   RESET_GIVE_CODE_LINE,
   RESET_SELF_NOTE,
   adminErrorText,
+  approveExplanation,
+  askExplanation,
   isTwoFactorSummary,
+  twoFactorResetMode,
   resetExplanation,
   twoFactorSummaryLines,
 } from '../twoFactorReset';
@@ -81,5 +84,49 @@ describe('adminErrorText', () => {
     expect(adminErrorText(new DemoBlockedError(), 'x')).toBe('Not available in the demo');
     expect(adminErrorText(new Error('<html>oops</html>'), 'Try again.')).toBe('Try again.');
     expect(adminErrorText('nope', 'Try again.')).toBe('Try again.');
+  });
+});
+
+describe('twoFactorResetMode', () => {
+  const request = (over: Record<string, unknown>) => ({
+    id: 'r',
+    status: 'pending' as const,
+    requestedBy: { id: 'a', name: 'Omar' },
+    decidedBy: null,
+    createdAt: '2026-12-16T10:00:00Z',
+    decidedAt: null,
+    expiresAt: '2026-12-17T10:00:00Z',
+    canDecide: false,
+    canMakeCode: false,
+    ...over,
+  });
+
+  it('follows the organization setting', () => {
+    expect(twoFactorResetMode(summary)).toBe('reset'); // older server: no policy
+    expect(twoFactorResetMode({ ...summary, policy: 'any_admin' })).toBe('reset');
+    expect(twoFactorResetMode({ ...summary, policy: 'off' })).toBe('off');
+    expect(twoFactorResetMode({ ...summary, policy: 'off', isSelf: true })).toBe('off');
+    expect(twoFactorResetMode({ ...summary, isSelf: true })).toBe('self');
+    expect(twoFactorResetMode({ ...summary, policy: 'two_admins', request: null })).toBe('ask');
+  });
+
+  it('with two administrators, what this administrator can do with the request', () => {
+    const two = { ...summary, policy: 'two_admins' as const };
+    expect(twoFactorResetMode({ ...two, request: request({ canDecide: true }) })).toBe('decide');
+    expect(twoFactorResetMode({ ...two, request: request({}) })).toBe('waiting');
+    expect(
+      twoFactorResetMode({ ...two, request: request({ status: 'approved', canMakeCode: true }) }),
+    ).toBe('makeCode');
+    expect(twoFactorResetMode({ ...two, request: request({ status: 'approved' }) })).toBe('waiting');
+    for (const status of ['declined', 'expired', 'used'] as const) {
+      expect(twoFactorResetMode({ ...two, request: request({ status }) })).toBe('ask');
+    }
+  });
+
+  it('explains asking and approving, with the 24 hours', () => {
+    expect(askExplanation('Ana Haddad')).toContain("Ana Haddad's authenticator app");
+    expect(askExplanation('Ana Haddad')).toContain('24 hours');
+    expect(approveExplanation('Omar Khalil')).toMatch(/^Omar Khalil confirmed who this person is/);
+    expect(approveExplanation(null)).toMatch(/^Another administrator/);
   });
 });

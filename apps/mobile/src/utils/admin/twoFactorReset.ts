@@ -3,10 +3,14 @@
 // The admin Password Reset section's two-factor part: a few short lines about a person's
 // second sign-in step (GET /api/admin/GET/two-factor), and the wording around resetting it
 // (POST /api/admin/POST/reset-two-factor), which gives the administrator one temporary code.
-// Pure, so the wording can be tested.
+// The organization setting decides what the section offers (twoFactorResetMode): a reset, a
+// request for a second administrator, approving one, making the code, or nothing (resets
+// off). Pure, so the wording can be tested.
 
 import {
   ADMIN_RESET_CODE_HOURS,
+  TWO_FACTOR_RESET_REQUEST_HOURS,
+  type AdminTwoFactorPolicySummary,
   type AdminTwoFactorSummary,
 } from '@firstline/shared/2fa';
 import { isDemoBlockedError } from '../demoBlocked';
@@ -75,4 +79,51 @@ export function adminErrorText(error: unknown, fallback: string): string {
     // not JSON
   }
   return fallback;
+}
+
+/** What the section offers for the person found, from the summary and the setting. */
+export type TwoFactorResetMode =
+  | 'off' // resets are turned off for the organization
+  | 'self' // the administrator's own account
+  | 'reset' // any administrator: reset at once
+  | 'ask' // two administrators: ask a second one
+  | 'decide' // two administrators: approve or decline another's request
+  | 'makeCode' // two administrators: approved, make the temporary code
+  | 'waiting'; // two administrators: open request this administrator can't act on
+
+export function twoFactorResetMode(
+  summary: AdminTwoFactorSummary & AdminTwoFactorPolicySummary,
+): TwoFactorResetMode {
+  // Servers older than the setting send no policy: they behave like "any_admin".
+  const policy = summary.policy ?? 'any_admin';
+  if (policy === 'off') return 'off';
+  if (summary.isSelf) return 'self';
+  if (policy === 'any_admin') return 'reset';
+  const request = summary.request;
+  if (request && (request.status === 'pending' || request.status === 'approved')) {
+    if (request.canDecide) return 'decide';
+    if (request.canMakeCode) return 'makeCode';
+    return 'waiting';
+  }
+  return 'ask';
+}
+
+/** For the request confirmation (two administrators). */
+export function askExplanation(name: string): string {
+  const who = name.trim() || 'this person';
+  return (
+    `Another administrator is asked to approve within ${TWO_FACTOR_RESET_REQUEST_HOURS} hours. ` +
+    `When they do, ${who}'s authenticator app, passkeys and backup codes stop working, they are ` +
+    'signed out everywhere, and you can make one temporary code for them.'
+  );
+}
+
+/** For the approval confirmation (two administrators). */
+export function approveExplanation(asker: string | null | undefined): string {
+  return (
+    `${asker?.trim() || 'Another administrator'} confirmed who this person is and asked. ` +
+    'Approving resets it now: their authenticator app, passkeys and backup codes stop working, ' +
+    'and they are signed out everywhere. Then the administrator who asked, or you, can make the ' +
+    `temporary code within ${TWO_FACTOR_RESET_REQUEST_HOURS} hours.`
+  );
 }

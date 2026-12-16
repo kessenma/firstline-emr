@@ -29,7 +29,12 @@ import {
   X,
   ShieldCheck,
 } from 'lucide-react-native';
-import { formatRecoveryCode } from '@firstline/shared/2fa';
+import {
+  TWO_FACTOR_RESETS_OFF,
+  TWO_FACTOR_RESET_NEEDS_SECOND_ADMIN,
+  formatRecoveryCode,
+  requestStatusLine,
+} from '@firstline/shared/2fa';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import {
   spacing,
@@ -46,7 +51,10 @@ import {
   RESET_CONFIRM_LABEL,
   RESET_GIVE_CODE_LINE,
   RESET_SELF_NOTE,
+  approveExplanation,
+  askExplanation,
   resetExplanation,
+  twoFactorResetMode,
   twoFactorSummaryLines,
 } from '../../../../utils/admin/twoFactorReset';
 
@@ -74,12 +82,23 @@ export const PasswordResetView: React.FC = () => {
     twoFactorReset,
     resetTwoFactor,
     clearTwoFactorReset,
+    resetRequests,
+    askTwoFactorReset,
+    decideTwoFactorReset,
+    makeTwoFactorCode,
   } = usePasswordResetViewModel();
+
+  // What the two-factor card offers, from the organization setting and any request.
+  const resetMode = twoFactor ? twoFactorResetMode(twoFactor) : null;
+  const personName = selectedUser
+    ? `${selectedUser.firstName ?? ''} ${selectedUser.lastName ?? ''}`.trim()
+    : '';
 
   const [linkCopied, setLinkCopied] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [identityConfirmed, setIdentityConfirmed] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
 
   const openResetConfirm = () => {
     setIdentityConfirmed(false);
@@ -91,9 +110,22 @@ export const PasswordResetView: React.FC = () => {
     setIdentityConfirmed(false);
   };
 
+  // Any administrator: reset at once. Two administrators: ask a second one.
   const handleResetTwoFactor = async () => {
     if (!identityConfirmed) return;
-    if (await resetTwoFactor()) closeResetConfirm();
+    const done = resetMode === 'ask' ? await askTwoFactorReset() : await resetTwoFactor();
+    if (done) closeResetConfirm();
+  };
+
+  const handleApprove = async () => {
+    if (await decideTwoFactorReset(true)) setApproveOpen(false);
+  };
+
+  const handleDecline = () => {
+    Alert.alert('Decline the reset?', 'Nothing changes for this person.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Decline', style: 'destructive', onPress: () => decideTwoFactorReset(false) },
+    ]);
   };
 
   const handleCopyCode = () => {
@@ -194,6 +226,34 @@ export const PasswordResetView: React.FC = () => {
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
     >
+      {/* Two-factor resets waiting for a second administrator */}
+      {resetRequests.length > 0 && (
+        <View
+          style={[styles.card, { backgroundColor: colors.surface }, shadows.sm]}
+        >
+          <Text style={[styles.twoFactorTitle, styles.waitingTitle, { color: colors.text }]}>
+            Two-factor resets waiting
+          </Text>
+          {resetRequests.map((r) => (
+            <View key={r.id} style={[styles.waitingRow, { borderColor: colors.border }]}>
+              <Text style={[styles.twoFactorLine, { color: colors.text }]}>
+                {`${r.user.name} (${r.user.email})`}
+              </Text>
+              <Text style={[styles.waitingLine, { color: colors.textSecondary }]}>
+                {requestStatusLine(r, (iso) => formatDateTime(iso))}
+              </Text>
+              <Button
+                variant="outline"
+                onPress={() => searchUser(r.user.email)}
+                style={styles.waitingButton}
+              >
+                Open
+              </Button>
+            </View>
+          ))}
+        </View>
+      )}
+
       {/* Search Section */}
       <View
         style={[styles.card, { backgroundColor: colors.surface }, shadows.sm]}
@@ -519,7 +579,17 @@ export const PasswordResetView: React.FC = () => {
               </Text>
             ))}
 
-          {twoFactorError && !confirmOpen ? (
+          {resetMode === 'off' ? (
+            <Text style={[styles.policyLine, { color: colors.text }]}>{TWO_FACTOR_RESETS_OFF}</Text>
+          ) : null}
+
+          {twoFactor?.policy === 'two_admins' && twoFactor.request && !twoFactorReset ? (
+            <Text style={[styles.policyLine, { color: colors.text }]}>
+              {requestStatusLine(twoFactor.request, (iso) => formatDateTime(iso))}
+            </Text>
+          ) : null}
+
+          {twoFactorError && !confirmOpen && !approveOpen ? (
             <View
               style={[styles.errorBanner, { backgroundColor: colors.error + '15' }]}
             >
@@ -561,22 +631,68 @@ export const PasswordResetView: React.FC = () => {
             </View>
           )}
 
-          {twoFactor && !twoFactorReset && (
-            twoFactor.isSelf ? (
-              <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
-                {RESET_SELF_NOTE}
-              </Text>
-            ) : (
+          {twoFactor && !twoFactorReset && resetMode === 'self' ? (
+            <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
+              {RESET_SELF_NOTE}
+            </Text>
+          ) : null}
+
+          {twoFactor && !twoFactorReset && (resetMode === 'reset' || resetMode === 'ask') ? (
+            <>
               <Button
                 variant="destructive"
                 onPress={openResetConfirm}
                 disabled={isResettingTwoFactor}
                 style={styles.resetButton}
               >
-                Reset two-factor sign-in
+                {resetMode === 'ask' ? 'Ask to reset two-factor sign-in' : 'Reset two-factor sign-in'}
               </Button>
-            )
-          )}
+              {resetMode === 'ask' ? (
+                <Text style={[styles.codeNote, { color: colors.textSecondary }]}>
+                  {TWO_FACTOR_RESET_NEEDS_SECOND_ADMIN}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+
+          {twoFactor && !twoFactorReset && resetMode === 'decide' ? (
+            <View style={styles.codeButtons}>
+              <Button
+                variant="outline"
+                onPress={handleDecline}
+                disabled={isResettingTwoFactor}
+                style={styles.codeButton}
+              >
+                Decline
+              </Button>
+              <Button
+                variant="destructive"
+                onPress={() => setApproveOpen(true)}
+                disabled={isResettingTwoFactor}
+                style={styles.codeButton}
+              >
+                Approve reset
+              </Button>
+            </View>
+          ) : null}
+
+          {twoFactor && !twoFactorReset && resetMode === 'makeCode' ? (
+            <Button
+              variant="default"
+              onPress={makeTwoFactorCode}
+              disabled={isResettingTwoFactor}
+              style={styles.resetButton}
+            >
+              {isResettingTwoFactor ? (
+                <ActivityIndicator
+                  size="small"
+                  color={buttonContentColor('default', colors, true)}
+                />
+              ) : (
+                'Make temporary code'
+              )}
+            </Button>
+          ) : null}
         </View>
       )}
 
@@ -619,15 +735,13 @@ export const PasswordResetView: React.FC = () => {
       <BottomSheet
         visible={confirmOpen}
         onClose={closeResetConfirm}
-        title="Reset two-factor?"
+        title={resetMode === 'ask' ? 'Ask for a reset?' : 'Reset two-factor?'}
         snapPoint={70}
         showHandle
         showCloseButton
       >
         <Text style={[styles.confirmText, { color: colors.text }]}>
-          {resetExplanation(
-            selectedUser ? `${selectedUser.firstName ?? ''} ${selectedUser.lastName ?? ''}` : '',
-          )}
+          {resetMode === 'ask' ? askExplanation(personName) : resetExplanation(personName)}
         </Text>
         <CheckboxField
           label={RESET_CONFIRM_LABEL}
@@ -660,8 +774,53 @@ export const PasswordResetView: React.FC = () => {
                 size="small"
                 color={buttonContentColor('destructive', colors, true)}
               />
+            ) : resetMode === 'ask' ? (
+              'Ask'
             ) : (
               'Reset'
+            )}
+          </Button>
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={approveOpen}
+        onClose={() => setApproveOpen(false)}
+        title="Approve the reset?"
+        snapPoint={60}
+        showHandle
+        showCloseButton
+      >
+        <Text style={[styles.confirmText, { color: colors.text }]}>
+          {approveExplanation(twoFactor?.request?.requestedBy?.name)}
+        </Text>
+        {twoFactorError && approveOpen ? (
+          <Text style={[styles.errorText, styles.confirmError, { color: colors.error }]}>
+            {twoFactorError}
+          </Text>
+        ) : null}
+        <View style={styles.codeButtons}>
+          <Button
+            variant="outline"
+            onPress={() => setApproveOpen(false)}
+            disabled={isResettingTwoFactor}
+            style={styles.codeButton}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onPress={handleApprove}
+            disabled={isResettingTwoFactor}
+            style={styles.codeButton}
+          >
+            {isResettingTwoFactor ? (
+              <ActivityIndicator
+                size="small"
+                color={buttonContentColor('destructive', colors, true)}
+              />
+            ) : (
+              'Approve'
             )}
           </Button>
         </View>
@@ -841,6 +1000,27 @@ const styles = StyleSheet.create({
   },
   resetButton: {
     marginTop: spacing.md,
+  },
+  policyLine: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: typography.fontSize.sm * 1.5,
+    marginTop: spacing.md,
+  },
+  waitingTitle: {
+    marginBottom: spacing.sm,
+  },
+  waitingRow: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  waitingLine: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: typography.fontSize.sm * 1.5,
+  },
+  waitingButton: {
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
   },
   codeBox: {
     marginTop: spacing.md,
