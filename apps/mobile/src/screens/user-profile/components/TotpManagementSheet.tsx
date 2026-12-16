@@ -19,6 +19,9 @@ import { CopyButton } from '../../../components/ui/CopyButton';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { API_CONFIG } from '../../../config';
+import { TokenStorage } from '../../../services/TokenStorage';
+import { sessionJsonHeaders, totpSetupError } from '../../../utils/backupCodes';
+import { BackupCodesSection } from './BackupCodesSection';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
 
 interface TotpManagementSheetProps {
@@ -45,6 +48,8 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
   const [totpCode, setTotpCode] = useState('');
   const [setupLoading, setSetupLoading] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
+  // An authenticator was just added here (none before): offer backup codes.
+  const [justSetUp, setJustSetUp] = useState(false);
 
   // Test state
   const [isTesting, setIsTesting] = useState(false);
@@ -78,15 +83,17 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     setSetupError(null);
 
     try {
+      // With this phone's session: the server only lets a signed-in account replace or add
+      // an authenticator when it already has another second step.
       const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/setup`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: sessionJsonHeaders(TokenStorage.getAuthToken()),
         body: JSON.stringify({ email: userEmail }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setSetupError(data.error || 'Failed to start setup');
+        setSetupError(totpSetupError(res.status, data, 'Failed to start setup'));
         return;
       }
 
@@ -111,17 +118,18 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     try {
       const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/verify-setup`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: sessionJsonHeaders(TokenStorage.getAuthToken()),
         body: JSON.stringify({ code: totpCode, setupToken }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.verified) {
-        setSetupError(data.error || 'Invalid code');
+        setSetupError(totpSetupError(res.status, data, 'Invalid code'));
         setSetupLoading(false);
         return;
       }
 
+      if (!hasTotp) setJustSetUp(true);
       setHasTotp(true);
       setIsSettingUp(false);
       setManualEntryKey(null);
@@ -181,10 +189,12 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
         setTestCode('');
         setTestResult(null);
         setTotpCode('');
+        setSetupError(null);
+        setJustSetUp(false);
         onClose();
       }}
       title="Authenticator App"
-      snapPoint={isSettingUp || isTesting ? 75 : 50}
+      snapPoint={isSettingUp || isTesting ? 90 : 75}
       showHandle
       showCloseButton
     >
@@ -434,6 +444,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               No authenticator app configured
             </Text>
+            {setupError && <Text style={[styles.errorText, { color: colors.error }]}>{setupError}</Text>}
             <TouchableOpacity
               style={[
                 styles.addButton,
@@ -455,6 +466,18 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Hidden, not unmounted, during setup: codes on screen must not get lost. */}
+        {!isLoading && (
+          <View style={isSettingUp ? styles.hidden : undefined}>
+            <BackupCodesSection
+              visible={visible}
+              userEmail={userEmail}
+              justSetUp={justSetUp}
+              onDismissOffer={() => setJustSetUp(false)}
+            />
+          </View>
+        )}
       </View>
     </BottomSheet>
   );
@@ -463,6 +486,9 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
 const styles = StyleSheet.create({
   content: {
     flex: 1,
+  },
+  hidden: {
+    display: 'none',
   },
   infoBox: {
     flexDirection: 'row',
