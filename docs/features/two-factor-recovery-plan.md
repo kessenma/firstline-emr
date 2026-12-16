@@ -75,23 +75,51 @@ Shared types and helpers: `packages/shared/src/2fa/recovery.ts`. Server logic:
 `apps/web/lib/recoveryCodes.ts`. Demo: the profile and admin writes are blocked
 (`lib/demo/policy.ts`).
 
-## Open questions (defaults are built)
+## Decisions from Kyle (2026-12-16)
 
-Also on the question board `two-factor-recovery`.
+| # | Question | Decision |
+| --- | --- | --- |
+| Q1 | Should a reset also disconnect Telegram sign-in approval? | Keep it connected (D6). **Also:** when an admin resets someone's password or two-factor sign-in, message the person on Telegram (staff bot, if linked): what happened, and to tell an administrator straight away if they didn't ask for it |
+| Q2 | How long should a temporary code work? | 24 hours (`ADMIN_RESET_CODE_HOURS`) |
+| Q3 | Should signing in with a backup code ask the person to set up their authenticator again? | **Yes**, with 3 days to do it (D10) |
+| Q4 | Should accounts with an authenticator be asked to make backup codes? | Only in the profile. **Also:** make the codes easy to keep: save as a file (iPhone Files, Android, web download), copy, and a hint to screenshot them and add the photo to Favorites (D11) |
+| Q5 | Should an organization be able to turn admin resets off, or require two admins? | **Yes**: an org setting, see D12. Kyle asked how password resets work when it's off: the setting covers two-factor resets only; password resets don't change |
+
+Read from Kyle's notes; the follow-ups (Q6, Q7) are on the board with these defaults:
+
+- **D10. Set up again after a backup code.** Signing in with a backup code starts a 3-day window
+  (`SET_UP_AGAIN_DAYS`). Until it ends, each sign-in shows a banner (web) or notice (phone) with a
+  "Set up now" button, and a reminder goes out 24 hours before the end (in the app, push, and the
+  staff bot if linked). Signing in with the authenticator or a passkey after that clears it (they
+  still have the phone), as does setting up a new authenticator. When the window is over, the next
+  sign-in goes to authenticator setup before the app (Q6). Worked out from the codes table and the
+  credentials' `last_used_at` / `created_at`, so no new column.
+- **D11. Keeping backup codes.** The phone shares the codes as a `.txt` file (so "Save to Files"
+  shows), keeps Copy, and says: "Save the file, or take a screenshot and add it to Favorites in
+  Photos." The web keeps Download and adds the same line.
+- **D12. Who may reset two-factor sign-in** (Admin → Organization, `two_factor_reset_policy`):
+  - **Any admin** (default): as built, not their own account.
+  - **Two admins**: the first admin confirms the person's identity and asks; every other admin
+    gets an in-app notification and a staff bot message with a link to the request. A second
+    admin approves (or declines); the reset happens then. The asking admin then makes the
+    temporary code from the same card, within 24 hours. Neither admin can be the person.
+  - **Off**: the admin section shows that resets are off. Backup codes still work; someone without
+    any needs the server operator, who runs `pnpm 2fa:reset <email>` on the server (Q7).
+  - Password resets are not affected by any of these.
+
+## Open questions (defaults are built)
 
 | # | Question | Default built |
 | --- | --- | --- |
-| Q1 | Should a reset also disconnect Telegram sign-in approval? | No (D6). If the phone was stolen with Telegram signed in, the admin can disconnect Telegram in the staff bot section |
-| Q2 | How long should a temporary code work? | 24 hours, like the password reset link (`ADMIN_RESET_CODE_HOURS`) |
-| Q3 | Should signing in with a backup code ask the person to set up their authenticator again? | No: a note on the profile says how many codes are left. Only the temporary code asks |
-| Q4 | Should accounts with an authenticator be asked to make backup codes (a nudge after sign-in)? | Not yet: the profile offers them |
-| Q5 | Should an organization be able to turn admin resets off, or require two admins? | No setting yet |
+| Q6 | When the 3 days after a backup code are up, what happens? | The next sign-in goes to authenticator setup before the app |
+| Q7 | With two-factor resets off, how does someone with no backup codes get back in? | The server operator runs a command; there's no in-app way |
 
 ## Tracking
 
 | Part | Status |
 | --- | --- |
 | Server: table, sign-in step, routes, limits | Done |
+| Round 2 (D10-D12, Telegram notice) | In progress |
 | Web: sign-in, admin sign-in, profile, admin section | Done |
 | Phone: sign-in, profile, admin section | Done (merged into this branch) |
 | Docs: clinicians getting started, admin users | Done (screenshot `users-04`) |
