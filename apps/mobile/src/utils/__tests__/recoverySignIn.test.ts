@@ -90,6 +90,26 @@ describe('recoverySignInNotice', () => {
     expect(recoverySignInNotice(undefined)).toBeNull();
     expect(recoverySignInNotice({ kind: 'other', remaining: 0, setUpAgain: true })).toBeNull();
   });
+
+  it('after a backup code names the day to set up again by (D10)', () => {
+    const notice = recoverySignInNotice(
+      { kind: 'backup', remaining: 9, setUpAgain: true, setUpBy: '2026-12-19T10:00:00.000Z' },
+      () => 'Sat 19',
+    );
+    expect(notice?.title).toBe('Set up your authenticator app again by Sat 19.');
+    expect(notice?.description).toBe('Profile → Security → Manage 2FA → Authenticator App.');
+    expect(notice?.duration).toBe(12000);
+    const few = recoverySignInNotice(
+      { kind: 'backup', remaining: 1, setUpAgain: true, setUpBy: '2026-12-19T10:00:00.000Z' },
+      () => 'Sat 19',
+    );
+    expect(few?.description).toMatch(/^1 backup code left\./);
+  });
+
+  it('after the days are over, asks for it now', () => {
+    const notice = recoverySignInNotice({ kind: 'backup', remaining: 4, setUpAgain: true, setUpBy: null });
+    expect(notice?.title).toBe('Set up your authenticator app again to go on.');
+  });
 });
 
 describe('backupCodesLeftText', () => {

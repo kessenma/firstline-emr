@@ -10,6 +10,7 @@
 import {
   RECOVERY_CODE_COUNT,
   formatRecoveryCode,
+  parseSetUpAgainStatus,
   type RecoveryCodesCreated,
   type RecoveryCodesStatus,
 } from '@firstline/shared/2fa';
@@ -100,6 +101,8 @@ export async function fetchBackupCodesStatus(
     status: {
       remaining: body.remaining,
       createdAt: typeof body.createdAt === 'string' ? body.createdAt : null,
+      // After a sign-in with a backup code: until when to set up the authenticator again.
+      setUpAgain: parseSetUpAgainStatus(body.setUpAgain),
     },
   };
 }

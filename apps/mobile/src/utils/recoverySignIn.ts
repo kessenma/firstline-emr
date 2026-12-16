@@ -7,8 +7,12 @@
 
 import {
   RECOVERY_CODE_LENGTH,
+  formatSetUpBy,
   type RecoveryCodeSignIn,
 } from '@firstline/shared/2fa';
+
+/** Where the authenticator is set up on the phone (the home screen's notice opens it too). */
+const SETUP_PATH = 'Profile → Security → Manage 2FA → Authenticator App.';
 
 /** Shown when the account has no recovery code to use. */
 export const LOST_PHONE_LINE = 'Lost your phone? Ask an administrator to reset your two-factor sign-in.';
@@ -81,19 +85,37 @@ export function backupCodesLeftText(n: number): string {
 
 /**
  * What to tell the person after a recovery code sign-in (the `recovery` part of verify-2fa's
- * answer), or null when there is nothing to say.
+ * answer), or null when there is nothing to say. After a backup code the server asks to set up
+ * the authenticator again within SET_UP_AGAIN_DAYS (`setUpBy`), or now when those days are over.
  */
-export function recoverySignInNotice(recovery: unknown): RecoveryNotice | null {
+export function recoverySignInNotice(
+  recovery: unknown,
+  formatDate: (iso: string) => string = formatSetUpBy,
+): RecoveryNotice | null {
   if (!isRecoverySignIn(recovery)) return null;
-  if (recovery.setUpAgain) {
+  const fewLeft = recovery.kind === 'backup' && recovery.remaining <= 2;
+  if (recovery.setUpAgain && recovery.kind === 'backup') {
+    const setUpBy = typeof recovery.setUpBy === 'string' ? recovery.setUpBy : null;
     return {
-      title: 'Set up your authenticator app again.',
-      description: 'Profile → Security → Manage 2FA → Authenticator App.',
+      title: setUpBy
+        ? `Set up your authenticator app again by ${formatDate(setUpBy)}.`
+        : 'Set up your authenticator app again to go on.',
+      description: fewLeft
+        ? `${backupCodesLeftText(recovery.remaining)}. ${SETUP_PATH}`
+        : SETUP_PATH,
       variant: 'info',
       duration: 12000,
     };
   }
-  if (recovery.kind === 'backup' && recovery.remaining <= 2) {
+  if (recovery.setUpAgain) {
+    return {
+      title: 'Set up your authenticator app again.',
+      description: SETUP_PATH,
+      variant: 'info',
+      duration: 12000,
+    };
+  }
+  if (fewLeft) {
     return {
       title: `${backupCodesLeftText(recovery.remaining)}. Make a new set in your profile.`,
       variant: 'default',

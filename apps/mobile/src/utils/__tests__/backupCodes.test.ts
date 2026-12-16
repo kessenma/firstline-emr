@@ -71,9 +71,20 @@ describe('fetchBackupCodesStatus', () => {
     const result = await fetchBackupCodesStatus(API, 'phone-token', {
       fetchImpl: fakeFetch(200, { remaining: 4, createdAt: '2026-12-01T10:00:00Z' }, calls),
     });
-    expect(result).toEqual({ ok: true, status: { remaining: 4, createdAt: '2026-12-01T10:00:00Z' } });
+    expect(result).toEqual({
+      ok: true,
+      status: { remaining: 4, createdAt: '2026-12-01T10:00:00Z', setUpAgain: null },
+    });
     expect(calls[0].url).toBe('https://clinic.example.test/api/user/recovery-codes');
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer phone-token');
+  });
+
+  it('reads until when to set up the authenticator again (D10)', async () => {
+    const setUpAgain = { setUpBy: '2026-12-19T10:00:00.000Z', overdue: false };
+    const result = await fetchBackupCodesStatus(API, 't', {
+      fetchImpl: fakeFetch(200, { remaining: 9, createdAt: '2026-12-01T10:00:00Z', setUpAgain }),
+    });
+    expect(result.ok && result.status.setUpAgain).toEqual(setUpAgain);
   });
 
   it('says so plainly when offline, signed out, or on an older server', async () => {

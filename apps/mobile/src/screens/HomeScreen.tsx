@@ -24,6 +24,10 @@ import { useDeviceType } from '../hooks/useDeviceType';
 import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardingSheet';
 import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
+import { useSetUpAgain } from '../hooks/useSetUpAgain';
+import { openSheetAtOnce, setUpAgainCard } from '../utils/setUpAgain';
+import { SetUpAgainNotice } from '../components/auth/SetUpAgainNotice';
+import { TotpManagementSheet } from './user-profile/components/TotpManagementSheet';
 
 interface HomeScreenProps {
   onLogout?: () => void;
@@ -68,6 +72,24 @@ export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
   }, [user, isDemo, startDataSync]);
 
   const colors = useThemeColors();
+
+  // After a sign-in with a backup code: set up the authenticator again (D10). When the days
+  // are over, the authenticator sheet opens by itself before anything else.
+  const setUpAgain = useSetUpAgain(!!user);
+  const setUpCard = setUpAgainCard(setUpAgain.status);
+  const [totpSheetOpen, setTotpSheetOpen] = useState(false);
+  const totpSheetOpenedRef = useRef(false);
+  useEffect(() => {
+    if (
+      openSheetAtOnce(setUpAgain.status, {
+        openedBefore: totpSheetOpenedRef.current,
+        otherSheetShown: showDataOnboarding || !hasCompletedDataOnboarding(),
+      })
+    ) {
+      totpSheetOpenedRef.current = true;
+      setTotpSheetOpen(true);
+    }
+  }, [setUpAgain.status, showDataOnboarding]);
 
   // Early return if no user (shouldn't happen but good for safety)
   if (!user) {
@@ -235,6 +257,11 @@ export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
           )}
         </View>
 
+        {/* Set up the authenticator again after a backup code (D10) */}
+        {setUpCard && (
+          <SetUpAgainNotice card={setUpCard} onSetUp={() => setTotpSheetOpen(true)} />
+        )}
+
         {/* Quick Actions */}
         <View style={styles.actionsSection}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -316,6 +343,18 @@ export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
             translationModelWifiOnly: payload.translationModelWifiOnly,
           });
         }}
+      />
+
+      {/* Set up the authenticator again after a backup code (D10) */}
+      <TotpManagementSheet
+        visible={totpSheetOpen}
+        onClose={() => {
+          setTotpSheetOpen(false);
+          void setUpAgain.refresh();
+        }}
+        onChanged={() => void setUpAgain.refresh()}
+        userEmail={user.email}
+        notice={setUpCard?.text}
       />
 
     </SafeAreaView>
