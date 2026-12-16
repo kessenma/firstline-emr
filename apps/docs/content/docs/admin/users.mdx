@@ -83,9 +83,11 @@ Notes**, and confirm. Approving changes the profile immediately; either way the 
 **Add Admin** and **Remove** take effect on the person's next request. **Remove** has no
 confirmation, so check the row first. Keep at least two admins in case one is away.
 
-## Password Reset
+## Password & 2FA Reset
 
-For staff who can't use **Forgot password** on the sign-in page.
+For staff who can't use **Forgot password** on the sign-in page, or who lost their sign-in code.
+
+### Password
 
 1. Search for the person's email and check **User Details**.
 2. Click **Generate Reset Link** and give the link to the person directly. It works once and expires
@@ -94,6 +96,35 @@ For staff who can't use **Forgot password** on the sign-in page.
 - Whoever has the link can set the account's password, so don't post it in group chats.
 - Use the link, not **Send Password Reset Email**: the sign-in screen doesn't accept the emailed
   code yet.
+
+### Lost or replaced phone
+
+For someone whose authenticator app was on a phone they lost, broke or replaced, and who has no
+backup codes left.
+
+1. Confirm who the person is: in person, on a video call, or by calling a phone number already on
+   file. An email or chat message alone isn't enough, because that account may be the one that was
+   taken over.
+2. Search for their email. **Two-factor sign-in** shows what they have set up.
+3. Click **Reset two-factor sign-in**, tick that you confirmed who they are, and click **Reset and
+   make code**.
+4. Give them the temporary code yourself. It is shown once, works once and expires after 24 hours.
+5. They sign in with their password and the code, then set up their authenticator app again in
+   **Profile** → **Manage 2FA**.
+
+<Shot id="users-04-two-factor-reset" where="web" alt="The Two-factor sign-in card with a temporary code shown after a reset">
+  Admin Dashboard → Password & 2FA Reset, signed in as amira@demo.firstline.local. Search
+  huda@demo.firstline.local, reset two-factor sign-in, and capture the card with the temporary code
+  and its expiry. Blur the email.
+</Shot>
+
+What a reset does:
+
+- Their authenticator app, passkeys and backup codes stop working.
+- They are signed out on every phone and browser.
+- They get an email saying an administrator reset it, when email is set up.
+- You can't reset your own account. Ask another administrator.
+- Telegram sign-in approval stays connected.
 
 ## Related
 
