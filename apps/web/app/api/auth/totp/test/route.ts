@@ -6,6 +6,17 @@ import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import {
+  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
+  clearTotpFailures,
+  recordTotpFailure,
+  totpAttemptsBlocked,
+} from "@/lib/totpAttempts";
+
+// Wrong codes here are counted apart from sign-in's (same limit), so tries
+// here can't block the person's sign-in, and sign-in's limit can't be
+// side-stepped through this route.
+const attemptKey = (userId: string) => `test-tool:${userId}`;
 
 export async function POST(request: NextRequest) {
   try {
@@ -44,12 +55,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (totpAttemptsBlocked(attemptKey(user.id))) {
+      return NextResponse.json({ error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE }, { status: 429 });
+    }
+
     const isValid = verifyTotpCode(
       credential.encryptedSecret,
       credential.encryptionIv,
       credential.encryptionTag,
       code,
     );
+
+    if (isValid) clearTotpFailures(attemptKey(user.id));
+    else recordTotpFailure(attemptKey(user.id));
 
     return NextResponse.json({ valid: isValid });
   } catch (error) {
