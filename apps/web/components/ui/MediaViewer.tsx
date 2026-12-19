@@ -42,6 +42,8 @@ import {
 } from "@firstline/shared/media";
 import PdfViewer from "./pdfViewer";
 import { Button } from "./button";
+import { sameOriginMediaUrl } from "@/lib/media/pdfSource";
+import { downloadFileName } from "@/lib/media/downloadName";
 
 export interface ViewerMedia {
   /** Signed or public URL to the original file. */
@@ -80,6 +82,16 @@ function displayName(media: ViewerMedia): string {
   if (media.fileName) return media.fileName;
   const path = media.url?.split("?")[0].split("#")[0] ?? "";
   return path.split("/").pop() || "File";
+}
+
+/** Save-as name: the display name plus the extension its content type implies. */
+export function mediaDownloadName(media: ViewerMedia, type?: string): string {
+  return downloadFileName({
+    name: displayName(media),
+    mimeType: media.mimeType,
+    mediaType: type,
+    url: media.url,
+  });
 }
 
 // ── Error boundary ───────────────────────────────────────────────────────────
@@ -136,6 +148,7 @@ function UnsupportedPanel({
 }) {
   const ext = getFileExtension(media.fileName || media.url);
   const name = displayName(media);
+  const saveAs = mediaDownloadName(media);
 
   return (
     <div className="flex flex-col items-center gap-4 rounded-lg bg-card px-8 py-12 text-center max-w-md">
@@ -173,7 +186,7 @@ function UnsupportedPanel({
           </Button>
         )}
         <Button asChild variant="outline" className="gap-2">
-          <a href={media.url} download={name}>
+          <a href={media.url} download={saveAs}>
             <Download className="h-4 w-4" />
             Download
           </a>
@@ -296,12 +309,8 @@ function AudioBody({
 function PdfBody({ media }: { media: ViewerMedia }) {
   return (
     <div className="h-full w-[min(92vw,72rem)]">
-      <PdfViewer
-        src={media.url}
-        title={displayName(media)}
-        className="h-full"
-        onDownload={() => window.open(media.url, "_blank", "noopener,noreferrer")}
-      />
+      {/* PdfViewer loads the file from Firstline's own origin and downloads it from there too. */}
+      <PdfViewer src={media.url} title={displayName(media)} className="h-full" />
     </div>
   );
 }
@@ -369,6 +378,10 @@ export function MediaViewer({
   const displayable =
     Boolean(media.url) &&
     isDisplayableInBrowser(type, media.fileName || media.url);
+  // PDFs download from Firstline's own origin, like PdfViewer shows them.
+  const downloadUrl =
+    type === "pdf" ? sameOriginMediaUrl(media.url, window.location.origin) : media.url;
+  const downloadName = mediaDownloadName(media, type);
 
   const body = (() => {
     if (failed) {
@@ -428,7 +441,9 @@ export function MediaViewer({
         exit={{ opacity: 0 }}
         // Column layout rather than absolute-positioned children: the metadata
         // footer can be tall, and overlaying it would crop the media behind it.
-        className="fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm"
+        // pointer-events-auto: opened from a modal sheet or dialog, which turns
+        // pointer events off on <body>, the viewer must still take clicks.
+        className="pointer-events-auto fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm"
         onClick={(e) => {
           // Only a click on the backdrop itself closes; clicks that bubble up
           // from the media or its controls must not.
@@ -455,8 +470,8 @@ export function MediaViewer({
           <div className="flex shrink-0 items-center gap-1">
             {headerActions}
             <a
-              href={media.url}
-              download={displayName(media)}
+              href={downloadUrl}
+              download={downloadName}
               className="rounded-full p-2 transition-colors hover:bg-accent"
               aria-label="Download"
               onClick={(e) => e.stopPropagation()}

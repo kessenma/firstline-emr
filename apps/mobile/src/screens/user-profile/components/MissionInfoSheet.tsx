@@ -32,12 +32,19 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useMissionAttachments } from '../../../hooks/useMissionAttachments';
 import { useMissionMedia } from '../../../hooks/useMissionMedia';
+import { getSignedUrl } from '../../../services/MediaService';
+import { openMissionFile } from '../../../utils/missionFiles';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
 import type { MissionOption, MissionHospital } from '../../../hooks/useMissions';
 import { useSyncStatus } from '../../../hooks/powersync';
 import { formatDob } from '@firstline/shared/patient-utils';
+import {
+  ASK_TO_JOIN_MISSION,
+  MISSION_FILES_MEMBERS_ONLY,
+  missionJoinRequestResult,
+} from '@firstline/shared/media';
 
 interface MissionMember {
   id: string;
@@ -76,10 +83,14 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
   const [expandedHospital, setExpandedHospital] = useState<number | null>(null);
   const [downloadingImage, setDownloadingImage] = useState<string | null>(null);
+  // The members list answers 403 to someone outside the mission (admins get it too),
+  // the same people the media routes refuse mission files to.
+  const [isOutsider, setIsOutsider] = useState(false);
 
   const fetchMembers = useCallback(async () => {
     if (!mission?.id) return;
     setMembersLoading(true);
+    setIsOutsider(false);
     try {
       const token = await getStoredToken();
       const res = await fetch(
@@ -89,6 +100,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
           headers: { Authorization: `Bearer ${token}` },
         },
       );
+      setIsOutsider(res.status === 403);
       if (res.ok) {
         const data = await res.json();
         setMembers(data.members || []);
@@ -112,27 +124,59 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
     );
   };
 
+  const askToJoin = async () => {
+    if (!mission?.id) return;
+    let status = 0;
+    let message: string | undefined;
+    try {
+      const token = await getStoredToken();
+      const res = await fetch(getApiUrl('/missions/request-join'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ missionIds: [mission.id] }),
+      });
+      status = res.status;
+      message = (await res.json().catch(() => ({})))?.message;
+    } catch (err) {
+      console.warn('[MissionInfo] Failed to request to join:', err);
+    }
+    Alert.alert(ASK_TO_JOIN_MISSION, missionJoinRequestResult(status, message).text);
+  };
+
+  const offerToJoin = () => {
+    Alert.alert('Mission members only', MISSION_FILES_MEMBERS_ONLY, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: ASK_TO_JOIN_MISSION, onPress: () => void askToJoin() },
+    ]);
+  };
+
+  const openFile = (filePath: string) =>
+    openMissionFile(filePath, {
+      getSignedUrl: (key) => getSignedUrl(key),
+      openUrl: (url) => Linking.openURL(url),
+      isOutsider,
+    });
+
   const handleViewAttachment = async (filePath: string, contentType: string) => {
+    // Keeps a copy on the phone for offline use (MediaService cache).
     const dataUri = await viewAttachment(filePath);
     if (!dataUri) {
+      if (isOutsider) {
+        offerToJoin();
+        return;
+      }
       Alert.alert('Error', 'Could not load attachment. Check your connection.');
       return;
     }
-    // For images, we could show in a modal; for now open the signed URL in browser
+    // PDFs and images open in the browser from a fresh signed address.
     if (contentType === 'application/pdf' || contentType.startsWith('image/')) {
-      // Get a fresh signed URL to open in browser
-      try {
-        const token = await getStoredToken();
-        const res = await fetch(
-          getApiUrl(`/missions/get-media?filePath=${encodeURIComponent(filePath)}`),
-          { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
-        );
-        if (res.ok) {
-          const data = await res.json();
-          if (data.signedUrl) Linking.openURL(data.signedUrl);
-        }
-      } catch {
-        // Fallback — data is cached at least
+      const outcome = await openFile(filePath);
+      if (outcome === 'ask-to-join') offerToJoin();
+      else if (outcome === 'failed') {
+        Alert.alert('Error', 'Could not open this file. Check your connection.');
       }
     }
   };
@@ -182,21 +226,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   const handleDownloadImage = async (filePath: string) => {
     setDownloadingImage(filePath);
     try {
-      const token = await getStoredToken();
-      const res = await fetch(
-        getApiUrl(`/missions/get-media?filePath=${encodeURIComponent(filePath)}`),
-        { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data.signedUrl) {
-          Linking.openURL(data.signedUrl);
-        }
-      } else {
-        Alert.alert('Error', 'Could not get download link.');
+      const outcome = await openFile(filePath);
+      if (outcome === 'ask-to-join') offerToJoin();
+      else if (outcome === 'failed') {
+        Alert.alert('Error', 'Could not get download link. Check your connection.');
       }
-    } catch {
-      Alert.alert('Error', 'Could not download image. Check your connection.');
     } finally {
       setDownloadingImage(null);
     }
@@ -454,7 +488,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Team Members</Text>
-            {!membersLoading && (
+            {!membersLoading && !isOutsider && (
               <Text style={[styles.memberCount, { color: colors.textSecondary }]}>
                 ({members.length})
               </Text>
@@ -462,6 +496,11 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
           </View>
           {membersLoading ? (
             <ActivityIndicator size="small" color={colors.primary} />
+          ) : isOutsider ? (
+            // The members list is for the mission's members and admins.
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              Join this mission to see its team.
+            </Text>
           ) : members.length === 0 ? (
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               Connect to internet to see team members.

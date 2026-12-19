@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { formatDob } from "@firstline/shared/patient-utils";
@@ -26,6 +26,13 @@ import {
   EyeOff,
 } from "lucide-react";
 import { getMediaUrl } from "@/lib/media";
+import { Button } from "@/components/ui/button";
+import { MediaViewer, type ViewerMedia } from "@/components/ui/MediaViewer";
+import {
+  ASK_TO_JOIN_MISSION,
+  MISSION_FILES_MEMBERS_ONLY,
+  missionJoinRequestResult,
+} from "@firstline/shared/media";
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions";
 
 interface MissionMember {
@@ -84,11 +91,34 @@ export function MissionInfoSheet({
   const [isLoadingAttachments, setIsLoadingAttachments] = useState(false);
   const [creatingDmFor, setCreatingDmFor] = useState<string | null>(null);
   const [viewingFile, setViewingFile] = useState<string | null>(null);
+  // The file open in the shared viewer (PDFs in PdfViewer, from Firstline's own origin).
+  const [openFile, setOpenFile] = useState<ViewerMedia | null>(null);
+  // The members list answers 403 to someone outside the mission (admins get it too),
+  // the same people the media routes refuse mission files to.
+  const [isOutsider, setIsOutsider] = useState(false);
+  const [fileNotice, setFileNotice] = useState<"members-only" | "failed" | null>(null);
+  const [joinState, setJoinState] = useState<
+    { status: "idle" } | { status: "sending" } | { status: "done"; sent: boolean; text: string }
+  >({ status: "idle" });
+
+  useEffect(() => {
+    setFileNotice(null);
+    setJoinState({ status: "idle" });
+    setIsOutsider(false);
+    setOpenFile(null);
+  }, [missionId]);
+
+  // Bring the notice into view: hospital photos sit above the attachments list.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (fileNotice) noticeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [fileNotice]);
 
   const fetchMembers = useCallback(async () => {
     setIsLoadingMembers(true);
     try {
       const res = await fetch(`/api/missions/${missionId}/members`);
+      setIsOutsider(res.status === 403);
       if (res.ok) {
         const data = await res.json();
         setMembers(data.members || []);
@@ -143,18 +173,47 @@ export function MissionInfoSheet({
     }
   };
 
-  const handleViewAttachment = async (filePath: string) => {
+  // The media route answers for the mission's members and admins, and (with
+  // the organization's default mission file setting) for everyone while the
+  // mission is planned or active, so a refusal here is what shows the
+  // members-only notice (canOpenMissionFiles in @firstline/shared/media).
+  const handleViewAttachment = async (
+    filePath: string,
+    file: { fileName?: string; contentType?: string },
+  ) => {
     setViewingFile(filePath);
+    let opened = false;
     try {
       const signedUrl = await getMediaUrl(filePath);
       if (signedUrl) {
-        window.open(signedUrl, "_blank");
+        setOpenFile({ url: signedUrl, fileName: file.fileName, mimeType: file.contentType });
+        opened = true;
       }
     } catch (err) {
       console.error("Error getting signed URL:", err);
     } finally {
       setViewingFile(null);
     }
+    setFileNotice(opened ? null : isOutsider ? "members-only" : "failed");
+  };
+
+  const handleAskToJoin = async () => {
+    if (joinState.status === "sending") return;
+    setJoinState({ status: "sending" });
+    let status = 0;
+    let message: string | undefined;
+    try {
+      const res = await fetch("/api/missions/request-join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ missionIds: [missionId] }),
+      });
+      status = res.status;
+      message = (await res.json().catch(() => ({})))?.message;
+    } catch (err) {
+      console.error("Error requesting to join mission:", err);
+    }
+    setJoinState({ status: "done", ...missionJoinRequestResult(status, message) });
   };
 
   const currentUserId = (session?.user as any)?.id;
@@ -175,7 +234,18 @@ export function MissionInfoSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="overflow-y-auto">
+      <SheetContent
+        side="right"
+        className="overflow-y-auto"
+        // The file viewer is portalled outside the sheet: clicks and Escape
+        // there belong to the viewer and must not close the sheet.
+        onInteractOutside={(e) => {
+          if (openFile) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (openFile) e.preventDefault();
+        }}
+      >
         <SheetHeader className="mb-4">
           <SheetTitle>{missionName}</SheetTitle>
           <SheetDescription>
@@ -185,7 +255,7 @@ export function MissionInfoSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           {/* Mission Details */}
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">Details</h3>
@@ -238,7 +308,8 @@ export function MissionInfoSheet({
                           <button
                             key={imgIdx}
                             type="button"
-                            onClick={() => handleViewAttachment(img.filePath)}
+                            onClick={() => handleViewAttachment(img.filePath, img)}
+                            aria-label={`View ${img.fileName || "photo"}`}
                             className="w-14 h-14 rounded border border-border overflow-hidden bg-muted hover:ring-2 hover:ring-primary transition-all relative"
                           >
                             <ImageIcon className="w-5 h-5 text-muted-foreground absolute inset-0 m-auto" />
@@ -296,6 +367,41 @@ export function MissionInfoSheet({
           {/* Attachments */}
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">Attachments</h3>
+            {fileNotice && (
+              <div
+                ref={noticeRef}
+                role="status"
+                data-mission-file-notice={fileNotice}
+                className="mb-3 flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm"
+              >
+                {fileNotice === "failed" ? (
+                  <p className="text-muted-foreground">Couldn&apos;t open this file. Try again.</p>
+                ) : (
+                  <>
+                    <p className="text-foreground">{MISSION_FILES_MEMBERS_ONLY}</p>
+                    {joinState.status === "done" ? (
+                      <p className={joinState.sent ? "text-foreground" : "text-muted-foreground"}>
+                        {joinState.text}
+                      </p>
+                    ) : (
+                      <div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleAskToJoin}
+                          disabled={joinState.status === "sending"}
+                        >
+                          {joinState.status === "sending" && (
+                            <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                          )}
+                          {ASK_TO_JOIN_MISSION}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {isLoadingAttachments ? (
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
@@ -303,12 +409,17 @@ export function MissionInfoSheet({
             ) : attachments.length === 0 ? (
               <p className="text-xs text-muted-foreground">No attachments.</p>
             ) : (
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 {attachments.map((att) => (
                   <button
                     key={att.id}
                     type="button"
-                    onClick={() => handleViewAttachment(att.filePath)}
+                    onClick={() =>
+                      handleViewAttachment(att.filePath, {
+                        fileName: att.displayName || att.fileName,
+                        contentType: att.contentType,
+                      })
+                    }
                     disabled={viewingFile === att.filePath}
                     className="w-full flex items-center gap-2 p-2 rounded hover:bg-muted/50 transition-colors text-left"
                   >
@@ -326,7 +437,7 @@ export function MissionInfoSheet({
                     {viewingFile === att.filePath ? (
                       <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     ) : (
-                      <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                      <Eye className="w-4 h-4 text-muted-foreground" />
                     )}
                   </button>
                 ))}
@@ -338,7 +449,7 @@ export function MissionInfoSheet({
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">
               Team Members
-              {!isLoadingMembers && (
+              {!isLoadingMembers && !isOutsider && (
                 <span className="text-xs font-normal text-muted-foreground ml-1">
                   ({members.length})
                 </span>
@@ -348,6 +459,9 @@ export function MissionInfoSheet({
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
               </div>
+            ) : isOutsider ? (
+              // The members list is for the mission's members and admins.
+              <p className="text-xs text-muted-foreground">Join this mission to see its team.</p>
             ) : members.length === 0 ? (
               <p className="text-xs text-muted-foreground">No members.</p>
             ) : (
@@ -407,6 +521,7 @@ export function MissionInfoSheet({
             )}
           </section>
         </div>
+        <MediaViewer media={openFile} onClose={() => setOpenFile(null)} />
       </SheetContent>
     </Sheet>
   );

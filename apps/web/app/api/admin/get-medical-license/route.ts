@@ -1,27 +1,28 @@
 // app/api/admin/get-medical-license/route.ts
+//
+// A user's medical licences with signed URLs, for the admin licence modal and
+// the user's own profile. Only the licence holder or an admin gets them; anyone
+// else gets the same 404 as an unknown user (as the media routes do).
 
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { storageService } from "@/lib/storage";
+import { resolveS3Key } from "@/lib/storage/mediaProxy";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-const spacesEndpoint = process.env.OBJECT_STORAGE_ENDPOINT;
-const s3Client = new S3Client({
-  endpoint: spacesEndpoint?.startsWith("https://")
-    ? spacesEndpoint
-    : `https://${spacesEndpoint}`,
-  region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
-  credentials: {
-    accessKeyId: process.env.OBJECT_STORAGE_KEY!,
-    secretAccessKey: process.env.OBJECT_STORAGE_SECRET!,
-  },
-  forcePathStyle: true, // IMPORTANT for MinIO
-});
+/** 30 minutes for viewing. Signed by storageService (bare host or full URL endpoint). */
+const LICENSE_URL_TTL_SECONDS = 1800;
+
+function signLicense(filePath: string): Promise<string> {
+  return storageService.getSignedUrl(
+    resolveS3Key(filePath, process.env.OBJECT_STORAGE_BUCKET),
+    LICENSE_URL_TTL_SECONDS,
+  );
+}
 
 export async function GET(req: NextRequest) {
   // Authentication using DAL
@@ -104,27 +105,7 @@ export async function GET(req: NextRequest) {
       for (const license of user.medicalLicenses) {
         try {
           const filePath = license.licenseUrl;
-
-          // Determine if `filePath` is relative or a full URL
-          let key: string;
-          if (filePath.startsWith("http")) {
-            // Full URL: Extract path after the bucket name
-            const url = new URL(filePath);
-            key = decodeURIComponent(url.pathname.substring(1)); // Remove leading "/"
-          } else {
-            // Relative path: Use as-is
-            key = decodeURIComponent(filePath);
-          }
-
-          // Generate presigned URL
-          const signedUrl = await getSignedUrl(
-            s3Client,
-            new GetObjectCommand({
-              Bucket: process.env.OBJECT_STORAGE_BUCKET!,
-              Key: key,
-            }),
-            { expiresIn: 1800 }, // 30 minutes for admin viewing
-          );
+          const signedUrl = await signLicense(filePath);
 
           // Use stored mimeType or infer from file path for backwards compatibility
           const mimeType = license.mimeType || inferMimeType(filePath);
@@ -149,27 +130,7 @@ export async function GET(req: NextRequest) {
     if (hasOldLicense && licenses.length === 0 && user.medicalLicense) {
       try {
         const filePath = user.medicalLicense;
-
-        // Determine if `filePath` is relative or a full URL
-        let key: string;
-        if (filePath.startsWith("http")) {
-          // Full URL: Extract path after the bucket name
-          const url = new URL(filePath);
-          key = decodeURIComponent(url.pathname.substring(1)); // Remove leading "/"
-        } else {
-          // Relative path: Use as-is
-          key = decodeURIComponent(filePath);
-        }
-
-        // Generate presigned URL
-        const signedUrl = await getSignedUrl(
-          s3Client,
-          new GetObjectCommand({
-            Bucket: process.env.OBJECT_STORAGE_BUCKET!,
-            Key: key,
-          }),
-          { expiresIn: 1800 }, // 30 minutes for admin viewing
-        );
+        const signedUrl = await signLicense(filePath);
 
         licenses.push({
           specialty: "General", // Default specialty for old format
