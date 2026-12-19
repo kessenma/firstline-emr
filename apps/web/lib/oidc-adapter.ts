@@ -16,6 +16,8 @@ import {
   oidcReplayDetection,
   oidcBackchannelAuthRequests,
 } from '@/db/schema/oidc';
+import { hashAccessToken } from './oidc-tokens';
+import { logOidcError } from './oidc-log';
 
 // Map model names to their database tables
 const models: Record<string, any> = {
@@ -61,12 +63,17 @@ export class DrizzleOidcAdapter {
     }
   }
 
+  // Access tokens are stored under their hash (lib/oidc-tokens.ts)
+  private storedId(id: string): string {
+    return this.model === 'AccessToken' ? hashAccessToken(id) : id;
+  }
+
   // Create or update a record
   async upsert(id: string, payload: any, expiresIn: number): Promise<void> {
     const expiresAt = new Date(Date.now() + expiresIn * 1000);
 
     const data: any = {
-      id,
+      id: this.storedId(id),
       payload,
       expiresAt,
     };
@@ -93,7 +100,7 @@ export class DrizzleOidcAdapter {
         },
       });
     } catch (error) {
-      console.error(`OIDC Adapter upsert error for ${this.model}:`, error);
+      logOidcError(`adapter upsert ${this.model}`, error);
       throw error;
     }
   }
@@ -104,7 +111,7 @@ export class DrizzleOidcAdapter {
       const result = await db
         .select()
         .from(this.table)
-        .where(eq(this.table.id, id))
+        .where(eq(this.table.id, this.storedId(id)))
         .limit(1);
 
       if (!result.length) {
@@ -127,7 +134,7 @@ export class DrizzleOidcAdapter {
 
       return payload;
     } catch (error) {
-      console.error(`OIDC Adapter find error for ${this.model}:`, error);
+      logOidcError(`adapter find ${this.model}`, error);
       return undefined;
     }
   }
@@ -164,7 +171,7 @@ export class DrizzleOidcAdapter {
 
       return payload;
     } catch (error) {
-      console.error('OIDC Adapter findByUserCode error:', error);
+      logOidcError('adapter findByUserCode', error);
       return undefined;
     }
   }
@@ -186,16 +193,16 @@ export class DrizzleOidcAdapter {
         .set({ consumedAt: new Date() })
         .where(eq(this.table.id, id));
     } catch (error) {
-      console.error(`OIDC Adapter consume error for ${this.model}:`, error);
+      logOidcError(`adapter consume ${this.model}`, error);
     }
   }
 
   // Delete a record by ID
   async destroy(id: string): Promise<void> {
     try {
-      await db.delete(this.table).where(eq(this.table.id, id));
+      await db.delete(this.table).where(eq(this.table.id, this.storedId(id)));
     } catch (error) {
-      console.error(`OIDC Adapter destroy error for ${this.model}:`, error);
+      logOidcError(`adapter destroy ${this.model}`, error);
     }
   }
 
@@ -208,7 +215,7 @@ export class DrizzleOidcAdapter {
     try {
       await db.delete(this.table).where(eq(this.table.grantId, grantId));
     } catch (error) {
-      console.error(`OIDC Adapter revokeByGrantId error for ${this.model}:`, error);
+      logOidcError(`adapter revokeByGrantId ${this.model}`, error);
     }
   }
 }

@@ -3,6 +3,7 @@ import { notifyPatientMessage } from "@/lib/notifications/patientMessageNotices"
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { constantTimeEqual } from "@/lib/constantTimeEqual";
 import { getServerSession } from "next-auth";
 import {
   validateTelegramChatId,
@@ -34,7 +35,7 @@ export async function PATCH(request: NextRequest) {
     // The bearer token must be the FIRSTLINE_SERVICE_KEY
     {
       const token = authHeader.substring(7);
-      if (token !== process.env.FIRSTLINE_SERVICE_KEY) {
+      if (!constantTimeEqual(token, process.env.FIRSTLINE_SERVICE_KEY)) {
         return NextResponse.json({ error: "Invalid token" }, { status: 401 });
       }
     }

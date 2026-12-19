@@ -56,6 +56,12 @@ passkeys and two-factor authentication, and that login works without Zitadel.
 - **On the web app**, set `ZITADEL_DOMAIN`, `OIDC_ISSUER_URL`, `ZITADEL_CALLBACK_URL`,
   `OIDC_ZITADEL_CLIENT_ID` and `OIDC_ZITADEL_CLIENT_SECRET` to match. Several of them fall back to
   Firstline's own domains when empty.
+- **ID-token signing key (optional).** The web app signs the ID tokens it gives Zitadel with one RSA
+  key and publishes it at `/api/oidc/jwks`. Leave `OIDC_SIGNING_KEY` empty and the app generates a
+  key on first use and stores it in the database, encrypted with `TOTP_ENCRYPTION_KEY`, so restarts
+  and extra containers keep the same key. To bring your own, set `OIDC_SIGNING_KEY` to an RSA private
+  key of 2048 bits or more (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048`), as PEM
+  with newlines written as `\n`, base64 of the PEM, or a JWK.
 - **Keep `ZITADEL_MASTERKEY`** (exactly 32 characters) in your password manager. Restoring Zitadel on
   another server needs the same masterkey, domain and Zitadel version.
 

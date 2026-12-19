@@ -1,5 +1,6 @@
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
+import { constantTimeEqual } from "@/lib/constantTimeEqual";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoDecision } from "@/lib/demo/policy";
 import { noteDemoWrite } from "@/lib/demo/activity";
@@ -134,7 +135,7 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     const authHeader = req.headers.get("authorization");
     if (authHeader?.startsWith("Bearer ")) {
       const providedKey = authHeader.substring(7);
-      if (providedKey === process.env.FIRSTLINE_SERVICE_KEY) {
+      if (constantTimeEqual(providedKey, process.env.FIRSTLINE_SERVICE_KEY)) {
         return NextResponse.next();
       }
     }

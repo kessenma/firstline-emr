@@ -19,7 +19,8 @@ export const oidcAuthorizationCodes = pgTable(
   }),
 );
 
-// OIDC access tokens
+// OIDC access tokens. `id` holds the SHA-256 hex hash of the token
+// (lib/oidc-tokens.ts hashAccessToken), never the token itself.
 export const oidcAccessTokens = pgTable(
   'oidc_access_tokens',
   {
@@ -160,6 +161,17 @@ export const oidcBackchannelAuthRequests = pgTable(
     expiresAtIdx: index('oidc_backchannel_auth_requests_expires_idx').on(table.expiresAt),
   }),
 );
+
+// The RSA key that signs admin sign-in ID tokens, when OIDC_SIGNING_KEY isn't
+// set: generated once and shared by every web container. The private key is
+// stored encrypted with TOTP_ENCRYPTION_KEY (lib/totp.ts encryptSecret).
+export const oidcSigningKeys = pgTable('oidc_signing_keys', {
+  id: varchar('id', { length: 64 }).primaryKey(),
+  encryptedPrivateKey: text('encrypted_private_key').notNull(),
+  iv: text('iv').notNull(),
+  tag: text('tag').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // Types for TypeScript
 export type OidcAuthorizationCode = typeof oidcAuthorizationCodes.$inferSelect;

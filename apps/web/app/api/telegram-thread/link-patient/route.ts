@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { constantTimeEqual } from "@/lib/constantTimeEqual";
 import {
   redeemLinkCode,
   createPendingLinkAttempt,
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     let isSystemAuth = false;
     if (hasBearerToken) {
       const token = authHeader!.substring(7);
-      if (token !== process.env.FIRSTLINE_SERVICE_KEY) {
+      if (!constantTimeEqual(token, process.env.FIRSTLINE_SERVICE_KEY)) {
         return NextResponse.json({ error: "Invalid token" }, { status: 401 });
       }
       isSystemAuth = true;
