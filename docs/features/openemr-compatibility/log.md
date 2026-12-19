@@ -1090,3 +1090,24 @@ State:      branch openemr-main-sync pushed; scratch stacks, DBs and buckets rem
 Next:       lead merges into openemr; t2 needs a fresh install (old 0053-0070 ledger).
 Watch out:  journal `when` is a watermark: fix branches renumbered after today get later
             `when`s than 0062-0079; journal.test.ts fails until ours are given later ones.
+
+## 2026-12-19 · main (all fix branches, streaming restore) into openemr · worker openemr-main-sync-2
+Did:        Merged origin/main fbf12f8a (40 conflicts). Migrations: main's 0055-0061 kept as they
+            are; ours stay 0062-0079 (later `when`s); 0062-0079 snapshots carry main's five schema
+            changes and 0062 points at main's 0061. Restore: openemr's steps on the streaming
+            restore (ids for the after-steps noted while records stream; patients without a record
+            number written without one, then numbered in the database in creation order;
+            companion list rows from the table's record count); frozen reference = openemr's
+            in-memory restore. Sync rules: rx_order_items moved next to rx_orders in
+            medication_orders; clinical_lists only for approved accounts, like reference_data.
+            Patient gender PATCH accepts the four patient_gender values; web CSV reads RFC 4180.
+Checked:    types 1 old; web 2320, shared 283, cli 296 pass; 14 DB groups 0 fail; backup tests
+            with RESTORE_TEST 76 (+2 new equivalence cases); mobile 4 old suites; migrations fresh
+            and from main + seed + made-up rows; phases 1-8 pass (phase-5 with own PowerSync);
+            demo live check. t2: main installed and seeded, then this branch over it: 0062-0079
+            applied on the data, phase-7 21/21 and phase-8 11/11 on t2, sync stream as expected.
+State:      branch openemr-main-sync-2 pushed; t2 on it, reseeded; scratch stacks removed.
+Next:       lead merges into openemr, then openemr into main with Kyle; redeploy the sync service.
+Watch out:  phase-3 needs a reset shared OpenEMR (logged in openemr-reset.log); phase-5's stream
+            check counted visits as list rows (fixed).
+
