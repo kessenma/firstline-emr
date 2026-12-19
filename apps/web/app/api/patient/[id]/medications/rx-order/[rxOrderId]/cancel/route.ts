@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { patients, rxOrders } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { cancelPrescription } from "@/lib/rx-cancellation";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,10 @@ export async function POST(
     }
 
     const { id: patientId, rxOrderId } = await props.params;
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
+
     const body = await request.json().catch(() => ({}));
     const reason = typeof body?.reason === "string" ? body.reason : null;
 

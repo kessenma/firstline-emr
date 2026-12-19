@@ -14,7 +14,10 @@ import { HospitalCell } from "../cells/HospitalCell";
 import { PatientIdCell } from "../cells/PatientIdCell";
 import { PatientNameCell } from "../cells/PatientNameCell";
 import { formatLocation, getInitials, dobToAge } from "@/utils/patientUtils";
-import type { CareTeamRole } from "@firstline/shared/care-team";
+import {
+  canChangePatientSpecialties,
+  type CareTeamRole,
+} from "@firstline/shared/care-team";
 import type { TableColumn } from "@/components/ui/Table/types";
 import type { PatientWithMessages } from "../viewModel/types";
 import type { Patient } from "@/db/schema/patients";
@@ -50,7 +53,7 @@ export function getTableColumns({
 }: {
   rows: PatientWithMessages[];
   allData: PatientWithMessages[];
-  session: { user: { accountType: string; email?: string } } | null;
+  session: { user: { accountType: string; email?: string; isAdmin?: boolean } } | null;
   handleStatusChange: (
     newStatus: Patient["status"] | undefined,
     patient: PatientWithMessages,
@@ -293,7 +296,7 @@ export function getTableColumns({
             isLoading={isSpecialtyLoading}
             disabled={isRowLoading && !isSpecialtyLoading}
             loadingState={loadingState}
-            isTriageUser={session?.user?.accountType === "Triage"}
+            canChangeSpecialty={canChangePatientSpecialties(session?.user)}
             patientName={
               `${item.firstName || ""} ${item.lastName || ""}`.trim() ||
               undefined

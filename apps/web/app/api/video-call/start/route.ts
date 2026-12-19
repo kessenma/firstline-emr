@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patients, videoCallSessions } from "@/db/schema";
 import {
@@ -43,6 +44,9 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const patient = await db.query.patients.findFirst({
       where: eq(patients.id, patientId),

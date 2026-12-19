@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patients, telegramThreads } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -43,6 +44,9 @@ export async function DELETE(
     }
 
     console.log("[Debug] Attempting to delete patient with ID:", id);
+
+    const denied = await denyUnlessChartAccess(session, id);
+    if (denied) return denied;
 
     // Find the patient first
     const patient = await db

@@ -68,8 +68,10 @@ export function RequestChartAccessModal({
         },
       );
       if (!res.ok) throw new Error("Failed to join the care team");
-      onOpenChange(false);
+      // Granted first, so a page that leaves when the prompt is dismissed
+      // (the chart page) can tell a join from a cancel.
       onGranted();
+      onOpenChange(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to join the care team",

@@ -15,6 +15,7 @@ import { CircleLoader } from 'react-spinners';
 import { CareTeamSection } from './care-team/CareTeamSection';
 import { CareTeamModal } from './care-team/CareTeamModal';
 import { RequestChartAccessModal } from './care-team/RequestChartAccessModal';
+import { joinPromptFor } from './care-team/joinPrompt';
 import { useSession } from 'next-auth/react';
 import { evaluateChartAccess } from '@firstline/shared/care-team';
 
@@ -51,11 +52,19 @@ const PatientDashboardContent: React.FC = () => {
         fetchPatientData,
         isExpanded,
         toggleExpand,
+        chartAccessDenied,
     } = usePatientDashboard();
 
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard']);
     const printRef = useRef<HTMLDivElement>(null);
     const prevStateRef = useRef<{ open: string[]; expanded: boolean } | null>(null);
+    // Set once the join prompt's join succeeds: closing the prompt then
+    // reloads the chart instead of leaving for the dashboard.
+    const joinedRef = useRef(false);
+    useEffect(() => {
+        // Refused again after a join (the chart reloaded with a 403): Cancel leaves again.
+        if (chartAccessDenied) joinedRef.current = false;
+    }, [chartAccessDenied]);
     const [isExporting, setIsExporting] = useState(false);
     const [exportData, setExportData] = useState<any | null>(null);
     const [exportError, setExportError] = useState<string | null>(null);
@@ -443,6 +452,7 @@ const PatientDashboardContent: React.FC = () => {
     // dashboard's own gate.
     const chartAccess = evaluateChartAccess({
         accountType: (session?.user as any)?.accountType,
+        isAdmin: session?.user?.isAdmin,
         userId: (session?.user as any)?.id,
         userEmail: session?.user?.email,
         doctorSpecialties: (session?.user as any)?.doctorSpecialty,
@@ -451,27 +461,34 @@ const PatientDashboardContent: React.FC = () => {
             careTeam: patientViewModel?.patient?.careTeam as any,
         },
     });
-    const chartBlocked = !loadingPatientInfo && !!patientViewModel && !chartAccess.allowed;
+    // The server applies the same rule and answers 403 for a chart this user
+    // can't open (no chart data comes back then), so that case shows the
+    // prompt too.
+    const chartBlocked =
+        !loadingPatientInfo &&
+        (!!chartAccessDenied || (!!patientViewModel && !chartAccess.allowed));
 
     if (chartBlocked) {
+        const prompt = joinPromptFor({
+            refused: chartAccessDenied,
+            loadedPatientId: patientId || '',
+            loadedPatient: patientViewModel?.patient,
+            ruleMessage: chartAccess.message,
+        });
         return (
             <div className="container mx-auto px-4 py-8 pt-24">
                 <RequestChartAccessModal
                     open={true}
                     onOpenChange={(open) => {
-                        if (!open) router.push('/patient-dashboard');
+                        if (!open && !joinedRef.current) router.push('/patient-dashboard');
                     }}
-                    patientId={patientId || ''}
-                    patientName={
-                        patientViewModel?.patient
-                            ? getAnonymizedName(
-                                  patientViewModel.patient.firstName,
-                                  patientViewModel.patient.lastName,
-                              )
-                            : undefined
-                    }
-                    message={chartAccess.message}
-                    onGranted={() => fetchPatientData?.()}
+                    patientId={prompt.patientId}
+                    patientName={prompt.patientName}
+                    message={prompt.message}
+                    onGranted={() => {
+                        joinedRef.current = true;
+                        fetchPatientData?.();
+                    }}
                 />
             </div>
         );

@@ -29,6 +29,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { palette } from '../../utils/colors';
 import type { PatientWithMessages } from '../../types/patient';
 import { useAuth } from '../../contexts/AuthContext';
+import { canChangePatientSpecialties } from '@firstline/shared/care-team';
 import { useSyncStatus } from '../../hooks/powersync';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
@@ -72,8 +73,13 @@ export const PatientDashboardScreenView: React.FC = () => {
     updatePatientHospital,
     updatePatientPriority,
     updatePatientNotes,
+    updatePatientSpecialties,
     takeCaseOffline,
   } = viewModel;
+
+  // Only triage, coordinators and admins get the specialty picker; for
+  // everyone else no handler is passed and the button stays hidden.
+  const canChangeSpecialty = canChangePatientSpecialties(user);
 
   // Opening a chart is gated by specialty and care-team membership — the same
   // shared rule the web app uses. Mobile previously had no check at all.
@@ -110,6 +116,9 @@ export const PatientDashboardScreenView: React.FC = () => {
       triage_note: 'notes',
     };
     const sheet = sheetMap[columnKey];
+    // Only triage, coordinators and admins change specialties: for anyone
+    // else the specialty cell is read-only.
+    if (sheet === 'specialty' && !canChangeSpecialty) return;
     if (sheet) {
       setSelectedPatient(patient);
       setInitialSheet(sheet);
@@ -321,6 +330,7 @@ export const PatientDashboardScreenView: React.FC = () => {
                 onHospitalChange={updatePatientHospital}
                 onPriorityChange={updatePatientPriority}
                 onNotesChange={updatePatientNotes}
+                onSpecialtyChange={canChangeSpecialty ? updatePatientSpecialties : undefined}
                 onOpenPatient={handlePatientPress}
                 onOpenChat={handleOpenChat}
                 onTakeCase={(patientId, role) =>
@@ -354,6 +364,10 @@ export const PatientDashboardScreenView: React.FC = () => {
               await updatePatientNotes(id, notes);
               setShowActions(false); setInitialSheet(null);
             }}
+            onSpecialtyChange={canChangeSpecialty ? async (id, specialties) => {
+              await updatePatientSpecialties(id, specialties);
+              setShowActions(false); setInitialSheet(null);
+            } : undefined}
             onOpenPatient={(patient) => {
               setShowActions(false); setInitialSheet(null);
               handlePatientPress(patient);

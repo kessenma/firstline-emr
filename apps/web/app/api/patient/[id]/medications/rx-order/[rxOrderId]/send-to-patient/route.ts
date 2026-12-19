@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { patients, rxOrders, rxOrderAccess } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { resolveSenderIdentity } from "@/lib/telegram-sender-identity";
 import {
   sendTelegramText,
@@ -43,6 +44,9 @@ export async function POST(
     }
 
     const { id: patientId, rxOrderId } = await props.params;
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     const [rxOrder] = await db
       .select()

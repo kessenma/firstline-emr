@@ -32,7 +32,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useAvailableSpecialties } from '../hooks/useAvailableSpecialties';
 import { useMissions } from '../hooks/useMissions';
-import { getRolesForAccountType, ROLE_LABELS, ROLE_DESCRIPTIONS, ROLE_BADGE_COLORS } from '@firstline/shared/care-team';
+import {
+  canChangePatientSpecialties,
+  getRolesForAccountType,
+  ROLE_LABELS,
+  ROLE_DESCRIPTIONS,
+  ROLE_BADGE_COLORS,
+  SPECIALTY_CHANGE_DENIED_MESSAGE,
+} from '@firstline/shared/care-team';
 
 // Match web status/priority values
 const STATUS_OPTIONS = [
@@ -91,6 +98,9 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   const colors = useThemeColors();
   const isTriage = user?.accountType === 'Triage';
   const isDoctor = user?.accountType === 'Doctor';
+  // Triage, coordinators and admins change specialties (same rule as the
+  // server). Without a handler there is nothing to save to, so no button.
+  const canChangeSpecialty = canChangePatientSpecialties(user) && !!onSpecialtyChange;
   const { hasSpecialty } = useAvailableSpecialties();
 
   const { missions } = useMissions();
@@ -120,13 +130,16 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
         setNotesText(patient.dashboardNotes || '');
         setNotesSheetOpen(true);
         break;
-      case 'specialty': setSpecialtySheetOpen(true); break;
+      case 'specialty':
+        if (canChangeSpecialty) setSpecialtySheetOpen(true);
+        else onSheetClose?.();
+        break;
     }
   }, [initialSheet]);
 
   // Business rules matching web
   const isPriorityDisabled = isTriage && patient.status === 'Pre-Op / Not Cleared';
-  const isSpecialtyDisabled = !isTriage
+  const isSpecialtyDisabled = !canChangeSpecialty
     || !patient.status || patient.status === 'Pre-Op / Not Cleared'
     || !patient.priority || patient.priority === 'Not Selected';
   const hasNotes =
@@ -226,8 +239,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 
   const handleSpecialtyPress = () => {
     if (isSpecialtyDisabled) {
-      if (!isTriage) {
-        Alert.alert('Access Denied', 'Only triage users can change patient specialty.');
+      if (!canChangeSpecialty) {
+        Alert.alert('Access Denied', SPECIALTY_CHANGE_DENIED_MESSAGE);
       } else {
         Alert.alert(
           'Cannot Change Specialty',
@@ -250,27 +263,27 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Proceed Anyway',
-            onPress: async () => {
-              try {
-                await onSpecialtyChange?.(patient.id, specialties);
-              } finally {
-                setSpecialtySheetOpen(false);
-              }
-            },
+            onPress: () => { saveSpecialties(specialties); },
           },
         ],
       );
       return;
     }
 
-    const doChange = async () => {
-      try {
-        await onSpecialtyChange?.(patient.id, specialties);
-      } finally {
-        setSpecialtySheetOpen(false);
-      }
-    };
-    doChange();
+    saveSpecialties(specialties);
+  };
+
+  const saveSpecialties = async (specialties: string[]) => {
+    try {
+      await onSpecialtyChange?.(patient.id, specialties);
+    } catch (err) {
+      Alert.alert(
+        'Error',
+        err instanceof Error && err.message ? err.message : 'Failed to update specialty.',
+      );
+    } finally {
+      setSpecialtySheetOpen(false);
+    }
   };
 
   const handleChatPress = () => {
@@ -369,8 +382,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
             />
           </TouchableOpacity>
 
-          {/* Specialty - Triage only */}
-          {isTriage && (
+          {/* Specialty - triage, coordinators and admins */}
+          {canChangeSpecialty && (
             <TouchableOpacity
               style={[
                 styles.actionButton,

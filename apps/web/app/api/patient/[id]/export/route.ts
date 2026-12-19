@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import {
   patients,
@@ -97,6 +98,9 @@ export async function GET(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
 
     // Fetch patient
     const patientDoc = await db

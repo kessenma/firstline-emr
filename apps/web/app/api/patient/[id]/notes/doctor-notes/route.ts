@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { notes, noteEdits, patients } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
@@ -29,6 +30,9 @@ export async function GET(
     if (!UUID_REGEX.test(id)) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
+
+    const denied = await denyUnlessChartAccess(session, id);
+    if (denied) return denied;
 
     const patient = await db
       .select({ id: patients.id })
@@ -87,6 +91,9 @@ export async function POST(
     if (!UUID_REGEX.test(id)) {
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
+
+    const denied = await denyUnlessChartAccess(session, id);
+    if (denied) return denied;
 
     // Verify patient exists
     const patient = await db
@@ -184,6 +191,9 @@ export async function PATCH(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, id);
+    if (denied) return denied;
 
     // Verify patient exists
     const patient = await db
@@ -379,6 +389,9 @@ export async function DELETE(
         { status: 400 },
       );
     }
+
+    const denied = await denyUnlessChartAccess(session, id);
+    if (denied) return denied;
 
     // Validate note UUID format
     if (!noteId || !UUID_REGEX.test(noteId)) {

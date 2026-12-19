@@ -29,5 +29,6 @@ export interface DashboardUserSession {
   user?: {
     accountType?: string;
     email?: string;
+    isAdmin?: boolean;
   };
 }

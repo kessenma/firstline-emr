@@ -29,6 +29,7 @@ import type { RxOrder } from "@/db/schema/patients";
 import type { MedOrder } from "@/db/schema/medOrders";
 import type { Note } from "@/db/schema/notes";
 import { SpecialtyCell } from "@/components/patient-dashboard/cells/SpecialtyCell";
+import { canChangePatientSpecialties } from "@firstline/shared/care-team";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 
 interface UnassignedSpecialtyPatientModalProps {
@@ -92,6 +93,7 @@ const ModalPatientDashboardProvider: React.FC<{
     photos: [],
     setPatientPhotos: () => {},
     dashboardNotes: patientData.dashboardNotes || null,
+    chartAccessDenied: null,
   };
 
   return (
@@ -422,7 +424,7 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                         onChange={handleSpecialtyChange}
                         isLoading={isUpdatingSpecialty}
                         disabled={false}
-                        isTriageUser={session?.user?.accountType === "Triage"}
+                        canChangeSpecialty={canChangePatientSpecialties(session?.user)}
                         patientName={`${patientData.firstName || ""} ${patientData.lastName || ""}`.trim()}
                         patientCountry={patientData.country || "Unknown"}
                         patientLanguage={patientData.language || "English"}
@@ -473,7 +475,7 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                         onChange={handleSpecialtyChange}
                         isLoading={isUpdatingSpecialty}
                         disabled={false}
-                        isTriageUser={session?.user?.accountType === "Triage"}
+                        canChangeSpecialty={canChangePatientSpecialties(session?.user)}
                         patientName={`${patientData.firstName || ""} ${patientData.lastName || ""}`.trim()}
                         patientCountry={patientData.country || "Unknown"}
                         patientLanguage={patientData.language || "English"}

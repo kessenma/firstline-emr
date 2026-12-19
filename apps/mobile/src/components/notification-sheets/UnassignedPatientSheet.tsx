@@ -24,9 +24,11 @@ import { BottomSheet } from '../BottomSheet';
 import { SpecialtyPickerSheet } from '../../screens/user-profile/components/SpecialtyPickerSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { canChangePatientSpecialties } from '@firstline/shared/care-team';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
+import { savePatientSpecialties, SPECIALTY_SAVE_FAILED_MESSAGE } from '../../utils/patientSpecialties';
 
 interface UnassignedPatientSheetProps {
   visible: boolean;
@@ -59,7 +61,9 @@ export function UnassignedPatientSheet({
   onOpenFull,
 }: UnassignedPatientSheetProps) {
   const colors = useThemeColors();
-  useAuth();
+  const { user } = useAuth();
+  // Triage, coordinators and admins change specialties (same rule as the server).
+  const canChangeSpecialty = canChangePatientSpecialties(user);
 
   const [patientData, setPatientData] = useState<PatientData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,21 +105,22 @@ export function UnassignedPatientSheet({
       if (!patientData) return;
       setIsUpdatingSpecialty(true);
       try {
-        const token = storageUtils.getToken();
-        await axios.patch(
-          getApiUrl(`/patient/${patientId}`),
-          { specialties },
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
+        await savePatientSpecialties(user, patientId, specialties, {
+          apiUrl: getApiUrl,
+          token: storageUtils.getToken(),
+        });
         setPatientData((prev) => (prev ? { ...prev, specialties } : prev));
         setSpecialtyPickerOpen(false);
-      } catch {
-        Alert.alert('Error', 'Failed to update specialty.');
+      } catch (err) {
+        Alert.alert(
+          'Error',
+          err instanceof Error && err.message ? err.message : SPECIALTY_SAVE_FAILED_MESSAGE,
+        );
       } finally {
         setIsUpdatingSpecialty(false);
       }
     },
-    [patientData, patientId],
+    [patientData, patientId, user],
   );
 
   const handleOpenFull = () => {
@@ -177,22 +182,24 @@ export function UnassignedPatientSheet({
                     <Text style={{ fontWeight: '600' }}>
                       {patientData.specialties?.join(', ') || 'None'}
                     </Text>
-                    . You can still change it below if needed.
+                    .{canChangeSpecialty ? ' You can still change it below if needed.' : ''}
                   </Text>
-                  <TouchableOpacity
-                    style={[styles.reassignButton, { backgroundColor: colors.primary }]}
-                    onPress={() => setSpecialtyPickerOpen(true)}
-                    disabled={isUpdatingSpecialty}
-                  >
-                    {isUpdatingSpecialty ? (
-                      <ActivityIndicator size="small" color={colors.textInverse} />
-                    ) : (
-                      <>
-                        <Stethoscope size={16} color={colors.textInverse} />
-                        <Text style={[styles.reassignButtonText, { color: colors.textInverse }]}>Change Specialty</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
+                  {canChangeSpecialty && (
+                    <TouchableOpacity
+                      style={[styles.reassignButton, { backgroundColor: colors.primary }]}
+                      onPress={() => setSpecialtyPickerOpen(true)}
+                      disabled={isUpdatingSpecialty}
+                    >
+                      {isUpdatingSpecialty ? (
+                        <ActivityIndicator size="small" color={colors.textInverse} />
+                      ) : (
+                        <>
+                          <Stethoscope size={16} color={colors.textInverse} />
+                          <Text style={[styles.reassignButtonText, { color: colors.textInverse }]}>Change Specialty</Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  )}
                 </View>
               ) : (
                 <View
@@ -214,22 +221,24 @@ export function UnassignedPatientSheet({
                     </Text>{' '}
                     with no available doctors. Please reassign.
                   </Text>
-                  <TouchableOpacity
-                    style={[styles.reassignButton, { backgroundColor: colors.primary }]}
-                    onPress={() => setSpecialtyPickerOpen(true)}
-                    disabled={isUpdatingSpecialty}
-                  >
-                    {isUpdatingSpecialty ? (
-                      <ActivityIndicator size="small" color={colors.textInverse} />
-                    ) : (
-                      <>
-                        <Stethoscope size={16} color={colors.textInverse} />
-                        <Text style={[styles.reassignButtonText, { color: colors.textInverse }]}>
-                          {patientData.specialties?.length ? 'Reassign Specialty' : 'Assign Specialty'}
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
+                  {canChangeSpecialty && (
+                    <TouchableOpacity
+                      style={[styles.reassignButton, { backgroundColor: colors.primary }]}
+                      onPress={() => setSpecialtyPickerOpen(true)}
+                      disabled={isUpdatingSpecialty}
+                    >
+                      {isUpdatingSpecialty ? (
+                        <ActivityIndicator size="small" color={colors.textInverse} />
+                      ) : (
+                        <>
+                          <Stethoscope size={16} color={colors.textInverse} />
+                          <Text style={[styles.reassignButtonText, { color: colors.textInverse }]}>
+                            {patientData.specialties?.length ? 'Reassign Specialty' : 'Assign Specialty'}
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
 

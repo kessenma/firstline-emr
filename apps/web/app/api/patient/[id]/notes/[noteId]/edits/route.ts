@@ -4,9 +4,10 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
-import { noteEdits } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { noteEdits, notes } from "@/db/schema";
+import { and, eq, desc } from "drizzle-orm";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,13 +22,26 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { noteId } = await params;
+    const { id: patientId, noteId } = await params;
 
-    if (!UUID_REGEX.test(noteId)) {
+    if (!UUID_REGEX.test(patientId) || !UUID_REGEX.test(noteId)) {
       return NextResponse.json(
         { error: "Invalid note ID format" },
         { status: 400 },
       );
+    }
+
+    const denied = await denyUnlessChartAccess(session, patientId);
+    if (denied) return denied;
+
+    // The note must belong to the patient in the path.
+    const [note] = await db
+      .select({ id: notes.id })
+      .from(notes)
+      .where(and(eq(notes.id, noteId), eq(notes.patientId, patientId)))
+      .limit(1);
+    if (!note) {
+      return NextResponse.json({ error: "Note not found" }, { status: 404 });
     }
 
     const edits = await db
