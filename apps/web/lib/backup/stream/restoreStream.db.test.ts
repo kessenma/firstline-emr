@@ -70,8 +70,28 @@ async function copyTemplate(name: string): Promise<string> {
 
 const camelToSnake = (s: string) => s.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`);
 
+// Rows the restore itself makes after the tables are in (list rows from old history text, a
+// prescription's lines, the `restore` log row, deletion records) carry the time they were made,
+// and some a random id: those values differ between two runs by nature. A time at or after the
+// run's start reads "<during restore>", and so does the id of such a row in these tables.
+const TIME_COLUMNS = ["created_at", "updated_at", "deleted_at"];
+const RANDOM_ID_TABLES = new Set(["patient_list_items", "data_exchange_log"]);
+
+function madeDuringRestore(r: Record<string, unknown>, since: number): Record<string, unknown> {
+  const out = { ...r };
+  let made = false;
+  for (const col of TIME_COLUMNS) {
+    const v = out[col];
+    if (typeof v === "string" && Date.parse(v) >= since) {
+      out[col] = "<during restore>";
+      made = true;
+    }
+  }
+  return made ? out : r;
+}
+
 /** Every table, rows sorted. Restored tables keep only the columns a restore writes. */
-async function dump(db: string): Promise<Record<string, string[]>> {
+async function dump(db: string, since = Number.POSITIVE_INFINITY): Promise<Record<string, string[]>> {
   return onDb(db, async (c) => {
     const { rows: tables } = await c.query(
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '__drizzle_migrations' ORDER BY 1`,
@@ -83,8 +103,12 @@ async function dump(db: string): Promise<Record<string, string[]>> {
       const keep = map ? new Set(Object.values(map.columns).map(camelToSnake)) : null;
       out[tablename] = rows
         .map(({ r }) => {
-          if (!keep) return JSON.stringify(r);
-          return JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => keep.has(k))));
+          let row = madeDuringRestore(r, since);
+          if (row !== r && RANDOM_ID_TABLES.has(tablename) && row.created_at === "<during restore>") {
+            row = { ...row, id: "<during restore>" };
+          }
+          if (!keep) return JSON.stringify(row);
+          return JSON.stringify(Object.fromEntries(Object.entries(row).filter(([k]) => keep.has(k))));
         })
         .sort();
     }
@@ -119,9 +143,11 @@ function run(mode: "reference" | "stream", db: string, args: RunArgs) {
 async function both(name: string, args: RunArgs) {
   const oldDb = await copyTemplate(`${name}_old`);
   const newDb = await copyTemplate(`${name}_new`);
+  // The template was made before this moment; everything with a later time the restores made.
+  const since = Date.now() - 1000;
   const oldRun = run("reference", oldDb, args);
   const newRun = run("stream", newDb, args);
-  const result = { oldRun, newRun, oldDump: await dump(oldDb), newDump: await dump(newDb) };
+  const result = { oldRun, newRun, oldDump: await dump(oldDb, since), newDump: await dump(newDb, since) };
   await dropCopy(oldDb);
   await dropCopy(newDb);
   return result;
@@ -283,6 +309,38 @@ describe.skipIf(!TEMPLATE_URL)("streaming restore matches the in-memory restore"
     expect(byName(r.newRun.results, "telegram_messages").errors[0]).toMatch(/Table restore failed/);
     expect(byName(r.newRun.results, "patient_media").errors).toEqual(["Table not found in backup data"]);
     expect(byName(r.newRun.results, "user_feedback").errors[0]).toMatch(/Table restore failed/);
+  }, 120_000);
+
+  // Patients without a record number wait until their table is in and are then numbered in
+  // creation order (after those whose number was taken): the streaming restore numbers them in
+  // the database, the old one inserted them sorted. Both must hand out the same numbers.
+  test("a backup from before record numbers and list rows, destructive", async () => {
+    const doc = clone(base);
+    doc.tables.patients.records.forEach((p: any, i: number) => {
+      delete p.mrn;
+      if (i % 7 === 0) p.created_at = `2019-0${1 + (i % 9)}-01T00:00:00Z`;
+    });
+    delete doc.tables.patient_list_items;
+    const file = write("old.json", doc);
+    const selectedTables = all.filter((t) => t !== "patient_list_items");
+    const r = await both("old", { file, selectedTables, conflictStrategy: "skip", destructive: true });
+    expect(r.newRun.error).toBeUndefined();
+    expect(r.newRun).toEqual(r.oldRun);
+    expect(r.newDump).toEqual(r.oldDump);
+    const mrns = r.newDump.patients.map((row) => JSON.parse(row).mrn);
+    expect(mrns.every((m) => Number.isInteger(m))).toBe(true);
+    expect(new Set(mrns).size).toBe(mrns.length);
+    // List rows were made from the old history text.
+    expect(r.newDump.patient_list_items.length).toBeGreaterThan(1234);
+  }, 120_000);
+
+  test("without record numbers onto the server, overwrite: patients here keep theirs", async () => {
+    const doc = clone(base);
+    for (const p of doc.tables.patients.records) delete p.mrn;
+    const file = write("old-overwrite.json", doc);
+    const r = await both("oldover", { file, selectedTables: ["patients", "notes"], conflictStrategy: "overwrite" });
+    expect(r.newRun).toEqual(r.oldRun);
+    expect(r.newDump).toEqual(r.oldDump);
   }, 120_000);
 
   test("a broken, cut-off, wrong-version or wrongly encrypted file changes nothing", async () => {
