@@ -6,10 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import jwt from "jsonwebtoken";
-
-const JWT_SECRET =
-  process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
+import { accountFromSessionToken } from "@/lib/sessionTokenAccount";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,20 +18,16 @@ export async function GET(request: NextRequest) {
 
     const token = authHeader.substring(7);
 
-    // Verify and decode token
-    let decoded: { id?: string; email?: string };
-    try {
-      decoded = jwt.verify(token, JWT_SECRET) as { id?: string; email?: string };
-    } catch {
+    // Session token for this account (signature, purpose, token version).
+    // Pending accounts are the point of this endpoint.
+    const found = await accountFromSessionToken(token, { allowPending: true });
+    if (!found) {
       return NextResponse.json(
         { error: "Invalid or expired token" },
         { status: 401 },
       );
     }
-
-    if (!decoded.id) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-    }
+    const decoded = { id: found.claims.id };
 
     // Check user's authorization status in database
     const user = await db.query.users.findFirst({

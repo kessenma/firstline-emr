@@ -1,4 +1,6 @@
 // apps/web/utils/telegram/validateApiKey.ts
+import { constantTimeEqual } from "@/lib/constantTimeEqual";
+
 export function validateApiKey(authHeader: string | null): boolean {
     if (!authHeader) {
         console.error('Authorization header is missing');
@@ -23,6 +25,6 @@ export function validateApiKey(authHeader: string | null): boolean {
         return false;
     }
 
-    // Compare provided key with the expected key
-    return providedKey === expectedKey;
+    // Compare provided key with the expected key, in constant time
+    return constantTimeEqual(providedKey, expectedKey);
 }

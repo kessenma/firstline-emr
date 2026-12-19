@@ -24,7 +24,7 @@ import type { MedOrder } from '../../types/medOrders';
 import type { Note } from '../../types/notes';
 import { useCareTeam } from '../../hooks/useCareTeamActions';
 import { useCareTeamConflicts } from '../../hooks/useCareTeamConflicts';
-import { getAnonymizedName } from '@firstline/shared/patient-utils';
+import { dobToLocalDate, getAnonymizedName } from '@firstline/shared/patient-utils';
 import type { VideoCallSession, VideoCallStatus } from '@firstline/shared/video-call';
 
 // Re-export types for convenience
@@ -149,9 +149,6 @@ export const usePatientChart = () => {
   return context;
 };
 
-// Alias for compatibility
-export const usePatientDashboard = usePatientChart;
-
 // Provider props
 interface PatientChartProviderProps {
   children: ReactNode;
@@ -202,7 +199,8 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
       country: powerSyncPatient.country || '',
       language: powerSyncPatient.language || '',
       gender: powerSyncPatient.gender || '',
-      dob: powerSyncPatient.dob ? new Date(powerSyncPatient.dob) : new Date(),
+      // Calendar date at local midnight: new Date(<stored timestamp>) is a day early west of UTC.
+      dob: dobToLocalDate(powerSyncPatient.dob) ?? new Date(),
       phone: {
         countryCode: powerSyncPatient.phone?.countryCode || '',
         phoneNumber: powerSyncPatient.phone?.phoneNumber || '',
@@ -581,8 +579,5 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
     </PatientChartContext.Provider>
   );
 };
-
-// Alias for compatibility with existing code
-export const PatientDashboardProvider = PatientChartProvider;
 
 export default PatientChartContext;

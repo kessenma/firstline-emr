@@ -125,8 +125,7 @@ client_auth:
 
 **Files Updated:**
 - `apps/web/app/api/auth/powersync-token/route.ts` ← PowerSync token endpoint
-- `apps/web/app/api/mobile-auth/login/route.ts` ← Mobile login
-- `apps/web/app/api/auth/mobile-login/route.ts` ← Legacy mobile login
+- `apps/web/app/api/auth/mobile-login/route.ts` ← Mobile login (second step: `verify-2fa`)
 - `apps/web/lib/auth.ts` ← NextAuth callbacks
 
 **Change:**
@@ -411,8 +410,7 @@ After deploying:
 
 ### JWT Generation
 - `apps/web/app/api/auth/powersync-token/route.ts` - PowerSync token endpoint
-- `apps/web/app/api/mobile-auth/login/route.ts` - Mobile login endpoint
-- `apps/web/app/api/auth/mobile-login/route.ts` - Legacy mobile login
+- `apps/web/app/api/auth/mobile-login/route.ts` - Mobile login endpoint
 - `apps/web/lib/auth.ts` - NextAuth configuration
 
 ### Caddy Proxy

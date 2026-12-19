@@ -11,6 +11,7 @@
 // No database: "@/db" is replaced by a recorder, "@/lib/dal" by a fixed session.
 
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import { dalStandIn } from "@/lib/testing/dalStandIn";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import * as conn from "@/db/connection";
@@ -219,12 +220,10 @@ const connStandIn = {
 };
 mock.module("@/db", () => ({ ...schemaModule, ...connStandIn }));
 mock.module("@/db/connection", () => connStandIn);
-// "@/lib/dal" can't be loaded under bun test ("server-only"), so no other test
-// file reads the real one; a fixed session is safe to leave in place.
-mock.module("@/lib/dal", () => ({
-  verifySessionFromRequest: async () => currentUser,
-  verifySession: async () => currentUser,
-}));
+// A fixed session; other test files run the real session checks, so the
+// stand-in hands over to the real module once this file is done.
+const dal = dalStandIn(() => currentUser);
+mock.module("@/lib/dal", () => dal.module);
 
 // ---- route table -----------------------------------------------------------
 
@@ -328,6 +327,7 @@ afterAll(() => {
   console.warn = realConsole.warn;
   console.error = realConsole.error;
   useFakes = false;
+  dal.handOver();
 });
 
 describe("patient routes apply the chart access rule", () => {

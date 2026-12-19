@@ -6,6 +6,7 @@ jest.mock('../TokenStorage', () => ({ TokenStorage: { getAuthToken: () => 'test-
 jest.mock('../../utils/storage', () => ({ storageUtils: { clearAuth: jest.fn() } }));
 
 import { apiClient } from '../api';
+import { webRouteExists } from '../../testing/webRoutes';
 
 describe('apiClient base URL', () => {
   const fetchMock = jest.fn();
@@ -37,6 +38,7 @@ describe('apiClient base URL', () => {
     expect(url.startsWith('https://clinic.example/api/')).toBe(true);
     expect(init.method).toBe(method);
     expect(init.headers.Authorization).toBe('Bearer test-token');
+    expect(webRouteExists(new URL(url).pathname)).toBe(true);
   });
 
   it('follows a server change without being told', async () => {

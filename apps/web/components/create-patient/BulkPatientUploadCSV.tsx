@@ -861,6 +861,8 @@ export function BulkPatientUploadCSV() {
     return value; // Keep original value
   };
 
+  // Cells follow RFC 4180 (quoted cells may hold commas, "" and line breaks): the shared
+  // reader is the same one the phone upload uses.
   const parseCSV = (text: string): { rows: PatientRow[]; issues: ValidationIssue[] } => {
     const rows: PatientRow[] = [];
     const issues: ValidationIssue[] = [];

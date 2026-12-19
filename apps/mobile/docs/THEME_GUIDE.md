@@ -388,21 +388,21 @@ const successColor = palette.green[700];   // #056E73
 ## Medical Status Colors
 
 ```typescript
-import { getMedicalStatusColor } from '../utils/colors';
+import { medicalStatusColors } from '../utils/colors';
 
-const criticalColor = getMedicalStatusColor('critical'); // Red
-const stableColor = getMedicalStatusColor('stable');     // Green
-const urgentColor = getMedicalStatusColor('urgent');     // Orange
+const criticalColor = medicalStatusColors.critical; // Red
+const stableColor = medicalStatusColors.stable;     // Green
+const urgentColor = medicalStatusColors.urgent;     // Orange
 ```
 
 ## Document Type Colors
 
 ```typescript
-import { getDocumentTypeColor } from '../utils/colors';
+import { documentTypeColors } from '../utils/colors';
 
-const pdfColor = getDocumentTypeColor('pdf');   // Red
-const docxColor = getDocumentTypeColor('docx'); // Blue
-const mdColor = getDocumentTypeColor('md');     // Green
+const pdfColor = documentTypeColors.pdf;   // Red
+const docxColor = documentTypeColors.docx; // Blue
+const mdColor = documentTypeColors.md;     // Green
 ```
 
 ## Theme Toggle Example

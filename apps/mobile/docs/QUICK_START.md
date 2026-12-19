@@ -79,7 +79,7 @@ ifconfig | grep "inet " | grep -v 127.0.0.1
 3. All console logs should show same base URL
 
 ### Back Button Hidden Under Status Bar (iOS)
-**Fixed**: Both `MessagesScreen` and `ThreadDetailScreen` now use `SafeAreaView`
+**Fixed**: Both `MessagesScreen` and the thread view (`ThreadDetailScreenView`) now use `SafeAreaView`
 
 **If still an issue**: Make sure you have latest code and app is rebuilt
 

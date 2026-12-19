@@ -85,19 +85,6 @@ export async function removeStoredUser(): Promise<void> {
 }
 
 /**
- * Clear all stored data
- */
-export async function clearAllStorage(): Promise<void> {
-  try {
-    storage.clearAll();
-    console.log('[Storage] All storage cleared');
-  } catch (error) {
-    console.error('[Storage] Error clearing storage:', error);
-    throw error;
-  }
-}
-
-/**
  * Legacy storage utilities for backward compatibility
  * Used by older parts of the codebase
  */

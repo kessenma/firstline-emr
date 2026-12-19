@@ -21,7 +21,7 @@ import { pick } from '@react-native-documents/picker';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
-import { Button } from '../ui/Button';
+import { Button, buttonContentColor } from '../ui/Button';
 import { SingleSelectField, SelectOption } from '../form/SelectField';
 import { useMissions } from '../../hooks/useMissions';
 import { getApiUrl } from '../../config';
@@ -424,16 +424,21 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
           <Button
             onPress={handleApplyGlobalMission}
             disabled={!globalMissionId}
-            style={[
-              styles.applyButton,
-              {
-                backgroundColor: globalMissionId
-                  ? colors.primary
-                  : colors.border,
-              },
-            ]}
+            // Enabled: the theme's primary fill. Disabled: the Button's own disabled look.
+            style={[styles.applyButton, !!globalMissionId && { backgroundColor: colors.primary }]}
           >
-            <Text style={[styles.applyText, { color: colors.textInverse }]}>Apply to All</Text>
+            <Text
+              style={[
+                styles.applyText,
+                {
+                  color: globalMissionId
+                    ? colors.textInverse
+                    : buttonContentColor('default', colors, true),
+                },
+              ]}
+            >
+              Apply to All
+            </Text>
           </Button>
         </View>
       )}

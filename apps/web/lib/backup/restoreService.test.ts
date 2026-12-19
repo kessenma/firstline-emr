@@ -6,9 +6,9 @@ import {
   mapRecord,
   normalizeMrn,
   sortByCreation,
+  tablesFromBackupData,
   timestampMs,
-  touchedPatientIds,
-  touchedRxOrderIds,
+  TouchedIds,
   withCompanionTables,
 } from "./restoreService";
 import { convertRowToSnakeCase } from "./backupGenerator";
@@ -108,45 +108,42 @@ describe("withCompanionTables", () => {
   const withRows = { version: 1, tables: { patients: { columns: [], records: [{ id: "p" }] }, patient_list_items: { columns: [], records: [{ id: "i", patient_id: "p" }] } } };
   const oldBackup = { version: 1, tables: { patients: { columns: [], records: [{ id: "p" }] } } };
   test("list rows come along with patients when the backup has them", () => {
-    expect(withCompanionTables(["patients"], withRows)).toEqual(["patients", "patient_list_items"]);
+    expect(withCompanionTables(["patients"], tablesFromBackupData(withRows))).toEqual(["patients", "patient_list_items"]);
   });
   test("an old backup without list rows adds nothing", () => {
-    expect(withCompanionTables(["patients"], oldBackup)).toEqual(["patients"]);
+    expect(withCompanionTables(["patients"], tablesFromBackupData(oldBackup))).toEqual(["patients"]);
   });
   test("no patients selected: nothing added", () => {
-    expect(withCompanionTables(["notes"], withRows)).toEqual(["notes"]);
+    expect(withCompanionTables(["notes"], tablesFromBackupData(withRows))).toEqual(["notes"]);
   });
 });
 
-describe("touchedPatientIds", () => {
-  const data = {
-    version: 1,
-    tables: {
-      patients: { columns: [], records: [{ id: "p1" }, { id: "p2" }] },
-      patient_list_items: { columns: [], records: [{ id: "i1", patient_id: "p2" }, { id: "i2", patient_id: "p3" }] },
-    },
+describe("TouchedIds (noted while records stream past)", () => {
+  const touched = (tables: Record<string, any[]>) => {
+    const t = new TouchedIds();
+    for (const [name, records] of Object.entries(tables)) for (const r of records) t.note(name, r);
+    return { patients: [...t.patients].sort(), rxOrders: [...t.rxOrders].sort() };
   };
+  const patients = [{ id: "p1" }, { id: "p2" }];
+  const items = [{ id: "i1", patient_id: "p2" }, { id: "i2", patient_id: "p3" }];
+  const orders = [{ id: "o1" }, { id: "o2" }];
+  const rxItems = [{ id: "i1", rx_order_id: "o3" }, { id: "i2", rx_order_id: "o1" }];
+
   test("patients and the patients of restored list rows", () => {
-    expect(touchedPatientIds(data, ["patients", "patient_list_items"]).sort()).toEqual(["p1", "p2", "p3"]);
+    expect(touched({ patients, patient_list_items: items }).patients).toEqual(["p1", "p2", "p3"]);
+    expect(touched({ patient_list_items: items }).patients).toEqual(["p2", "p3"]);
   });
-  test("only tables that were restored count", () => {
-    expect(touchedPatientIds(data, ["notes"])).toEqual([]);
-    expect(touchedPatientIds(data, ["patient_list_items"]).sort()).toEqual(["p2", "p3"]);
-  });
-});
-
-describe("touchedRxOrderIds", () => {
-  const data = {
-    version: 1,
-    tables: {
-      rx_orders: { columns: [], records: [{ id: "o1" }, { id: "o2" }] },
-      rx_order_items: { columns: [], records: [{ id: "i1", rx_order_id: "o3" }, { id: "i2", rx_order_id: "o1" }] },
-    },
-  };
   test("orders restored, plus orders of restored item rows", () => {
-    expect(touchedRxOrderIds(data, ["rx_orders"]).sort()).toEqual(["o1", "o2"]);
-    expect(touchedRxOrderIds(data, ["rx_orders", "rx_order_items"]).sort()).toEqual(["o1", "o2", "o3"]);
-    expect(touchedRxOrderIds(data, ["patients"])).toEqual([]);
+    expect(touched({ rx_orders: orders }).rxOrders).toEqual(["o1", "o2"]);
+    expect(touched({ rx_orders: orders, rx_order_items: rxItems }).rxOrders).toEqual(["o1", "o2", "o3"]);
+  });
+  test("other tables and odd records touch nothing", () => {
+    expect(touched({ notes: [{ id: "n1", patient_id: "p9" }], patients: [null, 42, "x", { id: 7 }] })).toEqual({
+      patients: [],
+      rxOrders: [],
+    });
+    expect(TouchedIds.tracks("notes")).toBe(false);
+    expect(TouchedIds.tracks("rx_order_items")).toBe(true);
   });
 });
 

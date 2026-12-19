@@ -42,7 +42,8 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   server, make a key and run `firstline login` again.
 - **Include authentication (passkeys, 2FA, Zitadel SSO)** (Full Migration only, needs a passphrase)
   adds staff passkeys and authenticator-app secrets, plus a dump of the Zitadel database if you run
-  [Admin SSO](/services/auth/).
+  [Admin SSO](/services/auth/). It also carries Admin SSO's signing key, encrypted with
+  `TOTP_ENCRYPTION_KEY`; a server with a different key makes a new signing key on restore.
 - **Encryption Passphrase** (at least 12 characters) encrypts the file. Without one, the backup is a
   plain `.json` file.
 

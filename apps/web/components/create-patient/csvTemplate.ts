@@ -3,6 +3,7 @@
 // The list columns and their rules come from @firstline/shared/clinical (formLists.ts), shared
 // with the phone's CSV upload (apps/mobile/src/utils/csvParser.ts).
 
+import { parseCsv } from "@firstline/shared/csv";
 import { CSV_LIST_COLUMNS, CSV_OPTIONAL_LIST_COLUMNS } from "@firstline/shared/clinical";
 import { GENDER_VALUES } from "@firstline/shared/patient";
 
@@ -63,39 +64,24 @@ export function csvGender(cell: string | undefined): { value: string; corrected:
   return { value: match, corrected: match !== raw, error: null };
 }
 
-/** One line's cells; commas inside double quotes stay in the cell. */
+/** One line's cells (RFC 4180: commas and doubled quotes inside double quotes stay in the cell). */
 export function parseCSVLine(line: string): string[] {
-  const result: string[] = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === "," && !inQuotes) {
-      result.push(current.trim());
-      current = "";
-    } else {
-      current += char;
-    }
-  }
-  result.push(current.trim());
-  return result;
+  return (parseCsv(line)[0] ?? [""]).map((c) => c.trim());
 }
 
 /**
- * A file's rows as header → cell records, with their line number (header = 1). Throws with a
- * sentence for the person uploading when the header lacks a required column or a row has the
- * wrong number of cells.
+ * A file's rows as header → cell records, with their spreadsheet row number (header = 1; a
+ * quoted cell with a line break is still one row). Cells follow RFC 4180 through the shared
+ * reader the phone upload uses. Throws with a sentence for the person uploading when the header
+ * lacks a required column or a row has the wrong number of cells.
  */
 export function readCsvRecords(text: string): Array<{ rowNum: number; row: Record<string, string> }> {
-  const lines = text.trim().split("\n");
+  const lines = parseCsv(text).map((cells) => cells.map((c) => c.trim()));
   if (lines.length < 2) {
     throw new Error("CSV must have a header row and at least one data row");
   }
 
-  const headers = lines[0].split(",").map((h) => h.trim());
+  const headers = lines[0];
   const missingHeaders = CSV_HEADERS.filter((h) => !headers.includes(h));
   if (missingHeaders.length > 0) {
     throw new Error(`Missing required columns: ${missingHeaders.join(", ")}`);
@@ -103,17 +89,16 @@ export function readCsvRecords(text: string): Array<{ rowNum: number; row: Recor
 
   const records: Array<{ rowNum: number; row: Record<string, string> }> = [];
   for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    const values = parseCSVLine(line);
+    const values = lines[i];
+    const rowNum = i + 1;
     if (values.length !== headers.length) {
-      throw new Error(`Row ${i + 1} has ${values.length} columns, expected ${headers.length}`);
+      throw new Error(`Row ${rowNum} has ${values.length} columns, expected ${headers.length}`);
     }
     const row: Record<string, string> = {};
     headers.forEach((header, index) => {
       row[header] = values[index];
     });
-    records.push({ rowNum: i + 1, row });
+    records.push({ rowNum, row });
   }
   return records;
 }

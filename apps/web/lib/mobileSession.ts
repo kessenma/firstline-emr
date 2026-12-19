@@ -9,6 +9,7 @@
 
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { signSessionToken } from "@/lib/sessionToken";
 
 /** The columns of a `users` row (with its admin and settings rows) this reads. */
 export interface MobileSessionAccount {
@@ -25,6 +26,8 @@ export interface MobileSessionAccount {
   gender: string | null;
   authorized: boolean | null;
   approvalDate: Date | null;
+  /** `users.token_version`: the API token carries it (lib/sessionToken.ts). */
+  tokenVersion?: number | null;
   admin?: unknown;
   settings?: { id: string } | null;
 }
@@ -48,7 +51,7 @@ export function mobileSessionBody(user: MobileSessionAccount) {
 
   // Create long-lived authentication token (30 days)
   // This token is used for API authentication and stays valid for 30 days
-  const authToken = jwt.sign(
+  const authToken = signSessionToken(
     {
       id: user.id,
       email: user.email,
@@ -58,10 +61,8 @@ export function mobileSessionBody(user: MobileSessionAccount) {
       lastName: user.lastName,
       doctorSpecialty: user.doctorSpecialty || [],
     },
+    user.tokenVersion ?? 0,
     JWT_SECRET,
-    {
-      expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY,
-    },
   );
 
   // Create short-lived PowerSync token (24 hours) - only for authorized users

@@ -66,7 +66,7 @@ mkdir -p src/utils/admin
 ```
 View:       NewSignupsView.tsx
 ViewModel:  useNewSignupsViewModel.ts
-Card:       NewSignupCard.tsx
+Card:       DeniedUserCard.tsx
 Modal:      AddAdminModal.tsx
 Types:      admin.types.ts
 Utils:      adminApi.ts

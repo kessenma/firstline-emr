@@ -13,6 +13,10 @@ import {
   type PhoneCodeList,
   type PublicOrgProfile,
 } from "@firstline/shared/org";
+import {
+  missionFileAccessOrDefault,
+  type MissionFileAccess,
+} from "@firstline/shared/media";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
@@ -40,6 +44,8 @@ export interface OrgProfile {
   showPoweredBy: boolean;
   /** Offline ICD-10-CM list phones search (Q93). */
   phoneCodeList: PhoneCodeList;
+  /** Who opens a mission's files besides its members and admins. */
+  missionFileAccess: MissionFileAccess;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -69,6 +75,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     brandPatientPages: row?.brandPatientPages ?? false,
     showPoweredBy: row?.showPoweredBy ?? true,
     phoneCodeList: phoneCodeListOr(row?.phoneCodeList),
+    missionFileAccess: missionFileAccessOrDefault(row?.missionFileAccess),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };

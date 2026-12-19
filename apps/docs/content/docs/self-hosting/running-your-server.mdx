@@ -115,7 +115,7 @@ life of the server. If you change one, know what it touches:
 | Setting | What changing it does |
 | --- | --- |
 | `NEXTAUTH_SECRET` | Signs everyone out. Safe otherwise. |
-| `TOTP_ENCRYPTION_KEY` | **Don't.** Two-factor secrets are stored encrypted with it; everyone's authenticator stops working. |
+| `TOTP_ENCRYPTION_KEY` | **Don't.** Two-factor secrets are stored encrypted with it; everyone's authenticator stops working. Admin SSO's stored signing key is encrypted with it too (unless you set `OIDC_SIGNING_KEY`). |
 | `FHIR_CONNECTION_KEY` | The OpenEMR connection's key and sign-in are stored encrypted with it. Disconnect OpenEMR and connect again afterwards. |
 | The database password | Changing the variable doesn't change the password inside an existing database. Change both, together. |
 | `FIRSTLINE_SETUP_CODE` | Only used before the first account exists. |

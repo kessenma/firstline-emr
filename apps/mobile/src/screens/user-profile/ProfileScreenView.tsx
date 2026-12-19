@@ -26,6 +26,7 @@ import {
   MessageSquare,
   RefreshCw,
   CloudCheck,
+  KeyRound,
 } from 'lucide-react-native';
 import Animated, {
   useSharedValue,
@@ -62,6 +63,7 @@ import {
   MissionInfoSheet,
   MissionEnrollmentSheet,
   SyncStatusSheet,
+  ChangePasswordSheet,
 } from './components';
 import { useMissions, useMyMissions, type MissionOption } from '../../hooks/useMissions';
 import { formatDiagnosticsDescription } from '../../utils/gatherSyncDiagnostics';
@@ -69,6 +71,7 @@ import type { FeedbackPrefill } from './components/FeedbackSheet';
 import { usePowerSyncQuery, useSyncStatus } from '../../hooks/powersync';
 import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
+import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { demoUploadNotice } from '../../services/demoUploads';
 
@@ -89,6 +92,7 @@ export default function ProfileScreenView({
   // Sheet visibility states
   const [isPasskeySheetOpen, setIsPasskeySheetOpen] = useState(false);
   const [isTotpSheetOpen, setIsTotpSheetOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isMedicalLicenseSheetOpen, setIsMedicalLicenseSheetOpen] = useState(false);
   const [isMedicalLicenseUploadSheetOpen, setIsMedicalLicenseUploadSheetOpen] = useState(false);
   const [isPhotoUploadSheetOpen, setIsPhotoUploadSheetOpen] = useState(false);
@@ -459,15 +463,9 @@ export default function ProfileScreenView({
     </View>
   );
 
-  const formatDate = (date: string | Date | undefined) => {
-    if (!date) return 'Not specified';
-    const d = new Date(date);
-    return d.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  };
+  const formatDate = (date: string | Date | undefined) =>
+    // Calendar date as stored: new Date(...) in local time is a day early west of UTC.
+    formatDob(date) || 'Not specified';
 
   const isDoctor = formData.accountType === 'Doctor';
   const hasProfileImage = !!formData.image;
@@ -827,6 +825,30 @@ export default function ProfileScreenView({
                   </TouchableOpacity>
                 </>
               )}
+
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => setIsChangePasswordOpen(true)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+              >
+                <View style={styles.menuItemLeft}>
+                  <View
+                    style={[
+                      styles.menuItemIcon,
+                      { backgroundColor: theme.colors.primary + '15' },
+                    ]}
+                  >
+                    <KeyRound size={20} color={theme.colors.primary} />
+                  </View>
+                  <View>
+                    <Text style={styles.menuItemTitle}>Change password</Text>
+                    <Text style={styles.menuItemSubtitle}>
+                      Signs out your other phones and browsers
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
             </View>
           </View>
           )}
@@ -1016,6 +1038,12 @@ export default function ProfileScreenView({
           userEmail={formData.email}
         />
 
+        {/* Change Password Sheet */}
+        <ChangePasswordSheet
+          visible={isChangePasswordOpen}
+          onClose={() => setIsChangePasswordOpen(false)}
+        />
+
         {/* TOTP Authenticator Management Sheet */}
         <TotpManagementSheet
           visible={isTotpSheetOpen}
@@ -1118,6 +1146,10 @@ export default function ProfileScreenView({
           onClose={() => setIsMissionEnrollmentOpen(false)}
           myMissions={userMissionIds ? myMissions : []}
           allMissions={allMissions}
+          onOpenMission={(mission) => {
+            setIsMissionEnrollmentOpen(false);
+            setSelectedMission(mission);
+          }}
         />
 
         {/* Sync Status Sheet */}

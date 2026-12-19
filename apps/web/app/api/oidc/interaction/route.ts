@@ -5,11 +5,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyOidcLogin, verifyOidcPasskeyLogin } from '@/lib/oidc-provider';
 import { db } from '@/db/connection';
 import { oidcInteractions, oidcAuthorizationCodes } from '@/db/schema/oidc';
-import { passkeyCredentials, totpCredentials, users } from '@/db/schema';
-import { eq, and, count } from 'drizzle-orm';
+import { users } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
-import { FeatureFlags } from '@/lib/featureFlags';
+import { readSecondStepToken } from '@/lib/secondStepToken';
+import {
+  loadSecondStepFacts,
+  secondStepMethods,
+  secondStepRequired,
+  secondStepSkippedInDev,
+} from '@/lib/signInSecondStep';
+import { logOidcError } from '@/lib/oidc-log';
+import { isRegisteredRedirectUri } from '@/lib/oidc-config';
 
 // Use the same JWT_SECRET derivation as the passkey verify endpoint
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -64,8 +72,8 @@ export async function GET(req: NextRequest) {
         login_hint: payload.params.login_hint,
       },
     });
-  } catch (error: any) {
-    console.error('OIDC interaction GET error:', error);
+  } catch (error: unknown) {
+    logOidcError('interaction GET', error);
     return NextResponse.json(
       { error: 'Failed to get interaction details' },
       { status: 500 }
@@ -111,36 +119,29 @@ export async function POST(req: NextRequest) {
     }
 
     const interactionPayload = interaction.payload as any;
+
+    // Codes go only to a callback address registered for the client
+    if (!isRegisteredRedirectUri(interactionPayload?.params?.redirect_uri)) {
+      return NextResponse.json(
+        { error: 'This sign-in request uses a callback address that is not registered.' },
+        { status: 400 }
+      );
+    }
+
     let account = null;
 
     // Verify credentials
     if (passkeyToken) {
-      // Verify passkey token
-      try {
-        const decoded = jwt.verify(passkeyToken, JWT_SECRET) as {
-          userId: string;
-          email: string;
-          credentialId: string;
-          authMethod: string;
-          iat: number;
-        };
-
-        // Verify token is not too old (5 minutes max)
-        if (Date.now() / 1000 - decoded.iat > 300) {
-          return NextResponse.json(
-            { error: 'Passkey token expired. Please try again.' },
-            { status: 401 }
-          );
-        }
-
-        account = await verifyOidcPasskeyLogin(decoded.userId, decoded.email);
-      } catch (tokenError: any) {
-        console.error('Passkey token verification failed:', tokenError);
+      // A finished second step (passkey or authenticator code) issued in the
+      // last 5 minutes.
+      const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
+      if (!proof) {
         return NextResponse.json(
           { error: 'Invalid passkey authentication' },
           { status: 401 }
         );
       }
+      account = await verifyOidcPasskeyLogin(proof.userId, proof.email);
     } else if (email && password) {
       // Verify email/password
       account = await verifyOidcLogin(email, password);
@@ -158,31 +159,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2FA enforcement for password-based logins (passkey already satisfies 2FA)
+    // Second step for password sign-ins (passkey already satisfies 2FA). An
+    // account with an authenticator app is always asked; a passkey is asked
+    // for unless SKIP_2FA_IN_DEV is on (lib/signInSecondStep.ts).
     const isPasswordLogin = !!password && !passkeyToken;
-    if (isPasswordLogin && !FeatureFlags.SKIP_2FA_IN_DEV) {
+    if (isPasswordLogin) {
       const user = await db.query.users.findFirst({
         where: eq(users.email, email.toLowerCase()),
       });
 
       if (user) {
-        const [pkCount] = await db
-          .select({ count: count() })
-          .from(passkeyCredentials)
-          .where(and(eq(passkeyCredentials.userId, user.id), eq(passkeyCredentials.isActive, true)));
-        const [totpCount] = await db
-          .select({ count: count() })
-          .from(totpCredentials)
-          .where(and(eq(totpCredentials.userId, user.id), eq(totpCredentials.isActive, true), eq(totpCredentials.isVerified, true)));
+        const facts = await loadSecondStepFacts(user.id);
 
-        const hasPasskey = (pkCount?.count ?? 0) > 0;
-        const hasTotp = (totpCount?.count ?? 0) > 0;
-
-        if (hasPasskey || hasTotp) {
-          const methods: string[] = [];
-          if (hasTotp) methods.push('totp');
-          if (hasPasskey) methods.push('passkey');
-
+        if (secondStepRequired(facts, !secondStepSkippedInDev())) {
           const loginToken = jwt.sign(
             { userId: user.id, email: user.email, purpose: '2fa_login', oidcUid: uid },
             JWT_SECRET,
@@ -192,7 +181,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             requires2FA: true,
             loginToken,
-            methods,
+            methods: secondStepMethods(facts),
           });
         }
       }
@@ -240,11 +229,11 @@ export async function POST(req: NextRequest) {
         lastName: account.lastName,
       },
     });
-  } catch (error: any) {
-    console.error('OIDC interaction POST error:', error);
+  } catch (error: unknown) {
+    logOidcError('interaction POST', error);
 
     return NextResponse.json(
-      { error: error.message || 'Failed to complete login' },
+      { error: 'Sign-in could not be completed. Please try again.' },
       { status: 500 }
     );
   }

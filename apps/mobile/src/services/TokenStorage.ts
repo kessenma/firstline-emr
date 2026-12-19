@@ -599,12 +599,6 @@ export class TokenStorage {
 }
 
 /**
- * Export a singleton instance for convenience
- * Can be used as: tokenStorage.setAuthToken(...)
- */
-export const tokenStorage = TokenStorage;
-
-/**
  * Export default for backward compatibility
  */
 export default TokenStorage;

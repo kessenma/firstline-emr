@@ -10,7 +10,6 @@ import {
   MessageCircle,
   CheckCircle,
   Search,
-  ExternalLink,
   Paperclip,
   Smartphone,
   Monitor,
@@ -35,6 +34,7 @@ import {
   type FeedbackItem,
 } from "./useUserFeedbackViewModel";
 import { cn } from "@/lib/utils";
+import { MediaViewer, type ViewerMedia } from "@/components/ui/MediaViewer";
 
 const CATEGORY_LABELS: Record<string, string> = {
   feature_request: "Feature Request",
@@ -114,6 +114,8 @@ export default function UserFeedbackView() {
   const [adminNotes, setAdminNotes] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreatingThread, setIsCreatingThread] = useState(false);
+  // An attachment open in the shared viewer (PDFs in PdfViewer, from Firstline's origin).
+  const [openAttachment, setOpenAttachment] = useState<ViewerMedia | null>(null);
 
   const openReviewDialog = async (item: FeedbackItem) => {
     // Fetch full detail with signed URLs
@@ -356,7 +358,17 @@ export default function UserFeedbackView() {
 
       {/* Review Dialog */}
       <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
-        <DialogContent className="shadow-sm max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent
+          className="shadow-sm max-w-2xl max-h-[85vh] overflow-y-auto"
+          // The attachment viewer is portalled outside the dialog: clicks and
+          // Escape there belong to the viewer.
+          onInteractOutside={(e) => {
+            if (openAttachment) e.preventDefault();
+          }}
+          onEscapeKeyDown={(e) => {
+            if (openAttachment) e.preventDefault();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Review Feedback</DialogTitle>
           </DialogHeader>
@@ -511,27 +523,39 @@ export default function UserFeedbackView() {
                       >
                         {att.signedUrl &&
                         att.contentType?.startsWith("image/") ? (
-                          <a
-                            href={att.signedUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            className="block w-full"
+                            aria-label={`View ${att.fileName}`}
+                            onClick={() =>
+                              setOpenAttachment({
+                                url: att.signedUrl!,
+                                fileName: att.fileName,
+                                mimeType: att.contentType,
+                              })
+                            }
                           >
                             <img
                               src={att.signedUrl}
                               alt={att.fileName}
                               className="w-full h-32 object-cover rounded mb-1"
                             />
-                          </a>
+                          </button>
                         ) : att.signedUrl ? (
-                          <a
-                            href={att.signedUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2 text-primary hover:underline text-sm"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenAttachment({
+                                url: att.signedUrl!,
+                                fileName: att.fileName,
+                                mimeType: att.contentType,
+                              })
+                            }
+                            className="flex items-center gap-2 text-primary hover:underline text-sm text-left"
                           >
-                            <ExternalLink className="h-4 w-4" />
+                            <Paperclip className="h-4 w-4" />
                             {att.fileName}
-                          </a>
+                          </button>
                         ) : (
                           <span className="text-sm text-muted-foreground">
                             {att.fileName}
@@ -643,6 +667,7 @@ export default function UserFeedbackView() {
               </div>
             </div>
           )}
+          <MediaViewer media={openAttachment} onClose={() => setOpenAttachment(null)} />
         </DialogContent>
       </Dialog>
     </div>

@@ -4,7 +4,8 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { usePatientViewModel, prescriptionColumns } from './PatientRxViewModel';
+import { usePatientViewModel } from './PatientRxViewModel';
+import { prescriptionColumns } from './prescriptionTable';
 import { AccessCodeGate, AccessLockedCard } from './AccessCodeGate';
 import PatientCancelSection from './PatientCancelSection';
 import {
@@ -14,6 +15,7 @@ import {
     isRtlLanguage,
     type PatientRxTranslationKey,
 } from '@firstline/shared/medications';
+import { formatDob } from "@firstline/shared/patient-utils";
 import { Languages, LanguagesList, normalizeLanguage } from '@firstline/shared/constants/languages';
 import {
     Card,
@@ -220,18 +222,15 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                         </div>
 
                         <div className="space-y-4">
-                            {prescriptions.length > 0 && (
-                                <div>
-                                    <h3 className="text-lg font-semibold mb-2">{t('diagnosis')}</h3>
-                                    <div className="border-border p-2 rounded-md border">
-                                        <p>{prescriptions[0].diagnosis}</p>
-                                    </div>
-                                </div>
-                            )}
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
                             <Table
-                                data={prescriptions.map(({diagnosis, ...rest}) => rest)}
-                                columns={prescriptionColumns}
+                                data={prescriptions}
+                                columns={prescriptionColumns({
+                                    medication: t('medication'),
+                                    dosage: t('dosage'),
+                                    frequency: t('frequency'),
+                                    diagnosis: t('diagnosis'),
+                                })}
                                 backgroundColor="bg-background"
                                 textColor="text-foreground"
                                 borderColor="border-border"
@@ -263,7 +262,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
-                                                    <p>{rxOrder.patientDob ? new Date(rxOrder.patientDob).toLocaleDateString() : t('notSpecified')}</p>
+                                                    <p>{formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) || t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>

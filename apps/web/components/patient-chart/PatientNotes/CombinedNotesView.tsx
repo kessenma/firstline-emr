@@ -20,6 +20,7 @@ import {
   isPatientCallNote,
   isProcedureNote,
   isSubjectiveNote,
+  noteTypeLabel,
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "./TranscriptBlock";
 import { NoteVisitPicker, NoteVisitTag } from "../visits/VisitLinks";
@@ -181,7 +182,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                       Latest:
                     </div>
                     <div className="text-center bg-primary border-2 p-2 text-primary-foreground font-medium">
-                      {latestNote.noteType || "Note"}
+                      {noteTypeLabel(latestNote.noteType)}
                     </div>
                   </div>
                 </div>
@@ -466,7 +467,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                         {isLoading ? (
                           <ReadOnlyField
                             fieldName="subjective"
-                            fieldLabel="Subjective Note"
+                            fieldLabel="SOAP"
                             value={JSON.stringify(subjectiveNote)}
                           />
                         ) : (

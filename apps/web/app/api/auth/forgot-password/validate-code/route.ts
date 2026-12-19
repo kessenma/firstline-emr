@@ -13,8 +13,6 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
 
-  console.log("Received code:", code);
-
   if (!code) {
     console.log("No code provided");
     return NextResponse.json({ message: "Code is required" }, { status: 400 });
@@ -22,7 +20,6 @@ export async function GET(request: Request) {
 
   try {
     const resetLink = `${BASE_URL}/reset-password?code=${code}`;
-    console.log("Searching for reset link:", resetLink);
 
     const isValid = await validateResetLink(resetLink);
 

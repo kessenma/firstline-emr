@@ -28,6 +28,7 @@ import { canChangePatientSpecialties } from '@firstline/shared/care-team';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
+import { savePatientSpecialties, SPECIALTY_SAVE_FAILED_MESSAGE } from '../../utils/patientSpecialties';
 
 interface UnassignedPatientSheetProps {
   visible: boolean;
@@ -104,21 +105,22 @@ export function UnassignedPatientSheet({
       if (!patientData) return;
       setIsUpdatingSpecialty(true);
       try {
-        const token = storageUtils.getToken();
-        await axios.patch(
-          getApiUrl(`/patient/${patientId}`),
-          { specialties },
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
+        await savePatientSpecialties(user, patientId, specialties, {
+          apiUrl: getApiUrl,
+          token: storageUtils.getToken(),
+        });
         setPatientData((prev) => (prev ? { ...prev, specialties } : prev));
         setSpecialtyPickerOpen(false);
-      } catch {
-        Alert.alert('Error', 'Failed to update specialty.');
+      } catch (err) {
+        Alert.alert(
+          'Error',
+          err instanceof Error && err.message ? err.message : SPECIALTY_SAVE_FAILED_MESSAGE,
+        );
       } finally {
         setIsUpdatingSpecialty(false);
       }
     },
-    [patientData, patientId],
+    [patientData, patientId, user],
   );
 
   const handleOpenFull = () => {

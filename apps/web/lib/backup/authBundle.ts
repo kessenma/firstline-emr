@@ -14,6 +14,7 @@
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
 import { collectTablesData } from "./backupGenerator";
 import { executeRestore } from "./restoreService";
+import { restoreStoredSigningKey, STORED_SIGNING_KEY_ID } from "@/lib/oidc-signing-key";
 import {
   dumpZitadelDatabase,
   restoreZitadelDatabase,
@@ -28,7 +29,12 @@ import {
 export const AUTH_CREDENTIAL_TABLES = [
   "passkey_credentials",
   "totp_credentials",
+  // Admin sign-in signing key, encrypted as stored; restored on its own below.
+  "oidc_signing_keys",
 ] as const;
+
+/** Restored with restoreStoredSigningKey, not executeRestore. */
+const SIGNING_KEY_TABLE = "oidc_signing_keys";
 
 type CredentialPayload = Record<
   string,
@@ -151,7 +157,7 @@ export async function applyAuthBundle(
   const { header, zitadelDump } = unpackAuthEnvelope(envelope);
 
   const presentTables = [...AUTH_CREDENTIAL_TABLES].filter(
-    (t) => header.credentialPayload?.[t],
+    (t) => t !== SIGNING_KEY_TABLE && header.credentialPayload?.[t],
   );
 
   const credentialResults = presentTables.length
@@ -162,9 +168,39 @@ export async function applyAuthBundle(
       })
     : [];
 
+  const signingKey = await restoreSigningKeyFromPayload(header.credentialPayload);
+  if (signingKey) credentialResults.push(signingKey);
+
   await restoreZitadelDatabase(zitadelDump);
 
   return { credentialResults, zitadelRestored: true };
+}
+
+/**
+ * Put the backed-up signing key back when this server can decrypt it, or
+ * store a new one when it can't. Backups made before the key was included
+ * have no rows for it and leave the current key alone.
+ */
+export async function restoreSigningKeyFromPayload(
+  payload: CredentialPayload | undefined,
+): Promise<RestoreTableResult | null> {
+  const records = payload?.[SIGNING_KEY_TABLE]?.records ?? [];
+  const record = records.find((r) => r?.id === STORED_SIGNING_KEY_ID);
+  if (!record) return null;
+  const result: RestoreTableResult = { tableName: SIGNING_KEY_TABLE, inserted: 0, updated: 0, skipped: 0, failed: 0 };
+  try {
+    const outcome = await restoreStoredSigningKey({
+      encryptedPrivateKey: String(record.encrypted_private_key ?? ""),
+      iv: String(record.iv ?? ""),
+      tag: String(record.tag ?? ""),
+    });
+    if (outcome === "kept") result.updated = 1;
+    else result.skipped = 1;
+  } catch {
+    result.failed = 1;
+    result.errors = ["The admin sign-in signing key could not be restored"];
+  }
+  return result;
 }
 
 // ── Preflight (readiness) ────────────────────────────────────────────────────

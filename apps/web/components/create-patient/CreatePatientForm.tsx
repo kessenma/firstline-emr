@@ -28,6 +28,7 @@ import {
   type AllergyAnswer,
   type CreatePatientListFields,
 } from "./listItemPayload";
+import { draftToFormValues } from "@/lib/patients/draftForm";
 
 
 const LANGUAGE_OPTIONS = ["English", "Arabic", "Farsi", "Pashto"];
@@ -175,21 +176,16 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         if (!draft) return;
 
         const lists = formListsToFields(draftRowToFormLists(draft));
+        // Calendar-date DOB and phone shapes from the shared draft reader; the lists come from
+        // the draft's list text (the form has no currentMeds/allergies text fields).
+        const { currentMeds: _meds, allergies: _allergies, ...values } = draftToFormValues(
+          draft,
+          specialtyOptions[0],
+        );
         form.reset({
-          firstName: draft.firstName || "",
-          lastName: draft.lastName || "",
-          dob: draft.dob || "",
+          ...values,
           gender: (GENDER_VALUES as readonly string[]).includes(draft.gender) ? draft.gender : "",
-          language: draft.language || "English",
-          chiefComplaint: draft.chiefComplaint || "",
           ...lists,
-          city: draft.city || "",
-          phone: draft.phone || { countryCode: "+972", phoneNumber: "" },
-          country: draft.country || "",
-          specialty: draft.specialties?.[0] || specialtyOptions[0],
-          status: draft.status || "Pre-Op / Not Cleared",
-          missionId: draft.missionId || "",
-          hospital: draft.hospital || "",
         });
 
         setEditingDraftId(draftId);
@@ -424,7 +420,7 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
             Date of Birth
           </Label>
           <div className="shadow-xl">
-            <DatePickerFormField name="dob" label="" type="past" required />
+            <DatePickerFormField name="dob" label="" type="past" required dateOnly />
           </div>
         </div>
 

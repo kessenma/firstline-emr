@@ -45,8 +45,11 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   "rx_order_items",
 ] as const;
 
-/** Tables a server backup of this mode holds, and a restore of this mode accepts. */
-export function backupTablesFor(mode: BackupMode | string | null | undefined): string[] {
+/**
+ * Tables a server backup of this mode holds, and a restore of this mode accepts. Anything but
+ * "full_migration" (also a value read from a file that isn't text) is a clinical backup.
+ */
+export function backupTablesFor(mode: BackupMode | string | null | undefined | unknown): string[] {
   const base =
     mode === "full_migration"
       ? (FULL_MIGRATION_TABLES as readonly string[])

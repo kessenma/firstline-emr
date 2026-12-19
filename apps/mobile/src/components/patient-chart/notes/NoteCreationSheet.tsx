@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { Save, ClipboardPlus, UserCheck } from 'lucide-react-native';
 import { BottomSheet, BottomSheetScrollView, BottomSheetKeyboardSpacer } from '../../BottomSheet';
-import { Button } from '../../ui/Button';
+import { Button, buttonContentColor } from '../../ui/Button';
 import { Tabs, TabsList, TabsTrigger } from '../../ui/Tabs';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
@@ -161,6 +161,10 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
         return !!vm.blankNote.noteField?.trim();
     }
   }, [vm.templateType, vm.procedureNote, vm.subjectiveNote, vm.blankNote]);
+
+  // The Button draws the disabled look; the icon and label take its content color.
+  const publishDisabled = !isFormValid || vm.publishing;
+  const publishColor = buttonContentColor('default', colors, publishDisabled);
 
   // Has any content at all (for auto-save — don't save empty forms)
   const hasContent = useMemo(() => {
@@ -333,16 +337,16 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
             <Button
               variant="default"
               onPress={handlePublish}
-              style={[styles.actionButton, !isFormValid && { opacity: 0.4 }]}
-              disabled={!isFormValid || vm.publishing}
+              style={styles.actionButton}
+              disabled={publishDisabled}
               size="sm"
             >
               {vm.publishing ? (
-                <ActivityIndicator size={16} color={colors.textInverse} />
+                <ActivityIndicator size={16} color={publishColor} />
               ) : (
                 <>
-                  <ClipboardPlus size={16} color={colors.textInverse} style={{ marginRight: 6 }} />
-                  <Text style={[styles.publishButtonText, { color: colors.textInverse }]}>Publish</Text>
+                  <ClipboardPlus size={16} color={publishColor} style={{ marginRight: 6 }} />
+                  <Text style={[styles.publishButtonText, { color: publishColor }]}>Publish</Text>
                 </>
               )}
             </Button>

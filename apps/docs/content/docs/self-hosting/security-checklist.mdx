@@ -36,7 +36,7 @@ Set these on the web app resource:
 
 | Variable | Recommended | What it does |
 | --- | --- | --- |
-| `REQUIRE_2FA_LOGIN` | `true` | Password sign-ins also need an authenticator code or a passkey. It's off unless you set it |
+| `REQUIRE_2FA_LOGIN` | `true` | Password sign-ins also need the account's passkey or Telegram approval, and staff without a second step must set one up. Off unless you set it. Staff with an authenticator app are asked for its code either way |
 | `TWO_FA_GRACE_PERIOD_DAYS` | `14` (default) or less | How long staff without two-factor have to set it up once `REQUIRE_2FA_LOGIN` is on |
 | `SKIP_2FA_IN_DEV` | `false` (the compose default) | Leave it off on a real server |
 | `NODE_ENV` | `production` | Production behavior throughout the web app |

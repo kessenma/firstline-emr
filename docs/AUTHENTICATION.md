@@ -96,7 +96,7 @@ const response = await authService.login({
 });
 
 // Make authenticated API calls
-const patientsResponse = await patientApi.getPatients();
+const { data, error } = await apiClient.get(`/api/patient/${patientId}/list-items`);
 ```
 
 The `apiClient` automatically includes the JWT token in all requests:

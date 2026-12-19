@@ -93,7 +93,7 @@
    - Added 5 new API methods
    - 61 lines added (with TODO comments for backend)
 
-✅ apps/mobile/src/viewModels/admin/index.ts
+✅ apps/mobile/src/viewModels/admin/index.ts (barrel file since removed: import each view model from its own file)
    - Exported useImageStorageViewModel
 
 ✅ apps/mobile/src/components/admin/AdminDashboardView.tsx
@@ -277,7 +277,8 @@ Response:
    - Handle object listing with pagination
 
 2. **Security**
-   - Require admin authentication (use `verifyAdminToken()`)
+   - Require admin authentication (use `requireAdmin(request)` from `lib/org/http`, which reads the
+     admin flag from the database)
    - Validate image keys to prevent path traversal
    - Implement rate limiting for delete operations
    - Log all deletion operations for audit
@@ -734,7 +735,7 @@ pnpm start
 
 import { NextRequest, NextResponse } from 'next/server';
 import { S3Client, ListObjectsV2Command } from '@aws-sdk/client-s3';
-import { verifyAdminToken } from '@/utils/adminAPI';
+import { requireAdmin } from '@/lib/org/http';
 
 const s3Client = new S3Client({
   endpoint: `https://${process.env.OBJECT_STORAGE_ENDPOINT}`,
@@ -748,14 +749,9 @@ const s3Client = new S3Client({
 
 export async function GET(request: NextRequest) {
   try {
-    // Verify admin access
-    const decoded = await verifyAdminToken(request);
-    if (!decoded) {
-      return NextResponse.json(
-        { message: 'Unauthorized access' },
-        { status: 403 }
-      );
-    }
+    // Verify admin access (403 for anyone else)
+    const admin = await requireAdmin(request);
+    if (admin instanceof NextResponse) return admin;
 
     // List all objects in bucket
     const command = new ListObjectsV2Command({

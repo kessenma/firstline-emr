@@ -59,6 +59,17 @@ describe("convertRowToSnakeCase", () => {
     expect(out.recorded_by_id).toBeNull();
   });
 
+  test("the admin sign-in signing key keeps its encrypted columns", () => {
+    const row = {
+      id: "id-token-rs256",
+      encrypted_private_key: "made-up sealed text",
+      iv: "made-up iv",
+      tag: "made-up tag",
+      created_at: "2026-12-01 10:00:00+00",
+    };
+    expect(convertRowToSnakeCase(row, "oidc_signing_keys")).toEqual(row);
+  });
+
   test("unknown tables are skipped", () => {
     expect(convertRowToSnakeCase({ id: "x" }, "code_concepts")).toBeNull();
   });

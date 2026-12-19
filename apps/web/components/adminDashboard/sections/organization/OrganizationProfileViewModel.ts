@@ -10,6 +10,7 @@ import {
   type PhoneCodeList,
   type PublicOrgProfile,
 } from "@firstline/shared/org"
+import { DEFAULT_MISSION_FILE_ACCESS, type MissionFileAccess } from "@firstline/shared/media"
 import { useToast } from "@/components/hooks/useToast"
 import { AdminApiError, useAdminApi } from "./useAdminApi"
 
@@ -29,6 +30,7 @@ export interface AdminOrgProfile {
   brandPatientPages: boolean
   showPoweredBy: boolean
   phoneCodeList: PhoneCodeList
+  missionFileAccess: MissionFileAccess
   updatedAt: string | null
   updatedByName: string | null
 }
@@ -88,6 +90,7 @@ export function useOrganizationProfileViewModel() {
     brandPatientPages: false,
     showPoweredBy: true,
   })
+  const [missionFileAccess, setMissionFileAccess] = useState<MissionFileAccess>(DEFAULT_MISSION_FILE_ACCESS)
   const [suggested, setSuggested] = useState<string[]>([])
   const [paddedNotice, setPaddedNotice] = useState(false)
 
@@ -109,6 +112,7 @@ export function useOrganizationProfileViewModel() {
       brandPatientPages: p.brandPatientPages,
       showPoweredBy: p.showPoweredBy,
     })
+    setMissionFileAccess(p.missionFileAccess ?? DEFAULT_MISSION_FILE_ACCESS)
     setSuggested(data.suggestedColors)
   }, [data])
 
@@ -173,6 +177,19 @@ export function useOrganizationProfileViewModel() {
       if (error instanceof AdminApiError && error.body?.errors) setErrors(error.body.errors)
       toastError(error)
     },
+  })
+
+  const saveMissionFiles = useMutation({
+    mutationFn: () =>
+      call("/api/admin/POST/org-profile", {
+        method: "POST",
+        body: JSON.stringify({ missionFileAccess }),
+      }),
+    onSuccess: () => {
+      setToast({ title: "Saved", description: "Mission file setting saved.", variant: "success" })
+      refresh()
+    },
+    onError: toastError,
   })
 
   const uploadLogo = useMutation({
@@ -256,6 +273,11 @@ export function useOrganizationProfileViewModel() {
     warnings,
     saveColors: () => saveColors.mutate(),
     savingColors: saveColors.isPending,
+    missionFileAccess,
+    setMissionFileAccess,
+    missionFileAccessChanged: !!data && missionFileAccess !== data.profile.missionFileAccess,
+    saveMissionFiles: () => saveMissionFiles.mutate(),
+    savingMissionFiles: saveMissionFiles.isPending,
     suggested,
     paddedNotice,
     uploadLogo: (file: File) => uploadLogo.mutate(file),

@@ -61,11 +61,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (hasValidSession) {
-      console.log("[get-follow-ups] Authenticated via session:", session.email);
+      console.log("[get-follow-ups] Authenticated via session:", session.userId);
     } else if (hasValidMobileUser) {
       console.log(
         "[get-follow-ups] Authenticated via mobile token:",
-        session.email,
+        session.userId,
       );
     }
   } else {

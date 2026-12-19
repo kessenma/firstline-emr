@@ -5,8 +5,7 @@
 import { db } from "@/db";
 import { patients, users } from "@/db/schema";
 import { eq, ne } from "drizzle-orm";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { verifySession } from "@/lib/dal";
 import { getBatchUnreadCounts } from "@/lib/telegram-db-helpers";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 
@@ -62,14 +61,14 @@ export async function fetchActivePatientsWithMessages(): Promise<
     console.log("[Server] Fetching active patients with messages");
 
     // Get session to determine user permissions
-    const session = await getServerSession(authOptions);
+    // Account state from the database (lib/dal.ts): an account that is no
+    // longer approved gets nothing.
+    const session = await verifySession({ noRedirect: true });
 
-    if (!session?.user?.id || !session?.user?.accountType) {
+    if (!session?.userId || !session.accountType) {
       console.error("[Server] No valid session found");
       return [];
     }
-
-    const { id: userId, accountType } = session.user;
 
     // Build query - exclude discharged patients
     const whereConditions = ne(patients.status, "Post-Op / Discharged");
@@ -215,14 +214,14 @@ export async function fetchArchivedPatientsWithMessages(): Promise<
     console.log("[Server] Fetching archived patients with messages");
 
     // Get session to determine user permissions
-    const session = await getServerSession(authOptions);
+    // Account state from the database (lib/dal.ts): an account that is no
+    // longer approved gets nothing.
+    const session = await verifySession({ noRedirect: true });
 
-    if (!session?.user?.id || !session?.user?.accountType) {
+    if (!session?.userId || !session.accountType) {
       console.error("[Server] No valid session found");
       return [];
     }
-
-    const { id: userId, accountType } = session.user;
 
     // Build query - only discharged patients
     const whereConditions = eq(patients.status, "Post-Op / Discharged");

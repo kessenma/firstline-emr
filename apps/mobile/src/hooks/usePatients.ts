@@ -1,12 +1,12 @@
 // apps/mobile/src/hooks/usePatients.ts
 // PowerSync-based patients hook with filtering, search, and real-time updates
 
-import { useMemo, useCallback, useState } from 'react';
-import { usePowerSyncQuery, usePowerSyncMutation } from './powersync';
+import { useMemo } from 'react';
+import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
-import { entityToRow } from '@/utils/fieldMapping';
 import type { Patient, PatientFilters, PatientWithMessages } from '@/types/patient';
 import { typedMeasuresFromRow } from '@/utils/typedMeasures';
+import { decodeJsonText, parsePatientPhone } from '@firstline/shared/patient-utils';
 
 /**
  * Map a raw PowerSync SQLite row to a typed Patient object.
@@ -27,11 +27,9 @@ function mapRowToPatient(row: any): Patient {
       careTeam = JSON.parse(row.care_team);
     }
   } catch {}
-  try {
-    if (row.phone && typeof row.phone === 'string') {
-      phone = JSON.parse(row.phone);
-    }
-  } catch {}
+  // Tolerates rows whose phone was stored as a JSON string by older phone uploads.
+  phone = parsePatientPhone(row.phone) ?? undefined;
+  const decodedSpecialties = decodeJsonText(row.specialties);
 
   return {
     id: row.id,
@@ -54,14 +52,11 @@ function mapRowToPatient(row: any): Patient {
     icd10: row.icd10,
     hospital: row.hospital,
     priority: row.priority,
-    specialties: (() => {
-      try {
-        if (row.specialties && typeof row.specialties === 'string') {
-          return JSON.parse(row.specialties);
-        }
-      } catch {}
-      return row.specialties || [];
-    })(),
+    specialties: Array.isArray(decodedSpecialties)
+      ? decodedSpecialties
+      : typeof decodedSpecialties === 'string' && decodedSpecialties.trim()
+        ? [decodedSpecialties]
+        : [],
     status: row.status,
     baselineAmbu: row.baseline_ambu,
     // The six old history columns are not read: the lists come from patient_list_items.
@@ -453,162 +448,5 @@ export function usePatientsWithMessages(
     loading: query.isLoading,
     error: query.error,
     refresh: query.refetch,
-  };
-}
-
-/**
- * Hook to get patient statistics by status
- *
- * @example
- * ```tsx
- * function PatientStats() {
- *   const { stats, loading } = usePatientStats();
- *
- *   return (
- *     <StatsGrid>
- *       <StatCard label="Waiting" count={stats.waiting} />
- *       <StatCard label="Triaged" count={stats.triaged} />
- *       <StatCard label="In Progress" count={stats.inProgress} />
- *     </StatsGrid>
- *   );
- * }
- * ```
- */
-export function usePatientStats(): {
-  stats: Record<string, number>;
-  loading: boolean;
-  error: Error | null;
-} {
-  const query = usePowerSyncQuery<{ status: string; count: number }>(
-    `SELECT
-       status,
-       COUNT(*) as count
-     FROM ${TABLES.PATIENTS}
-     GROUP BY status`,
-    [],
-    {
-      refetchInterval: 30000,
-    }
-  );
-
-  const stats = useMemo(() => {
-    if (!query.data) return {};
-
-    return query.data.reduce((acc, row) => {
-      acc[row.status || 'Unknown'] = row.count;
-      return acc;
-    }, {} as Record<string, number>);
-  }, [query.data]);
-
-  return {
-    stats,
-    loading: query.isLoading,
-    error: query.error,
-  };
-}
-
-/**
- * Hook for patient mutations (create, update)
- *
- * @example
- * ```tsx
- * function PatientForm({ patientId }) {
- *   const { updatePatient, loading } = usePatientMutations();
- *
- *   const handleSave = async (data) => {
- *     await updatePatient(patientId, data);
- *   };
- *
- *   return <Form onSubmit={handleSave} />;
- * }
- * ```
- */
-export function usePatientMutations() {
-  const mutation = usePowerSyncMutation(
-    async (variables: { sql: string; params: any[] }) => {
-      // This would execute the SQL mutation
-      console.log('Executing SQL mutation:', variables);
-      // For now, return a mock result
-      return { success: true };
-    },
-    {
-      onError: (error) => {
-        console.error('❌ Patient mutation failed:', error);
-      },
-    }
-  );
-
-  const updatePatient = useCallback(
-    async (patientId: string, data: Partial<Patient>) => {
-      const dbRow = entityToRow(data);
-      const fields = Object.keys(dbRow);
-      const values = Object.values(dbRow);
-
-      const setClause = fields.map(f => `${f} = ?`).join(', ');
-
-      await mutation.mutateAsync({
-        sql: `UPDATE ${TABLES.PATIENTS} SET ${setClause}, updated_at = ? WHERE id = ?`,
-        params: [...values, new Date().toISOString(), patientId],
-      });
-    },
-    [mutation]
-  );
-
-  return {
-    updatePatient,
-    loading: mutation.loading,
-    error: mutation.error,
-  };
-}
-
-/**
- * Hook to search patients with debounced search term
- *
- * @param searchTerm - The search term
- * @param debounceMs - Debounce delay in milliseconds
- *
- * @example
- * ```tsx
- * function PatientSearch() {
- *   const [searchTerm, setSearchTerm] = useState('');
- *   const { patients, loading } = usePatientSearch(searchTerm, 300);
- *
- *   return (
- *     <>
- *       <SearchInput value={searchTerm} onChange={setSearchTerm} />
- *       {loading ? <Spinner /> : <PatientList patients={patients} />}
- *     </>
- *   );
- * }
- * ```
- */
-export function usePatientSearch(
-  searchTerm: string,
-  debounceMs: number = 300
-): {
-  patients: Patient[];
-  loading: boolean;
-  error: Error | null;
-} {
-  const [debouncedTerm, setDebouncedTerm] = useState(searchTerm);
-
-  // Debounce search term
-  useMemo(() => {
-    const handler = setTimeout(() => {
-      setDebouncedTerm(searchTerm);
-    }, debounceMs);
-
-    return () => clearTimeout(handler);
-  }, [searchTerm, debounceMs]);
-
-  const { patients, loading, error } = usePatients({
-    filters: { search: debouncedTerm },
-    limit: 50,
-  });
-
-  return {
-    patients,
-    loading,
-    error,
   };
 }

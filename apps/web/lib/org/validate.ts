@@ -4,6 +4,7 @@
 // it is unit-tested without a database.
 
 import { isPhoneCodeList, normalizeHex } from "@firstline/shared/org";
+import { isMissionFileAccess } from "@firstline/shared/media";
 import type { OrgProfilePatch } from "./profile";
 
 export interface ValidationResult {
@@ -100,6 +101,11 @@ export function validateProfileInput(body: unknown): ValidationResult {
   if ("phoneCodeList" in input) {
     if (isPhoneCodeList(input.phoneCodeList)) patch.phoneCodeList = input.phoneCodeList;
     else errors.phoneCodeList = "Pick the common list or the larger list.";
+  }
+
+  if ("missionFileAccess" in input) {
+    if (isMissionFileAccess(input.missionFileAccess)) patch.missionFileAccess = input.missionFileAccess;
+    else errors.missionFileAccess = "Choose one of the options.";
   }
 
   return { patch, errors };

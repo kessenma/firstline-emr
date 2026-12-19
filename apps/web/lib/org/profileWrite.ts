@@ -10,6 +10,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PhoneCodeList } from "@firstline/shared/org";
 import * as schema from "@/db/schema";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
+import type { MissionFileAccess } from "@firstline/shared/media";
 
 export const PROFILE_ID = 1;
 
@@ -29,6 +30,7 @@ export type OrgProfilePatch = Partial<{
   brandPatientPages: boolean;
   showPoweredBy: boolean;
   phoneCodeList: PhoneCodeList;
+  missionFileAccess: MissionFileAccess;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */

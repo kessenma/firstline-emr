@@ -12,10 +12,16 @@ import { decryptBackup } from "@/lib/backup/encryptionService";
 import {
   type BackupTableManifest,
   type BackupMode,
+  type BackupDeviceInfo,
 } from "@firstline/shared/admin";
 import { backupTablesFor } from "@/lib/backup/tables";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
+import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
+import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
+import { formatBytes } from "@/lib/backup/parts/limits";
+import { BackupScanError, type BackupSummary } from "@/lib/backup/parts/jsonScan";
+import { summarizeBackupBytes } from "@/lib/backup/stream/backupFile";
 
 export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
@@ -29,7 +35,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const formData = await request.formData();
+    // One request holds the whole file in memory: cap it. The admin dashboard
+    // sends larger backups in parts (upload-parts).
+    let formData: FormData;
+    try {
+      formData = await (await boundedBody(request, singleUploadMaxBytes())).formData();
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) {
+        return NextResponse.json(
+          {
+            message: `Backup is larger than ${formatBytes(err.limit)}, the most one request may carry (BACKUP_SINGLE_UPLOAD_MAX_MB). Upload it from the admin dashboard, which sends it in parts.`,
+          },
+          { status: 413 },
+        );
+      }
+      throw err;
+    }
     const file = formData.get("file") as File | null;
     const passphrase = formData.get("passphrase") as string | null;
 
@@ -61,36 +82,33 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate JSON structure
-    let parsedBackup: any;
+    // Validate JSON structure (read in place: a parsed copy would take
+    // several times the file's size in memory)
+    let summary: BackupSummary;
     try {
-      parsedBackup = JSON.parse(jsonBuffer.toString("utf-8"));
-    } catch {
+      summary = summarizeBackupBytes(jsonBuffer).summary;
+    } catch (err) {
+      if (!(err instanceof BackupScanError)) throw err;
       return NextResponse.json(
-        { message: "Decrypted content is not valid JSON" },
-        { status: 400 },
-      );
-    }
-
-    if (!parsedBackup.version || !parsedBackup.tables) {
-      return NextResponse.json(
-        { message: "Invalid backup format: missing version or tables" },
+        {
+          message: err.message.startsWith("Invalid backup format")
+            ? "Invalid backup format: missing version or tables"
+            : "Decrypted content is not valid JSON",
+        },
         { status: 400 },
       );
     }
 
     // Extract manifest from the backup JSON
-    const backupMode: BackupMode = parsedBackup.backupMode || "clinical";
+    const backupMode: BackupMode = (summary.backupMode as BackupMode) || "clinical";
     const allowedTables = backupTablesFor(backupMode);
 
-    const tables: BackupTableManifest[] = Object.entries(
-      parsedBackup.tables as Record<string, { columns: string[]; records: any[] }>,
-    )
-      .filter(([tableName]) => allowedTables.includes(tableName))
-      .map(([tableName, data]) => ({
-        tableName,
-        recordCount: data.records?.length || 0,
-        columns: data.columns || [],
+    const tables: BackupTableManifest[] = summary.tables
+      .filter((t) => allowedTables.includes(t.tableName))
+      .map((t) => ({
+        tableName: t.tableName,
+        recordCount: t.recordCount,
+        columns: t.columns,
       }));
 
     const totalRecords = tables.reduce((sum, t) => sum + t.recordCount, 0);
@@ -122,7 +140,7 @@ export async function POST(request: Request) {
         tables,
         totalRecords,
         checksum,
-        deviceInfo: parsedBackup.deviceInfo,
+        deviceInfo: summary.deviceInfo as BackupDeviceInfo | undefined,
         expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
       })
       .returning();

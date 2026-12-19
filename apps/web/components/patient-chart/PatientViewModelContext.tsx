@@ -10,9 +10,11 @@ import React, {
   useMemo,
 } from "react";
 import { useParams } from "next/navigation";
+import { dobToLocalDate, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { PatientInfoViewModel } from "./patient-info/PatientInfoViewModel";
 import type { Patient } from "@/db/schema/patients";
 import type { ListNotesResponse, NoteBase as Note } from "@firstline/shared/patient";
+import { noteTypeLabel } from "@firstline/shared/patient";
 import type {
   ListRxOrdersResponse,
   MedOrder,
@@ -139,11 +141,12 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
       city: patientData.city || "",
       country: patientData.country || "",
       language: patientData.language || "",
-      gender: patientData.genderPreference || "",
-      dob: patientData.dob ? new Date(patientData.dob) : new Date(),
+      gender: patientData.gender || "",
+      // Local midnight of the stored calendar date: new Date(dob) is the day before west of UTC.
+      dob: dobToLocalDate(patientData.dob) ?? new Date(),
       phone: {
-        countryCode: patientData.phone?.countryCode || "",
-        phoneNumber: patientData.phone?.phoneNumber || "",
+        countryCode: parsePatientPhone(patientData.phone)?.countryCode || "",
+        phoneNumber: parsePatientPhone(patientData.phone)?.phoneNumber || "",
       },
       patientID: id,
       telegramChatId: patientData.telegramChatId || "",
@@ -168,7 +171,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
           const plainNote = note;
           return {
             ...plainNote,
-            title: plainNote.noteType,
+            title: noteTypeLabel(plainNote.noteType),
             patientName: memoizedPatientInfo?.patientName || "",
           } as Note;
         });

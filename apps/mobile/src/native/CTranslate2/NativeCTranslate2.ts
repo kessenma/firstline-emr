@@ -66,4 +66,3 @@ export const CTranslate2: CTranslate2Spec = NativeBridge
   ? new CTranslate2Native()
   : new CTranslate2Mock();
 
-export const isNativeAvailable = !!NativeBridge;

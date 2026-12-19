@@ -28,7 +28,6 @@ describe('form sheets hide the tab bar while open', () => {
     ['components/patient-chart/SendPatientSheet.tsx', 1],
     ['components/patient-chart/RequestChartAccessSheet.tsx', 1],
     ['components/PatientMobileActions.tsx', 2], // patient notes, join care team
-    ['components/create-patient/CreatePatientSheet.tsx', 1],
     ['components/form/MultiSelectSheet.tsx', 1],
     ['components/admin/sections/userFeedback/UserFeedbackView.tsx', 1],
     ['screens/user-profile/components/FeedbackSheet.tsx', 1],

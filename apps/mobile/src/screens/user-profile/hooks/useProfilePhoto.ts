@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { profilePhotoDeleteRequest } from '../../../utils/profilePhoto';
 import { assertUploadAllowed } from '../../../services/demoUploads';
 import type { PhotoUploadResult } from '../types';
 
@@ -117,21 +118,11 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
         throw new Error('No authentication token found');
       }
 
-      const user = TokenStorage.getUser();
-      if (!user?.id) {
-        throw new Error('User not found');
-      }
-
-      const url = getApiUrl(`/user/${user.id}/photo`);
+      // The server removes the photo of the user the token belongs to.
+      const { url, init } = profilePhotoDeleteRequest(getApiUrl, token);
       console.log('🗑️ Deleting profile photo:', url);
 
-      const response = await fetch(url, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(url, init);
 
       if (!response.ok) {
         const errorText = await response.text();

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDropzone } from "react-dropzone";
 import Image from "next/image";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useSignupContext } from "./container/SignupContext";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import PdfViewer from "@/components/ui/pdfViewer";
 
 const MedicalLicenseUpload: React.FC = () => {
     const { 
@@ -99,6 +100,17 @@ const MedicalLicenseUpload: React.FC = () => {
 
     // State for preview modal
     const [previewFile, setPreviewFile] = useState<{ file: File; specialty: string } | null>(null);
+    // One blob: URL per previewed PDF, released when the preview closes.
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    useEffect(() => {
+        if (!previewFile || previewFile.file.type !== 'application/pdf') {
+            setPreviewUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(previewFile.file);
+        setPreviewUrl(url);
+        return () => URL.revokeObjectURL(url);
+    }, [previewFile]);
 
     // Specialty Upload Component
     const SpecialtyUpload: React.FC<{ specialty: string }> = ({ specialty }) => {
@@ -324,10 +336,10 @@ const MedicalLicenseUpload: React.FC = () => {
                             {/* Content */}
                             <div className="flex-1 overflow-auto p-4 bg-card">
                                 {previewFile.file.type === 'application/pdf' ? (
-                                    <iframe
-                                        src={URL.createObjectURL(previewFile.file)}
-                                        className="w-full h-[70vh] border-0 rounded-lg"
-                                        title={`${previewFile.specialty} License Preview`}
+                                    previewUrl && <PdfViewer
+                                        src={previewUrl}
+                                        title={previewFile.file.name}
+                                        className="w-full h-[70vh]"
                                     />
                                 ) : (
                                     <TransformWrapper initialScale={1}>

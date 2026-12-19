@@ -4,6 +4,7 @@
 import { useState, useCallback } from 'react';
 import { useMessages } from '../../hooks/useMessages';
 import { Thread } from '../../types/messages';
+import { threadPreviewText } from '../../utils/threadPreview';
 
 export interface MessagesViewModel {
   // Data
@@ -60,23 +61,10 @@ export function useMessagesViewModel(): MessagesViewModel {
   }, []);
 
   // Get last message text for a thread
-  const getThreadLastMessage = useCallback((thread: Thread): string => {
-    if (!thread.messages || thread.messages.length === 0) {
-      return 'No messages yet...';
-    }
-
-    const lastMessage = thread.messages[0];
-
-    // Handle different message types
-    if (lastMessage.type === 'image') {
-      return '📷 Photo';
-    }
-    if (lastMessage.type === 'audio') {
-      return '🎤 Voice message';
-    }
-
-    return lastMessage.text || 'No messages yet...';
-  }, []);
+  const getThreadLastMessage = useCallback(
+    (thread: Thread): string => threadPreviewText(thread.messages),
+    [],
+  );
 
   // Check if thread has unread messages
   const hasUnreadMessages = useCallback((thread: Thread): boolean => {

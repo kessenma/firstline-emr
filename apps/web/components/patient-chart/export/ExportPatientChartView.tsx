@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDob } from '@firstline/shared/patient-utils';
 import { OrgLogo } from '@/components/org/OrgLogo';
 import { useOrg } from '@/components/org/OrgProvider';
 import { formatMrn, isNoKnownAllergies, type ListItemKind, type ListItemRow } from '@firstline/shared/clinical';
@@ -278,7 +279,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
           <SectionHeader title="Patient Details" />
           <div>
             {hasField('name') && <Row label="Name" value={patientName} />}
-            {hasField('dob') && (patient.dob || !patient.birthYear) && <Row label="DOB" value={patient.dob ? new Date(patient.dob).toLocaleDateString(undefined, { timeZone: 'UTC' }) : undefined} />}
+            {hasField('dob') && (patient.dob || !patient.birthYear) && <Row label="DOB" value={formatDob(patient.dob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) || undefined} />}
             {hasField('dob') && !patient.dob && patient.birthYear && <Row label="Birth year" value={String(patient.birthYear)} />}
             {hasField('phone') && <Row label="Phone" value={patient.phone ? `+${String(patient.phone.countryCode ?? '').replace(/^\+/, '')} ${patient.phone.phoneNumber}` : undefined} />}
             {hasField('city') && <Row label="City" value={patient.city} />}

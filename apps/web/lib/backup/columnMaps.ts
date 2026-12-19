@@ -777,6 +777,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       brand_patient_pages: "brandPatientPages",
       show_powered_by: "showPoweredBy",
       phone_code_list: "phoneCodeList",
+      mission_file_access: "missionFileAccess",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },
@@ -893,6 +894,20 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     },
     jsonColumns: [],
   },
+
+  // Admin sign-in (OIDC) ID-token signing key, still encrypted with
+  // TOTP_ENCRYPTION_KEY as stored. Restored by restoreStoredSigningKey
+  // (lib/oidc-signing-key.ts), not by the generic restore.
+  oidc_signing_keys: {
+    columns: {
+      id: "id",
+      encrypted_private_key: "encryptedPrivateKey",
+      iv: "iv",
+      tag: "tag",
+      created_at: "createdAt",
+    },
+    jsonColumns: [],
+  },
 };
 
 /**
@@ -916,6 +931,7 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "user_feedback",
   "passkey_credentials",
   "totp_credentials",
+  "oidc_signing_keys",
   "telegram_link_codes",
   "notifications",
   "admin_notifications",

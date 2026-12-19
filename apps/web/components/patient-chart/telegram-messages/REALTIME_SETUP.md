@@ -110,7 +110,7 @@ The SSE endpoint (`/api/telegram-thread/realtime/route.ts`):
 2. Creates a dedicated PostgreSQL connection
 3. Executes `LISTEN telegram_threads_changes`
 4. Streams notifications to the client as SSE events
-5. Filters by chatId/patientId if specified
+5. Sends the changes of the one chat named by `chatId` (and `patientId` if given), as `operation` and `chat_id`
 
 ### Frontend Layer
 
@@ -138,7 +138,7 @@ The React hook (`useRealtimeMessages.ts`):
 - Users always get updates, even if real-time fails
 
 ### ✅ Filtering
-- Can filter by `chatId` for specific conversations
+- Follows one conversation, named by `chatId`
 - Can filter by `patientId` for patient-specific updates
 
 ### ✅ Heartbeat
@@ -152,7 +152,7 @@ The React hook (`useRealtimeMessages.ts`):
 Server-Sent Events endpoint for real-time updates.
 
 **Query Parameters:**
-- `chatId` (optional): Filter updates for specific chat
+- `chatId` (required): The chat to follow (400 without it)
 - `patientId` (optional): Filter updates for specific patient
 
 **Events:**
@@ -171,7 +171,7 @@ const eventSource = new EventSource(
 eventSource.addEventListener('thread-update', (event) => {
   const data = JSON.parse(event.data);
   console.log('Update:', data);
-  // { operation: 'UPDATE', chat_id: '...', thread_id: '...', ... }
+  // { operation: 'UPDATE', chat_id: '...' }
 });
 ```
 

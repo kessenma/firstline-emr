@@ -1,0 +1,290 @@
+// verifySessionFromRequest with a Bearer token and a stand-in database: the
+// token must be a session token (HS256, purpose) with the account's current
+// token version. Web sessions (the NextAuth cookie) take their rights from the
+// same account read, on API routes and in server components.
+import { afterEach, beforeAll, describe, expect, mock, setSystemTime, test } from "bun:test";
+import jwt from "jsonwebtoken";
+
+const SECRET = "test-jwt-secret-for-dal-0123456789";
+process.env.JWT_SECRET = SECRET;
+
+const account = {
+  id: "33333333-3333-4333-8333-333333333333",
+  authorized: true as boolean | null,
+  accountType: "Doctor",
+  doctorSpecialty: [] as string[],
+  tokenVersion: 0,
+  admin: { id: "adm-1" } as { id: string } | null,
+};
+
+mock.module("server-only", () => ({}));
+mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+mock.module("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
+}));
+// The web session (NextAuth cookie) a test signs in with; null = none.
+let webSession: { user: Record<string, unknown> } | null = null;
+mock.module("next-auth/next", () => ({ getServerSession: async () => webSession }));
+mock.module("@/lib/auth", () => ({ authOptions: {} }));
+let accountReads = 0;
+// select().from().where() chains (admin-signup routes) answer no rows.
+const noRows: Record<string, unknown> = {};
+for (const step of ["from", "where", "innerJoin", "leftJoin"]) noRows[step] = () => noRows;
+noRows.orderBy = async () => [];
+noRows.limit = async () => [];
+mock.module("@/db", () => ({
+  pool: {}, db: {
+    select: () => noRows,
+    query: {
+      users: {
+        findFirst: async () => {
+          accountReads += 1;
+          return { ...account };
+        },
+      },
+    },
+  },
+}));
+
+let verifySessionFromRequest: (req: Request) => Promise<{ userId: string; isAdmin?: boolean } | null>;
+let signSessionToken: typeof import("./sessionToken").signSessionToken;
+let cutoff: Date;
+
+beforeAll(async () => {
+  ({ verifySessionFromRequest } = await import("./dal"));
+  const st = await import("./sessionToken");
+  signSessionToken = st.signSessionToken;
+  cutoff = st.LEGACY_SESSION_TOKENS_ACCEPTED_UNTIL;
+});
+
+afterEach(() => {
+  account.tokenVersion = 0;
+  account.authorized = true;
+  account.admin = { id: "adm-1" };
+  account.accountType = "Doctor";
+  account.doctorSpecialty = [];
+  webSession = null;
+  setSystemTime();
+});
+
+const withBearer = (token: string) =>
+  new Request("http://localhost/api/admin/GET/stats", { headers: { authorization: `Bearer ${token}` } });
+
+describe("Bearer session tokens on API routes", () => {
+  test("a current session token is accepted; admin comes from the database", async () => {
+    const token = signSessionToken({ id: account.id, email: "nour@example.test", isAdmin: false }, 0);
+    const session = await verifySessionFromRequest(withBearer(token));
+    expect(session?.userId).toBe(account.id);
+    expect(session?.isAdmin).toBe(true);
+  });
+
+  test("after the token version is raised (password change, denial) the token is refused", async () => {
+    const token = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    account.tokenVersion = 1;
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    // A token issued after the change works.
+    const fresh = signSessionToken({ id: account.id, email: "nour@example.test" }, 1);
+    expect((await verifySessionFromRequest(withBearer(fresh)))?.userId).toBe(account.id);
+  });
+
+  test("a token signed with another algorithm is refused", async () => {
+    const token = jwt.sign(
+      { id: account.id, email: "nour@example.test", purpose: "api_session", tv: 0 },
+      SECRET,
+      { algorithm: "HS512", expiresIn: "1h" },
+    );
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+  });
+
+  test("a token without a purpose works before the cutoff and is refused after it", async () => {
+    setSystemTime(new Date(cutoff.getTime() - 3 * 24 * 3600 * 1000));
+    const legacy = jwt.sign({ id: account.id, email: "nour@example.test", isAdmin: true }, SECRET, { expiresIn: "30d" });
+    expect((await verifySessionFromRequest(withBearer(legacy)))?.userId).toBe(account.id);
+
+    setSystemTime(new Date(cutoff.getTime() + 1000));
+    expect(await verifySessionFromRequest(withBearer(legacy))).toBeNull();
+  });
+
+  test("a sign-in challenge token is not a session", async () => {
+    const challenge = jwt.sign({ userId: account.id, id: account.id, purpose: "2fa_login" }, SECRET, { expiresIn: "5m" });
+    expect(await verifySessionFromRequest(withBearer(challenge))).toBeNull();
+  });
+
+  test("denied accounts get no session", async () => {
+    const token = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    account.authorized = false;
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+  });
+});
+
+describe("rights come from the database on every request, not from the token", () => {
+  const adminToken = () =>
+    signSessionToken(
+      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: "Doctor", doctorSpecialty: ["Spine"] },
+      0,
+    );
+  const post = (path: string, token: string, body: unknown) =>
+    new Request(`http://localhost${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  test("an admin removed after sign-in: the phone's token gets 403 on admin routes", async () => {
+    const token = adminToken();
+    expect((await verifySessionFromRequest(withBearer(token)))?.isAdmin).toBe(true);
+
+    account.admin = null;
+    expect((await verifySessionFromRequest(withBearer(token)))?.isAdmin).toBe(false);
+
+    const { requireAdmin } = await import("./org/http");
+    const refused = await requireAdmin(withBearer(token));
+    expect(refused instanceof Response && refused.status).toBe(403);
+
+    const { POST } = await import("@/app/api/admin/POST/sign-out-phones/route");
+    const { NextRequest } = await import("next/server");
+    const res = await POST(
+      new NextRequest(post("/api/admin/POST/sign-out-phones", token, { userId: account.id })),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  test("account type and specialties are the database's too", async () => {
+    account.accountType = "Triage";
+    account.doctorSpecialty = ["Hand"];
+    const session = (await verifySessionFromRequest(withBearer(adminToken()))) as Record<string, unknown> | null;
+    expect(session?.accountType).toBe("Triage");
+    expect(session?.doctorSpecialty).toEqual(["Hand"]);
+  });
+
+  test("one account read per request", async () => {
+    accountReads = 0;
+    await verifySessionFromRequest(withBearer(adminToken()));
+    expect(accountReads).toBe(1);
+  });
+
+  test("reading a token gives no rights to look at", async () => {
+    const { readSessionToken } = await import("./sessionToken");
+    const claims = readSessionToken(adminToken()) as Record<string, unknown> | null;
+    expect(claims?.id).toBe(account.id);
+    expect(Object.keys(claims ?? {})).not.toContain("isAdmin");
+    expect(Object.keys(claims ?? {})).not.toContain("accountType");
+    expect(Object.keys(claims ?? {})).not.toContain("doctorSpecialty");
+  });
+});
+
+describe("web sessions: rights come from the database, not the session cookie", () => {
+  // A cookie issued while the account was an admin (or before it became one).
+  const signInWithCookie = (isAdmin: boolean) => {
+    webSession = {
+      user: {
+        id: account.id,
+        email: "rana@example.test",
+        isAdmin,
+        accountType: "Doctor",
+        doctorSpecialty: ["Spine"],
+        firstName: "Rana",
+        lastName: "Haddad",
+      },
+    };
+  };
+  const plain = (path: string, init?: RequestInit) => new Request(`http://localhost${path}`, init);
+  const redirectOf = async (run: () => Promise<unknown>) => {
+    try {
+      await run();
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  };
+
+  test("a removed admin keeps the cookie but loses admin rights at once", async () => {
+    signInWithCookie(true);
+    account.admin = null;
+
+    const dal = await import("./dal");
+    const fromRequest = await dal.verifySessionFromRequest(plain("/api/admin/GET/stats"));
+    expect(fromRequest?.userId).toBe(account.id);
+    expect(fromRequest?.isAdmin).toBe(false);
+
+    // Server components.
+    const page = await dal.verifySession({ noRedirect: true });
+    expect(page?.isAdmin).toBe(false);
+    expect(await redirectOf(() => dal.requireAdmin())).toBe("redirect:/");
+
+    // Admin API routes.
+    const { requireAdmin } = await import("./org/http");
+    const refused = await requireAdmin(plain("/api/admin/GET/org-profile"));
+    expect(refused instanceof Response && refused.status).toBe(403);
+  });
+
+  test("a removed admin is refused by the admin page", async () => {
+    mock.module("@/app/admin/AdminPageClient", () => ({ default: () => null }));
+    const AdminPage = (await import("@/app/admin/page")).default;
+
+    signInWithCookie(true);
+    account.admin = null;
+    expect(await redirectOf(() => AdminPage())).toBe("redirect:/");
+
+    account.admin = { id: "adm-1" };
+    expect(await redirectOf(() => AdminPage())).toBeNull();
+  });
+
+  test("a removed admin gets 403 from the admin-signup routes; a signed-out caller 401", async () => {
+    const pending = (await import("@/app/api/admin-signup/pending-users/route")).GET;
+    const followUp = (await import("@/app/api/admin-signup/send-follow-up/route")).POST;
+    const { NextRequest } = await import("next/server");
+    const get = () => new NextRequest(plain("/api/admin-signup/pending-users"));
+    const post = () =>
+      new NextRequest(
+        plain("/api/admin-signup/send-follow-up", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId: "44444444-4444-4444-8444-444444444444" }),
+        }),
+      );
+
+    expect((await pending(get())).status).toBe(401);
+    expect((await followUp(post())).status).toBe(401);
+
+    signInWithCookie(true);
+    account.admin = null;
+    expect((await pending(get())).status).toBe(403);
+    expect((await followUp(post())).status).toBe(403);
+
+    account.admin = { id: "adm-1" };
+    expect((await pending(get())).status).toBe(200);
+    // Past the admin check: the made-up invitee does not exist.
+    expect((await followUp(post())).status).toBe(400);
+  });
+
+  test("a user made admin after signing in gets admin rights without a new sign-in", async () => {
+    signInWithCookie(false);
+    account.admin = { id: "adm-2" };
+
+    const dal = await import("./dal");
+    expect((await dal.verifySession({ noRedirect: true }))?.isAdmin).toBe(true);
+    expect((await dal.requireAdmin()).userId).toBe(account.id);
+    expect((await dal.verifySessionFromRequest(plain("/api/admin/GET/stats")))?.isAdmin).toBe(true);
+  });
+
+  test("account type and specialties in server components are the database's", async () => {
+    signInWithCookie(false);
+    account.accountType = "Triage";
+    account.doctorSpecialty = ["Hand"];
+    const dal = await import("./dal");
+    const page = await dal.verifySession({ noRedirect: true });
+    expect(page?.accountType).toBe("Triage");
+    expect(page?.doctorSpecialty).toEqual(["Hand"]);
+  });
+
+  test("a denied account's cookie opens no server page", async () => {
+    signInWithCookie(true);
+    account.authorized = false;
+    const dal = await import("./dal");
+    expect(await dal.verifySession({ noRedirect: true })).toBeNull();
+    expect(await redirectOf(() => dal.verifySession())).toBe("redirect:/auth/login");
+  });
+});

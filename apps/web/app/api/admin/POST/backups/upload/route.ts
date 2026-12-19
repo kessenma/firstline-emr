@@ -17,6 +17,11 @@ import {
 import { splitBackupTables } from "@/lib/backup/tables";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
+import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
+import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
+import { formatBytes } from "@/lib/backup/parts/limits";
+import { BackupScanError } from "@/lib/backup/parts/jsonScan";
+import { summarizeBackupBytes } from "@/lib/backup/stream/backupFile";
 
 export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
@@ -30,7 +35,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const formData = await request.formData();
+    // One request holds the whole file in memory: cap it. The admin dashboard
+    // sends larger backups in parts (upload-parts).
+    let formData: FormData;
+    try {
+      formData = await (await boundedBody(request, singleUploadMaxBytes())).formData();
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) {
+        return NextResponse.json(
+          {
+            message: `Backup is larger than ${formatBytes(err.limit)}, the most one request may carry (BACKUP_SINGLE_UPLOAD_MAX_MB). Upload it from the admin dashboard, which sends it in parts.`,
+          },
+          { status: 413 },
+        );
+      }
+      throw err;
+    }
     const file = formData.get("file") as File | null;
     const checksum = formData.get("checksum") as string | null;
     const tablesJson = formData.get("tables") as string | null;
@@ -84,20 +104,18 @@ export async function POST(request: Request) {
       }
     }
 
-    // Validate JSON structure
-    let parsedBackup: any;
+    // Validate JSON structure (read in place: a parsed copy would take
+    // several times the file's size in memory)
     try {
-      parsedBackup = JSON.parse(fileBuffer.toString("utf-8"));
-    } catch {
+      summarizeBackupBytes(fileBuffer);
+    } catch (err) {
+      if (!(err instanceof BackupScanError)) throw err;
       return NextResponse.json(
-        { message: "Invalid JSON in backup file" },
-        { status: 400 },
-      );
-    }
-
-    if (!parsedBackup.version || !parsedBackup.tables) {
-      return NextResponse.json(
-        { message: "Invalid backup format: missing version or tables" },
+        {
+          message: err.message.startsWith("Invalid backup format")
+            ? "Invalid backup format: missing version or tables"
+            : "Invalid JSON in backup file",
+        },
         { status: 400 },
       );
     }

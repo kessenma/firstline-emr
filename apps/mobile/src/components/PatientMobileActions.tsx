@@ -98,8 +98,9 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   const colors = useThemeColors();
   const isTriage = user?.accountType === 'Triage';
   const isDoctor = user?.accountType === 'Doctor';
-  // Triage, coordinators and admins change specialties (same rule as the server).
-  const canChangeSpecialty = canChangePatientSpecialties(user);
+  // Triage, coordinators and admins change specialties (same rule as the
+  // server). Without a handler there is nothing to save to, so no button.
+  const canChangeSpecialty = canChangePatientSpecialties(user) && !!onSpecialtyChange;
   const { hasSpecialty } = useAvailableSpecialties();
 
   const { missions } = useMissions();
@@ -262,27 +263,27 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Proceed Anyway',
-            onPress: async () => {
-              try {
-                await onSpecialtyChange?.(patient.id, specialties);
-              } finally {
-                setSpecialtySheetOpen(false);
-              }
-            },
+            onPress: () => { saveSpecialties(specialties); },
           },
         ],
       );
       return;
     }
 
-    const doChange = async () => {
-      try {
-        await onSpecialtyChange?.(patient.id, specialties);
-      } finally {
-        setSpecialtySheetOpen(false);
-      }
-    };
-    doChange();
+    saveSpecialties(specialties);
+  };
+
+  const saveSpecialties = async (specialties: string[]) => {
+    try {
+      await onSpecialtyChange?.(patient.id, specialties);
+    } catch (err) {
+      Alert.alert(
+        'Error',
+        err instanceof Error && err.message ? err.message : 'Failed to update specialty.',
+      );
+    } finally {
+      setSpecialtySheetOpen(false);
+    }
   };
 
   const handleChatPress = () => {

@@ -1,7 +1,6 @@
 // apps/web/lib/auth.ts
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import type { NextAuthOptions, User as NextAuthUser } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import type { Account, Profile } from "next-auth";
@@ -10,17 +9,27 @@ import type { Account, Profile } from "next-auth";
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
 import { db } from "@/db/connection";
-import { users, admins, userSettings, passkeyCredentials, totpCredentials } from "@/db/schema";
+import { users, admins, userSettings } from "@/db/schema";
 import { FeatureFlags } from "@/lib/featureFlags";
-import { eq, and, count as drizzleCount } from "drizzle-orm";
-import { JWT_CONFIG } from "@/lib/jwt-config";
+import { eq } from "drizzle-orm";
 import { Languages } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
+import { readSecondStepToken } from "@/lib/secondStepToken";
+import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import { signSessionToken } from "@/lib/sessionToken";
+import { currentWebSessionRights } from "@/lib/webSessions";
 
 type AccountType = "Doctor" | "Triage" | "Evac";
+
+/** The account type a session shows (the same fallback as sign-in). */
+function sessionAccountType(value: string | null | undefined): AccountType {
+  return value === "Doctor" || value === "Triage" || value === "Evac"
+    ? value
+    : "Triage";
+}
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -48,6 +57,8 @@ interface ExtendedJWT {
   image?: string;
   userSettingsId?: string;
   accessToken?: string;
+  /** Web session version (lib/webSessions.ts). */
+  wv?: number;
 }
 
 interface SessionUser extends NextAuthUser {
@@ -67,6 +78,8 @@ interface SessionUser extends NextAuthUser {
   gender?: "Male" | "Female";
   token?: string;
   userSettingsId?: string;
+  tokenVersion?: number;
+  webSessionVersion?: number;
 }
 
 interface Credentials {
@@ -111,6 +124,8 @@ async function createSessionUser(
         : undefined,
     token: undefined,
     userSettingsId: settings?.id,
+    tokenVersion: user.tokenVersion ?? 0,
+    webSessionVersion: user.webSessionVersion ?? 0,
   };
 }
 
@@ -132,7 +147,7 @@ export const authOptions: NextAuthOptions = {
         if (!credentials) throw new Error("Missing credentials");
         const { email, password, passkeyToken } = credentials;
         const isDev = process.env.NODE_ENV !== "production";
-        if (isDev) console.log("🔐 Attempting login for:", email);
+        if (isDev) console.log("🔐 Sign-in attempt");
 
         // Find user by email (case-insensitive)
         const user = await db.query.users.findFirst({
@@ -144,55 +159,40 @@ export const authOptions: NextAuthOptions = {
         });
 
         if (!user) {
-          if (isDev) console.log("❌ User not found:", email);
+          if (isDev) console.log("❌ Sign-in refused: no such account");
           throw new Error("That email does not exist in our database.");
         }
 
         if (!user.authorized) {
-          if (isDev) console.log("❌ User not authorized:", email);
+          if (isDev) console.log("❌ Sign-in refused: account not approved");
           throw new Error("Your account has not been approved yet.");
         }
 
         // Passkey authentication path
         if (passkeyToken) {
-          try {
-            if (isDev) console.log("🔑 Attempting passkey authentication");
-            const decoded = jwt.verify(passkeyToken, JWT_SECRET) as {
-              userId: string;
-              email: string;
-              credentialId: string;
-              authMethod: string;
-              iat: number;
-            };
-
-            // Verify token matches the user
-            if (decoded.userId !== user.id || decoded.email.toLowerCase() !== email.toLowerCase()) {
-              if (isDev) console.log("❌ Passkey token mismatch");
-              throw new Error("Invalid passkey authentication");
-            }
-
-            // Verify token is not too old (5 minutes max)
-            if (Date.now() / 1000 - decoded.iat > 300) {
-              if (isDev) console.log("❌ Passkey token expired");
-              throw new Error("Passkey token expired. Please try again.");
-            }
-
-            if (isDev) console.log("✅ Passkey authentication successful");
-          } catch (tokenError: any) {
-            if (isDev) console.log("❌ Passkey token verification failed:", tokenError.message);
+          // A finished second step (passkey, authenticator code or Telegram
+          // approval) for this account, issued in the last 5 minutes.
+          const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
+          if (
+            !proof ||
+            proof.userId !== user.id ||
+            proof.email.toLowerCase() !== email.toLowerCase()
+          ) {
+            if (isDev) console.log("❌ Second-step token refused");
             throw new Error("Invalid passkey authentication");
           }
+          if (isDev) console.log("✅ Second step accepted:", proof.authMethod);
         }
         // Password authentication path
         else if (password) {
           if (!user.password) {
-            if (isDev) console.log("❌ User has no password:", email);
+            if (isDev) console.log("❌ Sign-in refused: account has no password");
             throw new Error("Please reset your password.");
           }
 
           const isPasswordValid = await bcrypt.compare(password, user.password);
           if (!isPasswordValid) {
-            if (isDev) console.log("❌ Invalid password for:", email);
+            if (isDev) console.log("❌ Sign-in refused: wrong password");
             throw new Error("Invalid password");
           }
         }
@@ -201,83 +201,24 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Password or passkey token required");
         }
 
-        // 2FA enforcement for password-based logins
-        // Passkey logins already satisfy 2FA (biometric + possession)
-        // TOTP-verified logins come through as passkeyToken (same JWT format)
-        if (password && FeatureFlags.REQUIRE_2FA_LOGIN && !FeatureFlags.SKIP_2FA_IN_DEV) {
-          // Check if user has any 2FA methods configured
-          const [passkeyCount] = await db
-            .select({ count: drizzleCount() })
-            .from(passkeyCredentials)
-            .where(
-              and(
-                eq(passkeyCredentials.userId, user.id),
-                eq(passkeyCredentials.isActive, true),
-              ),
-            );
-          const [totpCount] = await db
-            .select({ count: drizzleCount() })
-            .from(totpCredentials)
-            .where(
-              and(
-                eq(totpCredentials.userId, user.id),
-                eq(totpCredentials.isActive, true),
-                eq(totpCredentials.isVerified, true),
-              ),
-            );
-
-          const hasPasskey = (passkeyCount?.count ?? 0) > 0;
-          const hasTotp = (totpCount?.count ?? 0) > 0;
-          // Approving in the staff Telegram bot counts as a second step (sign-in plan, D7).
-          const hasTelegram = await telegramSignInAvailable(user.id);
-          const has2FA = hasPasskey || hasTotp || hasTelegram;
-
-          if (has2FA) {
-            // User has 2FA configured — require verification
-            const methods: string[] = [];
-            if (hasTelegram) methods.push("telegram");
-            if (hasTotp) methods.push("totp");
-            if (hasPasskey) methods.push("passkey");
-
-            const loginToken = jwt.sign(
-              {
-                userId: user.id,
-                email: user.email,
-                purpose: "2fa_login",
-              },
-              JWT_SECRET,
-              { expiresIn: "5m" },
-            );
-
+        // Second step for password sign-ins (passkey and code sign-ins come
+        // through as passkeyToken). An account with an authenticator app is
+        // always asked; other second steps follow REQUIRE_2FA_LOGIN
+        // (lib/signInSecondStep.ts). During a setup period the password alone
+        // still signs in.
+        if (password) {
+          const step = await passwordSignInSecondStep(user, {
+            secret: JWT_SECRET,
+            telegram: telegramSignInAvailable,
+            gracePeriodDays: FeatureFlags.TWO_FA_GRACE_PERIOD_DAYS,
+          });
+          if (step.kind === "ask") {
             throw new Error(
-              `2FA_REQUIRED:${loginToken}:${methods.join(",")}`,
+              `2FA_REQUIRED:${step.loginToken}:${step.methods.join(",")}`,
             );
-          } else if (FeatureFlags.REQUIRE_2FA_LOGIN) {
-            // No 2FA configured but it's required — handle grace period
-            if (!user.twoFactorStatus) {
-              // First time: set grace period
-              const graceDeadline = new Date();
-              graceDeadline.setDate(
-                graceDeadline.getDate() + FeatureFlags.TWO_FA_GRACE_PERIOD_DAYS,
-              );
-              await db
-                .update(users)
-                .set({
-                  twoFactorStatus: "setup_pending",
-                  twoFactorGraceDeadline: graceDeadline,
-                  updatedAt: new Date(),
-                })
-                .where(eq(users.id, user.id));
-              // Allow login during grace period — handled below
-            } else if (
-              user.twoFactorStatus === "setup_pending" &&
-              user.twoFactorGraceDeadline &&
-              new Date() > user.twoFactorGraceDeadline
-            ) {
-              // Grace period expired — block login
-              throw new Error("2FA_SETUP_REQUIRED");
-            }
-            // During grace period: allow login (needs2FASetup will be set in session)
+          }
+          if (step.kind === "setup-required") {
+            throw new Error("2FA_SETUP_REQUIRED");
           }
         }
 
@@ -287,7 +228,7 @@ export const authOptions: NextAuthOptions = {
           .set({ lastLogin: new Date(), updatedAt: new Date() })
           .where(eq(users.id, user.id));
 
-        if (isDev) console.log("✅ Login successful for:", email);
+        if (isDev) console.log("✅ Sign-in finished");
 
         const isAdmin = !!user.admin;
 
@@ -311,15 +252,12 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user, account, profile, trigger, session }) {
       const extendedToken = token as unknown as ExtendedJWT;
 
-      if (trigger === "update" && session?.user?.doctorSpecialty) {
-        extendedToken.doctorSpecialty = (
-          session.user.doctorSpecialty as string[]
-        ).filter((specialty) =>
-          Object.values(DoctorSpecialtyList).includes(
-            specialty as DoctorSpecialtyList,
-          ),
-        ) as DoctorSpecialtyList[];
-      }
+      // An existing session ends once the account's web session version has
+      // moved on (password change); NextAuth then clears the cookie. The same
+      // read gives the account's current rights (below).
+      const currentRights = user
+        ? undefined
+        : await currentWebSessionRights(extendedToken);
 
       if (trigger === "update" && session?.user?.languages) {
         extendedToken.languages = (session.user.languages as string[]).filter(
@@ -351,28 +289,21 @@ export const authOptions: NextAuthOptions = {
         extendedToken.doctorSpecialty = sessionUser.doctorSpecialty || [];
         extendedToken.gender = sessionUser.gender;
         extendedToken.userSettingsId = sessionUser.userSettingsId;
-        extendedToken.accessToken = jwt.sign(
+        extendedToken.wv = sessionUser.webSessionVersion ?? 0;
+        // Same kind of session token as the phone's (purpose and token
+        // version included), still signed with NEXTAUTH_SECRET as before.
+        extendedToken.accessToken = signSessionToken(
           {
             id: sessionUser.id,
             email: sessionUser.email,
             isAdmin: sessionUser.isAdmin,
           },
+          sessionUser.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
-          {
-            expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY,
-            header: {
-              kid: JWT_CONFIG.KID,
-              alg: JWT_CONFIG.ALG,
-            },
-          },
         );
 
         if (isDev) {
           console.log("🔑 JWT callback - Setting user ID:", sessionUser.id);
-          console.log(
-            "🔑 JWT callback - Setting user email:",
-            sessionUser.email,
-          );
         }
       }
 
@@ -437,14 +368,21 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
-      if (trigger === "update" && session?.user?.accountType) {
-        if (isDev) {
-          console.log(
-            "Update triggered. New account type:",
-            session.user.accountType,
-          );
-        }
-        extendedToken.accountType = session.user.accountType as AccountType;
+      // Admin flag, account type and specialties follow the database on every
+      // session read (the read above), so a promotion or removal reaches the
+      // cookie and useSession() without a new sign-in. A client's
+      // `update({ user: { accountType } })` only asks for this re-read: its
+      // values are not copied. Server checks read the account through
+      // lib/dal.ts; proxy.ts uses isAdmin only to pick a redirect.
+      if (currentRights) {
+        extendedToken.isAdmin = currentRights.isAdmin;
+        extendedToken.accountType = sessionAccountType(currentRights.accountType);
+        extendedToken.doctorSpecialty = currentRights.doctorSpecialty.filter(
+          (specialty): specialty is DoctorSpecialtyList =>
+            Object.values(DoctorSpecialtyList).includes(
+              specialty as DoctorSpecialtyList,
+            ),
+        );
       }
 
       return extendedToken as unknown as JWT;
@@ -479,7 +417,6 @@ export const authOptions: NextAuthOptions = {
       if (process.env.NODE_ENV !== "production") {
         console.log("--- SignIn Callback ---");
         console.log("Account:", account?.provider);
-        console.log("Profile email:", profile?.email);
       }
 
       return true; // Allow sign in for other providers

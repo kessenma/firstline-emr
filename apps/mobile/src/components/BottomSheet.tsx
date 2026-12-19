@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import { useBottomSheetManager } from '../contexts/BottomSheetManagerContext';
+import { useWindowInsets } from './demo/windowInsets';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { sheetHidesTabBar } from '../utils/sheetTabBar';
 
@@ -153,6 +154,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
 }, ref) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const windowInsets = useWindowInsets();
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   const { registerSheet, unregisterSheet } = useBottomSheetManager();
   const sheetId = useId();
@@ -277,7 +279,6 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     const s = interpolate(animatedIdx.value, [0, 1], [0.80, 1], Extrapolation.CLAMP);
     return { transform: [{ scale: s }] };
   });
-
 
   // Drive present/dismiss from the visible prop.
   // Guard: never call dismiss() on a modal that was never presented — doing so
@@ -446,7 +447,9 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
       onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}
       handleComponent={showHandle && !isExpanded ? renderHandle : null}
-      topInset={insets.top + 10}
+      // The sheet is drawn over the whole window, so the window's inset: under the demo
+      // banner the nearest provider reports none, and the header would sit under the clock.
+      topInset={windowInsets.top + 10}
       enablePanDownToClose={!effectiveLocked && !isExpanded}
       enableHandlePanningGesture={!effectiveLocked && !isExpanded}
       // When not expanded, allow content dragging to move the sheet if scrolling is at the edge.
@@ -650,26 +653,3 @@ const styles = StyleSheet.create({
 // to avoid cursor-jumping and gesture conflicts with the sheet's gesture handler.
 export { BottomSheetFlatList, BottomSheetScrollView, BottomSheetTextInput };
 
-// Preset configurations for common use cases
-export const BottomSheetPresets = {
-  settings: {
-    snapPoint: 60,
-    showHandle: true,
-    showCloseButton: true,
-  },
-  menu: {
-    snapPoint: 40,
-    showHandle: true,
-    showCloseButton: false,
-  },
-  full: {
-    snapPoint: 90,
-    showHandle: false,
-    showCloseButton: true,
-  },
-  small: {
-    snapPoint: 30,
-    showHandle: true,
-    showCloseButton: true,
-  },
-};

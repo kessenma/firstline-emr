@@ -1,5 +1,8 @@
 // apps/web/lib/backup/restoreService.ts
-// Core logic for restoring backup data into PostgreSQL.
+// Core logic for restoring backup data into PostgreSQL. A backup file is read as a stream
+// (checked whole first, then table by table), so memory grows with the ids a restore has to
+// remember (touched patients and prescriptions, patients waiting for a record number), never
+// with the records themselves.
 
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
@@ -12,6 +15,12 @@ import { afterRestoreApiExports, beforeRestoreApiExports } from "@/lib/fhir/api/
 import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
+import {
+  checkBackupFile,
+  readTableRecords,
+  type BackupSource,
+  type CheckedBackup,
+} from "./stream/backupFile";
 
 const BATCH_SIZE = 100;
 
@@ -45,6 +54,63 @@ interface RestoreOptions {
   conflictStrategy: ConflictStrategy;
   /** If true, TRUNCATE selected tables (reverse FK order) before inserting. */
   destructive?: boolean;
+}
+
+/** One table of a backup as restore reads it: its records come in batches. */
+export interface RestoreTableInput {
+  /** Number of records (what a table that fails as a whole reports as failed). */
+  recordCount: number;
+  /** No records to restore. */
+  empty: boolean;
+  /** A record is null: such a table fails before anything is written. */
+  nullRecord: boolean;
+  records(): AsyncIterable<unknown[]>;
+}
+
+/** A backup's tables by name; null when the backup doesn't have the table. */
+export type RestoreTables = (tableName: string) => RestoreTableInput | null;
+
+/** The tables of a backup already parsed into memory. */
+export function tablesFromBackupData(backupData: BackupData): RestoreTables {
+  return (tableName) => {
+    const tableData = backupData.tables[tableName];
+    if (!tableData) return null;
+    const records = tableData.records;
+    return {
+      recordCount: records?.length || 0,
+      empty: !records || records.length === 0,
+      nullRecord: Array.isArray(records) && records.some((r) => r === null || r === undefined),
+      async *records() {
+        yield [...records];
+      },
+    };
+  };
+}
+
+/** The tables of a backup file checked by checkBackupFile, read one at a time. */
+export function tablesFromBackupFile(source: BackupSource, checked: CheckedBackup): RestoreTables {
+  return (tableName) => {
+    const table = checked.table(tableName);
+    if (!table || table.layout.missing) return null;
+    const { layout } = table;
+    if (layout.recordsNotList) {
+      return {
+        recordCount: 0,
+        empty: false,
+        nullRecord: false,
+        // eslint-disable-next-line require-yield
+        async *records() {
+          throw new TypeError("records is not a list");
+        },
+      };
+    }
+    return {
+      recordCount: table.recordCount,
+      empty: !layout.records || table.recordCount === 0,
+      nullRecord: layout.nullRecord,
+      records: () => readTableRecords(source, table),
+    };
+  };
 }
 
 /**
@@ -147,6 +213,7 @@ export function buildUpsertSQL(
   tableName: string,
   records: Record<string, any>[],
   conflictStrategy: ConflictStrategy,
+  keepColumns: string[] = [],
 ): { query: string; values: any[] } | null {
   if (records.length === 0) return null;
 
@@ -167,7 +234,7 @@ export function buildUpsertSQL(
     rowPlaceholders.push(`(${placeholders.join(", ")})`);
   }
 
-  const keep = new Set(KEEP_ON_UPDATE[tableName] ?? []);
+  const keep = new Set([...(KEEP_ON_UPDATE[tableName] ?? []), ...keepColumns]);
   const updatable = columns.filter((c) => c !== "id" && !keep.has(c));
   let onConflict: string;
   switch (conflictStrategy) {
@@ -416,6 +483,13 @@ async function dropUnavailableLinks(tableName: string, records: Record<string, a
       break;
   }
 }
+/** How writeRecords reports. */
+interface WriteOptions {
+  /** Columns written on insert but never changed on an existing row (besides KEEP_ON_UPDATE). */
+  keep?: string[];
+  /** Where a record's write error goes (default: the result's errors). */
+  onError?: (record: Record<string, any>, message: string) => void;
+}
 
 /**
  * Upserts records in batches; a failed batch is retried row by row. Patients whose record
@@ -427,15 +501,18 @@ async function writeRecords(
   records: Record<string, any>[],
   conflictStrategy: ConflictStrategy,
   result: RestoreTableResult,
+  options: WriteOptions = {},
 ): Promise<Record<string, any>[]> {
   const deferred: Record<string, any>[] = [];
+  const onError =
+    options.onError ?? ((record: Record<string, any>, message: string) => result.errors!.push(`Record ${record.id}: ${message}`));
 
   for (const group of groupByColumns(records)) {
     for (let i = 0; i < group.length; i += BATCH_SIZE) {
       const batch = group.slice(i, i + BATCH_SIZE);
 
       try {
-        const upsert = buildUpsertSQL(tableName, batch, conflictStrategy);
+        const upsert = buildUpsertSQL(tableName, batch, conflictStrategy, options.keep);
         if (!upsert) continue;
 
         // Parameterized: the query carries $1..$n placeholders, so it must go
@@ -457,7 +534,7 @@ async function writeRecords(
         // Per-batch failure — try individual records
         for (const record of batch) {
           try {
-            const singleUpsert = buildUpsertSQL(tableName, [record], conflictStrategy);
+            const singleUpsert = buildUpsertSQL(tableName, [record], conflictStrategy, options.keep);
             if (!singleUpsert) continue;
             const single = await pg().query(singleUpsert.query, singleUpsert.values);
             if (conflictStrategy === "skip" && (single.rowCount ?? 0) === 0) result.skipped++;
@@ -469,9 +546,7 @@ async function writeRecords(
               continue;
             }
             result.failed++;
-            result.errors!.push(
-              `Record ${record.id}: ${recordError.message?.slice(0, 200)}`,
-            );
+            onError(record, String(recordError.message ?? "").slice(0, 200));
           }
         }
       }
@@ -481,13 +556,112 @@ async function writeRecords(
   return deferred;
 }
 
+/** Where a patient waiting for a record number sorts (sortByCreation's order), kept without the record. */
+interface PendingPatient {
+  ms: number;
+  id: string;
+}
+
+function comparePending(a: PendingPatient, b: PendingPatient): number {
+  return a.ms - b.ms || a.id.localeCompare(b.id);
+}
+
 /**
- * Restore a single table from backup data.
+ * Patients of the batch that already exist here without a record number. A restore leaves them
+ * as they are (an update never sets the number), so they don't wait for one.
+ */
+async function existingWithoutMrn(records: Record<string, any>[]): Promise<Set<string>> {
+  const ids = records.map((r) => r.id);
+  if (ids.length === 0) return new Set();
+  const { rows } = await pg().query(
+    `SELECT "id" FROM "patients" WHERE "id" = ANY($1::uuid[]) AND "mrn" IS NULL`,
+    [ids],
+  );
+  return new Set(rows.map((r: { id: string }) => r.id));
+}
+
+/**
+ * Gives record numbers to patients this restore wrote without one, in the given order, from the
+ * sequence's next value on (what the database default would have handed out had they been
+ * inserted in that order). Patients that aren't here or already have a number are passed over.
+ */
+async function numberPendingPatients(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const { rows } = await pg().query(
+    `SELECT CASE WHEN is_called THEN last_value + 1 ELSE last_value END AS next FROM patients_mrn_seq`,
+  );
+  let next = Number(rows[0].next);
+  const CHUNK = 10_000;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
+    const updated = await pg().query(
+      `UPDATE "patients" p SET "mrn" = s.n
+         FROM (
+           SELECT q."id", $2::bigint + row_number() OVER (ORDER BY u.ord) - 1 AS n
+             FROM unnest($1::uuid[]) WITH ORDINALITY AS u(id, ord)
+             JOIN "patients" q ON q."id" = u.id AND q."mrn" IS NULL
+         ) s
+        WHERE p."id" = s."id"`,
+      [chunk, next],
+    );
+    next += updated.rowCount ?? 0;
+  }
+}
+
+/** Ids a restored record touches, for the steps that run after every table is in. */
+export class TouchedIds {
+  readonly patients = new Set<string>();
+  readonly rxOrders = new Set<string>();
+
+  /** Notes the ids one raw backup record of `tableName` touches. */
+  note(tableName: string, record: any): void {
+    switch (tableName) {
+      case "patients":
+        if (typeof record?.id === "string") this.patients.add(record.id);
+        break;
+      case "patient_list_items": {
+        const id = record?.patient_id ?? record?.patientId;
+        if (typeof id === "string") this.patients.add(id);
+        break;
+      }
+      case "rx_orders":
+        if (typeof record?.id === "string") this.rxOrders.add(record.id);
+        break;
+      case "rx_order_items": {
+        const id = record?.rx_order_id ?? record?.rxOrderId;
+        if (typeof id === "string") this.rxOrders.add(id);
+        break;
+      }
+    }
+  }
+
+  /** Whether records of this table touch anything here. */
+  static tracks(tableName: string): boolean {
+    return ["patients", "patient_list_items", "rx_orders", "rx_order_items"].includes(tableName);
+  }
+
+  addAll(other: TouchedIds): void {
+    for (const id of other.patients) this.patients.add(id);
+    for (const id of other.rxOrders) this.rxOrders.add(id);
+  }
+}
+
+/**
+ * Restore a single table. Records are mapped and written as they are read, in batches of
+ * BATCH_SIZE mapped records; the ids later steps need are noted in `touched` (only when the
+ * table didn't fail as a whole).
+ *
+ * Patients: those with a record number are written as they come. Those without one (or whose
+ * number another patient here already has) are written with no number and remembered by id
+ * and creation time only; once the table is in, the sequence moves past every number in use
+ * and they get the next numbers in creation order, as the migration that introduced the
+ * numbers did (first those without a number, then those whose number was taken).
  */
 async function restoreTable(
   tableName: string,
-  tableData: { columns: string[]; records: Record<string, any>[] },
+  tableData: RestoreTableInput,
   conflictStrategy: ConflictStrategy,
+  touched: TouchedIds,
 ): Promise<RestoreTableResult> {
   const result: RestoreTableResult = {
     tableName,
@@ -498,39 +672,90 @@ async function restoreTable(
     errors: [],
   };
 
-  if (!tableData.records || tableData.records.length === 0) {
+  if (tableData.empty) {
     return result;
   }
 
-  // Map all records
-  const mappedRecords: Record<string, any>[] = [];
-  for (const record of tableData.records) {
-    const mapped = mapRecord(record, tableName);
-    if (mapped) {
-      mappedRecords.push(mapped);
-    } else {
-      result.failed++;
-      result.errors!.push(`Failed to map record (missing id or unknown table)`);
+  // A null record can't be mapped: the table fails before anything is written.
+  if (tableData.nullRecord) mapRecord(null as any, tableName);
+
+  const isPatients = tableName === "patients";
+  const tracks = TouchedIds.tracks(tableName);
+  const seen = new TouchedIds();
+
+  // Mapping errors are listed before write errors; for patients, the errors of those written
+  // with a number before those that waited for one (sorted like them).
+  const mapErrors: string[] = [];
+  const writeErrors: string[] = [];
+  const pendingErrors: Array<{ key: PendingPatient; deferred: boolean; message: string }> = [];
+  const withoutMrn: PendingPatient[] = [];
+  const deferredMrn: PendingPatient[] = [];
+  const keyOf = (r: Record<string, any>): PendingPatient => ({ ms: timestampMs(r.createdAt), id: String(r.id) });
+
+  const flush = async (batch: Record<string, any>[]) => {
+    await dropUnavailableLinks(tableName, batch);
+    if (!isPatients) {
+      await writeRecords(tableName, batch, conflictStrategy, result, { onError: (r, m) => writeErrors.push(`Record ${r.id}: ${m}`) });
+      return;
+    }
+    await keepCurrentMrns(batch);
+    const withMrn = batch.filter((r) => "mrn" in r);
+    const without = batch.filter((r) => !("mrn" in r));
+    const deferred = await writeRecords(tableName, withMrn, conflictStrategy, result, {
+      onError: (r, m) => writeErrors.push(`Record ${r.id}: ${m}`),
+    });
+    // Written with no number now (an existing row keeps its own), numbered after the table.
+    const waiting = async (records: Record<string, any>[], list: PendingPatient[], isDeferred: boolean) => {
+      if (records.length === 0) return;
+      const alreadyHere = await existingWithoutMrn(records);
+      for (const r of records) if (!alreadyHere.has(r.id)) list.push(keyOf(r));
+      const rows = records.map((r) => ({ ...r, mrn: null }));
+      await writeRecords(tableName, rows, conflictStrategy, result, {
+        keep: ["mrn"],
+        onError: (r, m) => pendingErrors.push({ key: keyOf(r), deferred: isDeferred, message: `Record ${r.id}: ${m}` }),
+      });
+    };
+    await waiting(without, withoutMrn, false);
+    await waiting(deferred, deferredMrn, true);
+  };
+
+  let pending: Record<string, any>[] = [];
+  for await (const records of tableData.records()) {
+    for (const record of records) {
+      if (tracks) seen.note(tableName, record);
+      const mapped = mapRecord(record as Record<string, any>, tableName);
+      if (mapped) {
+        pending.push(mapped);
+        if (pending.length === BATCH_SIZE) {
+          await flush(pending);
+          pending = [];
+        }
+      } else {
+        result.failed++;
+        mapErrors.push(`Failed to map record (missing id or unknown table)`);
+      }
     }
   }
+  if (pending.length > 0) await flush(pending);
 
-  await dropUnavailableLinks(tableName, mappedRecords);
-
-  if (tableName === "patients") {
-    // Patients with a record number go first, then the sequence moves past them, then patients
-    // without one (or whose number another patient here already has) take new numbers, in
-    // creation order like the migration that introduced the numbers.
-    await keepCurrentMrns(mappedRecords);
-    const withMrn = mappedRecords.filter((r) => "mrn" in r);
-    const withoutMrn = sortByCreation(mappedRecords.filter((r) => !("mrn" in r)));
-    const deferred = await writeRecords(tableName, withMrn, conflictStrategy, result);
+  if (isPatients) {
     await bumpMrnSequence();
-    await writeRecords(tableName, [...withoutMrn, ...sortByCreation(deferred)], conflictStrategy, result);
+    const order = [...withoutMrn.sort(comparePending), ...deferredMrn.sort(comparePending)];
+    const seenIds = new Set<string>();
+    const ids: string[] = [];
+    for (const p of order) {
+      if (!seenIds.has(p.id)) {
+        seenIds.add(p.id);
+        ids.push(p.id);
+      }
+    }
+    await numberPendingPatients(ids);
     await bumpMrnSequence();
-    return result;
+    pendingErrors.sort((a, b) => Number(a.deferred) - Number(b.deferred) || comparePending(a.key, b.key));
   }
 
-  await writeRecords(tableName, mappedRecords, conflictStrategy, result);
+  result.errors = [...mapErrors, ...writeErrors, ...pendingErrors.map((e) => e.message)];
+  touched.addAll(seen);
   return result;
 }
 
@@ -539,50 +764,16 @@ async function restoreTable(
  * when patients are restored from a backup that has list rows, the rows come along, so the
  * conversion below never turns their summaries into duplicate, uncoded rows.
  */
-export function withCompanionTables(selectedTables: string[], backupData: BackupData): string[] {
+export function withCompanionTables(selectedTables: string[], tables: RestoreTables): string[] {
   const out = [...selectedTables];
   if (
     out.includes("patients") &&
     !out.includes("patient_list_items") &&
-    (backupData.tables.patient_list_items?.records?.length ?? 0) > 0
+    (tables("patient_list_items")?.recordCount ?? 0) > 0
   ) {
     out.push("patient_list_items");
   }
   return out;
-}
-
-/** Patient ids a restore of these tables may have touched. */
-export function touchedPatientIds(backupData: BackupData, tables: string[]): string[] {
-  const ids = new Set<string>();
-  if (tables.includes("patients")) {
-    for (const r of backupData.tables.patients?.records ?? []) {
-      if (typeof r?.id === "string") ids.add(r.id);
-    }
-  }
-  if (tables.includes("patient_list_items")) {
-    for (const r of backupData.tables.patient_list_items?.records ?? []) {
-      const id = r?.patient_id ?? r?.patientId;
-      if (typeof id === "string") ids.add(id);
-    }
-  }
-  return [...ids];
-}
-
-/** Prescription ids a restore of these tables may have touched. */
-export function touchedRxOrderIds(backupData: BackupData, tables: string[]): string[] {
-  const ids = new Set<string>();
-  if (tables.includes("rx_orders")) {
-    for (const r of backupData.tables.rx_orders?.records ?? []) {
-      if (typeof r?.id === "string") ids.add(r.id);
-    }
-  }
-  if (tables.includes("rx_order_items")) {
-    for (const r of backupData.tables.rx_order_items?.records ?? []) {
-      const id = r?.rx_order_id ?? r?.rxOrderId;
-      if (typeof id === "string") ids.add(id);
-    }
-  }
-  return [...ids];
 }
 
 /**
@@ -675,14 +866,41 @@ async function convertHistoryText(patientIds: string[]): Promise<RestoreTableRes
   return result;
 }
 
+
 /**
- * Restore selected tables from a backup, respecting FK dependency order.
+ * Restore selected tables from a backup parsed into memory, respecting FK
+ * dependency order.
  */
 export async function executeRestore(
   options: RestoreOptions,
 ): Promise<RestoreTableResult[]> {
-  const { backupData, conflictStrategy, destructive } = options;
-  const selectedTables = withCompanionTables(options.selectedTables, backupData);
+  const { backupData, ...rest } = options;
+  return restoreTables(tablesFromBackupData(backupData), rest);
+}
+
+/**
+ * Restore selected tables from a backup file read as a stream. The whole file
+ * is read and checked first (complete, valid JSON, supported version, right
+ * passphrase): a bad file throws BackupFileError before anything is written.
+ * Then each table's records are read again, table by table in FK order.
+ */
+export async function restoreBackupFile(
+  options: Omit<RestoreOptions, "backupData"> & { source: BackupSource },
+): Promise<RestoreTableResult[]> {
+  const { source, ...rest } = options;
+  const checked = await checkBackupFile(source);
+  return restoreTables(tablesFromBackupFile(source, checked), rest);
+}
+
+/**
+ * Restore selected tables, respecting FK dependency order.
+ */
+export async function restoreTables(
+  tables: RestoreTables,
+  options: Omit<RestoreOptions, "backupData">,
+): Promise<RestoreTableResult[]> {
+  const { conflictStrategy, destructive } = options;
+  const selectedTables = withCompanionTables(options.selectedTables, tables);
 
   // Q117: automatic sending to OpenEMR pauses before anything is written, until an admin resumes
   // it (restored rows keep their old times, so the change scan wouldn't see them; Phase 6).
@@ -741,10 +959,10 @@ export async function executeRestore(
   }
 
   const results: RestoreTableResult[] = [];
-  const restored: string[] = [];
+  const touched = new TouchedIds();
 
   for (const tableName of orderedTables) {
-    const tableData = backupData.tables[tableName];
+    const tableData = tables(tableName);
     if (!tableData) {
       results.push({
         tableName,
@@ -762,16 +980,16 @@ export async function executeRestore(
         tableName,
         tableData,
         conflictStrategy,
+        touched,
       );
       results.push(tableResult);
-      restored.push(tableName);
     } catch (error: any) {
       results.push({
         tableName,
         inserted: 0,
         updated: 0,
         skipped: 0,
-        failed: tableData.records?.length || 0,
+        failed: tableData.recordCount,
         errors: [`Table restore failed: ${error.message?.slice(0, 500)}`],
       });
     }
@@ -779,15 +997,13 @@ export async function executeRestore(
 
   // Only after every table is in: list rows restored after their patients must be present
   // before the old text is compared with them.
-  const patientIds = touchedPatientIds(backupData, restored);
-  if (patientIds.length > 0) {
-    const converted = await convertHistoryText(patientIds);
+  if (touched.patients.size > 0) {
+    const converted = await convertHistoryText([...touched.patients]);
     if (converted.inserted > 0 || converted.failed > 0) results.push(converted);
   }
 
-  const rxOrderIds = touchedRxOrderIds(backupData, restored);
-  if (rxOrderIds.length > 0) {
-    const rebuilt = await rebuildRxItems(rxOrderIds);
+  if (touched.rxOrders.size > 0) {
+    const rebuilt = await rebuildRxItems([...touched.rxOrders]);
     if (rebuilt.inserted > 0 || rebuilt.failed > 0) results.push(rebuilt);
   }
 

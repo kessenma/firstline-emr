@@ -51,6 +51,9 @@ export const organizationProfile = pgTable(
     showPoweredBy: boolean("show_powered_by").default(true).notNull(),
     // Which offline ICD-10-CM list phones search (Q93): "common" (default) or "extended".
     phoneCodeList: varchar("phone_code_list", { length: 16 }).default("common").notNull(),
+    // Who opens a mission's files besides its members and admins
+    // (@firstline/shared/media canOpenMissionFiles): "open_missions" (default) or "members".
+    missionFileAccess: varchar("mission_file_access", { length: 16 }).default("open_missions").notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

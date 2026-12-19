@@ -13,7 +13,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormField } from '@/components/form/PhoneFormField';
 import { CountriesList } from '@/data/countries.enum';
 import { LanguagesList } from '@/data/languages.enum';
-import { format } from 'date-fns';
+import { dobToLocalDate } from '@firstline/shared/patient-utils';
+import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
+import { chartSaveBody } from '@/lib/patients/patientGender';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
 import { PatientConsentLine } from './PatientConsentLine';
@@ -45,7 +47,8 @@ const patientFormSchema = z.object({
     patientName: z.string(),
     patientID: z.string(),
     language: z.string().optional(),
-    dob: z.date(),
+    // "YYYY-MM-DD" from the date field (dateOnly), or the chart's Date before it is edited.
+    dob: z.union([z.date(), z.string()]),
     bmi: z.string().optional(),
     country: z.string().optional(),
     city: z.string(),
@@ -70,7 +73,7 @@ type PatientFormValues = z.infer<typeof patientFormSchema> & {
     patientName: string;
     patientID: string;
     language?: string;
-    dob: Date;
+    dob: Date | string;
     bmi?: string;
     country?: string;
     city?: string;
@@ -118,7 +121,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         return expandedDetails
             ? {
                 ...expandedDetails,
-                dob: expandedDetails.dob ? new Date(expandedDetails.dob) : undefined,
+                dob: dobForApi(expandedDetails.dob) ?? undefined,
             }
             : {};
     }, [expandedDetails]);
@@ -159,12 +162,12 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
 
             // The form has no gender input (it held the gender preference), so gender isn't
             // sent. The six old history fields are never sent: they are list rows now.
+            // Calendar date of birth through the shared helper (chartSaveBody also keeps city
+            // and country strings).
             const { gender: _gender, ...rest } = data;
             const patientData: Record<string, unknown> = {
-                ...rest,
+                ...chartSaveBody(rest, dobForApi(data.dob) ?? undefined),
                 ...nextMeasures,
-                city: data.city || '', // Ensure city is always a string
-                country: data.country || '', // Ensure country is always a string
             };
             for (const key of LEGACY_FIELD_KEYS) delete patientData[key];
 
@@ -180,7 +183,10 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
                         setSavedMeasures(nextMeasures);
-                        setPatientInfo(patientData as unknown as PatientInfo); // Type assertion to ensure compatibility
+                        setPatientInfo({
+                            ...patientData,
+                            dob: dobToLocalDate(patientData.dob as string | undefined) ?? expandedDetails?.dob,
+                        } as unknown as PatientInfo); // Type assertion to ensure compatibility
                     } else {
                         console.error("Error updating patient:", response.statusText);
                         alert("Error: " + response.statusText);
@@ -198,7 +204,10 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
 
     useEffect(() => {
         if (expandedDetails && !form.formState.isDirty && !hasResetRef.current) {
-            form.reset(expandedDetails as unknown as PatientFormValues);
+            form.reset({
+                ...expandedDetails,
+                dob: dobForApi(expandedDetails.dob) ?? undefined,
+            } as unknown as PatientFormValues);
             hasResetRef.current = true;
         }
     }, [expandedDetails, form]);
@@ -221,11 +230,11 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     <FormProvider {...form}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {isEditing
-                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past'/>
+                                ? <DatePickerFormField name="dob" label="Date of Birth" type='past' dateOnly/>
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"
-                                    value={expandedDetails?.dob ? format(new Date(expandedDetails.dob), 'PPP') : 'N/A'}
+                                    value={dobDisplay(expandedDetails?.dob)}
                                 />
                             }
                         </div>

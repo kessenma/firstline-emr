@@ -58,12 +58,18 @@
 
 import {
   S3Client,
+  type S3ClientConfig,
   PutObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
   DeleteObjectCommand,
   DeleteObjectsCommand,
+  CreateMultipartUploadCommand,
+  UploadPartCommand,
+  ListPartsCommand,
+  CompleteMultipartUploadCommand,
+  AbortMultipartUploadCommand,
 } from "@aws-sdk/client-s3";
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -135,8 +141,25 @@ export interface UploadResult {
 // STORAGE SERVICE CLASS
 // ═══════════════════════════════════════════════════════════════════════════
 
+function s3ClientConfig(): S3ClientConfig {
+  const endpoint = process.env.OBJECT_STORAGE_ENDPOINT!;
+  return {
+    // A bare host means https. A full URL (http://localhost:9100) is used as
+    // given, for local development against RustFS without TLS.
+    endpoint: endpoint?.includes("://") ? endpoint : `https://${endpoint}`,
+    region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
+    credentials: {
+      accessKeyId: process.env.OBJECT_STORAGE_KEY!,
+      secretAccessKey: process.env.OBJECT_STORAGE_SECRET!,
+    },
+    forcePathStyle: true, // Required for RustFS - use path-style URLs (endpoint/bucket)
+  };
+}
+
 export class StorageService {
   private s3Client: S3Client;
+  /** For readObject / readObjectRange; see streamClient(). */
+  private streamingClient: S3Client | null = null;
   private bucket: string;
   private environment: string;
 
@@ -153,20 +176,9 @@ export class StorageService {
   constructor() {
     // Initialize S3 client for RustFS
     // Use path-style URLs for RustFS behind Caddy reverse proxy
-    const endpoint = process.env.OBJECT_STORAGE_ENDPOINT!;
     const bucket = process.env.OBJECT_STORAGE_BUCKET!;
 
-    this.s3Client = new S3Client({
-      // A bare host means https. A full URL (http://localhost:9100) is used as
-      // given, for local development against RustFS without TLS.
-      endpoint: endpoint?.includes("://") ? endpoint : `https://${endpoint}`,
-      region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
-      credentials: {
-        accessKeyId: process.env.OBJECT_STORAGE_KEY!,
-        secretAccessKey: process.env.OBJECT_STORAGE_SECRET!,
-      },
-      forcePathStyle: true, // Required for RustFS - use path-style URLs (endpoint/bucket)
-    });
+    this.s3Client = new S3Client(s3ClientConfig());
 
     this.bucket = bucket;
     this.environment = this.getEnvironment();
@@ -621,13 +633,13 @@ export class StorageService {
   }
 
   /**
-   * Read an object as a stream, without holding it in memory (FHIR API bulk files, which can be
-   * large). Returns null when it doesn't exist or can't be read.
+   * Open an object for streaming to a browser (the proxied media route).
+   * Returns null when the key doesn't exist; other storage errors throw.
    */
   async getObjectStream(key: string): Promise<{
     body: ReadableStream<Uint8Array>;
-    contentLength: number | undefined;
     contentType: string | undefined;
+    contentLength: number | undefined;
   } | null> {
     try {
       const response = await this.s3Client.send(
@@ -636,11 +648,15 @@ export class StorageService {
       if (!response.Body) return null;
       return {
         body: response.Body.transformToWebStream() as ReadableStream<Uint8Array>,
-        contentLength: response.ContentLength,
         contentType: response.ContentType,
+        contentLength: response.ContentLength,
       };
-    } catch {
-      return null;
+    } catch (error) {
+      const name = (error as { name?: string })?.name;
+      const status = (error as { $metadata?: { httpStatusCode?: number } })?.$metadata
+        ?.httpStatusCode;
+      if (name === "NoSuchKey" || name === "NotFound" || status === 404) return null;
+      throw error;
     }
   }
 
@@ -753,6 +769,166 @@ export class StorageService {
       // the totals.
       return { files, truncated: true };
     }
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // LARGE FILES (backups sent in parts; lib/backup/parts)
+  // Exact keys, no timestamp added. Nothing here holds a whole file in memory.
+  // ═════════════════════════════════════════════════════════════════════════
+
+  /** Write a small object at exactly `key`. */
+  async putObjectAt(
+    key: string,
+    body: Uint8Array | string,
+    contentType: string,
+  ): Promise<void> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  /** Start a multipart upload at `key`; returns its id. */
+  async createMultipartUpload(key: string, contentType: string): Promise<string> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const res = await this.s3Client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ContentType: contentType,
+      }),
+    );
+    if (!res.UploadId) throw new Error("Storage did not start the upload");
+    return res.UploadId;
+  }
+
+  /** Store one part (1-based); returns its ETag. */
+  async uploadPart(
+    key: string,
+    multipartId: string,
+    partNumber: number,
+    body: Uint8Array,
+  ): Promise<string> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const res = await this.s3Client.send(
+      new UploadPartCommand({
+        Bucket: this.bucket,
+        Key: key,
+        UploadId: multipartId,
+        PartNumber: partNumber,
+        Body: body,
+        ContentLength: body.length,
+      }),
+    );
+    if (!res.ETag) throw new Error(`Storage did not confirm part ${partNumber}`);
+    return res.ETag;
+  }
+
+  /** Every part stored so far, following pagination. */
+  async listParts(
+    key: string,
+    multipartId: string,
+  ): Promise<{ partNumber: number; size: number; etag: string }[]> {
+    const parts: { partNumber: number; size: number; etag: string }[] = [];
+    let marker: string | undefined;
+    do {
+      const res = await this.s3Client.send(
+        new ListPartsCommand({
+          Bucket: this.bucket,
+          Key: key,
+          UploadId: multipartId,
+          PartNumberMarker: marker,
+        }),
+      );
+      for (const p of res.Parts ?? []) {
+        if (p.PartNumber && p.ETag) {
+          parts.push({ partNumber: p.PartNumber, size: p.Size ?? 0, etag: p.ETag });
+        }
+      }
+      marker = res.IsTruncated ? String(res.NextPartNumberMarker ?? "") : undefined;
+    } while (marker);
+    return parts;
+  }
+
+  /** Join the parts into one object. */
+  async completeMultipartUpload(
+    key: string,
+    multipartId: string,
+    parts: { partNumber: number; etag: string }[],
+  ): Promise<void> {
+    await this.s3Client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: key,
+        UploadId: multipartId,
+        MultipartUpload: {
+          Parts: parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })),
+        },
+      }),
+    );
+  }
+
+  /** Drop a multipart upload and the parts stored for it. */
+  async abortMultipartUpload(key: string, multipartId: string): Promise<void> {
+    await this.s3Client.send(
+      new AbortMultipartUploadCommand({
+        Bucket: this.bucket,
+        Key: key,
+        UploadId: multipartId,
+      }),
+    );
+  }
+
+  /**
+   * The client for streaming reads. The SDK checks the whole-object checksum
+   * of an object stored with one PUT in a stream that keeps reading from the
+   * network while the caller is still busy, so a large object read slower
+   * than it arrives ends up in memory. These reads leave that check out
+   * (WHEN_REQUIRED); backups check themselves (SHA-256, the encryption tag).
+   */
+  private streamClient(): S3Client {
+    if (!this.streamingClient) {
+      this.streamingClient = new S3Client({
+        ...s3ClientConfig(),
+        responseChecksumValidation: "WHEN_REQUIRED",
+      });
+    }
+    return this.streamingClient;
+  }
+
+  /** Read an object as a stream of chunks. */
+  async *readObject(key: string): AsyncIterable<Uint8Array> {
+    const res = await this.streamClient().send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
+    if (!res.Body) throw new Error(`Object has no body: ${key}`);
+    // On the server the SDK returns a Node stream, which is async-iterable.
+    yield* res.Body as unknown as AsyncIterable<Uint8Array>;
+  }
+
+  /** Read bytes [start, end) of an object as a stream of chunks. */
+  async *readObjectRange(key: string, start: number, end: number): AsyncIterable<Uint8Array> {
+    if (end <= start) return;
+    const res = await this.streamClient().send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=${start}-${end - 1}` }),
+    );
+    if (!res.Body) throw new Error(`Object has no body: ${key}`);
+    // A store that ignores Range would send the whole object.
+    if (res.ContentLength !== undefined && res.ContentLength !== end - start) {
+      (res.Body as unknown as { destroy?: () => void }).destroy?.();
+      throw new Error(`Range read of ${key} returned ${res.ContentLength} bytes, expected ${end - start}`);
+    }
+    let got = 0;
+    for await (const chunk of res.Body as unknown as AsyncIterable<Uint8Array>) {
+      got += chunk.length;
+      yield chunk;
+    }
+    if (got !== end - start) throw new Error(`Read ${got} bytes of ${key}, expected ${end - start}`);
   }
 
   // ═════════════════════════════════════════════════════════════════════════

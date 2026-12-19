@@ -7,11 +7,14 @@ import { useForgotPasswordContext } from './ForgotPasswordContext';
 import PasswordFormField from "@/components/ui/passwordFormField";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from 'lucide-react';
+import { newPasswordProblem } from '@firstline/shared/user';
 
 const resetPasswordSchema = z.object({
-    newPassword: z.string()
-        .min(8, "Password must be at least 8 characters")
-        .regex(/(?=.*[0-9])/, "Password must contain at least one number"),
+    // The same rule the server checks (@firstline/shared/user).
+    newPassword: z.string().superRefine((value, ctx) => {
+        const problem = newPasswordProblem(value);
+        if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+    }),
     confirmNewPassword: z.string().min(8, "Password must be at least 8 characters"),
 }).refine((data) => data.newPassword === data.confirmNewPassword, {
     message: "Passwords must match",
@@ -21,7 +24,7 @@ const resetPasswordSchema = z.object({
 type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
 export function ResetPasswordStep() {
-    const { submitting, setSubmitting, handleResetPassword, setToast } = useForgotPasswordContext();
+    const { submitting, setSubmitting, handleResetPassword, setToast, resetError } = useForgotPasswordContext();
 
     const form = useForm<ResetPasswordFormValues>({
         resolver: zodResolver(resetPasswordSchema),
@@ -70,7 +73,7 @@ export function ResetPasswordStep() {
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
                 <PasswordFormField
                     fieldName="newPassword"
                     fieldLabel="New Password"
@@ -79,6 +82,11 @@ export function ResetPasswordStep() {
                     fieldName="confirmNewPassword"
                     fieldLabel="Confirm New Password"
                 />
+                {resetError ? (
+                    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+                        {resetError}
+                    </p>
+                ) : null}
                 <Button type="submit" className="w-full" disabled={submitting || !isFormValid}>
                     {submitting ? (
                         <>

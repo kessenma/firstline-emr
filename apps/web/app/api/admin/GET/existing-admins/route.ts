@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    console.log("Authorized admin session:", session.email);
+    console.log("Authorized admin session:", session.userId);
 
     // Fetch admins with user data using JOIN
     const adminsList = await db
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       .innerJoin(users, eq(admins.userId, users.id))
       .orderBy(desc(admins.adminStartDate));
 
-    console.log("Admins data fetched from database:", adminsList);
+    console.log(`Fetched ${adminsList.length} admins`);
 
     return NextResponse.json({ admins: adminsList }, { status: 200 });
   } catch (error) {

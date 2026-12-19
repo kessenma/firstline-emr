@@ -92,6 +92,7 @@ export {
   patientRxTranslations,
   getPatientRxTranslator,
   isRtlLanguage,
+  PATIENT_RX_KEYS_TO_REVIEW,
 } from './patient-rx-translations';
 
 export type {

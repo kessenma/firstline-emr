@@ -38,6 +38,15 @@ describe("validateProfileInput", () => {
     expect(validateProfileInput({ brandPatientPages: true }).patch).toEqual({ brandPatientPages: true });
   });
 
+  test("mission file access takes one of the two choices", () => {
+    expect(validateProfileInput({ missionFileAccess: "members" }).patch).toEqual({ missionFileAccess: "members" });
+    expect(validateProfileInput({ missionFileAccess: "open_missions" }).patch).toEqual({
+      missionFileAccess: "open_missions",
+    });
+    expect(validateProfileInput({ missionFileAccess: "everyone" }).errors.missionFileAccess).toBeDefined();
+    expect(validateProfileInput({ missionFileAccess: null }).errors.missionFileAccess).toBeDefined();
+  });
+
   test("non-object body", () => {
     expect(validateProfileInput(null).errors.body).toBeDefined();
   });

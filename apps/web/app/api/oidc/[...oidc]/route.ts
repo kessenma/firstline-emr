@@ -4,51 +4,24 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getOidcProvider } from '@/lib/oidc-provider';
-import { randomUUID, generateKeyPairSync, createHash } from 'crypto';
+import { getOidcClientId, isRegisteredRedirectUri, OidcConfigError } from '@/lib/oidc-config';
+import { renderOidcErrorPage } from '@/lib/oidc-error-page';
+import { constantTimeEqual } from '@/lib/constantTimeEqual';
+import { logOidcError } from '@/lib/oidc-log';
+import { randomUUID } from 'crypto';
 import { db } from '@/db/connection';
-import { oidcInteractions, oidcAuthorizationCodes, oidcAccessTokens } from '@/db/schema/oidc';
+import { oidcInteractions, oidcAccessTokens } from '@/db/schema/oidc';
+import { consumeAuthorizationCode } from '@/lib/oidc-codes';
+import { checkPkceRequest, pkceVerifierMatches } from '@/lib/oidc-pkce';
+import { hashAccessToken } from '@/lib/oidc-tokens';
+import { getOidcSigningKey } from '@/lib/oidc-signing-key';
 import { eq } from 'drizzle-orm';
 
-// RSA key pair for signing tokens - generated once per process
-let rsaKeyPair: { privateKey: string; publicKey: string } | null = null;
-let jwksCache: { keys: any[] } | null = null;
-
-function getRsaKeyPair() {
-  if (!rsaKeyPair) {
-    // Generate RSA key pair
-    const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-      modulusLength: 2048,
-      publicKeyEncoding: { type: 'spki', format: 'pem' },
-      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    });
-    rsaKeyPair = { privateKey, publicKey };
-  }
-  return rsaKeyPair;
-}
-
-// Convert PEM public key to JWK format
-function publicKeyToJwk(publicKeyPem: string): any {
-  const crypto = require('crypto');
-  const publicKey = crypto.createPublicKey(publicKeyPem);
-  const jwk = publicKey.export({ format: 'jwk' });
-
-  // Add required OIDC fields
-  return {
-    ...jwk,
-    kid: createHash('sha256').update(publicKeyPem).digest('hex').substring(0, 16),
-    use: 'sig',
-    alg: 'RS256',
-  };
-}
-
-function getJwks() {
-  if (!jwksCache) {
-    const { publicKey } = getRsaKeyPair();
-    jwksCache = {
-      keys: [publicKeyToJwk(publicKey)],
-    };
-  }
-  return jwksCache;
+// ID tokens are signed with one persistent RSA key (lib/oidc-signing-key.ts):
+// OIDC_SIGNING_KEY, or a key generated once and stored in the database.
+async function getJwks() {
+  const { jwk } = await getOidcSigningKey();
+  return { keys: [jwk] };
 }
 
 // Main handler for OIDC requests
@@ -92,16 +65,10 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       return NextResponse.json(config);
     }
 
-    // Handle JWKS endpoint
+    // Handle JWKS endpoint. A key that can't be loaded answers 503/500 (outer
+    // catch) rather than an empty set a client might cache.
     if (oidcPath === '/jwks') {
-      try {
-        const jwks = getJwks();
-        return NextResponse.json(jwks);
-      } catch (error) {
-        console.error('JWKS error:', error);
-        // Return empty keys if not available yet
-        return NextResponse.json({ keys: [] });
-      }
+      return NextResponse.json(await getJwks());
     }
 
     // Handle Authorization endpoint - redirect to login page
@@ -124,7 +91,7 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       }
 
       // Validate client_id
-      const expectedClientId = process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc';
+      const expectedClientId = getOidcClientId();
       if (clientId !== expectedClientId) {
         return NextResponse.json(
           { error: 'invalid_client', error_description: 'Unknown client' },
@@ -132,10 +99,31 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
         );
       }
 
+      // Only callback addresses registered for the client (exact match). An
+      // unknown one gets an error page here, never a redirect to it.
+      if (!isRegisteredRedirectUri(redirectUri)) {
+        return new NextResponse(
+          renderOidcErrorPage({
+            error: 'invalid_request',
+            error_description: 'This sign-in request uses a callback address that is not registered for this client.',
+          }),
+          { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+      }
+
       // Validate response_type
       if (responseType !== 'code') {
         return NextResponse.json(
           { error: 'unsupported_response_type', error_description: 'Only code response type is supported' },
+          { status: 400 }
+        );
+      }
+
+      // PKCE: a code_challenge, when sent, must use S256
+      const pkce = checkPkceRequest(codeChallenge, codeChallengeMethod);
+      if (!pkce.ok) {
+        return NextResponse.json(
+          { error: 'invalid_request', error_description: pkce.description },
           { status: 400 }
         );
       }
@@ -150,8 +138,8 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
           scope: scope || 'openid',
           state,
           nonce,
-          code_challenge: codeChallenge,
-          code_challenge_method: codeChallengeMethod,
+          code_challenge: pkce.challenge,
+          code_challenge_method: pkce.method,
         },
         prompt: { name: 'login' },
         uid: interactionId,
@@ -196,18 +184,26 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       // Check Authorization header for Basic auth
       const authHeader = req.headers.get('authorization');
       if (authHeader?.startsWith('Basic ')) {
-        const base64Credentials = authHeader.slice(6);
-        const credentials = atob(base64Credentials);
-        const [id, secret] = credentials.split(':');
-        clientId = decodeURIComponent(id);
-        clientSecret = decodeURIComponent(secret);
+        // client_secret_basic: "id:secret", each form-encoded; the secret may contain ':'
+        try {
+          const credentials = atob(authHeader.slice(6));
+          const sep = credentials.indexOf(':');
+          clientId = sep >= 0 ? decodeURIComponent(credentials.slice(0, sep)) : null;
+          clientSecret = sep >= 0 ? decodeURIComponent(credentials.slice(sep + 1)) : null;
+        } catch {
+          clientId = null;
+          clientSecret = null;
+        }
       }
 
       // Validate client credentials
-      const expectedClientId = process.env.OIDC_ZITADEL_CLIENT_ID || 'firstline-emr-oidc';
+      const expectedClientId = getOidcClientId();
       const expectedClientSecret = process.env.OIDC_ZITADEL_CLIENT_SECRET;
 
-      if (clientId !== expectedClientId || clientSecret !== expectedClientSecret) {
+      // Both checks always run; the secret is compared in constant time.
+      const clientIdOk = clientId === expectedClientId;
+      const clientSecretOk = constantTimeEqual(clientSecret, expectedClientSecret);
+      if (!clientIdOk || !clientSecretOk || !clientId) {
         return NextResponse.json(
           { error: 'invalid_client', error_description: 'Invalid client credentials' },
           { status: 401 }
@@ -222,61 +218,46 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
           );
         }
 
-        // Look up the authorization code
-        const authCodeResult = await db
-          .select()
-          .from(oidcAuthorizationCodes)
-          .where(eq(oidcAuthorizationCodes.id, code))
-          .limit(1);
+        // Load the signing key first, so a configuration problem doesn't use up the code
+        await getOidcSigningKey();
 
-        if (!authCodeResult.length) {
+        // Mark the code used in the same statement that checks it is unused
+        // and unexpired: a code is exchanged once.
+        const authCode = await consumeAuthorizationCode(code);
+
+        if (!authCode) {
           return NextResponse.json(
-            { error: 'invalid_grant', error_description: 'Invalid authorization code' },
-            { status: 400 }
-          );
-        }
-
-        const authCode = authCodeResult[0];
-
-        // Check if expired
-        if (new Date(authCode.expiresAt) < new Date()) {
-          return NextResponse.json(
-            { error: 'invalid_grant', error_description: 'Authorization code expired' },
-            { status: 400 }
-          );
-        }
-
-        // Check if already consumed
-        if (authCode.consumedAt) {
-          return NextResponse.json(
-            { error: 'invalid_grant', error_description: 'Authorization code already used' },
+            { error: 'invalid_grant', error_description: 'Invalid, expired or already used authorization code' },
             { status: 400 }
           );
         }
 
         const payload = authCode.payload as any;
 
-        // Validate redirect_uri matches
-        if (redirectUri && redirectUri !== payload.redirect_uri) {
+        // redirect_uri is required and must equal the address the code was
+        // issued for, which must still be a registered callback address
+        if (redirectUri !== payload.redirect_uri || !isRegisteredRedirectUri(redirectUri)) {
           return NextResponse.json(
             { error: 'invalid_grant', error_description: 'Redirect URI mismatch' },
             { status: 400 }
           );
         }
 
-        // Mark code as consumed
-        await db
-          .update(oidcAuthorizationCodes)
-          .set({ consumedAt: new Date() })
-          .where(eq(oidcAuthorizationCodes.id, code));
+        // A code issued for a code_challenge needs the matching code_verifier
+        if (!pkceVerifierMatches(payload, body.code_verifier)) {
+          return NextResponse.json(
+            { error: 'invalid_grant', error_description: 'Invalid code_verifier' },
+            { status: 400 }
+          );
+        }
 
         // Generate tokens
         const accessToken = randomUUID();
         const idToken = await generateIdToken(payload.accountId, payload.nonce, clientId);
 
-        // Store access token
+        // Store access token by its hash; the token itself goes only to the client
         await db.insert(oidcAccessTokens).values({
-          id: accessToken,
+          id: hashAccessToken(accessToken),
           grantId: authCode.grantId,
           payload: {
             accountId: payload.accountId,
@@ -313,11 +294,11 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
 
       const accessToken = authHeader.slice(7);
 
-      // Look up the access token
+      // Look up the access token by its hash
       const tokenResult = await db
         .select()
         .from(oidcAccessTokens)
-        .where(eq(oidcAccessTokens.id, accessToken))
+        .where(eq(oidcAccessTokens.id, hashAccessToken(accessToken)))
         .limit(1);
 
       if (!tokenResult.length) {
@@ -371,13 +352,21 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
       { error: 'invalid_request', error_description: 'Endpoint not found' },
       { status: 404 }
     );
-  } catch (error: any) {
-    console.error('OIDC handler error:', error);
+  } catch (error: unknown) {
+    if (error instanceof OidcConfigError) {
+      console.error(`OIDC: ${error.message}`);
+      return NextResponse.json(
+        { error: 'server_error', error_description: 'Admin sign-in is not configured on this server' },
+        { status: 503 }
+      );
+    }
+
+    logOidcError('request', error);
 
     return NextResponse.json(
       {
         error: 'server_error',
-        error_description: error.message || 'An internal error occurred',
+        error_description: 'An internal error occurred',
       },
       { status: 500 }
     );
@@ -411,9 +400,8 @@ async function generateIdToken(
     || (process.env.NODE_ENV === 'production' ? 'https://firstline.care' : 'http://localhost:3000');
   const issuer = `${issuerBase}/api/oidc`;
 
-  // Get the key ID from JWKS
-  const jwks = getJwks();
-  const kid = jwks.keys[0]?.kid;
+  // The persistent signing key and its id (published at /jwks)
+  const { privateKeyPem, kid } = await getOidcSigningKey();
 
   const payload: any = {
     iss: issuer,
@@ -432,10 +420,8 @@ async function generateIdToken(
     payload.nonce = nonce;
   }
 
-  // Sign with RS256 using our RSA private key
-  const { privateKey } = getRsaKeyPair();
-
-  return jwt.default.sign(payload, privateKey, {
+  // Sign with RS256 using the persistent RSA private key
+  return jwt.default.sign(payload, privateKeyPem, {
     algorithm: 'RS256',
     header: { alg: 'RS256', typ: 'JWT', kid },
   });

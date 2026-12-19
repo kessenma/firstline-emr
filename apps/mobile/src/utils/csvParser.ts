@@ -1,7 +1,8 @@
 // CSV parsing + validation + fuzzy matching for bulk patient upload
 // Ported from apps/web/components/create-patient/BulkPatientUploadCSV.tsx
 
-import { CountriesList, CountryCodesList } from '../data/countries';
+import { CountriesList, CountryCodesList } from '@firstline/shared/constants';
+import { parseCsv } from '@firstline/shared/csv';
 import { LanguagesList } from '../data/languages';
 import { DoctorSpecialties } from '../data/doctorSpecialty';
 import {
@@ -11,10 +12,10 @@ import {
   csvRowListItems,
 } from './patientFormListItems';
 
-// Valid enum values
-const VALID_LANGUAGES = LanguagesList as string[];
-const VALID_COUNTRIES = CountriesList as string[];
-const VALID_COUNTRY_CODES = CountryCodesList as string[];
+// Valid enum values: the same shared lists the create-patient form and the web upload use
+export const VALID_LANGUAGES = LanguagesList as string[];
+export const VALID_COUNTRIES = CountriesList as string[];
+export const VALID_COUNTRY_CODES = CountryCodesList as string[];
 const VALID_GENDERS = ['Male', 'Female'];
 
 /** Every column the template has, in its order (the same columns as the web template). */
@@ -266,27 +267,6 @@ function validateEnumField(
   return value;
 }
 
-// Handle CSV values that might contain commas within quotes
-function parseCSVLine(line: string): string[] {
-  const result: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === ',' && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  result.push(current.trim());
-  return result;
-}
-
 /**
  * The POST /api/patient body for one parsed row. The list cells (problems, surgeries, family
  * history, medicines, allergies) go as `listItems` (one row per item in the cell,
@@ -315,18 +295,19 @@ export function csvRowPayload(p: ParsedPatientRow): Record<string, unknown> {
   };
 }
 
-// Main CSV parser
+// Main CSV parser. Cells follow RFC 4180 (quoted cells may hold commas, "" and line
+// breaks); the shared reader is the same one the web upload uses.
 export function parseCSV(
   text: string,
 ): { rows: ParsedPatientRow[]; issues: ValidationIssue[] } {
   const specialtyOptions = DoctorSpecialties as string[];
-  const lines = text.trim().split('\n');
+  const records = parseCsv(text).map((cells) => cells.map((c) => c.trim()));
 
-  if (lines.length < 2) {
+  if (records.length < 2) {
     throw new Error('CSV must have a header row and at least one data row');
   }
 
-  const headers = lines[0].split(',').map((h) => h.trim());
+  const headers = records[0];
   const missingHeaders = CSV_HEADERS.filter((h) => !headers.includes(h));
   if (missingHeaders.length > 0) {
     throw new Error(`Missing required columns: ${missingHeaders.join(', ')}`);
@@ -335,14 +316,13 @@ export function parseCSV(
   const rows: ParsedPatientRow[] = [];
   const issues: ValidationIssue[] = [];
 
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-
-    const values = parseCSVLine(line);
+  for (let i = 1; i < records.length; i++) {
+    const values = records[i];
+    // Spreadsheet row number: the header is row 1, a multi-line cell is still one row.
+    const rowNum = i + 1;
     if (values.length !== headers.length) {
       throw new Error(
-        `Row ${i + 1} has ${values.length} columns, expected ${headers.length}`,
+        `Row ${rowNum} has ${values.length} columns, expected ${headers.length}`,
       );
     }
 
@@ -350,8 +330,6 @@ export function parseCSV(
     headers.forEach((header, index) => {
       row[header] = values[index];
     });
-
-    const rowNum = i + 1;
 
     // Validate and auto-correct enum fields
     const gender = validateEnumField(

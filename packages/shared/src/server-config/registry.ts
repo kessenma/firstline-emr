@@ -231,6 +231,8 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OBJECT_STORAGE_BUCKET", feature: "storage", need: "required", source: "fixed", secret: false, services: WN, description: "Bucket name.", example: "firstline-media" },
   { name: "OBJECT_STORAGE_REGION", feature: "storage", need: "optional", source: "fixed", secret: false, services: WN, description: "Storage region.", example: "us-east-1", fallback: "us-east-1." },
   { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
+  { name: "BACKUP_UPLOAD_MAX_GB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup the admin dashboard accepts, in gigabytes. It is sent in parts, so no request holds the whole file.", example: "50", fallback: "50." },
+  { name: "BACKUP_SINGLE_UPLOAD_MAX_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup accepted in one request (the Setup page, the iPhone app), in megabytes. The server holds such a file in memory while it reads it.", example: "500", fallback: "500." },
   { name: "OBJECT_STORAGE_BROWSE_PREFIX", feature: "storage", need: "optional", source: "fixed", secret: false, services: W, description: "Folder the admin storage browser starts in." },
 
   // email
@@ -280,8 +282,9 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OIDC_PROVIDER_SECRET", feature: "sso", need: "required", source: "generated", secret: true, services: W, description: "Signs sign-in provider cookies." },
   { name: "OIDC_ZITADEL_CLIENT_ID", feature: "sso", need: "required", source: "you", secret: false, services: W, description: "Zitadel client ID." },
   { name: "OIDC_ZITADEL_CLIENT_SECRET", feature: "sso", need: "required", source: "you", secret: true, services: W, description: "Zitadel client secret." },
+  { name: "OIDC_SIGNING_KEY", feature: "sso", need: "optional", source: "you", secret: true, services: W, description: "RSA private key (PEM, base64 PEM or JWK) that signs sign-in ID tokens.", fallback: "A key generated once and stored in the database, encrypted with TOTP_ENCRYPTION_KEY." },
   { name: "ZITADEL_DOMAIN", feature: "sso", need: "required", source: "you", secret: false, services: W, description: "Zitadel host name." },
-  { name: "ZITADEL_CALLBACK_URL", feature: "sso", need: "optional", source: "domain", secret: false, services: W, description: "Zitadel's callback address." },
+  { name: "ZITADEL_CALLBACK_URL", feature: "sso", need: "optional", source: "domain", secret: false, services: W, description: "Zitadel's callback address; admin sign-in sends codes only to it (comma-separated for several).", fallback: "https://<ZITADEL_DOMAIN>/ui/login/login/externalidp/callback." },
   { name: "ZITADEL_MASTERKEY", feature: "sso", need: "optional", source: "you", secret: true, services: W, description: "Lets backups include the identity database." },
   { name: "ZITADEL_VERSION", feature: "sso", need: "optional", source: "fixed", secret: false, services: W, description: "Zitadel version, recorded in backups." },
 

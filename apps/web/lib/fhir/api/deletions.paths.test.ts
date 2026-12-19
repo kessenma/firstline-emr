@@ -32,6 +32,8 @@ const ALLOWED: Record<string, string> = {
   "lib/rx/items.ts": "writeRxItems: records the lines that are gone before deleting them",
   "lib/fhir/import/undo.ts": "records visit rows and patients before deleting them",
   "lib/backup/restoreService.ts": "a restore, not a deletion: `_since` before it returns everything (RD10)",
+  "lib/backup/testing/restoreInMemory.ts":
+    "the frozen in-memory restore the streaming restore is compared with in tests (not used by the app)",
 };
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -60,7 +62,7 @@ describe("hard deletes of served rows (RD18)", () => {
 
   test("the allowed files (except restore) use the deletion records", () => {
     for (const f of Object.keys(ALLOWED)) {
-      if (f.endsWith("restoreService.ts") || f.endsWith("deletions.ts")) continue;
+      if (f.endsWith("restoreService.ts") || f.endsWith("restoreInMemory.ts") || f.endsWith("deletions.ts")) continue;
       expect(readFileSync(join(WEB, f), "utf8")).toMatch(/recordPatientDeletions|recordFromSnapshot/);
     }
   });

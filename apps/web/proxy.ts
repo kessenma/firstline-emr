@@ -2,6 +2,7 @@
 import { isPhone } from "@/lib/staff-bot/openInApp";
 import { CLI_DOWNLOAD_PATH, isCliBearer } from "@firstline/shared/cli";
 import { CLI_NOT_ON_THIS_ROUTE, cliTokenAllowedPath } from "@/lib/cli/words";
+import { constantTimeEqual } from "@/lib/constantTimeEqual";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoDecision } from "@/lib/demo/policy";
 import { noteDemoWrite } from "@/lib/demo/activity";
@@ -73,8 +74,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
   // 1. Define public routes that don't require authentication
   const publicRoutes = [
     "/api/auth",
-    "/api/mobile-auth",
-    "/api/test-mobile-auth",
     "/auth",
     "/rx-order",
     "/create-med-evac-patient",
@@ -156,7 +155,7 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     const authHeader = req.headers.get("authorization");
     if (authHeader?.startsWith("Bearer ")) {
       const providedKey = authHeader.substring(7);
-      if (providedKey === process.env.FIRSTLINE_SERVICE_KEY) {
+      if (constantTimeEqual(providedKey, process.env.FIRSTLINE_SERVICE_KEY)) {
         return NextResponse.next();
       }
     }
@@ -183,7 +182,10 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  // 6. For protected admin routes, check if user is admin
+  // 6. Admin pages: a first filter for the UI only. The cookie's isAdmin is
+  // re-read from the database on every session read (lib/auth.ts jwt
+  // callback), and the decision itself is made again from the database by
+  // each admin page (requireAdmin in lib/dal.ts) and every /api/admin route.
   if (pathname.startsWith("/adminDashboard") || pathname.startsWith("/admin")) {
     if (!token || !token.isAdmin) {
       if (isDev) console.log("🔒 [Proxy] ❌ Not admin, redirecting to home");

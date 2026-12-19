@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
 
     console.log(
       "[ClearCompleted API] Clear completed items requested by:",
-      session.email,
+      session.userId,
     );
 
     // In a real implementation, you would:

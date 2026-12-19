@@ -63,8 +63,7 @@ export async function POST(request: NextRequest) {
       })
       .where(eq(users.id, userId));
 
-    console.log("Generated reset link:", resetLink);
-    console.log("Reset link expiration:", expiration);
+    console.log("Reset link created for user:", userId, "expires:", expiration);
 
     return NextResponse.json({
       resetLink,

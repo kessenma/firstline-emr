@@ -8,6 +8,7 @@
     "kill-metro": "lsof -ti:8081 | xargs kill -9 2>/dev/null || echo 'No process on port 8081'",
     "lint": "eslint .",
     "test": "jest",
+    "test:tz": "TZ=America/New_York jest src/utils/__tests__/dobDisplay.test.ts && TZ=Asia/Amman jest src/utils/__tests__/dobDisplay.test.ts",
     "ios": "eval \"$(rbenv init -)\" && SIM_UDID=\"$(node scripts/ios-destinations.js 'iPhone 17 Pro')\" && rock run:ios --device \"$SIM_UDID\"",
     "ios-dynamic": "node scripts/pick-ios-destination.js",
     "ios:device": "./scripts/run-on-device.sh",

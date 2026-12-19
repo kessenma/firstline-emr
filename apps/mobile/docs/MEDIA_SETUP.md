@@ -187,8 +187,9 @@ apps/mobile/src/
 │   ├── useMessages.ts           # Fetches message threads
 │   └── useMediaManager.ts       # Fetches signed URLs for media
 ├── screens/
-│   ├── MessagesScreen.tsx       # Message thread list
-│   └── ThreadDetailScreen.tsx   # Individual thread view
+│   ├── MessagesScreen.tsx       # Message thread list (renders messages/MessagesScreenView.tsx)
+│   └── messages/threads/
+│       └── ThreadDetailScreenView.tsx  # Individual thread view
 └── types/
     └── messages.ts              # Shared TypeScript types
 ```

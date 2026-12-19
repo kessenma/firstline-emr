@@ -156,8 +156,8 @@ Progress:
 
 **Files to migrate:**
 - `apps/mobile/src/screens/PatientDashboardScreenView.tsx`
-- `apps/mobile/src/screens/PatientDetailScreenView.tsx`
-- `apps/mobile/src/screens/PatientChartScreenView.tsx`
+- `apps/mobile/src/screens/PatientDetailScreenView.tsx` (since removed)
+- `apps/mobile/src/screens/PatientChartScreenView.tsx` (since removed)
 - `apps/mobile/src/components/MobilePatientDashboardTable.tsx`
 - `apps/mobile/src/screens/CountryPickerSheet.tsx`
 - `apps/mobile/src/screens/LanguagePickerSheet.tsx`
@@ -165,18 +165,18 @@ Progress:
 
 **Wrapper screens** (verify they pass context correctly):
 - `apps/mobile/src/screens/PatientDashboardScreen.tsx`
-- `apps/mobile/src/screens/PatientDetailScreen.tsx`
+- `apps/mobile/src/screens/PatientDetailScreen.tsx` (since removed)
 - `apps/mobile/src/screens/PatientChartScreen.tsx`
 - `apps/mobile/src/screens/MessagesScreen.tsx`
 - `apps/mobile/src/screens/ProfileScreen.tsx`
-- `apps/mobile/src/screens/ThreadDetailScreen.tsx`
+- `apps/mobile/src/screens/ThreadDetailScreen.tsx` (since removed; the thread view is `messages/threads/ThreadDetailScreenView.tsx`)
 
 **Acceptance:** Patient dashboard, detail, and chart screens render correctly in both modes.
 
 Progress:
 - [x] PatientDashboardScreenView.tsx — migrated from `lightTheme.colors` to `useThemeColors()`
-- [x] PatientDetailScreenView.tsx — migrated from `lightTheme.colors` to `useThemeColors()`
-- [x] PatientChartScreenView.tsx — migrated from `lightTheme.colors` to `useThemeColors()`
+- [x] PatientDetailScreenView.tsx — migrated from `lightTheme.colors` to `useThemeColors()` (since removed)
+- [x] PatientChartScreenView.tsx — migrated from `lightTheme.colors` to `useThemeColors()` (since removed)
 - [x] MobilePatientDashboardTable.tsx — migrated from `lightTheme.colors` to `useThemeColors()`
 - [x] Picker sheets (Country, Language, Specialty) — already clean, delegate to themed MultiSelectSheet
 - [x] Verify wrapper screens — pass-through only, no colors
@@ -224,7 +224,7 @@ Progress:
 - [x] DownloadProgressBadge.tsx — migrated badge colors to `useThemeColors()`
 - [x] FullScreenMediaViewer.tsx — intentionally dark media viewer (white-on-black overlay), no migration needed
 - [x] InfiniteScroll.tsx — no colors at all, already clean
-- [x] Table.tsx — file does not exist
+- [x] Table.tsx — file does not exist (`ui/Table/Table.tsx` was unused and has since been removed)
 - [x] RadioCardField.tsx — wrapper only, RadioCardSelector already uses `useThemeColors()`
 
 ## Phase 5: Admin Dashboard
@@ -254,7 +254,7 @@ Progress:
 
 Progress:
 - [x] ConnectionStatusOverlay.tsx — uses palette constants for gradient overlay, intentionally static, works in both modes
-- [x] CreatePatientSheet.tsx — file does not exist
+- [x] CreatePatientSheet.tsx — file does not exist (`create-patient/CreatePatientSheet.tsx` was unused and has since been removed)
 - [x] ErrorBoundary.tsx — class component refactored: extracted `ErrorBoundaryFallback` functional component with `useThemeColors()`
 - [x] ErrorCard.tsx — migrated all 10 hardcoded colors to `useThemeColors()`
 - [x] Final sweep for remaining hardcoded colors — 36 additional files cleaned across components/, screens/admin/, screens/user-profile/

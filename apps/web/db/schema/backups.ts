@@ -7,6 +7,7 @@ import {
   timestamp,
   json,
   integer,
+  bigint,
   boolean,
   index,
   pgEnum,
@@ -102,7 +103,8 @@ export const backups = pgTable(
       .references(() => users.id),
     fileName: varchar("file_name", { length: 255 }).notNull(),
     filePath: text("file_path").notNull(),
-    fileSize: integer("file_size").notNull(),
+    // bigint: backups sent in parts may be larger than 2 GiB.
+    fileSize: bigint("file_size", { mode: "number" }).notNull(),
     status: backupStatusEnum("status").default("uploading").notNull(),
     backupMode: backupModeEnum("backup_mode").default("clinical").notNull(),
     backupSource: backupSourceEnum("backup_source").default("mobile").notNull(),

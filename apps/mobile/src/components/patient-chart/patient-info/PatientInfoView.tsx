@@ -25,7 +25,7 @@ import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../../utils/textScale';
 import { getApiUrl } from '../../../config';
-import { format } from 'date-fns';
+import { dobDisplay } from '../../../utils/dobDisplay';
 
 // Countries and languages lists for dropdowns
 import { CountriesList } from '../../../data/countries';
@@ -265,9 +265,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     );
   }
 
-  const dobDisplay = patientInfo.dob
-    ? format(new Date(patientInfo.dob), 'PPP')
-    : 'N/A';
+  const dobDisplayText = dobDisplay(patientInfo.dob);
 
   const content = (
     <ScrollView
@@ -342,7 +340,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
           fieldLabel="Name"
           value={patientInfo.patientName}
         />
-        <ReadOnlyField fieldName="dob" fieldLabel="Date of Birth" value={dobDisplay} />
+        <ReadOnlyField fieldName="dob" fieldLabel="Date of Birth" value={dobDisplayText} />
         <ReadOnlyField
           fieldName="gender"
           fieldLabel="Gender"

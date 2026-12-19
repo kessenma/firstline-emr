@@ -67,7 +67,7 @@ describe('rx_order_items on the phone (Q71)', () => {
     const web = webColumns('rx_order_items');
     expect(web.length).toBeGreaterThan(10);
     expect([...rules[0]].sort()).toEqual([...web].sort());
-    // Same bucket as the rx_orders table query (admins' `global`)
+    // Same bucket as the rx_orders table query (`medication_orders`, every approved user)
     const block = SYNC_RULES.slice(SYNC_RULES.indexOf('FROM rx_orders\n'), SYNC_RULES.indexOf('FROM rx_order_items'));
     expect(block).not.toMatch(/^ {2}[a-z_]+:\s*$/m); // no bucket boundary in between
   });

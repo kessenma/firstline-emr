@@ -16,6 +16,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+import { formatBytes } from "@/lib/backup/parts/limits";
 
 interface TablePreview {
   tableName: string;
@@ -63,6 +64,7 @@ export default function SetupPage() {
   // One-time setup code (servers installed with the installer have one)
   const [codeRequired, setCodeRequired] = useState(false);
   const [setupCode, setSetupCode] = useState("");
+  const [maxUploadBytes, setMaxUploadBytes] = useState<number | null>(null);
   const [codeAccepted, setCodeAccepted] = useState(false);
   const [codeError, setCodeError] = useState("");
   const [isCheckingCode, setIsCheckingCode] = useState(false);
@@ -92,6 +94,7 @@ export default function SetupPage() {
       .then((data) => {
         setDbIsEmpty(data.isEmpty);
         setCodeRequired(!!data.setupCodeRequired);
+        if (typeof data.maxUploadBytes === "number") setMaxUploadBytes(data.maxUploadBytes);
         if (!data.isEmpty) {
           router.replace("/auth");
         }
@@ -105,6 +108,14 @@ export default function SetupPage() {
   // Upload and preview
   const handleUpload = useCallback(async () => {
     if (!file || passphrase.length < 12) return;
+    if (maxUploadBytes !== null && file.size > maxUploadBytes) {
+      setUploadError(
+        `This backup is ${formatBytes(file.size)}; the Setup page takes up to ${formatBytes(maxUploadBytes)}. ` +
+          "Create the admin account instead, then import the backup from the admin dashboard " +
+          "(Database Backups), which takes larger files.",
+      );
+      return;
+    }
 
     setIsUploading(true);
     setUploadError("");
@@ -113,10 +124,11 @@ export default function SetupPage() {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("passphrase", passphrase);
-      formData.append("setupCode", setupCode);
 
+      // The code goes in a header so the server checks it before reading the file.
       const res = await fetch("/api/setup/upload-and-preview", {
         method: "POST",
+        headers: setupCode ? { "X-Setup-Code": setupCode } : undefined,
         body: formData,
       });
 
@@ -133,7 +145,7 @@ export default function SetupPage() {
     } finally {
       setIsUploading(false);
     }
-  }, [file, passphrase]);
+  }, [file, passphrase, setupCode, maxUploadBytes]);
 
   // Execute restore
   const handleRestore = useCallback(async () => {

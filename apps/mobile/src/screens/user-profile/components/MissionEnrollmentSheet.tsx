@@ -20,7 +20,9 @@ import {
   Clock,
   LogOut,
   UserPlus,
+  Info,
 } from 'lucide-react-native';
+import { isMissionOpenToJoin } from '@firstline/shared/media';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
@@ -43,6 +45,8 @@ interface MissionEnrollmentSheetProps {
   onClose: () => void;
   myMissions: MissionOption[];
   allMissions: MissionOption[];
+  /** Opens a mission's sheet (details, hospitals, files) from Available Missions. */
+  onOpenMission?: (mission: MissionOption) => void;
 }
 
 export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
@@ -50,6 +54,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
   onClose,
   myMissions,
   allMissions,
+  onOpenMission,
 }) => {
   const colors = useThemeColors();
   const { isConnected } = useSyncStatus({
@@ -103,7 +108,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
     const pendingIds = new Set(pendingRequests.map((r) => r.missionId));
     return allMissions.filter(
       (m) =>
-        (m.status === 'planned' || m.status === 'active') &&
+        isMissionOpenToJoin(m.status) &&
         !memberIds.has(m.id) &&
         !pendingIds.has(m.id),
     );
@@ -364,6 +369,17 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
                       {mission.status}
                     </Text>
                   </View>
+                  {onOpenMission && (
+                    <TouchableOpacity
+                      onPress={() => onOpenMission(mission)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`About ${mission.name}`}
+                      style={styles.infoButton}
+                    >
+                      <Info size={18} color={colors.primary} />
+                    </TouchableOpacity>
+                  )}
                 </TouchableOpacity>
               );
             })
@@ -400,6 +416,9 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
 };
 
 const styles = StyleSheet.create({
+  infoButton: {
+    paddingLeft: spacing.sm,
+  },
   container: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxxl,

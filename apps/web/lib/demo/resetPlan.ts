@@ -24,6 +24,10 @@ export const KEEP_TABLES = [
   "cpt_codes",
   // The code lists (ICD-10-CM, LOINC, RxNorm) that scripts/load-codes.ts fills at startup.
   "code_concepts",
+  // The admin sign-in (OIDC) signing key: server configuration made once on
+  // first use, not visitor data. The running server keeps it in memory, so
+  // wiping it would only make the next restart sign with a different key.
+  "oidc_signing_keys",
 ] as const;
 
 /**

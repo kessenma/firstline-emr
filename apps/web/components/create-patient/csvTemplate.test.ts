@@ -80,6 +80,15 @@ describe("web CSV gender column (Q90)", () => {
     expect(CSV_GENDER_REQUIRED).toBe("gender is required (Male, Female, Other or Prefer not to say)");
   });
 
+  test("a quoted cell with a line break stays one cell of one row (RFC 4180)", () => {
+    const header = OLD_TEMPLATE.split("\n")[0];
+    const file = `${header}\r\nFatima,Ali,1985-06-20,Female,English,"Back pain\nsince March, ""worse"" at night",None,No allergies,Ramallah,Palestine - West Bank,+970,598765432,Spine\r\nOmar,Haddad,1979-02-02,Male,English,Cough,None,No allergies,Ramallah,Palestine - West Bank,+970,598765433,Spine`;
+    const records = readCsvRecords(file);
+    expect(records.map((r) => r.rowNum)).toEqual([2, 3]);
+    expect(records[0].row.chiefComplaint).toBe('Back pain\nsince March, "worse" at night');
+    expect(records[1].row.firstName).toBe("Omar");
+  });
+
   test("every patient_gender value is accepted, case corrected; anything else is an error", () => {
     expect(CSV_GENDERS).toEqual(["Male", "Female", "Other", "Prefer not to say"]);
     expect(csvGender("Other")).toEqual({ value: "Other", corrected: false, error: null });

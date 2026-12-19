@@ -86,7 +86,7 @@
    - Added getPatientSpecialtyBreakdown() method
    - 68 lines added
 
-✅ apps/mobile/src/viewModels/admin/index.ts
+✅ apps/mobile/src/viewModels/admin/index.ts (barrel file since removed: import each view model from its own file)
    - Exported useStatisticsViewModel
 
 ✅ apps/mobile/src/components/admin/AdminDashboardView.tsx

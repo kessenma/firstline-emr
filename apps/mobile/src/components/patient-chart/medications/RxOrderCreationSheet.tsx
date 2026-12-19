@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Plus, Trash2, UserCheck } from 'lucide-react-native';
 import { BottomSheet, BottomSheetScrollView, BottomSheetKeyboardSpacer } from '../../BottomSheet';
-import { Button } from '../../ui/Button';
+import { Button, buttonContentColor } from '../../ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
 import { useRxOrderForm } from './useRxOrderForm';
@@ -40,6 +40,10 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
     const success = await vm.submit();
     if (success) onClose();
   }, [vm, onClose]);
+
+  // The Button draws the disabled look; the label takes its content color.
+  const submitDisabled = !vm.isFormComplete || vm.isLoading;
+  const submitColor = buttonContentColor('default', colors, submitDisabled);
 
   return (
     <BottomSheet
@@ -145,14 +149,14 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
             <Button
               variant="default"
               onPress={handleSubmit}
-              style={[styles.submitButton, !vm.isFormComplete && { opacity: 0.4 }]}
-              disabled={!vm.isFormComplete || vm.isLoading}
+              style={styles.submitButton}
+              disabled={submitDisabled}
               size="sm"
             >
               {vm.isLoading ? (
-                <ActivityIndicator size={16} color={colors.textInverse} />
+                <ActivityIndicator size={16} color={submitColor} />
               ) : (
-                <Text style={[styles.submitButtonText, { color: colors.textInverse }]}>
+                <Text style={[styles.submitButtonText, { color: submitColor }]}>
                   Create RX Prescription
                 </Text>
               )}

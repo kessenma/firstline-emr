@@ -110,7 +110,7 @@ All screens re-render with new role ✅
          │ ... Device comes back online ...
          │
          ▼
-useOfflineQueueSync detects connectivity
+Next PowerSync start (sign-in or app restart): AuthContext finds pending items
          │
          ▼
 OfflineAccountSwitcherService.processPendingQueue()
@@ -246,43 +246,19 @@ if (result.success) {
 }
 ```
 
-### 2. useOfflineQueueSync Hook
+### 2. Queue Processing
 
-React hook for automatic queue syncing.
-
-**Features:**
-- Auto-sync on app foreground
-- Auto-sync on connectivity change
-- Periodic polling
-- Manual sync trigger
-
-**Usage:**
+There is no hook that watches the queue. `AuthContext` calls
+`offlineAccountSwitcher.processPendingQueue()` after PowerSync starts (sign-in or app restart)
+when `getPendingCount()` is above 0. The admin PowerSync Test screen can also process or clear
+the queue by hand.
 
 ```typescript
-import { useOfflineQueueSync } from '../hooks/useOfflineQueueSync';
+import { offlineAccountSwitcher } from '../services/powersync/OfflineAccountSwitcherService';
 
-function MyComponent() {
-  const {
-    isOnline,
-    isSyncing,
-    pendingCount,
-    lastSyncAt,
-    syncNow,
-  } = useOfflineQueueSync({
-    autoSyncOnForeground: true,
-    autoSyncOnOnline: true,
-    pollingInterval: 30000,
-    debug: true,
-  });
-
-  return (
-    <View>
-      <Text>Status: {isOnline ? 'Online' : 'Offline'}</Text>
-      <Text>Pending: {pendingCount}</Text>
-      {isSyncing && <ActivityIndicator />}
-      <Button onPress={syncNow}>Sync Now</Button>
-    </View>
-  );
+const pendingCount = await offlineAccountSwitcher.getPendingCount();
+if (pendingCount > 0) {
+  const result = await offlineAccountSwitcher.processPendingQueue();
 }
 ```
 
@@ -410,13 +386,11 @@ console.log('[AccountSwitch] Result:', {
 });
 ```
 
-**Use hook for live monitoring:**
+**Check the queue:**
 ```typescript
-const { pendingCount, isOnline, lastSyncAt } = useOfflineQueueSync();
-
-useEffect(() => {
-  console.log('Queue status:', { pendingCount, isOnline, lastSyncAt });
-}, [pendingCount, isOnline, lastSyncAt]);
+const pendingCount = await offlineAccountSwitcher.getPendingCount();
+const items = await offlineAccountSwitcher.getPendingItems();
+console.log('Queue status:', { pendingCount, items });
 ```
 
 ---
@@ -425,32 +399,19 @@ useEffect(() => {
 
 ### Automatic Sync Triggers
 
-1. **App Foreground** (highest priority)
-   - User returns to app
-   - Checks for pending items
-   - Syncs if online and has pending
-
-2. **Connectivity Change** (high priority)
-   - Device reconnects to network
-   - PowerSync connection established
-   - Immediate queue processing
-
-3. **PowerSync Initialization** (medium priority)
+1. **PowerSync Initialization** (`AuthContext`)
    - After user login
    - After app restart
    - Processes queue in background
 
-4. **Periodic Polling** (low priority)
-   - Every 30 seconds (configurable)
-   - Checks online status
-   - Updates pending count
+The queue is not processed on app foreground, on reconnect or on a timer.
 
 ### Manual Sync
 
 Users can trigger manual sync:
 - PowerSync Test Screen → "Process Queue" button
 - Pull-to-refresh in Settings
-- Explicit `syncNow()` call
+- Explicit `offlineAccountSwitcher.processPendingQueue()` call
 
 ### Retry Logic
 
@@ -843,8 +804,8 @@ CREATE INDEX idx_user_profile_logs_is_admin_action ON user_profile_logs(is_admin
 
 3. **Monitor pending queue in UI**
    ```typescript
-   const { pendingCount } = usePendingQueueCount();
-   // Show badge if pendingCount > 0
+   const pendingCount = await offlineAccountSwitcher.getPendingCount();
+   // Show badge if pendingCount > 0 (as AccountSwitcher does)
    ```
 
 4. **Handle errors gracefully**

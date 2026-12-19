@@ -10,6 +10,12 @@ import {
   LIGHT_BACKGROUND,
   PHONE_CODE_LIST_SIZES,
 } from "@firstline/shared/org"
+import {
+  DEFAULT_MISSION_FILE_ACCESS,
+  MISSION_FILE_ACCESS_LABELS,
+  MISSION_FILE_ACCESS_VALUES,
+  isMissionFileAccess,
+} from "@firstline/shared/media"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -304,6 +310,47 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             </label>
           </RadioGroup>
           {vm.errors.phoneCodeList && <p className="mt-2 text-xs text-destructive">{vm.errors.phoneCodeList}</p>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Mission files</CardTitle>
+          <CardDescription>
+            Who can open a mission&apos;s files (attachments and hospital photos). Members and admins always can;
+            others can ask to join the mission.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <RadioGroup
+            value={vm.missionFileAccess}
+            onValueChange={(v) => {
+              if (isMissionFileAccess(v)) vm.setMissionFileAccess(v)
+            }}
+            aria-label="Who can open a mission's files"
+            className="flex flex-col gap-3"
+          >
+            {MISSION_FILE_ACCESS_VALUES.map((value) => (
+              <label key={value} className="flex cursor-pointer items-center gap-3 text-sm">
+                <RadioGroupItem value={value} id={`mission-files-${value}`} />
+                <span className="flex flex-wrap items-baseline gap-2">
+                  {MISSION_FILE_ACCESS_LABELS[value]}
+                  {value === DEFAULT_MISSION_FILE_ACCESS && (
+                    <span className="text-xs text-muted-foreground">Default</span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+          <Button
+            type="button"
+            onClick={vm.saveMissionFiles}
+            disabled={vm.savingMissionFiles || !vm.missionFileAccessChanged}
+            className="self-start"
+          >
+            {vm.savingMissionFiles && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save mission file setting
+          </Button>
         </CardContent>
       </Card>
     </div>

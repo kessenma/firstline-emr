@@ -49,7 +49,7 @@ This certifies that the **Statistics Section (3.9)** of the Mobile Admin Dashboa
 - [x] `UserCountStatistics` interface
 - [x] `ActivityMetrics` interface
 - [x] `StatisticsData` interface
-- [x] `StatisticsResponse` interface
+- [x] `StatisticsResponse` interface (since removed as unused)
 - [x] `DateRange` interface
 - [x] All types properly exported
 
@@ -174,7 +174,7 @@ This certifies that the **Statistics Section (3.9)** of the Mobile Admin Dashboa
 ```
 ✅ apps/mobile/src/types/admin.ts
 ✅ apps/mobile/src/utils/admin/adminApi.ts
-✅ apps/mobile/src/viewModels/admin/index.ts
+✅ apps/mobile/src/viewModels/admin/index.ts (barrel file since removed: import each view model from its own file)
 ✅ apps/mobile/src/components/admin/AdminDashboardView.tsx
 ✅ apps/mobile/package.json
 ✅ docs/mobile/admin-dashboard/IMPLEMENTATION_CHECKLIST.md

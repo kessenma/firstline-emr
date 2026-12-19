@@ -8,9 +8,17 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
 import { checkSetupCode } from "@/lib/setup/setupCode";
+import { setupTempKey } from "@/lib/setup/uploadGate";
 import { storageService } from "@/lib/storage";
-import { executeRestore } from "@/lib/backup/restoreService";
+import { restoreTables, tablesFromBackupFile } from "@/lib/backup/restoreService";
+import {
+  BackupFileError,
+  checkBackupFile,
+  storedBackupSource,
+} from "@/lib/backup/stream/backupFile";
 import { backupTablesFor } from "@/lib/backup/tables";
+
+const SETUP_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   try {
@@ -39,50 +47,53 @@ export async function POST(request: Request) {
       );
     }
 
-    // Find the temp backup file in S3
-    // The upload-and-preview route stores it at setup-temp/{setupToken}.json
-    // But storageService.upload prepends environment prefix, so we need to find it
-    const env = process.env.NODE_ENV === "production" ? "production" : "dev";
-    const tempFilePath = `${env}/setup-temp/${setupToken}.json`;
+    // The upload-and-preview route stored it at exactly this key.
+    if (typeof setupToken !== "string" || !SETUP_TOKEN.test(setupToken)) {
+      return NextResponse.json(
+        { message: "Setup session expired or invalid token" },
+        { status: 400 },
+      );
+    }
+    const tempFilePath = setupTempKey(storageService.getEnvironmentPrefix(), setupToken);
 
-    let signedUrl: string;
-    try {
-      signedUrl = await storageService.getSignedUrl(tempFilePath);
-    } catch {
+    const stored = await storageService.objectExists(tempFilePath);
+    if (!stored.exists) {
       return NextResponse.json(
         { message: "Setup session expired or invalid token" },
         { status: 400 },
       );
     }
 
-    // Download the backup JSON
-    const response = await fetch(signedUrl);
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: "Failed to retrieve backup data" },
-        { status: 500 },
-      );
+    // Read the backup JSON from storage as a stream: checked in full first,
+    // then each table read again on its own, so it never sits in memory.
+    const source = storedBackupSource(storageService, tempFilePath, null);
+    let checked;
+    try {
+      checked = await checkBackupFile(source);
+    } catch (err) {
+      if (err instanceof BackupFileError) {
+        return NextResponse.json({ message: err.message }, { status: 400 });
+      }
+      throw err;
     }
 
-    const backupData = await response.json();
-
     // Determine which tables to restore
-    const backupMode = backupData.backupMode || "clinical";
+    const backupMode = checked.summary.backupMode || "clinical";
     const allowedTables = backupTablesFor(backupMode);
 
-    const selectedTables = Object.keys(backupData.tables).filter((t) =>
-      allowedTables.includes(t),
-    );
+    const selectedTables = checked.summary.tables
+      .map((t) => t.tableName)
+      .filter((t) => allowedTables.includes(t));
 
     // Execute restore — on empty DB, skip strategy effectively just inserts everything
-    const results = await executeRestore({
-      backupData,
+    const results = await restoreTables(tablesFromBackupFile(source, checked), {
       selectedTables,
       conflictStrategy: "skip",
     });
 
     // If password reset was requested, update all imported users
-    if (requirePasswordReset && backupData.tables.users) {
+    const usersTable = checked.table("users");
+    if (requirePasswordReset && usersTable && !usersTable.layout.missing) {
       try {
         const { sql } = await import("drizzle-orm");
         await db.execute(
@@ -96,7 +107,7 @@ export async function POST(request: Request) {
 
     // Clean up temp file
     try {
-      await storageService.deleteByPrefix(tempFilePath);
+      await storageService.deleteObject(tempFilePath);
     } catch {
       // Non-fatal cleanup
     }

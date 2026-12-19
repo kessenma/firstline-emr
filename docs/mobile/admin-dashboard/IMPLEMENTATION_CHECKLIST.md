@@ -24,7 +24,7 @@ Before starting, ensure you have:
 - [x] Verify directory structure matches the plan
 
 ### 1.2 Shared Admin Utilities
-- [x] Create `apps/mobile/src/constants/api.ts`
+- [x] Create `apps/mobile/src/constants/api.ts` (since removed: endpoints come from `getApiUrl()` in `src/config`)
 - [x] Define API_BASE_URL and endpoint constants
 - [x] Create `apps/mobile/src/utils/storage.ts`
 - [x] Implement token storage utilities
@@ -116,7 +116,7 @@ Before starting, ensure you have:
   - [x] Add loading states
   - [x] Add empty state
   - [x] Add error state
-- [x] Create `NewSignupCard.tsx`
+- [x] Create `NewSignupCard.tsx` (since removed: the section uses the shared `UserCard`)
   - [x] Display user info
   - [x] Add checkbox for selection
   - [x] Add quick action buttons
@@ -369,7 +369,7 @@ Before starting, ensure you have:
 - Created API debug utility for health checks
 
 **Files Created**:
-- apps/mobile/src/constants/api.ts
+- apps/mobile/src/constants/api.ts (since removed)
 - apps/mobile/src/utils/storage.ts
 - apps/mobile/src/utils/admin/apiDebug.ts
 - Enhanced ErrorState with error details toggle
@@ -384,7 +384,7 @@ Before starting, ensure you have:
 - Token storage utilities
 
 **Configuration Required**:
-⚠️ **IMPORTANT**: Update `apps/mobile/src/constants/api.ts` with your backend URL:
+⚠️ **IMPORTANT** (historical): this step edited `apps/mobile/src/constants/api.ts`, since removed. The server address is now chosen in the app (`src/config/index.ts`). The old instructions were to set your backend URL:
 - For local development: Use your machine's IP address (e.g., `http://192.168.1.100:3000`)
 - For ngrok: Use your ngrok URL (e.g., `https://abc123.ngrok.io`)
 - For production: Use your production API URL
@@ -585,7 +585,7 @@ Use this space for implementation notes, blockers, or decisions made during deve
 **Files Created**:
 - apps/mobile/src/viewModels/admin/useNewSignupsViewModel.ts (247 lines)
 - apps/mobile/src/components/admin/sections/newSignups/NewSignupsView.tsx (514 lines)
-- apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx (257 lines)
+- apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx (257 lines, since removed)
 - apps/mobile/src/components/admin/sections/newSignups/index.ts
 
 **Files Modified**:

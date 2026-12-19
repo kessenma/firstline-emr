@@ -1,6 +1,8 @@
 // apps/web/app/api/setup/upload-and-preview/route.ts
 // Accepts an encrypted .firstline-backup file + passphrase, decrypts, validates,
 // stores temporarily, and returns a preview of the backup contents.
+// The setup code comes in the X-Setup-Code header; the file is capped at
+// BACKUP_SINGLE_UPLOAD_MAX_MB (larger backups go through the admin dashboard).
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
@@ -9,8 +11,11 @@ import crypto from "crypto";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { count } from "drizzle-orm";
-import { checkSetupCode } from "@/lib/setup/setupCode";
+import { readSetupUpload, setupTempKey } from "@/lib/setup/uploadGate";
+import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
 import { decryptBackup } from "@/lib/backup/encryptionService";
+import { BackupScanError, type BackupSummary } from "@/lib/backup/parts/jsonScan";
+import { summarizeBackupBytes } from "@/lib/backup/stream/backupFile";
 import { storageService } from "@/lib/storage";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { backupTablesFor } from "@/lib/backup/tables";
@@ -20,23 +25,18 @@ export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
   if (demoBlock) return demoBlock;
   try {
-    // Guard: only works when DB has no users
-    const [{ count: userCount }] = await db
-      .select({ count: count() })
-      .from(users);
-
-    if (userCount > 0) {
-      return NextResponse.json(
-        { message: "Setup is only available on an empty database" },
-        { status: 403 },
-      );
+    // Empty database, setup code (header) and size cap, all before the body is read.
+    const gate = await readSetupUpload(request, {
+      userCount: async () => {
+        const [{ count: userCount }] = await db.select({ count: count() }).from(users);
+        return userCount;
+      },
+      maxBytes: singleUploadMaxBytes(),
+    });
+    if (!gate.ok) {
+      return NextResponse.json(gate.body, { status: gate.status });
     }
-
-    const formData = await request.formData();
-    const codeCheck = checkSetupCode(request, formData.get("setupCode"));
-    if (!codeCheck.ok) {
-      return NextResponse.json({ message: codeCheck.message, setupCodeRequired: true }, { status: codeCheck.status });
-    }
+    const formData = await gate.body.formData();
     const file = formData.get("file") as File | null;
     const passphrase = formData.get("passphrase") as string | null;
 
@@ -67,54 +67,50 @@ export async function POST(request: Request) {
       );
     }
 
-    // Parse JSON
-    let parsedBackup: any;
+    // Read the JSON in place (a parsed copy would take several times the
+    // file's size in memory); only users and admins are kept, for the summary.
+    let summary: BackupSummary;
+    let kept: Map<string, unknown[]>;
     try {
-      parsedBackup = JSON.parse(jsonBuffer.toString("utf-8"));
-    } catch {
+      ({ summary, records: kept } = summarizeBackupBytes(jsonBuffer, ["users", "admins"]));
+    } catch (err) {
+      if (!(err instanceof BackupScanError)) throw err;
       return NextResponse.json(
-        { message: "Decrypted content is not valid JSON" },
+        {
+          message: err.message.startsWith("Invalid backup format")
+            ? "Invalid backup format: missing version or tables"
+            : "Decrypted content is not valid JSON",
+        },
         { status: 400 },
       );
     }
 
-    if (!parsedBackup.version || !parsedBackup.tables) {
-      return NextResponse.json(
-        { message: "Invalid backup format: missing version or tables" },
-        { status: 400 },
-      );
-    }
-
-    // Store the decrypted JSON temporarily in S3 with a setup token
+    // Store the decrypted JSON temporarily in S3 with a setup token, at the
+    // exact key /api/setup/restore reads (setupTempKey).
     const setupToken = crypto.randomUUID();
-    const tempPath = `setup-temp/${setupToken}.json`;
-
-    await storageService.upload({
-      file: jsonBuffer,
-      fileName: `${setupToken}.json`,
-      contentType: "application/json",
-      basePath: "setup-temp",
-    });
+    await storageService.putObjectAt(
+      setupTempKey(storageService.getEnvironmentPrefix(), setupToken),
+      jsonBuffer,
+      "application/json",
+    );
 
     // Build preview
-    const backupMode = parsedBackup.backupMode || "clinical";
+    const backupMode = summary.backupMode || "clinical";
     const allowedTables = backupTablesFor(backupMode);
 
-    const tables = Object.entries(
-      parsedBackup.tables as Record<string, { columns: string[]; records: any[] }>,
-    )
-      .filter(([tableName]) => allowedTables.includes(tableName))
-      .map(([tableName, data]) => ({
-        tableName,
-        recordCount: data.records?.length || 0,
-        columns: data.columns || [],
+    const tables = summary.tables
+      .filter((t) => allowedTables.includes(t.tableName))
+      .map((t) => ({
+        tableName: t.tableName,
+        recordCount: t.recordCount,
+        columns: t.columns,
       }));
 
     const totalRecords = tables.reduce((sum, t) => sum + t.recordCount, 0);
 
     // Extract user/admin summary for preview
-    const usersInBackup = parsedBackup.tables.users?.records || [];
-    const adminsInBackup = parsedBackup.tables.admins?.records || [];
+    const usersInBackup = (kept.get("users") ?? []) as any[];
+    const adminsInBackup = (kept.get("admins") ?? []) as any[];
     const adminUserIds = new Set(
       adminsInBackup.map((a: any) => a.user_id || a.userId),
     );
@@ -131,8 +127,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       setupToken,
       backupMode,
-      createdAt: parsedBackup.createdAt,
-      deviceInfo: parsedBackup.deviceInfo,
+      createdAt: summary.createdAt,
+      deviceInfo: summary.deviceInfo,
       tables,
       totalRecords,
       userSummary,

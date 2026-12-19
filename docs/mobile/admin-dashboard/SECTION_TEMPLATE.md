@@ -500,6 +500,11 @@ const styles = StyleSheet.create({
 
 ## Step 3: Create the Card Component
 
+> The real New Signups section now renders the shared `UserCard` from
+> `components/admin/shared/` and `NewSignupCard.tsx` has been removed. Use the shared card when
+> it fits; write a section card like the one below only when it doesn't (as
+> `deniedUsers/DeniedUserCard.tsx` does).
+
 **File**: `apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx`
 
 ```typescript

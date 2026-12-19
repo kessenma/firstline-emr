@@ -184,7 +184,7 @@ export const useClearTestDataViewModel = (): UseClearTestDataViewModel => {
       const apiUrl = getApiUrl();
       
       const response = await axios.post(
-        `${apiUrl}/api/admin/POST/clear-test-data`,
+        `${apiUrl}/admin/POST/clear-test-data`,
         { dataType },
         {
           headers: {

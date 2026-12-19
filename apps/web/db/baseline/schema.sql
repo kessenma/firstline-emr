@@ -112,6 +112,8 @@ CREATE TABLE "users" (
 	"token_session_expiry" timestamp with time zone,
 	"two_factor_status" varchar(20),
 	"two_factor_grace_deadline" timestamp with time zone,
+	"token_version" integer DEFAULT 0 NOT NULL,
+	"web_session_version" integer DEFAULT 0 NOT NULL,
 	"last_login" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -685,6 +687,14 @@ CREATE TABLE "oidc_sessions" (
 	"expires_at" timestamp with time zone NOT NULL
 );
 
+CREATE TABLE "oidc_signing_keys" (
+	"id" varchar(64) PRIMARY KEY NOT NULL,
+	"encrypted_private_key" text NOT NULL,
+	"iv" text NOT NULL,
+	"tag" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "missions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" varchar(255) NOT NULL,
@@ -870,7 +880,7 @@ CREATE TABLE "backups" (
 	"created_by" uuid NOT NULL,
 	"file_name" varchar(255) NOT NULL,
 	"file_path" text NOT NULL,
-	"file_size" integer NOT NULL,
+	"file_size" bigint NOT NULL,
 	"status" "backup_status" DEFAULT 'uploading' NOT NULL,
 	"backup_mode" "backup_mode" DEFAULT 'clinical' NOT NULL,
 	"backup_source" "backup_source" DEFAULT 'mobile' NOT NULL,
@@ -968,6 +978,7 @@ CREATE TABLE "organization_profile" (
 	"brand_patient_pages" boolean DEFAULT false NOT NULL,
 	"show_powered_by" boolean DEFAULT true NOT NULL,
 	"phone_code_list" varchar(16) DEFAULT 'common' NOT NULL,
+	"mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)

@@ -22,6 +22,7 @@ import {
   denyUnlessChartAccess,
   denyWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
+import { parseGenderUpdate } from "@/lib/patients/patientGender";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -133,12 +134,6 @@ export async function GET(
       console.log("[Debug] No patient found with the provided ID.");
       return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
     }
-
-    console.log(
-      "[Debug] Patient found:",
-      patient[0].firstName,
-      patient[0].lastName,
-    );
 
     // Fetch patient media. `id` is required by the client — without it the
     // gallery cannot address a single photo for deletion.
@@ -391,6 +386,14 @@ export async function PATCH(
         updatedAt: new Date(),
       };
 
+      // patients.gender is an enum (Male/Female): reject anything else with a 400 instead of
+      // letting Postgres fail the whole update (a gender preference belongs in genderPreference).
+      const genderUpdate = parseGenderUpdate(patientUpdateData.gender);
+      if (!genderUpdate.ok) {
+        return NextResponse.json({ error: genderUpdate.error }, { status: 400 });
+      }
+      patientUpdateData.gender = genderUpdate.value;
+
       // Map all possible fields from patientUpdateData
       const fieldMappings: { [key: string]: string } = {
         firstName: "firstName",
@@ -599,7 +602,7 @@ export async function DELETE(
     }
 
     await deletePatientRecorded(id);
-    console.log("[Debug] Patient deleted:", id);
+    console.log("[Debug] Patient deleted");
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,

@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ComposeMessageDialog } from "./staff";
 import { CallLauncher } from "@/components/calls";
+import { threadPreviewText } from "@/lib/messages/threadPreview";
 
 // Memoized thread item component
 const ThreadItem = React.memo(
@@ -29,7 +30,7 @@ const ThreadItem = React.memo(
       thread.type === "internal"
         ? thread.displayTitle || thread.title
         : thread.participants.join(", ");
-    const lastMessage = thread.messages[0]?.text || "No messages yet...";
+    const lastMessage = threadPreviewText(thread.messages);
     const isGroupChat = thread.isGroupChat;
     const isArchived = thread.status === "archived";
 

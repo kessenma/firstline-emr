@@ -23,6 +23,7 @@ import {
   type FormLists,
   type MedicationAnswer,
 } from '../utils/patientFormListItems';
+import { dobToLocalDate, localDateToDateOnly } from '@firstline/shared/patient-utils';
 
 export type { AllergyAnswer, MedicationAnswer };
 
@@ -143,7 +144,9 @@ export function usePatientDraftViewModel() {
     return {
       first_name: form.firstName.trim() || null,
       last_name: form.lastName.trim() || null,
-      dob: form.dob ? dateToIsoString(form.dob) : null,
+      // The calendar date (YYYY-MM-DD): a local-midnight ISO time is the day before in UTC east of
+      // Greenwich, which the server then stored.
+      dob: form.dob ? localDateToDateOnly(form.dob) : null,
       language: form.language || null,
       chief_complaint: form.chiefComplaint.trim() || null,
       city: form.city.trim() || null,
@@ -312,7 +315,7 @@ export function usePatientDraftViewModel() {
       setForm({
         firstName: row.first_name || '',
         lastName: row.last_name || '',
-        dob: row.dob ? new Date(row.dob) : null,
+        dob: dobToLocalDate(row.dob),
         language: row.language || 'English',
         chiefComplaint: row.chief_complaint || '',
         ...draftTextToFormLists(row),

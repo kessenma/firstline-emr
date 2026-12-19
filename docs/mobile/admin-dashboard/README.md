@@ -168,7 +168,7 @@ Final docs, training materials, and deployment prep.
 |------|-----------|---------|
 | View Components | `[Name]View.tsx` | `NewSignupsView.tsx` |
 | ViewModels | `use[Name]ViewModel.ts` | `useNewSignupsViewModel.ts` |
-| Sub-components | `[Name].tsx` | `NewSignupCard.tsx` |
+| Sub-components | `[Name].tsx` | `DeniedUserCard.tsx` |
 | Types | `[name].types.ts` | `admin.types.ts` |
 | Utils | `[name].ts` | `adminApi.ts` |
 

@@ -57,7 +57,7 @@ apps/mobile/src/
    - Commented structure for future exports
    - Ready for Phase 2 & 3 components
 
-3. **viewModels/admin/index.ts**
+3. **viewModels/admin/index.ts** (since removed: import each view model from its own file)
    - Central export file for ViewModels
    - Commented structure for all 13 section ViewModels
    - Ready for Phase 3 implementation
@@ -203,7 +203,7 @@ NEW FILES:
 - apps/mobile/src/screens/admin/AdminDashboardScreen.tsx
 - apps/mobile/src/components/admin/index.ts
 - apps/mobile/src/components/admin/README.md
-- apps/mobile/src/viewModels/admin/index.ts
+- apps/mobile/src/viewModels/admin/index.ts (since removed)
 - apps/mobile/src/screens/admin/PHASE_1.1_COMPLETE.md
 
 NEW DIRECTORIES: 17 total

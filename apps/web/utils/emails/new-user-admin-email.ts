@@ -132,7 +132,7 @@ export const sendNewUserEmail = async ({
       `
         });
 
-        console.log(`New user welcome email sent successfully to ${email}`);
+        console.log("New user welcome email sent");
     } catch (error) {
         console.error('Error sending new user email:', error);
         throw error;

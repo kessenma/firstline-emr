@@ -6,7 +6,14 @@ import { db } from "@/db/connection";
 import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
-import { JWT_CONFIG } from "@/lib/jwt-config";
+import { mobileSessionBody } from "@/lib/mobileSession";
+import { readSecondStepToken } from "@/lib/secondStepToken";
+import {
+  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
+  clearTotpFailures,
+  recordTotpFailure,
+  totpAttemptsBlocked,
+} from "@/lib/totpAttempts";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -33,10 +40,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify login token
-    let loginData: any;
+    // Verify login token (password was right, second step pending)
+    let loginData: { userId?: unknown; purpose?: unknown };
     try {
-      loginData = jwt.verify(loginToken, JWT_SECRET);
+      loginData = jwt.verify(loginToken, JWT_SECRET, {
+        algorithms: ["HS256"],
+      }) as typeof loginData;
     } catch {
       return NextResponse.json(
         { success: false, error: "Login session expired. Please sign in again." },
@@ -44,7 +53,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (loginData.purpose !== "2fa_login") {
+    if (loginData.purpose !== "2fa_login" || typeof loginData.userId !== "string") {
       return NextResponse.json(
         { success: false, error: "Invalid login session" },
         { status: 401 },
@@ -66,6 +75,13 @@ export async function POST(request: NextRequest) {
 
     // Verify 2FA factor
     if (totpCode) {
+      if (totpAttemptsBlocked(user.id)) {
+        return NextResponse.json(
+          { success: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
+          { status: 429 },
+        );
+      }
+
       const credential = await db.query.totpCredentials.findFirst({
         where: and(
           eq(totpCredentials.userId, user.id),
@@ -85,15 +101,17 @@ export async function POST(request: NextRequest) {
         credential.encryptedSecret,
         credential.encryptionIv,
         credential.encryptionTag,
-        totpCode,
+        String(totpCode),
       );
 
       if (!isValid) {
+        recordTotpFailure(user.id);
         return NextResponse.json(
           { success: false, error: "Invalid code. Please try again." },
           { status: 400 },
         );
       }
+      clearTotpFailures(user.id);
 
       // Update last used
       await db
@@ -101,28 +119,10 @@ export async function POST(request: NextRequest) {
         .set({ lastUsedAt: new Date(), updatedAt: new Date() })
         .where(eq(totpCredentials.id, credential.id));
     } else if (passkeyToken) {
-      // Verify passkey token (same logic as mobile-login passkey path)
-      try {
-        const decoded = jwt.verify(passkeyToken, JWT_SECRET) as {
-          userId: string;
-          email: string;
-          iat: number;
-        };
-
-        if (decoded.userId !== user.id) {
-          return NextResponse.json(
-            { success: false, error: "Passkey token mismatch" },
-            { status: 401 },
-          );
-        }
-
-        if (Date.now() / 1000 - decoded.iat > 300) {
-          return NextResponse.json(
-            { success: false, error: "Passkey token expired" },
-            { status: 401 },
-          );
-        }
-      } catch {
+      // A passkey or Telegram approval finished for this account in the last
+      // 5 minutes (same check as mobile-login's passkey path).
+      const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
+      if (!proof || proof.userId !== user.id) {
         return NextResponse.json(
           { success: false, error: "Invalid passkey token" },
           { status: 401 },
@@ -136,70 +136,8 @@ export async function POST(request: NextRequest) {
       .set({ lastLogin: new Date(), updatedAt: new Date() })
       .where(eq(users.id, user.id));
 
-    const accountType =
-      user.accountType === "Doctor" ||
-      user.accountType === "Triage" ||
-      user.accountType === "Evac"
-        ? user.accountType
-        : "Triage";
-
-    const authToken = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        accountType,
-        isAdmin: !!user.admin,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        doctorSpecialty: user.doctorSpecialty || [],
-      },
-      JWT_SECRET,
-      { expiresIn: JWT_CONFIG.AUTH_TOKEN_EXPIRY },
-    );
-
-    const powerSyncToken = user.authorized
-      ? jwt.sign(
-          {
-            sub: user.id,
-            aud: JWT_CONFIG.AUDIENCE,
-            user_id: user.id,
-            email: user.email,
-          },
-          JWT_SECRET,
-          {
-            expiresIn: JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY,
-            issuer: JWT_CONFIG.ISSUER,
-            header: { kid: JWT_CONFIG.KID, alg: JWT_CONFIG.ALG },
-          },
-        )
-      : null;
-
-    const responseUser = {
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      accountType,
-      city: "",
-      countries: user.countries || [],
-      languages: user.languages || [],
-      doctorSpecialty: user.doctorSpecialty || [],
-      image: user.image,
-      isAdmin: !!user.admin,
-      dob: user.dob,
-      gender: user.gender,
-      userSettingsId: user.settings?.id,
-      authorized: !!user.authorized,
-      approvalDate: user.approvalDate ? user.approvalDate.toISOString() : null,
-    };
-
-    return NextResponse.json({
-      success: true,
-      authToken,
-      powerSyncToken,
-      token: authToken,
-      user: responseUser,
-    });
+    // Same body as a sign-in without a second step (lib/mobileSession.ts).
+    return NextResponse.json(mobileSessionBody(user));
   } catch (error) {
     console.error("❌ [Mobile Auth] 2FA verify error:", error);
     return NextResponse.json(

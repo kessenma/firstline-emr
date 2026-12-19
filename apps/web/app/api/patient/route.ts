@@ -16,6 +16,21 @@ import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clini
 import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
+import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
+import { parseGenderUpdate } from "@/lib/patients/patientGender";
+
+// Phone app builds before the upload fix sent phone and specialties as JSON text
+// ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
+function phoneInput(phone: unknown) {
+  return typeof phone === "string" ? parsePatientPhone(phone) : phone;
+}
+
+function specialtiesInput(specialties: unknown) {
+  if (typeof specialties !== "string") return specialties;
+  const decoded = decodeJsonText(specialties);
+  if (Array.isArray(decoded)) return decoded;
+  return typeof decoded === "string" && decoded.trim() ? [decoded] : [];
+}
 
 // UUID validation regex
 const UUID_REGEX =
@@ -299,7 +314,7 @@ export async function PATCH(request: NextRequest) {
     // Update fields conditionally
     if (firstName !== undefined) updateData.firstName = firstName;
     if (lastName !== undefined) updateData.lastName = lastName;
-    if (phone !== undefined) updateData.phone = phone;
+    if (phone !== undefined) updateData.phone = phoneInput(phone);
     if (telegramAccessHash !== undefined)
       updateData.telegramAccessHash = telegramAccessHash;
     if (telegramChatId !== undefined)
@@ -319,7 +334,14 @@ export async function PATCH(request: NextRequest) {
     if (triagedBy !== undefined) updateData.triagedBy = triagedBy;
     if (dashboardNotes !== undefined)
       updateData.dashboardNotes = dashboardNotes;
-    if (gender !== undefined) updateData.gender = gender;
+    if (gender !== undefined) {
+      // patients.gender is an enum (Male/Female); a preference belongs in genderPreference.
+      const genderUpdate = parseGenderUpdate(gender);
+      if (!genderUpdate.ok) {
+        return NextResponse.json({ error: genderUpdate.error }, { status: 400 });
+      }
+      updateData.gender = genderUpdate.value;
+    }
     if (bmi !== undefined) updateData.bmi = bmi;
     if (occupation !== undefined) updateData.occupation = occupation;
     if (diagnosis !== undefined) updateData.diagnosis = diagnosis;
@@ -349,7 +371,7 @@ export async function PATCH(request: NextRequest) {
     if (specialty !== undefined) {
       updateData.specialties = [specialty];
     } else if (specialties !== undefined) {
-      updateData.specialties = specialties;
+      updateData.specialties = specialtiesInput(specialties);
     }
 
     // Handle coordinator assignment
@@ -536,7 +558,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Add optional fields
-    if (phone !== undefined) patientData.phone = phone;
+    if (phone !== undefined) patientData.phone = phoneInput(phone);
     if (email !== undefined) patientData.email = email;
     if (telegramChatId !== undefined)
       patientData.telegramChatId = telegramChatId;
@@ -564,7 +586,7 @@ export async function POST(request: NextRequest) {
     if (specialty) {
       patientData.specialties = [specialty];
     } else if (specialties) {
-      patientData.specialties = specialties;
+      patientData.specialties = specialtiesInput(specialties);
     }
 
     // Handle coordinator assignment

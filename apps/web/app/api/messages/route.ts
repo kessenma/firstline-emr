@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  console.log("✅ [API] Authenticated user:", session.email);
+  console.log("✅ [API] Authenticated user:", session.userId);
   console.log("🔐 [API] User ID:", session.userId);
   console.log(
     "🔐 [API] Auth method:",

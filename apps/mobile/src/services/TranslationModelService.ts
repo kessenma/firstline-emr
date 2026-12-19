@@ -5,6 +5,11 @@
 import { storageHelpers } from '../utils/mmkv';
 import { getApiUrl, TRANSLATION_CONFIG } from '../config';
 import { getStoredToken } from '../utils/storage';
+import {
+  TranslationModelMissingError,
+  translationDownloadErrorMessage,
+} from '../utils/translationModelError';
+import { orgProfileStore } from './OrgProfileService';
 
 // Lazy-load native modules to avoid crashing app startup if not linked yet.
 type RNFS = typeof import('@dr.pogodin/react-native-fs');
@@ -210,9 +215,10 @@ export class TranslationModelService {
       });
 
       if (!urlResponse.ok) {
-        throw new Error(
-          `Failed to get download URL: ${urlResponse.status}`,
-        );
+        const message = `Failed to get download URL: ${urlResponse.status}`;
+        throw urlResponse.status === 404
+          ? new TranslationModelMissingError(message)
+          : new Error(message);
       }
 
       const { signedUrl } = await urlResponse.json();
@@ -244,9 +250,11 @@ export class TranslationModelService {
       this.inflightDownloads.delete(direction);
 
       if (result.statusCode !== 200) {
-        throw new Error(
-          `Download failed with status ${result.statusCode}`,
-        );
+        const message = `Download failed with status ${result.statusCode}`;
+        // 404: the server signed an address, but its storage holds no such file.
+        throw result.statusCode === 404
+          ? new TranslationModelMissingError(message)
+          : new Error(message);
       }
 
       console.log(
@@ -282,11 +290,12 @@ export class TranslationModelService {
     } catch (err) {
       this.inflightDownloads.delete(direction);
 
-      const errorMsg =
-        err instanceof Error ? err.message : 'Unknown error';
+      // On a demo server with no models in storage this is plain words instead of a
+      // status code; everywhere else it is the error's own message, as before.
+      const errorMsg = translationDownloadErrorMessage(err, orgProfileStore.isDemo());
       console.error(
         `[TranslationModel] Download failed for ${direction}:`,
-        errorMsg,
+        err instanceof Error ? err.message : 'Unknown error',
       );
 
       this.persistModelInfo({
@@ -305,7 +314,9 @@ export class TranslationModelService {
         // ignore cleanup errors
       }
 
-      throw err;
+      // The caller shows this message (an alert), so it carries the same words.
+      if (err instanceof Error && err.message === errorMsg) throw err;
+      throw new Error(errorMsg);
     }
   }
 
