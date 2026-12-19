@@ -249,10 +249,10 @@ async function waitFor<T>(what: string, fn: () => T | undefined | false, ms = 20
 }
 
 /** The bucket's current state: last op per object id wins (PUT keeps, REMOVE drops). */
-function bucketState(bucket: string): Map<string, Record<string, unknown>> {
+function bucketState(bucket: string, objectType = "patient_list_items"): Map<string, Record<string, unknown>> {
   const state = new Map<string, Record<string, unknown>>();
   for (const op of stream.ops) {
-    if (op.bucket !== bucket || !op.object_id) continue;
+    if (op.bucket !== bucket || !op.object_id || op.object_type !== objectType) continue;
     if (op.op === "PUT") state.set(op.object_id, typeof op.data === "string" ? JSON.parse(op.data) : {});
     else if (op.op === "REMOVE") state.delete(op.object_id);
   }
@@ -496,8 +496,14 @@ if (POWERSYNC_URL) {
     const met = state.get(metforminId);
     expect(met, "this run's medicine is in the bucket");
     eq([met.patient_id, met.kind, met.dose_text], [patientId, "medication", "1 tab daily"], "row columns");
+    // Visits and their readings ride in the same bucket (Q88).
     const objectTypes = new Set(stream.ops.filter((o) => o.bucket === "clinical_lists").map((o) => o.object_type));
-    eq([...objectTypes], ["patient_list_items"], "object type");
+    expect(objectTypes.has("patient_list_items"), "list rows in the bucket");
+    eq(
+      [...objectTypes].filter((t) => !["patient_list_items", "patient_encounters", "patient_observations"].includes(t)),
+      [],
+      "object types besides list rows, visits and readings",
+    );
   });
 
   await step("sync stream: an item added on the server reaches the bucket", async () => {
