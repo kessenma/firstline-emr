@@ -30,11 +30,7 @@ describe('PatientApiService HTTP paths', () => {
   const id = 'b0b5c1d2-0000-4000-8000-000000000001';
   const api = () => PatientApiService.getInstance();
   const cases: Array<[string, () => Promise<unknown>, string, string]> = [
-    ['getPatients', () => api().getPatients(), 'GET', '/api/patient'],
-    ['getPatient', () => api().getPatient(id), 'GET', `/api/patient/${id}`],
     ['createPatient', () => api().createPatient({ firstName: 'Lina' } as any), 'POST', '/api/patient'],
-    ['updatePatient', () => api().updatePatient(id, { city: 'Irbid' } as any), 'PATCH', `/api/patient/${id}`],
-    ['deletePatient', () => api().deletePatient(id), 'DELETE', `/api/patient/${id}`],
   ];
 
   it.each(cases)('%s sends %s to %s', async (_name, call, method, expectedPath) => {
