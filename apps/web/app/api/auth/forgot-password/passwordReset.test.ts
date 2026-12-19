@@ -37,8 +37,8 @@ const fakeDb = {
     }),
   }),
 };
-mock.module("@/db", () => ({ db: fakeDb }));
-mock.module("@/db/connection", () => ({ db: fakeDb }));
+mock.module("@/db", () => ({ pool: {}, db: fakeDb }));
+mock.module("@/db/connection", () => ({ pool: {}, db: fakeDb }));
 
 let verify: (body: unknown) => Promise<Response>;
 let reset: (body: unknown) => Promise<Response>;

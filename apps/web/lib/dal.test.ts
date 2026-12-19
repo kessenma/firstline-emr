@@ -35,7 +35,7 @@ for (const step of ["from", "where", "innerJoin", "leftJoin"]) noRows[step] = ()
 noRows.orderBy = async () => [];
 noRows.limit = async () => [];
 mock.module("@/db", () => ({
-  db: {
+  pool: {}, db: {
     select: () => noRows,
     query: {
       users: {

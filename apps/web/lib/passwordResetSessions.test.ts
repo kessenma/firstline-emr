@@ -12,8 +12,8 @@ const fakeDb = {
     },
   }),
 };
-mock.module("@/db", () => ({ db: fakeDb }));
-mock.module("@/db/connection", () => ({ db: fakeDb }));
+mock.module("@/db", () => ({ pool: {}, db: fakeDb }));
+mock.module("@/db/connection", () => ({ pool: {}, db: fakeDb }));
 
 let helpers: typeof import("./auth-db-helpers");
 beforeAll(async () => {
