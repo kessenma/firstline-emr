@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table } from "@/components/ui/Table/Table";
-import {TableColumn} from "@/components/ui/Table/types";
+import { prescriptionColumns } from "./prescriptionTable";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Ban, Loader2 } from 'lucide-react'
@@ -196,11 +196,7 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
         }
     };
 
-    const prescriptionColumns: TableColumn<Omit<RxOrder['prescriptions'][0], 'diagnosis'>>[] = [
-        { key: 'medication', header: 'Medication' },
-        { key: 'dosage', header: 'Dosage' },
-        { key: 'frequency', header: 'Frequency' },
-    ];
+    const columns = prescriptionColumns();
 
     if (loading) {
         return (
@@ -239,19 +235,11 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                 <CardTitle>Pharmacist RX View</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-                {/* Diagnosis and Prescription Info */}
+                {/* Prescription lines, each with its own diagnosis */}
                 <div className="space-y-4">
-                    {rxOrder.prescriptions.length > 0 && (
-                        <div>
-                            <Label>Diagnosis</Label>
-                            <div className="border-border p-2 rounded-md border-t-2 border-r-2">
-                                <p>{rxOrder.prescriptions[0].diagnosis}</p>
-                            </div>
-                        </div>
-                    )}
                     <Table
-                        data={rxOrder.prescriptions.map(({ diagnosis, ...rest }) => rest)}
-                        columns={prescriptionColumns}
+                        data={rxOrder.prescriptions}
+                        columns={columns}
                         backgroundColor="bg-background"
                         textColor="text-foreground"
                         borderColor="border-border"

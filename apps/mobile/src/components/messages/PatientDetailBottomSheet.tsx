@@ -15,9 +15,11 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { BottomSheet } from '../BottomSheet';
+import { noteTypeLabel } from '@firstline/shared/patient';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { TABLES } from '../../db';
+import { dobDisplay } from '../../utils/dobDisplay';
 
 interface PatientDetailBottomSheetProps {
   visible: boolean;
@@ -155,7 +157,8 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
 
       return {
         id: row.id,
-        type: row.note_type || 'note',
+        // The type's title ("SOAP" for subjective), as the chart shows.
+        type: noteTypeLabel(row.note_type),
         date: row.date,
         author: row.author_name || 'Unknown',
         preview,
@@ -244,7 +247,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
               label="Date of Birth"
               value={
                 patient.dob
-                  ? new Date(patient.dob).toLocaleDateString()
+                  ? dobDisplay(patient.dob)
                   : undefined
               }
             />

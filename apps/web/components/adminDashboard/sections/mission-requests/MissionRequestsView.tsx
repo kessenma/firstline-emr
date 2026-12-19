@@ -311,17 +311,16 @@ export default function MissionRequestsView() {
             </div>
           )}
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button variant="outline" onClick={closeReviewDialog} disabled={isProcessing}>
               Cancel
             </Button>
             <Button
               onClick={handleConfirmReview}
               disabled={isProcessing}
+              variant={reviewAction === "approve" ? "default" : "destructive"}
               className={
-                reviewAction === "approve"
-                  ? "bg-green-600 hover:bg-green-700"
-                  : "bg-red-600 hover:bg-red-700"
+                reviewAction === "approve" ? "bg-green-600 hover:bg-green-700" : undefined
               }
             >
               {isProcessing

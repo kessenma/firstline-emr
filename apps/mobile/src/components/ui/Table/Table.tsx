@@ -161,7 +161,7 @@ export function Table<T>({
       {data.map((item: any, index) => {
         // Extract patient data directly from the item
         const lastName = item.lastName || '';
-        const age = item.dob ? dobToAge(item.dob.toString()) : '';
+        const age = item.dob ? dobToAge(item.dob) : '';
         const location = formatLocation(item.city || '', item.country || '');
         const language = item.language || '';
         const chiefComplaint = item.chiefComplaint || '';
