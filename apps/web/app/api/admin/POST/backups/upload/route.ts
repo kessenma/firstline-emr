@@ -21,6 +21,8 @@ import { demoBlockedResponse } from "@/lib/demo/http";
 import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
 import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
 import { formatBytes } from "@/lib/backup/parts/limits";
+import { BackupScanError } from "@/lib/backup/parts/jsonScan";
+import { summarizeBackupBytes } from "@/lib/backup/stream/backupFile";
 
 export async function POST(request: Request) {
   const demoBlock = await demoBlockForUpload(request);
@@ -113,20 +115,18 @@ export async function POST(request: Request) {
       }
     }
 
-    // Validate JSON structure
-    let parsedBackup: any;
+    // Validate JSON structure (read in place: a parsed copy would take
+    // several times the file's size in memory)
     try {
-      parsedBackup = JSON.parse(fileBuffer.toString("utf-8"));
-    } catch {
+      summarizeBackupBytes(fileBuffer);
+    } catch (err) {
+      if (!(err instanceof BackupScanError)) throw err;
       return NextResponse.json(
-        { message: "Invalid JSON in backup file" },
-        { status: 400 },
-      );
-    }
-
-    if (!parsedBackup.version || !parsedBackup.tables) {
-      return NextResponse.json(
-        { message: "Invalid backup format: missing version or tables" },
+        {
+          message: err.message.startsWith("Invalid backup format")
+            ? "Invalid backup format: missing version or tables"
+            : "Invalid JSON in backup file",
+        },
         { status: 400 },
       );
     }

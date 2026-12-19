@@ -7,8 +7,9 @@ import { backups, backupRestores } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
-import { executeRestore } from "@/lib/backup/restoreService";
+import { restoreBackupFile } from "@/lib/backup/restoreService";
 import { decryptBackup } from "@/lib/backup/encryptionService";
+import { BackupFileError, storedBackupSource } from "@/lib/backup/stream/backupFile";
 import { applyAuthBundle, computeAuthPreflight } from "@/lib/backup/authBundle";
 import { isZitadelConnected } from "@/lib/backup/zitadelDump";
 import {
@@ -169,29 +170,20 @@ export async function POST(request: Request) {
       .returning();
 
     try {
-      // Download backup from S3
-      const signedUrl = await storageService.getSignedUrl(backup.filePath);
-      const response = await fetch(signedUrl);
-      if (!response.ok) {
-        throw new Error("Failed to download backup file from storage");
-      }
-
       // Handle encrypted backups
-      let backupData: any;
-      if (backup.encrypted) {
-        if (!passphrase) {
-          throw new Error("This backup is encrypted. A passphrase is required to restore.");
-        }
-        const encryptedBuffer = Buffer.from(await response.arrayBuffer());
-        const decrypted = decryptBackup(encryptedBuffer, passphrase);
-        backupData = JSON.parse(decrypted.toString("utf-8"));
-      } else {
-        backupData = await response.json();
+      if (backup.encrypted && !passphrase) {
+        throw new Error("This backup is encrypted. A passphrase is required to restore.");
       }
 
-      // Execute restore
-      const results = await executeRestore({
-        backupData,
+      // Read the file from storage as a stream: it is checked in full first
+      // (a broken file fails before anything is written), then each table is
+      // read again on its own, so the file never sits in memory.
+      const results = await restoreBackupFile({
+        source: storedBackupSource(
+          storageService,
+          backup.filePath,
+          backup.encrypted ? passphrase! : null,
+        ),
         selectedTables,
         conflictStrategy,
         destructive,
@@ -293,6 +285,9 @@ export async function POST(request: Request) {
       throw error;
     }
   } catch (error) {
+    if (error instanceof BackupFileError) {
+      return NextResponse.json({ message: error.message }, { status: 400 });
+    }
     console.error("Restore backup error:", error);
     return NextResponse.json(
       { message: "Failed to restore backup" },

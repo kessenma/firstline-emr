@@ -14,6 +14,8 @@ import { count } from "drizzle-orm";
 import { readSetupUpload, setupTempKey } from "@/lib/setup/uploadGate";
 import { singleUploadMaxBytes } from "@/lib/backup/parts/config";
 import { decryptBackup } from "@/lib/backup/encryptionService";
+import { BackupScanError, type BackupSummary } from "@/lib/backup/parts/jsonScan";
+import { summarizeBackupBytes } from "@/lib/backup/stream/backupFile";
 import { storageService } from "@/lib/storage";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import {
@@ -68,20 +70,20 @@ export async function POST(request: Request) {
       );
     }
 
-    // Parse JSON
-    let parsedBackup: any;
+    // Read the JSON in place (a parsed copy would take several times the
+    // file's size in memory); only users and admins are kept, for the summary.
+    let summary: BackupSummary;
+    let kept: Map<string, unknown[]>;
     try {
-      parsedBackup = JSON.parse(jsonBuffer.toString("utf-8"));
-    } catch {
+      ({ summary, records: kept } = summarizeBackupBytes(jsonBuffer, ["users", "admins"]));
+    } catch (err) {
+      if (!(err instanceof BackupScanError)) throw err;
       return NextResponse.json(
-        { message: "Decrypted content is not valid JSON" },
-        { status: 400 },
-      );
-    }
-
-    if (!parsedBackup.version || !parsedBackup.tables) {
-      return NextResponse.json(
-        { message: "Invalid backup format: missing version or tables" },
+        {
+          message: err.message.startsWith("Invalid backup format")
+            ? "Invalid backup format: missing version or tables"
+            : "Decrypted content is not valid JSON",
+        },
         { status: 400 },
       );
     }
@@ -96,27 +98,25 @@ export async function POST(request: Request) {
     );
 
     // Build preview
-    const backupMode = parsedBackup.backupMode || "clinical";
+    const backupMode = summary.backupMode || "clinical";
     const allowedTables =
       backupMode === "full_migration"
         ? (FULL_MIGRATION_TABLES as readonly string[])
         : (CLINICAL_BACKUP_TABLES as readonly string[]);
 
-    const tables = Object.entries(
-      parsedBackup.tables as Record<string, { columns: string[]; records: any[] }>,
-    )
-      .filter(([tableName]) => allowedTables.includes(tableName))
-      .map(([tableName, data]) => ({
-        tableName,
-        recordCount: data.records?.length || 0,
-        columns: data.columns || [],
+    const tables = summary.tables
+      .filter((t) => allowedTables.includes(t.tableName))
+      .map((t) => ({
+        tableName: t.tableName,
+        recordCount: t.recordCount,
+        columns: t.columns,
       }));
 
     const totalRecords = tables.reduce((sum, t) => sum + t.recordCount, 0);
 
     // Extract user/admin summary for preview
-    const usersInBackup = parsedBackup.tables.users?.records || [];
-    const adminsInBackup = parsedBackup.tables.admins?.records || [];
+    const usersInBackup = (kept.get("users") ?? []) as any[];
+    const adminsInBackup = (kept.get("admins") ?? []) as any[];
     const adminUserIds = new Set(
       adminsInBackup.map((a: any) => a.user_id || a.userId),
     );
@@ -133,8 +133,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       setupToken,
       backupMode,
-      createdAt: parsedBackup.createdAt,
-      deviceInfo: parsedBackup.deviceInfo,
+      createdAt: summary.createdAt,
+      deviceInfo: summary.deviceInfo,
       tables,
       totalRecords,
       userSummary,

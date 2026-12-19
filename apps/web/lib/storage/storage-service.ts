@@ -58,6 +58,7 @@
 
 import {
   S3Client,
+  type S3ClientConfig,
   PutObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -140,8 +141,25 @@ export interface UploadResult {
 // STORAGE SERVICE CLASS
 // ═══════════════════════════════════════════════════════════════════════════
 
+function s3ClientConfig(): S3ClientConfig {
+  const endpoint = process.env.OBJECT_STORAGE_ENDPOINT!;
+  return {
+    // A bare host means https. A full URL (http://localhost:9100) is used as
+    // given, for local development against RustFS without TLS.
+    endpoint: endpoint?.includes("://") ? endpoint : `https://${endpoint}`,
+    region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
+    credentials: {
+      accessKeyId: process.env.OBJECT_STORAGE_KEY!,
+      secretAccessKey: process.env.OBJECT_STORAGE_SECRET!,
+    },
+    forcePathStyle: true, // Required for RustFS - use path-style URLs (endpoint/bucket)
+  };
+}
+
 export class StorageService {
   private s3Client: S3Client;
+  /** For readObject / readObjectRange; see streamClient(). */
+  private streamingClient: S3Client | null = null;
   private bucket: string;
   private environment: string;
 
@@ -158,20 +176,9 @@ export class StorageService {
   constructor() {
     // Initialize S3 client for RustFS
     // Use path-style URLs for RustFS behind Caddy reverse proxy
-    const endpoint = process.env.OBJECT_STORAGE_ENDPOINT!;
     const bucket = process.env.OBJECT_STORAGE_BUCKET!;
 
-    this.s3Client = new S3Client({
-      // A bare host means https. A full URL (http://localhost:9100) is used as
-      // given, for local development against RustFS without TLS.
-      endpoint: endpoint?.includes("://") ? endpoint : `https://${endpoint}`,
-      region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
-      credentials: {
-        accessKeyId: process.env.OBJECT_STORAGE_KEY!,
-        secretAccessKey: process.env.OBJECT_STORAGE_SECRET!,
-      },
-      forcePathStyle: true, // Required for RustFS - use path-style URLs (endpoint/bucket)
-    });
+    this.s3Client = new S3Client(s3ClientConfig());
 
     this.bucket = bucket;
     this.environment = this.getEnvironment();
@@ -877,14 +884,51 @@ export class StorageService {
     );
   }
 
+  /**
+   * The client for streaming reads. The SDK checks the whole-object checksum
+   * of an object stored with one PUT in a stream that keeps reading from the
+   * network while the caller is still busy, so a large object read slower
+   * than it arrives ends up in memory. These reads leave that check out
+   * (WHEN_REQUIRED); backups check themselves (SHA-256, the encryption tag).
+   */
+  private streamClient(): S3Client {
+    if (!this.streamingClient) {
+      this.streamingClient = new S3Client({
+        ...s3ClientConfig(),
+        responseChecksumValidation: "WHEN_REQUIRED",
+      });
+    }
+    return this.streamingClient;
+  }
+
   /** Read an object as a stream of chunks. */
   async *readObject(key: string): AsyncIterable<Uint8Array> {
-    const res = await this.s3Client.send(
+    const res = await this.streamClient().send(
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),
     );
     if (!res.Body) throw new Error(`Object has no body: ${key}`);
     // On the server the SDK returns a Node stream, which is async-iterable.
     yield* res.Body as unknown as AsyncIterable<Uint8Array>;
+  }
+
+  /** Read bytes [start, end) of an object as a stream of chunks. */
+  async *readObjectRange(key: string, start: number, end: number): AsyncIterable<Uint8Array> {
+    if (end <= start) return;
+    const res = await this.streamClient().send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=${start}-${end - 1}` }),
+    );
+    if (!res.Body) throw new Error(`Object has no body: ${key}`);
+    // A store that ignores Range would send the whole object.
+    if (res.ContentLength !== undefined && res.ContentLength !== end - start) {
+      (res.Body as unknown as { destroy?: () => void }).destroy?.();
+      throw new Error(`Range read of ${key} returned ${res.ContentLength} bytes, expected ${end - start}`);
+    }
+    let got = 0;
+    for await (const chunk of res.Body as unknown as AsyncIterable<Uint8Array>) {
+      got += chunk.length;
+      yield chunk;
+    }
+    if (got !== end - start) throw new Error(`Read ${got} bytes of ${key}, expected ${end - start}`);
   }
 
   // ═════════════════════════════════════════════════════════════════════════

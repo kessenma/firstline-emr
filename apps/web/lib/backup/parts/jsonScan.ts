@@ -20,6 +20,23 @@ export interface BackupSummary {
 
 export class BackupScanError extends Error {}
 
+/** Where a table's records sit in the file, for reading one table again later (restore). */
+export interface TableLayout {
+  /** The table's value is null or false: JSON.parse callers treat it as not in the backup. */
+  missing: boolean;
+  /** Byte range of the records array (`[` to `]` inclusive), or null when there is none. */
+  records: { start: number; end: number } | null;
+  /** `records` is there but is neither a list nor null/false. */
+  recordsNotList: boolean;
+  /** A record is `null`. */
+  nullRecord: boolean;
+}
+
+export interface BackupScannerOptions {
+  /** Called with every record, parsed, as soon as its last byte has been read. */
+  onRecord?: (table: ScannedTable, record: unknown) => void;
+}
+
 /** The same summary, computed from an already-parsed backup (for tests and small files). */
 export function summarizeParsedBackup(parsed: any): BackupSummary {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -50,6 +67,8 @@ interface Frame {
   state: FrameState;
   key: string | null;
   table?: ScannedTable;
+  /** Byte offset where a records array starts. */
+  start?: number;
 }
 
 interface Capture {
@@ -86,7 +105,16 @@ export class BackupJsonScanner {
   private createdAt: unknown;
   private deviceInfo: unknown;
   private tables = new Map<string, ScannedTable>();
+  private layouts = new Map<ScannedTable, TableLayout>();
   private sawTables = false;
+
+  constructor(private readonly options: BackupScannerOptions = {}) {}
+
+  /** Where a table's records are (after `end`), or null when the backup has no such table. */
+  layoutOf(tableName: string): TableLayout | null {
+    const table = this.tables.get(tableName);
+    return table ? (this.layouts.get(table) ?? null) : null;
+  }
 
   write(chunk: Uint8Array): void {
     let i = 0;
@@ -252,13 +280,24 @@ export class BackupJsonScanner {
   /** A value starts at chunk[i] (first byte c) inside `parent`. Returns the new captureFrom. */
   private beginValue(chunk: Uint8Array, i: number, c: number, parent: Frame, captureFrom: number): number {
     parent.state = "commaOrEnd";
-    if (parent.role === "records") parent.table!.recordCount++;
+    if (parent.role === "records") {
+      parent.table!.recordCount++;
+      if (c === 0x6e) this.layouts.get(parent.table!)!.nullRecord = true;
+    }
+    if (parent.role === "table" && parent.key === "records") {
+      const layout = this.layouts.get(parent.table!)!;
+      layout.records = null;
+      layout.nullRecord = false;
+      layout.recordsNotList = c !== 0x5b && c !== 0x6e && c !== 0x66;
+      parent.table!.recordCount = 0;
+    }
 
     // Start capturing this value if the routes need its content.
     if (!this.capture) {
       const target = this.captureTarget(parent);
       if (target) {
-        this.capture = { parts: [], size: 0, limit: CAPTURE_LIMIT, depth: this.stack.length, done: target };
+        const limit = parent.role === "records" ? Infinity : CAPTURE_LIMIT;
+        this.capture = { parts: [], size: 0, limit, depth: this.stack.length, done: target };
         captureFrom = i;
       }
     }
@@ -273,19 +312,22 @@ export class BackupJsonScanner {
         this.tables.clear();
       } else if (kind === "obj" && parent.role === "tables") {
         role = "table";
-        table = { tableName: parent.key!, columns: [], recordCount: 0 };
-        this.tables.set(parent.key!, table);
+        table = this.addTable(parent.key!, false);
       } else if (kind === "arr" && parent.role === "table" && parent.key === "records") {
         role = "records";
         table = parent.table;
         table!.recordCount = 0;
+      } else if (parent.role === "tables") {
+        // A list where a table should be: listed with nothing in it.
+        this.addTable(parent.key!, false);
       }
-      this.stack.push({ kind, role, state: kind === "obj" ? "keyOrEnd" : "valueOrEnd", key: null, table });
+      const start = role === "records" ? this.pos + i : undefined;
+      this.stack.push({ kind, role, state: kind === "obj" ? "keyOrEnd" : "valueOrEnd", key: null, table, start });
       return captureFrom;
     }
     if (parent.role === "tables") {
       // A table that isn't an object: listed with nothing in it.
-      this.tables.set(parent.key!, { tableName: parent.key!, columns: [], recordCount: 0 });
+      this.addTable(parent.key!, c === 0x6e || c === 0x66);
     }
     if (c === 0x22) {
       this.inString = true;
@@ -299,7 +341,19 @@ export class BackupJsonScanner {
     this.fail("unexpected character");
   }
 
+  private addTable(tableName: string, missing: boolean): ScannedTable {
+    const table: ScannedTable = { tableName, columns: [], recordCount: 0 };
+    this.tables.set(tableName, table);
+    this.layouts.set(table, { missing, records: null, recordsNotList: false, nullRecord: false });
+    return table;
+  }
+
   private captureTarget(parent: Frame): ((text: string) => void) | null {
+    if (parent.role === "records") {
+      const onRecord = this.options.onRecord;
+      const table = parent.table!;
+      return onRecord ? (t) => onRecord(table, JSON.parse(t)) : null;
+    }
     if (parent.role === "root") {
       switch (parent.key) {
         case "version": return (t) => { this.version = JSON.parse(t); };
@@ -326,7 +380,10 @@ export class BackupJsonScanner {
 
   /** A container closed; chunk[end-1] was its bracket. */
   private closeContainer(chunk: Uint8Array, end: number, captureFrom: number): number {
-    this.stack.pop();
+    const frame = this.stack.pop()!;
+    if (frame.role === "records") {
+      this.layouts.get(frame.table!)!.records = { start: frame.start!, end: this.pos + end };
+    }
     if (this.stack.length === 0) {
       this.rootDone = true;
       return captureFrom;
