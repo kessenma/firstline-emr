@@ -10,7 +10,7 @@ import React, {
   useMemo,
 } from "react";
 import { useParams } from "next/navigation";
-import { dobToLocalDate } from "@firstline/shared/patient-utils";
+import { dobToLocalDate, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { PatientInfoViewModel } from "./patient-info/PatientInfoViewModel";
 import type { Patient } from "@/db/schema/patients";
 import type { ListNotesResponse, NoteBase as Note } from "@firstline/shared/patient";
@@ -141,12 +141,12 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
       city: patientData.city || "",
       country: patientData.country || "",
       language: patientData.language || "",
-      gender: patientData.genderPreference || "",
+      gender: patientData.gender || "",
       // Local midnight of the stored calendar date: new Date(dob) is the day before west of UTC.
       dob: dobToLocalDate(patientData.dob) ?? new Date(),
       phone: {
-        countryCode: patientData.phone?.countryCode || "",
-        phoneNumber: patientData.phone?.phoneNumber || "",
+        countryCode: parsePatientPhone(patientData.phone)?.countryCode || "",
+        phoneNumber: parsePatientPhone(patientData.phone)?.phoneNumber || "",
       },
       patientID: id,
       telegramChatId: patientData.telegramChatId || "",

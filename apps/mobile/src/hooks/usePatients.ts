@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
 import type { Patient, PatientFilters, PatientWithMessages } from '@/types/patient';
+import { decodeJsonText, parsePatientPhone } from '@firstline/shared/patient-utils';
 
 /**
  * Map a raw PowerSync SQLite row to a typed Patient object.
@@ -25,11 +26,9 @@ function mapRowToPatient(row: any): Patient {
       careTeam = JSON.parse(row.care_team);
     }
   } catch {}
-  try {
-    if (row.phone && typeof row.phone === 'string') {
-      phone = JSON.parse(row.phone);
-    }
-  } catch {}
+  // Tolerates rows whose phone was stored as a JSON string by older phone uploads.
+  phone = parsePatientPhone(row.phone) ?? undefined;
+  const decodedSpecialties = decodeJsonText(row.specialties);
 
   return {
     id: row.id,
@@ -52,14 +51,11 @@ function mapRowToPatient(row: any): Patient {
     icd10: row.icd10,
     hospital: row.hospital,
     priority: row.priority,
-    specialties: (() => {
-      try {
-        if (row.specialties && typeof row.specialties === 'string') {
-          return JSON.parse(row.specialties);
-        }
-      } catch {}
-      return row.specialties || [];
-    })(),
+    specialties: Array.isArray(decodedSpecialties)
+      ? decodedSpecialties
+      : typeof decodedSpecialties === 'string' && decodedSpecialties.trim()
+        ? [decodedSpecialties]
+        : [],
     status: row.status,
     baselineAmbu: row.baseline_ambu,
     pmhx: row.pmhx,

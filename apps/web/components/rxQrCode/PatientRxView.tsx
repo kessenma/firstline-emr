@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import {cn} from "@/lib/utils";
 import { OrgLogo } from "@/components/org/OrgLogo";
+import { formatDob } from "@firstline/shared/patient-utils";
 
 interface QRCodeDisplayProps {
     uuid: string;

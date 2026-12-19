@@ -69,7 +69,7 @@ export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
           {translations.dob[safeLanguage]}
         </Label>
         <div className={"shadow-xl"}>
-          <DatePickerFormField name="dob" label="" type="past" />
+          <DatePickerFormField name="dob" label="" type="past" dateOnly />
         </div>
       </div>
 

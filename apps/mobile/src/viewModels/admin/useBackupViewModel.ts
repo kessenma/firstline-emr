@@ -201,7 +201,7 @@ export function useBackupViewModel() {
       }
 
       const response = await fetch(
-        `${apiUrl}/api/admin/POST/backups/upload`,
+        `${apiUrl}/admin/POST/backups/upload`,
         {
           method: 'POST',
           headers: {
@@ -256,7 +256,7 @@ export function useBackupViewModel() {
       const apiUrl = getApiUrl();
 
       const response = await fetch(
-        `${apiUrl}/api/admin/GET/backups?limit=20`,
+        `${apiUrl}/admin/GET/backups?limit=20`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -295,7 +295,7 @@ export function useBackupViewModel() {
       const apiUrl = getApiUrl();
 
       const response = await fetch(
-        `${apiUrl}/api/admin/GET/backups/storage-files`,
+        `${apiUrl}/admin/GET/backups/storage-files`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!response.ok) return;
@@ -345,7 +345,7 @@ export function useBackupViewModel() {
 
       // Ask server to encrypt and return the file
       const res = await fetch(
-        `${apiUrl}/api/admin/POST/backups/${exportBackupId}/download-encrypted`,
+        `${apiUrl}/admin/POST/backups/${exportBackupId}/download-encrypted`,
         {
           method: 'POST',
           headers: {

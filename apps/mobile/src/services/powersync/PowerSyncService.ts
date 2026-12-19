@@ -12,6 +12,7 @@ import {
   SyncStreamConnectionMethod,
 } from '@powersync/react-native';
 import { storageUtils } from '../../utils/storage';
+import { toApiPayload } from '../../utils/apiPayload';
 import { TokenStorage } from '../TokenStorage';
 import { getOrCreateEncryptionKey, deleteEncryptionKey } from '../EncryptionKeyManager';
 import { migrateToCipherDb } from './migrateToCipherDb';
@@ -1006,31 +1007,10 @@ export class PowerSyncService {
     }
   }
 
-  // Convert SQLite column names (snake_case) to API format (camelCase)
+  // Convert SQLite column names (snake_case) to API format (camelCase); JSON stored as
+  // text (patient phone, specialties, note content) goes out as objects/arrays.
   private convertToApiFormat(table: string, data: any): any {
-    if (!data) return data;
-
-    const converted: Record<string, any> = {};
-    for (const [key, value] of Object.entries(data)) {
-      // Skip internal fields
-      if (key === 'id' || key.startsWith('_')) continue;
-
-      // Convert snake_case to camelCase
-      const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
-
-      // Parse content JSON for notes (stored as string in SQLite, needs to be object for API)
-      if (table === 'notes' && key === 'content' && typeof value === 'string') {
-        try {
-          converted[camelKey] = JSON.parse(value);
-        } catch {
-          converted[camelKey] = value;
-        }
-        continue;
-      }
-
-      converted[camelKey] = value;
-    }
-    return converted;
+    return toApiPayload(table, data);
   }
 
   // Set up event listeners

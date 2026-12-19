@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { formatDob, getAnonymizedName } from "@firstline/shared/patient-utils";
+import { formatDob, formatPatientPhone, getAnonymizedName } from "@firstline/shared/patient-utils";
 import type { PatientCardPayload } from "@firstline/shared/patient-share";
 import { RequestChartAccessModal } from "@/components/patient-chart/care-team/RequestChartAccessModal";
 import { PatientCardJoinPanel } from "./PatientCardJoinPanel";
@@ -139,9 +139,8 @@ export function PatientDetailSheet({ open, onOpenChange, patientId, card }: Pati
         : refused.displayName || ""
       : "";
 
-  const phoneDisplay = patient?.phone
-    ? `${patient.phone.countryCode || ""} ${patient.phone.phoneNumber || ""}`.trim()
-    : null;
+  // Also reads rows whose phone was stored as a JSON string by older phone uploads.
+  const phoneDisplay = formatPatientPhone(patient?.phone) || null;
 
   const dobDisplay = formatDob(patient?.dob) || null;
 
