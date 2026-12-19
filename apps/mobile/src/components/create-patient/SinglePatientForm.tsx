@@ -13,7 +13,7 @@ import { SingleSelectField, SelectOption } from '../form/SelectField';
 import { DatePickerField } from '../form/DatePickerField';
 import { PhoneInputField } from '../form/PhoneInputField';
 import { RadioCardField } from '../form/RadioCardField';
-import { Button } from '../ui/Button';
+import { Button, buttonContentColor } from '../ui/Button';
 import { useMissions } from '../../hooks/useMissions';
 import { CountriesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
@@ -159,6 +159,12 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
     { label: 'Yes', value: 'Yes' },
     { label: 'No', value: 'No' },
   ];
+
+  // The Button draws the disabled look; the icon and label take its content color.
+  const createDisabled = !vm.isValid || vm.publishing;
+  const createColor = createDisabled
+    ? buttonContentColor('default', colors, true)
+    : colors.textInverse;
 
   return (
     <View style={styles.content}>
@@ -331,21 +337,16 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
       <View style={styles.submitContainer}>
         <Button
           onPress={handlePublish}
-          disabled={!vm.isValid || vm.publishing}
-          style={[
-            styles.submitButton,
-            {
-              backgroundColor: vm.isValid ? colors.primary : colors.border,
-              opacity: vm.isValid ? 1 : 0.5,
-            },
-          ]}
+          disabled={createDisabled}
+          // Enabled: the theme's primary fill. Disabled: the Button's own disabled look.
+          style={[styles.submitButton, !createDisabled && { backgroundColor: colors.primary }]}
         >
           {vm.publishing ? (
-            <ActivityIndicator color={colors.textInverse} size="small" />
+            <ActivityIndicator color={createColor} size="small" />
           ) : (
             <View style={styles.submitContent}>
-              <SendHorizonal size={18} color={colors.textInverse} />
-              <Text style={[styles.submitText, { color: colors.textInverse }]}>Create Patient</Text>
+              <SendHorizonal size={18} color={createColor} />
+              <Text style={[styles.submitText, { color: createColor }]}>Create Patient</Text>
             </View>
           )}
         </Button>

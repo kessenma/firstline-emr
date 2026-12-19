@@ -28,6 +28,8 @@ export const lightColors = {
   secondary: palette.cello[600],
   secondaryLight: palette.cello[400],
   secondaryDark: palette.cello[800],
+  // Label on the secondary fill: dark text, 4.77:1 on cello 600 (navy was 2.87:1)
+  secondaryForeground: brandColors.black,
 
   // Background colors
   background: brandColors.white,
@@ -49,6 +51,9 @@ export const lightColors = {
   border: '#E5E5E5',
   borderLight: palette.grey[200],
   borderDark: palette.grey[300],
+  // Borders that must show as a control's edge (outline buttons): 4.05:1 on the background,
+  // 3.62:1 on surfaceTertiary (WCAG non-text contrast asks 3:1)
+  borderStrong: palette.grey[700],
 
   // Status colors
   success: palette.green[600],
@@ -109,6 +114,8 @@ export const darkColors = {
   secondary: palette.grey[400],
   secondaryLight: palette.grey[300],
   secondaryDark: palette.grey[500],
+  // Label on the secondary fill: navy, 4.75:1 on grey 400
+  secondaryForeground: palette.navy[900],
 
   // Background colors (much darker like web)
   background: '#0A0A0A', // Near black like web --background: 0 0% 3.9%
@@ -130,6 +137,9 @@ export const darkColors = {
   border: '#262626', // Like web --border: 0 0% 14.9%
   borderLight: '#404040',
   borderDark: '#525252',
+  // Borders that must show as a control's edge: 4.18:1 on the background, 3.19:1 on
+  // surfaceTertiary
+  borderStrong: '#737373',
 
   // Status colors (lighter versions for dark backgrounds)
   success: palette.green[400],

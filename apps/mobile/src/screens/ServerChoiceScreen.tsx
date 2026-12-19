@@ -18,7 +18,8 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
-import { Button } from '../components/ui/Button';
+import { Button, buttonContentColor } from '../components/ui/Button';
+import { useThemeColors } from '../contexts/ThemeContext';
 import { Input } from '../components/ui/Input';
 import { ServerConfirmCard } from '../components/org/ServerConfirmCard';
 import { useServerCheck } from '../hooks/useServerCheck';
@@ -68,6 +69,7 @@ export default function ServerChoiceScreen({
   }, [initialServer, check]);
 
   const checking = state.status === 'checking';
+  const themeColors = useThemeColors();
 
   // A demo is a server whose profile says so (never its address). Typing a demo server's
   // address by hand leads to the same card as the link.
@@ -183,9 +185,16 @@ export default function ServerChoiceScreen({
                 style={styles.continueButton}
               >
                 {checking && !viaDemoLink ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={buttonContentColor('teal', themeColors, true)} />
                 ) : (
-                  <Text style={styles.buttonText}>Continue</Text>
+                  <Text
+                    style={[
+                      styles.buttonText,
+                      { color: buttonContentColor('teal', themeColors, !address.trim()) },
+                    ]}
+                  >
+                    Continue
+                  </Text>
                 )}
               </Button>
 
