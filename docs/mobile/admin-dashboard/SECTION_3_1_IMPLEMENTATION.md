@@ -92,7 +92,7 @@ NewSignupsView
 │   │   └── Deny Selected Button
 │   └── Clear Selection Link
 ├── FlatList
-│   ├── NewSignupCard (repeated)
+│   ├── NewSignupCard (repeated; now the shared UserCard)
 │   └── Footer Loader (if loading more)
 └── States
     ├── Loading State (initial)
@@ -116,7 +116,9 @@ NewSignupsView
 - Cancel/confirm options
 - Success feedback after action
 
-### 3. NewSignupCard.tsx
+### 3. NewSignupCard.tsx (since removed)
+
+The section now renders the shared `UserCard` (`components/admin/shared/`); this card was removed.
 
 **Location**: `apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx`
 
@@ -606,7 +608,7 @@ showToast({
 ### Created (4 files)
 1. `apps/mobile/src/viewModels/admin/useNewSignupsViewModel.ts` (247 lines)
 2. `apps/mobile/src/components/admin/sections/newSignups/NewSignupsView.tsx` (514 lines)
-3. `apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx` (257 lines)
+3. `apps/mobile/src/components/admin/sections/newSignups/NewSignupCard.tsx` (257 lines, since removed)
 4. `apps/mobile/src/components/admin/sections/newSignups/index.ts` (5 lines)
 
 ### Modified (1 file)

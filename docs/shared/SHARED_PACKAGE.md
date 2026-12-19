@@ -226,7 +226,7 @@ import {
 } from '@firstline/shared/field-mapping';
 ```
 
-PowerSync-specific query builders and legacy MongoDB compatibility utilities remain in `apps/mobile/src/utils/fieldMapping.ts`.
+PowerSync-specific query builders live in `apps/mobile/src/db/helpers.ts`. The old mobile `utils/fieldMapping.ts` (legacy MongoDB compatibility) has been removed.
 
 ## Design principles
 

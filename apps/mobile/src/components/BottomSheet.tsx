@@ -271,7 +271,6 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     return { transform: [{ scale: s }] };
   });
 
-
   // Drive present/dismiss from the visible prop.
   // Guard: never call dismiss() on a modal that was never presented — doing so
   // can corrupt the BottomSheetModalProvider's internal stack when multiple
@@ -644,26 +643,3 @@ const styles = StyleSheet.create({
 // to avoid cursor-jumping and gesture conflicts with the sheet's gesture handler.
 export { BottomSheetFlatList, BottomSheetScrollView, BottomSheetTextInput };
 
-// Preset configurations for common use cases
-export const BottomSheetPresets = {
-  settings: {
-    snapPoint: 60,
-    showHandle: true,
-    showCloseButton: true,
-  },
-  menu: {
-    snapPoint: 40,
-    showHandle: true,
-    showCloseButton: false,
-  },
-  full: {
-    snapPoint: 90,
-    showHandle: false,
-    showCloseButton: true,
-  },
-  small: {
-    snapPoint: 30,
-    showHandle: true,
-    showCloseButton: true,
-  },
-};

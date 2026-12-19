@@ -35,10 +35,10 @@ export default function App() {
 ### Basic Admin Check
 
 ```tsx
-import { useAdmin, useIsAdmin } from '../contexts/AdminContext';
+import { useAdmin } from '../contexts/AdminContext';
 
 function MyComponent() {
-  const isAdmin = useIsAdmin();
+  const { isAdmin } = useAdmin();
   
   if (!isAdmin) {
     return <Text>Access denied</Text>;

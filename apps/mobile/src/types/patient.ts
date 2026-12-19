@@ -95,18 +95,6 @@ export interface PatientFilters {
   missionIds?: string[];
 }
 
-export interface PatientListResponse {
-  patients: PatientWithMessages[];
-  total: number;
-  page: number;
-  limit: number;
-}
-
-export interface PatientUpdateParams {
-  id: string;
-  data: Partial<Patient>;
-}
-
 export type { CareTeamRole } from '@firstline/shared/care-team';
 export type { CareTeamMember } from '@firstline/shared/patient';
 export type { CareTeamConflict } from '@firstline/shared/patient';
