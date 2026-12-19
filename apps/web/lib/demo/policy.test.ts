@@ -21,6 +21,14 @@ import {
 
 const webRoot = join(import.meta.dir, "..", "..");
 const UPLOAD_CALL = "storageService.upload(";
+/** Calls that store a file: the upload above, exact-key writes, and backups sent in parts. */
+const STORE_CALLS = [
+  UPLOAD_CALL,
+  "storageService.putObjectAt(",
+  "getPartUploads().start(",
+  "getPartUploads().putPart(",
+  "getPartUploads().finish(",
+];
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"] as const;
 
 interface RouteFile {
@@ -53,7 +61,7 @@ function routeFiles(): RouteFile[] {
       file,
       route: "/" + file.replace(/^app\//, "").replace(/\/route\.[a-z]+$/, ""),
       methods: exportedMethods(source),
-      uploads: source.includes(UPLOAD_CALL),
+      uploads: STORE_CALLS.some((call) => source.includes(call)),
     });
   }
   return out.sort((a, b) => a.route.localeCompare(b.route));

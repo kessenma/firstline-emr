@@ -69,15 +69,28 @@ export function encryptBackup(jsonPayload: Buffer, passphrase: string): Buffer {
   ]);
 }
 
+interface ParsedHeader {
+  salt: Buffer;
+  iv: Buffer;
+  authTag: Buffer;
+  /** Where the ciphertext starts. */
+  length: number;
+}
+
+/** Longest salt, IV or tag a header may declare. Real files use 16, 12 and 16. */
+const MAX_HEADER_FIELD = 64;
+
 /**
- * Decrypt a .firstline-backup binary file back to the JSON payload.
- * Throws on wrong passphrase, corrupt file, or unsupported format.
+ * Read the header at the start of `data`. Returns null when `data` ends
+ * before the header does; throws when the header is wrong.
  */
-export function decryptBackup(encryptedData: Buffer, passphrase: string): Buffer {
+function parseHeader(data: Buffer): ParsedHeader | null {
   let offset = 0;
+  const need = (n: number) => data.length >= offset + n;
 
   // Validate magic bytes
-  const magic = encryptedData.subarray(offset, offset + BACKUP_MAGIC.length);
+  if (!need(BACKUP_MAGIC.length)) return null;
+  const magic = data.subarray(offset, offset + BACKUP_MAGIC.length);
   offset += BACKUP_MAGIC.length;
   // Accept the pre-rebrand magic too, so archives exported under the old
   // branding still restore. New files are always written with BACKUP_MAGIC.
@@ -88,47 +101,101 @@ export function decryptBackup(encryptedData: Buffer, passphrase: string): Buffer
     throw new Error('Invalid file: not a .firstline-backup file');
   }
 
+  if (!need(2)) return null;
   // Version
-  const version = encryptedData[offset++];
+  const version = data[offset++];
   if (version !== BACKUP_FORMAT_VERSION) {
     throw new Error(`Unsupported format version: ${version}`);
   }
 
   // Algorithm
-  const algo = encryptedData[offset++];
+  const algo = data[offset++];
   if (algo !== BACKUP_ENCRYPTION_ALGO.AES_256_GCM) {
     throw new Error(`Unsupported encryption algorithm: ${algo}`);
   }
 
-  // Salt
-  const saltLen = readUint32(encryptedData, offset);
-  offset += 4;
-  const salt = encryptedData.subarray(offset, offset + saltLen);
-  offset += saltLen;
+  const field = (): Buffer | null => {
+    if (!need(4)) return null;
+    const len = readUint32(data, offset);
+    if (len > MAX_HEADER_FIELD) {
+      throw new Error('Decryption failed: incorrect passphrase or corrupted file');
+    }
+    offset += 4;
+    if (!need(len)) return null;
+    const value = Buffer.from(data.subarray(offset, offset + len));
+    offset += len;
+    return value;
+  };
 
-  // IV
-  const ivLen = readUint32(encryptedData, offset);
-  offset += 4;
-  const iv = encryptedData.subarray(offset, offset + ivLen);
-  offset += ivLen;
+  const salt = field();
+  if (!salt) return null;
+  const iv = field();
+  if (!iv) return null;
+  const authTag = field();
+  if (!authTag) return null;
+  return { salt, iv, authTag, length: offset };
+}
 
-  // Auth tag
-  const tagLen = readUint32(encryptedData, offset);
-  offset += 4;
-  const authTag = encryptedData.subarray(offset, offset + tagLen);
-  offset += tagLen;
+/**
+ * Decrypt a .firstline-backup binary file back to the JSON payload.
+ * Throws on wrong passphrase, corrupt file, or unsupported format.
+ */
+export function decryptBackup(encryptedData: Buffer, passphrase: string): Buffer {
+  const header = parseHeader(encryptedData);
+  if (!header) {
+    throw new Error('Decryption failed: incorrect passphrase or corrupted file');
+  }
 
   // Ciphertext
-  const ciphertext = encryptedData.subarray(offset);
+  const ciphertext = encryptedData.subarray(header.length);
 
   // Decrypt
-  const key = deriveKey(passphrase, Buffer.from(salt));
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv));
-  decipher.setAuthTag(Buffer.from(authTag));
+  const key = deriveKey(passphrase, header.salt);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv);
+  decipher.setAuthTag(header.authTag);
 
   try {
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
   } catch {
     throw new Error('Decryption failed: incorrect passphrase or corrupted file');
+  }
+}
+
+/**
+ * Decrypts a .firstline-backup file piece by piece, for files too big to hold
+ * in memory. The tag is in the header, but GCM can only check it at the end:
+ * nothing `update` returns may be kept unless `final` succeeds.
+ */
+export class BackupDecryptStream {
+  private head: Buffer[] = [];
+  private headSize = 0;
+  private decipher: crypto.DecipherGCM | null = null;
+
+  constructor(private readonly passphrase: string) {}
+
+  update(chunk: Uint8Array): Buffer[] {
+    if (this.decipher) return [this.decipher.update(chunk)];
+    this.head.push(Buffer.from(chunk));
+    this.headSize += chunk.length;
+    const data = Buffer.concat(this.head, this.headSize);
+    const header = parseHeader(data);
+    if (!header) return [];
+    this.head = [];
+    const key = deriveKey(this.passphrase, header.salt);
+    this.decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv);
+    this.decipher.setAuthTag(header.authTag);
+    const rest = data.subarray(header.length);
+    return rest.length > 0 ? [this.decipher.update(rest)] : [];
+  }
+
+  final(): Buffer {
+    if (!this.decipher) {
+      throw new Error('Decryption failed: incorrect passphrase or corrupted file');
+    }
+    try {
+      return this.decipher.final();
+    } catch {
+      throw new Error('Decryption failed: incorrect passphrase or corrupted file');
+    }
   }
 }

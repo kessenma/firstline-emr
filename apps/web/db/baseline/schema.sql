@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0060_sync_rules_from_tables
+-- covers-journal-through: 0061_backup_file_size_bigint
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -875,7 +875,7 @@ CREATE TABLE "backups" (
 	"created_by" uuid NOT NULL,
 	"file_name" varchar(255) NOT NULL,
 	"file_path" text NOT NULL,
-	"file_size" integer NOT NULL,
+	"file_size" bigint NOT NULL,
 	"status" "backup_status" DEFAULT 'uploading' NOT NULL,
 	"backup_mode" "backup_mode" DEFAULT 'clinical' NOT NULL,
 	"backup_source" "backup_source" DEFAULT 'mobile' NOT NULL,

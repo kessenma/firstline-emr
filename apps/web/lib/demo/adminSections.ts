@@ -90,6 +90,7 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
       "/api/admin/GET/backups/storage-files",
       "/api/admin/POST/backups/create-server",
       "/api/admin/POST/backups/upload-encrypted",
+      "/api/admin/POST/backups/upload-parts",
       "/api/admin/POST/backups/restore",
     ],
   },
