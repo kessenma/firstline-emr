@@ -1,0 +1,244 @@
+// apps/web/components/adminDashboard/sections/beta-features/anesthesia/DrugListCard.tsx
+// The organization's drug pick list (plan D9): list, add, edit, switch off. While nothing is
+// saved the built-in draft list is used, and the card says so.
+//
+// A pick list, not a rulebook: a name, the strengths stocked, the usual unit and route, and two
+// marks. There is no dose, range or limit field here, and none may be added.
+"use client"
+
+import { useState } from "react"
+import { Loader2, Pencil, Plus } from "lucide-react"
+import {
+  BUILT_IN_IN_USE,
+  DRUG_LIST,
+  OWN_LIST_IN_USE,
+  ROUTES,
+  UNITS,
+  builtInDrugInputs,
+  drugDraftFrom,
+  emptyDrugDraft,
+  readDrugDraft,
+  type DrugDraft,
+  type DrugListRow,
+} from "@firstline/shared/anesthesia"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
+import { whoAndWhen, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
+
+const input = "w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm text-foreground"
+const labelText = "flex flex-col justify-end gap-1 text-xs text-muted-foreground"
+
+function withOwn(options: readonly string[], value: string): string[] {
+  return value && !options.includes(value) ? [...options, value] : [...options]
+}
+
+function DrugForm({
+  draft,
+  onChange,
+  onSave,
+  onCancel,
+  saving,
+  errors,
+}: {
+  draft: DrugDraft
+  onChange: (next: DrugDraft) => void
+  onSave: () => void
+  onCancel: () => void
+  saving: boolean
+  errors: string[]
+}) {
+  const set = <K extends keyof DrugDraft>(key: K, value: DrugDraft[K]) => onChange({ ...draft, [key]: value })
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-primary p-4" data-drug-form>
+      <span className="text-sm font-semibold text-foreground">{draft.key ? `Edit ${draft.name || "the drug"}` : "Add a drug"}</span>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <label className={labelText}>
+          <span>Name</span>
+          <input className={input} value={draft.name} onChange={(e) => set("name", e.target.value)} />
+        </label>
+        <label className={labelText}>
+          <span>Strengths stocked (as written on the ampoule, commas between)</span>
+          <input className={input} value={draft.strengths} placeholder="0.5%, 50 mg/ml" onChange={(e) => set("strengths", e.target.value)} />
+        </label>
+        <label className={labelText}>
+          <span>Unit it is usually written in</span>
+          <select className={input} value={draft.unit} onChange={(e) => set("unit", e.target.value)}>
+            {withOwn(UNITS, draft.unit).map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={labelText}>
+          <span>Usual route</span>
+          <select className={input} value={draft.route} onChange={(e) => set("route", e.target.value)}>
+            {withOwn(ROUTES, draft.route).map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" className="h-4 w-4" checked={draft.controlled} onChange={(e) => set("controlled", e.target.checked)} />
+          <span>Controlled drug (gets a line in the controlled-drug log)</span>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" className="h-4 w-4" checked={draft.antibiotic} onChange={(e) => set("antibiotic", e.target.checked)} />
+          <span>Antibiotic (counts for the reminder before incision)</span>
+        </label>
+      </div>
+      {errors.length > 0 && (
+        <ul role="alert" className="flex flex-col gap-1 text-sm text-red-700 dark:text-red-400">
+          {errors.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" onClick={onSave} disabled={saving}>
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Save the drug
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
+  const [draft, setDraft] = useState<DrugDraft | null>(null)
+  const [errors, setErrors] = useState<string[]>([])
+  const rows = vm.drugs
+  const own = rows.length > 0
+  const keys = rows.map((r) => r.key)
+
+  const save = async () => {
+    if (!draft) return
+    const read = readDrugDraft(draft, keys, rows)
+    if (!read.ok) return setErrors(read.errors)
+    setErrors([])
+    if (await vm.saveDrugs([read.value])) setDraft(null)
+  }
+  const setActive = (row: DrugListRow, active: boolean) => {
+    const read = readDrugDraft({ ...drugDraftFrom(row), active }, keys)
+    if (read.ok) void vm.saveDrugs([read.value])
+  }
+
+  return (
+    <Card data-anesthesia-setting="drug-list">
+      <CardHeader>
+        <CardTitle>Drug list</CardTitle>
+        <CardDescription>
+          The drugs offered when a dose is charted. A pick list only: it holds no dose and no limit, and the app
+          never proposes one. A drug that is switched off is no longer offered; doses already charted keep its name.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground" data-drug-list-state={own ? "own" : "built-in"}>
+          {own ? OWN_LIST_IN_USE : BUILT_IN_IN_USE}
+        </p>
+
+        {own ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm text-foreground">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="py-1 pr-3 font-medium">Drug</th>
+                  <th className="py-1 pr-3 font-medium">Strengths stocked</th>
+                  <th className="py-1 pr-3 font-medium">Unit</th>
+                  <th className="py-1 pr-3 font-medium">Route</th>
+                  <th className="py-1 pr-3 font-medium">Marks</th>
+                  <th className="py-1 pr-3 font-medium">Last changed</th>
+                  <th className="py-1 pr-3 font-medium">Offered</th>
+                  <th className="py-1 font-medium">Edit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className={`border-b border-border last:border-b-0 ${row.active ? "" : "text-muted-foreground"}`} data-drug={row.key}>
+                    <td className="py-2 pr-3 font-medium">{row.name}</td>
+                    <td className="py-2 pr-3">{row.strengths.join(", ") || "none listed"}</td>
+                    <td className="py-2 pr-3">{row.unit}</td>
+                    <td className="py-2 pr-3">{row.route}</td>
+                    <td className="py-2 pr-3">{[row.controlled ? "Controlled" : "", row.antibiotic ? "Antibiotic" : ""].filter(Boolean).join(", ") || "none"}</td>
+                    <td className="py-2 pr-3 text-xs">{whoAndWhen(row.updatedByName, row.updatedAt) ?? "not recorded"}</td>
+                    <td className="py-2 pr-3">
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={row.active}
+                          disabled={vm.savingDrugs}
+                          aria-label={`${row.name}: ${row.active ? "offered" : "switched off"}`}
+                          onCheckedChange={(next) => setActive(row, next)}
+                        />
+                        <span className="text-xs">{row.active ? "On" : "Off"}</span>
+                      </div>
+                    </td>
+                    <td className="py-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Edit ${row.name}`}
+                        onClick={() => {
+                          setErrors([])
+                          setDraft(drugDraftFrom(row))
+                        }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold text-foreground">The built-in list</span>
+            <p className="text-sm text-muted-foreground">{DRUG_LIST.map((d) => `${d.name} (${d.unit}, ${d.route})`).join(" · ")}</p>
+          </div>
+        )}
+
+        {draft ? (
+          <DrugForm draft={draft} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} saving={vm.savingDrugs} errors={errors} />
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setErrors([])
+                setDraft(emptyDrugDraft(rows.length))
+              }}
+              data-drug-add
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add a drug
+            </Button>
+            {!own && (
+              <Button type="button" size="sm" variant="outline" disabled={vm.savingDrugs} onClick={() => void vm.saveDrugs(builtInDrugInputs())} data-drug-copy-built-in>
+                {vm.savingDrugs && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Start from the built-in list
+              </Button>
+            )}
+          </div>
+        )}
+        {!own && !draft && (
+          <p className="text-xs text-muted-foreground">
+            Once you save one drug, your own list is used instead of the built-in one. Start from the built-in list to
+            keep its drugs and change them.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+export default DrugListCard

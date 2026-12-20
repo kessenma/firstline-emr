@@ -102,6 +102,7 @@ export const WIPE_TABLES = [
   "case_templates",
   "drug_list",
   "la_limit_tables",
+  "patient_clearances",
   // Patient messaging (Telegram) and intake links
   "telegram_threads",
   "telegram_thread_participants",

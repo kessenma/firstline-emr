@@ -18,6 +18,7 @@ import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { guardClearedMove } from "@/lib/anesthesia/clearance";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
 // ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
@@ -387,6 +388,11 @@ export async function PATCH(request: NextRequest) {
     // Perform update. The six history fields from older clients become list rows (new lines
     // only); the columns are rewritten from the rows, never from the request text.
     const legacyFields = oldAppLegacyFields(pickLegacyFields(payload));
+
+    // Which clearances a patient needs before "Pre-Op / Cleared" (anesthesia plan D16).
+    // Does nothing with the organization's default setting.
+    const cleared = await guardClearedMove(request, patientId, existingPatient[0].status, updateData);
+    if (cleared.response) return cleared.response;
     const updatedPatient = await db.transaction(async (tx) => {
       if (hasLegacyText(legacyFields)) {
         await applyLegacyText(tx, patientId, legacyFields, {
@@ -471,6 +477,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({
       ...result,
       careTeam: Array.isArray(result.careTeam) ? result.careTeam : [],
+      ...cleared.extra,
     }, { status: 200 });
   } catch (error: any) {
     console.error("[Error] Error updating patient:", error.message);
@@ -556,6 +563,11 @@ export async function POST(request: NextRequest) {
     if (id && UUID_REGEX.test(id)) {
       patientData.id = id;
     }
+
+    // A new patient has no clearance yet: where the organization asks for the anesthesia
+    // assessment first (plan D16), it starts as not cleared. Nothing changes by default.
+    const cleared = await guardClearedMove(request, null, null, patientData, PatientStatusList.PRE_OP_NOT_CLEARED);
+    if (cleared.response) return cleared.response;
 
     // Add optional fields
     if (phone !== undefined) patientData.phone = phoneInput(phone);
@@ -670,6 +682,7 @@ export async function POST(request: NextRequest) {
       {
         message: "Patient created successfully!",
         patient: newPatient[0],
+        ...cleared.extra,
       },
       { status: 201 },
     );

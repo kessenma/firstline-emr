@@ -778,6 +778,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       show_powered_by: "showPoweredBy",
       phone_code_list: "phoneCodeList",
       mission_file_access: "missionFileAccess",
+      surgery_clearance: "surgeryClearance",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },
@@ -948,6 +949,18 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     },
     jsonColumns: [],
     jsonTextColumns: ["ownRows"],
+  },
+  patient_clearances: {
+    columns: {
+      id: "id",
+      patient_id: "patientId",
+      kind: "kind",
+      cleared: "cleared",
+      marked_by_id: "markedById",
+      marked_by_name: "markedByName",
+      marked_at: "markedAt",
+    },
+    jsonColumns: [],
   },
   surgical_cases: {
     columns: {
@@ -1270,6 +1283,7 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "case_readings",
   "case_checklist",
   "case_controlled_drugs",
+  "patient_clearances",
   "patient_media",
   "patient_care_team",
   "care_team_conflicts",

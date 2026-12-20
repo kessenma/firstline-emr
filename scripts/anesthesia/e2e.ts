@@ -15,8 +15,12 @@
 // timeline; triage reads and can't write, a doctor outside the chart gets nothing, a signed-out
 // or refused account gets nothing; a signed case refuses a normal entry and a strike and takes
 // an addendum; the organization's templates, drug list and choice of limit table are saved by
-// an admin only, and no reply anywhere carries a suggested dose; the patient's export carries
-// the record; with the feature off again every write is refused, the record still reads, and
+// an admin only; an assessment sets "Anesthesia: ready" and a correction replaces it; the
+// clearance setting is saved by an admin only and, in each of its three values, decides whether
+// a patient can be set to "Pre-Op / Cleared" (asked plainly with a 409, or, for a phone that
+// does not ask, the status left as it was); no reply anywhere carries a suggested dose; the
+// patient's export carries the record; with the feature off again every write is refused, the
+// record still reads, the saved clearance setting is not applied, and
 // the rest of the product answers as before. At the end it counts the rows in the database: no
 // entry was removed.
 //
@@ -79,8 +83,14 @@ interface ApiRes {
 }
 /** Every reply body of an anesthesia route, kept for the "no suggested dose" check. */
 const replies: string[] = [];
-async function call(method: string, path: string, token: string | null, body?: unknown): Promise<ApiRes> {
-  const headers: Record<string, string> = {};
+async function call(
+  method: string,
+  path: string,
+  token: string | null,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<ApiRes> {
+  const headers: Record<string, string> = { ...extraHeaders };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(`${BASE_URL}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -162,6 +172,8 @@ function everyWrite(caseId: string, entryId: string): Array<[string, string, unk
     ["POST", `${A}/templates`, { key: `e2e_${run}`, name: "Made-up template", steps: [], drugButtons: [], reminders: [] }],
     ["POST", `${A}/drug-list`, { key: `e2e_${run}`, name: "Made-up drug", strengths: [], unit: "mg", route: "IV" }],
     ["POST", `${A}/limit-table`, { tableId: "statpearls" }],
+    ["POST", `${A}/clearance-setting`, { rule: "both" }],
+    ["POST", `${A}/clearance`, { patientId, cleared: true }],
   ];
   for (const segment of Object.keys(ENTRY_ROUTE_SEGMENTS)) {
     writes.push(["POST", `${A}/${segment}`, entry(caseId, "12:00")]);
@@ -530,6 +542,162 @@ await step("templates, the drug list and the choice of limit table: saved by an 
   eq((await call("GET", `${A}/limit-table`, tokens.james)).json.current.id, off.json.current.id, "the choice in use");
 });
 
+// ---------- the two clearances (plan D16) ----------
+
+const NOT_CLEARED = "Pre-Op / Not Cleared";
+const CLEARED = "Pre-Op / Cleared";
+/** What a client sends to be told plainly when a clearance is missing. */
+const ASK = { "x-clearance-check": "1" };
+const clearancePatients: string[] = [];
+async function clearancePatient(tag: string): Promise<string> {
+  const [james] = await sql`SELECT doctor_specialty FROM users WHERE id = ${userIds.james}`;
+  const [p] = await sql`
+    INSERT INTO patients (first_name, last_name, gender, specialties, status)
+    VALUES (${`Made-up E2E ${run} ${tag}`}, 'Zzclear Testperson', 'Female', ${james.doctor_specialty}, ${NOT_CLEARED})
+    RETURNING id`;
+  clearancePatients.push(p.id);
+  return p.id;
+}
+const statusOf = async (id: string): Promise<string> => (await sql`SELECT status FROM patients WHERE id = ${id}`)[0].status;
+const marksOf = async (id: string) => (await call("GET", `${A}/clearance?patientId=${id}`, tokens.huda)).json;
+const assessment = (id: string, clock: string, over: Record<string, unknown> = {}) => ({
+  id: randomUUID(),
+  patientId: id,
+  happenedAt: T(clock),
+  enteredAt: T(clock),
+  deviceId: "web",
+  asaClass: 2,
+  asaEmergency: false,
+  airway: { mallampati: "2" },
+  history: { diabetes: "no" },
+  plan: "Spinal",
+  consentNoted: true,
+  ready: true,
+  ...over,
+});
+const setRule = (rule: unknown, token = tokens.omar) => call("POST", `${A}/clearance-setting`, token, { rule });
+const profile = async () => (await call("GET", "/api/org/profile", null)).json;
+
+await step('an assessment sets "Anesthesia: ready"; a correction replaces it and the old one stays', async () => {
+  is(await setRule("triage"), 200, "the setting starts at its default");
+  const p = await clearancePatient("assessed");
+  const before = await marksOf(p);
+  eq([before.rule, before.anesthesia.ready, before.anesthesia.assessmentId, before.triage.cleared], ["triage", false, null, false], "the marks of a new patient");
+
+  const first = assessment(p, "07:00");
+  is(await call("POST", `${A}/assessments`, tokens.huda, first), 403, "triage can't write an assessment", "not_allowed");
+  is(await call("POST", `${A}/assessments`, tokens.james, first), 201, "a doctor saves the assessment");
+  const ready = await marksOf(p);
+  eq([ready.anesthesia.ready, ready.anesthesia.assessmentId], [true, first.id], "Anesthesia: ready, from that assessment");
+  expect(typeof ready.anesthesia.byName === "string" && ready.anesthesia.byName.length > 0 && ready.anesthesia.at, "who and when are shown");
+
+  const correction = assessment(p, "07:30", { replaces: first.id, ready: false, note: "Made-up note: wait for a result" });
+  is(await call("POST", `${A}/assessments`, tokens.james, correction), 201, "a correction");
+  const after = await marksOf(p);
+  eq([after.anesthesia.ready, after.anesthesia.assessmentId], [false, correction.id], "the newest assessment decides");
+  const list = (await call("GET", `${A}/assessments?patientId=${p}`, tokens.james)).json.entries;
+  eq(list.map((a: any) => [a.id, a.status]), [[first.id, "entered_in_error"], [correction.id, "final"]], "both are on the record, the first struck");
+
+  is(await call("GET", `${A}/clearance?patientId=${p}`, tokens.sara), 404, "a doctor outside the chart reads the marks");
+  is(await call("GET", `${A}/clearance?patientId=${p}`, null), 401, "signed out");
+  is(await call("GET", `${A}/clearance?patientId=nonsense`, tokens.james), 400, "not a patient id", "invalid");
+});
+
+await step("the clearance setting: read by any approved account, saved by an admin only, shown in the profile", async () => {
+  const start = await call("GET", `${A}/clearance-setting`, tokens.huda);
+  eq([start.status, start.json], [200, { rule: "triage", applied: true }], "the default");
+  eq((await profile()).surgeryClearance, "triage", "surgeryClearance in /api/org/profile while the feature is on");
+  is(await setRule("both", tokens.james), 403, "a doctor who is not an admin", "not_allowed");
+  is(await setRule("both", tokens.huda), 403, "a triage account that is not an admin", "not_allowed");
+  is(await call("POST", `${A}/clearance-setting`, null, { rule: "both" }), 401, "signed out");
+  is(await setRule("everything"), 400, "an unknown value", "invalid");
+  eq((await call("GET", `${A}/clearance-setting`, tokens.james)).json.rule, "triage", "nothing was saved by the refused calls");
+});
+
+await step("triage only (the default): Pre-Op / Cleared is set exactly as before", async () => {
+  const p = await clearancePatient("default");
+  // No assessment, no mark: the status is the clearance, as it always was.
+  const res = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED });
+  eq([res.status, res.json?.patient?.status, "clearance" in (res.json ?? {})], [200, CLEARED, false], "a triage account sets the status");
+  eq(await statusOf(p), CLEARED, "the stored status");
+  const marks = await marksOf(p);
+  eq([marks.triage.cleared, marks.triage.fromStatus, marks.missing, marks.triageMarkByHand], [true, true, [], false], "Triage: cleared, from the status");
+  // A client that asks gets the same answer.
+  const q = await clearancePatient("default-asked");
+  is(await call("PATCH", `/api/patient/${q}`, tokens.huda, { status: CLEARED }, ASK), 200, "with the question header");
+  eq(await statusOf(q), CLEARED, "the stored status");
+  // The mark by hand is not offered with this setting.
+  is(await call("POST", `${A}/clearance`, tokens.huda, { patientId: p, cleared: true }), 400, "a mark by hand", "invalid");
+});
+
+await step("anesthesia only: the status waits for a Ready assessment, and says so", async () => {
+  const saved = await setRule("anesthesia");
+  eq([saved.status, saved.json], [200, { rule: "anesthesia", applied: true }], "an admin saves the setting");
+  eq((await profile()).surgeryClearance, "anesthesia", "the profile");
+  const p = await clearancePatient("anesthesia");
+
+  const asked = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK);
+  is(asked, 409, "a client that asks", "clearance_missing");
+  eq([asked.json.missing, asked.json.rule], [["anesthesia"], "anesthesia"], "what is missing");
+  eq(asked.json.error, `This patient can't be set to ${CLEARED} yet. Missing: "Anesthesia: ready".`, "the sentence");
+  eq(await statusOf(p), NOT_CLEARED, "the status did not move");
+
+  // A phone that has not been updated does not ask: its other change is saved, the status stays.
+  const note = `Made-up dashboard note ${run}`;
+  const quiet = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED, dashboardNotes: note });
+  eq([quiet.status, quiet.json?.patient?.status, quiet.json?.clearance?.code], [200, NOT_CLEARED, "clearance_missing"], "the same change without the question");
+  const [row] = await sql`SELECT status, dashboard_notes FROM patients WHERE id = ${p}`;
+  eq([row.status, row.dashboard_notes], [NOT_CLEARED, note], "the status stayed, the note was saved");
+  const phone = await call("PATCH", "/api/patient", tokens.huda, { id: p, status: CLEARED });
+  eq([phone.status, phone.json?.clearance?.code], [200, "clearance_missing"], "the route phones upload to");
+  const assign = await call("PATCH", "/api/patient/assign", tokens.huda, { patientId: p, status: CLEARED });
+  eq([assign.status, assign.json?.clearance?.code], [200, "clearance_missing"], "the assign route");
+  eq(await statusOf(p), NOT_CLEARED, "the status still did not move");
+  // Any other status is not asked about.
+  is(await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: NOT_CLEARED }, ASK), 200, "setting it to not cleared");
+
+  is(await call("POST", `${A}/assessments`, tokens.james, assessment(p, "07:00")), 201, "a Ready assessment");
+  const now = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK);
+  eq([now.status, now.json?.patient?.status], [200, CLEARED], "with the assessment in, the status is set");
+  eq(await statusOf(p), CLEARED, "the stored status");
+});
+
+await step("both: triage gives its mark, the assessment gives the other, then the status is set", async () => {
+  is(await setRule("both"), 200, "an admin saves the setting");
+  const p = await clearancePatient("both");
+  const start = await marksOf(p);
+  eq([start.rule, start.needed, start.missing, start.triageMarkByHand], ["both", ["triage", "anesthesia"], ["triage", "anesthesia"], true], "both are asked for");
+  const neither = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK);
+  is(neither, 409, "nothing is in yet", "clearance_missing");
+  eq(neither.json.missing, ["triage", "anesthesia"], "what is missing");
+
+  is(await call("POST", `${A}/clearance`, tokens.james, { patientId: p, cleared: true }), 403, "a doctor can't give the triage mark", "not_allowed");
+  is(await call("POST", `${A}/clearance`, tokens.sara, { patientId: p, cleared: true }), 403, "nor a doctor outside the chart", "not_allowed");
+  is(await call("POST", `${A}/clearance`, tokens.huda, { patientId: p }), 400, "a mark without a yes or no", "invalid");
+  const marked = await call("POST", `${A}/clearance`, tokens.huda, { patientId: p, cleared: true });
+  eq([marked.status, marked.json.triage.cleared, marked.json.triage.fromStatus, marked.json.missing], [200, true, false, ["anesthesia"]], "triage gives its mark");
+  expect(marked.json.triage.markedByName && marked.json.triage.markedAt, "who and when are kept");
+  is(await call("POST", `${A}/clearance`, tokens.huda, { patientId: p, cleared: true }), 200, "the same mark again");
+  const [rows] = await sql`SELECT count(*)::int AS n FROM patient_clearances WHERE patient_id = ${p}`;
+  eq(rows.n, 1, "mark rows (the repeat added none)");
+
+  const half = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK);
+  eq([half.status, half.json.missing], [409, ["anesthesia"]], "triage is in, anesthesia is not");
+  is(await call("POST", `${A}/assessments`, tokens.james, assessment(p, "07:00")), 201, "a Ready assessment");
+  eq((await marksOf(p)).missing, [], "nothing is missing");
+
+  // Taken back, the status waits again; given again, it is set.
+  is(await call("POST", `${A}/clearance`, tokens.amira, { patientId: p, cleared: false }), 200, "an admin takes the mark back");
+  eq((await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK)).json?.missing, ["triage"], "what is missing now");
+  is(await call("POST", `${A}/clearance`, tokens.huda, { patientId: p, cleared: true }), 200, "triage gives it again");
+  const done = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK);
+  eq([done.status, done.json?.patient?.status], [200, CLEARED], "both are in: the status is set");
+  const [history] = await sql`SELECT count(*)::int AS n FROM patient_clearances WHERE patient_id = ${p}`;
+  eq(history.n, 3, "mark rows: given, taken back, given (none removed)");
+  const end = await marksOf(p);
+  eq([end.triage.cleared, end.triage.fromStatus, end.triageMarkByHand], [true, true, false], "the status now says it");
+});
+
 await step("no reply of an anesthesia route carries a suggested dose or a limit number", async () => {
   expect(replies.length > 100, `replies collected: ${replies.length}`);
   const words = /suggest|recommend|max_?dose|maxdose|mg_?per_?kg|mgperkg|percent_?of_?limit|safe_?dose/i;
@@ -579,6 +747,14 @@ await step("feature off again: every write is refused, the record still reads, t
   const chartAfter = await call("GET", `/api/patient/${patientId}`, tokens.james);
   eq([chartAfter.status, JSON.stringify(chartAfter.json)], [chartBefore.status, JSON.stringify(chartBefore.json)], "the patient's chart, before and after");
   is(await call("GET", "/api/admin/GET/org-profile", tokens.amira), 200, "another admin section");
+
+  // The clearance setting is still saved as "both", and is not applied: the status works as before.
+  eq((await call("GET", `${A}/clearance-setting`, tokens.huda)).json, { rule: "both", applied: false }, "the saved setting");
+  expect(!("surgeryClearance" in (await profile())), "the profile carries no surgeryClearance with the feature off");
+  const p = await clearancePatient("feature-off");
+  const res = await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: CLEARED }, ASK);
+  eq([res.status, res.json?.patient?.status], [200, CLEARED], "Pre-Op / Cleared with the feature off");
+  eq((await marksOf(p)).rule, "triage", "the marks follow the default");
 });
 
 await step("the database: every entry is still there, with the server's own received time", async () => {
@@ -609,6 +785,11 @@ if (!KEEP && patientId) {
     eq(n.n, 0, "cases of the removed patient");
     const [d] = await sql`SELECT count(*)::int AS n FROM case_doses WHERE patient_id = ${patientId}`;
     eq(d.n, 0, "doses of the removed patient");
+    for (const id of clearancePatients) await sql`DELETE FROM patients WHERE id = ${id}`;
+    const [marks] = await sql`SELECT count(*)::int AS n FROM patient_clearances WHERE patient_id = ANY(${clearancePatients}::uuid[])`;
+    eq(marks.n, 0, "clearance marks of the removed patients");
+    // The setting goes back to its default (the feature is off, so the route can't do it).
+    await sql`UPDATE organization_profile SET surgery_clearance = 'triage' WHERE id = 1`;
     await sql`DELETE FROM case_templates WHERE key = ${`e2e_${run}`}`;
     await sql`DELETE FROM drug_list WHERE key = ${`e2e_${run}`}`;
   });

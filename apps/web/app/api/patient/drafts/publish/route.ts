@@ -10,6 +10,7 @@ import { pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
 import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
+import { guardClearedMove } from "@/lib/anesthesia/clearance";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,6 +85,11 @@ export async function POST(request: NextRequest) {
     }
     if (genderCheck.gender) patientData.gender = genderCheck.gender;
 
+    // A new patient has no clearance yet: where the organization asks for the anesthesia
+    // assessment first (plan D16), it starts as not cleared. Nothing changes by default.
+    const cleared = await guardClearedMove(request, null, null, patientData, "Pre-Op / Not Cleared");
+    if (cleared.response) return cleared.response;
+
     // Handle specialty/specialties
     if (overrideFields.specialty) {
       patientData.specialties = [overrideFields.specialty];
@@ -144,7 +150,7 @@ export async function POST(request: NextRequest) {
       return [result];
     });
 
-    return NextResponse.json({ data: newPatient[0] }, { status: 201 });
+    return NextResponse.json({ data: newPatient[0], ...cleared.extra }, { status: 201 });
   } catch (error: any) {
     console.error("[Error] Failed to publish draft:", error.message);
     return NextResponse.json(

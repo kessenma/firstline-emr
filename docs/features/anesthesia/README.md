@@ -363,6 +363,10 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | An anesthesia provider is not on the patient's specialty | The anesthesia role or specialty opens charts on the theatre list (D11) | 1 |
 | In a surgeon-led case the operating surgeon is named as the watcher | Allowed. Matched by account, or by name when typed; the record then says "No separate person watching" on the header and the summary | 0 |
 | A monitor is not in use | The case can't start until each monitor has an answer; one that isn't in use takes a short reason, shown on the summary. Its fields are left out of the round | 0 |
+| The organization asks for the anesthesia clearance, and a phone that has not been updated sets a patient to "Pre-Op / Cleared" | The server saves the phone's other changes and leaves the status as it was; the answer says which mark is missing, and the next sync puts the phone's list right. A client that asks (the web) is refused plainly and nothing is saved | 1 |
+| Both clearances are asked for, so triage can't say "cleared" through the status before the assessment is in | Triage gives its own mark on the chart, with who and when; it can be taken back, and every change is kept. With any other setting the status says it, as before | 1 |
+| The anesthesia feature is switched off while a clearance setting other than the default is saved | The setting is kept but not applied: the status works as it always did, and the profile carries no clearance field | 1 |
+| A patient is taken straight to "Peri-Op / In Surgery" without being cleared first | Not asked about: only the step to "Pre-Op / Cleared" waits for the marks (open question for Kyle) | 1 |
 
 ### Time and sync
 
@@ -390,6 +394,10 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | A dose was charted by mistake | Struck through, kept, with who and when (D8) | 2 |
 | A dose with no weight on the chart | Saves; mg per kg is blank; "no weight" joins the Missing list | 2 |
 | Limit check, no weight on the chart | No per-kg check; the screen says "No weight: only the table's maximum in mg is checked" | 0 |
+| A corrected assessment says "not ready" after an earlier one said "Ready" | The newest one that is not struck decides: "Anesthesia: ready" goes away, the earlier one stays on the chart struck through | 1 |
+| A case longer than one sheet of paper holds columns for | The printed page is first drawn a little smaller; beyond that the columns continue on a second stretch below the first, each with the whole case's totals | 3 |
+| A reading beyond the graph's scale of 20 to 200 | The mark is pinned to the edge of the graph with its number beside it, in the same colour as every other mark | 3 |
+| An organization saves its own drug list or templates | Its own rows replace the built-in drafts; the screen says which is in use. A row that is switched off is no longer offered; records already charted keep its name | 2 |
 | Limit check, a drug that is not in the chosen table | No check and no message | 0 |
 | Limit check, two local anesthetics in one case | Each one's percent of its limit, and "Together: N% (percentages added)"; the question before saving is also asked when only the total passes 100% | 0 |
 | Limit check, some doses with epinephrine and some without | Each dose counts against the limit for its own kind and the shares are added; both limits are shown | 0 |
@@ -457,8 +465,9 @@ How to turn it on, a walk-through to give a practitioner, and what was checked:
 - [ ] Specialty, care-team role, provider type; the access rule (D11)
 - [ ] The **Beta features** admin section and `org_feature_flags` (D21)
 - [ ] `surgical_cases`, `case_staff`, `anesthesia_assessments`
-- [ ] The organization setting that turns the feature on, and the one for clearances (D16)
+- [x] The organization setting that turns the feature on, and the one for clearances (D16)
 - [ ] Theatre list and the Before screen on web and phone, offline on the phone
+  - [x] Web: the assessment form on the chart, with corrections that keep the original
 - [ ] User docs for it, in `apps/docs`, in this phase
 
 **Done when:** with the setting on, an anesthesia provider can open a patient outside their
@@ -481,7 +490,8 @@ modes, and after sync the web shows the same timeline.
 
 - [ ] Handover to recovery, recovery readings, the short note
 - [ ] Missing list and Sign record; addenda after signing
-- [ ] The printable page from the web export
+- [x] The printable page from the web export (Print on a case in the web chart; the record is
+      not yet part of the patient export's printed pages)
 - [ ] Procedure note reads the case's times and technique (D14)
 - [ ] The controlled-drug log; an unrecorded waste joins the Missing list (D18)
 - [ ] The emergency manual as an offline PDF, once Stanford has answered (D19)
@@ -599,9 +609,9 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | --- | --- |
 | Research | Done, 19 Dec 2026 |
 | 0 A prototype to show people | Built and charted in the simulator in all three modes, with the local anesthetic limit check, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
-| 1 Roles, the case, Before | Server side built and checked locally, 19 Dec 2026, branch `anesthesia-server`: tables, the sync bucket, routes with their rules, and the Beta features section on the web ([contract.md](contract.md)). Not built: the anesthesia role and provider type on accounts (D11), the two clearances (D16), the assessment screens, the phone's Beta features section |
+| 1 Roles, the case, Before | Server side built and checked locally, 19 Dec 2026, branch `anesthesia-server`: tables, the sync bucket, routes with their rules, and the Beta features section on the web ([contract.md](contract.md)). Web, 20 Dec 2026, branch `anesthesia-web`: the two clearances with their organization setting (D16) and the assessment form on the chart. Not built: the anesthesia role and provider type on accounts (D11), the theatre list, the assessment screen on the phone, the phone's Beta features section |
 | 2 During, one device | Phone: moving the prototype onto synced tables behind the Beta feature, branch `anesthesia-phone` (started 19 Dec 2026) |
-| 3 After, sign, print | Web: the record on the chart, the printable page, the assessment form, clearances and admin lists, branch `anesthesia-web` (started 19 Dec 2026). Phone: After tab and Sign record, in `anesthesia-phone` |
+| 3 After, sign, print | Web, built and checked locally, 20 Dec 2026, branch `anesthesia-web`: the record on the chart with the page in the paper layout, Print for one case, and the admin lists (limit table, drugs, templates). Not built on the web: the record inside the patient export's printed pages. Phone: After tab and Sign record, in `anesthesia-phone` |
 | 4 Second device | Not started |
 | 5 Less typing | Not started |
 | 6 More calculation | The local anesthetic check is built (D22); the rest waits for a route through the rules |

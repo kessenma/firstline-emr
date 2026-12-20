@@ -64,6 +64,9 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // table. Here and not in the shared lists until phones hold these tables. `org_feature_flags`
   // is left out on purpose: a restore must not switch a beta feature on; an admin does.
   ...ANESTHESIA_BACKUP_TABLES,
+  // Clearance marks given by hand (anesthesia plan D16). They go with their patient, like the
+  // record above; the organization's setting itself is a column of `organization_profile`.
+  "patient_clearances",
 ] as const;
 
 /**

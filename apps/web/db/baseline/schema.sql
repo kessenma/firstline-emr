@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0080_anesthesia_record
+-- covers-journal-through: 0081_surgery_clearance
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -982,6 +982,7 @@ CREATE TABLE "organization_profile" (
 	"show_powered_by" boolean DEFAULT true NOT NULL,
 	"phone_code_list" varchar(16) DEFAULT 'common' NOT NULL,
 	"mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL,
+	"surgery_clearance" varchar(16) DEFAULT 'triage' NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
@@ -1735,6 +1736,16 @@ CREATE TABLE "org_feature_flags" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "patient_clearances" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"kind" varchar(32) NOT NULL,
+	"cleared" boolean NOT NULL,
+	"marked_by_id" uuid,
+	"marked_by_name" text,
+	"marked_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "surgical_cases" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1939,6 +1950,8 @@ ALTER TABLE "case_templates" ADD CONSTRAINT "case_templates_updated_by_id_users_
 ALTER TABLE "drug_list" ADD CONSTRAINT "drug_list_updated_by_id_users_id_fk" FOREIGN KEY ("updated_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "la_limit_tables" ADD CONSTRAINT "la_limit_tables_picked_by_id_users_id_fk" FOREIGN KEY ("picked_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "org_feature_flags" ADD CONSTRAINT "org_feature_flags_changed_by_id_users_id_fk" FOREIGN KEY ("changed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_clearances" ADD CONSTRAINT "patient_clearances_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "patient_clearances" ADD CONSTRAINT "patient_clearances_marked_by_id_users_id_fk" FOREIGN KEY ("marked_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_encounter_id_patient_encounters_id_fk" FOREIGN KEY ("encounter_id") REFERENCES "public"."patient_encounters"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE set null ON UPDATE no action;
@@ -2188,5 +2201,6 @@ CREATE INDEX "case_readings_case_happened_idx" ON "case_readings" USING btree ("
 CREATE UNIQUE INDEX "case_readings_replaces_idx" ON "case_readings" USING btree ("replaces") WHERE "case_readings"."replaces" IS NOT NULL;
 CREATE INDEX "case_staff_case_idx" ON "case_staff" USING btree ("case_id");
 CREATE INDEX "la_limit_tables_picked_at_idx" ON "la_limit_tables" USING btree ("picked_at");
+CREATE INDEX "patient_clearances_patient_idx" ON "patient_clearances" USING btree ("patient_id","kind","marked_at");
 CREATE INDEX "surgical_cases_patient_created_idx" ON "surgical_cases" USING btree ("patient_id","created_at");
 CREATE INDEX "surgical_cases_status_idx" ON "surgical_cases" USING btree ("status");

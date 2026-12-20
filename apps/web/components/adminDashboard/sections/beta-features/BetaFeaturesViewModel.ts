@@ -2,6 +2,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
 import type {
   BetaFeatureState,
   BetaFeaturesResponse,
@@ -27,6 +28,7 @@ export function useBetaFeaturesViewModel() {
   const { call, ready } = useAdminApi()
   const { setToast } = useToast()
   const queryClient = useQueryClient()
+  const router = useRouter()
 
   const query = useQuery({
     queryKey: BETA_FEATURES_QUERY_KEY,
@@ -42,6 +44,9 @@ export function useBetaFeaturesViewModel() {
       }),
     onSuccess: (data, request) => {
       queryClient.setQueryData(BETA_FEATURES_QUERY_KEY, data)
+      // The page's own copy of the organization profile lists what is on (app/layout.tsx):
+      // read it again, so this tab shows or hides the feature without a reload.
+      router.refresh()
       const feature = data.features.find((f) => f.key === request.key)
       setToast({
         title: request.enabled ? "Switched on" : "Switched off",

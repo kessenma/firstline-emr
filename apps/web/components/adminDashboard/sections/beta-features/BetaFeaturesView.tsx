@@ -7,7 +7,9 @@
 import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features"
 import { lastChangeLine, useBetaFeaturesViewModel } from "./BetaFeaturesViewModel"
+import { AnesthesiaSettingsView } from "./anesthesia/AnesthesiaSettingsView"
 
 export function BetaFeaturesView({ isDialog }: { isDialog?: boolean }) {
   const vm = useBetaFeaturesViewModel()
@@ -65,6 +67,8 @@ export function BetaFeaturesView({ isDialog }: { isDialog?: boolean }) {
           })}
         </CardContent>
       </Card>
+      {/* What an admin sets for the anesthesia record, only while it is switched on. */}
+      {vm.features.some((f) => f.key === ANESTHESIA_RECORD_FEATURE && f.enabled) && <AnesthesiaSettingsView />}
     </div>
   )
 }

@@ -74,7 +74,8 @@ export async function readGate(request: Request): Promise<Gate> {
   return { ok: true, session, actor: actorOf(session) };
 }
 
-async function featureGate(request: Request): Promise<Gate> {
+/** Signed in, and the feature switched on. For a write that is not a Doctor's and not an admin's alone. */
+export async function featureGate(request: Request): Promise<Gate> {
   const gate = await readGate(request);
   if (!gate.ok) return gate;
   if (!(await isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE))) {

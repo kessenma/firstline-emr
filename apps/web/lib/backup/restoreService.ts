@@ -515,6 +515,7 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
   case_templates: [["updatedById", "users"]],
   drug_list: [["updatedById", "users"]],
   la_limit_tables: [["pickedById", "users"]],
+  patient_clearances: [["markedById", "users"]],
 };
 const ANESTHESIA_ENTRY_TABLES = [
   "case_events",
