@@ -9,6 +9,7 @@ import { getOrgProfile, toPublicProfile, logoUrls } from "@/lib/org/profile";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
+import { enabledBetaFeatures } from "@/lib/betaFeatures";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -41,8 +42,14 @@ export default async function RootLayout({
   );
   const { className: initialHtmlClass, dataTheme: initialDataTheme } = initialHtmlTheme(bootMode);
   // `demo` is present only on a demo server; it drives the banner and the
-  // "Enter the demo" card.
-  const org = { ...toPublicProfile(await getOrgProfile()), ...(await demoProfileField()) };
+  // "Enter the demo" card. `betaFeatures` is present only when an admin has switched one on
+  // (the anesthesia record adds its section to the chart); with all off the profile is as before.
+  const betaFeatures = await enabledBetaFeatures();
+  const org = {
+    ...toPublicProfile(await getOrgProfile()),
+    ...(betaFeatures.length > 0 ? { betaFeatures } : {}),
+    ...(await demoProfileField()),
+  };
 
   return (
     <ClientLayout
