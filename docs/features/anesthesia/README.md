@@ -227,7 +227,7 @@ the table:
 - [x] Baseline (`apps/web/db/baseline/schema.sql`)
 - [x] Sync rules (`apps/powersync-server/config/sync-rules.yaml`): single-table SELECTs, no JOINs.
       Their own bucket, `anesthesia_record`
-- [ ] Phone schema (`apps/mobile/src/db/powerSyncSchema.ts`) and `UPLOAD_ROUTES`
+- [x] Phone schema (`apps/mobile/src/db/powerSyncSchema.ts`) and `UPLOAD_ROUTES`
       (`apps/mobile/src/services/powersync/uploadRoutes.ts`; its test fails if a synced table is missing).
       What to add is in [contract.md](contract.md), "What the phone changes"
 - [x] Backup and restore (`apps/web/lib/backup/tables.ts`, `columnMaps.ts`): in server backups;
@@ -380,7 +380,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | A correction reaches the server before the entry it corrects | Both are kept; the corrected entry is marked entered in error when it arrives | 1 |
 | The same entry is sent twice | Stored once. The second send changes nothing, whatever it carries | 1 |
 | Entries typed by one account are sent after another account signed in on that phone | They keep their author; the record also keeps which account sent them | 1 |
-| The feature is switched off while a phone still holds entries it hasn't sent | The server refuses them plainly until the feature is on again; nothing already stored is removed. What the phone does with them is decided with the phone's sync work ([contract.md](contract.md)) | 1 |
+| The feature is switched off while a phone still holds entries it hasn't sent | The server refuses them plainly until the feature is on again; nothing already stored is removed. The phone asks once, not in a loop: it keeps each refused entry on the case, marked "Not on the server", says why on the Summary, and offers "Send again" once the feature is on | 1, 2 |
 | A case names a visit or mission the server doesn't have | The case is stored without that link | 1 |
 
 ### The record
@@ -407,7 +407,9 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | A struck entry | Stays on the record with who struck it and when; no longer counts in totals, timers, the page or the Missing list. A signed case can't be struck | 0 |
 | A step doesn't apply (no tourniquet) | "Skip" moves Next step on; the summary lists what was skipped. A skipped step can still be charted from "Other step…" | 0 |
 | The tourniquet goes up a second time | "Other step…" offers Tourniquet up again once it is down; the timer runs only while it is up | 0 |
-| The prototype switch is turned off while a case screen is open | The screen shows only a way back; the case stays on the phone and is there again when the switch is turned on | 0 |
+| The Beta feature is switched off while a case screen is open | Once the phone has asked the server (on start or on coming to the front, at most every 5 minutes), the screen shows one sentence and a way back. The case is there again when the feature is switched on | 2 |
+| An entry reaches a record that was signed meanwhile on another device | The server refuses it. The phone keeps it, marked "Not saved on the server", shows the server's sentence, and offers "Send as a late entry" | 3 |
+| The server says it does not know the case or patient of an entry | Tried again a few times while that case or patient is still being sent in the same batch; after that kept on the phone like any other refusal, with "Send again" | 2 |
 
 ### Phone in theatre
 
@@ -468,22 +470,22 @@ after sync.
 ### Phase 2: During, on one device
 
 - [ ] `case_events`, `case_doses`, `case_fluids`, templates, the drug list, the new reading codes
-- [ ] The "now" view, the grid, rounds, doses, fluids, Next step, Earlier…, reminders, timers
-- [ ] The three staffing modes, including the watcher's screen and read-back
+- [x] The "now" view, the grid, rounds, doses, fluids, Next step, Earlier…, reminders, timers
+- [x] The three staffing modes, including the watcher's screen and read-back
 - [ ] Keep-awake and quiet mode (needs an app release)
-- [ ] Corrections that keep the original
-- [ ] The checklist's three pauses with the info sheet (D17)
+- [x] Corrections that keep the original
+- [x] The checklist's three pauses with the info sheet (D17)
 
 **Done when:** a 2-hour case can be charted on one phone in airplane mode in each of the three
 modes, and after sync the web shows the same timeline.
 
 ### Phase 3: After, sign, print
 
-- [ ] Handover to recovery, recovery readings, the short note
-- [ ] Missing list and Sign record; addenda after signing
+- [x] Handover to recovery, recovery readings, the short note (phone: the After tab)
+- [x] Missing list and Sign record; addenda after signing (phone)
 - [ ] The printable page from the web export
 - [ ] Procedure note reads the case's times and technique (D14)
-- [ ] The controlled-drug log; an unrecorded waste joins the Missing list (D18)
+- [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
 - [ ] The emergency manual as an offline PDF, once Stanford has answered (D19)
 
 **Done when:** a signed case prints as one page a paper-chart user can read without a legend.
@@ -491,8 +493,8 @@ modes, and after sync the web shows the same timeline.
 ### Phase 4: the second device
 
 - [ ] Surgeon's live view and step buttons
-- [ ] Handover of charting between devices and between providers
-- [ ] "Someone else is charting" and take-over
+- [x] Handover of charting between devices and between providers (phone)
+- [x] "Someone else is charting" and take-over (phone)
 - [ ] The clock check on sync
 - [ ] Experiment: a direct link between two iPhones with no network (option D): pair by a code on
       the charting phone, mirror the case, send step taps back. Written result before building
@@ -597,7 +599,7 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | Research | Done, 19 Dec 2026 |
 | 0 A prototype to show people | Built and charted in the simulator in all three modes, with the local anesthetic limit check, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
 | 1 Roles, the case, Before | Server side built and checked locally, 19 Dec 2026, branch `anesthesia-server`: tables, the sync bucket, routes with their rules, and the Beta features section on the web ([contract.md](contract.md)). Not built: the anesthesia role and provider type on accounts (D11), the two clearances (D16), the assessment screens, the phone's Beta features section |
-| 2 During, one device | Phone: moving the prototype onto synced tables behind the Beta feature, branch `anesthesia-phone` (started 19 Dec 2026) |
+| 2 During, one device | Phone: built and charted in the simulator against a local server in all three modes, 20 Dec 2026, branch `anesthesia-phone`: the record on the synced tables behind the Beta feature, refusals kept on the phone, who is charting with take-over and handover, the limit table from the server, and the phone admin's Beta features section ([prototype.md](prototype.md)). Not built: keep-awake and quiet mode. Not yet tried on a phone or by a practitioner |
 | 3 After, sign, print | Web: the record on the chart, the printable page, the assessment form, clearances and admin lists, branch `anesthesia-web` (started 19 Dec 2026). Phone: After tab and Sign record, in `anesthesia-phone` |
 | 4 Second device | Not started |
 | 5 Less typing | Not started |
