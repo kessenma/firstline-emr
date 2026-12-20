@@ -1,8 +1,8 @@
 // apps/mobile/src/services/powersync/OfflineAccountSwitcherService.ts
 // Offline-first account switching service using PowerSync
 
+import NetInfo from '@react-native-community/netinfo';
 import { PowerSyncService } from './PowerSyncService';
-import { TokenStorage } from '../TokenStorage';
 import { apiClient } from '../api';
 import { TABLES } from '../../db/powerSyncSchema';
 
@@ -86,65 +86,69 @@ export class OfflineAccountSwitcherService {
     console.log('[OfflineAccountSwitcher] Current type:', currentType);
     console.log('[OfflineAccountSwitcher] New type:', newType);
 
-    // Check if we're online
-    const isOnline = await this.checkOnlineStatus();
-    console.log('[OfflineAccountSwitcher] Online status:', isOnline);
-
-    if (isOnline) {
-      // Try API call first
-      try {
-        const result = await this.switchOnline(userId, currentType, newType, user);
+    // Ask the server first whenever the phone has a network. This used to count the phone as
+    // offline whenever PowerSync wasn't connected (still connecting, the demo, Wi-Fi only data)
+    // and then fell back to a local-only switch on ANY error, so a refused change looked done
+    // on the phone while the server (and the Profile screen, which reads it) kept the old type.
+    const hasNetwork = await this.hasNetwork();
+    if (hasNetwork) {
+      const online = await this.switchOnline(userId, newType, user);
+      if (online.ok) {
         console.log('[OfflineAccountSwitcher] ✅ Online switch successful');
-        return result;
-      } catch (error) {
-        console.warn('[OfflineAccountSwitcher] ⚠️ Online switch failed, falling back to offline mode');
-        console.warn('[OfflineAccountSwitcher] Error:', error);
-        // Fall through to offline mode
+        return online.result;
       }
+      if (online.status !== 0) {
+        // The server answered and said no (403 on a demo, 400, 500): don't pretend.
+        return {
+          success: false,
+          isOffline: false,
+          queuedForSync: false,
+          updatedUser: user,
+          error: online.error,
+        };
+      }
+      console.warn('[OfflineAccountSwitcher] ⚠️ Server unreachable, queueing the switch');
     }
 
-    // Offline mode or API failed - queue for later
+    // No network, or the request never reached the server: queue for later.
     const result = await this.switchOffline(userId, currentType, newType, user);
-    console.log('[OfflineAccountSwitcher] ✅ Offline switch queued');
+    console.log('[OfflineAccountSwitcher] Offline switch result:', result.success);
     return result;
   }
 
   /**
-   * Online mode: API call + immediate audit log
+   * Online mode: the API call. The server writes the profile log entry itself
+   * (PATCH /api/user/{id} inserts into user_profile_logs), so nothing else is sent.
    */
   private async switchOnline(
     userId: string,
-    currentType: AccountType,
     newType: AccountType,
     user: any,
-  ): Promise<AccountSwitchResult> {
-    // 1. Call API to update account type
+  ): Promise<
+    | { ok: true; result: AccountSwitchResult }
+    | { ok: false; status: number; error: string }
+  > {
     const response = await apiClient.patch(`/api/user/${userId}`, {
       accountType: newType,
     });
 
-    if (response.error) {
-      throw new Error(response.error);
+    if (response.error || !response.data) {
+      return {
+        ok: false,
+        status: response.status ?? 0,
+        error: response.error || 'No data returned from server',
+      };
     }
 
-    if (!response.data) {
-      throw new Error('No data returned from server');
-    }
-
-    // 2. Create audit log entry via API
-    await this.createAuditLog(userId, userId, currentType, newType, true);
-
-    // 3. Update local user object
-    const updatedUser = {
-      ...user,
-      accountType: newType,
-    };
-
+    const savedType = (response.data as { accountType?: AccountType }).accountType ?? newType;
     return {
-      success: true,
-      isOffline: false,
-      queuedForSync: false,
-      updatedUser,
+      ok: true,
+      result: {
+        success: true,
+        isOffline: false,
+        queuedForSync: false,
+        updatedUser: { ...user, accountType: savedType },
+      },
     };
   }
 
@@ -161,8 +165,7 @@ export class OfflineAccountSwitcherService {
       // 1. Queue the account type update
       await this.queueAccountTypeUpdate(userId, currentType, newType);
 
-      // 2. Queue the audit log entry
-      await this.queueAuditLogEntry(userId, userId, currentType, newType);
+      // (No separate log entry: the server writes one when the queued PATCH lands.)
 
       // 3. Update local user object optimistically
       const updatedUser = {
@@ -202,8 +205,11 @@ export class OfflineAccountSwitcherService {
     const powerSync = PowerSyncService.getInstance();
 
     if (!powerSync.isReady()) {
-      console.warn('[OfflineAccountSwitcher] PowerSync not ready, skipping queue');
-      return;
+      // Nothing could hold the change until the phone is back online: say so instead of
+      // reporting a switch that only this screen would ever see.
+      throw new Error(
+        "Can't change the account type offline before patient data has synced on this phone. Try again when you're online.",
+      );
     }
 
     const queueItem: Omit<OfflineQueueItem, 'id' | 'created_at'> = {
@@ -238,69 +244,6 @@ export class OfflineAccountSwitcherService {
   }
 
   /**
-   * Queue audit log entry for sync
-   */
-  private async queueAuditLogEntry(
-    userId: string,
-    changedBy: string,
-    oldType: AccountType,
-    newType: AccountType,
-  ): Promise<void> {
-    const powerSync = PowerSyncService.getInstance();
-
-    if (!powerSync.isReady()) {
-      console.warn('[OfflineAccountSwitcher] PowerSync not ready, skipping audit log queue');
-      return;
-    }
-
-    const changes: ProfileChange[] = [
-      {
-        field: 'accountType',
-        oldValue: oldType,
-        newValue: newType,
-      },
-    ];
-
-    const logId = this.generateUUID();
-    const now = new Date().toISOString();
-
-    const queueItem: Omit<OfflineQueueItem, 'id' | 'created_at'> = {
-      operation: 'create',
-      table_name: TABLES.USER_PROFILE_LOGS,
-      record_id: logId,
-      data: JSON.stringify({
-        id: logId,
-        userId,
-        changedBy,
-        changedAt: now,
-        changes,
-        isAdminAction: true,
-        createdAt: now,
-      }),
-      retry_count: 0,
-      error: null,
-      attempted_at: null,
-    };
-
-    await powerSync.execute(
-      `INSERT INTO ${TABLES.OFFLINE_QUEUE}
-       (id, operation, table_name, record_id, data, retry_count, error, created_at, attempted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), NULL)`,
-      [
-        this.generateUUID(),
-        queueItem.operation,
-        queueItem.table_name,
-        queueItem.record_id,
-        queueItem.data,
-        queueItem.retry_count,
-        queueItem.error,
-      ],
-    );
-
-    console.log('[OfflineAccountSwitcher] ✅ Audit log queued');
-  }
-
-  /**
    * Update local PowerSync users table
    */
   private async updateLocalUserTable(
@@ -322,38 +265,6 @@ export class OfflineAccountSwitcherService {
     } catch (error) {
       console.warn('[OfflineAccountSwitcher] Failed to update local users table:', error);
       // Non-blocking error
-    }
-  }
-
-  /**
-   * Create audit log entry via API
-   */
-  private async createAuditLog(
-    userId: string,
-    changedBy: string,
-    oldType: AccountType,
-    newType: AccountType,
-    isAdminAction: boolean,
-  ): Promise<void> {
-    const changes: ProfileChange[] = [
-      {
-        field: 'accountType',
-        oldValue: oldType,
-        newValue: newType,
-      },
-    ];
-
-    try {
-      await apiClient.post('/api/user-profile-logs', {
-        userId,
-        changedBy,
-        changes,
-        isAdminAction,
-      });
-      console.log('[OfflineAccountSwitcher] ✅ Audit log created via API');
-    } catch (error) {
-      console.warn('[OfflineAccountSwitcher] Failed to create audit log:', error);
-      // Non-blocking error - will be queued if offline
     }
   }
 
@@ -430,14 +341,17 @@ export class OfflineAccountSwitcherService {
     const data = JSON.parse(item.data);
 
     if (item.table_name === TABLES.USERS && item.operation === 'update') {
-      // Update user account type via API
-      await apiClient.patch(`/api/user/${item.record_id}`, {
+      // Update user account type via API. apiClient answers errors instead of throwing: throw
+      // here so a refused or unreachable request stays queued instead of being deleted.
+      const response = await apiClient.patch(`/api/user/${item.record_id}`, {
         accountType: data.accountType,
       });
-    } else if (item.table_name === TABLES.USER_PROFILE_LOGS && item.operation === 'create') {
-      // Create audit log via API
-      await apiClient.post('/api/user-profile-logs', data);
+      if (response.error) {
+        throw new Error(response.error);
+      }
     }
+    // USER_PROFILE_LOGS items (queued by older builds) are dropped: the server writes the log
+    // entry itself when the PATCH above lands, and /api/user-profile-logs has no POST.
 
     console.log('[OfflineAccountSwitcher] ✅ Queue item processed:', item.id);
   }
@@ -488,30 +402,13 @@ export class OfflineAccountSwitcherService {
     console.log('[OfflineAccountSwitcher] ✅ Queue cleared');
   }
 
-  /**
-   * Check if device is online
-   */
-  private async checkOnlineStatus(): Promise<boolean> {
+  /** Whether the phone has a network at all (the server may still be unreachable). */
+  private async hasNetwork(): Promise<boolean> {
     try {
-      // Check PowerSync connection status
-      const powerSync = PowerSyncService.getInstance();
-      const status = powerSync.getSyncStatus();
-
-      if (status.connected) {
-        return true;
-      }
-
-      // Fallback: Try to get auth token
-      const token = TokenStorage.getAuthToken();
-      if (!token) {
-        return false;
-      }
-
-      // Could add a ping to server here if needed
-      return false; // Default to offline if PowerSync not connected
-    } catch (error) {
-      console.warn('[OfflineAccountSwitcher] Error checking online status:', error);
-      return false;
+      const state = await NetInfo.fetch();
+      return state.isConnected !== false;
+    } catch {
+      return true; // Unknown: try the server; a failed request still falls back to the queue.
     }
   }
 
