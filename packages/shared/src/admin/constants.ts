@@ -58,6 +58,7 @@ export type AdminSectionId =
   | 'telegram-bot-settings'
   | 'organization-profile'
   | 'legal-documents'
+  | 'beta-features'
   | 'missions-management'
   | 'mission-join-requests'
   | 'statistics'
@@ -104,6 +105,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // Organization
   { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details, logo and colors', category: 'organization' },
   { id: 'legal-documents', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
+  { id: 'beta-features', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
   // Missions
   { id: 'missions-management', title: 'Missions Management', subtitle: 'Create and manage medical missions', category: 'missions' },

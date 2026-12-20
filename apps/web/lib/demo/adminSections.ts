@@ -60,6 +60,11 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
     blockedRoutes: [],
     withheldBy: "app/admin/page.tsx",
   },
+  "beta-features": {
+    description:
+      "Switch on features that are built but still being tried, such as the anesthesia record, for the whole organization.",
+    blockedRoutes: ["/api/admin/GET/beta-features", "/api/admin/POST/beta-features"],
+  },
   "server-setup": {
     description:
       "See which server settings are in place and which features they switch on, and make a report for support.",
