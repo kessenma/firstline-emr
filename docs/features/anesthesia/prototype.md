@@ -148,8 +148,8 @@ Run on 19 Dec 2026, on the branch `anesthesia-prototype`.
   and the question asked past 100%.
 - The guard test on upload routes still passes: the seven new tables are local-only, so they need
   no route and are never uploaded.
-- On the iOS simulator, against the public demo: one pretend case in each staffing mode, with 10,
-  9 and 8 rounds. Light and dark, and once at a large accessibility text size.
+- On the iOS simulator, against the public demo: one pretend case in each staffing mode, with 9,
+  10 and 8 rounds. Light and dark, and once at a large accessibility text size.
 - The limit check on the simulator: one local-only case where lidocaine passed the limit (the
   question came up, "Save anyway" saved it, the Now tab showed 103%), and one with lidocaine and
   bupivacaine ("Together: 84%").
