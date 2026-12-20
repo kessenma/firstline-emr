@@ -413,7 +413,7 @@ phone in airplane mode, and a practitioner has tried it and their comments are i
 ### Phase 1: roles, the case, Before
 
 - [ ] Specialty, care-team role, provider type; the access rule (D11)
-- [ ] Decide D10 for good (reuse `patient_observations` or a new readings table) from Phase 0's measurement
+- [ ] The **Beta features** admin section and `org_feature_flags` (D21)
 - [ ] `surgical_cases`, `case_staff`, `anesthesia_assessments`
 - [ ] The organization setting that turns the feature on, and the one for clearances (D16)
 - [ ] Theatre list and the Before screen on web and phone, offline on the phone
