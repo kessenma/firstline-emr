@@ -1,7 +1,8 @@
 # Anesthesia record: plan
 
-Status: draft. Kyle answered the first round of questions on 19 Dec 2026 (see Decisions from
-Kyle). Next is a prototype inside the phone app, on its own branch, to show people.
+Status: draft. Kyle answered two rounds of questions on 19 Dec 2026 (see Decisions from Kyle).
+A prototype inside the phone app is being built on `anesthesia-prototype`. After it, the full
+build goes on behind a **Beta features** switch in the admin dashboard.
 
 **Not clinical advice.** This plan was written from public sources by people who are not
 clinicians. Nothing here is used on a real patient before an anesthesia provider has tried the
@@ -109,8 +110,8 @@ modes 2 and 3 are not side cases here. The prototype gives all three modes the s
 
 - **No alarms from vital signs.** That is patient monitoring, which is regulated as a medical
   device in the US and the EU (F13).
-- **No dose advice or dose limits in a build that real patients are treated with**, until there
-  is a route through the rules (F13, F22). Kyle is open to going there later (Q6).
+- **No dose advice.** The app never proposes a dose. It does check local anesthetic given
+  against a limit table the organization picks (D22); Kyle chose to build that now (Q18).
 - **No reading from monitors or Bluetooth devices in the first version** (Phase 5).
 - **No billing times, concurrency checks or attestations for billing.** Epic and Cerner spend much
   of their design on these; missions don't bill.
@@ -148,6 +149,7 @@ modes 2 and 3 are not side cases here. The prototype gives all three modes the s
 | F23 | WHO lets the Surgical Safety Checklist be reproduced whole and unchanged. A modified one must drop the WHO logo and carry: "Based on the WHO Surgical Safety Checklist, © World Health Organization 2009. All rights reserved." Adapting it locally is encouraged | [WHO](https://www.who.int/teams/integrated-health-services/patient-safety/research/safe-surgery/tool-and-resources), read 19 Dec 2026 | Ours is an adaptation (three timed steps on a phone): no logo, that line on the info sheet (D17) |
 | F24 | The Stanford Emergency Manual is under "a Creative Commons attribution-no commercial-no derivatives license"; contents may be altered only for local use or with explicit permission | [Stanford](https://emergencymanual.stanford.edu/use-disclaimer-copyright/), read 19 Dec 2026 | Offer the manual as its own unchanged PDF with attribution; don't rebuild it as app screens without asking them (D19) |
 | F25 | Kyle: on these missions anesthesia isn't practised as in a modern hospital | Kyle, 19 Dec 2026 | Surgeon-led and local-only cases get equal weight (D3, D4) |
+| F27 | Published maximum doses for local anesthetics disagree. Lidocaine without epinephrine: 3 mg/kg (max 300 mg) in the LoAD Calc paper, 4.5 mg/kg (not over 300 mg) in one StatPearls table, 5 mg/kg in another StatPearls chapter. The LoAD Calc authors: most existing tools "may propose unsafe doses". "Local anesthetic toxicity is additive" | [LoAD Calc](https://pmc.ncbi.nlm.nih.gov/articles/PMC8303623/), [StatPearls table](https://www.ncbi.nlm.nih.gov/sites/books/NBK574554/table/article-135278.table1/), [StatPearls, toxicity](https://www.ncbi.nlm.nih.gov/books/NBK499964/), read 19 Dec 2026 | The app can't hold one true table. The organization picks one, its source shows beside every number, and the check is off until then (D22) |
 
 ## Words on screen
 
@@ -179,10 +181,10 @@ which sit behind a login (02, top). Each hospital's build differs.
 | D6 | Vitals are entered as a round: one screen, a number pad, pulse, blood pressure, SpO2, then what the case's monitors add. The last reading shows as a grey hint, never as a filled value. A value outside the usual range warns and still saves, as vitals do today | F2, F12, `packages/shared/src/visits/vitals.ts` (`isOutsideRange`) | "Same as last" button: it produces the flat line hand charts are criticised for |
 | D7 | The monitors in use are ticked at the start. A missing one is recorded with a reason, and the Missing list follows it | F3 | Fixed required fields: they would block every case without capnography |
 | D8 | Every entry keeps when it happened, when it was typed, who typed it and on which device. A correction keeps the original, as visits and readings do (`entered_in_error`). After Sign record, changes are addenda | F10, 03 §8 | Editing in place |
-| D9 | The first version records, adds up and counts time: totals per drug and fluid, mg per kg of a typed dose, time since the last round, since the spinal, since the tourniquet went up, and reminders for things not yet charted (antibiotic, a round overdue). No limits, no colours for "too much", no alarms. Kyle is willing to go further later (Q6); that waits for Phase 6 | F13, F20, F22 | Dose limits and vitals alarms before there is a route through the rules (Phase 6, Q18) |
-| D10 | Vitals reuse `patient_observations` with a new category for readings during surgery; everything else gets new tables | They are already coded, timestamped, written offline and synced | One JSON blob per case: no partial sync, nothing to graph |
+| D9 | The first version records, adds up and counts time: totals per drug and fluid, mg per kg of a typed dose, time since the last round, since the spinal, since the tourniquet went up, and reminders for things not yet charted (antibiotic, a round overdue). No alarms from readings, no sound, and never a suggested dose. The one comparison with a limit is the local anesthetic check (D22) | F13, F20, F22 | Alarms on vital signs; any screen that proposes a dose |
+| D10 | Readings during surgery get their own table, `case_readings`, with the same LOINC codes and units as `patient_observations` (decided by the lead, 19 Dec, replacing the first draft's "reuse `patient_observations`") | A 2-hour case is about 24 rounds. In `patient_observations` they would fill the Visits screens, ride in the `clinical_lists` bucket to every phone as visit data, and be sent to OpenEMR. A separate table keeps all three unchanged, and the shared codes keep a later FHIR mapping possible | Reusing `patient_observations` with a new category; one JSON blob per case |
 | D11 | Anesthesia is a specialty, a care-team role and a provider type (anesthesiologist, nurse anesthetist, anesthetic officer, other doctor, surgeon) with an optional supervisor. The role opens the charts of patients on the theatre list. Whether it also becomes its own account type is open (Q7); the prototype doesn't need the answer | F5, F18 | Deciding the account type before the prototype has been tried |
-| D12 | An organization setting turns the feature on. It is off by default, so each phase can merge. The prototype uses a switch on the phone instead (D20) | Phasing rules | A build flag |
+| D12 | An organization setting turns the feature on. It is off by default, so each phase can merge. The prototype uses a switch on the phone instead (D20), until D21 replaces it | Phasing rules | A build flag |
 | D13 | While a case is open on the charting device: the screen stays on, and in-app banners don't cover the screen | F14 | Sound from the phone: the monitor's tone must stay the loudest thing |
 | D14 | The surgeon's procedure note reads the case's times and technique; the anesthesia record doesn't repeat the operation | 03 §6: no double entry | Two places to type the same times |
 | D15 | A printable copy in the paper page's layout, from the web export. English first (Kyle, Q14) | F17 | A screenshot of the phone timeline |
@@ -190,6 +192,8 @@ which sit behind a login (02, top). Each hospital's build differs.
 | D17 | The WHO Surgical Safety Checklist is part of the case as three timed steps (before the anesthetic, before the cut, before the patient leaves), each with its items as ticks. An info button opens a sheet saying what it is and where it comes from | Kyle, Q10; F23 | Timestamps with no items |
 | D18 | A controlled-drug log in the first version: per case and drug, how much was drawn up, how much was given (added up from the doses), how much was wasted, and who witnessed the waste. Which drugs count is a mark on the drug list | Kyle, Q13; 03 §7 | Tracking stock across the mission: that is a pharmacy system |
 | D19 | The Stanford Emergency Manual is offered offline as its own unchanged PDF, with attribution, opened in the app's PDF viewer. Ask Stanford before shipping it | Kyle, Q12; F24 | Rebuilding its pages as app screens |
+| D21 | A **Beta features** section in the admin dashboard (web and phone) lists features that are built but still being tried, each with an on/off switch for the organization. The anesthesia record is its first entry. The server tells clients what is on through the organization profile | Kyle, Q16: build it as fully as possible, with an admin section to switch beta features on | One hidden setting per feature; build flags |
+| D22 | The local anesthetic limit check. An admin picks a limit table: one of the published ones the app carries, each shown with its source, or the organization's own. Until one is picked the check is off. With a table: every local anesthetic dose shows what has been given, mg per kg, the table's limit for this weight and the percent of it; a dose that would pass the limit asks "Save anyway?" and saves; two local anesthetics show their percents added. It uses the chart's weight as recorded and says what it doesn't adjust for. It never proposes a dose | Kyle, Q18: build it and deal with review if it comes up; he has hospital contacts. F22, F27; a trial found such a check cut overdoses from 79% to 12% of calculations (03 §7) | One built-in table presented as fact; blocking a dose |
 | D20 | Before any server work: a prototype in the phone app behind a switch that is off by default, with its data kept on the phone only. It is what practitioners are shown | Kyle, Q1 and Q2: feedback on a build, not on a document | A separate mock-up tool; a 21-point sheet as the first contact |
 
 ## Data model
@@ -206,10 +210,12 @@ A sketch, not final names. No migration numbers here: generate them in the phase
 | `case_fluids` | Case, kind (fluid in, blood product, blood loss, urine), volume, time, author, status | |
 | `case_templates` | Name, technique, the steps in order, the drug buttons, the reminders, active or not | Per organization. Five starters, reviewed first (Q9) |
 | `drug_list` | Drug, strengths stocked, usual unit and route, class (for colour), controlled or not | Per organization. A pick list, not a rulebook |
+| `case_readings` | Case, code (LOINC), value, unit, parts for blood pressure, happened at, entered at, author, device, status, replaces | D10 |
+| `org_feature_flags` | Feature key, on or off, who changed it, when | D21. Read by clients through the organization profile, not synced |
+| `la_limit_tables` | Which table the organization uses (a published one by key, or its own rows: drug, with or without epinephrine, mg per kg, maximum mg), who picked it, when | D22 |
 | `case_controlled_drugs` | Case, drug, amount drawn up, amount wasted, witness (a user or a typed name), when, author | The amount given is added up from `case_doses`, not typed twice (D18) |
 | `case_checklist` | Case, which pause, the items ticked, who led it, when | D17 |
 | A setting on the organization | Which clearances a patient needs before surgery | D16 |
-| `patient_observations` | The 5-minute readings | Existing table; new category; new codes for end-tidal CO2, oxygen fraction, pain and sedation scores |
 
 Each new table has to be considered for every list below. Tick them off in the phase that adds
 the table:
@@ -463,15 +469,14 @@ Kyle wants all three tried (Q11). In this order, cheapest first:
 **Done when:** each has a written result from the experiment, and only what a practitioner found
 faster than tapping is built.
 
-### Phase 6: dose checks and alarms, once there is a route through the rules
+### Phase 6: more calculation, once there is a route through the rules
 
-Kyle is willing to go into medical-device territory and has physicians he can ask, sparingly
-(Q6). What stands in the way is not clinical review alone: Apple's rule for dosage calculators
-(F22) and the device rules in the US and the EU (F13).
+The local anesthetic check is already in (D22). What is left here needs more than Kyle's
+decision: Apple's rule for dosage calculators (F22) and the device rules (F13) apply to a build
+that goes to the App Store or to external testers.
 
 - [ ] Find the route: an approved entity to publish under (a hospital or university partner), or
-      regulatory advice on clearance
-- [ ] Maximum local anesthetic dose, as a calculation against a table the clinician picks
+      regulatory advice on clearance. Kyle has hospital contacts for this
 - [ ] A per-patient emergency sheet with doses by weight
 - [ ] Reminders driven by readings, if the advice allows any
 
@@ -498,21 +503,21 @@ From the survey board, 19 Dec 2026.
 | Q13 | Controlled-drug log? | Yes, in the first version (D18) |
 | Q14 | Language of the printed copy | English first |
 | Q15 | Commit these docs? | Commit and push the branch `anesthesia-plan`, no merge |
+| Q7 | Accounts for anesthesia staff? | A Doctor account with an Anesthesia specialty and a provider type; a helper without an account is named in text |
+| Q16 | How much should the prototype cover? | "Build this as full fledge as possible", with a section in the admin dashboard to switch beta features on (D21). He expects new database tables to be the harder part |
+| Q17 | Two phones with no internet? | A direct phone link as an experiment for the theatre; the on-site server as a separate, later plan |
+| Q18 | Dose maths? | Build the maximum-dose check in openly; he has hospital contacts if review asks (D22) |
+| Q19 | TestFlight? | Ask right before; internal testers first |
+| Q20 | Which Bluetooth device to test with? | Decide when that experiment starts |
+| Q21 | Write to Stanford? | Yes; the lead drafts the email for Kyle to send |
 
 ## Open questions
 
-On the survey page, board **Anesthesia workflow**:
-https://questions.testing.firstline.care/b/anesthesia. Work goes on with the default.
+None open. New ones go on the survey page, board **Anesthesia workflow**:
+https://questions.testing.firstline.care/b/anesthesia, and in this table with a default.
 
 | # | Question | Default |
 | --- | --- | --- |
-| Q7 | Accounts for nurse anesthetists, officers and watchers? | A Doctor account with an Anesthesia specialty and a provider type; a watcher without an account is named in text. Not needed for the prototype |
-| Q16 | How much should the prototype cover? | The three modes, the screen during surgery both ways up, the watcher's screen, a summary |
-| Q17 | Two phones with no internet: which route? | A direct phone link as a Phase 4 experiment; the on-site server as a separate, later plan |
-| Q18 | Dose maths in the prototype? | Totals and mg per kg only; no maximum-dose code until there is a route past Apple's rule |
-| Q19 | TestFlight for the prototype? | Ask right before. Internal testers first |
-| Q20 | Which Bluetooth oximeter or cuff to test with? | None bought yet; decide when Phase 5 starts |
-| Q21 | Write to Stanford about bundling the Emergency Manual? | Yes, a short email from Kyle; a draft will be ready |
 
 ## Rules for agents working on this
 
@@ -524,8 +529,9 @@ https://questions.testing.firstline.care/b/anesthesia. Work goes on with the def
 - Checks that exist: `check-types` and `test` in `apps/web` and `apps/mobile`, `test` in
   `packages/shared`, and `node apps/docs/scripts/code-refs.mjs` after moving files.
 - User docs describe only what is built; write them in the phase that ships it.
-- **Nothing in the app may advise on a dose, compare a dose with a limit, or raise an alarm from a
-  reading** until Phase 6's advice is on file. If a task seems to need it, stop and add a question.
+- **Nothing in the app may propose a dose or raise an alarm from a reading.** The only comparison
+  with a limit is the local anesthetic check as D22 describes it. If a task seems to need more,
+  stop and add a question.
 - Clinical wording on screen is reviewed by a practitioner before release. Don't copy ASA's lists.
 - A new edge case goes into the tables above in the same branch that handles it.
 - Rebase on `main` before each phase.
