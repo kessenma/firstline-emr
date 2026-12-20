@@ -119,6 +119,11 @@ export interface CaseDose extends EntryBase {
   calledOutBy: string | null;
   /** Mode 2: the watcher read it back before confirming. */
   readBack: boolean;
+  /** A local anesthetic given with epinephrine (the limit check uses that limit). */
+  withEpinephrine: boolean;
+  /** When the dose was entered as a volume and a strength: the volume, and the mg in each mL. */
+  volumeMl: number | null;
+  mgPerMl: number | null;
 }
 
 export interface CaseFluid extends EntryBase {

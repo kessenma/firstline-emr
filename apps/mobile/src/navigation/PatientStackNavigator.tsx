@@ -9,6 +9,7 @@ import PatientChartScreen from '../screens/PatientChartScreen';
 import AnesthesiaStartScreen from '../screens/anesthesia/AnesthesiaStartScreen';
 import AnesthesiaCaseScreen from '../screens/anesthesia/AnesthesiaCaseScreen';
 import AnesthesiaCasesScreen from '../screens/anesthesia/AnesthesiaCasesScreen';
+import AnesthesiaLimitsScreen from '../screens/anesthesia/AnesthesiaLimitsScreen';
 
 export type PatientStackParamList = {
   PatientDashboard: undefined;
@@ -16,6 +17,7 @@ export type PatientStackParamList = {
   AnesthesiaStart: { patientId: string };
   AnesthesiaCase: { caseId: string };
   AnesthesiaCases: undefined;
+  AnesthesiaLimits: undefined;
 };
 
 const Stack = createStackNavigator<PatientStackParamList>();
@@ -65,6 +67,7 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
       <Stack.Screen name="AnesthesiaStart" component={AnesthesiaStartScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaLimits" component={AnesthesiaLimitsScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }

@@ -12,6 +12,16 @@ import { DosePanel } from '../DosePanel';
 import { NowView } from '../NowView';
 import { ChoiceChips, PrototypeBanner } from '../parts';
 import { RoundPanel } from '../RoundPanel';
+import { CaseLimitCheck } from '../LimitCheck';
+import { LimitsView } from '../LimitsView';
+import {
+  CHECK_NOT_ADVICE,
+  DEFAULT_LIMIT_SETTINGS,
+  LIMITS_DIFFER,
+  LOAD_CALC_TABLE,
+  STATPEARLS_TABLE,
+  emptyOwnRow,
+} from '../../../../utils/anesthesia/localAnestheticLimits';
 import { WatcherView } from '../WatcherView';
 
 let mockColors: Record<string, string> = lightColors;
@@ -31,6 +41,11 @@ jest.mock('../../../../hooks/useAnesthesiaCase', () => ({
 // The info sheet is the app's BottomSheet; here it only needs to show its children when open.
 jest.mock('../../../BottomSheet', () => ({
   BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
+}));
+// The app's Dialog is a native Modal; here it only needs to show its children when open.
+jest.mock('../../../ui/Dialog', () => ({
+  Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? children : null),
+  DialogContent: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 const spinal = templateByKey('spinal')!;
@@ -292,5 +307,166 @@ describe('a checklist pause', () => {
     fireEvent.press(getByText('Save pause (2 of 7 ticked)'));
     await Promise.resolve();
     expect(onSave).toHaveBeenCalledWith({ oximeter: 'done', allergy: 'Yes' }, now);
+  });
+});
+
+describe('the local anesthetic limit check', () => {
+  const block = templateByKey('block_local')!;
+  const light = { initials: 'M.Q.', weight: { kg: 60, measuredAt: null }, allergies: 'No known allergies' };
+  const given = [dose('Lidocaine', 100, 'mg', '14:05', { drugKey: 'lidocaine', route: 'Local' })];
+  const setup = (props: Partial<React.ComponentProps<typeof DosePanel>> = {}) => {
+    const onSave = jest.fn(async () => {});
+    const view = render(
+      <DosePanel
+        template={block}
+        record={record({ doses: given })}
+        facts={light}
+        nowMs={now}
+        limitTable={LOAD_CALC_TABLE}
+        onClose={jest.fn()}
+        onSave={onSave}
+        {...props}
+      />,
+    );
+    return { ...view, onSave };
+  };
+
+  it('off: the dose form asks nothing about epinephrine and shows no limit', () => {
+    const { getByLabelText, queryByText, queryByTestId } = setup({ limitTable: null });
+    fireEvent.press(getByLabelText('Drug: Lidocaine'));
+    expect(queryByText('With epinephrine')).toBeNull();
+    expect(queryByText('Volume and strength')).toBeNull();
+    expect(queryByTestId('anesthesia-dose-limit-check')).toBeNull();
+  });
+
+  it('a drug that is not in the table gets no check and no message', () => {
+    const { getByLabelText, queryByText, queryByTestId } = setup();
+    fireEvent.press(getByLabelText('Drug: Midazolam'));
+    fireEvent.press(getByLabelText('Key 9'));
+    expect(queryByText('With epinephrine')).toBeNull();
+    expect(queryByTestId('anesthesia-dose-limit-check')).toBeNull();
+  });
+
+  it('a drug in the table shows mg, mg per kg, the limit and the percent, and still starts empty', () => {
+    const { getByLabelText, getByText, getByTestId } = setup();
+    fireEvent.press(getByLabelText('Drug: Lidocaine'));
+    expect(getByTestId('anesthesia-dose-value').props.children).toBe('_');
+    expect(getByText('Table: LoAD Calc (Geneva)')).toBeTruthy();
+    expect(getByText('Limit: 180 mg (3 mg per kg × 60 kg)')).toBeTruthy();
+    for (const key of ['5', '0']) fireEvent.press(getByLabelText(`Key ${key}`));
+    expect(getByText('Lidocaine: 150 mg with this dose (2.5 mg per kg)')).toBeTruthy();
+    expect(getByText('83% of the limit')).toBeTruthy();
+    fireEvent.press(getByLabelText('Epinephrine: With epinephrine'));
+    expect(getByText("Limit with epinephrine: 400 mg (the table's maximum)")).toBeTruthy();
+  });
+
+  it('volume and strength: shows the working and saves the milligrams', async () => {
+    const { getByLabelText, getByText, getByTestId, onSave } = setup();
+    fireEvent.press(getByLabelText('Drug: Lidocaine'));
+    fireEvent.press(getByLabelText('Enter as: Volume and strength'));
+    expect(getByTestId('anesthesia-dose-working').props.children).toBe('Type the volume and the strength. 1% is 10 mg/mL.');
+    fireEvent.press(getByLabelText('Key 5'));
+    fireEvent.press(getByLabelText('Strength field'));
+    fireEvent.press(getByLabelText('Key 1'));
+    expect(getByTestId('anesthesia-dose-working').props.children).toBe('5 mL × 1% (10 mg/mL) = 50 mg');
+    expect(getByTestId('anesthesia-dose-value').props.children).toBe('50');
+    fireEvent.press(getByText('Save dose'));
+    await Promise.resolve();
+    expect(onSave).toHaveBeenCalledWith(
+      { drug: 'Lidocaine', drugKey: 'lidocaine', strength: '1%', dose: 50, unit: 'mg', route: 'Local', withEpinephrine: false, volumeMl: 5, mgPerMl: 10 },
+      now,
+    );
+  });
+
+  it('past the limit it asks once, and saves on "Save anyway"', async () => {
+    const { getByLabelText, getByText, getByTestId, queryByTestId, onSave } = setup();
+    fireEvent.press(getByLabelText('Drug: Lidocaine'));
+    for (const key of ['9', '4']) fireEvent.press(getByLabelText(`Key ${key}`));
+    expect(getByText('108% of the limit')).toBeTruthy();
+    expect(getByText('Over the limit in your table')).toBeTruthy();
+    fireEvent.press(getByText('Save dose'));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(getByTestId('anesthesia-over-limit-question').props.children).toBe(
+      'This takes lidocaine to 108% of the limit in your table. Save anyway?',
+    );
+    fireEvent.press(getByText('Go back'));
+    expect(queryByTestId('anesthesia-over-limit-question')).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.press(getByText('Save dose'));
+    fireEvent.press(getByText('Save anyway'));
+    await Promise.resolve();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ drug: 'Lidocaine', dose: 94, unit: 'mg' }), now);
+  });
+
+  it('no weight: says only the maximum in mg is checked', () => {
+    const { getByLabelText, getByText } = setup({ facts: { ...light, weight: null } });
+    fireEvent.press(getByLabelText('Drug: Lidocaine'));
+    expect(getByText("No weight: only the table's maximum in mg is checked")).toBeTruthy();
+    expect(getByText("Limit: 300 mg (the table's maximum)")).toBeTruthy();
+  });
+
+  it('on the now view: each drug, and "Together" when there are two', () => {
+    const doses = [
+      dose('Lidocaine', 135, 'mg', '14:05', { drugKey: 'lidocaine' }),
+      dose('Bupivacaine', 50, 'mg', '14:20', { drugKey: 'bupivacaine' }),
+    ];
+    const { getByText, getByLabelText, queryByText, toJSON } = render(
+      <CaseLimitCheck table={STATPEARLS_TABLE} doses={doses} weightKg={60} />,
+    );
+    expect(getByText('Lidocaine: 135 mg given (2.25 mg per kg)')).toBeTruthy();
+    expect(getByText('50% of the limit')).toBeTruthy();
+    expect(getByText('33% of the limit')).toBeTruthy();
+    expect(getByText('Together: 83% (percentages added)')).toBeTruthy();
+    expect(queryByText('Over the limit in your table')).toBeNull();
+    fireEvent.press(getByLabelText('About the limit check'));
+    expect(getByText(CHECK_NOT_ADVICE)).toBeTruthy();
+    expect(getByText('• It does not adjust for age, pregnancy, or heart, liver or kidney disease.')).toBeTruthy();
+    expect(getByText(STATPEARLS_TABLE.sourceUrl!)).toBeTruthy();
+    expect(toJSON()).not.toBeNull();
+  });
+
+  it('on the now view: nothing while the check is off or no table drug is charted', () => {
+    expect(render(<CaseLimitCheck table={null} doses={given} weightKg={60} />).toJSON()).toBeNull();
+    const ketamine = [dose('Ketamine', 7, 'mg', '14:05', { drugKey: 'ketamine' })];
+    expect(render(<CaseLimitCheck table={LOAD_CALC_TABLE} doses={ketamine} weightKg={60} />).toJSON()).toBeNull();
+  });
+
+  for (const [name, colors] of Object.entries({ light: lightColors, dark: darkColors })) {
+    it(`${name}: the over-limit text is readable and carries one accent`, () => {
+      mockColors = colors;
+      const over = [dose('Lidocaine', 200, 'mg', '14:05', { drugKey: 'lidocaine' })];
+      const { getByText, getByTestId } = render(<CaseLimitCheck table={LOAD_CALC_TABLE} doses={over} weightKg={60} />);
+      const text = StyleSheet.flatten(getByText('Over the limit in your table').props.style);
+      expect(contrastRatio(text.color, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      const blockStyle = StyleSheet.flatten(getByTestId('anesthesia-limit-check').props.style);
+      expect(blockStyle.borderLeftColor).toBe(colors.warning);
+      expect(blockStyle.backgroundColor).toBe(colors.surface);
+    });
+  }
+
+  it('the setting: off by default, both published tables with their sources, and the reminder that they differ', () => {
+    const onChange = jest.fn();
+    const { getByText, getByLabelText } = render(
+      <LimitsView settings={DEFAULT_LIMIT_SETTINGS} onChange={onChange} onClose={jest.fn()} />,
+    );
+    expect(getByText(LIMITS_DIFFER)).toBeTruthy();
+    expect(getByLabelText('Table: Off: no limit check').props.accessibilityState).toEqual({ selected: true });
+    expect(getByText('Lidocaine: 3 mg per kg, at most 300 mg')).toBeTruthy();
+    expect(getByText('Lidocaine: 4.5 mg per kg, at most 300 mg')).toBeTruthy();
+    expect(getByText(LOAD_CALC_TABLE.sourceUrl!)).toBeTruthy();
+    expect(getByText(STATPEARLS_TABLE.sourceUrl!)).toBeTruthy();
+    fireEvent.press(getByLabelText('Table: StatPearls table'));
+    expect(onChange).toHaveBeenCalledWith({ tableId: 'statpearls', ownRows: [] });
+  });
+
+  it('the setting: our own table takes typed rows', () => {
+    const onChange = jest.fn();
+    const settings = { tableId: 'own' as const, ownRows: [{ ...emptyOwnRow(), name: 'Lidocaine', mgPerKg: '4' }] };
+    const { getByText, getByLabelText } = render(<LimitsView settings={settings} onChange={onChange} onClose={jest.fn()} />);
+    expect(getByText('In use: Lidocaine: 4 mg per kg.')).toBeTruthy();
+    fireEvent.changeText(getByLabelText('Row 1: Maximum, mg'), '280');
+    expect(onChange).toHaveBeenCalledWith({ tableId: 'own', ownRows: [{ ...emptyOwnRow(), name: 'Lidocaine', mgPerKg: '4', maxMg: '280' }] });
+    fireEvent.press(getByText('Add a row'));
+    expect(onChange).toHaveBeenLastCalledWith({ tableId: 'own', ownRows: [settings.ownRows[0], emptyOwnRow()] });
   });
 });

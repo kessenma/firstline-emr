@@ -2,16 +2,23 @@
 // A dose that was given: drug (from the template's buttons, the drug list, or free text),
 // strength as typed, dose and unit, route, and when (now, or Earlier…).
 //
-// It records and adds up, nothing more (plan D9, F22):
+// It records and adds up (plan D9, F22):
 // - The dose field always starts empty. No placeholder, button or hint suggests a number.
 // - It shows the running total for the drug and, when the chart has a weight, the typed dose
-//   divided by that weight. Neither is compared with anything and neither changes colour.
+//   divided by that weight.
 // - The unit is saved as chosen. Milligrams and micrograms are never converted.
+//
+// One check, and only when a clinician has chosen a table of limits (plan board Q18, the
+// "Local anesthetic limits" setting): for a drug in that table the form also asks whether it
+// was given with epinephrine, lets the dose be entered as a volume and a strength (showing the
+// working, the one conversion the app makes), and shows the share of the table's limit. A dose
+// that passes the limit asks "Save anyway?" once and then saves. Nothing is ever refused.
 //
 // With `readBack` (the watcher's screen, plan D4) the dose is first shown large with
 // "Read it back", and is saved only on Confirm.
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dialog, DialogContent } from '../../ui/Dialog';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
@@ -27,12 +34,24 @@ import {
 import { weightKgText } from '../../../utils/anesthesia/chartFacts';
 import { backTimed, formatClock, isoAt } from '../../../utils/anesthesia/clock';
 import { doseDraftFor, doseDraftTyped, emptyDoseDraft, readDose, type DoseDraft } from '../../../utils/anesthesia/forms';
+import {
+  CHECK_NOT_ADVICE,
+  overLimitQuestion,
+  previewCheck,
+  rowFor,
+  volumeDose,
+  type LimitTable,
+  type StrengthUnit,
+} from '../../../utils/anesthesia/localAnestheticLimits';
 import { padNumber, pressPad, type PadKey } from '../../../utils/anesthesia/rounds';
 import type { DoseValue } from '../../../utils/anesthesia/rows';
-import { doseText } from '../../../utils/anesthesia/summary';
-import { perKgText, totalForDrug } from '../../../utils/anesthesia/totals';
+import { doseDetail, doseText } from '../../../utils/anesthesia/summary';
+import { formatAmount, perKgText, totalForDrug } from '../../../utils/anesthesia/totals';
 import type { CaseRecord } from '../../../utils/anesthesia/types';
+import { LimitCheckBlock, LimitInfoSheet } from './LimitCheck';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
+
+type VolumeField = 'volume' | 'strength';
 
 export const DosePanel: React.FC<{
   template: CaseTemplate;
@@ -45,9 +64,11 @@ export const DosePanel: React.FC<{
   readBack?: boolean;
   /** Mode 2: who calls the doses out (the surgeon). */
   calledOutBy?: string | null;
+  /** The table of local anesthetic limits the clinician chose; null: no limit check. */
+  limitTable?: LimitTable | null;
   onClose: () => void;
   onSave: (value: DoseValue, happenedAtMs: number) => Promise<void>;
-}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, onClose, onSave }) => {
+}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, onClose, onSave }) => {
   const colors = useThemeColors();
   const buttons = useMemo(() => templateDrugs(template), [template]);
   const [draft, setDraft] = useState<DoseDraft>(() => {
@@ -60,17 +81,54 @@ export const DosePanel: React.FC<{
   const [saving, setSaving] = useState(false);
   /** The dose waiting for read-back, with the time it was called. */
   const [pending, setPending] = useState<{ value: DoseValue; atMs: number } | null>(null);
+  // For a drug in the chosen table of limits.
+  const [withEpinephrine, setWithEpinephrine] = useState(false);
+  const [byVolume, setByVolume] = useState(false);
+  const [volume, setVolume] = useState('');
+  const [strength, setStrength] = useState('');
+  const [strengthUnit, setStrengthUnit] = useState<StrengthUnit>('%');
+  const [volumeField, setVolumeField] = useState<VolumeField>('volume');
+  const [question, setQuestion] = useState<{ text: string; value: DoseValue; atMs: number } | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
 
   const def = drugByKey(draft.drugKey);
-  const typedDose = padNumber(draft.dose);
+  const drugName = (def?.name ?? draft.drug).trim();
+  const hasDrug = drugName !== '';
   const weightKg = facts.weight?.kg ?? null;
-  const perKg = perKgText(typedDose, draft.unit, weightKg);
-  const hasDrug = (def?.name ?? draft.drug).trim() !== '';
-  const total = hasDrug ? totalForDrug(record.doses, { drug: def?.name ?? draft.drug, drugKey: draft.drugKey }) : '';
+  const limitRow = hasDrug ? rowFor(limitTable, { drug: drugName, drugKey: draft.drugKey }) : null;
+  const local = limitRow
+    ? { withEpinephrine, byVolume, volume: byVolume ? volumeDose(volume, strength, strengthUnit) : null }
+    : undefined;
+
+  const typedDose = local?.byVolume ? (local.volume?.mg ?? null) : padNumber(draft.dose);
+  const unit = local?.byVolume ? 'mg' : draft.unit;
+  const perKg = perKgText(typedDose, unit, weightKg);
+  const total = hasDrug ? totalForDrug(record.doses, { drug: drugName, drugKey: draft.drugKey }) : '';
+  const preview = limitRow
+    ? previewCheck(
+        limitTable,
+        record.doses,
+        { drug: drugName, drugKey: draft.drugKey, dose: typedDose ?? 0, unit: unit || 'mg', withEpinephrine },
+        weightKg,
+      )
+    : null;
 
   const press = (key: PadKey) => {
     setError(null);
+    if (local?.byVolume) {
+      if (volumeField === 'volume') setVolume((v) => pressPad(v, key, true, 6));
+      else setStrength((v) => pressPad(v, key, true, 6));
+      return;
+    }
     setDraft((d) => ({ ...d, dose: pressPad(d.dose, key, true, 8) }));
+  };
+
+  const resetLocal = () => {
+    setWithEpinephrine(false);
+    setByVolume(false);
+    setVolume('');
+    setStrength('');
+    setVolumeField('volume');
   };
 
   const pick = (key: string) => {
@@ -79,6 +137,7 @@ export const DosePanel: React.FC<{
     setError(null);
     // A new drug starts a new form: its usual unit and route, and an empty dose.
     setDraft(doseDraftFor(picked));
+    resetLocal();
   };
 
   const commit = async (value: DoseValue, atMs: number) => {
@@ -91,30 +150,51 @@ export const DosePanel: React.FC<{
     }
   };
 
+  /** After any "Save anyway?": on to read-back, or save. */
+  const proceed = (value: DoseValue, atMs: number) => {
+    if (readBack) {
+      setPending({ value: { ...value, calledOutBy: calledOutBy ?? null, readBack: true }, atMs });
+      return;
+    }
+    void commit(value, atMs);
+  };
+
   const submit = () => {
-    const read = readDose(draft);
+    const read = readDose(draft, local);
     if (!read.ok) {
       setError(read.error);
       return;
     }
     const atMs = backTimed(nowMs, minutesAgo);
-    if (readBack) {
-      setPending({ value: { ...read.value, calledOutBy: calledOutBy ?? null, readBack: true }, atMs });
+    const ask = overLimitQuestion(
+      limitTable,
+      record.doses,
+      {
+        drug: drugName,
+        drugKey: draft.drugKey,
+        dose: read.value.dose,
+        unit: read.value.unit,
+        withEpinephrine: read.value.withEpinephrine === true,
+      },
+      weightKg,
+    );
+    if (ask) {
+      // Asked once. "Save anyway" saves; the dose is never refused.
+      setQuestion({ text: ask, value: read.value, atMs });
       return;
     }
-    void commit(read.value, atMs);
+    proceed(read.value, atMs);
   };
 
   if (pending) {
+    const detail = doseDetail(pending.value);
     return (
       <Panel title="Read it back" onClose={() => setPending(null)} testID="anesthesia-read-back">
         <View style={[styles.readBack, { borderColor: colors.text, backgroundColor: colors.surface }]}>
           <Text style={[styles.readBackText, { color: colors.text }]} testID="anesthesia-read-back-text">
             {doseText(pending.value)}
           </Text>
-          {pending.value.strength ? (
-            <Text style={[styles.readBackSub, { color: colors.text }]}>{`strength ${pending.value.strength}`}</Text>
-          ) : null}
+          {detail ? <Text style={[styles.readBackSub, { color: colors.text }]}>{detail}</Text> : null}
           <Text style={[styles.readBackSub, { color: colors.textSecondary }]}>{`at ${formatClock(isoAt(pending.atMs))}`}</Text>
         </View>
         <Text style={[styles.readBackHelp, { color: colors.text }]}>
@@ -135,123 +215,252 @@ export const DosePanel: React.FC<{
     );
   }
 
+  const shownDose = local?.byVolume ? (local.volume ? formatAmount(local.volume.mg) : '_') : draft.dose || '_';
+  const input = [styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }];
+
   return (
-    <Panel
-      title="Dose"
-      onClose={onClose}
-      testID="anesthesia-dose-panel"
-      footer={
-        <BigButton
-          label={readBack ? 'Next: read it back' : saving ? 'Saving…' : 'Save dose'}
-          onPress={submit}
-          disabled={saving}
-          testID="anesthesia-save-dose"
-        />
-      }
-    >
-      <SectionLabel hint={`From the template. ${DRAFT_LABEL}.`}>Drug</SectionLabel>
-      <ChoiceChips
-        labelPrefix="Drug"
-        options={buttons.map((d) => ({ value: d.key, label: d.name }))}
-        value={draft.drugKey ?? ''}
-        onChange={pick}
-      />
-      <BigButton
-        label={showList ? 'Hide the drug list' : 'Drug list…'}
-        variant="ghost"
-        compact
-        onPress={() => setShowList(!showList)}
-      />
-      {showList ? (
+    <>
+      <Panel
+        title="Dose"
+        onClose={onClose}
+        testID="anesthesia-dose-panel"
+        footer={
+          <BigButton
+            label={readBack ? 'Next: read it back' : saving ? 'Saving…' : 'Save dose'}
+            onPress={submit}
+            disabled={saving}
+            testID="anesthesia-save-dose"
+          />
+        }
+      >
+        <SectionLabel hint={`From the template. ${DRAFT_LABEL}.`}>Drug</SectionLabel>
         <ChoiceChips
-          labelPrefix="Drug list"
-          options={DRUG_LIST.map((d) => ({ value: d.key, label: d.name }))}
+          labelPrefix="Drug"
+          options={buttons.map((d) => ({ value: d.key, label: d.name }))}
           value={draft.drugKey ?? ''}
           onChange={pick}
         />
-      ) : null}
-      <TextInput
-        style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
-        value={draft.drugKey ? '' : draft.drug}
-        onChangeText={(t) => {
-          setError(null);
-          setDraft((d) => doseDraftTyped(t, d));
-        }}
-        placeholder="Or type a drug"
-        placeholderTextColor={colors.textSecondary}
-        accessibilityLabel="Or type a drug"
-        autoCorrect={false}
-      />
-
-      {def?.antibiotic ? (
+        <BigButton
+          label={showList ? 'Hide the drug list' : 'Drug list…'}
+          variant="ghost"
+          compact
+          onPress={() => setShowList(!showList)}
+        />
+        {showList ? (
+          <ChoiceChips
+            labelPrefix="Drug list"
+            options={DRUG_LIST.map((d) => ({ value: d.key, label: d.name }))}
+            value={draft.drugKey ?? ''}
+            onChange={pick}
+          />
+        ) : null}
         <TextInput
-          style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
-          value={draft.which}
-          onChangeText={(t) => setDraft((d) => ({ ...d, which: t }))}
-          placeholder="Which antibiotic"
+          style={input}
+          value={draft.drugKey ? '' : draft.drug}
+          onChangeText={(t) => {
+            setError(null);
+            setDraft((d) => doseDraftTyped(t, d));
+          }}
+          placeholder="Or type a drug"
           placeholderTextColor={colors.textSecondary}
-          accessibilityLabel="Which antibiotic"
+          accessibilityLabel="Or type a drug"
           autoCorrect={false}
         />
-      ) : null}
 
-      <SectionLabel hint="Kept exactly as typed.">Strength (optional)</SectionLabel>
-      <TextInput
-        style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
-        value={draft.strength}
-        onChangeText={(t) => setDraft((d) => ({ ...d, strength: t }))}
-        placeholder="As written on the vial"
-        placeholderTextColor={colors.textSecondary}
-        accessibilityLabel="Strength"
-        autoCorrect={false}
-      />
-
-      <SectionLabel>Dose</SectionLabel>
-      <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
-        {/* The drug's name stays beside the number, wherever the form is scrolled to. */}
-        <Text style={[styles.doseDrug, { color: colors.text }]} testID="anesthesia-dose-drug">
-          {hasDrug ? (def ? (def.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : def.name) : draft.drug.trim()) : 'No drug chosen'}
-        </Text>
-        <Text style={[styles.doseValue, { color: colors.text }]} testID="anesthesia-dose-value">
-          {draft.dose || '_'}
-        </Text>
-        <Text style={[styles.doseUnit, { color: colors.text }]}>{draft.unit}</Text>
-      </View>
-      <View style={styles.sums} testID="anesthesia-dose-sums">
-        {hasDrug ? (
-          <Text style={[styles.sumLine, { color: colors.text }]}>
-            {total ? `Total so far: ${total}` : 'Total so far: none charted'}
-          </Text>
+        {def?.antibiotic ? (
+          <TextInput
+            style={input}
+            value={draft.which}
+            onChangeText={(t) => setDraft((d) => ({ ...d, which: t }))}
+            placeholder="Which antibiotic"
+            placeholderTextColor={colors.textSecondary}
+            accessibilityLabel="Which antibiotic"
+            autoCorrect={false}
+          />
         ) : null}
-        {perKg ? (
-          <Text style={[styles.sumLine, { color: colors.text }]}>
-            {`This dose: ${perKg} (chart weight ${weightKgText(weightKg ?? 0)})`}
-          </Text>
-        ) : weightKg === null ? (
-          <Text style={[styles.sumLine, { color: colors.textSecondary }]}>No weight on the chart: per kg is not shown.</Text>
+
+        {limitRow ? (
+          <>
+            <SectionLabel hint="The table has a limit for each.">Epinephrine</SectionLabel>
+            <ChoiceChips
+              labelPrefix="Epinephrine"
+              options={[
+                { value: 'no', label: 'Without epinephrine' },
+                { value: 'yes', label: 'With epinephrine' },
+              ]}
+              value={withEpinephrine ? 'yes' : 'no'}
+              onChange={(v) => setWithEpinephrine(v === 'yes')}
+            />
+            <SectionLabel>Enter the dose as</SectionLabel>
+            <ChoiceChips
+              labelPrefix="Enter as"
+              options={[
+                { value: 'mg', label: 'mg' },
+                { value: 'volume', label: 'Volume and strength' },
+              ]}
+              value={byVolume ? 'volume' : 'mg'}
+              onChange={(v) => {
+                setError(null);
+                setByVolume(v === 'volume');
+              }}
+            />
+          </>
         ) : null}
-      </View>
-      <Keypad onKey={press} decimals />
 
-      <SectionLabel hint="Saved as chosen. Never converted.">Unit</SectionLabel>
-      <ChoiceChips
-        labelPrefix="Unit"
-        options={UNITS.map((u) => ({ value: u, label: u }))}
-        value={draft.unit}
-        onChange={(u) => setDraft((d) => ({ ...d, unit: u }))}
-      />
+        {local?.byVolume ? (
+          <>
+            <View style={styles.volumeRow}>
+              {(['volume', 'strength'] as const).map((f) => {
+                const isActive = volumeField === f;
+                return (
+                  <TouchableOpacity
+                    key={f}
+                    onPress={() => setVolumeField(f)}
+                    style={[
+                      styles.volumeField,
+                      { borderColor: isActive ? colors.text : colors.borderDark, backgroundColor: colors.surface },
+                      isActive && styles.volumeFieldActive,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    accessibilityLabel={f === 'volume' ? 'Volume field' : 'Strength field'}
+                    accessibilityValue={{ text: (f === 'volume' ? volume : strength) || 'empty' }}
+                  >
+                    <Text style={[styles.volumeLabel, { color: colors.text }]}>{f === 'volume' ? 'Volume' : 'Strength'}</Text>
+                    <View style={styles.volumeValueRow}>
+                      <Text style={[styles.volumeValue, { color: colors.text }]}>
+                        {(f === 'volume' ? volume : strength) || (isActive ? '_' : '')}
+                      </Text>
+                      <Text style={[styles.volumeUnit, { color: colors.textSecondary }]}>
+                        {f === 'volume' ? 'mL' : strengthUnit}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <ChoiceChips<StrengthUnit>
+              labelPrefix="Strength in"
+              options={[
+                { value: '%', label: '%' },
+                { value: 'mg/mL', label: 'mg/mL' },
+              ]}
+              value={strengthUnit}
+              onChange={setStrengthUnit}
+            />
+            {/* The pad sits with the two fields it types into; the result and the check follow. */}
+            <Keypad onKey={press} decimals />
+            <Text style={[styles.working, { color: colors.text }]} testID="anesthesia-dose-working">
+              {local.volume ? local.volume.working : 'Type the volume and the strength. 1% is 10 mg/mL.'}
+            </Text>
+          </>
+        ) : (
+          <>
+            <SectionLabel hint="Kept exactly as typed.">Strength (optional)</SectionLabel>
+            <TextInput
+              style={input}
+              value={draft.strength}
+              onChangeText={(t) => setDraft((d) => ({ ...d, strength: t }))}
+              placeholder="As written on the vial"
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel="Strength"
+              autoCorrect={false}
+            />
+          </>
+        )}
 
-      <SectionLabel>Route</SectionLabel>
-      <ChoiceChips
-        labelPrefix="Route"
-        options={ROUTES.map((r) => ({ value: r, label: r }))}
-        value={draft.route}
-        onChange={(r) => setDraft((d) => ({ ...d, route: r }))}
-      />
+        <SectionLabel>Dose</SectionLabel>
+        <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
+          {/* The drug's name stays beside the number, wherever the form is scrolled to. */}
+          <Text style={[styles.doseDrug, { color: colors.text }]} testID="anesthesia-dose-drug">
+            {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : 'No drug chosen'}
+          </Text>
+          <Text style={[styles.doseValue, { color: colors.text }]} testID="anesthesia-dose-value">
+            {shownDose}
+          </Text>
+          <Text style={[styles.doseUnit, { color: colors.text }]}>{unit}</Text>
+        </View>
+        <View style={styles.sums} testID="anesthesia-dose-sums">
+          {hasDrug ? (
+            <Text style={[styles.sumLine, { color: colors.text }]}>
+              {total ? `Total so far: ${total}` : 'Total so far: none charted'}
+            </Text>
+          ) : null}
+          {perKg ? (
+            <Text style={[styles.sumLine, { color: colors.text }]}>
+              {`This dose: ${perKg} (chart weight ${weightKgText(weightKg ?? 0)})`}
+            </Text>
+          ) : weightKg === null ? (
+            <Text style={[styles.sumLine, { color: colors.textSecondary }]}>No weight on the chart: per kg is not shown.</Text>
+          ) : null}
+        </View>
+        {local?.byVolume ? null : <Keypad onKey={press} decimals />}
 
-      <Notes lines={error ? [error] : []} tone="error" />
-      <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} />
-    </Panel>
+        {preview ? (
+          <View style={styles.limit}>
+            <LimitCheckBlock
+              check={preview.check}
+              only={preview.drug}
+              wording={typedDose ? 'with this dose' : 'given'}
+              onInfo={() => setShowInfo(true)}
+              testID="anesthesia-dose-limit-check"
+            />
+          </View>
+        ) : null}
+
+        {local?.byVolume ? null : (
+          <>
+            <SectionLabel hint="Saved as chosen. Never converted.">Unit</SectionLabel>
+            <ChoiceChips
+              labelPrefix="Unit"
+              options={UNITS.map((u) => ({ value: u, label: u }))}
+              value={draft.unit}
+              onChange={(u) => setDraft((d) => ({ ...d, unit: u }))}
+            />
+          </>
+        )}
+
+        <SectionLabel>Route</SectionLabel>
+        <ChoiceChips
+          labelPrefix="Route"
+          options={ROUTES.map((r) => ({ value: r, label: r }))}
+          value={draft.route}
+          onChange={(r) => setDraft((d) => ({ ...d, route: r }))}
+        />
+
+        <Notes lines={error ? [error] : []} tone="error" />
+        <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} />
+      </Panel>
+
+      <Dialog open={question !== null} onOpenChange={(open) => !open && setQuestion(null)}>
+        <DialogContent size="md" scrollable={false} onClose={() => setQuestion(null)}>
+          <Text style={[styles.questionTitle, { color: colors.text }]} accessibilityRole="header">
+            Over the limit in your table
+          </Text>
+          <Text style={[styles.questionText, { color: colors.text }]} testID="anesthesia-over-limit-question">
+            {question?.text ?? ''}
+          </Text>
+          <Text style={[styles.questionSmall, { color: colors.textSecondary }]}>
+            {`Table: ${limitTable?.name ?? ''}. ${CHECK_NOT_ADVICE}`}
+          </Text>
+          <View style={styles.questionButtons}>
+            <BigButton label="Go back" variant="outline" compact onPress={() => setQuestion(null)} style={styles.questionButton} />
+            <BigButton
+              label="Save anyway"
+              compact
+              onPress={() => {
+                const q = question;
+                setQuestion(null);
+                if (q) proceed(q.value, q.atMs);
+              }}
+              style={styles.questionButton}
+              testID="anesthesia-save-anyway"
+            />
+          </View>
+        </DialogContent>
+      </Dialog>
+      <LimitInfoSheet visible={showInfo} onClose={() => setShowInfo(false)} table={limitTable} />
+    </>
   );
 };
 
@@ -298,6 +507,74 @@ const styles = StyleSheet.create({
   },
   sumLine: {
     fontSize: typography.fontSize.md,
+  },
+  volumeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  volumeField: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    minHeight: 64,
+    justifyContent: 'center',
+  },
+  volumeFieldActive: {
+    borderWidth: 2.5,
+  },
+  volumeLabel: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  volumeValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+  },
+  volumeValue: {
+    fontSize: typography.fontSize.xxl,
+    fontWeight: typography.fontWeight.bold,
+    fontVariant: ['tabular-nums'],
+  },
+  volumeUnit: {
+    fontSize: typography.fontSize.base,
+  },
+  working: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.medium,
+    marginTop: spacing.sm,
+  },
+  limit: {
+    marginTop: spacing.md,
+  },
+  questionTitle: {
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
+    paddingRight: spacing.xxl,
+    marginBottom: spacing.md,
+  },
+  questionText: {
+    fontSize: typography.fontSize.lg,
+  },
+  questionSmall: {
+    fontSize: typography.fontSize.base,
+    marginTop: spacing.sm,
+  },
+  questionButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  questionButton: {
+    flexGrow: 1,
   },
   readBack: {
     borderWidth: 3,

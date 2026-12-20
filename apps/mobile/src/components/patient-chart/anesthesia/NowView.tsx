@@ -3,8 +3,10 @@
 // strip, the last readings, the countdown to the next round, four actions, and the big NEXT
 // step button with "Earlier…" to back-time it.
 //
-// What it deliberately can't do (plan): warn about a dose, sound an alarm for a reading, chart
-// anything without a tap. The chips are timers and "not charted yet" notes only.
+// What it deliberately can't do (plan): suggest a dose, sound an alarm for a reading, chart
+// anything without a tap. The chips are timers and "not charted yet" notes only. The one
+// comparison it shows is the local anesthetic limit check, and only once a clinician has chosen
+// a table for it (LimitCheck.tsx): text and one accent, no sound.
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg from 'react-native-svg';
@@ -21,7 +23,9 @@ import { nextStep, openSteps, stepLabel, tourniquetIsUp } from '../../../utils/a
 import { caseTimers } from '../../../utils/anesthesia/timers';
 import { doseTotals, fluidTotals, formatAmount, totalText } from '../../../utils/anesthesia/totals';
 import type { AnesCase, CaseRecord, StepKind } from '../../../utils/anesthesia/types';
+import type { LimitTable } from '../../../utils/anesthesia/localAnestheticLimits';
 import { CaseHeader } from './CaseHeader';
+import { CaseLimitCheck } from './LimitCheck';
 import { BigButton, QuietChip, TimeChoice } from './parts';
 import { VitalsMarks } from './VitalsMarks';
 
@@ -91,11 +95,13 @@ export const NowView: React.FC<{
   facts: ChartFacts;
   nowMs: number;
   readOnly: boolean;
+  /** The chosen table of local anesthetic limits; null: no limit check. */
+  limitTable?: LimitTable | null;
   onOpenPanel: (kind: PanelKind) => void;
   /** Chart a step at `happenedAtMs`. Checklist pauses open their items instead. */
   onStep: (step: StepKind, happenedAtMs: number) => void;
   onSkip: (step: StepKind) => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, onOpenPanel, onStep, onSkip }) => {
+}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, onOpenPanel, onStep, onSkip }) => {
   const colors = useThemeColors();
   const [earlier, setEarlier] = useState(false);
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -174,6 +180,7 @@ export const NowView: React.FC<{
       ) : null}
 
       <TotalsBlock record={record} />
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
 
       {!readOnly ? (
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

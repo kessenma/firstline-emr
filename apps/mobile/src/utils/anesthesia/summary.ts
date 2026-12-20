@@ -39,9 +39,29 @@ export function doseText(d: Pick<CaseDose, 'drug' | 'dose' | 'unit' | 'route'>):
   return `${d.drug.trim()} ${formatAmount(d.dose)} ${d.unit.trim()}${route}`;
 }
 
+/**
+ * What a dose line says after the dose itself: the strength, or the working when the dose was
+ * entered as a volume and a strength, and "with epinephrine".
+ */
+export function doseDetail(d: {
+  strength?: string | null;
+  volumeMl?: number | null;
+  mgPerMl?: number | null;
+  withEpinephrine?: boolean;
+}): string {
+  const parts: string[] = [];
+  if (d.volumeMl != null && d.strength) {
+    const perMl = d.mgPerMl != null && !d.strength.includes('mg/mL') ? ` (${formatAmount(d.mgPerMl)} mg/mL)` : '';
+    parts.push(`${formatAmount(d.volumeMl)} mL × ${d.strength}${perMl}`);
+  } else if (d.strength) parts.push(`strength ${d.strength}`);
+  if (d.withEpinephrine) parts.push('with epinephrine');
+  return parts.join(' · ');
+}
+
 export function doseLine(d: CaseDose): string {
   const parts = [doseText(d)];
-  if (d.strength) parts.push(`strength ${d.strength}`);
+  const detail = doseDetail(d);
+  if (detail) parts.push(detail);
   if (d.calledOutBy) parts.push(`called out by ${d.calledOutBy}`);
   if (d.readBack) parts.push('read back');
   return parts.join(' · ');

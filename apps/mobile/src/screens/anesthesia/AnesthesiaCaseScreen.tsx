@@ -23,6 +23,7 @@ import { SummaryView } from '../../components/patient-chart/anesthesia/SummaryVi
 import { WatcherView } from '../../components/patient-chart/anesthesia/WatcherView';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaCase, useChartFacts } from '../../hooks/useAnesthesiaCase';
+import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import {
   addDose,
   addEvent,
@@ -57,6 +58,8 @@ export default function AnesthesiaCaseScreen() {
   const nowMs = useNow(1000);
   const { anesCase, staff, record, loading } = useAnesthesiaCase(caseId);
   const facts = useChartFacts(anesCase?.patientId);
+  // The table of local anesthetic limits a clinician chose in the prototype's settings, if any.
+  const { table: limitTable } = useLimitSettings();
   const [view, setView] = useState<View_ | null>(null);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +126,7 @@ export default function AnesthesiaCaseScreen() {
             initialDrugKey={panel.drugKey}
             readBack={panel.readBack}
             calledOutBy={panel.readBack ? surgeonName : null}
+            limitTable={limitTable}
             onClose={close}
             onSave={async (value, at) => {
               await addDose(caseId, value, at);
@@ -221,6 +225,7 @@ export default function AnesthesiaCaseScreen() {
             facts={facts}
             nowMs={nowMs}
             readOnly={signed}
+            limitTable={limitTable}
             onRound={() => setPanel({ kind: 'round' })}
             onDose={(drugKey) => setPanel({ kind: 'dose', drugKey, readBack: true })}
             onCallForHelp={() => void guard(() => addEvent(caseId, 'help_called', Date.now()))}
@@ -233,6 +238,7 @@ export default function AnesthesiaCaseScreen() {
             facts={facts}
             nowMs={nowMs}
             readOnly={signed}
+            limitTable={limitTable}
             onOpenPanel={(kind) =>
               setPanel(kind === 'dose' ? { kind: 'dose', drugKey: null, readBack: false } : { kind })
             }
@@ -249,6 +255,7 @@ export default function AnesthesiaCaseScreen() {
             record={record}
             facts={facts}
             nowMs={nowMs}
+            limitTable={limitTable}
             onStrike={(line) => strikeEntry(line.table, { id: line.id, status: line.struck ? 'entered_in_error' : 'final' }, signed)}
             onSign={() => signCase(caseId)}
           />

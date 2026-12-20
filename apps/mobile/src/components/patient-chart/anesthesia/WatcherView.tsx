@@ -18,7 +18,9 @@ import { reminders } from '../../../utils/anesthesia/reminders';
 import { lastReadingLine } from '../../../utils/anesthesia/rounds';
 import { caseTimers } from '../../../utils/anesthesia/timers';
 import type { AnesCase, CaseRecord } from '../../../utils/anesthesia/types';
+import type { LimitTable } from '../../../utils/anesthesia/localAnestheticLimits';
 import { CaseHeader } from './CaseHeader';
+import { CaseLimitCheck } from './LimitCheck';
 import { BigButton, QuietChip, SectionLabel } from './parts';
 
 export const WatcherView: React.FC<{
@@ -28,11 +30,12 @@ export const WatcherView: React.FC<{
   facts: ChartFacts;
   nowMs: number;
   readOnly: boolean;
+  limitTable?: LimitTable | null;
   onRound: () => void;
   /** Opens the dose form with this drug picked (or none, for "Another drug"). */
   onDose: (drugKey: string | null) => void;
   onCallForHelp: () => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, onRound, onDose, onCallForHelp }) => {
+}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, onRound, onDose, onCallForHelp }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
   const chips = reminders({ mode: anesCase.staffingMode, template, record, nowMs });
@@ -68,6 +71,8 @@ export const WatcherView: React.FC<{
           ))}
         </View>
       ) : null}
+
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
 
       {!readOnly ? (
         <>

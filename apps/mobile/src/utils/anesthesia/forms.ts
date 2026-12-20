@@ -5,6 +5,7 @@
 // always typed (plan D9: no preset or suggested doses). The unit is saved as chosen and never
 // converted.
 import { drugByKey, type DrugDef } from './catalog';
+import type { VolumeDose } from './localAnestheticLimits';
 import { padNumber } from './rounds';
 import type { DoseValue } from './rows';
 import type { FluidKind } from './types';
@@ -36,17 +37,49 @@ export function doseDraftTyped(name: string, previous?: DoseDraft): DoseDraft {
   return { ...(previous ?? emptyDoseDraft()), drugKey: null, drug: name, which: '' };
 }
 
-export function readDose(draft: DoseDraft): { ok: true; value: DoseValue } | { ok: false; error: string } {
+/**
+ * What the limit check adds to a dose of a local anesthetic: whether it was given with
+ * epinephrine, and, when the dose was entered as a volume and a strength, that entry. Then the
+ * dose is the volume's milligrams (`volume` null: the two numbers aren't typed yet).
+ */
+export interface LocalAnestheticEntry {
+  withEpinephrine: boolean;
+  byVolume: boolean;
+  volume: VolumeDose | null;
+}
+
+export function readDose(
+  draft: DoseDraft,
+  local?: LocalAnestheticEntry,
+): { ok: true; value: DoseValue } | { ok: false; error: string } {
   const def = drugByKey(draft.drugKey);
   let drug = (def ? def.name : draft.drug).trim();
   if (drug === '') return { ok: false, error: 'Choose or type the drug.' };
   if (def?.antibiotic && draft.which.trim() !== '') drug = `${def.name}: ${draft.which.trim()}`;
+  const route = draft.route.trim();
+  if (local?.byVolume) {
+    if (!local.volume) return { ok: false, error: 'Enter the volume and the strength.' };
+    if (route === '') return { ok: false, error: 'Choose the route.' };
+    return {
+      ok: true,
+      value: {
+        drug,
+        drugKey: def ? def.key : null,
+        strength: local.volume.strengthText,
+        dose: local.volume.mg,
+        unit: 'mg',
+        route,
+        withEpinephrine: local.withEpinephrine,
+        volumeMl: local.volume.volumeMl,
+        mgPerMl: local.volume.mgPerMl,
+      },
+    };
+  }
   const dose = padNumber(draft.dose);
   if (dose === null) return { ok: false, error: 'Enter the dose.' };
   if (dose <= 0) return { ok: false, error: 'Enter a dose above 0.' };
   const unit = draft.unit.trim();
   if (unit === '') return { ok: false, error: 'Choose the unit.' };
-  const route = draft.route.trim();
   if (route === '') return { ok: false, error: 'Choose the route.' };
   return {
     ok: true,
@@ -57,6 +90,7 @@ export function readDose(draft: DoseDraft): { ok: true; value: DoseValue } | { o
       dose,
       unit,
       route,
+      ...(local ? { withEpinephrine: local.withEpinephrine } : {}),
     },
   };
 }

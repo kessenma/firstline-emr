@@ -206,6 +206,9 @@ export function dosesFromRows(rows: readonly Row[] | undefined): CaseDose[] {
       route: text(row.route),
       calledOutBy: text(row.called_out_by),
       readBack: row.read_back === 1,
+      withEpinephrine: row.with_epinephrine === 1,
+      volumeMl: num(row.volume_ml),
+      mgPerMl: num(row.mg_per_ml),
     };
   });
 }
@@ -338,6 +341,9 @@ export interface DoseValue {
   route: string | null;
   calledOutBy?: string | null;
   readBack?: boolean;
+  withEpinephrine?: boolean;
+  volumeMl?: number | null;
+  mgPerMl?: number | null;
 }
 
 export function doseStatement(input: {
@@ -359,6 +365,9 @@ export function doseStatement(input: {
     route: v.route,
     called_out_by: v.calledOutBy ?? null,
     read_back: v.readBack ? 1 : 0,
+    with_epinephrine: v.withEpinephrine ? 1 : 0,
+    volume_ml: v.volumeMl ?? null,
+    mg_per_ml: v.mgPerMl ?? null,
   });
 }
 

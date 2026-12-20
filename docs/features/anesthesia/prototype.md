@@ -37,6 +37,61 @@ Use a demo patient. Say first: "This is a sketch. Tell me what is wrong with it.
 7. For a surgeon: start a second case as **Surgeon-led, with a watcher** and hand them the
    **Watcher** tab: one large Round button, the planned drugs, read-back, **Call for help**.
 
+## The local anesthetic limit check
+
+Kyle chose to build this into the prototype (plan board, Q18). It is off until someone opens
+**Local anesthetic limits** (Settings, under the prototype's switch, or the button on **Cases on
+this phone**) and chooses a table:
+
+- **LoAD Calc (Geneva)**: levobupivacaine, lidocaine, ropivacaine.
+  Source: https://pmc.ncbi.nlm.nih.gov/articles/PMC8303623/ (Table 3).
+- **StatPearls table**: lidocaine, bupivacaine.
+  Source: https://www.ncbi.nlm.nih.gov/sites/books/NBK574554/table/article-135278.table1/
+- **Our own table**: rows the team types.
+
+The screen shows each table's numbers next to its source and says "Published limits differ. A
+clinician picks the table." The two published tables do differ (lidocaine without epinephrine:
+3 mg per kg in one, 4.5 in the other). The numbers live in one file,
+`apps/mobile/src/utils/anesthesia/localAnestheticLimits.ts`, with the source and the date read
+beside each table, and a test pins every one.
+
+What it does, for a drug in the chosen table:
+
+- The dose form asks **with or without epinephrine**, and lets the dose be typed in mg or as a
+  **volume and a strength**, showing the working: "20 mL × 0.5% (5 mg/mL) = 100 mg". This is the
+  only conversion the app makes. It still never converts mg and micrograms.
+- It adds up the mg of that drug charted in the case and shows, on the dose form, the Now tab, the
+  Watcher tab and the Summary: mg given, mg per kg, the limit for this weight (the lower of mg per
+  kg × the chart's weight and the table's maximum), and the percent of the limit.
+- A dose that would pass 100% asks once: "This takes lidocaine to 108% of the limit in your table.
+  Save anyway?" **Save anyway** saves it. Nothing is ever refused.
+- Two local anesthetics in one case: each one's percent, and "Together: N% (percentages added)".
+  Basis: StatPearls, Local Anesthetic Toxicity, https://www.ncbi.nlm.nih.gov/books/NBK499964/ :
+  "Systemic toxicity is additive when local anesthetics are combined."
+- No weight on the chart: "No weight: only the table's maximum in mg is checked".
+- A drug that is not in the table: no check and no message.
+
+What it does not do, and says so on its info sheet: it uses the weight on the chart as recorded;
+it does not adjust for age, pregnancy, or heart, liver or kidney disease; it counts only doses
+charted in this case (no 24-hour totals); it counts only doses in mg. "A check, not advice. The
+clinician decides."
+
+Two things a practitioner should know about the published tables as used here:
+
+- LoAD Calc itself works from a calculation weight (from ideal body weight, at most 70 kg) and
+  lowers its limit by 20% or 30% for some conditions. This check applies LoAD Calc's mg per kg to
+  the weight on the chart, so for a heavy patient it allows more than LoAD Calc would.
+- StatPearls also gives bupivacaine a maximum of 400 mg in 24 hours. This check does not track it.
+
+**Before any build leaves the team:** Apple's App Review Guideline 1.4.2 covers drug dosage
+calculators (who may publish one, and with what approval). It applies to App Store and external
+TestFlight builds. The plan's Phase 6 was holding this feature back for that reason; this
+prototype check does not change what a store build may contain.
+
+**Ask the practitioner:** which table would you use, or would you bring your own? Is counting
+heavy (spinal) bupivacaine as bupivacaine right? Is "percentages added" how you think about two
+local anesthetics?
+
 ## Five questions to ask afterwards
 
 Taken from [research/04](research/04-questions-for-an-anesthetist.md); the long sheet stays a
@@ -69,7 +124,9 @@ reference and is not something to send.
 ## What it does not do, on purpose
 
 - No preset or suggested dose anywhere. The dose field always starts empty.
-- No colour or wording that judges a dose, and no conversion between milligrams and micrograms.
+- No conversion between milligrams and micrograms.
+- No colour or wording that judges a dose. The one exception is the local anesthetic limit check
+  above, which is off until a clinician chooses a table for it.
 - No alarm or alert from a reading, and no sound. A value outside the usual range gets the same
   "Check this value" note the vitals form uses, and still saves.
 - Nothing is deleted. A correction strikes the entry through and keeps it.
@@ -79,17 +136,23 @@ reference and is not something to send.
 Run on 19 Dec 2026, on the branch `anesthesia-prototype`.
 
 - Type check (`pnpm --filter mobile check-types`): 0 errors, before and after.
-- Tests (`pnpm --filter mobile test`): before, 755 of 759 passed in 85 suites; after, 871 of 875
-  in 90 suites. The same 4 old suites fail before and after for reasons unrelated to this work
+- Tests (`pnpm --filter mobile test`): before, 755 of 759 passed in 85 suites; after, 924 of 928
+  in 91 suites. The same 4 old suites fail before and after for reasons unrelated to this work
   (`App`, `AdminContext`, `adminApi`, `SharedComponents`).
-- 116 of those tests are the prototype's: 100 on the logic under `src/utils/anesthesia`
-  (99% of its lines) and 16 that render the screens, including that the chart shows nothing and
-  runs no query with the switch off, that no field starts with a value, and that the banner and
-  chips are readable in light and dark.
+- 169 of those tests are the prototype's: 141 on the logic under `src/utils/anesthesia`
+  (99% of its lines) and 28 that render the screens, including that the chart shows nothing and
+  runs no query with the switch off, that no field starts with a value, and that the banner,
+  chips and the over-limit text are readable in light and dark.
+- 41 of the 141 are on the limit check: every number of both published tables, the limit for a
+  weight, with and without epinephrine, no weight, two drugs, the volume-and-strength working,
+  and the question asked past 100%.
 - The guard test on upload routes still passes: the seven new tables are local-only, so they need
   no route and are never uploaded.
 - On the iOS simulator, against the public demo: one pretend case in each staffing mode, with 10,
-  9 and 8 rounds, signed. Light and dark, and once at the largest accessibility text size.
+  9 and 8 rounds. Light and dark, and once at a large accessibility text size.
+- The limit check on the simulator: one local-only case where lidocaine passed the limit (the
+  question came up, "Save anyway" saved it, the Now tab showed 103%), and one with lidocaine and
+  bupivacaine ("Together: 84%").
 
 ## Only a person can judge
 
@@ -102,6 +165,9 @@ Run on 19 Dec 2026, on the branch `anesthesia-prototype`.
 - [ ] Are the checklist's questions worded as the team says them, and is ticking them on a phone
       acceptable in theatre?
 - [ ] Is the Missing list complete, and is anything on it noise?
+- [ ] Which table of local anesthetic limits would the team use? Are the numbers shown the ones
+      they expect from that source?
+- [ ] Is the over-limit question worded so that it informs without nagging?
 - [ ] A 30-minute pretend case on a real phone in airplane mode (the simulator pass does not
       prove this).
 - [ ] The phone's screen locks during a case. How much does that hurt? (See below.)

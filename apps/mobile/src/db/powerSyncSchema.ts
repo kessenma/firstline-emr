@@ -1111,6 +1111,9 @@ const proto_case_doses = new Table(
     route: column.text,
     called_out_by: column.text, // mode 2: who called the dose out
     read_back: column.integer, // boolean as 0/1
+    with_epinephrine: column.integer, // boolean as 0/1: a local anesthetic given with epinephrine
+    volume_ml: column.real, // set when the dose was entered as a volume and a strength
+    mg_per_ml: column.real, // the strength of that entry, in mg per mL
   },
   protoEntryOptions,
 );

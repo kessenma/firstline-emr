@@ -24,6 +24,8 @@ import { missingList } from '../../../utils/anesthesia/missing';
 import { skippedAndNotDone, stepLabel } from '../../../utils/anesthesia/steps';
 import { recordLines, type RecordLine } from '../../../utils/anesthesia/summary';
 import type { AnesCase, CaseRecord, CaseStaff } from '../../../utils/anesthesia/types';
+import type { LimitTable } from '../../../utils/anesthesia/localAnestheticLimits';
+import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
 import { BigButton, SectionLabel } from './parts';
 
@@ -40,9 +42,10 @@ export const SummaryView: React.FC<{
   record: CaseRecord;
   facts: ChartFacts;
   nowMs: number;
+  limitTable?: LimitTable | null;
   onStrike: (line: RecordLine) => Promise<void>;
   onSign: () => Promise<void>;
-}> = ({ anesCase, template, staff, record, facts, nowMs, onStrike, onSign }) => {
+}> = ({ anesCase, template, staff, record, facts, nowMs, limitTable = null, onStrike, onSign }) => {
   const colors = useThemeColors();
   const [strikeTarget, setStrikeTarget] = useState<RecordLine | null>(null);
   const [signOpen, setSignOpen] = useState(false);
@@ -108,6 +111,7 @@ export const SummaryView: React.FC<{
       </View>
 
       <TotalsBlock record={record} />
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
 
       <View style={box} testID="anesthesia-missing">
         <Text style={[styles.heading, { color: colors.text }]}>{`Missing (${missing.length})`}</Text>

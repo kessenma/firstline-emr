@@ -11,7 +11,9 @@ import {
   ViewStyle,
   Alert,
   Platform,
+  Modal,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Activity } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -42,6 +44,9 @@ import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
 import { useAnesthesiaPrototype } from '../../hooks/useAnesthesiaPrototype';
+import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
+import { LimitsView } from '../../components/patient-chart/anesthesia/LimitsView';
+import { PrototypeBanner } from '../../components/patient-chart/anesthesia/parts';
 import { PROTOTYPE_BANNER, SETTING_LABEL } from '../../utils/anesthesia/catalog';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 
@@ -192,6 +197,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const { applePush } = useServerInfo();
   // Anesthesia record prototype (docs/features/anesthesia, Phase 0): off by default, per device.
   const { enabled: anesthesiaPrototype, setEnabled: setAnesthesiaPrototype } = useAnesthesiaPrototype();
+  const { settings: limitSettings, table: limitTable, setSettings: setLimitSettings } = useLimitSettings();
+  const [showLimits, setShowLimits] = useState(false);
 
   const handleAccountSwitcherPress = () => {
     setShowAccountSwitcher(true);
@@ -629,8 +636,30 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 />
               }
             />
+            {/* Part of the prototype: shown only while it is on. Off until a table is chosen. */}
+            {anesthesiaPrototype ? (
+              <SettingItem
+                icon={<Ruler size={20} color={colors.primary} strokeWidth={2} />}
+                label="Local anesthetic limits"
+                description={
+                  limitTable
+                    ? `Limit check on. Table: ${limitTable.name}.`
+                    : 'Limit check off. A clinician chooses the table.'
+                }
+                onPress={() => setShowLimits(true)}
+              />
+            ) : null}
           </View>
         </View>
+        <Modal visible={showLimits} animationType="slide" onRequestClose={() => setShowLimits(false)}>
+          {/* A Modal is its own window: it needs its own provider for the safe area to apply. */}
+          <SafeAreaProvider>
+            <SafeAreaView style={[styles.limitsModal, { backgroundColor: colors.background }]}>
+              <PrototypeBanner />
+              <LimitsView settings={limitSettings} onChange={setLimitSettings} onClose={() => setShowLimits(false)} />
+            </SafeAreaView>
+          </SafeAreaProvider>
+        </Modal>
 
         {/* Server Section */}
         <View style={styles.section}>
@@ -681,6 +710,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 };
 
 const styles = StyleSheet.create({
+  limitsModal: {
+    flex: 1,
+  },
   container: {
     gap: spacing.xl,
   },

@@ -370,6 +370,14 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | --- | --- | --- |
 | A dose was charted by mistake | Struck through, kept, with who and when (D8) | 2 |
 | A dose with no weight on the chart | Saves; mg per kg is blank; "no weight" joins the Missing list | 2 |
+| Limit check, no weight on the chart | No per-kg check; the screen says "No weight: only the table's maximum in mg is checked" | 0 |
+| Limit check, a drug that is not in the chosen table | No check and no message | 0 |
+| Limit check, two local anesthetics in one case | Each one's percent of its limit, and "Together: N% (percentages added)"; the question before saving is also asked when only the total passes 100% | 0 |
+| Limit check, some doses with epinephrine and some without | Each dose counts against the limit for its own kind and the shares are added; both limits are shown | 0 |
+| Limit check, a table drug charted in ml or another unit with no strength | Not counted; the check says how many doses were left out. Entering a volume and a strength gives mg | 0 |
+| Limit check, the team's own table gives only mg per kg and the chart has no weight | No limit can be worked out; the check says so and asks nothing | 0 |
+| Limit check, heavy (spinal) bupivacaine | Counted as bupivacaine (to confirm with a practitioner) | 0 |
+| A dose would pass the limit | One question, "Save anyway?"; it saves on confirm. Nothing is refused, and a struck dose stops counting | 0 |
 | Units | Doses keep the unit typed. No conversion between mg and micrograms by the app | 2 |
 | Drug not on the list | Free text allowed | 2 |
 | An emergency: no time to chart | "Fill in what happened" afterwards, entries marked late | 2 |
@@ -408,7 +416,11 @@ Phone only. No server, schema or sync change. Data stays on the phone.
 - [x] During, the page: the paper layout (F26). A view only: tapping a cell does not add an entry yet
 - [x] The watcher's screen with read-back
 - [x] A summary with the Missing list and a pretend Sign record
-- [x] Totals and mg per kg only. No dose limits (Q18)
+- [x] Totals and mg per kg. No preset or suggested doses
+- [x] A local anesthetic limit check, off until a clinician chooses the table of limits (Kyle's
+      decision on Q18): two published tables shown with their sources, or the team's own; mg, mg
+      per kg, the limit for this weight and the percent of it; asks before a dose that passes the
+      limit and still saves. See [prototype.md](prototype.md)
 - [x] Screen stays on during a case, if it can be done without a new native module; else note it.
       Noted: it can't. No module in the app can hold the screen on, so it waits for Phase 2
 - [ ] Show it to the anesthesiology resident Kyle knows, with at most five questions (the long
@@ -564,7 +576,7 @@ https://questions.testing.firstline.care/b/anesthesia. Work goes on with the def
 | Phase | Status |
 | --- | --- |
 | Research | Done, 19 Dec 2026 |
-| 0 A prototype to show people | Built and charted in the simulator in all three modes, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
+| 0 A prototype to show people | Built and charted in the simulator in all three modes, with the local anesthetic limit check, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
 | 1 Roles, the case, Before | Not started |
 | 2 During, one device | Not started |
 | 3 After, sign, print | Not started |

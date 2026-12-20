@@ -10,6 +10,8 @@ import type { PatientStackParamList } from '../../navigation/PatientStackNavigat
 import { Badge } from '../../components/ui/Badge';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAnesthesiaCases, useChartFacts } from '../../hooks/useAnesthesiaCase';
+import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
+import { BigButton } from '../../components/patient-chart/anesthesia/parts';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { staffingLabel, templateByKey } from '../../utils/anesthesia/catalog';
 import { formatClock, formatDay } from '../../utils/anesthesia/clock';
@@ -46,6 +48,7 @@ export default function AnesthesiaCasesScreen() {
   const colors = useThemeColors();
   useHideTabBar();
   const { cases, loading } = useAnesthesiaCases();
+  const { table: limitTable } = useLimitSettings();
 
   return (
     <PrototypeScreen onBack={() => navigation.goBack()}>
@@ -61,6 +64,13 @@ export default function AnesthesiaCasesScreen() {
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Cases on this phone</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} testID="anesthesia-cases-list">
+        <BigButton
+          label={`Local anesthetic limits: ${limitTable ? limitTable.name : 'off'}`}
+          variant="outline"
+          compact
+          onPress={() => navigation.navigate('AnesthesiaLimits')}
+          testID="anesthesia-open-limits"
+        />
         {!loading && cases.length === 0 ? (
           <Text style={[styles.empty, { color: colors.textSecondary }]}>
             No cases yet. Open a patient chart and tap Start a case.
