@@ -41,7 +41,8 @@ The list of beta features is `BETA_FEATURES` in `packages/shared/src/beta-featur
 - A switch takes effect at once on the server. `/api/org/profile` may be cached for 60 seconds
   (`Cache-Control: public, max-age=60`, as before this work), so a client can show the old
   state for up to a minute. A write made in that minute is refused with `feature_off`.
-- On a demo server both admin routes are blocked, so every beta feature stays off there.
+- On a demo server the switch cannot be changed. The anesthesia record is always on there (see
+  "Beta mark, and the record on a demo server").
 - Switching a feature off hides it and stops writes. It removes nothing.
 
 Web admin: **Beta Features** in the Organization group of the admin dashboard
@@ -437,8 +438,8 @@ schema's differ.
 | Patient export | `GET /api/patient/{id}/export` adds `anesthesia`: one `CaseRecordResponse` per operation, oldest first, struck entries included. Anonymous leaves out staff, authors, who struck, signed or charted, account and device ids, who called a dose out, a witness, the hospital, and the text of charting events. The printable page is not built yet |
 | Patient delete, Clear Test Data | The record goes with the patient (cascade) |
 | Account removed | Entries stay, under the name they were written with |
-| Demo reset | All thirteen tables are wiped (`WIPE_TABLES`), so the feature is off after every reset |
-| Demo seed | Seeds none of it |
+| Demo reset | All thirteen tables are wiped (`WIPE_TABLES`); the seed then puts the switch and the sample case back |
+| Demo seed | The switch for the anesthesia record, on, and one signed sample case |
 | OpenEMR exchange | Nothing is sent. No anesthesia table is watched by auto-send |
 
 ## What `@firstline/shared/anesthesia` exports

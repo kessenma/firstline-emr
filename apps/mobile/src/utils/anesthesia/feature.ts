@@ -5,16 +5,22 @@
 //
 // The server tells clients what is on through `betaFeatures` in /api/org/profile. A server from
 // before this work sends no such list: that reads as off.
-import { ANESTHESIA_RECORD_FEATURE, betaFeature, isBetaFeatureOn } from '@firstline/shared/beta-features';
+import {
+  ANESTHESIA_BETA_NOTE,
+  ANESTHESIA_RECORD_FEATURE,
+  BETA_BADGE_LABEL,
+  betaFeature,
+  isBetaFeatureOn,
+} from '@firstline/shared/beta-features';
 
 /**
  * The slim line every screen of the record carries: the record stays a beta until an
- * anesthesiologist has looked it over. One constant, so the sentence is changed in one place.
+ * anesthesiologist has looked it over. The sentence lives in shared, so the web says the same.
  */
-export const BETA_LINE = 'Beta. Not yet reviewed by an anesthesiologist.';
+export const BETA_LINE = ANESTHESIA_BETA_NOTE;
 
 /** The word on the small badge beside the feature's name. */
-export const BETA_BADGE = 'Beta';
+export const BETA_BADGE = BETA_BADGE_LABEL;
 
 export const FEATURE_TITLE = betaFeature(ANESTHESIA_RECORD_FEATURE)?.title ?? 'Anesthesia record';
 

@@ -233,7 +233,7 @@ the table:
 - [x] Backup and restore (`apps/web/lib/backup/tables.ts`, `columnMaps.ts`): in server backups;
       not yet in the phone's own backup lists
 - [x] Patient delete (goes with the patient), patient export (the data; the printed page is
-      Phase 3), demo reset (wiped). Demo seed: none, because beta features stay off on a demo
+      Phase 3), demo reset (wiped). Demo seed: the switch, on, and one signed sample case (Q23)
 - [x] Account deletion: entries stay under the author's name
 - [x] OpenEMR exchange: decide per table whether it is sent; by default it is not (see Coordinating with).
       None is sent
