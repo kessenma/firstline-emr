@@ -211,17 +211,7 @@ export class PowerSyncService {
     // If already initialized with a different server URL, force reinitialize
     if (this.config && this.config.serverUrl !== config.serverUrl) {
       console.log('[PowerSync] Server URL changed from', this.config.serverUrl, 'to', config.serverUrl, '— reinitializing');
-      try {
-        if (this.db) {
-          await this.db.disconnect();
-        }
-      } catch {
-        // Ignore disconnect errors during reinit
-      }
-      this.db = null;
-      this.isInitialized = false;
-      this.isConnecting = false;
-      this.config = null;
+      await this.releaseDatabase();
     } else if (this.isInitialized || this.isConnecting) {
       // Hot-reload resilience: if initialized but DB is disconnected,
       // the JS runtime restarted while the native SQLite handle survived.
@@ -237,6 +227,13 @@ export class PowerSyncService {
       }
       console.warn('PowerSyncService already initialized or initializing');
       return;
+    }
+
+    // A handle left open by disconnect(): close it, or a second database opens on the
+    // same file next to it.
+    if (this.db) {
+      console.log('[PowerSync] Closing the previous database handle before opening again');
+      await this.releaseDatabase();
     }
 
     try {
@@ -1703,6 +1700,25 @@ export class PowerSyncService {
    * sign-in's initialize() opens a fresh, empty database for the new server.
    */
   async clearForNewAccount(): Promise<void> {
+    // Release the SQLite handle before unlinking, or SQLite can recreate the file.
+    await this.releaseDatabase();
+    const removed = await deleteDbFiles(DB_NAME);
+    console.log(`🗄️ Cleared the local database for a new account (${removed.length} file(s))`);
+  }
+
+  /**
+   * Sign-out: stop syncing and close the database, keeping the file (the same person
+   * signing in again keeps their data). The service goes back to its never-initialized
+   * state, so the next sign-in's initialize() opens one database again instead of a
+   * second one on the same file.
+   */
+  async closeForSignOut(): Promise<void> {
+    await this.releaseDatabase();
+    console.log('🔌 Closed the local database for sign-out');
+  }
+
+  /** Disconnect and close the open database (if any) and forget it and its config. */
+  private async releaseDatabase(): Promise<void> {
     const db = this.db;
     this.db = null;
     this.config = null;
@@ -1719,13 +1735,9 @@ export class PowerSyncService {
 
     if (db) {
       try { await db.disconnect(); } catch { /* ignore */ }
-      // Release the SQLite handle before unlinking, or SQLite can recreate the file.
       try { await db.close(); } catch { /* ignore */ }
       this.eventListeners.onDisconnected?.();
     }
-
-    const removed = await deleteDbFiles(DB_NAME);
-    console.log(`🗄️ Cleared the local database for a new account (${removed.length} file(s))`);
   }
 
   // Disconnect
