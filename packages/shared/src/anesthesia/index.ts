@@ -5,6 +5,8 @@
 // Nothing here advises on a dose or reacts to a reading. The one comparison with a limit is the
 // local anesthetic check (localAnestheticLimits.ts), which is off until a clinician picks a table.
 export * from './types';
+export * from './api';
+export * from './rules';
 export * from './catalog';
 export * from './checklist';
 export * from './clock';

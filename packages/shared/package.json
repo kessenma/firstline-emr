@@ -35,6 +35,7 @@
     "./visits": "./src/visits/index.ts",
     "./cli": "./src/cli/index.ts",
     "./demo": "./src/demo/index.ts",
+    "./beta-features": "./src/beta-features/index.ts",
     "./anesthesia": "./src/anesthesia/index.ts",
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts"
   },
