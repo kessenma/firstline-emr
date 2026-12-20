@@ -2,7 +2,6 @@
 import {
   lastChangeLine,
   limitChoiceInput,
-  limitChoiceProblem,
   loadBetaFeatures,
   refusalText,
   saveLimitChoice,
@@ -52,10 +51,6 @@ describe('the admin calls behind Beta features', () => {
     expect(limitChoiceInput({ tableId: 'statpearls', ownRows: own }, 'id-1')).toEqual({ id: 'id-1', tableId: 'statpearls', ownRows: [] });
     expect(limitChoiceInput({ tableId: null, ownRows: own }, 'id-1')).toEqual({ id: 'id-1', tableId: null, ownRows: [] });
     expect(limitChoiceInput({ tableId: 'own', ownRows: own }, 'id-1')).toEqual({ id: 'id-1', tableId: 'own', ownRows: own });
-    expect(limitChoiceProblem({ tableId: 'load_calc', ownRows: [] })).toBeNull();
-    expect(limitChoiceProblem({ tableId: null, ownRows: [] })).toBeNull();
-    expect(limitChoiceProblem({ tableId: 'own', ownRows: [] })).toBe('Your own table needs at least one complete row.');
-    expect(limitChoiceProblem({ tableId: 'own', ownRows: own })).toBeNull();
 
     const fetch = jest.fn(async () => ok({ current: { id: 'id-1', tableId: 'statpearls', ownRows: [], pickedById: 'u', pickedByName: 'Amira Haddad', pickedAt: 't' } }));
     const saved = await saveLimitChoice(deps(fetch), { tableId: 'statpearls', ownRows: [] }, 'id-1');

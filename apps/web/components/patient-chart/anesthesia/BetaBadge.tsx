@@ -10,27 +10,33 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 
+const badge =
+  "inline-flex shrink-0 items-center rounded-full border border-foreground/40 bg-muted px-2 py-0.5 text-xs font-semibold text-foreground";
+
 /**
  * Hover shows the sentence as the browser's own tooltip; a tap or click opens it beside the
  * badge. A click never reaches what the badge sits on (a section header that opens and closes).
+ *
+ * `note` is the sentence behind the badge: the anesthesia record's unless another is given.
+ * With `null` (a beta feature that has no sentence) the badge is the word alone.
  */
-export function BetaBadge({ className = "" }: { className?: string }) {
+export function BetaBadge({ className = "", note = ANESTHESIA_BETA_NOTE }: { className?: string; note?: string | null }) {
+  if (note === null) {
+    return (
+      <span data-beta-badge className={`${badge} ${className}`}>
+        {BETA_BADGE_LABEL}
+      </span>
+    );
+  }
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          title={ANESTHESIA_BETA_NOTE}
-          aria-label={ANESTHESIA_BETA_NOTE}
-          onClick={stop}
-          data-beta-badge
-          className={`inline-flex shrink-0 items-center rounded-full border border-foreground/40 bg-muted px-2 py-0.5 text-xs font-semibold text-foreground ${className}`}
-        >
+        <button type="button" title={note} aria-label={note} onClick={stop} data-beta-badge className={`${badge} ${className}`}>
           {BETA_BADGE_LABEL}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-3 text-sm" onClick={stop}>
-        {ANESTHESIA_BETA_NOTE}
+        {note}
       </PopoverContent>
     </Popover>
   );

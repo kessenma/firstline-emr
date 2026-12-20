@@ -400,6 +400,8 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | A case longer than one sheet of paper holds columns for | The printed page is first drawn a little smaller; beyond that the columns continue on a second stretch below the first, each with the whole case's totals | 3 |
 | A reading beyond the graph's scale of 20 to 200 | The mark is pinned to the edge of the graph with its number beside it, in the same colour as every other mark | 3 |
 | An organization saves its own drug list or templates | Its own rows replace the built-in drafts; the screen says which is in use. A row that is switched off is no longer offered; records already charted keep its name | 2 |
+| An organization's own drug list has no drug marked as an antibiotic, while a template in use has the antibiotic reminder | The reminder and its Missing line can't clear. The web admin's drug list card says so in one line; no drug is marked for the admin | 3 |
+| An admin saves the limit-table choice without changing it, or picks "Our own table" with no complete row | Nothing is saved: Save is off and the screen says why. On the phone a tap on a choice saves nothing; Save asks once more, with the table's source in view | 2 |
 | Limit check, a drug that is not in the chosen table | No check and no message | 0 |
 | Limit check, two local anesthetics in one case | Each one's percent of its limit, and "Together: N% (percentages added)"; the question before saving is also asked when only the total passes 100% | 0 |
 | Limit check, some doses with epinephrine and some without | Each dose counts against the limit for its own kind and the shares are added; both limits are shown | 0 |

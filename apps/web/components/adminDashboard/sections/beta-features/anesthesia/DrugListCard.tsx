@@ -11,9 +11,11 @@ import { Loader2, Pencil, Plus } from "lucide-react"
 import {
   BUILT_IN_IN_USE,
   DRUG_LIST,
+  NO_ANTIBIOTIC_ON_LIST,
   OWN_LIST_IN_USE,
   ROUTES,
   UNITS,
+  antibioticReminderCannotClear,
   builtInDrugInputs,
   drugDraftFrom,
   emptyDrugDraft,
@@ -148,6 +150,12 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
         <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground" data-drug-list-state={own ? "own" : "built-in"}>
           {own ? OWN_LIST_IN_USE : BUILT_IN_IN_USE}
         </p>
+        {/* A plain line, no mark is made for the admin: marking a drug stays their decision. */}
+        {antibioticReminderCannotClear(rows, vm.templates) && (
+          <p className="text-sm font-medium text-foreground" data-drug-list-no-antibiotic>
+            {NO_ANTIBIOTIC_ON_LIST}
+          </p>
+        )}
 
         {own ? (
           <div className="overflow-x-auto">

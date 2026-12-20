@@ -7,7 +7,7 @@
 // this phone at once instead of at the next refresh.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ANESTHESIA_RECORD_FEATURE, type BetaFeatureState } from '@firstline/shared/beta-features';
-import { toMs, type LimitSettings, type LimitTable } from '@firstline/shared/anesthesia';
+import { limitChoiceProblem, toMs, type LimitSettings, type LimitTable } from '@firstline/shared/anesthesia';
 import { getApiUrl } from '../../config';
 import { TokenStorage } from '../../services/TokenStorage';
 import { orgProfileStore } from '../../services/OrgProfileService';
@@ -15,7 +15,6 @@ import { tableOf, useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import { newRecordId } from '../../utils/anesthesia/ids';
 import type { LimitChoice } from '../../utils/anesthesia/limitChoice';
 import {
-  limitChoiceProblem,
   loadBetaFeatures,
   saveLimitChoice,
   setBetaFeature,
@@ -92,8 +91,18 @@ export function useBetaFeaturesViewModel(): BetaFeaturesViewModel {
     }
   }, []);
 
+  // What the server just answered shows at once; the synced row takes over when it arrives.
+  const limitChoice = useMemo(() => {
+    if (!saved) return synced.choice;
+    return (toMs(saved.pickedAt) ?? 0) > (toMs(synced.choice.pickedAt) ?? 0) ? saved : synced.choice;
+  }, [saved, synced.choice]);
+  const limitTable = useMemo(() => tableOf(limitChoice.settings), [limitChoice]);
+  const inUse = limitChoice.settings;
+
   const saveLimit = useCallback(async (settings: LimitSettings) => {
-    const problem = limitChoiceProblem(settings);
+    // The screen asks first; this is the last gate. Nothing goes to the server that is empty
+    // or that is the choice already in use.
+    const problem = limitChoiceProblem(settings, inUse);
     if (problem) {
       setLimitError(problem);
       return false;
@@ -118,14 +127,7 @@ export function useBetaFeaturesViewModel(): BetaFeaturesViewModel {
     } finally {
       setSavingLimit(false);
     }
-  }, []);
-
-  // What the server just answered shows at once; the synced row takes over when it arrives.
-  const limitChoice = useMemo(() => {
-    if (!saved) return synced.choice;
-    return (toMs(saved.pickedAt) ?? 0) > (toMs(synced.choice.pickedAt) ?? 0) ? saved : synced.choice;
-  }, [saved, synced.choice]);
-  const limitTable = useMemo(() => tableOf(limitChoice.settings), [limitChoice]);
+  }, [inUse]);
 
   return {
     loading,

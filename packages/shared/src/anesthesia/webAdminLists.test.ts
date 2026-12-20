@@ -5,7 +5,9 @@ import { validateDrugInput, validateTemplateInput, type CaseTemplateRow, type Dr
 import { DRUG_LIST, TEMPLATES } from './catalog';
 import {
   BUILT_IN_IN_USE,
+  NO_ANTIBIOTIC_ON_LIST,
   REMINDER_OPTIONS,
+  antibioticReminderCannotClear,
   STEP_OPTIONS,
   builtInDrugInputs,
   builtInTemplateInputs,
@@ -113,6 +115,46 @@ describe('drugs', () => {
   test('what is saved passes the server check', () => {
     const read = readDrugDraft({ ...emptyDrugDraft(0), name: 'Tranexamic acid', strengths: '100 mg/ml' }, []);
     expect(read.ok && validateDrugInput(read.value).ok).toBe(true);
+  });
+});
+
+describe('a list with no antibiotic on it', () => {
+  const template = (reminders: string[], active = true) => ({ reminders, active }) as Pick<CaseTemplateRow, 'reminders' | 'active'>;
+  const antibiotic = drugRow({ id: 'id-9', key: 'samplecillin', name: 'Samplecillin', controlled: false, antibiotic: true });
+
+  test('the sentence is the agreed one', () => {
+    expect(NO_ANTIBIOTIC_ON_LIST).toBe(
+      'No drug on your list is marked as an antibiotic, so the antibiotic reminder cannot clear.',
+    );
+  });
+
+  test('nothing saved: the built-in list is in use and has an antibiotic', () => {
+    expect(DRUG_LIST.some((d) => d.antibiotic)).toBe(true);
+    expect(antibioticReminderCannotClear([], [])).toBe(false);
+  });
+
+  test('an own list without a marked drug, under the built-in templates: the reminder cannot clear', () => {
+    expect(TEMPLATES.some((t) => t.reminders.includes('antibiotic_before_incision'))).toBe(true);
+    expect(antibioticReminderCannotClear([drugRow()], [])).toBe(true);
+  });
+
+  test('one marked drug that is offered is enough; one that is switched off is not', () => {
+    expect(antibioticReminderCannotClear([drugRow(), antibiotic], [])).toBe(false);
+    expect(antibioticReminderCannotClear([drugRow(), { ...antibiotic, active: false }], [])).toBe(true);
+  });
+
+  test('own templates: only one in use with the antibiotic reminder makes it matter', () => {
+    expect(antibioticReminderCannotClear([drugRow()], [template(['round_overdue'])])).toBe(false);
+    expect(antibioticReminderCannotClear([drugRow()], [template(['antibiotic_before_incision'])])).toBe(true);
+    expect(antibioticReminderCannotClear([drugRow()], [template(['antibiotic_before_incision'], false)])).toBe(false);
+    expect(antibioticReminderCannotClear([drugRow(), antibiotic], [template(['antibiotic_before_incision'])])).toBe(false);
+  });
+
+  test('it marks nothing: the rows are left as they were', () => {
+    const rows = [drugRow()];
+    const before = JSON.stringify(rows);
+    antibioticReminderCannotClear(rows, []);
+    expect(JSON.stringify(rows)).toBe(before);
   });
 });
 

@@ -7,6 +7,7 @@ import {
   ANESTHESIA_RECORD_FEATURE,
   BETA_BADGE_LABEL,
   BETA_FEATURES_ON_IN_DEMO,
+  betaNoteFor,
   isAlwaysOnInDemo,
   isBetaFeatureKey,
 } from './index';
@@ -16,6 +17,11 @@ describe('the beta mark of the anesthesia record', () => {
     expect(BETA_BADGE_LABEL).toBe('Beta');
     expect(ANESTHESIA_BETA_NOTE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
     expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (beta).");
+  });
+
+  test('the badge beside a feature in the admin list: the sentence for the anesthesia record only', () => {
+    expect(betaNoteFor(ANESTHESIA_RECORD_FEATURE)).toBe(ANESTHESIA_BETA_NOTE);
+    expect(betaNoteFor('something_else')).toBeNull();
   });
 });
 

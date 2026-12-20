@@ -164,6 +164,30 @@ export function builtInDrugInputs(): DrugListInput[] {
   }));
 }
 
+/** Shown on the admin's drug list card while `antibioticReminderCannotClear` holds. */
+export const NO_ANTIBIOTIC_ON_LIST =
+  'No drug on your list is marked as an antibiotic, so the antibiotic reminder cannot clear.';
+
+/**
+ * True when the organization's own drug list offers no drug marked as an antibiotic while a
+ * template in use carries the antibiotic reminder. The dose form offers only the drugs of that
+ * list, so the reminder chip and the Missing line could never clear.
+ *
+ * The lists as the admin routes return them: no drug rows means the built-in list is in use
+ * (it has an antibiotic), no template rows means the built-in templates are. A row that is
+ * switched off is not offered. This only reports; it marks nothing.
+ */
+export function antibioticReminderCannotClear(
+  drugs: readonly Pick<DrugListRow, 'antibiotic' | 'active'>[],
+  templates: readonly Pick<CaseTemplateRow, 'reminders' | 'active'>[],
+): boolean {
+  if (drugs.length === 0) return false;
+  if (drugs.some((d) => d.active && d.antibiotic)) return false;
+  const inUse: readonly { reminders: readonly ReminderKey[] }[] =
+    templates.length > 0 ? templates.filter((t) => t.active) : TEMPLATES;
+  return inUse.some((t) => t.reminders.includes('antibiotic_before_incision'));
+}
+
 // --- Templates ---
 
 export interface TemplateDraft {

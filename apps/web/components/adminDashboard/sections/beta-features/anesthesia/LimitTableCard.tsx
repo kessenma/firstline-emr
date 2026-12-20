@@ -12,11 +12,16 @@ import { Loader2, Plus, Trash2 } from "lucide-react"
 import {
   CHECK_DOES_NOT,
   CHECK_NOT_ADVICE,
+  LIMIT_CHOICE_UNCHANGED,
   LIMITS_DIFFER,
   PUBLISHED_TABLES,
   emptyOwnRow,
   readOwnRows,
   rowText,
+  sameLimitChoice,
+  type LimitSettings,
+  type LimitTableChoiceInput,
+  type LimitTableChoiceRow,
   type LimitTableId,
   type OwnRowDraft,
 } from "@firstline/shared/anesthesia"
@@ -33,12 +38,34 @@ const OWN_FIELDS: readonly { key: keyof OwnRowDraft; label: string }[] = [
   { key: "epiMaxMg", label: "With epinephrine: at most, mg" },
 ]
 
-type Pick = LimitTableId | "off"
+export type LimitPick = LimitTableId | "off"
+
+/**
+ * What "Save the choice" sends, or why it sends nothing. The choice that is already in use is
+ * not sent again (with nobody having picked, that is "off"), and the organization's own table
+ * is not sent without a row that can be read.
+ */
+export function readLimitTablePick(
+  pick: LimitPick,
+  ownRows: readonly OwnRowDraft[],
+  current: Pick<LimitTableChoiceRow, "tableId" | "ownRows"> | null,
+): { ok: true; value: LimitTableChoiceInput } | { ok: false; errors: string[]; unchanged?: true } {
+  const inUse: LimitSettings = { tableId: current?.tableId ?? null, ownRows: current?.ownRows ?? [] }
+  const tableId = pick === "off" ? null : pick
+  const typed = tableId === "own" ? ownRows.filter((r) => OWN_FIELDS.some((f) => r[f.key].trim() !== "")) : []
+  if (tableId === "own") {
+    if (typed.length === 0) return { ok: false, errors: ["Add at least one row to your own table."] }
+    const read = readOwnRows(typed)
+    if (read.errors.length > 0) return { ok: false, errors: read.errors }
+  }
+  if (sameLimitChoice({ tableId, ownRows: typed }, inUse)) return { ok: false, errors: [LIMIT_CHOICE_UNCHANGED], unchanged: true }
+  return { ok: true, value: { id: null, tableId, ownRows: typed } }
+}
 
 export function LimitTableCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   const current = vm.limitChoice
-  const inUse: Pick = current?.tableId ?? "off"
-  const [pick, setPick] = useState<Pick>(inUse)
+  const inUse: LimitPick = current?.tableId ?? "off"
+  const [pick, setPick] = useState<LimitPick>(inUse)
   const [ownRows, setOwnRows] = useState<OwnRowDraft[]>(current?.ownRows ?? [])
   const [errors, setErrors] = useState<string[]>([])
 
@@ -49,22 +76,17 @@ export function LimitTableCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
     setErrors([])
   }, [current?.id, current?.tableId, current?.ownRows])
 
+  const read = readLimitTablePick(pick, ownRows, current)
+  // Nothing was chosen: the button stays off, so a stray click can't leave a row behind.
+  const unchanged = !read.ok && read.unchanged === true
   const save = async () => {
-    if (pick === "own") {
-      const typed = ownRows.filter((r) => OWN_FIELDS.some((f) => r[f.key].trim() !== ""))
-      const read = readOwnRows(typed)
-      if (typed.length === 0) return setErrors(["Add at least one row to your own table."])
-      if (read.errors.length > 0) return setErrors(read.errors)
-      setErrors([])
-      await vm.chooseLimitTable({ id: null, tableId: "own", ownRows: typed })
-      return
-    }
+    if (!read.ok) return setErrors(read.unchanged ? [] : read.errors)
     setErrors([])
-    await vm.chooseLimitTable({ id: null, tableId: pick === "off" ? null : pick, ownRows: [] })
+    await vm.chooseLimitTable(read.value)
   }
 
   const picked = whoAndWhen(current?.pickedByName, current?.pickedAt)
-  const choice = (value: Pick, title: string, children?: React.ReactNode) => (
+  const choice = (value: LimitPick, title: string, children?: React.ReactNode) => (
     <div
       key={value}
       className={`flex flex-col gap-2 rounded-lg border p-4 ${pick === value ? "border-primary" : "border-border"}`}
@@ -203,10 +225,17 @@ export function LimitTableCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
             ))}
           </ul>
         )}
-        <Button type="button" className="w-fit" onClick={save} disabled={vm.savingLimitTable} data-limit-table-save>
-          {vm.savingLimitTable && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save the choice
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" className="w-fit" onClick={save} disabled={vm.savingLimitTable || unchanged} data-limit-table-save>
+            {vm.savingLimitTable && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save the choice
+          </Button>
+          {unchanged && (
+            <span className="text-xs text-muted-foreground" data-limit-table-unchanged>
+              {LIMIT_CHOICE_UNCHANGED}
+            </span>
+          )}
+        </div>
       </CardContent>
     </Card>
   )

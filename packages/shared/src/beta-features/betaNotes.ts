@@ -18,6 +18,14 @@ export const BETA_BADGE_LABEL = 'Beta';
  */
 export const ANESTHESIA_BETA_NOTE = 'Beta. Not yet reviewed by an anesthesiologist.';
 
+/**
+ * The sentence behind the badge beside a feature's name in the admin list. Only the anesthesia
+ * record has one; any other feature gets the badge with its word alone.
+ */
+export function betaNoteFor(key: string): string | null {
+  return key === 'anesthesia_record' ? ANESTHESIA_BETA_NOTE : null;
+}
+
 /** The one small line at the foot of the printed page. Do not reword. */
 export const ANESTHESIA_BETA_PRINT_NOTE = "Recorded with Firstline's anesthesia record (beta).";
 
