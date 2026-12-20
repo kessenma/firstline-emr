@@ -13,7 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler } from 'lucide-react-native';
+import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Activity } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -41,6 +41,8 @@ import {
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
+import { useAnesthesiaPrototype } from '../../hooks/useAnesthesiaPrototype';
+import { PROTOTYPE_BANNER, SETTING_LABEL } from '../../utils/anesthesia/catalog';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 
 interface SettingsSheetProps {
@@ -188,6 +190,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   // A server without an Apple push key (most self-hosted ones) can't reach
   // this phone through push; Telegram notices are the way to get told.
   const { applePush } = useServerInfo();
+  // Anesthesia record prototype (docs/features/anesthesia, Phase 0): off by default, per device.
+  const { enabled: anesthesiaPrototype, setEnabled: setAnesthesiaPrototype } = useAnesthesiaPrototype();
 
   const handleAccountSwitcherPress = () => {
     setShowAccountSwitcher(true);
@@ -602,6 +606,26 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 <NetworkModeSwitch
                   value={translationModelWifiOnly}
                   onValueChange={setTranslationModelWifiOnly}
+                />
+              }
+            />
+          </View>
+        </View>
+
+        {/* Prototypes Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            PROTOTYPES
+          </Text>
+          <View style={styles.sectionContent}>
+            <SettingItem
+              icon={<Activity size={20} color={colors.primary} strokeWidth={2} />}
+              label={SETTING_LABEL}
+              description={`Adds "Start a case" to patient charts on this phone. ${PROTOTYPE_BANNER}`}
+              rightElement={
+                <ToggleSwitch
+                  value={anesthesiaPrototype}
+                  onValueChange={setAnesthesiaPrototype}
                 />
               }
             />

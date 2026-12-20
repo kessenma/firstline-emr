@@ -60,6 +60,10 @@ export default function PatientChartScreen() {
           onGoToChatAfterSend={(threadId) =>
             navigationAny.navigate('Messages', { openThreadId: threadId })
           }
+          // Anesthesia record prototype: the chart shows its bar only while the device
+          // setting is on, and only here, where these screens can be reached.
+          onStartAnesthesiaCase={() => navigationAny.navigate('AnesthesiaStart', { patientId })}
+          onOpenAnesthesiaCases={() => navigationAny.navigate('AnesthesiaCases')}
         />
       </PatientChartProvider>
     </View>

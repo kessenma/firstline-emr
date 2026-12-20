@@ -1,0 +1,321 @@
+// apps/mobile/src/components/patient-chart/anesthesia/PageView.tsx
+// During, the page: the paper anesthesia record's layout (plan, Screens; research/02 section 6).
+// Time runs across in 5-minute columns; drug rows on top with totals at the right; the
+// pressure-and-pulse graph in the middle on a scale of 20 to 200; events below.
+//
+// The iPhone build is upright only (plan F26), so on a phone this is a view that scrolls
+// sideways between a fixed label column and a fixed totals column. A wider screen (a tablet)
+// gets wider columns that fill the width. Orientation settings are not touched.
+//
+// The grid is a page, so its text keeps to the grid: cell text grows only a little with the
+// phone's text size, or rows and columns would stop lining up. The event list under the grid
+// is ordinary text and grows freely.
+import React, { useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
+import { useThemeColors } from '../../../contexts/ThemeContext';
+import { borderRadius, spacing, typography } from '../../../utils/theme';
+import { COLUMN_MIN, GRAPH_LINES, buildPage, type PageRow } from '../../../utils/anesthesia/grid';
+import type { CaseRecord } from '../../../utils/anesthesia/types';
+import { VitalsMarks, yFor } from './VitalsMarks';
+
+const LABEL_WIDTH = 104;
+const TOTAL_WIDTH = 72;
+const MIN_COLUMN_WIDTH = 46;
+const ROW_HEIGHT = 34;
+const HEADER_HEIGHT = 30;
+const GRAPH_HEIGHT = 230;
+const GRAPH_PAD = 10;
+const EVENT_ROW_HEIGHT = 58;
+/** Grid text may grow this much with the phone's text size and no more. */
+const GRID_FONT_SCALE = 1.25;
+
+type RowKind = { kind: 'header' } | { kind: 'section'; title: string } | { kind: 'row'; row: PageRow } | { kind: 'graph' } | { kind: 'events' };
+
+/** Text rows grow with the (capped) text size so two lines of a label still fit; the graph doesn't. */
+const rowHeight = (r: RowKind, scale: number) => {
+  if (r.kind === 'graph') return GRAPH_HEIGHT;
+  const base = r.kind === 'header' ? HEADER_HEIGHT : r.kind === 'events' ? EVENT_ROW_HEIGHT : r.kind === 'section' ? 22 : ROW_HEIGHT;
+  return Math.round(base * scale);
+};
+
+export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ record, nowMs }) => {
+  const colors = useThemeColors();
+  const [width, setWidth] = useState(0);
+  const textScale = Math.min(Math.max(useWindowDimensions().fontScale, 1), GRID_FONT_SCALE);
+  const heightOf = (r: RowKind) => rowHeight(r, textScale);
+  const scroller = useRef<ScrollView>(null);
+  // Rebuilt when an entry is added or a new 5-minute column starts, not every second.
+  const columnTick = Math.floor(nowMs / (COLUMN_MIN * 60_000));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const page = useMemo(() => buildPage(record, nowMs), [record, columnTick]);
+
+  const count = page.columns.length;
+  const room = Math.max(0, width - LABEL_WIDTH - TOTAL_WIDTH);
+  const minColumn = Math.round(MIN_COLUMN_WIDTH * textScale);
+  const columnWidth = Math.max(minColumn, count > 0 ? Math.floor(room / count) : minColumn);
+  const gridWidth = columnWidth * count;
+  const pxPerMinute = columnWidth / COLUMN_MIN;
+
+  const rows: RowKind[] = [{ kind: 'header' }];
+  rows.push({ kind: 'section', title: 'Drugs' });
+  page.drugRows.forEach((row) => rows.push({ kind: 'row', row }));
+  if (page.fluidRows.length > 0) {
+    rows.push({ kind: 'section', title: 'Fluids and losses' });
+    page.fluidRows.forEach((row) => rows.push({ kind: 'row', row }));
+  }
+  rows.push({ kind: 'section', title: 'Pressure and pulse' });
+  rows.push({ kind: 'graph' });
+  page.numberRows.forEach((row) => rows.push({ kind: 'row', row }));
+  rows.push({ kind: 'section', title: 'Events' });
+  rows.push({ kind: 'events' });
+
+  const line = { borderColor: colors.borderDark };
+  const cellText = [styles.cellText, { color: colors.text }];
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-page-view">
+      <View
+        style={[styles.sheet, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      >
+        {/* Fixed left column: what each row is. */}
+        <View style={[styles.side, styles.sideLeft, { width: LABEL_WIDTH }]}>
+          {rows.map((r, i) => (
+            // A section's title runs on over the grid, so its row has no edge on the right.
+            <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && styles.labelCell, line]}>
+              {r.kind === 'header' ? (
+                <Text style={[styles.sideText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>Time</Text>
+              ) : r.kind === 'section' ? (
+                // A section's row is empty across the grid, so its title may run on over it.
+                <Text style={[styles.sectionText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1}>
+                  {r.title}
+                </Text>
+              ) : r.kind === 'row' ? (
+                <Text style={[styles.sideText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2}>
+                  {r.row.label}
+                </Text>
+              ) : r.kind === 'graph' ? (
+                <View style={styles.axis}>
+                  {GRAPH_LINES.filter((v) => v % 40 === 0).map((v) => (
+                    <Text
+                      key={v}
+                      style={[styles.axisText, { color: colors.textSecondary, top: yFor(v, GRAPH_HEIGHT, GRAPH_PAD).y - 7 }]}
+                      maxFontSizeMultiplier={GRID_FONT_SCALE}
+                    >
+                      {v}
+                    </Text>
+                  ))}
+                </View>
+              ) : (
+                <Text style={[styles.sideText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>Marks</Text>
+              )}
+            </View>
+          ))}
+        </View>
+
+        {/* The time grid: scrolls sideways on a phone. */}
+        <ScrollView
+          horizontal
+          ref={scroller}
+          style={styles.scroller}
+          showsHorizontalScrollIndicator
+          onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
+          testID="anesthesia-page-scroller"
+        >
+          <View style={{ width: gridWidth }}>
+            {rows.map((r, i) => {
+              const h = heightOf(r);
+              if (r.kind === 'section') return <View key={i} style={{ height: h }} />;
+              if (r.kind === 'graph') {
+                return (
+                  <View key={i} style={[styles.rowLine, line, { height: h }]}>
+                    <Svg width={gridWidth} height={h}>
+                      {page.columns.map((c) => (
+                        <Line
+                          key={c.index}
+                          x1={c.index * columnWidth}
+                          x2={c.index * columnWidth}
+                          y1={0}
+                          y2={h}
+                          stroke={colors.borderDark}
+                          strokeWidth={c.index % 3 === 0 ? 1 : 0.5}
+                        />
+                      ))}
+                      <VitalsMarks
+                        points={page.points}
+                        pxPerMinute={pxPerMinute}
+                        fromMinute={0}
+                        height={h}
+                        width={gridWidth}
+                        color={colors.text}
+                        gridColor={colors.borderDark}
+                        size={6}
+                        pad={GRAPH_PAD}
+                      />
+                    </Svg>
+                  </View>
+                );
+              }
+              return (
+                <View key={i} style={[styles.gridRow, styles.rowLine, line, { height: h }]}>
+                  {page.columns.map((c) => (
+                    <View key={c.index} style={[styles.cell, line, { width: columnWidth }]}>
+                      {r.kind === 'header' ? (
+                        <Text style={[styles.timeText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>
+                          {c.label}
+                        </Text>
+                      ) : r.kind === 'row' ? (
+                        <Text style={cellText} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2} adjustsFontSizeToFit>
+                          {r.row.cells[c.index]}
+                        </Text>
+                      ) : (
+                        page.eventCells[c.index].slice(0, 3).map((e, n) => (
+                          <Text key={n} style={[styles.markText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={1}>
+                            {e.mark}
+                          </Text>
+                        ))
+                      )}
+                    </View>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        {/* Fixed right column: totals, as on the paper form. */}
+        <View style={[styles.side, { width: TOTAL_WIDTH, borderLeftWidth: 1 }, line]}>
+          {rows.map((r, i) => (
+            <View key={i} style={[styles.sideCell, { height: heightOf(r) }, r.kind !== 'section' && styles.rowLine, line]}>
+              {r.kind === 'header' ? (
+                <Text style={[styles.sideText, { color: colors.textSecondary }]} maxFontSizeMultiplier={GRID_FONT_SCALE}>Totals</Text>
+              ) : r.kind === 'row' ? (
+                <Text style={[styles.totalText, { color: colors.text }]} maxFontSizeMultiplier={GRID_FONT_SCALE} numberOfLines={2} adjustsFontSizeToFit>
+                  {r.row.total}
+                </Text>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <Text style={[styles.legend, { color: colors.textSecondary }]}>
+        ∨ systolic · ∧ diastolic · ● pulse · scale 20 to 200 · one column is 5 minutes
+      </Text>
+      {page.drugRows.length === 0 ? (
+        <Text style={[styles.legend, { color: colors.textSecondary }]}>No dose charted yet.</Text>
+      ) : null}
+
+      <View style={[styles.events, { borderColor: colors.border }]} testID="anesthesia-page-events">
+        <Text style={[styles.eventsTitle, { color: colors.text }]}>Events</Text>
+        {page.events.length === 0 ? (
+          <Text style={[styles.eventLine, { color: colors.textSecondary }]}>None yet.</Text>
+        ) : (
+          page.events.map((e, i) => (
+            <Text key={i} style={[styles.eventLine, { color: colors.text }]}>{`${e.time}  ${e.mark}  ${e.label}`}</Text>
+          ))
+        )}
+      </View>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: {
+    padding: spacing.md,
+    gap: spacing.sm,
+    paddingBottom: spacing.huge,
+  },
+  sheet: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    overflow: 'hidden',
+  },
+  side: {},
+  sideLeft: {
+    zIndex: 1,
+  },
+  sideCell: {
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  rowLine: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  labelCell: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: 1,
+  },
+  sideText: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.medium,
+  },
+  sectionText: {
+    position: 'absolute',
+    left: 6,
+    width: 240,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    textTransform: 'uppercase',
+  },
+  totalText: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+    textAlign: 'right',
+  },
+  axis: {
+    flex: 1,
+  },
+  axisText: {
+    position: 'absolute',
+    right: 0,
+    fontSize: typography.fontSize.xs,
+    fontVariant: ['tabular-nums'],
+  },
+  scroller: {
+    flex: 1,
+  },
+  gridRow: {
+    flexDirection: 'row',
+  },
+  cell: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRightWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 1,
+  },
+  cellText: {
+    fontSize: typography.fontSize.sm,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+  },
+  timeText: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  markText: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+  },
+  legend: {
+    fontSize: typography.fontSize.sm,
+  },
+  events: {
+    borderWidth: 1,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    gap: 2,
+    marginTop: spacing.sm,
+  },
+  eventsTitle: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  eventLine: {
+    fontSize: typography.fontSize.md,
+    fontVariant: ['tabular-nums'],
+  },
+});

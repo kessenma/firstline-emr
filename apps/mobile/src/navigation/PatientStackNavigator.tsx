@@ -4,10 +4,18 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { useThemeColors } from '../contexts/ThemeContext';
 import PatientDashboardScreen from '../screens/PatientDashboardScreen';
 import PatientChartScreen from '../screens/PatientChartScreen';
+// Anesthesia record prototype (Phase 0). Reached only from the chart's prototype bar, which
+// shows while the device setting is on.
+import AnesthesiaStartScreen from '../screens/anesthesia/AnesthesiaStartScreen';
+import AnesthesiaCaseScreen from '../screens/anesthesia/AnesthesiaCaseScreen';
+import AnesthesiaCasesScreen from '../screens/anesthesia/AnesthesiaCasesScreen';
 
 export type PatientStackParamList = {
   PatientDashboard: undefined;
   PatientChart: { patientId: string };
+  AnesthesiaStart: { patientId: string };
+  AnesthesiaCase: { caseId: string };
+  AnesthesiaCases: undefined;
 };
 
 const Stack = createStackNavigator<PatientStackParamList>();
@@ -54,6 +62,9 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
         }}
       />
 
+      <Stack.Screen name="AnesthesiaStart" component={AnesthesiaStartScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }
