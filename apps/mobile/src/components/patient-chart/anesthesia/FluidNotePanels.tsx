@@ -100,9 +100,13 @@ export const FluidPanel: React.FC<{
 
 export const NotePanel: React.FC<{
   nowMs: number;
+  /** "Late note" on a signed record, "Note" otherwise. */
+  title?: string;
+  /** A line above the field, for a late note or a correction. */
+  hint?: string;
   onClose: () => void;
   onSave: (text: string, happenedAtMs: number) => Promise<void>;
-}> = ({ nowMs, onClose, onSave }) => {
+}> = ({ nowMs, title = 'Note', hint, onClose, onSave }) => {
   const colors = useThemeColors();
   const [text, setText] = useState('');
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -126,12 +130,12 @@ export const NotePanel: React.FC<{
 
   return (
     <Panel
-      title="Note"
+      title={title}
       onClose={onClose}
       testID="anesthesia-note-panel"
       footer={<BigButton label={saving ? 'Saving…' : 'Save note'} onPress={() => void save()} disabled={saving} testID="anesthesia-save-note" />}
     >
-      <SectionLabel>What happened</SectionLabel>
+      <SectionLabel hint={hint}>What happened</SectionLabel>
       <TextInput
         style={[styles.input, styles.noteInput, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
         value={text}

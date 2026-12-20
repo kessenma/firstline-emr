@@ -1,27 +1,38 @@
 // apps/mobile/src/screens/anesthesia/AnesthesiaCasesScreen.tsx
-// This phone's cases (anesthesia prototype, Phase 0): a simple list, newest first. The cases
-// live in local-only tables, so the list is what was charted on this phone and nowhere else.
+// A patient's anesthesia cases, newest first: the ones charted on this phone and the ones sync
+// brought from other phones. A case the server refused is listed too, marked "Not on the
+// server": it is kept on this phone.
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { Badge } from '../../components/ui/Badge';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { useAnesthesiaCases, useChartFacts } from '../../hooks/useAnesthesiaCase';
+import { useAnesthesiaCases, useAnesthesiaLists, useChartFacts, type ListedCase } from '../../hooks/useAnesthesiaCase';
 import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import { BigButton } from '../../components/patient-chart/anesthesia/parts';
+import { limitChoiceLine } from '../../utils/anesthesia/limitChoice';
+import { templateFor, type AnesthesiaLists } from '../../utils/anesthesia/lists';
+import { unsentMark } from '../../utils/anesthesia/unsent';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { staffingLabel, templateByKey } from '@firstline/shared/anesthesia';
-import { formatClock, formatDay } from '@firstline/shared/anesthesia';
-import type { AnesCase } from '@firstline/shared/anesthesia';
-import { PrototypeScreen, useHideTabBar } from './prototypeScreen';
+import { formatClock, formatDay, staffingLabel } from '@firstline/shared/anesthesia';
+import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
 
-const CaseRow: React.FC<{ anesCase: AnesCase; onOpen: () => void }> = ({ anesCase, onOpen }) => {
+const STATUS_LABELS: Record<string, string> = {
+  planned: 'Planned',
+  running: 'Running',
+  recovery: 'After',
+  signed: 'Signed',
+};
+
+const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: () => void }> = ({ listed, lists, onOpen }) => {
   const colors = useThemeColors();
+  const { anesCase, unsent } = listed;
   const facts = useChartFacts(anesCase.patientId);
   const signed = anesCase.status === 'signed';
+  const mark = unsent ? unsentMark(unsent.code) : anesCase.receivedAt === null ? 'Waiting to sync' : null;
   return (
     <TouchableOpacity
       onPress={onOpen}
@@ -31,27 +42,30 @@ const CaseRow: React.FC<{ anesCase: AnesCase; onOpen: () => void }> = ({ anesCas
     >
       <View style={styles.rowTop}>
         <Text style={[styles.rowTitle, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
-        <Badge variant={signed ? 'secondary' : 'outline'}>{signed ? 'Signed' : 'Running'}</Badge>
+        <Badge variant={signed ? 'secondary' : 'outline'}>{STATUS_LABELS[anesCase.status] ?? 'Running'}</Badge>
       </View>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
         {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode)}`}
       </Text>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${anesCase.technique} · ${templateByKey(anesCase.templateKey)?.name ?? 'No template'}`}
+        {`${anesCase.technique} · ${templateFor(lists, anesCase.templateKey).name}`}
       </Text>
+      {mark ? (
+        <Text style={[styles.mark, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-case-mark">{mark}</Text>
+      ) : null}
     </TouchableOpacity>
   );
 };
 
-export default function AnesthesiaCasesScreen() {
+const CasesBody: React.FC<{ patientId: string | null }> = ({ patientId }) => {
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const colors = useThemeColors();
-  useHideTabBar();
-  const { cases, loading } = useAnesthesiaCases();
+  const { cases, loading } = useAnesthesiaCases(patientId);
+  const lists = useAnesthesiaLists();
   const { table: limitTable } = useLimitSettings();
 
   return (
-    <PrototypeScreen onBack={() => navigation.goBack()}>
+    <>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -61,11 +75,11 @@ export default function AnesthesiaCasesScreen() {
         >
           <ChevronLeft size={28} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Cases on this phone</Text>
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Anesthesia cases</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} testID="anesthesia-cases-list">
         <BigButton
-          label={`Local anesthetic limits: ${limitTable ? limitTable.name : 'off'}`}
+          label={limitChoiceLine(limitTable)}
           variant="outline"
           compact
           onPress={() => navigation.navigate('AnesthesiaLimits')}
@@ -77,10 +91,25 @@ export default function AnesthesiaCasesScreen() {
           </Text>
         ) : null}
         {cases.map((c) => (
-          <CaseRow key={c.id} anesCase={c} onOpen={() => navigation.navigate('AnesthesiaCase', { caseId: c.id })} />
+          <CaseRow
+            key={c.anesCase.id}
+            listed={c}
+            lists={lists}
+            onOpen={() => navigation.navigate('AnesthesiaCase', { caseId: c.anesCase.id })}
+          />
         ))}
       </ScrollView>
-    </PrototypeScreen>
+    </>
+  );
+};
+
+export default function AnesthesiaCasesScreen() {
+  const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
+  const route = useRoute<RouteProp<PatientStackParamList, 'AnesthesiaCases'>>();
+  const patientId = route.params?.patientId ?? null;
+  useHideTabBar();
+  return (
+    <AnesthesiaScreen onBack={() => navigation.goBack()}>{() => <CasesBody patientId={patientId} />}</AnesthesiaScreen>
   );
 }
 
@@ -135,5 +164,15 @@ const styles = StyleSheet.create({
   },
   rowText: {
     fontSize: typography.fontSize.base,
+  },
+  mark: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
   },
 });

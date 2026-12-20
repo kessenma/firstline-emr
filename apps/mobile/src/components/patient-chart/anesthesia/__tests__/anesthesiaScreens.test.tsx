@@ -3,14 +3,15 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { contrastRatio } from '@firstline/shared/org';
 import { lightColors, darkColors } from '../../../../utils/colors';
-import { PROTOTYPE_BANNER, templateByKey } from '@firstline/shared/anesthesia';
+import { templateByKey } from '@firstline/shared/anesthesia';
 import { CHECKLIST_CREDIT } from '@firstline/shared/anesthesia';
 import { at, anesCase, dose, event, monitors, reading, record } from '@firstline/shared/anesthesia/testing';
+import { BETA_LINE } from '../../../../utils/anesthesia/feature';
 import { AnesthesiaChartEntry } from '../AnesthesiaChartEntry';
 import { ChecklistPanel } from '../ChecklistPanel';
 import { DosePanel } from '../DosePanel';
 import { NowView } from '../NowView';
-import { ChoiceChips, PrototypeBanner } from '../parts';
+import { BetaLine, ChoiceChips } from '../parts';
 import { RoundPanel } from '../RoundPanel';
 import { CaseLimitCheck } from '../LimitCheck';
 import { LimitsView } from '../LimitsView';
@@ -30,10 +31,11 @@ jest.mock('../../../../contexts/ThemeContext', () => ({
   useIsDarkMode: () => false,
 }));
 
-let mockEnabled = false;
+// The gate reads the organization's profile; the chart entry's own count comes from a query.
+let mockBetaFeatures: string[] | undefined;
 const mockCount = jest.fn((..._args: unknown[]) => 2);
-jest.mock('../../../../hooks/useAnesthesiaPrototype', () => ({
-  useAnesthesiaPrototype: () => ({ enabled: mockEnabled, setEnabled: jest.fn() }),
+jest.mock('../../../../hooks/useOrgProfile', () => ({
+  useOrgProfile: () => ({ profile: mockBetaFeatures === undefined ? { displayName: 'Clinic' } : { displayName: 'Clinic', betaFeatures: mockBetaFeatures } }),
 }));
 jest.mock('../../../../hooks/useAnesthesiaCase', () => ({
   usePatientCaseCount: (...args: unknown[]) => mockCount(...args),
@@ -54,41 +56,50 @@ const now = at('14:20');
 
 afterEach(() => {
   mockColors = lightColors;
-  mockEnabled = false;
+  mockBetaFeatures = undefined;
   mockCount.mockClear();
 });
 
-describe('the switch', () => {
+describe('the gate', () => {
   const entry = (
     <AnesthesiaChartEntry patientId="patient-1" onStartCase={jest.fn()} onOpenCases={jest.fn()} />
   );
 
-  it('off: the chart shows nothing of the prototype and runs no query', () => {
+  it('off (a server that sends no list): the chart shows nothing of the record and runs no query', () => {
     const { toJSON } = render(entry);
     expect(toJSON()).toBeNull();
     expect(mockCount).not.toHaveBeenCalled();
   });
 
-  it('on: the chart offers Start a case and this phone’s cases', () => {
-    mockEnabled = true;
+  it('off (the list names other features only): still nothing, still no query', () => {
+    mockBetaFeatures = ['something_else'];
+    const { toJSON } = render(entry);
+    expect(toJSON()).toBeNull();
+    expect(mockCount).not.toHaveBeenCalled();
+  });
+
+  it('on: the chart offers Start a case and this patient’s cases', () => {
+    mockBetaFeatures = ['anesthesia_record'];
     const { getByText } = render(entry);
     expect(getByText('Start a case')).toBeTruthy();
-    expect(getByText('Cases on this phone (2 here)')).toBeTruthy();
-    expect(getByText('Anesthesia record (prototype)')).toBeTruthy();
+    expect(getByText('Cases (2)')).toBeTruthy();
+    expect(getByText('Anesthesia record · Beta')).toBeTruthy();
+    expect(mockCount).toHaveBeenCalledWith('patient-1', true);
   });
 });
 
-describe('the prototype banner and chips', () => {
-  it('says what every prototype screen must say', () => {
-    const { getByText } = render(<PrototypeBanner />);
-    expect(getByText(PROTOTYPE_BANNER)).toBeTruthy();
+describe('the Beta line and chips', () => {
+  it('says what every screen of the record must say', () => {
+    const { getByText } = render(<BetaLine />);
+    expect(BETA_LINE).toBe('Beta. Your organization switched this on.');
+    expect(getByText(BETA_LINE)).toBeTruthy();
   });
 
   for (const [name, colors] of Object.entries({ light: lightColors, dark: darkColors })) {
-    it(`${name}: banner text and chips are readable`, () => {
+    it(`${name}: the Beta line and chips are readable`, () => {
       mockColors = colors;
-      const banner = render(<PrototypeBanner />);
-      const bannerStyle = StyleSheet.flatten(banner.getByText(PROTOTYPE_BANNER).props.style);
+      const banner = render(<BetaLine />);
+      const bannerStyle = StyleSheet.flatten(banner.getByText(BETA_LINE).props.style);
       expect(contrastRatio(bannerStyle.color, colors.surfaceTertiary)).toBeGreaterThanOrEqual(4.5);
 
       const chips = render(

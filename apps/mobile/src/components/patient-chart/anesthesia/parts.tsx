@@ -1,5 +1,5 @@
 // apps/mobile/src/components/patient-chart/anesthesia/parts.tsx
-// Small pieces every anesthesia prototype screen shares: the prototype banner, large buttons,
+// Small pieces every screen of the anesthesia record shares: the Beta line, large buttons,
 // choice chips, the number pad, the time choice ("now" or Earlier…) and the panel frame.
 //
 // Built for a gloved hand or a phone in a sterile bag (plan F14): targets are at least 48 pt
@@ -12,22 +12,22 @@ import { Button } from '../../ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
-import { PROTOTYPE_BANNER } from '@firstline/shared/anesthesia';
+import { BETA_LINE } from '../../../utils/anesthesia/feature';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import type { PadKey } from '@firstline/shared/anesthesia';
 
 export type Colors = ReturnType<typeof useThemeColors>;
 
-/** The slim banner every prototype screen carries. */
-export const PrototypeBanner: React.FC = () => {
+/** The slim line every screen of the record carries while the feature is a beta. */
+export const BetaLine: React.FC = () => {
   const colors = useThemeColors();
   return (
     <View
       style={[styles.banner, { backgroundColor: colors.surfaceTertiary, borderBottomColor: colors.borderDark }]}
       accessibilityRole="text"
-      testID="anesthesia-prototype-banner"
+      testID="anesthesia-beta-line"
     >
-      <Text style={[styles.bannerText, { color: colors.text }]}>{PROTOTYPE_BANNER}</Text>
+      <Text style={[styles.bannerText, { color: colors.text }]}>{BETA_LINE}</Text>
     </View>
   );
 };
@@ -296,12 +296,12 @@ export const Notes: React.FC<{ lines: readonly string[]; tone?: 'note' | 'error'
 const styles = StyleSheet.create({
   banner: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 3,
     borderBottomWidth: 1,
   },
   bannerText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.medium,
     textAlign: 'center',
   },
   bigButton: {

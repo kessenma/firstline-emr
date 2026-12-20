@@ -20,6 +20,8 @@ import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { uploadVisitChange, type VisitTable } from './visitUpload';
+import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
+import { holdStatements } from '../../utils/anesthesia/unsent';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 
 /**
@@ -190,6 +192,10 @@ export class PowerSyncService {
   private listItemNotFoundAttempts = new Map<string, number>();
   // Same, for visit and vitals uploads (visitUpload.ts)
   private visitNotFoundAttempts = new Map<string, number>();
+  // Anesthesia cases created (PUT) in the batch being uploaded, and 404 retries per entry
+  // (anesthesiaUpload.ts)
+  private batchCaseCreates = new Set<string>();
+  private anesthesiaNotFoundAttempts = new Map<string, number>();
 
   // Singleton instance
   private static instance: PowerSyncService;
@@ -611,6 +617,11 @@ export class PowerSyncService {
           .filter(c => c.table === 'patients' && c.op === 'PUT')
           .map(c => c.id),
       );
+      this.batchCaseCreates = new Set(
+        batch.crud
+          .filter(c => c.table === 'surgical_cases' && c.op === 'PUT')
+          .map(c => c.id),
+      );
 
       let tablesSucceeded = 0;
       let tablesFailed = 0;
@@ -764,6 +775,10 @@ export class PowerSyncService {
         case 'patient_encounters':
         case 'patient_observations':
           await this.processVisitChange(route.handler, change, headers, getApiUrl);
+          return;
+        // The anesthesia record: /anesthesia/cases and /anesthesia/{entries} (anesthesiaUpload.ts)
+        case 'anesthesia':
+          await this.processAnesthesiaChange(table, change, headers, getApiUrl);
           return;
       }
     }
@@ -946,6 +961,51 @@ export class PowerSyncService {
         // Q108: the same for a single vital or lab result.
         onReadingRemoved: (id, removedAt) => readingUndoStore.removalUploaded(id, removedAt),
         onReadingRemovalRefused: id => readingUndoStore.removalRefused(id),
+      },
+    );
+  }
+
+  // This phone's id, sent with a change of who is charting an anesthesia case. A method of its
+  // own so the connector tests can supply it (the native module isn't there under jest).
+  private async loadDeviceId(): Promise<string> {
+    const { getDeviceId } = await import('../deviceId');
+    return getDeviceId();
+  }
+
+  // The anesthesia record: the request, retry and refusal rules live in anesthesiaUpload.ts.
+  // A change the server refuses for good is neither retried nor dropped: it is kept in the
+  // local-only table `anesthesia_unsent` (utils/anesthesia/unsent.ts), so the case can show it.
+  // Throws UploadRetryError when the change must go again (the batch then stays queued).
+  private async processAnesthesiaChange(
+    table: string,
+    change: CrudEntry,
+    headers: Record<string, string>,
+    getApiUrl: (path: string) => string,
+  ): Promise<void> {
+    if (!isAnesthesiaUploadTable(table)) return;
+    await uploadAnesthesiaChange(
+      table,
+      { op: change.op, id: change.id, opData: change.opData, clientId: change.clientId },
+      {
+        fetch: (url, init) => fetch(url, init),
+        apiUrl: getApiUrl,
+        headers,
+        deviceId: () => this.loadDeviceId(),
+        loadLocalRow: async (t, id) => {
+          if (!this.db) return null;
+          const rows = await this.db.getAll<Record<string, unknown>>(`SELECT * FROM ${t} WHERE id = ? LIMIT 1`, [id]);
+          return rows[0] ?? null;
+        },
+        isParentPending: ({ caseId, patientId }) =>
+          (!!caseId && this.batchCaseCreates.has(caseId)) || (!!patientId && this.batchPatientCreates.has(patientId)),
+        notFoundAttempts: this.anesthesiaNotFoundAttempts,
+        hold: async refused => {
+          if (!this.db) throw new Error('The local database is not open.');
+          const statements = holdStatements(refused, new Date().toISOString());
+          await this.db.writeTransaction(async tx => {
+            for (const s of statements) await tx.execute(s.sql, s.params as any[]);
+          });
+        },
       },
     );
   }
@@ -1653,6 +1713,8 @@ export class PowerSyncService {
     this.busyErrorCount = 0;
     this.pendingNoteDeletes.clear();
     this.batchPatientCreates.clear();
+    this.batchCaseCreates.clear();
+    this.anesthesiaNotFoundAttempts.clear();
     this.listItemNotFoundAttempts.clear();
 
     if (db) {

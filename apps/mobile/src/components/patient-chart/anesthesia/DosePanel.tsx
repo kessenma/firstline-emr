@@ -24,13 +24,11 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
 import {
   DRAFT_LABEL,
-  DRUG_LIST,
   ROUTES,
   UNITS,
-  drugByKey,
-  templateDrugs,
   type CaseTemplate,
 } from '@firstline/shared/anesthesia';
+import { BUILT_IN_LISTS, drugIn, templateDrugsIn, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import { weightKgText } from '../../../utils/anesthesia/chartFacts';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import { doseDraftFor, doseDraftTyped, emptyDoseDraft, readDose, type DoseDraft } from '@firstline/shared/anesthesia';
@@ -66,13 +64,15 @@ export const DosePanel: React.FC<{
   calledOutBy?: string | null;
   /** The table of local anesthetic limits the clinician chose; null: no limit check. */
   limitTable?: LimitTable | null;
+  /** The organization's drug list, or the built-in one while it has none. */
+  lists?: AnesthesiaLists;
   onClose: () => void;
   onSave: (value: DoseValue, happenedAtMs: number) => Promise<void>;
-}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, onClose, onSave }) => {
+}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, onClose, onSave }) => {
   const colors = useThemeColors();
-  const buttons = useMemo(() => templateDrugs(template), [template]);
+  const buttons = useMemo(() => templateDrugsIn(lists, template), [lists, template]);
   const [draft, setDraft] = useState<DoseDraft>(() => {
-    const def = drugByKey(initialDrugKey);
+    const def = drugIn(lists, initialDrugKey);
     return def ? doseDraftFor(def) : emptyDoseDraft();
   });
   const [showList, setShowList] = useState(false);
@@ -91,7 +91,7 @@ export const DosePanel: React.FC<{
   const [question, setQuestion] = useState<{ text: string; value: DoseValue; atMs: number } | null>(null);
   const [showInfo, setShowInfo] = useState(false);
 
-  const def = drugByKey(draft.drugKey);
+  const def = drugIn(lists, draft.drugKey);
   const drugName = (def?.name ?? draft.drug).trim();
   const hasDrug = drugName !== '';
   const weightKg = facts.weight?.kg ?? null;
@@ -132,7 +132,7 @@ export const DosePanel: React.FC<{
   };
 
   const pick = (key: string) => {
-    const picked = drugByKey(key);
+    const picked = drugIn(lists, key);
     if (!picked) return;
     setError(null);
     // A new drug starts a new form: its usual unit and route, and an empty dose.
@@ -160,10 +160,16 @@ export const DosePanel: React.FC<{
   };
 
   const submit = () => {
-    const read = readDose(draft, local);
-    if (!read.ok) {
-      setError(read.error);
+    const result = readDose(draft, local);
+    if (!result.ok) {
+      setError(result.error);
       return;
+    }
+    // A drug of the organization's own list keeps its key and, for an antibiotic, which one.
+    const read = { ok: true as const, value: { ...result.value } };
+    if (def && read.value.drugKey === null) {
+      read.value.drugKey = def.key;
+      if (def.antibiotic && draft.which.trim() !== '') read.value.drug = `${def.name}: ${draft.which.trim()}`;
     }
     const atMs = backTimed(nowMs, minutesAgo);
     const ask = overLimitQuestion(
@@ -233,7 +239,7 @@ export const DosePanel: React.FC<{
           />
         }
       >
-        <SectionLabel hint={`From the template. ${DRAFT_LABEL}.`}>Drug</SectionLabel>
+        <SectionLabel hint={lists.builtInDrugs || lists.builtInTemplates ? `From the template. ${DRAFT_LABEL}.` : 'From the template.'}>Drug</SectionLabel>
         <ChoiceChips
           labelPrefix="Drug"
           options={buttons.map((d) => ({ value: d.key, label: d.name }))}
@@ -249,7 +255,7 @@ export const DosePanel: React.FC<{
         {showList ? (
           <ChoiceChips
             labelPrefix="Drug list"
-            options={DRUG_LIST.map((d) => ({ value: d.key, label: d.name }))}
+            options={lists.drugs.map((d) => ({ value: d.key, label: d.name }))}
             value={draft.drugKey ?? ''}
             onChange={pick}
           />

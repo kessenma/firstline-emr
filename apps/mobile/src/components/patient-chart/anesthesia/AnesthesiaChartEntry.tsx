@@ -1,16 +1,16 @@
 // apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaChartEntry.tsx
-// The prototype's way in from a patient chart: a slim bar under the chart header with
-// "Start a case" and this phone's cases. It renders only while the device setting
-// "Anesthesia record (prototype)" is on. With the setting off this returns null before any
+// The way in from a patient chart: a slim bar under the chart header with "Start a case" and
+// this patient's cases. It renders only while the organization has the anesthesia record
+// switched on (the Beta feature, plan D21). With the feature off this returns null before any
 // query runs, so the chart is exactly as it was.
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography } from '../../../utils/theme';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
-import { useAnesthesiaPrototype } from '../../../hooks/useAnesthesiaPrototype';
+import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
-import { SETTING_LABEL } from '@firstline/shared/anesthesia';
+import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
 import { BigButton } from './parts';
 
 interface Props {
@@ -28,12 +28,12 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
       testID="anesthesia-chart-entry"
     >
       <Text style={[styles.title, { color: colors.textSecondary }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-        {SETTING_LABEL}
+        {`${FEATURE_TITLE} · Beta`}
       </Text>
       <View style={styles.buttons}>
         <BigButton label="Start a case" compact onPress={onStartCase} style={styles.button} testID="anesthesia-start-a-case" />
         <BigButton
-          label={count > 0 ? `Cases on this phone (${count} here)` : 'Cases on this phone'}
+          label={count > 0 ? `Cases (${count})` : 'Cases'}
           variant="outline"
           compact
           onPress={onOpenCases}
@@ -46,7 +46,7 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
 };
 
 export const AnesthesiaChartEntry: React.FC<Props> = (props) => {
-  const { enabled } = useAnesthesiaPrototype();
+  const { enabled } = useAnesthesiaFeature();
   if (!enabled || !props.patientId) return null;
   return <EntryBar {...props} />;
 };

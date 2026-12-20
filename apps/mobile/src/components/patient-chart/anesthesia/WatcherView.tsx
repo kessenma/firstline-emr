@@ -11,7 +11,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
-import { DRAFT_LABEL, templateDrugs, type CaseTemplate } from '@firstline/shared/anesthesia';
+import { DRAFT_LABEL, type CaseTemplate } from '@firstline/shared/anesthesia';
+import { BUILT_IN_LISTS, templateDrugsIn, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import { formatClock, formatElapsed } from '@firstline/shared/anesthesia';
 import { active, latest } from '@firstline/shared/anesthesia';
 import { reminders } from '@firstline/shared/anesthesia';
@@ -31,18 +32,21 @@ export const WatcherView: React.FC<{
   nowMs: number;
   readOnly: boolean;
   limitTable?: LimitTable | null;
+  /** The organization's drug list, or the built-in one while it has none. */
+  lists?: AnesthesiaLists;
   onRound: () => void;
   /** Opens the dose form with this drug picked (or none, for "Another drug"). */
   onDose: (drugKey: string | null) => void;
   onCallForHelp: () => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, onRound, onDose, onCallForHelp }) => {
+}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
   const chips = reminders({ mode: anesCase.staffingMode, template, record, nowMs });
   const lastRound = latest(record.readings);
   const helpCalls = active(record.events).filter((e) => e.kind === 'help_called');
   const lastHelp = helpCalls.length ? helpCalls[helpCalls.length - 1] : null;
-  const drugs = templateDrugs(template);
+  const drugs = templateDrugsIn(lists, template);
+  const draft = lists.builtInDrugs || lists.builtInTemplates ? ` ${DRAFT_LABEL}.` : '';
 
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
@@ -78,7 +82,7 @@ export const WatcherView: React.FC<{
         <>
           <BigButton label="Round" onPress={onRound} style={styles.round} labelStyle={styles.roundLabel} testID="anesthesia-watcher-round" />
 
-          <SectionLabel hint={`The surgeon calls the dose; type it, then read it back. ${DRAFT_LABEL}.`}>
+          <SectionLabel hint={`The surgeon calls the dose; type it, then read it back.${draft}`}>
             Planned drugs
           </SectionLabel>
           <View style={styles.drugs}>

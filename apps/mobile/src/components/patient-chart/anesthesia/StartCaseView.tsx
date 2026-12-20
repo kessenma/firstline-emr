@@ -32,7 +32,21 @@ import {
   type StartCaseValue,
 } from '@firstline/shared/anesthesia';
 import type { MonitorKey, StaffingMode } from '@firstline/shared/anesthesia';
+import { BUILT_IN_LISTS, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
+
+/**
+ * `validateStart` knows only the built-in templates. A template of the organization's own list
+ * is checked here, and the rest of the form by the shared rules.
+ */
+export function validateStartWith(
+  draft: StartCaseDraft,
+  lists: Pick<AnesthesiaLists, 'templates'>,
+): ReturnType<typeof validateStart> {
+  const known = lists.templates.some((t) => t.key === draft.templateKey);
+  const result = validateStart({ ...draft, templateKey: known ? TEMPLATES[0].key : '' });
+  return result.ok ? { ok: true, value: { ...result.value, templateKey: draft.templateKey } } : result;
+}
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -42,7 +56,7 @@ const inputStyle = (colors: Colors) => [
 ];
 
 /** One person: type a name, or tap someone from the staff directory. */
-const StaffField: React.FC<{
+export const StaffField: React.FC<{
   label: string;
   value: StaffPick | null;
   onChange: (pick: StaffPick | null) => void;
@@ -91,9 +105,11 @@ export const StartCaseView: React.FC<{
   facts: ChartFacts;
   nowMs: number;
   directory: readonly StaffDirectoryEntry[];
+  /** The organization's templates, or the built-in ones while it has none. */
+  lists?: AnesthesiaLists;
   onCancel: () => void;
   onStart: (value: StartCaseValue) => Promise<void>;
-}> = ({ facts, nowMs, directory, onCancel, onStart }) => {
+}> = ({ facts, nowMs, directory, lists = BUILT_IN_LISTS, onCancel, onStart }) => {
   const colors = useThemeColors();
   const [draft, setDraft] = useState<StartCaseDraft>(emptyStartDraft);
   const [errors, setErrors] = useState<string[]>([]);
@@ -109,7 +125,7 @@ export const StartCaseView: React.FC<{
   };
 
   const start = async () => {
-    const result = validateStart(draft);
+    const result = validateStartWith(draft, lists);
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -210,12 +226,14 @@ export const StartCaseView: React.FC<{
         onChange={(t) => patch({ technique: t })}
       />
 
-      <SectionLabel hint={`Sets the order of steps and the drug buttons. It charts nothing. ${DRAFT_LABEL}.`}>
+      <SectionLabel
+        hint={`Sets the order of steps and the drug buttons. It charts nothing.${lists.builtInTemplates ? ` ${DRAFT_LABEL}.` : ''}`}
+      >
         Template
       </SectionLabel>
       <ChoiceChips
         labelPrefix="Template"
-        options={TEMPLATES.map((t) => ({ value: t.key, label: t.name }))}
+        options={lists.templates.map((t) => ({ value: t.key, label: t.name }))}
         value={draft.templateKey}
         onChange={(k) => patch({ templateKey: k })}
       />

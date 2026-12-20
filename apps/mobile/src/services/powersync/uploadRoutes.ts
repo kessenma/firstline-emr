@@ -19,10 +19,21 @@ export type SpecialUploadHandler =
   | 'telegram_link_codes'
   | 'patient_list_items'
   | 'patient_encounters'
-  | 'patient_observations';
+  | 'patient_observations'
+  | 'anesthesia';
 
 const readOnly = (reason: string): UploadRoute => ({ kind: 'serverWrittenOnly', reason });
 const VIA_API = 'the phone only reads it; changes go through the API and sync back';
+
+// The anesthesia record (docs/features/anesthesia/contract.md, "What the phone changes"): one
+// handler (anesthesiaUpload.ts) for the case table and every entry table. Order in a batch:
+// patients → visits → the case → who is on it → the entries → assessments.
+const anesthesiaEntry = (...extra: string[]): UploadRoute => ({
+  kind: 'special',
+  handler: 'anesthesia',
+  uploadsAfter: ['patients', 'patient_encounters', 'surgical_cases', 'case_staff', ...extra],
+});
+const ANESTHESIA_LIST = 'admins change it through /api/anesthesia; the phone reads the synced rows';
 
 /**
  * Every synced (not localOnly) table in powerSyncSchema, and only those.
@@ -61,7 +72,30 @@ export const UPLOAD_ROUTES = {
     uploadsAfter: ['patients', 'patient_encounters'],
   },
 
+  // Anesthesia record: the case, who is on it, then the entries (anesthesiaUpload.ts). The
+  // phone never deletes these rows and never sends a delete.
+  surgical_cases: { kind: 'special', handler: 'anesthesia', uploadsAfter: ['patients', 'patient_encounters'] },
+  case_staff: { kind: 'special', handler: 'anesthesia', uploadsAfter: ['patients', 'patient_encounters', 'surgical_cases'] },
+  case_events: anesthesiaEntry(),
+  case_doses: anesthesiaEntry(),
+  case_fluids: anesthesiaEntry(),
+  case_readings: anesthesiaEntry(),
+  case_checklist: anesthesiaEntry(),
+  case_controlled_drugs: anesthesiaEntry(),
+  // After the entries: an assessment may point at a case.
+  anesthesia_assessments: anesthesiaEntry(
+    'case_events',
+    'case_doses',
+    'case_fluids',
+    'case_readings',
+    'case_checklist',
+    'case_controlled_drugs',
+  ),
+
   // Read-only on the phone
+  case_templates: readOnly(ANESTHESIA_LIST),
+  drug_list: readOnly(ANESTHESIA_LIST),
+  la_limit_tables: readOnly('an admin picks the limit table with POST /api/anesthesia/limit-table'),
   care_team_conflicts: readOnly('written by the server on care-team changes; admins resolve them through the API'),
   user_profile_update_requests: readOnly('approve, deny and delete go through /api/admin/profile-update-requests/{id}'),
   note_edits: readOnly('audit trail the server writes on each note save'),

@@ -1,67 +1,120 @@
 // apps/mobile/src/services/anesthesiaCases.ts
-// The one place that writes the anesthesia prototype's local-only tables. Screens call these
+// The one place that writes the anesthesia record's tables on the phone. Screens call these
 // typed functions and never write SQL; the statements themselves come from the pure
-// utils/anesthesia/rows.ts. Every write lands in the phone's local database only: the tables are
-// `localOnly`, so PowerSync neither queues nor uploads them.
+// utils/anesthesia/rows.ts. Every write lands in the phone's local database first; PowerSync
+// queues it and services/powersync/anesthesiaUpload.ts sends it to the server
+// (docs/features/anesthesia/contract.md).
 //
-// Each function charts exactly what its caller passes in, stamped with who is signed in, this
-// device and both times. Nothing here creates an entry by itself.
-import DeviceInfo from 'react-native-device-info';
+// Each function charts exactly what its caller passes in, stamped with who is charting, this
+// device, the patient and both times. Nothing here creates an entry by itself, and nothing here
+// deletes one: a wrong entry is struck and stays.
 import { PowerSyncService } from './powersync/PowerSyncService';
 import { TokenStorage } from './TokenStorage';
-import { generateUUID } from '../utils/uuid';
-import { isoAt } from '@firstline/shared/anesthesia';
-import { strikePatch } from '@firstline/shared/anesthesia';
+import { getDeviceId } from './deviceId';
+import { newRecordId } from '../utils/anesthesia/ids';
+import { isoAt, strikePatch } from '@firstline/shared/anesthesia';
 import {
+  chartingStatement,
   checklistStatement,
+  controlledDrugStatement,
+  correctionStatements,
   doseStatement,
   eventStatement,
   fluidStatement,
   readingStatement,
+  recoveryStatement,
   signStatement,
   skippedStepsStatement,
+  staffEndStatement,
+  staffStatement,
   startCaseStatements,
   strikeStatement,
+  type ControlledDrugValue,
   type DoseValue,
+  type EntryStamp,
+  type FluidValue,
+  type PhoneCase,
+  type PhoneEntryTable,
+  type PhoneStaff,
   type Statement,
 } from '../utils/anesthesia/rows';
-import type { RoundValues } from '@firstline/shared/anesthesia';
-import type { StartCaseValue } from '@firstline/shared/anesthesia';
-import type { EntryTable } from '@firstline/shared/anesthesia';
-import type { Author, EntryBase, EventKind, FluidKind, PauseKey, StepKind } from '@firstline/shared/anesthesia';
+import { RECOVERY_NOTE_KIND } from '../utils/anesthesia/after';
+import { authorOnCase, handoverHolder, staffChangeForHandover, takeOverHolder } from '../utils/anesthesia/charting';
+import { patchHeldStatement, sendAgainStep, sendOrder, type UnsentChange } from '../utils/anesthesia/unsent';
+import type {
+  Author,
+  EntryBase,
+  PauseKey,
+  RoundValues,
+  StaffPick,
+  StartCaseValue,
+  StepKind,
+} from '@firstline/shared/anesthesia';
 
-async function run(statements: Statement[]): Promise<void> {
+function database() {
   const db = PowerSyncService.getInstance().getDatabase();
   if (!db) throw new Error('The local database is not open yet.');
-  await db.writeTransaction(async (tx) => {
-    for (const s of statements) await tx.execute(s.sql, s.params);
+  return db;
+}
+
+async function run(statements: Statement[]): Promise<void> {
+  await database().writeTransaction(async (tx) => {
+    for (const s of statements) await tx.execute(s.sql, s.params as any[]);
   });
 }
 
-let cachedDeviceId: string | null = null;
-
-async function deviceId(): Promise<string> {
-  if (cachedDeviceId) return cachedDeviceId;
-  try {
-    cachedDeviceId = await DeviceInfo.getUniqueId();
-  } catch {
-    cachedDeviceId = 'unknown-device';
-  }
-  return cachedDeviceId;
-}
-
-/** Who is signed in on this phone, for the stamp on each entry. */
+/** Who is signed in on this phone. */
 export async function currentAuthor(): Promise<Author> {
   const user = TokenStorage.getUser() as { id?: string; firstName?: string; lastName?: string; email?: string } | null;
   const name = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || user?.email || 'Unknown';
-  return { id: user?.id ?? null, name, deviceId: await deviceId() };
+  return { id: user?.id ?? null, name, deviceId: await getDeviceId() };
 }
 
 const nowIso = () => new Date().toISOString();
 
-/** Starts a case on a patient. Returns the new case's id. */
+/** What an entry needs to know about its case. */
+export type CaseRef = Pick<
+  PhoneCase,
+  'id' | 'patientId' | 'status' | 'chartingUserId' | 'chartingUserName' | 'chartingDeviceId'
+>;
+
+/** A correction: the entry the new one replaces. */
+export interface Replaces {
+  table: PhoneEntryTable;
+  id: string;
+  /** Set when the entry being replaced is itself held (the server never stored it). */
+  held?: UnsentChange | null;
+}
+
+async function stampFor(c: CaseRef, happenedAtMs: number, replaces?: Replaces | null): Promise<EntryStamp> {
+  return {
+    id: newRecordId(),
+    caseId: c.id,
+    patientId: c.patientId,
+    happenedAt: isoAt(happenedAtMs),
+    author: authorOnCase(await currentAuthor(), c),
+    nowIso: nowIso(),
+    replaces: replaces?.id ?? null,
+    // After Sign record every new entry is an addendum (contract, "A signed case").
+    addendum: c.status === 'signed',
+  };
+}
+
+/** Runs one entry's insert: on its own, or with the strike of the entry it corrects. */
+async function chart(table: PhoneEntryTable, stamp: EntryStamp, write: Statement, replaces?: Replaces | null, more: Statement[] = []): Promise<void> {
+  if (replaces && replaces.table !== table) throw new Error('A correction must be the same kind of entry.');
+  if (!replaces) return run([write, ...more]);
+  const [insertNew, strikeOld] = correctionStatements(table, replaces.id, write, stamp);
+  // An entry the server never stored is struck on its held copy.
+  const strike = replaces.held
+    ? patchHeldStatement(replaces.held, { status: 'entered_in_error', struck_at: stamp.nowIso, struck_by_name: stamp.author.name })
+    : strikeOld;
+  await run([insertNew, strike, ...more]);
+}
+
+/** Starts a case on a patient. Returns the new case's id. This phone charts it from now on. */
 export async function startCase(patientId: string, value: StartCaseValue): Promise<string> {
-  const caseId = generateUUID();
+  const caseId = newRecordId();
   await run(
     startCaseStatements({
       caseId,
@@ -69,79 +122,159 @@ export async function startCase(patientId: string, value: StartCaseValue): Promi
       value,
       author: await currentAuthor(),
       nowIso: nowIso(),
-      newId: generateUUID,
+      newId: newRecordId,
     }),
   );
   return caseId;
 }
 
-/** A step, a note or "Call for help", at `happenedAtMs` (now, or back-timed with Earlier…). */
-export async function addEvent(caseId: string, kind: EventKind, happenedAtMs: number, detail?: string | null): Promise<void> {
-  await run([
-    eventStatement({
-      id: generateUUID(), caseId, kind, detail, happenedAt: isoAt(happenedAtMs), author: await currentAuthor(), nowIso: nowIso(),
-    }),
-  ]);
-}
-
-export async function addDose(caseId: string, value: DoseValue, happenedAtMs: number): Promise<void> {
-  await run([
-    doseStatement({
-      id: generateUUID(), caseId, value, happenedAt: isoAt(happenedAtMs), author: await currentAuthor(), nowIso: nowIso(),
-    }),
-  ]);
-}
-
-export async function addFluid(
-  caseId: string,
-  value: { kind: FluidKind; volumeMl: number; label: string | null },
+/**
+ * A step, a note or "Call for help", at `happenedAtMs` (now, or back-timed with Earlier…).
+ * "Anesthesia end" also moves the case to recovery.
+ */
+export async function addEvent(
+  c: CaseRef,
+  kind: StepKind | 'note' | 'help_called',
   happenedAtMs: number,
+  detail?: string | null,
+  replaces?: Replaces | null,
 ): Promise<void> {
-  await run([
-    fluidStatement({
-      id: generateUUID(), caseId, ...value, happenedAt: isoAt(happenedAtMs), author: await currentAuthor(), nowIso: nowIso(),
-    }),
-  ]);
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('events', stamp, eventStatement(stamp, { kind, detail }), replaces, kind === 'anesthesia_end' ? [recoveryStatement(c.id)] : []);
 }
 
-export async function addRound(caseId: string, values: RoundValues, happenedAtMs: number): Promise<void> {
-  await run([
-    readingStatement({
-      id: generateUUID(), caseId, values, happenedAt: isoAt(happenedAtMs), author: await currentAuthor(), nowIso: nowIso(),
-    }),
-  ]);
+/** The short note after the case: "Complication: no", or "Complication: yes. …". */
+export async function addRecoveryNote(c: CaseRef, detail: string, happenedAtMs: number): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs);
+  await chart('events', stamp, eventStatement(stamp, { kind: RECOVERY_NOTE_KIND, detail }));
+}
+
+export async function addDose(c: CaseRef, value: DoseValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('doses', stamp, doseStatement(stamp, value), replaces);
+}
+
+export async function addFluid(c: CaseRef, value: FluidValue, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('fluids', stamp, fluidStatement(stamp, value), replaces);
+}
+
+export async function addRound(c: CaseRef, values: RoundValues, happenedAtMs: number, replaces?: Replaces | null): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs, replaces);
+  await chart('readings', stamp, readingStatement(stamp, values), replaces);
 }
 
 export async function saveChecklistPause(
-  caseId: string,
+  c: CaseRef,
   pause: PauseKey,
   answers: Record<string, string>,
   happenedAtMs: number,
 ): Promise<void> {
-  await run([
-    checklistStatement({
-      id: generateUUID(), caseId, pause, answers, happenedAt: isoAt(happenedAtMs), author: await currentAuthor(), nowIso: nowIso(),
-    }),
-  ]);
+  const stamp = await stampFor(c, happenedAtMs);
+  await chart('checklists', stamp, checklistStatement(stamp, { pause, answers }));
 }
 
-/** A correction: the entry is struck through and kept. Throws with the reason when it can't be. */
+/** One line of the controlled-drug log: what was drawn up, what was wasted, who witnessed it. */
+export async function addControlledDrug(c: CaseRef, value: ControlledDrugValue, happenedAtMs: number): Promise<void> {
+  const stamp = await stampFor(c, happenedAtMs);
+  await chart('controlledDrugs', stamp, controlledDrugStatement(stamp, value));
+}
+
+/**
+ * A strike: the entry is struck through and kept. Throws with the reason when it can't be.
+ * `held`: the entry is one the server never stored, so its held copy is struck.
+ */
 export async function strikeEntry(
-  table: EntryTable,
+  table: PhoneEntryTable,
   entry: Pick<EntryBase, 'id' | 'status'>,
   caseSigned: boolean,
+  held?: UnsentChange | null,
 ): Promise<void> {
   const author = await currentAuthor();
   const plan = strikePatch(entry, author.name, nowIso(), caseSigned);
   if (!plan.ok) throw new Error(plan.error);
-  await run([strikeStatement(table, entry.id, plan.patch)]);
+  await run([
+    held
+      ? patchHeldStatement(held, { status: plan.patch.status, struck_at: plan.patch.struckAt, struck_by_name: plan.patch.struckByName })
+      : strikeStatement(table, entry.id, plan.patch),
+  ]);
 }
 
-export async function setSkippedSteps(caseId: string, steps: readonly StepKind[]): Promise<void> {
-  await run([skippedStepsStatement(caseId, steps, nowIso())]);
+/**
+ * The steps the person chose to skip. For a case the server refused (it is only on this phone)
+ * the list is kept with the held case, so it goes along when the case is sent again.
+ */
+export async function setSkippedSteps(caseId: string, steps: readonly StepKind[], heldCase?: UnsentChange | null): Promise<void> {
+  await run([
+    heldCase
+      ? patchHeldStatement(heldCase, { skipped_steps: JSON.stringify(steps) })
+      : skippedStepsStatement(caseId, steps),
+  ]);
 }
 
-/** The pretend "Sign record": marks the case signed on this phone. */
+/** Sign record. The signature uploads as a change of the case, before that batch's entries. */
 export async function signCase(caseId: string): Promise<void> {
   await run([signStatement(caseId, await currentAuthor(), nowIso())]);
+}
+
+/**
+ * This account takes charting on this phone: opening a case nobody charts yet, or "Take over
+ * charting" from someone else. The server records a take-over as an event; it never refuses.
+ */
+export async function takeCharting(caseId: string): Promise<void> {
+  await run([chartingStatement(caseId, takeOverHolder(await currentAuthor()), nowIso())]);
+}
+
+/**
+ * A handover: `incoming` charts from now on. One change of the case (the server writes the one
+ * event that records it), and, when the person handing over is the case's anesthesia provider
+ * or watcher, their staff row ends and the incoming person's begins.
+ */
+export async function handOverCharting(c: PhoneCase, staff: readonly PhoneStaff[], incoming: StaffPick): Promise<void> {
+  const me = await currentAuthor();
+  const at = nowIso();
+  const statements: Statement[] = [chartingStatement(c.id, handoverHolder(incoming, me), at)];
+  const change = staffChangeForHandover(c, staff);
+  if (change.closeId && change.role) {
+    statements.push(staffEndStatement(change.closeId, at));
+    statements.push(
+      staffStatement({
+        id: newRecordId(),
+        caseId: c.id,
+        patientId: c.patientId,
+        userId: incoming.userId,
+        name: incoming.name.trim(),
+        role: change.role,
+        author: me,
+        nowIso: at,
+      }),
+    );
+  }
+  await run(statements);
+}
+
+/**
+ * Sends held changes again: each goes back into its synced table, which queues it for upload,
+ * and leaves the held table. A new row the synced table already has is only released; a change
+ * whose row is not on this phone stays held. Returns how many were sent.
+ */
+export async function sendUnsentAgain(unsent: readonly UnsentChange[], options: { asLateEntry?: boolean } = {}): Promise<number> {
+  let sent = 0;
+  await database().writeTransaction(async (tx) => {
+    for (const u of sendOrder(unsent)) {
+      const step = sendAgainStep(u, options);
+      if (!step) continue;
+      const found = await tx.getAll<{ id: string }>(step.exists.sql, step.exists.params as any[]);
+      const there = found.length > 0;
+      if (u.op === 'PUT') {
+        if (!there) await tx.execute(step.write.sql, step.write.params as any[]);
+      } else {
+        if (!there) continue;
+        await tx.execute(step.write.sql, step.write.params as any[]);
+      }
+      await tx.execute(step.release.sql, step.release.params as any[]);
+      sent += 1;
+    }
+  });
+  return sent;
 }
