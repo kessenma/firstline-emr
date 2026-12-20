@@ -746,10 +746,13 @@ A visitor picks who they enter as, from a closed list on the server (`DEMO_ROLES
   has admin rights (`demoAccountProblem` in `lib/demo/session.ts`).
 - The phone app enters with no role, so it still comes in as the admin. Offering the doctor
   there is a phone change (a second button that calls `authService.demoSession('doctor')`).
-- The doctor opens charts by the usual rule: her specialty, or the care team. On the web, the
-  chart of the sample case's patient first asks her to join the care team (that screen reads
-  the care team copied onto the patient row, which the seed fills with the lead only), while
-  the routes already answer her for that patient.
+- The doctor opens charts by the usual rule: her specialty, or the care team. She is on the care
+  team of the sample case's patient, so that chart and the sample case open for her directly.
+  The chart screens (web and phone) read the care team copied onto the patient row; the seed
+  writes that copy from the same list as its `patient_care_team` rows, for every seeded patient
+  (`seed.test.ts` compares the two). This came with seed version `2026-12-20.2`: a demo server
+  running an older seed resets to it when the next visitor enters after the deploy, or at the
+  nightly reset, whichever is first.
 
 On the web the Beta features section shows the anesthesia switch on and locked, with the line
 `ALWAYS_ON_IN_DEMO_NOTE` (`Always on in the demo.`). The clearance setting is shown without its
