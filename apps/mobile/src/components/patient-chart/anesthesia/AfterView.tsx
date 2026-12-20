@@ -35,9 +35,18 @@ export const AfterView: React.FC<{
   onOpenSummary: () => void;
   /** Leaves the case screen. Android's Back asks before it drops a note that is typed but not saved. */
   onLeave?: () => void;
-}> = ({ anesCase, record, afterNotes, nowMs, canChart, onRound, onSaveNote, onOpenSummary, onLeave }) => {
+  /**
+   * The note being typed, kept by the case screen: it is still there after a round is charted
+   * from this tab or another tab was looked at. Without these two the view keeps it itself, and
+   * it is gone when the view is.
+   */
+  noteDraft?: RecoveryNoteDraft;
+  onNoteDraft?: (next: RecoveryNoteDraft) => void;
+}> = ({ anesCase, record, afterNotes, nowMs, canChart, onRound, onSaveNote, onOpenSummary, onLeave, noteDraft, onNoteDraft }) => {
   const colors = useThemeColors();
-  const [draft, setDraft] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
+  const [ownDraft, setOwnDraft] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
+  const draft = noteDraft ?? ownDraft;
+  const setDraft = onNoteDraft ?? setOwnDraft;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   /** The box holding the note's field and its Save button. */
@@ -117,7 +126,7 @@ export const AfterView: React.FC<{
             value={draft.complication ?? ''}
             onChange={(v) => {
               setError(null);
-              setDraft((d) => ({ ...d, complication: v === 'yes' ? 'yes' : 'no' }));
+              setDraft({ ...draft, complication: v === 'yes' ? 'yes' : 'no' });
             }}
           />
           <TextInput
@@ -125,7 +134,7 @@ export const AfterView: React.FC<{
             value={draft.text}
             onChangeText={(t) => {
               setError(null);
-              setDraft((d) => ({ ...d, text: t }));
+              setDraft({ ...draft, text: t });
             }}
             placeholder={draft.complication === 'yes' ? 'What was it?' : 'Anything to add (optional)'}
             placeholderTextColor={colors.textSecondary}
