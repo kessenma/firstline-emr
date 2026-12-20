@@ -6,59 +6,96 @@ import { db } from "@/db/connection";
 import { users, passkeyCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
-import jwt from "jsonwebtoken";
 import { BRAND_NAME } from "@firstline/shared/constants";
+import { verifySessionFromRequest } from "@/lib/dal";
+import {
+  passkeyRegistrationSecret,
+  readPasskeyRegistrationToken,
+  registrationAccess,
+  signRegistrationChallenge,
+} from "@/lib/passkeyRegistration";
+import {
+  REGISTRATION_COOKIE,
+  activePasskeysOf,
+  clearOldRegistrationCookies,
+} from "@/lib/webauthnRegistration";
 
 // WebAuthn Relying Party configuration
 const rpName = process.env.WEBAUTHN_RP_NAME || BRAND_NAME;
 const rpID = process.env.WEBAUTHN_RP_ID || "localhost";
-const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
+/**
+ * Registration options for a new passkey.
+ *
+ * Body: `{ email, userId?, registrationToken? }`. An existing account (named by
+ * `userId` or by its email) needs its own session (cookie or Bearer token) or
+ * the registration token handed out after signup; the passkey always goes to
+ * that account (lib/passkeyRegistration.ts). An email without an account gets
+ * a temporary id and nothing is stored later.
+ */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { email, userId } = body;
+    const body = await request.json().catch(() => ({}));
+    const { email, userId, registrationToken } = (body ?? {}) as {
+      email?: unknown;
+      userId?: unknown;
+      registrationToken?: unknown;
+    };
 
-    if (!email) {
+    if (typeof email !== "string" || !email.trim()) {
       return NextResponse.json(
         { error: "Email is required" },
         { status: 400 }
       );
     }
+    if (userId !== undefined && userId !== null && typeof userId !== "string") {
+      return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
+    }
 
     // Normalize email
     const normalizedEmail = email.toLowerCase().trim();
+    const secret = passkeyRegistrationSecret();
 
-    // Get existing user if userId provided, otherwise check if email exists
-    let user = null;
-    let userIdToUse = userId;
-
-    if (userId) {
-      // Existing user adding a passkey
-      user = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-      });
-
-      if (!user) {
-        return NextResponse.json(
-          { error: "User not found" },
-          { status: 404 }
-        );
-      }
-    } else {
-      // During signup - check if email is already registered
-      user = await db.query.users.findFirst({
+    // The account this request is about: the one it names, otherwise the one
+    // holding the email (none for a new signup).
+    let targetUserId: string | null = typeof userId === "string" && userId ? userId : null;
+    if (!targetUserId) {
+      const owner = await db.query.users.findFirst({
         where: eq(users.email, normalizedEmail),
+        columns: { id: true },
       });
+      targetUserId = owner?.id ?? null;
+    }
 
-      if (user) {
-        // User exists, use their ID
-        userIdToUse = user.id;
-      } else {
-        // New user during signup - generate a temporary ID
-        // This will be replaced with the real ID after user creation
-        userIdToUse = uuidv4();
+    const session = targetUserId ? await verifySessionFromRequest(request) : null;
+    const access = await registrationAccess({
+      targetUserId,
+      sessionUserId: session?.userId ?? null,
+      tokenUserId: readPasskeyRegistrationToken(registrationToken, secret),
+      hasActivePasskey: async (id) => (await activePasskeysOf(id)).length > 0,
+    });
+
+    if (access.kind === "refused") {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    let user: { id: string; email: string; firstName: string; lastName: string } | undefined;
+    let userIdToUse: string;
+    let userName = normalizedEmail;
+    if (access.kind === "account") {
+      user = await db.query.users.findFirst({
+        where: eq(users.id, access.userId),
+        columns: { id: true, email: true, firstName: true, lastName: true },
+      });
+      if (!user) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
+      userIdToUse = user.id;
+      userName = user.email;
+    } else {
+      // New user during signup - generate a temporary ID
+      // This will be replaced with the real ID after user creation
+      userIdToUse = uuidv4();
     }
 
     // Get existing credentials for this user (for excludeCredentials)
@@ -76,7 +113,7 @@ export async function POST(request: NextRequest) {
       rpName,
       rpID,
       userID: new TextEncoder().encode(userIdToUse),
-      userName: normalizedEmail,
+      userName,
       userDisplayName: user ? `${user.firstName} ${user.lastName}` : normalizedEmail,
       // Don't allow re-registering existing credentials
       excludeCredentials: existingCredentials.map((cred) => ({
@@ -95,44 +132,27 @@ export async function POST(request: NextRequest) {
       attestationType: "none",
     });
 
-    // Store challenge in httpOnly cookie (expires in 5 minutes)
+    // The challenge and the account it is for, signed: the browser keeps it
+    // in an httpOnly cookie, the phone sends it back as `challengeToken`.
+    const challengeToken = signRegistrationChallenge(
+      {
+        challenge: options.challenge,
+        userId: userIdToUse,
+        email: userName,
+        newAccount: access.kind === "new-email",
+      },
+      secret,
+    );
+
     const cookieStore = await cookies();
-    cookieStore.set("webauthn_challenge", options.challenge, {
+    clearOldRegistrationCookies(cookieStore);
+    cookieStore.set(REGISTRATION_COOKIE, challengeToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: 300, // 5 minutes
       path: "/",
     });
-
-    // Also store the user ID for verification
-    cookieStore.set("webauthn_user_id", userIdToUse, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 300,
-      path: "/",
-    });
-
-    // Store email for signup flow
-    cookieStore.set("webauthn_email", normalizedEmail, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 300,
-      path: "/",
-    });
-
-    // Create a signed challenge token for mobile clients (cookies don't work cross-origin)
-    const challengeToken = jwt.sign(
-      {
-        challenge: options.challenge,
-        userId: userIdToUse,
-        email: normalizedEmail,
-      },
-      JWT_SECRET,
-      { expiresIn: "5m" }
-    );
 
     return NextResponse.json({ ...options, challengeToken });
   } catch (error) {

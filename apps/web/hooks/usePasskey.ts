@@ -35,6 +35,18 @@ interface RegisterResult {
   message?: string;
 }
 
+/** Where sign-in keeps the token that lets /auth/setup-2fa add a passkey. */
+export const PASSKEY_REGISTRATION_STORAGE_KEY = "firstline-passkey-registration";
+
+interface RegisterOptions {
+  /** The account's own id (signed-in profile, or the account just created). */
+  userId?: string;
+  /** From signup or sign-in: proves the account before it is signed in. */
+  registrationToken?: string;
+  /** Optional name for the device */
+  deviceName?: string;
+}
+
 interface AuthenticateResult {
   verified: boolean;
   token: string;
@@ -59,16 +71,17 @@ export function usePasskey(options: UsePasskeyOptions = {}) {
   }, []);
 
   /**
-   * Register a new passkey for a user
+   * Register a new passkey.
+   *
+   * An existing account needs its own session (the browser sends the cookie)
+   * or a registration token from signup / sign-in. An email without an account
+   * gets the checked credential back (`pendingCredential`) for the signup form.
    * @param email User's email address
-   * @param userId Optional user ID (for existing users adding a new passkey)
-   * @param deviceName Optional name for the device
    */
   const register = useCallback(
     async (
       email: string,
-      userId?: string,
-      deviceName?: string
+      { userId, registrationToken, deviceName }: RegisterOptions = {}
     ): Promise<RegisterResult> => {
       if (!isSupported) {
         throw new Error("Passkeys are not supported on this device/browser");
@@ -84,7 +97,8 @@ export function usePasskey(options: UsePasskeyOptions = {}) {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, userId }),
+            credentials: "same-origin",
+            body: JSON.stringify({ email, userId, registrationToken }),
           }
         );
 
@@ -113,9 +127,11 @@ export function usePasskey(options: UsePasskeyOptions = {}) {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
             body: JSON.stringify({
               credential,
               userId,
+              registrationToken,
               deviceName: deviceName || "My Device",
             }),
           }

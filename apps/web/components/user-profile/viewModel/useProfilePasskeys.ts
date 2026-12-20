@@ -53,7 +53,7 @@ export function useProfilePasskeys(userId: string | undefined) {
         setPasskeyError(null)
 
         try {
-            await register(email, userId, `${navigator.userAgent.includes("Mac") ? "Mac" : navigator.userAgent.includes("Windows") ? "Windows" : navigator.userAgent.includes("iPhone") ? "iPhone" : navigator.userAgent.includes("Android") ? "Android" : "Device"}`)
+            await register(email, { userId, deviceName: `${navigator.userAgent.includes("Mac") ? "Mac" : navigator.userAgent.includes("Windows") ? "Windows" : navigator.userAgent.includes("iPhone") ? "iPhone" : navigator.userAgent.includes("Android") ? "Android" : "Device"}` })
 
             // Refresh the passkey list
             await fetchPasskeys()

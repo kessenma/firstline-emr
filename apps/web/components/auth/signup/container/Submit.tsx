@@ -105,7 +105,11 @@ export default function Submit() {
                             : navigator.userAgent.includes("Android") ? "Android"
                             : "Device";
 
-                        await registerPasskey(formData.email, result.userId, deviceName);
+                        await registerPasskey(formData.email, {
+                            userId: result.userId,
+                            registrationToken: result.passkeyRegistrationToken,
+                            deviceName,
+                        });
                         console.log('Passkey registered successfully');
                     } catch (passkeyError) {
                         console.error('Error registering passkey:', passkeyError);
