@@ -44,7 +44,20 @@ picks them up.
 
 - [x] Tests: `profileSync.test.ts`, `tabBarLayout.test.ts`, `OfflineAccountSwitcherService.test.ts`
 - [x] Pixel: switch Doctor ↔ Triage with Profile open; footer in reach
-- [ ] Pixel: ST-3 (open B from a notification while A's chart is open) not yet run on a device
+- [x] Pixel: ST-3 reproduced on the old build (a height typed for one patient showed on the next
+  patient opened by link) and gone on the fix (new chart opens fresh; Back returns to the first
+  patient with its edit intact)
+
+## Decisions from Kyle (2026-12-20)
+
+| Question | Decision |
+| --- | --- |
+| Urgent security fixes | Push to main as soon as tests pass |
+| Who changes account type / specialties | Admins directly; others send a request an admin approves, logged in the user's profile log |
+| Sticky Save / Cancel | Every edit form, through one shared form component so the UX is the same everywhere |
+| Merging | Merge to main as each phase is done and checked |
+| Remaining phases | One phase at a time, in order |
+| Demo visitors sharing accounts | Each visitor gets their own experience (a per-visitor pseudo user, e.g. by session); planned as its own package |
 
 ## Phase 2: sign-in and sign-out state (phone)
 
@@ -87,7 +100,9 @@ from `utils/tabBarLayout.ts` and the anesthesia `KeyboardForm`) and move forms o
 | UI-16/17 | P3 | Tap targets under 44 pt / 48 dp without `hitSlop` | various |
 
 Rule for every edit form: Save/Cancel in a footer above the tab bar (or the keyboard when it
-is open), never at the end of a long scroll. Full list of screens and a Pixel check list:
+is open), never at the end of a long scroll. Kyle's decision: build ONE shared form component
+(scroll body + sticky footer + keyboard handling, from `KeyboardForm` and `utils/tabBarLayout.ts`)
+and move every edit form onto it, Profile first, so the UX is the same everywhere. Full list of screens and a Pixel check list:
 private copy of the layout pass (ask the lead).
 
 ## Phase 4: calls that go nowhere or hide failures
@@ -130,6 +145,21 @@ Plus a few items from the private register.
 Checked clean: fresh baseline vs upgraded database identical (except `uuid-ossp`), no schema
 drift from drizzle-kit, `seed-demo` runs.
 
+## Phase 6: account type and specialty changes need an admin
+
+Kyle's decision: admins change a person's account type and specialties directly; everyone else
+sends a request that an admin approves (the `profile-update-requests` flow and
+`lib/profileUpdateHelpers.ts` already exist and list both fields). Each change, approved or
+direct, is written to that user's profile log. Phone: the Settings switcher stays admin-only;
+the Profile form's type/specialty pickers become "Request a change" for non-admins. Web: same.
+
+## Phase 7: a demo of one's own
+
+Kyle's decision: each demo visitor gets their own experience, e.g. a pseudo user per demo
+session, so one visitor's changes (account type, profile, data) don't show for the others.
+Needs its own short plan first (how far the copy goes: account only, or the patients too;
+cleanup; limits per address).
+
 ## Security and privacy
 
 Items from the privacy pass and the other passes are in the private register on the Mac mini.
@@ -137,4 +167,4 @@ They are fixed in their own branches after Kyle says go.
 
 ## Changelog
 
-- 2026-12-20: audit written; Phase 1 fixed (6 commits).
+- 2026-12-20: audit written; Phase 1 fixed (6 commits), checked on the Pixel, merged to main.
