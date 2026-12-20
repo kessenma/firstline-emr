@@ -1021,6 +1021,136 @@ const patient_drafts = new Table(
   },
 );
 
+/**
+ * Anesthesia record prototype (docs/features/anesthesia, Phase 0). Local-only: these seven
+ * tables never leave the phone and need no upload route. Shaped after the plan's data model so
+ * Phase 2 is a small step; the `proto_` prefix keeps the plain names free for the synced tables.
+ * Read and written only through utils/anesthesia/rows.ts and services/anesthesiaCases.ts.
+ */
+
+// What every charted entry carries (plan D8): when it happened, when it was typed, who typed
+// it, on which device, and whether it was struck through (never deleted).
+const protoEntryColumns = {
+  case_id: column.text,
+  happened_at: column.text, // ISO timestamp
+  entered_at: column.text, // ISO timestamp
+  author_id: column.text,
+  author_name: column.text,
+  device_id: column.text,
+  status: column.text, // 'final' | 'entered_in_error'
+  struck_at: column.text, // ISO timestamp
+  struck_by_name: column.text,
+};
+
+const protoEntryOptions = {
+  localOnly: true,
+  indexes: {
+    case_idx: ['case_id'],
+  },
+};
+
+const proto_surgical_cases = new Table(
+  {
+    patient_id: column.text,
+    operation: column.text,
+    staffing_mode: column.text, // 'provider' | 'surgeon_led' | 'local_only'
+    technique: column.text,
+    template_key: column.text,
+    monitors: column.text, // JSON: { <monitor>: { inUse, reason } }
+    skipped_steps: column.text, // JSON array of step kinds
+    no_separate_watcher: column.integer, // boolean as 0/1
+    status: column.text, // 'running' | 'signed'
+    created_at: column.text, // ISO timestamp
+    created_by_id: column.text,
+    created_by_name: column.text,
+    device_id: column.text,
+    signed_at: column.text, // ISO timestamp
+    signed_by_id: column.text,
+    signed_by_name: column.text,
+    updated_at: column.text, // ISO timestamp
+  },
+  {
+    localOnly: true,
+    indexes: {
+      patient_idx: ['patient_id'],
+      created_at_idx: ['created_at'],
+    },
+  },
+);
+
+const proto_case_staff = new Table(
+  {
+    case_id: column.text,
+    user_id: column.text, // a user from the directory, or null for a typed name
+    name: column.text,
+    role: column.text, // 'surgeon' | 'anesthesia_provider' | 'watcher'
+    from_at: column.text, // ISO timestamp
+    until_at: column.text, // ISO timestamp
+    created_at: column.text, // ISO timestamp
+  },
+  protoEntryOptions,
+);
+
+const proto_case_events = new Table(
+  {
+    ...protoEntryColumns,
+    kind: column.text, // a step, 'note' or 'help_called'
+    detail: column.text,
+  },
+  protoEntryOptions,
+);
+
+const proto_case_doses = new Table(
+  {
+    ...protoEntryColumns,
+    drug: column.text, // as shown: a list name or free text
+    drug_key: column.text, // key in the drug list, when it came from there
+    strength: column.text, // as typed, never parsed
+    dose: column.real,
+    unit: column.text, // as typed, never converted
+    route: column.text,
+    called_out_by: column.text, // mode 2: who called the dose out
+    read_back: column.integer, // boolean as 0/1
+  },
+  protoEntryOptions,
+);
+
+const proto_case_fluids = new Table(
+  {
+    ...protoEntryColumns,
+    kind: column.text, // 'fluid_in' | 'blood_product' | 'blood_loss' | 'urine'
+    label: column.text,
+    volume_ml: column.real,
+  },
+  protoEntryOptions,
+);
+
+// One row per 5-minute round. Whether Phase 2 keeps a table like this or reuses
+// patient_observations is the plan's D10, decided in Phase 1.
+const proto_case_readings = new Table(
+  {
+    ...protoEntryColumns,
+    pulse: column.real,
+    systolic: column.real,
+    diastolic: column.real,
+    spo2: column.real,
+    etco2: column.real,
+    respiration: column.real,
+    temperature: column.real, // °C
+    responds_to_voice: column.text, // 'yes' | 'no' (mode 2)
+  },
+  protoEntryOptions,
+);
+
+const proto_case_checklist = new Table(
+  {
+    ...protoEntryColumns,
+    pause: column.text, // 'checklist_1' | 'checklist_2' | 'checklist_3'
+    answers: column.text, // JSON: { <item>: 'done' | <answer> }
+  },
+  protoEntryOptions,
+);
+
 // Telegram link codes - for connecting manually-created patients to Telegram
 const telegram_link_codes = new Table(
   {
@@ -1101,6 +1231,15 @@ export const powerSyncSchema = new Schema({
   offline_queue,
   media_cache,
   sync_metadata,
+
+  // Anesthesia record prototype (local-only)
+  proto_surgical_cases,
+  proto_case_staff,
+  proto_case_events,
+  proto_case_doses,
+  proto_case_fluids,
+  proto_case_readings,
+  proto_case_checklist,
 });
 
 /**

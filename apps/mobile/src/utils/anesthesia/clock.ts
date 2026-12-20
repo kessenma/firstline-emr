@@ -1,0 +1,92 @@
+// apps/mobile/src/utils/anesthesia/clock.ts
+// Times for the anesthesia prototype. Entries store ISO strings this code writes itself
+// (`toISOString()`), and they are read back through `syncTimestamp`, the helper the app uses
+// for stored timestamps, so a space-separated SQLite or Postgres form parses on Hermes too.
+import { syncTimestamp } from '@firstline/shared/clinical';
+
+export const MINUTE_MS = 60_000;
+
+/** Milliseconds for a stored timestamp, or null when it can't be read. */
+export function toMs(iso: string | null | undefined): number | null {
+  const s = syncTimestamp(iso);
+  if (!s) return null;
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+export function isoAt(ms: number): string {
+  return new Date(ms).toISOString();
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** Wall-clock time on this phone, 24-hour: "14:05". */
+export function formatClock(iso: string | null | undefined): string {
+  const ms = toMs(iso);
+  if (ms === null) return '--:--';
+  const d = new Date(ms);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** "3 Mar 2026" on this phone's calendar. */
+export function formatDay(iso: string | null | undefined): string {
+  const ms = toMs(iso);
+  if (ms === null) return '';
+  const d = new Date(ms);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** A running timer: "0:42" under an hour is minutes:seconds, then "1:05:09". Never negative. */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
+/** A length of time in words: "17 min", "1 h 05 min". */
+export function formatMinutes(ms: number): string {
+  const min = Math.max(0, Math.round(ms / MINUTE_MS));
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${two(min % 60)} min`;
+}
+
+/**
+ * "Earlier…": `minutesAgo` before `nowMs`, never in the future and never before `notBeforeMs`
+ * (the start of the case), whichever the person's taps would reach.
+ */
+export function backTimed(nowMs: number, minutesAgo: number, notBeforeMs?: number | null): number {
+  const wanted = nowMs - Math.max(0, minutesAgo) * MINUTE_MS;
+  const floor = notBeforeMs ?? Number.NEGATIVE_INFINITY;
+  return Math.min(nowMs, Math.max(wanted, floor));
+}
+
+/** An entry typed this long after it happened shows both times (plan, Late and missing entries). */
+export const LATE_AFTER_MS = 2 * MINUTE_MS;
+
+export function isLateEntry(happenedAt: string, enteredAt: string): boolean {
+  const h = toMs(happenedAt);
+  const e = toMs(enteredAt);
+  return h !== null && e !== null && e - h >= LATE_AFTER_MS;
+}
+
+/** "14:05", or "14:05, typed 14:31" for an entry made later than it happened. */
+export function entryTimeLabel(happenedAt: string, enteredAt: string): string {
+  const at = formatClock(happenedAt);
+  return isLateEntry(happenedAt, enteredAt) ? `${at}, typed ${formatClock(enteredAt)}` : at;
+}
+
+/** "today", "yesterday", "2 days ago", from two instants on this phone's calendar. */
+export function daysAgoLabel(thenMs: number, nowMs: number): string {
+  const startOfDay = (ms: number) => {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const days = Math.round((startOfDay(nowMs) - startOfDay(thenMs)) / (24 * 60 * MINUTE_MS));
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
+}
