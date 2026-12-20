@@ -597,8 +597,8 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | Research | Done, 19 Dec 2026 |
 | 0 A prototype to show people | Built and charted in the simulator in all three modes, with the local anesthetic limit check, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
 | 1 Roles, the case, Before | Server side built and checked locally, 19 Dec 2026, branch `anesthesia-server`: tables, the sync bucket, routes with their rules, and the Beta features section on the web ([contract.md](contract.md)). Not built: the anesthesia role and provider type on accounts (D11), the two clearances (D16), the assessment screens, the phone's Beta features section |
-| 2 During, one device | Phone screens exist as the prototype; they move onto synced tables after the server side |
-| 3 After, sign, print | Not started |
+| 2 During, one device | Phone: moving the prototype onto synced tables behind the Beta feature, branch `anesthesia-phone` (started 19 Dec 2026) |
+| 3 After, sign, print | Web: the record on the chart, the printable page, the assessment form, clearances and admin lists, branch `anesthesia-web` (started 19 Dec 2026). Phone: After tab and Sign record, in `anesthesia-phone` |
 | 4 Second device | Not started |
 | 5 Less typing | Not started |
 | 6 More calculation | The local anesthetic check is built (D22); the rest waits for a route through the rules |
