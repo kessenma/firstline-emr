@@ -1,7 +1,7 @@
-import { storageUtils } from '../utils/storage';
 import { demoBlockedMessage } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { getBaseUrl } from '../config';
+import { sessionEvents } from './sessionEvents';
 
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
@@ -106,10 +106,12 @@ class ApiClient {
           errorData.message ||
           `Request failed: ${response.statusText}`;
 
-        // If unauthorized, clear the stored auth
+        // Refused: AuthContext asks the server about the session and signs out through
+        // its one sign-out path if it is over (clearing storage here left the app half
+        // signed out).
         if (response.status === 401) {
-          console.log('🔐 Unauthorized response, clearing stored auth');
-          storageUtils.clearAuth();
+          console.log('🔐 Unauthorized response, asking AuthContext to check the session');
+          sessionEvents.emitUnauthorized();
         }
 
         return {

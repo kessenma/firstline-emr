@@ -8,6 +8,7 @@ type Listener = () => void;
 const signedOut = new Set<Listener>();
 const localDataCleared = new Set<Listener>();
 const serverForgotten = new Set<Listener>();
+const unauthorized = new Set<Listener>();
 
 function subscribe(set: Set<Listener>, listener: Listener): () => void {
   set.add(listener);
@@ -36,4 +37,10 @@ export const sessionEvents = {
   /** The chosen server was forgotten (leaving the demo): ask for an address again. */
   onServerForgotten: (listener: Listener) => subscribe(serverForgotten, listener),
   emitServerForgotten: () => emit(serverForgotten),
+  /**
+   * A request was refused with 401. AuthContext asks the server about the signed-in user
+   * and signs out (its one sign-out path) when the session really is over.
+   */
+  onUnauthorized: (listener: Listener) => subscribe(unauthorized, listener),
+  emitUnauthorized: () => emit(unauthorized),
 };

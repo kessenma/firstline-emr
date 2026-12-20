@@ -1,6 +1,10 @@
 // apiClient and the demo's "not allowed" answer (docs/features/demo-mode-contract.md,
 // section 3): show the server's text, never sign out or clear anything.
 
+jest.mock('../sessionEvents', () => ({
+  sessionEvents: { emitUnauthorized: jest.fn() },
+}));
+
 jest.mock('../../utils/storage', () => ({
   storageUtils: { clearAuth: jest.fn() },
 }));
@@ -15,7 +19,7 @@ jest.mock('../TokenStorage', () => ({
 import { demoBlockedBody } from '@firstline/shared/demo';
 import { apiClient } from '../api';
 import { TokenStorage } from '../TokenStorage';
-import { storageUtils } from '../../utils/storage';
+import { sessionEvents } from '../sessionEvents';
 
 function answer(status: number, json: unknown) {
   (globalThis as any).fetch = jest.fn().mockResolvedValue({
@@ -41,7 +45,7 @@ describe('apiClient on a demo server', () => {
     const result = await apiClient.post('/api/admin/POST/create-user', { email: 'new@example.org' });
 
     expect(result).toEqual({ error: 'Not available in the demo', status: 403, demoBlocked: true });
-    expect(storageUtils.clearAuth).not.toHaveBeenCalled();
+    expect(sessionEvents.emitUnauthorized).not.toHaveBeenCalled();
     expect(TokenStorage.clearAll).not.toHaveBeenCalled();
   });
 
@@ -51,16 +55,16 @@ describe('apiClient on a demo server', () => {
     const result = await apiClient.get('/api/admin/GET/existing-admins');
 
     expect(result).toEqual({ error: 'Admins only', status: 403 });
-    expect(storageUtils.clearAuth).not.toHaveBeenCalled();
+    expect(sessionEvents.emitUnauthorized).not.toHaveBeenCalled();
   });
 
-  it('still clears the stored sign-in on a 401, as before', async () => {
+  it('asks for a session check on a 401 (never clears storage itself)', async () => {
     answer(401, { error: 'Token expired' });
 
     const result = await apiClient.get('/api/user/profile');
 
     expect(result).toEqual({ error: 'Token expired', status: 401 });
-    expect(storageUtils.clearAuth).toHaveBeenCalledTimes(1);
+    expect(sessionEvents.emitUnauthorized).toHaveBeenCalledTimes(1);
   });
 
   it('does not treat the demo body with another status as a demo block', async () => {
@@ -69,6 +73,6 @@ describe('apiClient on a demo server', () => {
     const result = await apiClient.get('/api/user/profile');
 
     expect(result.demoBlocked).toBeUndefined();
-    expect(storageUtils.clearAuth).toHaveBeenCalledTimes(1);
+    expect(sessionEvents.emitUnauthorized).toHaveBeenCalledTimes(1);
   });
 });

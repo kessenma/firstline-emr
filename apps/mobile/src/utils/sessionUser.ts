@@ -1,0 +1,102 @@
+// apps/mobile/src/utils/sessionUser.ts
+//
+// Rules for the signed-in user that AuthContext keeps (the one copy the app reads):
+// what a usable stored user is, that tokens never ride on it, and how a fresh answer
+// from the server (GET /api/user/{id}) changes the rights the phone acts on.
+
+/** How often, at most, the rights are re-read when the app comes to the foreground. */
+export const RIGHTS_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+
+/** Fields the phone decides access with. The server is the source for all four. */
+export interface SessionRights {
+  id: string;
+  isAdmin?: boolean;
+  accountType?: string;
+  doctorSpecialty?: string[];
+  authorized?: boolean;
+}
+
+const TOKEN_FIELDS = ['token', 'authToken', 'powerSyncToken'] as const;
+const ACCOUNT_TYPES = ['Doctor', 'Triage', 'Evac'];
+
+/** The user as kept in memory and storage: tokens live in TokenStorage only. */
+export function withoutTokens<T extends object>(user: T): T {
+  const copy: Record<string, unknown> = { ...(user as Record<string, unknown>) };
+  for (const field of TOKEN_FIELDS) delete copy[field];
+  return copy as T;
+}
+
+/** A stored user is usable only with an id and an email. */
+export function isUsableSessionUser(user: unknown): user is { id: string; email: string } {
+  if (!user || typeof user !== 'object') return false;
+  const { id, email } = user as { id?: unknown; email?: unknown };
+  return typeof id === 'string' && id.length > 0 && typeof email === 'string' && email.length > 0;
+}
+
+/** True when the rights were never read, or were read longer ago than the interval. */
+export function shouldRefreshRights(
+  lastAt: number | null,
+  now: number,
+  interval: number = RIGHTS_REFRESH_INTERVAL_MS,
+): boolean {
+  return lastAt === null || now - lastAt >= interval;
+}
+
+/** The server's answer to GET /api/user/{id}; null when it couldn't be reached. */
+export type ServerUserReply = { status: number; body: unknown } | null;
+
+export type RightsDecision<T> =
+  | { kind: 'keep' }
+  | { kind: 'update'; user: T }
+  | { kind: 'signOut' };
+
+function sameList(a: string[] | undefined, b: string[] | undefined): boolean {
+  const left = a ?? [];
+  const right = b ?? [];
+  return left.length === right.length && left.every((value, i) => value === right[i]);
+}
+
+/**
+ * What to do with the signed-in user after asking the server for it.
+ * - 401 (token refused, account removed, denied or no longer approved) or an answer
+ *   saying `authorized: false`: sign out.
+ * - 200 for this user: take isAdmin, accountType, doctorSpecialty and authorized from it
+ *   ("update" only when one of them changed). A field the server didn't send stays.
+ * - Anything else (offline, server error, another user's row): keep what the phone has.
+ */
+export function decideRightsRefresh<T extends SessionRights>(
+  current: T,
+  reply: ServerUserReply,
+): RightsDecision<T> {
+  if (!reply) return { kind: 'keep' };
+  if (reply.status === 401) return { kind: 'signOut' };
+  if (reply.status !== 200 || !reply.body || typeof reply.body !== 'object') {
+    return { kind: 'keep' };
+  }
+
+  const body = reply.body as Record<string, unknown>;
+  if (body.id !== undefined && body.id !== current.id) return { kind: 'keep' };
+  if (body.authorized === false) return { kind: 'signOut' };
+
+  const next: T = { ...current };
+  if (typeof body.isAdmin === 'boolean') next.isAdmin = body.isAdmin;
+  if (typeof body.accountType === 'string' && ACCOUNT_TYPES.includes(body.accountType)) {
+    next.accountType = body.accountType;
+  }
+  if (Array.isArray(body.doctorSpecialty)) {
+    next.doctorSpecialty = body.doctorSpecialty.filter(
+      (s): s is string => typeof s === 'string',
+    );
+  } else if (body.doctorSpecialty === null) {
+    next.doctorSpecialty = [];
+  }
+  if (body.authorized === true) next.authorized = true;
+
+  const changed =
+    next.isAdmin !== current.isAdmin ||
+    next.accountType !== current.accountType ||
+    next.authorized !== current.authorized ||
+    !sameList(next.doctorSpecialty, current.doctorSpecialty);
+
+  return changed ? { kind: 'update', user: next } : { kind: 'keep' };
+}
