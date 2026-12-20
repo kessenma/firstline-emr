@@ -57,8 +57,9 @@ export const DEMO_ADMIN_KEY = "amira";
 
 /**
  * The seeded doctor a visitor becomes when they enter the demo as "doctor": an approved Doctor
- * account that is not an admin. She leads one patient, shares a specialty with others, and has
- * a care-team row on the patient who has the sample anesthesia case.
+ * account that is not an admin. She leads one patient, shares a specialty with others, and is
+ * on the care team of the patient who has the sample anesthesia case, so that chart opens for
+ * her without a question.
  */
 export const DEMO_DOCTOR_KEY = "sara";
 
@@ -83,7 +84,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-20.1";
+export const SEED_VERSION = "2026-12-20.2";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -767,6 +768,37 @@ export async function seedDemo(
       },
     ];
 
+    // Care-team members beside each patient's lead, and one patient with two lead surgeons
+    // (admin conflict queue). Listed before the patients are written because a patient row
+    // carries a copy of its care team (patients.care_team, which the chart screens and the
+    // phone read): the copy and the patient_care_team rows below are built from this one list
+    // and the leads, so they name the same people (on a server, syncCareTeamToPatient keeps
+    // them so).
+    type CareTeamRole = NonNullable<typeof t.patientCareTeam.$inferInsert.role>;
+    const extraCareTeam: Array<{
+      patient: string; // first name
+      user: string; // staff key
+      role: CareTeamRole;
+      isLead: boolean;
+      assignedBy: string; // staff key
+    }> = [
+      { patient: "Mahmoud", user: "sara", role: "consulting", isLead: false, assignedBy: "omar" },
+      { patient: "Gul", user: "huda", role: "triage", isLead: false, assignedBy: "huda" },
+      { patient: "Samir", user: "omar", role: "surgeon", isLead: true, assignedBy: "omar" },
+    ];
+    const careTeamCopy = (p: PatientSeed) =>
+      [
+        ...(p.lead ? [{ user: p.lead, role: "surgeon" as CareTeamRole, isLead: true }] : []),
+        ...extraCareTeam.filter((m) => m.patient === p.firstName),
+      ].map((m) => ({
+        userId: staff[m.user].id,
+        firstName: staff[m.user].firstName,
+        lastName: staff[m.user].lastName,
+        email: staff[m.user].email,
+        role: m.role,
+        isLead: m.isLead,
+      }));
+
     const patients: Array<typeof t.patients.$inferSelect> = [];
     let chat = 900000100;
     for (const [i, p] of patientSeed.entries()) {
@@ -870,18 +902,7 @@ export async function seedDemo(
                   email: staff.huda.email,
                 }
               : undefined,
-          careTeam: p.lead
-            ? [
-                {
-                  userId: staff[p.lead].id,
-                  firstName: staff[p.lead].firstName,
-                  lastName: staff[p.lead].lastName,
-                  email: staff[p.lead].email,
-                  role: "surgeon",
-                  isLead: true,
-                },
-              ]
-            : [],
+          careTeam: careTeamCopy(p),
           createdById: p.telegram ? null : staff.huda.id,
           createdAt: created,
           updatedAt: created,
@@ -905,33 +926,17 @@ export async function seedDemo(
     const byName = (first: string) =>
       patients.find((p) => p.firstName === first)!;
 
-    // Extra care-team members, and one patient with two lead surgeons (admin conflict queue).
-    await db.insert(t.patientCareTeam).values([
-      {
-        id: id("patient_care_team", `${byName("Mahmoud").id}:${staff.sara.id}`),
-        patientId: byName("Mahmoud").id,
-        userId: staff.sara.id,
-        role: "consulting",
-        isLead: false,
-        assignedBy: staff.omar.id,
-      },
-      {
-        id: id("patient_care_team", `${byName("Gul").id}:${staff.huda.id}`),
-        patientId: byName("Gul").id,
-        userId: staff.huda.id,
-        role: "triage",
-        isLead: false,
-        assignedBy: staff.huda.id,
-      },
-      {
-        id: id("patient_care_team", `${byName("Samir").id}:${staff.omar.id}`),
-        patientId: byName("Samir").id,
-        userId: staff.omar.id,
-        role: "surgeon",
-        isLead: true,
-        assignedBy: staff.omar.id,
-      },
-    ]);
+    // The care-team rows of the members listed above (extraCareTeam), with the ids they always had.
+    await db.insert(t.patientCareTeam).values(
+      extraCareTeam.map((m) => ({
+        id: id("patient_care_team", `${byName(m.patient).id}:${staff[m.user].id}`),
+        patientId: byName(m.patient).id,
+        userId: staff[m.user].id,
+        role: m.role,
+        isLead: m.isLead,
+        assignedBy: staff[m.assignedBy].id,
+      })),
+    );
     await db.insert(t.careTeamConflicts).values({
       id: id("care_team_conflicts", byName("Samir").id),
       patientId: byName("Samir").id,
