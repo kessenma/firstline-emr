@@ -194,7 +194,10 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
       if (formData.passkeyEnabled && passkeySupported) {
         try {
           console.log('[Signup] Registering passkey...');
-          await registerPasskey(formData.email, signupResult.userId);
+          await registerPasskey(formData.email, {
+            userId: signupResult.userId,
+            registrationToken: signupResult.passkeyRegistrationToken,
+          });
           console.log('[Signup] Passkey registered successfully');
         } catch (passkeyErr) {
           console.warn('[Signup] Passkey registration failed (non-blocking):', passkeyErr);

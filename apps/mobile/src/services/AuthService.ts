@@ -631,7 +631,13 @@ export class AuthService {
       staff_privacy: string | null;
       platform: 'ios' | 'android';
     };
-  }): Promise<{ success: boolean; userId?: string; error?: string }> {
+  }): Promise<{
+    success: boolean;
+    userId?: string;
+    /** Lets signup add the new account's first passkey (10 minutes). */
+    passkeyRegistrationToken?: string;
+    error?: string;
+  }> {
     try {
       console.log('📱 Mobile signup attempt for:', data.email);
 
@@ -675,7 +681,13 @@ export class AuthService {
 
       if (response.ok) {
         console.log('✅ Signup successful, userId:', result.userId);
-        return { success: true, userId: result.userId };
+        return {
+          success: true,
+          userId: result.userId,
+          ...(typeof result.passkeyRegistrationToken === 'string' && {
+            passkeyRegistrationToken: result.passkeyRegistrationToken,
+          }),
+        };
       }
 
       return { success: false, error: result.message || 'Signup failed' };

@@ -3,6 +3,13 @@ import { useState, useCallback, useEffect } from 'react';
 import { Passkey } from 'react-native-passkey';
 import { API_CONFIG, getEnvironment } from '../config';
 import { Platform } from 'react-native';
+import { TokenStorage } from '../services/TokenStorage';
+import {
+  passkeyOptionsBody,
+  passkeyRegistrationHeaders,
+  passkeyVerifyBody,
+  type PasskeyRegistrationOptions,
+} from '../utils/passkeyRegistrationRequest';
 
 interface AuthenticateResult {
   verified: boolean;
@@ -44,10 +51,14 @@ export function usePasskey() {
   }, []);
 
   /**
-   * Register a new passkey for a user
+   * Register a new passkey.
+   *
+   * An existing account needs its own session (the stored Bearer token is
+   * sent) or `registrationToken` from the signup reply. An email without an
+   * account gets the checked credential back (`pendingCredential`).
    */
   const register = useCallback(
-    async (email: string, userId?: string): Promise<any> => {
+    async (email: string, registration: PasskeyRegistrationOptions = {}): Promise<any> => {
       if (!isSupported) {
         throw new Error('Passkeys are not supported on this device');
       }
@@ -57,6 +68,7 @@ export function usePasskey() {
 
       try {
         const baseUrl = getBaseUrl();
+        const headers = passkeyRegistrationHeaders(TokenStorage.getAuthToken());
 
         // 1. Get registration options from server
         console.log('[Passkey] Fetching registration options...');
@@ -64,8 +76,8 @@ export function usePasskey() {
           `${baseUrl}/api/auth/webauthn/register/options`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, userId }),
+            headers,
+            body: passkeyOptionsBody(email, registration),
           }
         );
 
@@ -118,13 +130,13 @@ export function usePasskey() {
           `${baseUrl}/api/auth/webauthn/register/verify`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+            headers,
+            body: passkeyVerifyBody(
               credential,
-              userId,
-              deviceName: `${Platform.OS} Device`,
-              challengeToken: regChallengeToken, // Pass the signed challenge token for mobile
-            }),
+              regChallengeToken,
+              `${Platform.OS} Device`,
+              registration,
+            ),
           }
         );
 
