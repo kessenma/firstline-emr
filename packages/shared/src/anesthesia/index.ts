@@ -6,6 +6,7 @@
 // local anesthetic check (localAnestheticLimits.ts), which is off until a clinician picks a table.
 export * from './types';
 export * from './api';
+export * from './web';
 export * from './rules';
 export * from './catalog';
 export * from './checklist';
