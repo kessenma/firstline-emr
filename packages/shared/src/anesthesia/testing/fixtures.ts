@@ -1,8 +1,8 @@
-// apps/mobile/src/testing/anesthesiaFixtures.ts
+// packages/shared/src/anesthesia/testing/fixtures.ts
 // Builders for anesthesia prototype tests. Times are given as "HH:MM" (or "HH:MM:SS") on one
 // made-up day in this machine's own time zone, so "14:05" reads as 14:05 wherever the tests run.
 // Dose numbers in the tests are arbitrary (7, 11, 13…): they stand for "what someone typed".
-import { emptyMonitors } from '../utils/anesthesia/catalog';
+import { emptyMonitors } from '../catalog';
 import type {
   AnesCase,
   CaseChecklist,
@@ -17,7 +17,7 @@ import type {
   Monitors,
   MonitorKey,
   PauseKey,
-} from '../utils/anesthesia/types';
+} from '../types';
 
 /** Milliseconds for a clock time on the fixture day (3 March 2026, local time). */
 export function at(clock: string): number {

@@ -2,7 +2,7 @@
 // The setting behind the prototype's local anesthetic limit check: which table the clinician
 // picked (none: the check is off) and the rows of "our own table". Kept in MMKV on this phone,
 // like the prototype's switch. The reading and the tables live in
-// utils/anesthesia/localAnestheticLimits.ts.
+// @firstline/shared/anesthesia (localAnestheticLimits.ts).
 import { useMemo, useSyncExternalStore } from 'react';
 import { storage } from '../utils/mmkv';
 import {
@@ -13,7 +13,7 @@ import {
   serializeLimitSettings,
   type LimitSettings,
   type LimitTable,
-} from '../utils/anesthesia/localAnestheticLimits';
+} from '@firstline/shared/anesthesia';
 
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: LimitSettings } | null = null;

@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/rounds.ts
+// packages/shared/src/anesthesia/rounds.ts
 // The 5-minute round: which fields it asks for, the number pad's typing rules, what gets saved.
 //
 // Rules from the plan (D6, F12):
@@ -7,7 +7,7 @@
 // - A value outside the usual range gets the same gentle note as the vitals form ("is outside
 //   the usual range") and still saves. That note at entry time is the only reaction to a value
 //   anywhere in the prototype: no alarm, no colour on the record.
-import { VITAL_SIGNS, isOutsideRange, type VitalSignKey } from '@firstline/shared/visits';
+import { VITAL_SIGNS, isOutsideRange, type VitalSignKey } from '../visits';
 import { formatAmount } from './totals';
 import type { CaseReading, Monitors, RoundNumberKey, StaffingMode } from './types';
 

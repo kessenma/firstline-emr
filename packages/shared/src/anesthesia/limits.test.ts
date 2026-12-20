@@ -1,6 +1,7 @@
-import { dose } from '../../testing/anesthesiaFixtures';
-import { readDose, doseDraftFor, emptyDoseDraft } from '../anesthesia/forms';
-import { drugByKey } from '../anesthesia/catalog';
+import { describe, expect, test } from 'bun:test';
+import { dose } from './testing/fixtures';
+import { readDose, doseDraftFor, emptyDoseDraft } from './forms';
+import { drugByKey } from './catalog';
 import {
   ADDITIVE_BASIS,
   CHECK_DOES_NOT,
@@ -35,9 +36,8 @@ import {
   togetherLine,
   volumeDose,
   type LimitTable,
-} from '../anesthesia/localAnestheticLimits';
-import { doseStatement, dosesFromRows } from '../anesthesia/rows';
-import { doseDetail, doseLine } from '../anesthesia/summary';
+} from './localAnestheticLimits';
+import { doseDetail, doseLine } from './summary';
 
 const local = (drug: string, mg: number, clock: string, over: Parameters<typeof dose>[4] = {}) =>
   dose(drug, mg, 'mg', clock, over);
@@ -519,42 +519,5 @@ describe('the setting', () => {
     expect(rowText(table.rows[0])).toEqual(['Lidocaine: 4 mg per kg']);
     // A row typed as "Bupivacaine, heavy" is bupivacaine.
     expect(readOwnRows([{ ...emptyOwnRow(), name: 'Bupivacaine, heavy', maxMg: '20' }]).rows[0].key).toBe('bupivacaine');
-  });
-});
-
-describe('on the record', () => {
-  test('a dose keeps its epinephrine answer and its volume entry', () => {
-    const statement = doseStatement({
-      id: 'dose-1',
-      caseId: 'case-1',
-      value: {
-        drug: 'Lidocaine',
-        drugKey: 'lidocaine',
-        strength: '1%',
-        dose: 200,
-        unit: 'mg',
-        route: 'Local',
-        withEpinephrine: true,
-        volumeMl: 20,
-        mgPerMl: 10,
-      },
-      happenedAt: '2026-03-03T14:05:00.000Z',
-      author: { id: 'user-1', name: 'Dr Test', deviceId: 'device-1' },
-      nowIso: '2026-03-03T14:05:10.000Z',
-    });
-    const columns = statement.sql.slice(statement.sql.indexOf('(') + 1, statement.sql.indexOf(')')).split(',').map((c) => c.trim());
-    const row: Record<string, unknown> = {};
-    columns.forEach((c, i) => (row[c] = statement.params[i]));
-    expect(row).toMatchObject({ with_epinephrine: 1, volume_ml: 20, mg_per_ml: 10, dose: 200, unit: 'mg', strength: '1%' });
-    const [read] = dosesFromRows([row]);
-    expect(read).toMatchObject({ withEpinephrine: true, volumeMl: 20, mgPerMl: 10 });
-    expect(doseLine(read)).toBe('Lidocaine 200 mg Local · 20 mL × 1% (10 mg/mL) · with epinephrine');
-  });
-
-  test('a dose charted before the check existed reads as plain, typed in mg', () => {
-    const [read] = dosesFromRows([
-      { id: 'd', case_id: 'c', happened_at: '2026-03-03T14:05:00.000Z', entered_at: '2026-03-03T14:05:00.000Z', drug: 'Lidocaine', dose: 50, unit: 'mg' },
-    ]);
-    expect(read).toMatchObject({ withEpinephrine: false, volumeMl: null, mgPerMl: null });
   });
 });

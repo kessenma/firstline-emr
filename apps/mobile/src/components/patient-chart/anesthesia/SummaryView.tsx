@@ -3,7 +3,7 @@
 // "Sign record" that marks the case signed on this phone.
 //
 // The Missing list is worked out from the case's staffing mode and monitors
-// (utils/anesthesia/missing.ts). It lists gaps; it never judges a value. A correction strikes
+// (@firstline/shared/anesthesia missing.ts). It lists gaps; it never judges a value. A correction strikes
 // an entry through and keeps it: nothing here deletes (plan D8).
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,14 +17,14 @@ import {
   NO_SEPARATE_WATCHER,
   staffingLabel,
   type CaseTemplate,
-} from '../../../utils/anesthesia/catalog';
+} from '@firstline/shared/anesthesia';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
-import { formatClock, formatDay } from '../../../utils/anesthesia/clock';
-import { missingList } from '../../../utils/anesthesia/missing';
-import { skippedAndNotDone, stepLabel } from '../../../utils/anesthesia/steps';
-import { recordLines, type RecordLine } from '../../../utils/anesthesia/summary';
-import type { AnesCase, CaseRecord, CaseStaff } from '../../../utils/anesthesia/types';
-import type { LimitTable } from '../../../utils/anesthesia/localAnestheticLimits';
+import { formatClock, formatDay } from '@firstline/shared/anesthesia';
+import { missingList } from '@firstline/shared/anesthesia';
+import { skippedAndNotDone, stepLabel } from '@firstline/shared/anesthesia';
+import { recordLines, type RecordLine } from '@firstline/shared/anesthesia';
+import type { AnesCase, CaseRecord, CaseStaff } from '@firstline/shared/anesthesia';
+import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
 import { BigButton, SectionLabel } from './parts';

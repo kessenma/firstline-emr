@@ -5,12 +5,12 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { FLUID_KINDS } from '../../../utils/anesthesia/catalog';
-import { backTimed } from '../../../utils/anesthesia/clock';
-import { readFluid, readNote } from '../../../utils/anesthesia/forms';
-import { pressPad, type PadKey } from '../../../utils/anesthesia/rounds';
-import { fluidTotals, formatAmount } from '../../../utils/anesthesia/totals';
-import type { CaseRecord, FluidKind } from '../../../utils/anesthesia/types';
+import { FLUID_KINDS } from '@firstline/shared/anesthesia';
+import { backTimed } from '@firstline/shared/anesthesia';
+import { readFluid, readNote } from '@firstline/shared/anesthesia';
+import { pressPad, type PadKey } from '@firstline/shared/anesthesia';
+import { fluidTotals, formatAmount } from '@firstline/shared/anesthesia';
+import type { CaseRecord, FluidKind } from '@firstline/shared/anesthesia';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
 export const FluidPanel: React.FC<{

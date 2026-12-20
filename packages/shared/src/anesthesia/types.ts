@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/types.ts
+// packages/shared/src/anesthesia/types.ts
 // Shapes of the anesthesia record prototype (docs/features/anesthesia, Phase 0). Everything here
 // lives in local-only tables on the phone; nothing is sent to a server.
 //

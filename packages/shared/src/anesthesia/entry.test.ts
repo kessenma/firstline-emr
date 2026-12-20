@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'bun:test';
 import {
   ALL_STEPS,
   DRAFT_LABEL,
@@ -19,7 +20,7 @@ import {
   staffingLabel,
   templateByKey,
   templateDrugs,
-} from '../anesthesia/catalog';
+} from './catalog';
 import {
   doseTotals,
   drugId,
@@ -28,7 +29,7 @@ import {
   perKgText,
   totalForDrug,
   totalText,
-} from '../anesthesia/totals';
+} from './totals';
 import {
   doseDraftFor,
   doseDraftTyped,
@@ -36,7 +37,7 @@ import {
   readDose,
   readFluid,
   readNote,
-} from '../anesthesia/forms';
+} from './forms';
 import {
   ALL_ROUND_FIELDS,
   asksRespondsToVoice,
@@ -48,8 +49,8 @@ import {
   roundFields,
   roundHints,
   roundWarnings,
-} from '../anesthesia/rounds';
-import { dose, fluid, monitors, reading } from '../../testing/anesthesiaFixtures';
+} from './rounds';
+import { dose, fluid, monitors, reading } from './testing/fixtures';
 
 describe('anesthesia catalog (draft lists)', () => {
   test('the banner and the draft label read as agreed', () => {

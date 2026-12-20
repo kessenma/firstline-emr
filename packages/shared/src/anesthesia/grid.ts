@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/grid.ts
+// packages/shared/src/anesthesia/grid.ts
 // The page: the paper anesthesia record's layout (research/02-software-ux.md section 6). Time
 // runs left to right in 5-minute columns; drug rows on top with totals at the right; the
 // pressure-and-pulse graph in the middle on a scale of 20 to 200; events below.

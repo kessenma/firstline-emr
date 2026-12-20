@@ -34,7 +34,9 @@
     "./clinical": "./src/clinical/index.ts",
     "./visits": "./src/visits/index.ts",
     "./cli": "./src/cli/index.ts",
-    "./demo": "./src/demo/index.ts"
+    "./demo": "./src/demo/index.ts",
+    "./anesthesia": "./src/anesthesia/index.ts",
+    "./anesthesia/testing": "./src/anesthesia/testing/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0"

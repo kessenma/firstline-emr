@@ -30,10 +30,10 @@ import {
   drugByKey,
   templateDrugs,
   type CaseTemplate,
-} from '../../../utils/anesthesia/catalog';
+} from '@firstline/shared/anesthesia';
 import { weightKgText } from '../../../utils/anesthesia/chartFacts';
-import { backTimed, formatClock, isoAt } from '../../../utils/anesthesia/clock';
-import { doseDraftFor, doseDraftTyped, emptyDoseDraft, readDose, type DoseDraft } from '../../../utils/anesthesia/forms';
+import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
+import { doseDraftFor, doseDraftTyped, emptyDoseDraft, readDose, type DoseDraft } from '@firstline/shared/anesthesia';
 import {
   CHECK_NOT_ADVICE,
   overLimitQuestion,
@@ -42,12 +42,12 @@ import {
   volumeDose,
   type LimitTable,
   type StrengthUnit,
-} from '../../../utils/anesthesia/localAnestheticLimits';
-import { padNumber, pressPad, type PadKey } from '../../../utils/anesthesia/rounds';
+} from '@firstline/shared/anesthesia';
+import { padNumber, pressPad, type PadKey } from '@firstline/shared/anesthesia';
 import type { DoseValue } from '../../../utils/anesthesia/rows';
-import { doseDetail, doseText } from '../../../utils/anesthesia/summary';
-import { formatAmount, perKgText, totalForDrug } from '../../../utils/anesthesia/totals';
-import type { CaseRecord } from '../../../utils/anesthesia/types';
+import { doseDetail, doseText } from '@firstline/shared/anesthesia';
+import { formatAmount, perKgText, totalForDrug } from '@firstline/shared/anesthesia';
+import type { CaseRecord } from '@firstline/shared/anesthesia';
 import { LimitCheckBlock, LimitInfoSheet } from './LimitCheck';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 

@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/checklist.ts
+// packages/shared/src/anesthesia/checklist.ts
 // The three checklist pauses (plan D17). The items are the questions of WHO's Surgical Safety
 // Checklist (https://www.who.int/docs/default-source/patient-safety/9789241598590-eng-checklist.pdf,
 // revised 1/2009), laid out as three timed steps on a phone. That makes ours an adaptation, so

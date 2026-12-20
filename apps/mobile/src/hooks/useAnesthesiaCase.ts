@@ -29,7 +29,7 @@ import {
   readingsFromRows,
   staffFromRows,
 } from '../utils/anesthesia/rows';
-import type { AnesCase, CaseRecord, CaseStaff } from '../utils/anesthesia/types';
+import type { AnesCase, CaseRecord, CaseStaff } from '@firstline/shared/anesthesia';
 
 type Row = Record<string, unknown>;
 

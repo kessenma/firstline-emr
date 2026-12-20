@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/totals.ts
+// packages/shared/src/anesthesia/totals.ts
 // Sums for the record: a running total per drug and per fluid, and the typed dose divided by
 // the patient's weight. These are sums of what was typed, never advice (plan D9, F22):
 // - no limit, no comparison, no judgement of any number;

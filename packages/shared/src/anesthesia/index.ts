@@ -1,0 +1,22 @@
+// packages/shared/src/anesthesia/index.ts
+// The anesthesia record's shared logic and contract (docs/features/anesthesia/contract.md).
+// Pure: no React, no database. The phone and the web app both read a case through these.
+//
+// Nothing here advises on a dose or reacts to a reading. The one comparison with a limit is the
+// local anesthetic check (localAnestheticLimits.ts), which is off until a clinician picks a table.
+export * from './types';
+export * from './catalog';
+export * from './checklist';
+export * from './clock';
+export * from './entries';
+export * from './forms';
+export * from './grid';
+export * from './localAnestheticLimits';
+export * from './missing';
+export * from './reminders';
+export * from './rounds';
+export * from './setup';
+export * from './steps';
+export * from './summary';
+export * from './timers';
+export * from './totals';

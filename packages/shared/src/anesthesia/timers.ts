@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/timers.ts
+// packages/shared/src/anesthesia/timers.ts
 // The clocks on the "now" view. They count time and nothing else: no limit, no colour, no
 // sound (plan D9). `nowMs` comes in, so the same record always gives the same answer.
 import { ROUND_INTERVAL_MIN, SPINAL_ROUTE } from './catalog';

@@ -10,7 +10,7 @@ import { spacing, typography } from '../../../utils/theme';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { useAnesthesiaPrototype } from '../../../hooks/useAnesthesiaPrototype';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
-import { SETTING_LABEL } from '../../../utils/anesthesia/catalog';
+import { SETTING_LABEL } from '@firstline/shared/anesthesia';
 import { BigButton } from './parts';
 
 interface Props {

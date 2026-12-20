@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/catalog.ts
+// packages/shared/src/anesthesia/catalog.ts
 // The prototype's pick lists: drugs, templates, steps, monitors, units, routes.
 //
 // DRAFT, NOT YET CHECKED BY A CLINICIAN. Every list here is a starting point for a practitioner

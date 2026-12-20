@@ -7,7 +7,7 @@
 // edge and its number is written beside it.
 import React from 'react';
 import { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
-import { GRAPH_LINES, graphY, type GraphPoint } from '../../../utils/anesthesia/grid';
+import { GRAPH_LINES, graphY, type GraphPoint } from '@firstline/shared/anesthesia';
 
 export interface MarksProps {
   points: readonly GraphPoint[];

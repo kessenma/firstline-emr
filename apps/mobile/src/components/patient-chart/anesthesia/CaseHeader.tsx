@@ -7,11 +7,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
-import { NO_SEPARATE_WATCHER } from '../../../utils/anesthesia/catalog';
+import { NO_SEPARATE_WATCHER } from '@firstline/shared/anesthesia';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
-import { formatElapsed } from '../../../utils/anesthesia/clock';
-import type { CaseTimers } from '../../../utils/anesthesia/timers';
-import type { AnesCase } from '../../../utils/anesthesia/types';
+import { formatElapsed } from '@firstline/shared/anesthesia';
+import type { CaseTimers } from '@firstline/shared/anesthesia';
+import type { AnesCase } from '@firstline/shared/anesthesia';
 
 export const CaseHeader: React.FC<{
   anesCase: AnesCase;

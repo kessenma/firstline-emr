@@ -19,7 +19,7 @@ import {
   STAFFING_MODES,
   TECHNIQUES,
   TEMPLATES,
-} from '../../../utils/anesthesia/catalog';
+} from '@firstline/shared/anesthesia';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
 import {
   emptyStartDraft,
@@ -30,8 +30,8 @@ import {
   type StaffPick,
   type StartCaseDraft,
   type StartCaseValue,
-} from '../../../utils/anesthesia/setup';
-import type { MonitorKey, StaffingMode } from '../../../utils/anesthesia/types';
+} from '@firstline/shared/anesthesia';
+import type { MonitorKey, StaffingMode } from '@firstline/shared/anesthesia';
 import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
 
 type Colors = ReturnType<typeof useThemeColors>;

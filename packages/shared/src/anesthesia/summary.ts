@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/summary.ts
+// packages/shared/src/anesthesia/summary.ts
 // The record read top to bottom: every entry as one line, oldest first. Struck entries stay in
 // the list (plan D8) and are marked so the screen can draw them struck through.
 import { fluidLabel, STEP_LABELS } from './catalog';

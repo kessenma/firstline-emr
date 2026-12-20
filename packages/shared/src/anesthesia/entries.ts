@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/entries.ts
+// packages/shared/src/anesthesia/entries.ts
 // Charted entries: which ones count, in what order, and how a correction works.
 //
 // Nothing is deleted (plan D8). A correction marks the entry `entered_in_error` with who struck

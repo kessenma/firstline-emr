@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/setup.ts
+// packages/shared/src/anesthesia/setup.ts
 // "Start a case": what the form asks, what it needs before the case can start, and the rows it
 // turns into. Nothing is ticked for the person: the mode, the template, the technique and each
 // monitor are their own taps.

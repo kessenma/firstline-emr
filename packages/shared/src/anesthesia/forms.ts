@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/forms.ts
+// packages/shared/src/anesthesia/forms.ts
 // The dose, fluid and note forms: what they start with and what they save.
 //
 // A dose form starts with the drug's usual unit and route selected and NO number: the dose is
@@ -7,8 +7,22 @@
 import { drugByKey, type DrugDef } from './catalog';
 import type { VolumeDose } from './localAnestheticLimits';
 import { padNumber } from './rounds';
-import type { DoseValue } from './rows';
 import type { FluidKind } from './types';
+
+/** What a dose form saves. The phone's local tables and the server's routes both take it. */
+export interface DoseValue {
+  drug: string;
+  drugKey: string | null;
+  strength: string | null;
+  dose: number;
+  unit: string;
+  route: string | null;
+  calledOutBy?: string | null;
+  readBack?: boolean;
+  withEpinephrine?: boolean;
+  volumeMl?: number | null;
+  mgPerMl?: number | null;
+}
 
 export interface DoseDraft {
   /** Drug list key, or null for a typed name. */

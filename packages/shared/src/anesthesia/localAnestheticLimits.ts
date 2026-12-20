@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/localAnestheticLimits.ts
+// packages/shared/src/anesthesia/localAnestheticLimits.ts
 // The local anesthetic limit check of the prototype (plan board Q18: Kyle chose to build it).
 //
 // What it is: a sum and a comparison. It adds up the milligrams of a local anesthetic charted in
@@ -12,7 +12,7 @@
 // table and why the check is off until one is picked.
 //
 // THE NUMBERS BELOW ARE COPIED FROM THE SOURCES NAMED BESIDE THEM, read on 19 Dec 2026. Do not
-// edit a number without re-reading its source; `__tests__/anesthesiaLimits.test.ts` pins each.
+// edit a number without re-reading its source; `limits.test.ts` pins each.
 import { drugByKey } from './catalog';
 import { active, byHappened } from './entries';
 import { formatAmount } from './totals';

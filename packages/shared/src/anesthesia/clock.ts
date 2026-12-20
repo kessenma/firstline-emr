@@ -1,8 +1,8 @@
-// apps/mobile/src/utils/anesthesia/clock.ts
+// packages/shared/src/anesthesia/clock.ts
 // Times for the anesthesia prototype. Entries store ISO strings this code writes itself
 // (`toISOString()`), and they are read back through `syncTimestamp`, the helper the app uses
 // for stored timestamps, so a space-separated SQLite or Postgres form parses on Hermes too.
-import { syncTimestamp } from '@firstline/shared/clinical';
+import { syncTimestamp } from '../clinical';
 
 export const MINUTE_MS = 60_000;
 

@@ -1,4 +1,4 @@
-// apps/mobile/src/utils/anesthesia/reminders.ts
+// packages/shared/src/anesthesia/reminders.ts
 // The quiet chips on the "now" view. A reminder comes from a timer or from something not
 // charted yet, never from a reading and never from a dose (plan D9). No sound, no alarm.
 import { drugByKey, type CaseTemplate } from './catalog';

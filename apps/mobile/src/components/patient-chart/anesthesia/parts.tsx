@@ -12,9 +12,9 @@ import { Button } from '../../ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
-import { PROTOTYPE_BANNER } from '../../../utils/anesthesia/catalog';
-import { backTimed, formatClock, isoAt } from '../../../utils/anesthesia/clock';
-import type { PadKey } from '../../../utils/anesthesia/rounds';
+import { PROTOTYPE_BANNER } from '@firstline/shared/anesthesia';
+import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
+import type { PadKey } from '@firstline/shared/anesthesia';
 
 export type Colors = ReturnType<typeof useThemeColors>;
 

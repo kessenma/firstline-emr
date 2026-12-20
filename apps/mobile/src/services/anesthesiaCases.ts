@@ -10,8 +10,8 @@ import DeviceInfo from 'react-native-device-info';
 import { PowerSyncService } from './powersync/PowerSyncService';
 import { TokenStorage } from './TokenStorage';
 import { generateUUID } from '../utils/uuid';
-import { isoAt } from '../utils/anesthesia/clock';
-import { strikePatch } from '../utils/anesthesia/entries';
+import { isoAt } from '@firstline/shared/anesthesia';
+import { strikePatch } from '@firstline/shared/anesthesia';
 import {
   checklistStatement,
   doseStatement,
@@ -25,10 +25,10 @@ import {
   type DoseValue,
   type Statement,
 } from '../utils/anesthesia/rows';
-import type { RoundValues } from '../utils/anesthesia/rounds';
-import type { StartCaseValue } from '../utils/anesthesia/setup';
-import type { EntryTable } from '../utils/anesthesia/summary';
-import type { Author, EntryBase, EventKind, FluidKind, PauseKey, StepKind } from '../utils/anesthesia/types';
+import type { RoundValues } from '@firstline/shared/anesthesia';
+import type { StartCaseValue } from '@firstline/shared/anesthesia';
+import type { EntryTable } from '@firstline/shared/anesthesia';
+import type { Author, EntryBase, EventKind, FluidKind, PauseKey, StepKind } from '@firstline/shared/anesthesia';
 
 async function run(statements: Statement[]): Promise<void> {
   const db = PowerSyncService.getInstance().getDatabase();

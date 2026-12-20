@@ -26,10 +26,10 @@ import {
   type Statement,
 } from '../anesthesia/rows';
 import { PATIENT_FACTS_SQL, WEIGHT_READINGS_SQL } from '../anesthesia/chartFacts';
-import { emptyRoundDraft, readRound, roundFields } from '../anesthesia/rounds';
-import type { StartCaseValue } from '../anesthesia/setup';
-import type { Author } from '../anesthesia/types';
-import { iso, monitors } from '../../testing/anesthesiaFixtures';
+import { emptyRoundDraft, readRound, roundFields } from '@firstline/shared/anesthesia';
+import type { StartCaseValue } from '@firstline/shared/anesthesia';
+import type { Author } from '@firstline/shared/anesthesia';
+import { iso, monitors } from '@firstline/shared/anesthesia/testing';
 
 const author: Author = { id: 'user-1', name: 'Dr Test', deviceId: 'device-1' };
 const now = iso('14:31');

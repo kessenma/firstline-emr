@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'bun:test';
 import {
   backTimed,
   daysAgoLabel,
@@ -10,8 +11,8 @@ import {
   isoAt,
   MINUTE_MS,
   toMs,
-} from '../anesthesia/clock';
-import { active, activeRecord, byHappened, entryCount, isStruck, latest, strikePatch } from '../anesthesia/entries';
+} from './clock';
+import { active, activeRecord, byHappened, entryCount, isStruck, latest, strikePatch } from './entries';
 import {
   isPause,
   isStepDone,
@@ -22,10 +23,10 @@ import {
   stepTimes,
   tourniquetIsUp,
   withSkipped,
-} from '../anesthesia/steps';
-import { caseTimers, lastRoundMs, ROUND_INTERVAL_MS, spinalAtMs, tourniquetUpSinceMs } from '../anesthesia/timers';
-import { templateByKey } from '../anesthesia/catalog';
-import { at, checklist, dose, event, iso, reading, record } from '../../testing/anesthesiaFixtures';
+} from './steps';
+import { caseTimers, lastRoundMs, ROUND_INTERVAL_MS, spinalAtMs, tourniquetUpSinceMs } from './timers';
+import { templateByKey } from './catalog';
+import { at, checklist, dose, event, iso, reading, record } from './testing/fixtures';
 
 describe('anesthesia clock', () => {
   test('reads the ISO strings the app writes, and the space form SQLite and Postgres give', () => {
