@@ -6,9 +6,10 @@
 // high, nothing needs a swipe or a long press, and text wraps instead of clipping at large
 // text sizes. Colors come from the theme only; none of them says anything about a value.
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, type ScrollView, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Delete, X } from 'lucide-react-native';
 import { Button } from '../../ui/Button';
+import { KeyboardForm } from './KeyboardForm';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
@@ -224,7 +225,10 @@ export const TimeChoice: React.FC<{
   );
 };
 
-/** A full-height form inside the case screen: title, close, scrolling body, fixed footer. */
+/**
+ * A full-height form inside the case screen: title, close, scrolling body, fixed footer. The
+ * body and footer stay clear of the system keyboard (KeyboardForm): Save is never under it.
+ */
 export const Panel: React.FC<{
   title: string;
   onClose: () => void;
@@ -253,19 +257,14 @@ export const Panel: React.FC<{
           <X size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
-      <ScrollView
-        ref={scrollRef}
-        style={styles.panelBody}
+      <KeyboardForm
+        scrollRef={scrollRef}
         contentContainerStyle={styles.panelBodyContent}
-        keyboardShouldPersistTaps="handled"
-        // Keeps a focused text field above the keyboard (drug name, strength, note), and lets a
-        // drag put the keyboard away.
-        automaticallyAdjustKeyboardInsets
-        keyboardDismissMode="on-drag"
+        footer={footer}
+        footerStyle={[styles.panelFooter, { borderTopColor: colors.border }]}
       >
         {children}
-      </ScrollView>
-      {footer ? <View style={[styles.panelFooter, { borderTopColor: colors.border }]}>{footer}</View> : null}
+      </KeyboardForm>
     </View>
   );
 };
@@ -490,9 +489,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  panelBody: {
-    flex: 1,
   },
   panelBodyContent: {
     paddingHorizontal: spacing.base,

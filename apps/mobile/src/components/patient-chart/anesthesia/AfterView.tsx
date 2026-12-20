@@ -4,8 +4,8 @@
 // "any complication? yes / no". Signing is on the Summary.
 //
 // The slower timer is a line of text. Nothing here sounds, and no reading is judged.
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { DRAFT_LABEL, formatClock, lastReadingLine, type CaseRecord } from '@firstline/shared/anesthesia';
@@ -21,6 +21,7 @@ import {
 import type { PhoneCase, PhoneEvent } from '../../../utils/anesthesia/rows';
 import { active } from '@firstline/shared/anesthesia';
 import { BigButton, ChoiceChips, Notes, SectionLabel } from './parts';
+import { KeyboardForm } from './KeyboardForm';
 
 export const AfterView: React.FC<{
   anesCase: PhoneCase;
@@ -37,6 +38,8 @@ export const AfterView: React.FC<{
   const [draft, setDraft] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The box holding the note's field and its Save button. */
+  const noteBox = useRef<View>(null);
 
   const view = afterView(record, nowMs);
   const summary = handoverSummary({ operation: anesCase.operation, technique: anesCase.technique, record });
@@ -65,13 +68,8 @@ export const AfterView: React.FC<{
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      keyboardDismissMode="on-drag"
-      testID="anesthesia-after-view"
-    >
+    // The note's field and its Save button stay in sight above the keyboard (KeyboardForm).
+    <KeyboardForm contentContainerStyle={styles.content} revealRef={noteBox} testID="anesthesia-after-view">
       <SectionLabel hint="What was done and what was given, as charted. Read it out at handover.">
         Handover to recovery
       </SectionLabel>
@@ -105,7 +103,7 @@ export const AfterView: React.FC<{
         </View>
       ) : null}
       {canChart && !signed ? (
-        <View style={box}>
+        <View style={box} ref={noteBox}>
           <Text style={[styles.text, styles.strong, { color: colors.text }]}>Any complication?</Text>
           <ChoiceChips
             labelPrefix="Any complication"
@@ -151,7 +149,7 @@ export const AfterView: React.FC<{
         onPress={onOpenSummary}
         testID="anesthesia-after-open-summary"
       />
-    </ScrollView>
+    </KeyboardForm>
   );
 };
 
