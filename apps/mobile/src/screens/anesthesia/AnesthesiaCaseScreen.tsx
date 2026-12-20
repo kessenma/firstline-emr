@@ -418,6 +418,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onRound={() => setPanel({ kind: 'round' })}
             onSaveNote={(detail) => addRecoveryNote(anesCase, detail, Date.now())}
             onOpenSummary={() => setView('summary')}
+            onLeave={onBack}
           />
         ) : (
           <SummaryView

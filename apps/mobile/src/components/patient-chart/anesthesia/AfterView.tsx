@@ -20,7 +20,7 @@ import {
 } from '../../../utils/anesthesia/after';
 import type { PhoneCase, PhoneEvent } from '../../../utils/anesthesia/rows';
 import { active } from '@firstline/shared/anesthesia';
-import { BigButton, ChoiceChips, Notes, SectionLabel } from './parts';
+import { BigButton, ChoiceChips, Notes, SectionLabel, useUnsavedBack } from './parts';
 import { KeyboardForm } from './KeyboardForm';
 
 export const AfterView: React.FC<{
@@ -33,13 +33,16 @@ export const AfterView: React.FC<{
   onRound: () => void;
   onSaveNote: (detail: string) => Promise<void>;
   onOpenSummary: () => void;
-}> = ({ anesCase, record, afterNotes, nowMs, canChart, onRound, onSaveNote, onOpenSummary }) => {
+  /** Leaves the case screen. Android's Back asks before it drops a note that is typed but not saved. */
+  onLeave?: () => void;
+}> = ({ anesCase, record, afterNotes, nowMs, canChart, onRound, onSaveNote, onOpenSummary, onLeave }) => {
   const colors = useThemeColors();
   const [draft, setDraft] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   /** The box holding the note's field and its Save button. */
   const noteBox = useRef<View>(null);
+  useUnsavedBack(draft.text.trim() !== '' || draft.complication !== null, onLeave);
 
   const view = afterView(record, nowMs);
   const summary = handoverSummary({ operation: anesCase.operation, technique: anesCase.technique, record });

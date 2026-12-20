@@ -430,6 +430,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | Gloves, a sterile bag over the phone | Large targets, no swipes needed for the core actions, nothing that needs a long press | 2 |
 | Very large text size | Forms wrap and scroll; the number pad stays on screen and "Next field" brings the next field into view. The page's grid grows only a little so its rows and columns keep lining up | 0 |
 | Battery | The case screen shows battery level; below a threshold it suggests plugging in | 2 |
+| Android's Back button or gesture while a form is open, or with a note typed on the After tab | It closes the form, never the case under it, and asks first once something was entered ("Keep editing" or "Close without saving"). With nothing unsaved, Back does what it always does | 2 |
 
 ## Phases
 
