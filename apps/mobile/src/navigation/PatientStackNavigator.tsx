@@ -4,8 +4,8 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { useThemeColors } from '../contexts/ThemeContext';
 import PatientDashboardScreen from '../screens/PatientDashboardScreen';
 import PatientChartScreen from '../screens/PatientChartScreen';
-// Anesthesia record prototype (Phase 0). Reached only from the chart's prototype bar, which
-// shows while the device setting is on.
+// The anesthesia record (a Beta feature). Reached only from the bar on the patient chart, which
+// shows while the organization has the feature switched on; each screen checks the gate again.
 import AnesthesiaStartScreen from '../screens/anesthesia/AnesthesiaStartScreen';
 import AnesthesiaCaseScreen from '../screens/anesthesia/AnesthesiaCaseScreen';
 import AnesthesiaCasesScreen from '../screens/anesthesia/AnesthesiaCasesScreen';
@@ -16,7 +16,8 @@ export type PatientStackParamList = {
   PatientChart: { patientId: string };
   AnesthesiaStart: { patientId: string };
   AnesthesiaCase: { caseId: string };
-  AnesthesiaCases: undefined;
+  /** One patient's cases, or every case on this phone without a patient. */
+  AnesthesiaCases: { patientId?: string } | undefined;
   AnesthesiaLimits: undefined;
 };
 

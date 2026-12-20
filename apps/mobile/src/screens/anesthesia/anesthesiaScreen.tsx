@@ -1,16 +1,17 @@
-// apps/mobile/src/screens/anesthesia/prototypeScreen.tsx
-// What the three anesthesia prototype screens share: the app's tab bar stays hidden under this
+// apps/mobile/src/screens/anesthesia/anesthesiaScreen.tsx
+// What the anesthesia record's screens share: the app's tab bar stays hidden under this
 // screen's own key (as the patient chart does), a clock that ticks once a second for the
-// timers, and the frame with the prototype banner that every prototype screen carries.
+// timers, and the frame with the Beta line that every screen of the record carries.
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useTabBarVisibility } from '../../contexts/TabBarVisibilityContext';
-import { useAnesthesiaPrototype } from '../../hooks/useAnesthesiaPrototype';
+import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
+import { FEATURE_OFF_SCREEN } from '../../utils/anesthesia/feature';
 import { spacing, typography } from '../../utils/theme';
-import { BigButton, PrototypeBanner } from '../../components/patient-chart/anesthesia/parts';
+import { BetaLine, BigButton } from '../../components/patient-chart/anesthesia/parts';
 
 /** Hides the tab bar while the screen is focused, under a key of its own. */
 export function useHideTabBar(): void {
@@ -35,21 +36,24 @@ export function useNow(intervalMs = 1000): number {
 }
 
 /**
- * The frame of a prototype screen: safe area, the banner, then the screen. With the device
- * setting off it shows only a way back, so a screen left open can't be used after the switch
- * is turned off.
+ * The frame of a screen of the record: safe area, the Beta line, then the screen. With the
+ * feature off it draws only a sentence and a way back, and its children (and so their queries)
+ * are never mounted. `children` is a function for that reason: a screen left open when an admin
+ * switches the feature off stops reading the record at once.
  */
-export const PrototypeScreen: React.FC<{ children: React.ReactNode; onBack: () => void }> = ({ children, onBack }) => {
+export const AnesthesiaScreen: React.FC<{ children: () => React.ReactNode; onBack: () => void }> = ({ children, onBack }) => {
   const colors = useThemeColors();
-  const { enabled } = useAnesthesiaPrototype();
+  const { enabled } = useAnesthesiaFeature();
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right', 'bottom']}>
-      <PrototypeBanner />
       {enabled ? (
-        children
+        <>
+          <BetaLine />
+          {children()}
+        </>
       ) : (
-        <View style={styles.off}>
-          <Text style={[styles.offText, { color: colors.text }]}>The anesthesia record prototype is turned off in Settings.</Text>
+        <View style={styles.off} testID="anesthesia-feature-off">
+          <Text style={[styles.offText, { color: colors.text }]}>{FEATURE_OFF_SCREEN}</Text>
           <BigButton label="Back" variant="outline" onPress={onBack} />
         </View>
       )}
@@ -69,6 +73,7 @@ const styles = StyleSheet.create({
   },
   offText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     textAlign: 'center',
   },
 });

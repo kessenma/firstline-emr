@@ -274,7 +274,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         <View style={styles.headerButton} />
       </View>
 
-      {/* Anesthesia record prototype: renders nothing unless the device setting is on. */}
+      {/* Anesthesia record (Beta): renders nothing unless the organization switched it on. */}
       {patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
         <AnesthesiaChartEntry
           patientId={patientInfo.id}

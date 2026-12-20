@@ -312,10 +312,12 @@ const styles = StyleSheet.create({
   },
   eventsTitle: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   eventLine: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontVariant: ['tabular-nums'],
   },
 });

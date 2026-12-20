@@ -32,6 +32,7 @@ import {
   ChartNoAxesColumn,
   Database,
   Languages,
+  FlaskConical,
   MessageSquare,
   MapPin,
   HardDriveDownload,
@@ -59,6 +60,7 @@ import { PatientIntakeView } from './sections/patientIntake';
 import { ClearTestDataView } from './sections/clearTestData';
 import { ProfileUpdateRequestsView } from './sections/profileUpdateRequests';
 import { TranslationServiceView } from './sections/translationService';
+import { BetaFeaturesView } from './sections/betaFeatures';
 import { PowerSyncServiceView } from './sections/powerSyncService';
 import { UserFeedbackView } from './sections/userFeedback';
 import { MissionsView } from './sections/missions';
@@ -191,6 +193,12 @@ const ADMIN_SECTIONS: SectionConfig[] = [
     title: 'Translation Service',
     subtitle: 'Translation health and testing',
     icon: Languages,
+  },
+  {
+    id: 'betaFeatures',
+    title: 'Beta Features',
+    subtitle: 'Switch on features that are still being tried',
+    icon: FlaskConical,
   },
   {
     id: 'userFeedback',
@@ -401,6 +409,9 @@ export default function AdminDashboardView({
 
         case 'translationService':
           return <TranslationServiceView />;
+
+        case 'betaFeatures':
+          return <BetaFeaturesView />;
 
         case 'userFeedback':
           return <UserFeedbackView />;

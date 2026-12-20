@@ -1,5 +1,5 @@
 // apps/mobile/src/components/patient-chart/anesthesia/parts.tsx
-// Small pieces every anesthesia prototype screen shares: the prototype banner, large buttons,
+// Small pieces every screen of the anesthesia record shares: the Beta line, large buttons,
 // choice chips, the number pad, the time choice ("now" or Earlier…) and the panel frame.
 //
 // Built for a gloved hand or a phone in a sterile bag (plan F14): targets are at least 48 pt
@@ -12,22 +12,22 @@ import { Button } from '../../ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
-import { PROTOTYPE_BANNER } from '@firstline/shared/anesthesia';
+import { BETA_BADGE, BETA_LINE } from '../../../utils/anesthesia/feature';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import type { PadKey } from '@firstline/shared/anesthesia';
 
 export type Colors = ReturnType<typeof useThemeColors>;
 
-/** The slim banner every prototype screen carries. */
-export const PrototypeBanner: React.FC = () => {
+/** The slim line every screen of the record carries while the feature is a beta. */
+export const BetaLine: React.FC = () => {
   const colors = useThemeColors();
   return (
     <View
       style={[styles.banner, { backgroundColor: colors.surfaceTertiary, borderBottomColor: colors.borderDark }]}
       accessibilityRole="text"
-      testID="anesthesia-prototype-banner"
+      testID="anesthesia-beta-line"
     >
-      <Text style={[styles.bannerText, { color: colors.text }]}>{PROTOTYPE_BANNER}</Text>
+      <Text style={[styles.bannerText, { color: colors.text }]}>{BETA_LINE}</Text>
     </View>
   );
 };
@@ -270,6 +270,33 @@ export const Panel: React.FC<{
   );
 };
 
+/** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
+export const BetaBadge: React.FC<{ testID?: string }> = ({ testID }) => {
+  const colors = useThemeColors();
+  return (
+    <Text
+      style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
+      accessibilityLabel={BETA_BADGE}
+      testID={testID ?? 'anesthesia-beta-badge'}
+    >
+      {BETA_BADGE}
+    </Text>
+  );
+};
+
+/**
+ * One line of a list: the bullet in its own column, so a long line wraps under its own text
+ * and never under the bullet.
+ */
+export const BulletLine: React.FC<{ children: string; style?: StyleProp<TextStyle> }> = ({ children, style }) => (
+  <View style={styles.bulletRow}>
+    <Text style={style} accessibilityElementsHidden importantForAccessibility="no">
+      {'•'}
+    </Text>
+    <Text style={[style, styles.bulletText]}>{children}</Text>
+  </View>
+);
+
 /** A form's own errors and "check this value" notes, as plain text lines. */
 export const Notes: React.FC<{ lines: readonly string[]; tone?: 'note' | 'error'; testID?: string }> = ({
   lines,
@@ -294,14 +321,32 @@ export const Notes: React.FC<{ lines: readonly string[]; tone?: 'note' | 'error'
 };
 
 const styles = StyleSheet.create({
+  betaBadge: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
+    overflow: 'hidden',
+    alignSelf: 'center',
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  bulletText: {
+    flex: 1,
+  },
   banner: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 3,
     borderBottomWidth: 1,
   },
   bannerText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.25),
+    fontWeight: typography.fontWeight.medium,
     textAlign: 'center',
   },
   bigButton: {
@@ -335,10 +380,12 @@ const styles = StyleSheet.create({
   },
   sectionLabelText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   sectionHint: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   chips: {
     flexDirection: 'row',
@@ -467,5 +514,6 @@ const styles = StyleSheet.create({
   },
   noteText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
 });

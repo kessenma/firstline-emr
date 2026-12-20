@@ -11,6 +11,7 @@ import { Info } from 'lucide-react-native';
 import { BottomSheet } from '../../BottomSheet';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
+import { BulletLine } from './parts';
 import {
   ADDITIVE_BASIS,
   CHECK_DOES_NOT,
@@ -152,7 +153,7 @@ export const LimitInfoSheet: React.FC<{ visible: boolean; onClose: () => void; t
 
         <Text style={[styles.infoHeading, { color: colors.text }]}>What it does not do</Text>
         {CHECK_DOES_NOT.map((line) => (
-          <Text key={line} style={text}>{`• ${line}`}</Text>
+          <BulletLine key={line} style={text}>{line}</BulletLine>
         ))}
 
         <Text style={[styles.infoHeading, { color: colors.text }]}>Two local anesthetics in one case</Text>
@@ -186,10 +187,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   small: {
     fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
   },
   info: {
     width: 48,
@@ -204,13 +207,16 @@ const styles = StyleSheet.create({
   },
   lineMain: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   line: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   over: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   sheet: {
@@ -219,21 +225,26 @@ const styles = StyleSheet.create({
   },
   infoStrong: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   infoHeading: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.bold,
     marginTop: spacing.sm,
   },
   infoText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   infoSmall: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   quote: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontStyle: 'italic',
     borderLeftWidth: 3,
     paddingLeft: spacing.md,

@@ -1,4 +1,4 @@
-// The prototype's phone-only pieces: facts read from the chart and the on/off switch. The
+// The record's phone-only pieces: facts read from the chart, the gate and ids. The
 // shared logic is tested in packages/shared/src/anesthesia.
 import { MINUTE_MS } from '@firstline/shared/anesthesia';
 import { at, iso } from '@firstline/shared/anesthesia/testing';
@@ -11,7 +11,9 @@ import {
   weightKgText,
   weightLine,
 } from '../anesthesia/chartFacts';
-import { ANESTHESIA_PROTOTYPE_KEY, createPrototypeSwitch } from '../anesthesia/prototypeSwitch';
+import { BETA_BADGE, BETA_LINE, FEATURE_OFF_SCREEN, FEATURE_TITLE, isAnesthesiaOn } from '../anesthesia/feature';
+import { newRecordId } from '../anesthesia/ids';
+import { isUuid } from '@firstline/shared/anesthesia';
 
 describe('anesthesia chart facts', () => {
   test('initials only', () => {
@@ -59,49 +61,50 @@ describe('anesthesia chart facts', () => {
   });
 });
 
-describe('anesthesia prototype switch', () => {
-  const memory = () => {
-    const values = new Map<string, boolean>();
-    return {
-      values,
-      getBoolean: (key: string) => values.get(key),
-      set: (key: string, value: boolean) => void values.set(key, value),
-    };
-  };
-
-  test('off until someone turns it on, and it stays as set', () => {
-    const storage = memory();
-    const sw = createPrototypeSwitch(storage);
-    expect(sw.get()).toBe(false);
-    sw.set(true);
-    expect(sw.get()).toBe(true);
-    expect(storage.values.get(ANESTHESIA_PROTOTYPE_KEY)).toBe(true);
-    expect(createPrototypeSwitch(storage).get()).toBe(true);
-    sw.set(false);
-    expect(sw.get()).toBe(false);
+describe('the one gate: the organization’s beta feature', () => {
+  test('on only when the profile lists the anesthesia record', () => {
+    expect(isAnesthesiaOn({ betaFeatures: ['anesthesia_record'] })).toBe(true);
+    expect(isAnesthesiaOn({ betaFeatures: ['other', 'anesthesia_record'] })).toBe(true);
   });
 
-  test('listeners hear changes only, until they unsubscribe', () => {
-    const sw = createPrototypeSwitch(memory());
-    const heard = jest.fn();
-    const stop = sw.subscribe(heard);
-    sw.set(false);
-    expect(heard).not.toHaveBeenCalled();
-    sw.set(true);
-    sw.set(true);
-    expect(heard).toHaveBeenCalledTimes(1);
-    stop();
-    sw.set(false);
-    expect(heard).toHaveBeenCalledTimes(1);
+  test('off for no profile, an older server without the list, an empty list, or another feature', () => {
+    expect(isAnesthesiaOn(null)).toBe(false);
+    expect(isAnesthesiaOn(undefined)).toBe(false);
+    expect(isAnesthesiaOn({})).toBe(false);
+    expect(isAnesthesiaOn({ betaFeatures: null })).toBe(false);
+    expect(isAnesthesiaOn({ betaFeatures: [] })).toBe(false);
+    expect(isAnesthesiaOn({ betaFeatures: ['anesthesia'] })).toBe(false);
   });
 
-  test('storage that throws reads as off', () => {
-    const sw = createPrototypeSwitch({
-      getBoolean: () => {
-        throw new Error('no storage');
+  test('the words on screen', () => {
+    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(BETA_BADGE).toBe('Beta');
+    expect(FEATURE_TITLE).toBe('Anesthesia record');
+    expect(FEATURE_OFF_SCREEN).toContain('Nothing recorded is removed.');
+  });
+});
+
+describe('ids for new rows', () => {
+  test('a random uuid v4 the server accepts, from the given random source', () => {
+    let next = 0;
+    const source = {
+      getRandomValues: (bytes: Uint8Array) => {
+        for (let i = 0; i < bytes.length; i += 1) {
+          next = (next + 37) % 251;
+          bytes[i] = next;
+        }
+        return bytes;
       },
-      set: () => {},
-    });
-    expect(sw.get()).toBe(false);
+    };
+    const id = newRecordId(source);
+    expect(isUuid(id)).toBe(true);
+    expect(id[14]).toBe('4');
+    expect('89ab').toContain(id[19]);
+    expect(newRecordId(source)).not.toBe(id);
+  });
+
+  test('without a random source it still gives a well-formed id', () => {
+    expect(isUuid(newRecordId({}))).toBe(true);
+    expect(isUuid(newRecordId())).toBe(true);
   });
 });

@@ -126,6 +126,11 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     // Offline code list for phones (Q93); absent on older servers (the common list then).
     ...(isPhoneCodeList(o.phoneCodeList) ? { phoneCodeList: o.phoneCodeList } : {}),
     ...(demo ? { demo } : {}),
+    // Beta features the organization switched on (anesthesia plan, D21). Absent on a server
+    // from before that work, which reads as "all off".
+    ...(Array.isArray(o.betaFeatures)
+      ? { betaFeatures: o.betaFeatures.filter((k): k is string => typeof k === 'string') }
+      : {}),
   };
 }
 
