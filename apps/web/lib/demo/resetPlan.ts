@@ -87,6 +87,21 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
+  // The anesthesia record (a beta feature, off after every reset) and its switch. A visitor who
+  // switches it on and charts a pretend case leaves nothing for the next one.
+  "org_feature_flags",
+  "surgical_cases",
+  "case_staff",
+  "case_events",
+  "case_doses",
+  "case_fluids",
+  "case_readings",
+  "case_checklist",
+  "case_controlled_drugs",
+  "anesthesia_assessments",
+  "case_templates",
+  "drug_list",
+  "la_limit_tables",
   // Patient messaging (Telegram) and intake links
   "telegram_threads",
   "telegram_thread_participants",
