@@ -8,6 +8,14 @@ import { TABLES } from '../../db/powerSyncSchema';
 
 export type AccountType = 'Doctor' | 'Triage';
 
+/**
+ * offline_queue is shared: staff messages, Telegram messages, media, translations and patient
+ * photos queue there too and are sent by their own screens. This service reads, counts and
+ * deletes only its own rows; it used to take every row and delete the ones it didn't know,
+ * so queued messages and photos were lost on the next sync start.
+ */
+const OWN_ROWS = `table_name IN ('${TABLES.USERS}', '${TABLES.USER_PROFILE_LOGS}')`;
+
 interface ProfileChange {
   field: string;
   oldValue: any;
@@ -287,7 +295,7 @@ export class OfflineAccountSwitcherService {
 
     // Get all pending items
     const pendingItems = await powerSync.query<OfflineQueueItem>(
-      `SELECT * FROM ${TABLES.OFFLINE_QUEUE} ORDER BY created_at ASC`,
+      `SELECT * FROM ${TABLES.OFFLINE_QUEUE} WHERE ${OWN_ROWS} ORDER BY created_at ASC`,
     );
 
     console.log('[OfflineAccountSwitcher] Found', pendingItems.length, 'pending items');
@@ -367,7 +375,7 @@ export class OfflineAccountSwitcherService {
     }
 
     const result = await powerSync.query<{ count: number }>(
-      `SELECT COUNT(*) as count FROM ${TABLES.OFFLINE_QUEUE}`,
+      `SELECT COUNT(*) as count FROM ${TABLES.OFFLINE_QUEUE} WHERE ${OWN_ROWS}`,
     );
 
     return result[0]?.count || 0;
@@ -384,7 +392,7 @@ export class OfflineAccountSwitcherService {
     }
 
     return await powerSync.query<OfflineQueueItem>(
-      `SELECT * FROM ${TABLES.OFFLINE_QUEUE} ORDER BY created_at ASC`,
+      `SELECT * FROM ${TABLES.OFFLINE_QUEUE} WHERE ${OWN_ROWS} ORDER BY created_at ASC`,
     );
   }
 
@@ -398,7 +406,7 @@ export class OfflineAccountSwitcherService {
       return;
     }
 
-    await powerSync.execute(`DELETE FROM ${TABLES.OFFLINE_QUEUE}`);
+    await powerSync.execute(`DELETE FROM ${TABLES.OFFLINE_QUEUE} WHERE ${OWN_ROWS}`);
     console.log('[OfflineAccountSwitcher] ✅ Queue cleared');
   }
 

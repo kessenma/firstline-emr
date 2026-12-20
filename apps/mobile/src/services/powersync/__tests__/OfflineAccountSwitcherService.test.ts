@@ -119,3 +119,21 @@ describe('processPendingQueue', () => {
     expect(post).not.toHaveBeenCalled();
   });
 });
+
+describe('the shared offline_queue', () => {
+  it("reads, counts and clears only the switcher's own rows", async () => {
+    service.query.mockResolvedValue([]);
+    await offlineAccountSwitcher.getPendingCount();
+    await offlineAccountSwitcher.processPendingQueue();
+    await offlineAccountSwitcher.getPendingItems();
+    await offlineAccountSwitcher.clearQueue();
+
+    const sql: string[] = [...service.query.mock.calls, ...service.execute.mock.calls].map(
+      (call: unknown[]) => String(call[0]),
+    );
+    expect(sql).toHaveLength(4);
+    for (const q of sql) {
+      expect(q).toContain("table_name IN ('users', 'user_profile_logs')");
+    }
+  });
+});
