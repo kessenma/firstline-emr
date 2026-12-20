@@ -633,7 +633,8 @@ Branches: `anesthesia` was merged into `main` on 20 Dec 2026. `anesthesia-next` 
 Android phone on 20 Dec 2026 (three signed cases, offline entries, the app killed mid-case). The
 number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
 simulator only, not on Android and not on a large iPhone. The phone fixes of 20 Dec 2026 and the
-demo's doctor entry were seen on the iPhone simulator against a local server and a local demo.
+demo's doctor entry were seen on the iPhone simulator against a local server and a local demo. The
+Android start-up crash fix and the record's forms were seen on an Android emulator.
 
 **Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
 the list below. Until then the feature stays Beta.
@@ -663,6 +664,10 @@ Things the build decided by default and a clinician should confirm or change:
   not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
   straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**
   on Profile, or **Sign in with an account instead** and then **Back to the demo**).
-- Android: Back in the admin's limit-table form (it asks before dropping a typed row) is covered
-  by tests only. So is every other Android behaviour of the phone fixes of 20 Dec 2026 (branch
-  `anesthesia-fixes-2`): they were looked at on the iPhone simulator, not on an Android phone.
+- Android: the number pad above Save, Back in every form of the record and the phone fixes of
+  20 Dec 2026 were looked at on an Android emulator (API 37), not on a real phone. An emulator
+  does not show the edge-swipe Back gesture, other keyboards, a display cutout or real touch.
+- Android, outside the record: the app closes when Android re-creates its screen while it is open
+  (seen by changing the display size or font size in Settings). Not fixed: the documented fix
+  brings the app back on the home screen, so an open form would still be lost.
+- Android, outside the record: the Notifications and Profile titles sit under the status bar.
