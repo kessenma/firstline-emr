@@ -552,6 +552,9 @@ From the survey board, 19 Dec 2026.
 | Q19 | TestFlight? | Ask right before; internal testers first |
 | Q20 | Which Bluetooth device to test with? | Decide when that experiment starts |
 | Q21 | Write to Stanford? | Yes; the lead drafts the email for Kyle to send |
+| Q22 | TestFlight for internal testers? | Wait until the server side is in, then one build with everything |
+| Q23 | The record on the public demo? | Switch it on for the demo now |
+| 20 Dec | Docs | Write user docs for the record and mark it Beta everywhere until an anesthesiologist has looked it over. The orthopedic workflow was looked over by a practicing orthopedic surgeon and is not beta |
 
 ## Open questions
 
