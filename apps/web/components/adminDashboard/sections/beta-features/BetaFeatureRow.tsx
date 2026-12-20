@@ -1,16 +1,35 @@
 // apps/web/components/adminDashboard/sections/beta-features/BetaFeatureRow.tsx
 //
-// One beta feature in the admin list: its name, what it is, who switched it last, and the
-// switch. On a demo the switch is shown and locked: one visitor switching a feature would switch
-// it for everyone, and a feature the demo has on for all (BETA_FEATURES_ON_IN_DEMO) says so.
+// One beta feature in the admin list: its name with the small Beta badge beside it, what it is,
+// who switched it last, and the switch. On a demo the switch is shown and locked: one visitor
+// switching a feature would switch it for everyone, and a feature the demo has on for all
+// (BETA_FEATURES_ON_IN_DEMO) says so.
 //
 // Kept apart from the view and its view model so it can be drawn with made-up values.
 "use client"
 
 import { Loader2 } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
-import { ALWAYS_ON_IN_DEMO_NOTE, isAlwaysOnInDemo, type BetaFeatureState } from "@firstline/shared/beta-features"
+import {
+  ALWAYS_ON_IN_DEMO_NOTE,
+  betaNoteFor,
+  isAlwaysOnInDemo,
+  type BetaFeatureState,
+} from "@firstline/shared/beta-features"
+import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge"
 import { DEMO_SECTION_NOTE } from "@/lib/demo/adminSections"
+
+const INTRO_WHAT = "These features are built but still being tried."
+const INTRO_SWITCHING =
+  "Each one is off until you switch it on, and a switch changes it for everyone in your organization, on the web and in the phone app. It can take a minute to reach other people's screens. Switching a feature off hides it and stops new entries; nothing already recorded is removed."
+
+/**
+ * The lines above the list. On a demo the switches are locked, so the sentences about
+ * switching ("Each one is off until you switch it on", and the rest) are left out.
+ */
+export function betaFeaturesIntro(demo: boolean): string {
+  return demo ? INTRO_WHAT : `${INTRO_WHAT} ${INTRO_SWITCHING}`
+}
 
 /** "Switched on by Amira Haddad on 19 Dec 2026, 14:05", or null while it was never switched. */
 export function lastChangeLine(feature: BetaFeatureState): string | null {
@@ -48,7 +67,11 @@ export function BetaFeatureRow({
       data-beta-feature-locked={demo ? "yes" : undefined}
     >
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-foreground">{feature.title}</span>
+        {/* The same small badge the phone shows beside the feature's name. */}
+        <span className="flex flex-wrap items-center gap-2" data-beta-feature-name>
+          <span className="text-sm font-medium text-foreground">{feature.title}</span>
+          <BetaBadge note={betaNoteFor(feature.key)} />
+        </span>
         <span className="text-sm text-muted-foreground">{feature.description}</span>
         {demo ? (
           <span className="text-xs font-medium text-foreground" data-beta-feature-demo-line>

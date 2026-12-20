@@ -11,7 +11,7 @@ import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features"
 import { useDemo } from "@/components/demo/useDemo"
-import { BetaFeatureRow } from "./BetaFeatureRow"
+import { BetaFeatureRow, betaFeaturesIntro } from "./BetaFeatureRow"
 import { useBetaFeaturesViewModel } from "./BetaFeaturesViewModel"
 import { AnesthesiaSettingsView } from "./anesthesia/AnesthesiaSettingsView"
 
@@ -32,12 +32,7 @@ export function BetaFeaturesView({ isDialog }: { isDialog?: boolean }) {
     <div className={`flex flex-col gap-6 ${isDialog ? "" : "max-w-4xl"}`}>
       <Card>
         <CardHeader>
-          <CardDescription>
-            These features are built but still being tried. Each one is off until you switch it on, and a switch
-            changes it for everyone in your organization, on the web and in the phone app. It can take a minute to
-            reach other people{"'"}s screens. Switching a feature off hides it and stops new entries; nothing already
-            recorded is removed.
-          </CardDescription>
+          <CardDescription data-beta-features-intro>{betaFeaturesIntro(demo)}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {vm.features.length === 0 && (

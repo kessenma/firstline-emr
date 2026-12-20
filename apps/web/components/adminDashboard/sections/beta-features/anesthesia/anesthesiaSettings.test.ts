@@ -9,7 +9,9 @@ import {
   CHECK_DOES_NOT,
   CHECK_NOT_ADVICE,
   DRUG_LIST,
+  LIMIT_CHOICE_UNCHANGED,
   LIMITS_DIFFER,
+  NO_ANTIBIOTIC_ON_LIST,
   OWN_LIST_IN_USE,
   PUBLISHED_TABLES,
   TEMPLATES,
@@ -22,16 +24,17 @@ import {
   ALWAYS_ON_IN_DEMO_NOTE,
   ANESTHESIA_BETA_NOTE,
   ANESTHESIA_RECORD_FEATURE,
+  BETA_BADGE_LABEL,
   BETA_FEATURES,
   type BetaFeatureState,
 } from "@firstline/shared/beta-features";
 import { DEMO_BLOCKED_ADMIN_PARTS, DEMO_SECTION_NOTE } from "@/lib/demo/adminSections";
-import { BetaFeatureRow, demoSwitchLine } from "../BetaFeatureRow";
+import { BetaFeatureRow, betaFeaturesIntro, demoSwitchLine } from "../BetaFeatureRow";
 import { AnesthesiaSettingsBody, ClearanceSettingCard } from "./AnesthesiaSettingsView";
 import type { AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel";
 import { whoAndWhen } from "./AnesthesiaSettingsViewModel";
 import { DrugListCard } from "./DrugListCard";
-import { LimitTableCard } from "./LimitTableCard";
+import { LimitTableCard, readLimitTablePick } from "./LimitTableCard";
 import { TemplatesCard } from "./TemplatesCard";
 
 const text = (html: string) =>
@@ -152,6 +155,36 @@ describe("the limit-table choice", () => {
   test("the card proposes no dose", () => {
     expect(text(render(LimitTableCard, vm()))).not.toMatch(/recommended|suggested|give \d/i);
   });
+
+  test("nothing chosen: Save is off and says why, so a stray click leaves no row", () => {
+    const untouched = render(LimitTableCard, vm());
+    expect(untouched).toMatch(/<button[^>]*\sdisabled=""[^>]*data-limit-table-save|<button[^>]*data-limit-table-save[^>]*\sdisabled=""/);
+    expect(text(untouched)).toContain(LIMIT_CHOICE_UNCHANGED);
+    expect(readLimitTablePick("off", [], null)).toEqual({ ok: false, errors: [LIMIT_CHOICE_UNCHANGED], unchanged: true });
+    const inUse = { tableId: "statpearls" as const, ownRows: [] };
+    expect(readLimitTablePick("statpearls", [], inUse)).toMatchObject({ ok: false, unchanged: true });
+  });
+
+  test("a table that is not in use is sent; switching off after a pick is sent too", () => {
+    expect(readLimitTablePick("load_calc", [], null)).toEqual({ ok: true, value: { id: null, tableId: "load_calc", ownRows: [] } });
+    expect(readLimitTablePick("off", [], { tableId: "load_calc", ownRows: [] })).toEqual({
+      ok: true,
+      value: { id: null, tableId: null, ownRows: [] },
+    });
+  });
+
+  test("our own table is never sent empty: blank rows do not count, and a row must be readable", () => {
+    const blank = { name: "", mgPerKg: "", maxMg: "", epiMgPerKg: "", epiMaxMg: "" };
+    const row = { ...blank, name: "Madeupcaine", mgPerKg: "2,5" };
+    expect(readLimitTablePick("own", [], null)).toEqual({ ok: false, errors: ["Add at least one row to your own table."] });
+    expect(readLimitTablePick("own", [blank, { ...blank, name: "  " }], null)).toEqual({
+      ok: false,
+      errors: ["Add at least one row to your own table."],
+    });
+    expect(readLimitTablePick("own", [{ ...blank, name: "Madeupcaine" }], null)).toMatchObject({ ok: false });
+    expect(readLimitTablePick("own", [blank, row], null)).toEqual({ ok: true, value: { id: null, tableId: "own", ownRows: [row] } });
+    expect(readLimitTablePick("own", [row], { tableId: "own", ownRows: [row] })).toMatchObject({ ok: false, unchanged: true });
+  });
 });
 
 describe("the drug list", () => {
@@ -189,6 +222,31 @@ describe("the drug list", () => {
       expect(shown).not.toMatch(/\bmax\b|\bmin\b|per kg|range/i);
       expect(shown).toContain("it holds no dose and no limit");
     }
+  });
+
+  test("an own list with no drug marked as an antibiotic says the reminder cannot clear, in one plain line", () => {
+    const html = render(DrugListCard, vm({ drugs: [drug()] }));
+    expect(html.match(/data-drug-list-no-antibiotic/g)).toHaveLength(1);
+    expect(text(html)).toContain(NO_ANTIBIOTIC_ON_LIST);
+    // Plain words: not an alert, no warning colour.
+    const line = html.split("data-drug-list-no-antibiotic")[0].split("<p").pop() ?? "";
+    expect(line).not.toMatch(/role="alert"|red|amber|yellow|destructive/);
+    // Nothing is marked for the admin: the row still says it has no marks.
+    expect(text(html.split('data-drug="madeupcaine"')[1].split("</tr>")[0])).toContain("Spinal none");
+  });
+
+  test("the line is gone once a drug that is offered is marked, and is back when that drug is switched off", () => {
+    const marked = drug({ id: "d-2", key: "samplecillin", name: "Samplecillin", unit: "g", route: "IV", antibiotic: true });
+    expect(text(render(DrugListCard, vm({ drugs: [drug(), marked] })))).not.toContain(NO_ANTIBIOTIC_ON_LIST);
+    expect(text(render(DrugListCard, vm({ drugs: [drug(), { ...marked, active: false }] })))).toContain(NO_ANTIBIOTIC_ON_LIST);
+  });
+
+  test("no line while the built-in list is in use, or when no template in use has the antibiotic reminder", () => {
+    expect(text(render(DrugListCard, vm()))).not.toContain(NO_ANTIBIOTIC_ON_LIST);
+    const quiet = { id: "t-1", key: "hand_block", name: "Made-up hand block", reminders: ["round_overdue"], active: true } as unknown as CaseTemplateRow;
+    expect(text(render(DrugListCard, vm({ drugs: [drug()], templates: [quiet] })))).not.toContain(NO_ANTIBIOTIC_ON_LIST);
+    const reminding = { ...quiet, reminders: ["antibiotic_before_incision"] } as unknown as CaseTemplateRow;
+    expect(text(render(DrugListCard, vm({ drugs: [drug()], templates: [reminding] })))).toContain(NO_ANTIBIOTIC_ON_LIST);
   });
 });
 
@@ -252,6 +310,31 @@ describe("the beta mark on the admin screens", () => {
       expect(html).toContain(`data-anesthesia-setting="${part}"`);
     }
   });
+
+  test("the Anesthesia record row carries the same badge beside its name, as on the phone", () => {
+    const anesthesia: BetaFeatureState = {
+      ...BETA_FEATURES.find((f) => f.key === ANESTHESIA_RECORD_FEATURE)!,
+      enabled: true,
+      changedAt: "2026-12-20T03:00:00.000Z",
+      changedById: null,
+      changedByName: "Made-up Admin",
+    };
+    const row = (feature: BetaFeatureState, demo = false) =>
+      renderToStaticMarkup(React.createElement(BetaFeatureRow, { feature, demo, waiting: false, onChange: () => {} }));
+    for (const html of [row(anesthesia), row({ ...anesthesia, enabled: false, changedAt: null }), row(anesthesia, true)]) {
+      // Beside the name: inside the same line as the title, before the description.
+      const name = html.split("data-beta-feature-name")[1].split(anesthesia.description)[0];
+      expect(name).toContain("Anesthesia record");
+      expect(name.match(/data-beta-badge/g)).toHaveLength(1);
+      expect(text(name)).toContain(BETA_BADGE_LABEL);
+      expect(name).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
+      expect(html.match(/data-beta-badge/g)).toHaveLength(1);
+    }
+    // A beta feature without a sentence of its own gets the word alone, never the anesthesia one.
+    const other = row({ ...anesthesia, key: "something_else", title: "Something else" });
+    expect(other.match(/data-beta-badge/g)).toHaveLength(1);
+    expect(other).not.toContain(ANESTHESIA_BETA_NOTE);
+  });
 });
 
 describe("on a demo", () => {
@@ -285,6 +368,16 @@ describe("on a demo", () => {
     expect(demoSwitchLine({ key: "something_else", enabled: true })).toBe(DEMO_SECTION_NOTE);
     expect(demoSwitchLine({ key: ANESTHESIA_RECORD_FEATURE, enabled: false })).toBe(DEMO_SECTION_NOTE);
     expect(row(true, { enabled: false })).toMatch(/<button[^>]*role="switch"[^>]*\sdisabled=""/);
+  });
+
+  test("the lines above the list leave out switching: nobody can switch anything on a demo", () => {
+    const onDemo = betaFeaturesIntro(true);
+    expect(onDemo).toBe("These features are built but still being tried.");
+    expect(onDemo).not.toMatch(/switch/i);
+    const elsewhere = betaFeaturesIntro(false);
+    expect(elsewhere.startsWith(onDemo)).toBe(true);
+    expect(elsewhere).toContain("Each one is off until you switch it on");
+    expect(elsewhere).toContain("nothing already recorded is removed.");
   });
 
   test("on an organization's server the row is as before: who switched it, and a switch that moves", () => {
