@@ -129,6 +129,7 @@ export default function BetaFeaturesView() {
             {draft ? (
               <LimitsView
                 settings={draft}
+                inUse={vm.limitChoice.settings}
                 onChange={(next) => {
                   vm.clearLimitError();
                   setDraft(next);

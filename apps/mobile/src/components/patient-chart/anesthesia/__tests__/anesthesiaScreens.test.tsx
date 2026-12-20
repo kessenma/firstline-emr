@@ -18,10 +18,14 @@ import { LimitsView } from '../LimitsView';
 import {
   CHECK_NOT_ADVICE,
   DEFAULT_LIMIT_SETTINGS,
+  LIMIT_CHOICE_UNCHANGED,
   LIMITS_DIFFER,
   LOAD_CALC_TABLE,
+  OWN_TABLE_NEEDS_A_ROW,
+  OWN_TABLE_SOURCE_LINE,
   STATPEARLS_TABLE,
   emptyOwnRow,
+  type LimitSettings,
 } from '@firstline/shared/anesthesia';
 import { WatcherView } from '../WatcherView';
 
@@ -483,5 +487,98 @@ describe('the local anesthetic limit check', () => {
     expect(onChange).toHaveBeenCalledWith({ tableId: 'own', ownRows: [{ ...emptyOwnRow(), name: 'Lidocaine', mgPerKg: '4', maxMg: '280' }] });
     fireEvent.press(getByText('Add a row'));
     expect(onChange).toHaveBeenLastCalledWith({ tableId: 'own', ownRows: [settings.ownRows[0], emptyOwnRow()] });
+  });
+
+  describe('the admin’s save of the table', () => {
+    const save = (settings: LimitSettings, inUse: LimitSettings = DEFAULT_LIMIT_SETTINGS, onSave = jest.fn(), onChange = jest.fn()) => ({
+      onSave,
+      onChange,
+      ...render(<LimitsView settings={settings} inUse={inUse} onChange={onChange} onClose={jest.fn()} onSave={onSave} />),
+    });
+    const disabled = (button: { props: { accessibilityState?: { disabled?: boolean } } }) => button.props.accessibilityState?.disabled === true;
+
+    it('a tap on a choice only changes the draft: nothing is saved', () => {
+      const { onSave, onChange, getByLabelText } = save(DEFAULT_LIMIT_SETTINGS);
+      fireEvent.press(getByLabelText('Table: Our own table'));
+      fireEvent.press(getByLabelText('Table: StatPearls table'));
+      expect(onChange).toHaveBeenCalledTimes(2);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('nothing chosen yet: Save is off and says why, so a stray tap leaves no row', () => {
+      const { onSave, getByTestId, queryByTestId } = save(DEFAULT_LIMIT_SETTINGS);
+      expect(getByTestId('anesthesia-limits-problem').props.children).toBe(LIMIT_CHOICE_UNCHANGED);
+      expect(disabled(getByTestId('anesthesia-limits-save'))).toBe(true);
+      fireEvent.press(getByTestId('anesthesia-limits-save'));
+      expect(queryByTestId('anesthesia-limits-confirm')).toBeNull();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('the table already in use is not saved again', () => {
+      const inUse = { tableId: 'statpearls' as const, ownRows: [] };
+      const { onSave, getByTestId } = save(inUse, inUse);
+      expect(disabled(getByTestId('anesthesia-limits-save'))).toBe(true);
+      fireEvent.press(getByTestId('anesthesia-limits-save'));
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('our own table with no complete row: nothing can be saved, and the screen says what is missing', () => {
+      const cases: [LimitSettings['ownRows'], string][] = [
+        [[], OWN_TABLE_NEEDS_A_ROW],
+        [[emptyOwnRow()], 'Type the drug.'],
+        [[{ ...emptyOwnRow(), name: 'Madeupcaine' }], 'Madeupcaine: type mg per kg, a maximum in mg, or both.'],
+      ];
+      for (const [ownRows, why] of cases) {
+        const { onSave, getByTestId, queryByTestId, unmount } = save({ tableId: 'own', ownRows });
+        expect(getByTestId('anesthesia-limits-problem').props.children).toBe(why);
+        expect(disabled(getByTestId('anesthesia-limits-save'))).toBe(true);
+        fireEvent.press(getByTestId('anesthesia-limits-save'));
+        expect(queryByTestId('anesthesia-limits-confirm')).toBeNull();
+        expect(onSave).not.toHaveBeenCalled();
+        unmount();
+      }
+    });
+
+    it('a published table saves only after a second, deliberate tap that shows its source', () => {
+      const { onSave, getByTestId, getByText, queryByTestId } = save({ tableId: 'statpearls', ownRows: [] });
+      expect(queryByTestId('anesthesia-limits-problem')).toBeNull();
+      fireEvent.press(getByTestId('anesthesia-limits-save'));
+      // The question, with the table's name, source and address in view. Still nothing saved.
+      expect(getByTestId('anesthesia-limits-confirm')).toBeTruthy();
+      expect(getByText('Use this table for the whole organization?')).toBeTruthy();
+      expect(getByText(STATPEARLS_TABLE.name)).toBeTruthy();
+      expect(getByText(`Source: ${STATPEARLS_TABLE.source}`)).toBeTruthy();
+      expect(getByText(STATPEARLS_TABLE.sourceUrl!)).toBeTruthy();
+      expect(getByText(CHECK_NOT_ADVICE)).toBeTruthy();
+      expect(onSave).not.toHaveBeenCalled();
+      // Go back: the list again, nothing saved.
+      fireEvent.press(getByTestId('anesthesia-limits-confirm-back'));
+      expect(queryByTestId('anesthesia-limits-confirm')).toBeNull();
+      expect(onSave).not.toHaveBeenCalled();
+      // Again, and yes.
+      fireEvent.press(getByTestId('anesthesia-limits-save'));
+      fireEvent.press(getByText('Yes, use this table'));
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('our own table with a complete row asks the same way, with the rows that would be used', () => {
+      const settings = { tableId: 'own' as const, ownRows: [{ ...emptyOwnRow(), name: 'Madeupcaine', mgPerKg: '4' }] };
+      const { onSave, getByTestId, getByText } = save(settings);
+      fireEvent.press(getByTestId('anesthesia-limits-save'));
+      expect(getByText(OWN_TABLE_SOURCE_LINE)).toBeTruthy();
+      expect(getByText('Madeupcaine: 4 mg per kg')).toBeTruthy();
+      expect(onSave).not.toHaveBeenCalled();
+      fireEvent.press(getByTestId('anesthesia-limits-confirm-yes'));
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('switching the check off after a table was in use asks too', () => {
+      const { onSave, getByTestId, getByText } = save(DEFAULT_LIMIT_SETTINGS, { tableId: 'load_calc', ownRows: [] });
+      fireEvent.press(getByTestId('anesthesia-limits-save'));
+      expect(getByText('Switch the limit check off for the whole organization?')).toBeTruthy();
+      expect(onSave).not.toHaveBeenCalled();
+      fireEvent.press(getByText('Yes, switch the check off'));
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -8,6 +8,7 @@
 import {
   DEFAULT_LIMIT_SETTINGS,
   LIMIT_TABLE_IDS,
+  OWN_TABLE_SOURCE_LINE,
   PUBLISHED_TABLES,
   formatClock,
   formatDay,
@@ -73,5 +74,5 @@ export function limitSourceLines(choice: LimitChoice, table: LimitTable | null):
   if (!table) return [];
   const published = PUBLISHED_TABLES.find((t) => t.id === table.id);
   if (published) return [`Source: ${published.source}`, ...(published.sourceUrl ? [published.sourceUrl] : [])];
-  return ["Source: your organization's own table, typed by an admin."];
+  return [OWN_TABLE_SOURCE_LINE];
 }

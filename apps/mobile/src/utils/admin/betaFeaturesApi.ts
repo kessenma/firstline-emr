@@ -14,7 +14,6 @@ import {
   LIMIT_TABLE_IDS,
   formatClock,
   formatDay,
-  readOwnRows,
   type LimitSettings,
   type LimitTableChoiceInput,
   type LimitTableResponse,
@@ -68,20 +67,12 @@ export async function setBetaFeature(deps: AdminCallDeps, request: SetBetaFeatur
 
 /**
  * What goes to the server for a choice of limit table. The organization's own rows travel only
- * with the "own" choice, as typed; a published table or "off" sends none.
+ * with the "own" choice, as typed; a published table or "off" sends none. Whether a choice may
+ * be saved at all is `limitChoiceProblem` in @firstline/shared/anesthesia (limitChoiceSave.ts).
  */
 export function limitChoiceInput(settings: LimitSettings, id: string): LimitTableChoiceInput {
   const tableId = LIMIT_TABLE_IDS.find((t) => t === settings.tableId) ?? null;
   return { id, tableId, ownRows: tableId === 'own' ? settings.ownRows : [] };
-}
-
-/** Why a choice can't be saved yet, or null. Only the "own" table can be incomplete. */
-export function limitChoiceProblem(settings: LimitSettings): string | null {
-  if (settings.tableId !== 'own') return null;
-  const own = readOwnRows(settings.ownRows);
-  if (own.errors.length > 0) return own.errors[0];
-  if (own.rows.length === 0) return 'Your own table needs at least one complete row.';
-  return null;
 }
 
 export async function saveLimitChoice(deps: AdminCallDeps, settings: LimitSettings, id: string): Promise<LimitTableResponse> {

@@ -5,6 +5,10 @@
 // with its numbers and its source side by side, and a third the team types itself. The two
 // published tables disagree, and the screen says so: choosing is a clinical decision.
 //
+// Nothing is saved by tapping a choice. The admin's Save is off until something other than the
+// choice in use is picked (and, for our own table, a row is complete), then asks once more with
+// the table's source in view; the rules are in @firstline/shared/anesthesia (limitChoiceSave.ts).
+//
 // Every number shown here comes from @firstline/shared/anesthesia (localAnestheticLimits.ts), which names the
 // source of each and is pinned by a test. Nothing on this screen suggests a dose.
 import React, { useState } from 'react';
@@ -13,9 +17,12 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import {
   CHECK_NOT_ADVICE,
+  DEFAULT_LIMIT_SETTINGS,
   LIMITS_DIFFER,
   PUBLISHED_TABLES,
   emptyOwnRow,
+  limitChoiceConfirm,
+  limitChoiceProblem,
   readOwnRows,
   rowText,
   type LimitSettings,
@@ -82,20 +89,69 @@ export const LimitsView: React.FC<{
   settings: LimitSettings;
   onChange: (next: LimitSettings) => void;
   onClose: () => void;
-  /** With a save: the choice is a draft until an admin saves it for the whole organization. */
+  /**
+   * With a save: the choice is a draft until an admin saves it for the whole organization.
+   * Tapping a choice never saves. Save opens one more question that shows the table's source,
+   * and only its answer calls this.
+   */
   onSave?: () => void;
+  /** The choice saved for the organization. A draft that equals it is not saved again. */
+  inUse?: LimitSettings;
   saving?: boolean;
-  /** Why the draft can't be saved, or why the server refused it. */
+  /** Why the server refused the choice. */
   saveError?: string | null;
-}> = ({ settings, onChange, onClose, onSave, saving = false, saveError = null }) => {
+}> = ({ settings, onChange, onClose, onSave, inUse = DEFAULT_LIMIT_SETTINGS, saving = false, saveError = null }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const own = readOwnRows(settings.ownRows);
   const choose = (tableId: LimitTableId | null) => onChange({ ...settings, tableId });
   const setRow = (index: number, patch: Partial<OwnRowDraft>) =>
     onChange({ ...settings, ownRows: settings.ownRows.map((r, i) => (i === index ? { ...r, ...patch } : r)) });
   const input = [styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.background }];
   const chosen = settings.tableId === null ? null : (PUBLISHED_TABLES.find((t) => t.id === settings.tableId) ?? null);
+  // Why this draft can't be saved: nothing was chosen, or our own table has no complete row.
+  const problem = onSave ? limitChoiceProblem(settings, inUse) : null;
+
+  if (onSave && confirming && !problem) {
+    const asked = limitChoiceConfirm(settings);
+    // "Go back" sits where Save was and the button that saves is up in the body, under what it
+    // asks about: a second tap on the same spot can't save.
+    return (
+      <Panel
+        title="Save for the organization"
+        onClose={() => setConfirming(false)}
+        testID="anesthesia-limits-confirm"
+        footer={
+          <>
+            <Notes lines={saveError ? [saveError] : []} tone="error" />
+            <BigButton
+              label="Go back"
+              variant="outline"
+              onPress={() => setConfirming(false)}
+              disabled={saving}
+              testID="anesthesia-limits-confirm-back"
+            />
+          </>
+        }
+      >
+        <Text style={[styles.lead, { color: colors.text }]}>{asked.title}</Text>
+        {asked.lines.map((line, i) => (
+          <Text key={line} style={[i === 0 ? styles.confirmName : styles.body, { color: i === 0 ? colors.text : colors.textSecondary }]} selectable={i > 0}>
+            {line}
+          </Text>
+        ))}
+        <Text style={[styles.body, { color: colors.text }]}>{CHECK_NOT_ADVICE}</Text>
+        <BigButton
+          label={saving ? 'Saving…' : asked.yes}
+          onPress={onSave}
+          disabled={saving}
+          style={styles.confirmYes}
+          testID="anesthesia-limits-confirm-yes"
+        />
+      </Panel>
+    );
+  }
 
   return (
     <>
@@ -107,12 +163,17 @@ export const LimitsView: React.FC<{
           <>
             <Notes lines={saveError ? [saveError] : []} tone="error" />
             {onSave ? (
-              <BigButton
-                label={saving ? 'Saving…' : 'Save for the organization'}
-                onPress={onSave}
-                disabled={saving}
-                testID="anesthesia-limits-save"
-              />
+              <>
+                {problem ? (
+                  <Text style={[styles.body, { color: colors.text }]} testID="anesthesia-limits-problem">{problem}</Text>
+                ) : null}
+                <BigButton
+                  label="Save for the organization"
+                  onPress={() => setConfirming(true)}
+                  disabled={saving || problem !== null}
+                  testID="anesthesia-limits-save"
+                />
+              </>
             ) : null}
             <BigButton label="About the limit check" variant="outline" compact={!!onSave} onPress={() => setShowInfo(true)} />
           </>
@@ -216,6 +277,15 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.md,
     lineHeight: Math.round(typography.fontSize.md * 1.25),
     marginTop: spacing.xs,
+  },
+  confirmName: {
+    fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+    marginTop: spacing.md,
+  },
+  confirmYes: {
+    marginTop: spacing.xl,
   },
   choice: {
     borderWidth: 1.5,

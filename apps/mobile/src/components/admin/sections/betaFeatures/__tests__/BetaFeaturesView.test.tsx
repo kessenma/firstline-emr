@@ -1,7 +1,7 @@
 // The phone admin's Beta features section: the list with its switch, the small Beta badge beside
 // each feature's name, who switched it last, and the limit-table choice under the anesthesia record.
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import { NO_LIMIT_CHOICE } from '../../../../../utils/anesthesia/limitChoice';
 
 const mockSetEnabled = jest.fn(async () => {});
@@ -25,7 +25,14 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
   return { SafeAreaView: View, SafeAreaProvider: View };
 });
-jest.mock('../../../../patient-chart/anesthesia/LimitsView', () => ({ LimitsView: () => null }));
+// The table screen has its own tests; here it only records what the section hands it.
+const mockLimitsProps = jest.fn();
+jest.mock('../../../../patient-chart/anesthesia/LimitsView', () => ({
+  LimitsView: (props: Record<string, unknown>) => {
+    mockLimitsProps(props);
+    return null;
+  },
+}));
 
 import BetaFeaturesView from '../BetaFeaturesView';
 
@@ -103,5 +110,28 @@ describe('phone admin: Beta features', () => {
     const { getByText } = render(<BetaFeaturesView />);
     expect(getByText('Only an admin can change this.')).toBeTruthy();
     expect(getByText('Try again')).toBeTruthy();
+  });
+
+  it('opening the table screen saves nothing; it gets the choice in use, so an untouched draft cannot be saved', async () => {
+    const saveLimit = jest.fn(async () => true);
+    const inUse = { tableId: 'statpearls' as const, ownRows: [] };
+    mockVm = vm(true, { saveLimit, limitChoice: { settings: inUse, pickedByName: 'Amira Haddad', pickedAt: '2026-03-03T14:05:00.000Z' } });
+    mockLimitsProps.mockClear();
+    const { getByTestId } = render(<BetaFeaturesView />);
+    fireEvent.press(getByTestId('admin-beta-choose-limit-table'));
+    const props = mockLimitsProps.mock.calls[mockLimitsProps.mock.calls.length - 1][0];
+    expect(props.settings).toEqual(inUse);
+    expect(props.inUse).toEqual(inUse);
+    expect(saveLimit).not.toHaveBeenCalled();
+    // A choice changes the draft only; the save runs when the table screen asks for it.
+    act(() => props.onChange({ tableId: 'load_calc', ownRows: [] }));
+    expect(saveLimit).not.toHaveBeenCalled();
+    const after = mockLimitsProps.mock.calls[mockLimitsProps.mock.calls.length - 1][0];
+    expect(after.settings).toEqual({ tableId: 'load_calc', ownRows: [] });
+    expect(after.inUse).toEqual(inUse);
+    await act(async () => {
+      after.onSave();
+    });
+    expect(saveLimit).toHaveBeenCalledWith({ tableId: 'load_calc', ownRows: [] });
   });
 });
