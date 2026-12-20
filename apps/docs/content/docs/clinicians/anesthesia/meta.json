@@ -1,0 +1,11 @@
+{
+  "title": "Anesthesia record (beta)",
+  "pages": [
+    "index",
+    "before",
+    "during",
+    "surgeon-led",
+    "after",
+    "limit-check"
+  ]
+}

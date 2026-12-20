@@ -1,0 +1,66 @@
+---
+title: Local anesthetic limit check (beta)
+description: What the anesthesia record's one check shows for local anesthetics, how it asks before a dose that passes the limit, and what it does not do.
+---
+
+<BetaNote />
+
+The anesthesia record makes one check: it adds up the local anesthetic charted in a case and
+compares it with a limit table your organization picks. In the app's words: "A check, not
+advice. The clinician decides."
+
+## Off until an admin picks a table
+
+Published limits differ, so Firstline doesn't choose for you. Until an admin
+[picks a table](/admin/anesthesia-settings/#local-anesthetic-limit-table), there is no check.
+
+| Table | Drugs | Source, as the app names it |
+| --- | --- | --- |
+| **LoAD Calc (Geneva)** | Levobupivacaine, lidocaine, ropivacaine | [LoAD Calc, Geneva University Hospitals. Suppan et al., Healthcare 2021;9(7):799, Table 3.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8303623/) |
+| **StatPearls table** | Lidocaine, bupivacaine | [StatPearls, Local and Regional Anesthesia in Ophthalmology and Ocular Trauma, Table 1.](https://www.ncbi.nlm.nih.gov/sites/books/NBK574554/table/article-135278.table1/) |
+| **Our own table** | The rows an admin types | Your organization |
+
+The limits themselves are in the app, each beside its source. These docs don't repeat them.
+
+<Shot id="aneslimit-01-about" where="ios-sim" alt="The About the limit check sheet: what the check does, the table in use with its source, and the list What it does not do">
+  iOS app in the simulator, local stack, a limit table picked. A case with one local anesthetic
+  dose, the info button of the Local anesthetic limit check block: the sheet scrolled to The
+  table and What it does not do. Keep the limit numbers out of the picture.
+</Shot>
+
+## What it shows
+
+For a drug in the chosen table, the dose form:
+
+- asks **Without epinephrine** or **With epinephrine**;
+- takes the dose in mg, or as **Volume and strength**, and shows the working;
+- shows the mg given, mg per kg, the table's limit for this weight, and the percent of it.
+
+The **Now** tab and the **Summary** show the same lines.
+
+## "Save anyway?"
+
+A dose that would pass the limit asks once, under **Over the limit in your table**. **Save
+anyway** saves it; **Go back** returns to the form. A dose is never refused.
+
+## Two local anesthetics
+
+Each drug's percent is shown, and the percentages are added. The question is also asked when
+only the total passes the limit.
+
+## What it does not do
+
+- It proposes no dose.
+- It uses the weight on the chart as recorded. With no weight, only the table's maximum in mg
+  is checked.
+- It doesn't adjust for age, pregnancy, or heart, liver or kidney disease.
+- It counts only doses charted in this case, in mg or as a volume and a strength. It keeps no
+  24-hour total.
+- A drug that isn't in the table gets no check and no message.
+- A published table's own source may do more than this check does. The app says so beside
+  each table.
+
+## Related
+
+- [Anesthesia record settings](/admin/anesthesia-settings/)
+- [Status and limits](/leadership/status-and-limits/#clinical-limits)

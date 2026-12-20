@@ -1,0 +1,65 @@
+---
+title: "Anesthesia record: overview (beta)"
+description: What the anesthesia record is, who it is for, what it does not do, and where each part is explained.
+---
+
+<BetaNote />
+
+The anesthesia record keeps the record of the anesthetic of one operation: who was on the case,
+readings, doses, fluids and steps, then a signature. A case is charted in the iPhone app, also
+without a connection, and read and printed on the web chart. It records what a person taps;
+nothing is filled in for you.
+
+In the app, the record carries a **Beta** badge and the line "Beta. Not yet reviewed by an
+anesthesiologist."
+
+<Shot id="anes-01-chart-section" where="web" alt="The Anesthesia section of a patient chart on the web, with its Beta badge, the clearances, the newest assessment and the list of cases">
+  Local stack with the anesthesia record switched on, signed in as a doctor. A made-up patient's
+  chart with the Anesthesia section open: the Beta badge on the section header, Clearances
+  before surgery, the newest assessment and two cases in the list.
+</Shot>
+
+## Who it is for
+
+- An anesthesia provider working beside the surgeon.
+- A surgeon who leads the anesthetic while someone else watches the patient.
+- A surgeon giving local anesthetic only.
+
+Starting a case and charting need a **Doctor** account, so an anesthesia provider signs in with
+one. Other accounts can read the record.
+
+## What it does not do
+
+- **No dose suggestions.** The dose field always starts empty.
+- **No alarms and no sound.** A reading outside the usual range gets a "Check this value" note
+  when it is typed, and still saves.
+- **Not a monitor.** It reads nothing from a monitor, and it doesn't replace the monitor's own
+  alarm or a person watching the patient.
+- **One check only**: local anesthetic given against a limit table your organization picks.
+  See the [limit check](/clinicians/anesthesia/limit-check/).
+
+The templates, the drug list and the wording of the assessment are drafts, not yet checked by
+a clinician. The screens say so.
+
+## The pages
+
+<Cards>
+  <Card title="Before surgery" href="/clinicians/anesthesia/before/">
+    The assessment on the web, Ready, and the two clearance marks.
+  </Card>
+  <Card title="During surgery, on the phone" href="/clinicians/anesthesia/during/">
+    Start a case, rounds, doses, steps, corrections, handover and offline.
+  </Card>
+  <Card title="When the surgeon leads" href="/clinicians/anesthesia/surgeon-led/">
+    Who is watching, the watcher's screen and read-back.
+  </Card>
+  <Card title="After surgery" href="/clinicians/anesthesia/after/">
+    Recovery, Missing, Sign record, and the record on the web and on paper.
+  </Card>
+  <Card title="Local anesthetic limit check" href="/clinicians/anesthesia/limit-check/">
+    What the one check shows, and what it does not do.
+  </Card>
+</Cards>
+
+Admins: [Beta features](/admin/beta-features/) and
+[Anesthesia record settings](/admin/anesthesia-settings/).

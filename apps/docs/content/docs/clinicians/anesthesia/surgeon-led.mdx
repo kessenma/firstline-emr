@@ -1,0 +1,69 @@
+---
+title: When the surgeon leads (beta)
+description: Chart a case where the surgeon directs the anesthetic and someone else watches the patient, with the watcher's screen and read-back.
+---
+
+<BetaNote />
+
+Where there is no anesthesia provider, a surgeon can direct the anesthetic while someone else
+watches the patient and charts. Choose **Surgeon-led, with a watcher** when you
+[start the case](/clinicians/anesthesia/during/#start-a-case).
+
+## Who is watching
+
+The form asks **Who is watching the patient?**: someone other than the operating surgeon, if
+there is anyone.
+
+- Pick a person from the staff directory, or type a name.
+- A watcher without an account charts on a phone someone else is signed in to. The record says
+  whose sign-in was used.
+- **The operating surgeon** can be named too. The case still starts, and the record then says
+  "No separate person watching", on the chart and on the printed page.
+
+<Shot id="anessurgeon-01-who-is-watching" where="ios-sim" alt="The Start a case form for a surgeon-led case, with the question Who is watching the patient? and the choice The operating surgeon">
+  iOS app in the simulator, local stack, signed in as a doctor. Start a case, Surgeon-led, with a
+  watcher picked, scrolled to Who is watching the patient? with The operating surgeon and the
+  staff directory names. The Beta line must be at the top.
+</Shot>
+
+## The Watcher tab
+
+A surgeon-led case has one more tab, **Watcher**, for the person who only watches the patient:
+
+- One large **Round** button. Each round also asks **Responds to voice?**
+- **Planned drugs**: the template's drug buttons, as names only, and **Another drug…**
+- **Call for help** writes the time on the record. It calls nobody: shout as well.
+
+<Shot id="anessurgeon-02-watcher-tab" where="ios-sim" alt="The Watcher tab: the last round, a large Round button, the planned drugs as buttons and Call for help">
+  Same app, a running surgeon-led case on the Watcher tab after one round: the last readings,
+  the Round button, Planned drugs and Call for help.
+</Shot>
+
+## Read-back
+
+1. The surgeon calls out a dose.
+2. The watcher taps the drug and types the dose.
+3. The phone shows it large under **Read it back**. The watcher reads it aloud.
+4. **Confirm** once the person who called it agrees, or **Change** to fix it.
+
+The dose is saved only on **Confirm**, and the record keeps who called it out.
+
+<Shot id="anessurgeon-03-read-back" where="ios-sim" alt="The Read it back step: the drug and the typed dose shown large, with Confirm and Change">
+  Same app, Watcher tab, a planned drug tapped and a made-up dose typed, then Next: read it
+  back. The large dose with Confirm and Change.
+</Shot>
+
+## Afterwards
+
+The other tabs are the same as in any case. The surgeon reads the **Summary**, adds a note and
+signs: see [After surgery](/clinicians/anesthesia/after/). The watcher is named on the record.
+
+<Shot id="anessurgeon-04-summary" where="ios-sim" alt="The Summary of a signed surgeon-led case, with five tabs, the line Surgeon-led, with a watcher, and who was watching the patient">
+  Same app, a signed surgeon-led case with a watcher other than the surgeon: the top of the
+  Summary with the staffing line, Watching the patient and the monitors.
+</Shot>
+
+## Related
+
+- [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Anesthesia record: overview](/clinicians/anesthesia/)
