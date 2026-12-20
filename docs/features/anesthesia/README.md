@@ -1,0 +1,558 @@
+# Anesthesia record: plan
+
+Status: draft. Kyle answered the first round of questions on 19 Dec 2026 (see Decisions from
+Kyle). Next is a prototype inside the phone app, on its own branch, to show people.
+
+**Not clinical advice.** This plan was written from public sources by people who are not
+clinicians. Nothing here is used on a real patient before an anesthesia provider has tried the
+prototype and read the clinical parts (Phase 0). The briefings it rests on:
+
+| File | What it answers |
+| --- | --- |
+| [research/00-app-today.md](research/00-app-today.md) | What Firstline has and lacks today, with paths |
+| [research/01-clinical.md](research/01-clinical.md) | What anesthesia providers do, what the record must hold, what changes on missions |
+| [research/02-software-ux.md](research/02-software-ux.md) | How Epic, Oracle Health (Cerner) and tablet apps work for the person charting |
+| [research/03-human-factors.md](research/03-human-factors.md) | Surgeon alone or with an anesthetist, one phone or two, voice, automatic vitals, drug safety, regulation |
+| [research/04-questions-for-an-anesthetist.md](research/04-questions-for-an-anesthetist.md) | A long list of questions for a practitioner, kept as a reference; the prototype is what gets shown |
+
+In this plan "01 §4" means section 4 of briefing 01. Each briefing carries its own source links.
+
+## Goal
+
+A team on a surgical mission can keep the anesthesia record of an operation in Firstline: the
+assessment before, the minute-by-minute record during, and recovery after. It works when a
+surgeon operates beside an anesthesia provider, and when a surgeon directs the anesthetic with
+someone else watching the patient. It works on one phone with no internet.
+
+## The field in twelve lines
+
+- **Who:** an anesthesiologist (a doctor), a nurse anesthetist, an anesthetic officer, or, where
+  there is none of these, the surgeon with a helper. In poor countries most anesthesia is given by
+  non-doctors (01 §1).
+- **Before:** they assess the patient: history, allergies, weight, when the patient last ate, how
+  hard the airway will be (Mallampati class), how sick the patient is (ASA class I to VI), and the
+  plan. Then consent (01 §2).
+- **During:** they put the patient under (induction), keep them there (maintenance) and wake them
+  (emergence). They stay in the room the whole time (01 §2, §4a).
+- **What they write, during:** pulse and blood pressure at least every 5 minutes; oxygen level;
+  every drug with dose, route and time; fluids in, blood and urine out; what was done to the
+  airway; events with their times; anything that went wrong (01 §4).
+- **Kinds:** general (asleep, by gas or by vein), spinal (numb from the waist down), nerve block
+  (one limb), sedation, local only. On missions ketamine is common; it counts as general
+  anesthesia and is given as repeated timed doses (01 §3).
+- **After:** hand over to the recovery nurse, watch until the patient is awake and stable, write a
+  short note on complications (01 §2).
+- **The paper form** is one page: time runs left to right in 5-minute columns, drug rows on top,
+  a graph of blood pressure and pulse in the middle, events below, totals at the right
+  (02 §6). Epic and Cerner both copy this page.
+
+## Why this is needed
+
+Firstline follows a patient before and after an operation and stops at the theatre door
+([research/00-app-today.md](research/00-app-today.md)):
+
+| The record needs | Firstline today |
+| --- | --- |
+| An anesthesia provider on the team | No such role. 2 account types, 8 orthopedic specialties, 5 care-team roles (`apps/web/db/schema/patientCareTeam.ts`) |
+| The assessment before | "Cleared" is a status set by triage. No ASA class, airway or fasting field |
+| The operation itself | One `surgery_date` on the patient. No start, end, team or checklist |
+| Vitals every 5 minutes | A vitals sheet built for one set per clinic visit (`VitalsFormSheet.tsx`). No end-tidal CO2 |
+| Doses given | Nothing. Prescriptions and requests exist; a dose that was given has no home |
+| A copy for the host hospital | Patient export exists (`apps/web/app/api/patient/[id]/export`); it has no anesthesia part |
+
+The marketing site already shows an **Anesthesiologist** and a **Circulating Nurse** on the care
+team (`apps/site/components/aboutPage/sections/patient-dashboard-features/ActionsFeature.tsx`). The
+roadmap lists "specialties beyond orthopedics" as planned (`apps/docs/content/docs/about/roadmap.mdx`).
+
+## Options looked at
+
+### One phone or two
+
+| Option | What it gives | Cost | Verdict |
+| --- | --- | --- | --- |
+| **A. One charting device per case. Other phones on the case can watch.** | One record, one clock, one author at a time. Works offline. The surgeon's phone, when online, shows the record and can add surgical steps (incision, tourniquet) with one tap | The surgeon's view is only live when both phones reach the server | **Proposed** |
+| B. Two phones that both write everything | Each person charts what they see | Two records of one thing disagree: controlled-drug amounts differed in 15% of 11,603 cases between two systems (03 §6). Device clocks are off by 24 minutes on average in one survey (03 §6). Firstline phones only sync through the server (F11), so offline they can't see each other | Rejected |
+| C. One device, no second view | Simplest | The surgeon learns nothing during the case; the anesthetist can't see the surgeon's steps | Too little |
+| D. A direct link between two phones, no internet (Kyle's question, 19 Dec) | The second phone's view is live in a theatre with no network. iPhone to iPhone, Apple's Multipeer Connectivity uses Bluetooth and direct Wi-Fi with no router (F21) | A native module, so an app release; Apple devices only (an iPhone and an Android phone would need our own Bluetooth protocol); a pairing step | **An experiment in Phase 4**, on top of A: the charting phone stays the only writer and mirrors the case to the other |
+| E. A small server on site (mini PC and travel router) | Every phone syncs as usual with no internet, for the whole mission, not only the theatre. PowerSync's own answer to this: "run a self-hosted PowerSync Service and source database on a local server" (F21) | Hardware per site; someone to look after it; the iPhone app doesn't support self-hosted servers yet (`apps/docs/content/docs/leadership/status-and-limits.mdx`); moving the data to the main server afterwards | A separate plan, later (Q17) |
+
+Short answer: **the record must be complete from one device. A second phone adds a view and a few
+taps, never a second copy.** Offline, that second phone can be fed over a direct link (D); the
+design doesn't change, because the charting phone still writes everything. A tablet on the anesthesia machine is the natural charting device
+where a team has one; the tablet apps in 02 §3 (Graphium, Anesthesia Touch) work that way.
+
+### Who gives the anesthetic
+
+| Way of working | Real? | What the standards say | In the plan |
+| --- | --- | --- | --- |
+| Anesthesia provider beside the surgeon | The norm in hospitals | Provider present the whole time (03 §1) | Mode 1 |
+| Surgeon directs sedation, ketamine or a spinal; someone else watches | Yes, where there is no anesthetist: 1,216 ketamine procedures in Kenya, 283 regional anesthetics by one surgeon in India (03 §1). These are uncontrolled case series | Every sedation standard found wants a second trained person who only watches the patient. WHO, 2003: "Never induce anaesthesia when alone with the patient." | Mode 2, built around the watcher |
+| Surgeon injects local anesthetic, patient awake | Common (hand surgery, fracture blocks) | Outside the anesthesia standards when it is local infiltration alone (01 §1) | Mode 3, a short record |
+| Surgeon operates and is the only one watching | It happens | No standard found endorses it | The case may start; the record says so plainly (Kyle, Q4) |
+
+Kyle, 19 Dec: the orthopedic surgeons on these missions work in refugee centers and conflict
+zones and "weren't necessarily using anesthesia the same way it is used in modern hospitals". So
+modes 2 and 3 are not side cases here. The prototype gives all three modes the same care.
+
+## Outcome we want
+
+- An anesthesia provider opens a patient, does the assessment, runs the case on a phone or tablet
+  with no internet, hands over to recovery, and signs. The record syncs when the phone is online.
+- A surgeon with no anesthesia provider names who is watching the patient; that person charts on
+  a simpler screen.
+- The record reads like the paper page an anesthetist knows, and the words on screen are ones an
+  Epic or Cerner user recognises.
+- The host hospital gets a printable copy.
+- Nothing is charted that a person didn't tap.
+
+## Non-goals
+
+- **No alarms from vital signs.** That is patient monitoring, which is regulated as a medical
+  device in the US and the EU (F13).
+- **No dose advice or dose limits in a build that real patients are treated with**, until there
+  is a route through the rules (F13, F22). Kyle is open to going there later (Q6).
+- **No reading from monitors or Bluetooth devices in the first version** (Phase 5).
+- **No billing times, concurrency checks or attestations for billing.** Epic and Cerner spend much
+  of their design on these; missions don't bill.
+- **No scheduling of theatres.** A list of today's cases, nothing more.
+- **Not a replacement for the monitor's own alarm tone or for a person watching the patient.**
+- No change to how triage, prescriptions or Telegram work.
+
+## Findings that shape the plan
+
+| # | Finding | Where | Consequence |
+| --- | --- | --- | --- |
+| F1 | Firstline records nothing between "Cleared" and "Post-Op" | 00 | A new record per operation (D1) |
+| F2 | Minimum record: pulse and blood pressure at least every 5 minutes; drugs with dose, time, route; fluids; technique; positioning; events | 01 §4a (ASA, WHO-WFSA, UK) | The 5-minute round and the dose log are the core (D6) |
+| F3 | A monitor that isn't used is to be written down with the reason. Capnography is often absent: one theatre in Malawi had it in 2017 | 01 §4a, §6 | "Not available" is one tap and changes what counts as missing (D7) |
+| F4 | MSF, 2013: 41.0% general, 37.2% spinal, 7.3% local or regional. Ketamine counts as general anesthesia | 01 §3 | Starter templates: ketamine, spinal, general with a tube, block or local, sedation |
+| F5 | The provider is often not a doctor, and may be supervised | 01 §1 | Provider type and supervisor are fields (D11) |
+| F6 | Epic and Cerner share a shape: three stages; a timeline copied from the paper page; a case-type macro picked first; one big "next event" button that can be back-timed; reminders; a list of what is missing, then one sign action | 02 §1, §2, §8 | Copy the shape and the words (D1, D5, name table below) |
+| F7 | Neither puts charting during surgery on a phone in the sources found (one Epic site: mobile is "not meant to replace any intraprocedure documentation"; sources conflict). Tablet apps need a network. No mature open-source record was found | 02 §1, §3, §4 | There is no phone layout to copy. Offline on a phone is the gap |
+| F8 | Users complain of macros that chart things that didn't happen | 02 §8 | A template proposes; a person confirms (D5) |
+| F9 | Sedation standards require a watcher other than the operator | 03 §1, §2 | Mode 2 asks who is watching (D4) |
+| F10 | Two records of the same case drift apart; device clocks disagree | 03 §6 | One writer at a time (D2); every entry keeps its device and both times (D8) |
+| F11 | Phones sync only through the server. Every staff phone gets every patient's rows | `apps/powersync-server/config/sync-rules.yaml`, `apps/docs/content/docs/clinicians/mobile-app/index.mdx` | Two phones in a theatre with no internet can't see each other. One device must be enough (D2) |
+| F12 | Hand charts miss 23 to 31% of the time and flatten the extremes. In a study of nurses' theatre timestamps, errors were 1.3% when logged at once and 38% when logged over 20 minutes late | 03 §5, §2 | Tap at the moment; never pre-fill the last reading (D6) |
+| F13 | Storing and showing a record, timers and plain sums sit outside device rules or low on the US enforcement list. Alarms from vitals are device software in the US and class IIa or higher in the EU. Dose advice risks the same. The FDA decision-support guidance was reissued on 29 Jan 2026 | 03 §8 | Records only at first (D9). Get advice before Phase 6 |
+| F14 | Phones in theatre carry bacteria; one study found no extra infection with a phone in a sterile cover (0.7% vs 0.9%, small numbers). Surgeons', anesthetists' and nurses' bodies all ask for silenced, disciplined use | 03 §3 | The charting device stays with a non-sterile person; quiet during a case (D13) |
+| F15 | Voice entry: 91 to 97% of words right with offline speech-to-text in 2025; read-back makes entries more exact but adds time pressure | 03 §4 | A later phase, tried as an experiment first. The hands-free dictation is the base |
+| F16 | Reading a monitor by camera reached 97 to 99% in intensive-care studies (one a preprint). Standard Bluetooth profiles exist for oximeters and cuffs. The app has no Bluetooth today | 03 §5, 00 | A later phase, each tried as an experiment first |
+| F17 | Missions lose patients after the team leaves: studies with 6 months of follow-up found 22.3% complications, those silent on follow-up 1.2% | 01 §6 | The record stays on the chart; a copy for the host hospital (D15) |
+| F18 | Chart access goes by specialty; an anesthesia provider needs every surgical patient | `packages/shared/src/care-team/chart-access.ts` | An access rule for the new role (D11) |
+| F19 | ASA's pages carry a notice restricting copying | 01, "Could not verify" | Use our own wording for lists; ask ASA before quoting theirs in the product |
+| F20 | The paper form has a tourniquet mark. Mercy Ships' most common anesthesia event was a spinal wearing off in long surgery | 02 §6, 01 §6 | Elapsed timers for tourniquet and "since spinal" (D9) |
+
+| F21 | Two phones can talk with no internet. iPhone to iPhone, Multipeer Connectivity "uses infrastructure Wi-Fi networks, peer-to-peer Wi-Fi, and Bluetooth personal area networks". PowerSync itself "syncs through the server, not peer-to-peer", and suggests a local server where that isn't acceptable | [Apple](https://developer.apple.com/documentation/multipeerconnectivity), [PowerSync](https://docs.powersync.com/resources/architecture-guides/offline-first-pos), read 19 Dec 2026 | A direct link can mirror a case to a second phone without touching sync (option D). React Native wrappers exist but are young; check them in the experiment |
+| F22 | Apple's review rule 1.4.2: "Drug dosage calculators must come from the drug manufacturer, a hospital, university, health insurance company, pharmacy or other approved entity, or receive approval by the FDA or one of its international counterparts." | [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), read 19 Dec 2026 | A maximum-dose check can't ship in an App Store or external TestFlight build under Kyle's own name. Totals and mg per kg of a typed dose are sums, not a calculator of what to give; keep it that way (D9) |
+| F23 | WHO lets the Surgical Safety Checklist be reproduced whole and unchanged. A modified one must drop the WHO logo and carry: "Based on the WHO Surgical Safety Checklist, © World Health Organization 2009. All rights reserved." Adapting it locally is encouraged | [WHO](https://www.who.int/teams/integrated-health-services/patient-safety/research/safe-surgery/tool-and-resources), read 19 Dec 2026 | Ours is an adaptation (three timed steps on a phone): no logo, that line on the info sheet (D17) |
+| F24 | The Stanford Emergency Manual is under "a Creative Commons attribution-no commercial-no derivatives license"; contents may be altered only for local use or with explicit permission | [Stanford](https://emergencymanual.stanford.edu/use-disclaimer-copyright/), read 19 Dec 2026 | Offer the manual as its own unchanged PDF with attribution; don't rebuild it as app screens without asking them (D19) |
+| F25 | Kyle: on these missions anesthesia isn't practised as in a modern hospital | Kyle, 19 Dec 2026 | Surgeon-led and local-only cases get equal weight (D3, D4) |
+
+## Words on screen
+
+Familiar terms, plainer where a phone needs it.
+
+| Paper form | Epic | Cerner (Oracle Health) | Firstline, proposed |
+| --- | --- | --- | --- |
+| Pre-op box | Preprocedure navigator, Pre-Evaluation note, "Ready for Procedure" | Not read (its workbook wasn't fetched) | **Before**: Assessment, **Ready** |
+| The grid | Intraprocedure Timeline, Anesthesia Toolkit | Medications, Vital Signs Graphing, Event Pane | **During**: Timeline |
+| (none) | Macro | Macro (Execute / To Do) | **Template** |
+| (none) | Quick Event, "File at time" | To Do list | **Next step**, **Earlier…** |
+| Totals box | Totals | Cumulative amount | **Totals** |
+| Recovery box | Postprocedure navigator, "Anesthesia Stop/Handoff" | Finalize, Stop Data | **After**: Handover, Recovery |
+| (none) | Requirements | Deficiencies | **Missing** |
+| Signature | "Sign Record" | Finalize, signatures | **Sign record** |
+
+Epic and Cerner screen names come from hospital training sheets, not from the vendors' manuals,
+which sit behind a login (02, top). Each hospital's build differs.
+
+## Architecture decisions
+
+| # | Decision | Reason | Rejected |
+| --- | --- | --- | --- |
+| D1 | One record per operation, a **case**, in three stages: Before, During, After, then Sign record | F1, F6 | A new note type: a note can't hold a timeline or sync entry by entry |
+| D2 | One charting device per case at a time. The charting role passes by a **handover** entry. Other phones on the case read it, and may add surgical steps | F10, F11 | Two writers (option B above) |
+| D3 | Starting a case asks how it is staffed: (1) anesthesia provider present, (2) surgeon-led with a watcher, (3) local only | Options table | One mode that hides who did what |
+| D4 | Mode 2 asks "Who is watching the patient?" and wants a person other than the operating surgeon. That person charts on a simpler screen: the 5-minute round, "responds to voice?", doses the surgeon calls out | F9 | Letting the surgeon chart: sterile hands, and no standard supports it |
+| D5 | A template sets up the case: the likely drugs as buttons, the order of steps, the reminders. It charts nothing by itself | F8 | Cerner's "Execute" lines, which write to the record when the macro runs |
+| D6 | Vitals are entered as a round: one screen, a number pad, pulse, blood pressure, SpO2, then what the case's monitors add. The last reading shows as a grey hint, never as a filled value. A value outside the usual range warns and still saves, as vitals do today | F2, F12, `packages/shared/src/visits/vitals.ts` (`isOutsideRange`) | "Same as last" button: it produces the flat line hand charts are criticised for |
+| D7 | The monitors in use are ticked at the start. A missing one is recorded with a reason, and the Missing list follows it | F3 | Fixed required fields: they would block every case without capnography |
+| D8 | Every entry keeps when it happened, when it was typed, who typed it and on which device. A correction keeps the original, as visits and readings do (`entered_in_error`). After Sign record, changes are addenda | F10, 03 §8 | Editing in place |
+| D9 | The first version records, adds up and counts time: totals per drug and fluid, mg per kg of a typed dose, time since the last round, since the spinal, since the tourniquet went up, and reminders for things not yet charted (antibiotic, a round overdue). No limits, no colours for "too much", no alarms. Kyle is willing to go further later (Q6); that waits for Phase 6 | F13, F20, F22 | Dose limits and vitals alarms before there is a route through the rules (Phase 6, Q18) |
+| D10 | Vitals reuse `patient_observations` with a new category for readings during surgery; everything else gets new tables | They are already coded, timestamped, written offline and synced | One JSON blob per case: no partial sync, nothing to graph |
+| D11 | Anesthesia is a specialty, a care-team role and a provider type (anesthesiologist, nurse anesthetist, anesthetic officer, other doctor, surgeon) with an optional supervisor. The role opens the charts of patients on the theatre list. Whether it also becomes its own account type is open (Q7); the prototype doesn't need the answer | F5, F18 | Deciding the account type before the prototype has been tried |
+| D12 | An organization setting turns the feature on. It is off by default, so each phase can merge. The prototype uses a switch on the phone instead (D20) | Phasing rules | A build flag |
+| D13 | While a case is open on the charting device: the screen stays on, and in-app banners don't cover the screen | F14 | Sound from the phone: the monitor's tone must stay the loudest thing |
+| D14 | The surgeon's procedure note reads the case's times and technique; the anesthesia record doesn't repeat the operation | 03 §6: no double entry | Two places to type the same times |
+| D15 | A printable copy in the paper page's layout, from the web export. English first (Kyle, Q14) | F17 | A screenshot of the phone timeline |
+| D16 | Two clearances, shown side by side: **Triage: cleared** and **Anesthesia: ready**. An admin setting says which a patient needs before surgery: triage only (today's behaviour, the default), anesthesia only, or both. The existing status "Pre-Op / Cleared" is set when the needed ones are in | Kyle, Q8: "multiple types of cleared", depending on the mission, with admin settings | One clearance that means different things on different missions |
+| D17 | The WHO Surgical Safety Checklist is part of the case as three timed steps (before the anesthetic, before the cut, before the patient leaves), each with its items as ticks. An info button opens a sheet saying what it is and where it comes from | Kyle, Q10; F23 | Timestamps with no items |
+| D18 | A controlled-drug log in the first version: per case and drug, how much was drawn up, how much was given (added up from the doses), how much was wasted, and who witnessed the waste. Which drugs count is a mark on the drug list | Kyle, Q13; 03 §7 | Tracking stock across the mission: that is a pharmacy system |
+| D19 | The Stanford Emergency Manual is offered offline as its own unchanged PDF, with attribution, opened in the app's PDF viewer. Ask Stanford before shipping it | Kyle, Q12; F24 | Rebuilding its pages as app screens |
+| D20 | Before any server work: a prototype in the phone app behind a switch that is off by default, with its data kept on the phone only. It is what practitioners are shown | Kyle, Q1 and Q2: feedback on a build, not on a document | A separate mock-up tool; a 21-point sheet as the first contact |
+
+## Data model
+
+A sketch, not final names. No migration numbers here: generate them in the phase.
+
+| Table | Holds | Notes |
+| --- | --- | --- |
+| `anesthesia_assessments` | Before: ASA class and emergency mark, airway findings, fasting times, history as plus/minus items, plan, consent noted, ready or not, by whom | Allergies and weight are read from the chart, not copied. Weight shows the date it was measured |
+| `surgical_cases` | Patient, visit, mission, hospital, operation, staffing mode, technique(s), template, monitors in use and reasons for missing ones, status (planned, running, recovery, signed), who is charting and on which device, signed by and when | One per operation. Linked to a `patient_encounters` row |
+| `case_staff` | Case, person (a user, or a typed name for someone without an account), role (surgeon, anesthesia provider, supervisor, watcher, nurse), provider type, from, until | Handover closes one row and opens the next |
+| `case_events` | Case, kind, happened at, entered at, detail, author, device, status, replaces | Kinds: anesthesia start, time-out, induction, airway placed, incision, tourniquet up and down, surgery end, airway out, handover, anesthesia end, complication, note, monitor waived |
+| `case_doses` | Case, drug as typed and an optional code, strength, dose and unit, route, happened at, entered at, given by, called out by (mode 2), rate and stop time for a drip, status, replaces | No link to prescriptions |
+| `case_fluids` | Case, kind (fluid in, blood product, blood loss, urine), volume, time, author, status | |
+| `case_templates` | Name, technique, the steps in order, the drug buttons, the reminders, active or not | Per organization. Five starters, reviewed first (Q9) |
+| `drug_list` | Drug, strengths stocked, usual unit and route, class (for colour), controlled or not | Per organization. A pick list, not a rulebook |
+| `case_controlled_drugs` | Case, drug, amount drawn up, amount wasted, witness (a user or a typed name), when, author | The amount given is added up from `case_doses`, not typed twice (D18) |
+| `case_checklist` | Case, which pause, the items ticked, who led it, when | D17 |
+| A setting on the organization | Which clearances a patient needs before surgery | D16 |
+| `patient_observations` | The 5-minute readings | Existing table; new category; new codes for end-tidal CO2, oxygen fraction, pain and sedation scores |
+
+Each new table has to be considered for every list below. Tick them off in the phase that adds
+the table:
+
+- [ ] Drizzle schema and a generated migration listed in `_journal.json`
+- [ ] Baseline (`apps/web/db/baseline/schema.sql`)
+- [ ] Sync rules (`apps/powersync-server/config/sync-rules.yaml`): single-table SELECTs, no JOINs
+- [ ] Phone schema (`apps/mobile/src/db/powerSyncSchema.ts`) and `UPLOAD_ROUTES`
+      (`apps/mobile/src/services/powersync/uploadRoutes.ts`; its test fails if a synced table is missing)
+- [ ] Backup and restore (`apps/web/lib/backup/tables.ts`, `columnMaps.ts`)
+- [ ] Patient delete, patient export, demo seed and demo reset
+- [ ] Account deletion: entries stay under the author's name
+- [ ] OpenEMR exchange: decide per table whether it is sent; by default it is not (see Coordinating with)
+
+## Flows
+
+### Mode 1: anesthesia provider beside the surgeon
+
+```
+Theatre list → open case → Before: assessment → Ready
+  → pick template → tick monitors → Anesthesia start
+  → loop: [5-minute round] [dose] [fluid] [Next step] …
+       surgeon's phone, if online: watches; taps Incision / Tourniquet / Closure
+  → Surgery end → Airway out → Handover to recovery → Anesthesia end
+  → After: recovery readings, note on complications
+  → Missing list empty or each gap explained → Sign record
+```
+
+### Mode 2: surgeon-led, with a watcher
+
+```
+Surgeon opens the case before scrubbing: assessment, plan, the drugs and doses he expects
+  → "Who is watching the patient?" → names the watcher → hands over the device (or the
+     watcher takes charting on their own phone)
+Watcher's screen: big round button every 5 minutes (pulse, pressure, SpO2, responds to voice?)
+  + the planned drugs as buttons → surgeon calls a dose → watcher taps it → screen shows it
+     large → watcher reads it back → Confirm
+After closing: surgeon reads the record, adds his note, signs. The watcher is named on it.
+```
+
+### Mode 3: local only
+
+```
+Open case → drug, strength, volume, site, time → running total in mg and mg per kg
+  → optional readings → Sign record
+```
+
+### Handover between providers
+
+```
+Outgoing: Handover → the screen lists what is running (airway, lines, drips, last readings,
+  open reminders) → picks the incoming person → incoming confirms on the same device or takes
+  charting on their own → one event with both names and the time
+```
+
+### Late and missing entries
+
+- An entry typed for an earlier time shows both times ("14:05, typed 14:31").
+- After an emergency the record offers "Fill in what happened"; entries made then are marked late
+  (01 §4a: gaps are completed once the situation permits).
+- A round that was skipped stays a visible gap. Nothing fills it in.
+
+## Screens
+
+**Theatre list** (phone, tablet, web). Today's cases for the mission: patient, operation, status,
+who is on it. Opens from patients with a surgery date today or by "Start a case" on a chart.
+
+**Checklist.** The three pauses sit on the timeline as steps. Each opens its items; an info button
+explains the checklist in two paragraphs and carries WHO's credit line (F23).
+
+**Before.** One scroll: allergies and weight from the chart at the top, then ASA class, airway,
+fasting, history as plus/minus chips, plan, consent, **Ready**. Reachable on web too, since
+assessments often happen the day before at a desk.
+
+**During, phone upright.** The "now" view:
+
+```
+┌────────────────────────────────────┐
+│ M. Q. · 62 kg (weighed 2 days ago) │
+│ Allergy: penicillin                │
+│ Spinal · 0:42 since start          │
+├────────────────────────────────────┤
+│ trend strip: pressure ˅˄  pulse •  │
+│ last 118/72 · 76 · SpO2 98         │
+│ next round in 2:10                 │
+├────────────────────────────────────┤
+│ [ Round ]          [ Dose ]        │
+│ [ Fluid / loss ]   [ Note ]        │
+├────────────────────────────────────┤
+│ NEXT: Incision          [Earlier…] │
+└────────────────────────────────────┘
+```
+
+**During, phone on its side or tablet.** The paper page: time across in 5-minute columns, drug
+rows on top with totals at the right, the pressure-and-pulse graph in the middle, events below.
+Tapping a cell adds an entry at that time.
+
+**Watcher's screen** (mode 2). The round button, the planned drugs, "Call for help" which logs a
+time and nothing else, and the read-back step.
+
+**Surgeon's view.** Read-only timeline plus the surgical steps as buttons. Says plainly when it
+is not live ("last updated 14:02, this phone is offline").
+
+**After.** Handover summary, recovery readings on a slower timer, pain and nausea, a short note,
+then **Missing** and **Sign record**.
+
+**Admin.** The on/off setting, templates, the drug list.
+
+What the screens deliberately can't do: warn about a dose, sound an alarm for a reading, chart
+from a template without a tap, delete an entry, let two devices chart one case at once.
+
+## Better than the hospital systems, for a mission
+
+Things neither Epic nor Cerner needs to do, which a mission does:
+
+- Runs on a phone, with no network (F7).
+- "This monitor isn't here" is a normal answer (F3).
+- The provider may be a nurse or an officer, with or without a supervisor (F5).
+- Timers that matter in the field: since the spinal, since the last ketamine dose, tourniquet
+  time (F20).
+- The weight shows when it was measured; children on missions are often lighter than their age
+  suggests (01 §2).
+- The record stays with the patient after the team flies home, next to the Telegram follow-up,
+  and the host hospital gets a page it can file (F17).
+- A surgeon working without an anesthetist gets a record that says honestly who watched (F9).
+
+## Edge cases
+
+### People and roles
+
+| Case | Handling | Phase |
+| --- | --- | --- |
+| The watcher has no account | Named by typed text on `case_staff`; charts on the surgeon's or another signed-in device. The record says whose sign-in was used | 2 |
+| The anesthesia provider changes mid-case | Handover entry; `case_staff` rows show who held it when | 4 |
+| Two people try to chart one case | The second sees "Dr X is charting on another device" and may ask to take over; taking over offline is allowed and logged, and the server keeps both sets of entries with their devices if it happens | 4 |
+| A nurse anesthetist signs in as "Doctor" | The provider type on the profile and the record says what they are (Q7) | 1 |
+| An anesthesia provider is not on the patient's specialty | The anesthesia role or specialty opens charts on the theatre list (D11) | 1 |
+
+### Time and sync
+
+| Case | Handling | Phase |
+| --- | --- | --- |
+| The phone's clock is wrong | Each entry keeps device time; the server stores when it received it. On sync, a large gap between the two for a fresh entry is shown on the record | 2 |
+| The phone dies mid-case | Entries are saved one by one as they are made. Another device takes over by handover; if the first never syncs, its entries are lost and the gap shows | 2 |
+| The case is never signed | It stays "running" on the theatre list with its age; an admin can see unsigned cases | 3 |
+| The surgeon's phone is offline | It shows the last state it has and says so | 4 |
+| 5-minute readings flood the visit screens and every phone | A 2-hour case is about 24 rounds. Keep them out of the Visits card; measure sync size in Phase 0 | 0, 2 |
+
+### The record
+
+| Case | Handling | Phase |
+| --- | --- | --- |
+| A dose was charted by mistake | Struck through, kept, with who and when (D8) | 2 |
+| A dose with no weight on the chart | Saves; mg per kg is blank; "no weight" joins the Missing list | 2 |
+| Units | Doses keep the unit typed. No conversion between mg and micrograms by the app | 2 |
+| Drug not on the list | Free text allowed | 2 |
+| An emergency: no time to chart | "Fill in what happened" afterwards, entries marked late | 2 |
+| The patient has two operations | Two cases, each with its own record | 1 |
+| The case is cancelled after induction | Ends with a cancelled event and a reason; still signed | 3 |
+
+### Phone in theatre
+
+| Case | Handling | Phase |
+| --- | --- | --- |
+| Screen locks every 30 seconds | Keep-awake while a case is open on the charting device (a native change, so an app release) | 2 |
+| A call or message arrives | In-app banners are held back during a case; the phone's own Do Not Disturb is the user's to set, and the screen says so once | 2 |
+| Gloves, a sterile bag over the phone | Large targets, no swipes needed for the core actions, nothing that needs a long press | 2 |
+| Battery | The case screen shows battery level; below a threshold it suggests plugging in | 2 |
+
+## Phases
+
+One phase per branch. Each ends with something a person can see.
+
+### Phase 0: a prototype to show people
+
+Phone only. No server, schema or sync change. Data stays on the phone.
+
+- [ ] A switch in the app's settings, off by default, that shows the prototype
+- [ ] Start a case on a patient in each of the three modes: who is on it, who is watching,
+      template, monitors
+- [ ] During, upright: rounds on a number pad, doses, fluids and losses, notes, Next step and
+      Earlier…, timers, reminders, the checklist's three pauses
+- [ ] During, sideways: the paper page
+- [ ] The watcher's screen with read-back
+- [ ] A summary with the Missing list and a pretend Sign record
+- [ ] Totals and mg per kg only. No dose limits (Q18)
+- [ ] Screen stays on during a case, if it can be done without a new native module; else note it
+- [ ] Show it to the anesthesiology resident Kyle knows, with at most five questions (the long
+      sheet in `research/04` stays as a reference, not something to send)
+- [ ] Measure for Phase 2: sync size and Visits behaviour with 24 rounds per case, in a scratch database
+
+**Done when:** a 30-minute pretend case can be charted in each mode in the simulator and on a
+phone in airplane mode, and a practitioner has tried it and their comments are in this folder.
+
+### Phase 1: roles, the case, Before
+
+- [ ] Specialty, care-team role, provider type; the access rule (D11)
+- [ ] Decide D10 for good (reuse `patient_observations` or a new readings table) from Phase 0's measurement
+- [ ] `surgical_cases`, `case_staff`, `anesthesia_assessments`
+- [ ] The organization setting that turns the feature on, and the one for clearances (D16)
+- [ ] Theatre list and the Before screen on web and phone, offline on the phone
+- [ ] User docs for it, in `apps/docs`, in this phase
+
+**Done when:** with the setting on, an anesthesia provider can open a patient outside their
+specialty from the theatre list, complete an assessment offline, and it shows on the web chart
+after sync.
+
+### Phase 2: During, on one device
+
+- [ ] `case_events`, `case_doses`, `case_fluids`, templates, the drug list, the new reading codes
+- [ ] The "now" view, the grid, rounds, doses, fluids, Next step, Earlier…, reminders, timers
+- [ ] The three staffing modes, including the watcher's screen and read-back
+- [ ] Keep-awake and quiet mode (needs an app release)
+- [ ] Corrections that keep the original
+- [ ] The checklist's three pauses with the info sheet (D17)
+
+**Done when:** a 2-hour case can be charted on one phone in airplane mode in each of the three
+modes, and after sync the web shows the same timeline.
+
+### Phase 3: After, sign, print
+
+- [ ] Handover to recovery, recovery readings, the short note
+- [ ] Missing list and Sign record; addenda after signing
+- [ ] The printable page from the web export
+- [ ] Procedure note reads the case's times and technique (D14)
+- [ ] The controlled-drug log; an unrecorded waste joins the Missing list (D18)
+- [ ] The emergency manual as an offline PDF, once Stanford has answered (D19)
+
+**Done when:** a signed case prints as one page a paper-chart user can read without a legend.
+
+### Phase 4: the second device
+
+- [ ] Surgeon's live view and step buttons
+- [ ] Handover of charting between devices and between providers
+- [ ] "Someone else is charting" and take-over
+- [ ] The clock check on sync
+- [ ] Experiment: a direct link between two iPhones with no network (option D): pair by a code on
+      the charting phone, mirror the case, send step taps back. Written result before building
+
+**Done when:** with both phones online, a step tapped on the surgeon's phone shows on the charting
+device's timeline, and with the surgeon's phone offline the case still completes.
+
+### Phase 5: less typing (each an experiment first)
+
+Kyle wants all three tried (Q11). In this order, cheapest first:
+
+- [ ] Voice entry with read-back, built on the hands-free dictation
+- [ ] Reading the monitor with the camera, each value confirmed by a tap
+- [ ] A Bluetooth oximeter or cuff (needs a device to test with: Q20)
+
+**Done when:** each has a written result from the experiment, and only what a practitioner found
+faster than tapping is built.
+
+### Phase 6: dose checks and alarms, once there is a route through the rules
+
+Kyle is willing to go into medical-device territory and has physicians he can ask, sparingly
+(Q6). What stands in the way is not clinical review alone: Apple's rule for dosage calculators
+(F22) and the device rules in the US and the EU (F13).
+
+- [ ] Find the route: an approved entity to publish under (a hospital or university partner), or
+      regulatory advice on clearance
+- [ ] Maximum local anesthetic dose, as a calculation against a table the clinician picks
+- [ ] A per-patient emergency sheet with doses by weight
+- [ ] Reminders driven by readings, if the advice allows any
+
+**Done when:** it is written down who the publishing entity is or what clearance is needed, and
+which of these the app may offer under it.
+
+## Decisions from Kyle
+
+From the survey board, 19 Dec 2026.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| Q1 | Who can you ask? | He knows an anesthesiology resident who could go over parts. He is prototyping: put the work on a branch, maybe a TestFlight build, and get feedback on that, not on a 21-point sheet |
+| Q2 | What comes first? | A tappable version to show practitioners. Read with Q1: built in the app itself (D20) |
+| Q3 | One phone or two? | One charting device, a second that watches and taps steps. It must still work with one phone. He asked whether two phones could link over Bluetooth or a personal network offline: yes, see options D and E |
+| Q4 | Surgeon-led with nobody else to watch? | Let the case start; the record says so. These missions don't practise anesthesia as a modern hospital does (F25) |
+| Q5 | Phone or tablet? | Phone first; the tablet layout is a welcome extra |
+| Q6 | Sums, limits, alarms? | Record, totals, timers and reminders for now. He is fine with going into medical-device territory later and can ask physicians, without wearing out their goodwill |
+| Q8 | Who sets "Cleared"? | More than one kind of clearance, depending on the mission, with admin settings (D16) |
+| Q9 | Templates | Five starters, checked by a practitioner, editable by admins |
+| Q10 | WHO checklist in the case? | Yes, with an info button that opens a sheet explaining it (D17) |
+| Q11 | Which less-typing idea first? | Try all three |
+| Q12 | Emergency checklists? | Bundle them offline if the licence allows (D19, F24) |
+| Q13 | Controlled-drug log? | Yes, in the first version (D18) |
+| Q14 | Language of the printed copy | English first |
+| Q15 | Commit these docs? | Commit and push the branch `anesthesia-plan`, no merge |
+
+## Open questions
+
+On the survey page, board **Anesthesia workflow**:
+https://questions.testing.firstline.care/b/anesthesia. Work goes on with the default.
+
+| # | Question | Default |
+| --- | --- | --- |
+| Q7 | Accounts for nurse anesthetists, officers and watchers? | A Doctor account with an Anesthesia specialty and a provider type; a watcher without an account is named in text. Not needed for the prototype |
+| Q16 | How much should the prototype cover? | The three modes, the screen during surgery both ways up, the watcher's screen, a summary |
+| Q17 | Two phones with no internet: which route? | A direct phone link as a Phase 4 experiment; the on-site server as a separate, later plan |
+| Q18 | Dose maths in the prototype? | Totals and mg per kg only; no maximum-dose code until there is a route past Apple's rule |
+| Q19 | TestFlight for the prototype? | Ask right before. Internal testers first |
+| Q20 | Which Bluetooth oximeter or cuff to test with? | None bought yet; decide when Phase 5 starts |
+| Q21 | Write to Stanford about bundling the Emergency Manual? | Yes, a short email from Kyle; a draft will be ready |
+
+## Rules for agents working on this
+
+- pnpm 8, Node 22. Conventional Commits.
+- Drizzle migrations are generated (`pnpm --filter web db:generate`), never hand-written, and
+  must appear in `_journal.json`. Run `db:check-pending`.
+- Sync rules: single-table SELECTs, no JOINs, no ORDER BY or LIMIT.
+- The phone runs Hermes: no `AbortSignal.timeout()`, no `Buffer.from` on typed arrays.
+- Checks that exist: `check-types` and `test` in `apps/web` and `apps/mobile`, `test` in
+  `packages/shared`, and `node apps/docs/scripts/code-refs.mjs` after moving files.
+- User docs describe only what is built; write them in the phase that ships it.
+- **Nothing in the app may advise on a dose, compare a dose with a limit, or raise an alarm from a
+  reading** until Phase 6's advice is on file. If a task seems to need it, stop and add a question.
+- Clinical wording on screen is reviewed by a practitioner before release. Don't copy ASA's lists.
+- A new edge case goes into the tables above in the same branch that handles it.
+- Rebase on `main` before each phase.
+
+## Coordinating with
+
+- **OpenEMR compatibility** (`docs/features/openemr-compatibility/`): visits and readings are sent
+  to OpenEMR as FHIR. Readings taken during surgery must not go out by default (24 rounds a case),
+  and the new tables are Firstline-only at first. The HL7 guide for anesthesia records is still a
+  draft (02 §7).
+- **Specialties per instance** (roadmap): if that lands first, Anesthesiology becomes a setting,
+  not an addition to the fixed list in `packages/shared/src/constants/doctor-specialties.ts`.
+- **Account deletion** (`docs/features/account-deletion-plan.md`): case entries stay under the
+  author's name.
+- **Demo mode**: new tables need seed rows and a place in the reset.
+
+## Tracking
+
+| Phase | Status |
+| --- | --- |
+| Research | Done, 19 Dec 2026 |
+| 0 A prototype to show people | Starting, branch `anesthesia-prototype` |
+| 1 Roles, the case, Before | Not started |
+| 2 During, one device | Not started |
+| 3 After, sign, print | Not started |
+| 4 Second device | Not started |
+| 5 Less typing | Not started |
+| 6 After regulatory advice | Not started |
+
+**Next task:** Phase 0, the prototype in the phone app.
