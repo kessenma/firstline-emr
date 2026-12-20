@@ -348,6 +348,8 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | Two people try to chart one case | The second sees "Dr X is charting on another device" and may ask to take over; taking over offline is allowed and logged, and the server keeps both sets of entries with their devices if it happens | 4 |
 | A nurse anesthetist signs in as "Doctor" | The provider type on the profile and the record says what they are (Q7) | 1 |
 | An anesthesia provider is not on the patient's specialty | The anesthesia role or specialty opens charts on the theatre list (D11) | 1 |
+| In a surgeon-led case the operating surgeon is named as the watcher | Allowed. Matched by account, or by name when typed; the record then says "No separate person watching" on the header and the summary | 0 |
+| A monitor is not in use | The case can't start until each monitor has an answer; one that isn't in use takes a short reason, shown on the summary. Its fields are left out of the round | 0 |
 
 ### Time and sync
 
@@ -358,6 +360,9 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | The case is never signed | It stays "running" on the theatre list with its age; an admin can see unsigned cases | 3 |
 | The surgeon's phone is offline | It shows the last state it has and says so | 4 |
 | 5-minute readings flood the visit screens and every phone | A 2-hour case is about 24 rounds. Keep them out of the Visits card; measure sync size in Phase 0 | 0, 2 |
+| A round typed by hand lands 5 to 6 minutes after the last | A stretch counts as "no round" on the Missing list only past 6 minutes (5 plus 1 of grace) | 0 |
+| An entry is back-timed to before the case began | "Earlier…" on a step stops at the anesthesia start; no entry can be timed in the future | 0 |
+| Local only: nobody is doing rounds | No round countdown, no "round overdue" and no round gaps on the Missing list in that mode; rounds can still be charted | 0 |
 
 ### The record
 
@@ -370,6 +375,12 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | An emergency: no time to chart | "Fill in what happened" afterwards, entries marked late | 2 |
 | The patient has two operations | Two cases, each with its own record | 1 |
 | The case is cancelled after induction | Ends with a cancelled event and a reason; still signed | 3 |
+| A reading is far outside the graph's scale (20 to 200) | Its mark is pinned to the edge of the graph and the number is written beside it | 0 |
+| The same drug is charted in two units | Two totals, one per unit. Nothing is converted or added across units | 0 |
+| A struck entry | Stays on the record with who struck it and when; no longer counts in totals, timers, the page or the Missing list. A signed case can't be struck | 0 |
+| A step doesn't apply (no tourniquet) | "Skip" moves Next step on; the summary lists what was skipped. A skipped step can still be charted from "Other step…" | 0 |
+| The tourniquet goes up a second time | "Other step…" offers Tourniquet up again once it is down; the timer runs only while it is up | 0 |
+| The prototype switch is turned off while a case screen is open | The screen shows only a way back; the case stays on the phone and is there again when the switch is turned on | 0 |
 
 ### Phone in theatre
 
@@ -378,6 +389,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | Screen locks every 30 seconds | Keep-awake while a case is open on the charting device (a native change, so an app release) | 2 |
 | A call or message arrives | In-app banners are held back during a case; the phone's own Do Not Disturb is the user's to set, and the screen says so once | 2 |
 | Gloves, a sterile bag over the phone | Large targets, no swipes needed for the core actions, nothing that needs a long press | 2 |
+| Very large text size | Forms wrap and scroll; the number pad stays on screen and "Next field" brings the next field into view. The page's grid grows only a little so its rows and columns keep lining up | 0 |
 | Battery | The case screen shows battery level; below a threshold it suggests plugging in | 2 |
 
 ## Phases
@@ -388,22 +400,26 @@ One phase per branch. Each ends with something a person can see.
 
 Phone only. No server, schema or sync change. Data stays on the phone.
 
-- [ ] A switch in the app's settings, off by default, that shows the prototype
-- [ ] Start a case on a patient in each of the three modes: who is on it, who is watching,
+- [x] A switch in the app's settings, off by default, that shows the prototype
+- [x] Start a case on a patient in each of the three modes: who is on it, who is watching,
       template, monitors
-- [ ] During, upright: rounds on a number pad, doses, fluids and losses, notes, Next step and
+- [x] During, upright: rounds on a number pad, doses, fluids and losses, notes, Next step and
       Earlier…, timers, reminders, the checklist's three pauses
-- [ ] During, the page: the paper layout (F26)
-- [ ] The watcher's screen with read-back
-- [ ] A summary with the Missing list and a pretend Sign record
-- [ ] Totals and mg per kg only. No dose limits (Q18)
-- [ ] Screen stays on during a case, if it can be done without a new native module; else note it
+- [x] During, the page: the paper layout (F26). A view only: tapping a cell does not add an entry yet
+- [x] The watcher's screen with read-back
+- [x] A summary with the Missing list and a pretend Sign record
+- [x] Totals and mg per kg only. No dose limits (Q18)
+- [x] Screen stays on during a case, if it can be done without a new native module; else note it.
+      Noted: it can't. No module in the app can hold the screen on, so it waits for Phase 2
 - [ ] Show it to the anesthesiology resident Kyle knows, with at most five questions (the long
       sheet in `research/04` stays as a reference, not something to send)
 - [ ] Measure for Phase 2: sync size and Visits behaviour with 24 rounds per case, in a scratch database
 
 **Done when:** a 30-minute pretend case can be charted in each mode in the simulator and on a
 phone in airplane mode, and a practitioner has tried it and their comments are in this folder.
+
+How to turn it on, a walk-through to give a practitioner, and what was checked:
+[prototype.md](prototype.md).
 
 ### Phase 1: roles, the case, Before
 
@@ -548,7 +564,7 @@ https://questions.testing.firstline.care/b/anesthesia. Work goes on with the def
 | Phase | Status |
 | --- | --- |
 | Research | Done, 19 Dec 2026 |
-| 0 A prototype to show people | Starting, branch `anesthesia-prototype` |
+| 0 A prototype to show people | Built and charted in the simulator in all three modes, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
 | 1 Roles, the case, Before | Not started |
 | 2 During, one device | Not started |
 | 3 After, sign, print | Not started |
@@ -556,4 +572,4 @@ https://questions.testing.firstline.care/b/anesthesia. Work goes on with the def
 | 5 Less typing | Not started |
 | 6 After regulatory advice | Not started |
 
-**Next task:** Phase 0, the prototype in the phone app.
+**Next task:** Phase 0: try the prototype on a phone in airplane mode, then show it to a practitioner with the five questions in [prototype.md](prototype.md).
