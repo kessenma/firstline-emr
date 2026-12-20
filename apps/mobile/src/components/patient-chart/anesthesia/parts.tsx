@@ -5,8 +5,19 @@
 // Built for a gloved hand or a phone in a sterile bag (plan F14): targets are at least 48 pt
 // high, nothing needs a swipe or a long press, and text wraps instead of clipping at large
 // text sizes. Colors come from the theme only; none of them says anything about a value.
-import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, type ScrollView, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  BackHandler,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  type ScrollView,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { Delete, X } from 'lucide-react-native';
 import { Button } from '../../ui/Button';
 import { KeyboardForm } from './KeyboardForm';
@@ -225,9 +236,65 @@ export const TimeChoice: React.FC<{
   );
 };
 
+/** What the Back question says (Android's Back button or gesture on a form with something in it). */
+export const LEAVE_FORM_TITLE = 'Close this form?';
+export const LEAVE_NOTE_TITLE = 'Leave without saving the note?';
+export const LEAVE_FORM_MESSAGE = 'What you entered here is not saved yet.';
+export const LEAVE_FORM_STAY = 'Keep editing';
+export const LEAVE_FORM_LEAVE = 'Close without saving';
+
+/** Asks before something entered is dropped; `leave` runs only on "Close without saving". */
+function askBeforeLeaving(title: string, leave: () => void): void {
+  Alert.alert(title, LEAVE_FORM_MESSAGE, [
+    { text: LEAVE_FORM_STAY, style: 'cancel' },
+    { text: LEAVE_FORM_LEAVE, style: 'destructive', onPress: leave },
+  ]);
+}
+
+/**
+ * Android's Back button or gesture while a form is open: it closes the form, never the screen
+ * under it, and when the form was touched it asks first, so a typed entry is not lost by a
+ * stray swipe from the edge. `touched` is read when Back is pressed. Does nothing on iPhone,
+ * which has no such button.
+ */
+export function useFormBack(onClose: () => void, touched: React.RefObject<boolean>): void {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!touched.current) {
+        close.current();
+        return true;
+      }
+      askBeforeLeaving(LEAVE_FORM_TITLE, () => close.current());
+      return true;
+    });
+    return () => subscription.remove();
+  }, [touched]);
+}
+
+/**
+ * Android's Back on a screen that holds something typed but not saved (the note on the After
+ * tab): it asks first, and leaves only on "Close without saving". With nothing unsaved it
+ * stays out of the way and Back does what it always does.
+ */
+export function useUnsavedBack(unsaved: boolean, onLeave: (() => void) | undefined, title: string = LEAVE_NOTE_TITLE): void {
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+  useEffect(() => {
+    if (!unsaved) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      askBeforeLeaving(title, () => leave.current?.());
+      return true;
+    });
+    return () => subscription.remove();
+  }, [unsaved, title]);
+}
+
 /**
  * A full-height form inside the case screen: title, close, scrolling body, fixed footer. The
  * body and footer stay clear of the system keyboard (KeyboardForm): Save is never under it.
+ * Android's Back closes the form, and asks first once the form was touched (useFormBack).
  */
 export const Panel: React.FC<{
   title: string;
@@ -241,8 +308,18 @@ export const Panel: React.FC<{
   scrollRef?: React.RefObject<ScrollView | null>;
 }> = ({ title, onClose, children, footer, accessory, testID, scrollRef }) => {
   const colors = useThemeColors();
+  // A touch anywhere on the form counts: a chip chosen, a key of the number pad, a field tapped
+  // to type in. (The header's Cancel closes the form at once, so counting it changes nothing.)
+  const touched = useRef(false);
+  useFormBack(onClose, touched);
   return (
-    <View style={[styles.panel, { backgroundColor: colors.background }]} testID={testID}>
+    <View
+      style={[styles.panel, { backgroundColor: colors.background }]}
+      testID={testID}
+      onTouchStart={() => {
+        touched.current = true;
+      }}
+    >
       <View style={[styles.panelHeader, { borderBottomColor: colors.border }]}>
         <Text style={[styles.panelTitle, { color: colors.text }]} accessibilityRole="header">
           {title}
