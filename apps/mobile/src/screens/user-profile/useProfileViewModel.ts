@@ -1,7 +1,14 @@
 // apps/mobile/src/screens/user-profile/useProfileViewModel.ts
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Alert, AppState } from 'react-native';
 import { getApiUrl } from '../../config';
 import { TokenStorage } from '../../services/TokenStorage';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  accountTypeChangeAction,
+  profilePatchBody,
+  userAfterProfileSave,
+} from '../../utils/profileSync';
 import type { ProfileFormValuesBase } from '@firstline/shared/user';
 
 export interface ProfileFormValues extends ProfileFormValuesBase {
@@ -53,9 +60,17 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
   const [error, setError] = useState<string | null>(null);
 
   // Fetch profile data
-  const fetchProfile = useCallback(async () => {
+  const { user: authUser, updateUser } = useAuth();
+  const hasProfileRef = useRef(false);
+  const isEditingRef = useRef(false);
+  isEditingRef.current = isEditing;
+
+  // `quiet`: refresh behind the shown profile (no full-screen spinner), used when the account
+  // changed elsewhere or the app comes back to the foreground.
+  const fetchProfile = useCallback(async (options?: { quiet?: boolean }) => {
+    const quiet = options?.quiet === true && hasProfileRef.current;
     try {
-      setIsLoading(true);
+      if (!quiet) setIsLoading(true);
       setError(null);
 
       // Use auth token for API calls (not PowerSync token!)
@@ -91,18 +106,54 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
       console.log('✅ Profile fetched successfully');
 
       setProfile(data);
-      setFormData(data); // Initialize form data with profile data
+      hasProfileRef.current = true;
+      // Never replace what the person is typing: a quiet refresh during an edit only updates
+      // the loaded copy (Cancel then shows the fresh values).
+      if (!isEditingRef.current) setFormData(data);
     } catch (err) {
       console.error('❌ Error fetching profile:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load profile');
+      if (!quiet) {
+        setError(err instanceof Error ? err.message : 'Failed to load profile');
+      }
     } finally {
-      setIsLoading(false);
+      if (!quiet) setIsLoading(false);
     }
   }, [userId]);
 
   // Initial load
   useEffect(() => {
     fetchProfile();
+  }, [fetchProfile]);
+
+  // The account type can change outside this screen (Settings -> Switch Account Type). The
+  // screen stays mounted in its tab, so follow the signed-in user instead of showing the type
+  // it loaded at first.
+  const authAccountType: string | undefined = authUser?.accountType;
+  useEffect(() => {
+    const action = accountTypeChangeAction({
+      authAccountType,
+      loaded: profile,
+      edited: formData,
+      isEditing,
+    });
+    if (action === 'refetch') {
+      void fetchProfile({ quiet: true });
+    } else if (action === 'merge' && authAccountType) {
+      setProfile(prev => (prev ? { ...prev, accountType: authAccountType as any } : prev));
+      setFormData(prev => (prev ? { ...prev, accountType: authAccountType as any } : prev));
+    }
+    // Only a change of the signed-in user's type should trigger this, not every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authAccountType]);
+
+  // Changes made on the web or by an admin: refresh when the app comes back to the foreground.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active' && !isEditingRef.current) {
+        void fetchProfile({ quiet: true });
+      }
+    });
+    return () => sub.remove();
   }, [fetchProfile]);
 
   // Update form data field
@@ -135,6 +186,12 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
 
       console.log('💾 Saving profile changes...');
 
+      const changes = profilePatchBody(profile, formData);
+      if (Object.keys(changes).length === 0) {
+        setIsEditing(false);
+        return;
+      }
+
       const patchUrl = getApiUrl(`/user/${userId}`);
       console.log('💾 Saving to API URL:', patchUrl);
       const response = await fetch(patchUrl, {
@@ -143,17 +200,9 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          dob: formData.dob,
-          gender: formData.gender,
-          countries: formData.countries,
-          languages: formData.languages,
-          doctorSpecialty: formData.doctorSpecialty,
-          accountType: formData.accountType,
-          city: formData.city,
-        }),
+        // Only what was changed in the form: sending every loaded value wrote stale ones back
+        // (an account type switched in Settings after the screen loaded).
+        body: JSON.stringify(changes),
       });
 
       if (!response.ok) {
@@ -165,8 +214,11 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
       const updatedProfile = await response.json();
       console.log('✅ Profile saved successfully');
 
-      setProfile(updatedProfile);
-      setFormData(updatedProfile);
+      // The reply carries only some fields (no email, photo or admin flag): lay it over the
+      // loaded profile instead of replacing it, or those disappear from the screen.
+      const merged = { ...profile, ...updatedProfile };
+      setProfile(merged);
+      setFormData(merged);
       setIsEditing(false);
 
       // Update stored user data in TokenStorage
@@ -186,13 +238,23 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
         });
         console.log('✅ Local storage updated');
       }
+      // The rest of the app reads the signed-in user from AuthContext (Home, Settings, role
+      // colours): give it the saved values too.
+      if (authUser) {
+        await updateUser(userAfterProfileSave(authUser, updatedProfile));
+      }
     } catch (err) {
       console.error('❌ Error saving profile:', err);
-      setError(err instanceof Error ? err.message : 'Failed to save profile');
+      // Keep the form and what was typed: setting `error` replaced the whole screen with the
+      // load-error view, and its Retry reloaded the profile over the edits.
+      Alert.alert(
+        'Could not save',
+        err instanceof Error ? err.message : 'Failed to save profile',
+      );
     } finally {
       setIsSaving(false);
     }
-  }, [formData, profile, userId]);
+  }, [formData, profile, userId, authUser, updateUser]);
 
   // Cancel editing
   const handleCancel = useCallback(() => {
