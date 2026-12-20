@@ -588,3 +588,86 @@ Add each synced table to `UPLOAD_ROUTES`
   `ANESTHESIA_TEST_DATABASE_URL` pointing at a migrated and seeded scratch database.
 - End to end: `scripts/anesthesia/e2e.ts` against a local dev server (its header says how). It
   can be run again and again.
+
+## The two clearances (plan D16)
+
+Added by the web package. Rules and types: `packages/shared/src/anesthesia/webClearance.ts`.
+Server side: `apps/web/lib/anesthesia/clearance.ts`, `apps/web/lib/org/surgeryClearance.ts`.
+
+A chart shows two marks beside the patient's status:
+
+- **Triage: cleared** keeps its meaning: the status is "Pre-Op / Cleared" or further along.
+- **Anesthesia: ready** is read from the newest assessment that is not struck (`ready`). It is
+  never set on its own.
+
+### The setting
+
+An organization chooses which of them a patient needs before the status can be set to
+"Pre-Op / Cleared" (`SurgeryClearanceRule`):
+
+| Value | Meaning |
+| --- | --- |
+| `triage` | The default. Setting the status is the clearance, as before this setting existed. Nothing below applies |
+| `anesthesia` | The newest assessment must say Ready |
+| `both` | The assessment must say Ready and triage must have given its mark by hand |
+
+It is the column `organization_profile.surgery_clearance` (not synced). It is applied only
+while the anesthesia beta feature is on: with the feature off every server behaves as with
+`triage`, whatever is saved.
+
+`GET /api/org/profile` carries `surgeryClearance` while the feature is on, and no such field
+while it is off. Read it with `surgeryClearanceOf(profile)`: a profile without the field means
+`triage`.
+
+### Routes
+
+Under `/api/anesthesia`, same errors as the other routes.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /clearance-setting` | | `ClearanceSettingResponse`: `{ rule, applied }`. `rule` is the saved value, `applied` says whether the feature is on. Any approved account |
+| `POST /clearance-setting` | `{ rule }` | `ClearanceSettingResponse`. An admin, with the feature on |
+| `GET /clearance?patientId=` | | `PatientClearanceResponse`: `{ rule, needed, status, triage, anesthesia, missing, triageMarkByHand }`. An account that may open the chart; 404 otherwise |
+| `POST /clearance` | `{ patientId, cleared }` | `PatientClearanceResponse`. Triage gives its mark by hand, or takes it back |
+
+`POST /clearance` is for triage, coordinator and evacuation accounts and admins
+(`canGiveTriageMark`), with the feature on, and only when the setting is `both` (400 `invalid`
+otherwise: with any other setting the status says it). Every change is a new row in
+`patient_clearances` (`patient_id`, `kind`, `cleared`, who, when); the newest row is the one in
+use, and none is removed. Sending the state the mark already has adds nothing. The table is not
+synced; it goes with the patient on delete and is in server backups.
+
+In `PatientClearanceResponse`, `missing` lists the marks still needed before the status can be
+set (empty with `triage`, and empty for a patient already cleared), and `triageMarkByHand` says
+whether the hand mark is offered now.
+
+### Setting the status
+
+The routes that store a patient's status ask before a patient who is not cleared becomes
+"Pre-Op / Cleared": `PATCH /api/patient/{id}`, `PATCH /api/patient`, `PATCH /api/patient/assign`,
+and for a new patient `POST /api/patient` and `POST /api/patient/drafts/publish`. Any other
+status change, and a move back to cleared from a later status, is not asked about.
+
+With `triage` (or the feature off) nothing changes: same requests, same answers.
+
+With `anesthesia` or `both`, when a needed mark is missing:
+
+- A client that sends the header `x-clearance-check: 1` gets **409** `ClearanceRefusal`:
+  `{ code: 'clearance_missing', error, missing, rule }`. `error` is the sentence to show, for
+  example `This patient can't be set to Pre-Op / Cleared yet. Missing: "Anesthesia: ready".`
+  Nothing in the request is saved.
+- A client that does not send it (a phone that has not been updated) gets its usual **200**:
+  its other changes are saved, the status stays as it was, and the answer carries the same
+  `ClearanceRefusal` under `clearance` beside the patient. So an old phone's upload queue never
+  stalls on this, and its local status is put right by the next sync. A new patient sent as
+  cleared is stored as "Pre-Op / Not Cleared".
+
+`clearanceRefusalOf(body)` reads the refusal from either answer.
+
+For the phone package: send the header on a status change the user makes by hand and show
+`error`; show the two marks from `GET /clearance`; offer the hand mark when `triageMarkByHand`
+is true and `canGiveTriageMark` says the account may.
+
+Checks: `packages/shared/src/anesthesia/webClearance.test.ts`,
+`apps/web/lib/anesthesia/clearance.db.test.ts` (run with `CLEARANCE_TEST_DATABASE_URL`), and the
+clearance steps of `scripts/anesthesia/e2e.ts`.

@@ -19,6 +19,7 @@ import { getStaffDocumentVersionIds } from "./legal";
 import { getOrgProfile, toPublicProfile } from "./profile";
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { surgeryClearanceProfileField } from "./surgeryClearance";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 
 /**
@@ -26,6 +27,9 @@ import type { PublicOrgProfile } from "@firstline/shared/org";
  * (docs/features/demo-mode-contract.md); everywhere else the field is absent.
  * `betaFeatures` lists the keys of the beta features an admin has switched on
  * (@firstline/shared/beta-features); it is always present, and empty when all are off.
+ * While the anesthesia record is on it also carries `surgeryClearance`: which clearances a
+ * patient needs before surgery (read it with `surgeryClearanceOf` from
+ * @firstline/shared/anesthesia; a profile without the field means the default).
  */
 export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
   const [profile, versions, demo, betaFeatures] = await Promise.all([
@@ -34,5 +38,6 @@ export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
     demoProfileField(),
     enabledBetaFeatures(),
   ]);
-  return { ...toPublicProfile(profile, versions), betaFeatures, ...demo };
+  const clearance = await surgeryClearanceProfileField(betaFeatures);
+  return { ...toPublicProfile(profile, versions), betaFeatures, ...clearance, ...demo };
 }

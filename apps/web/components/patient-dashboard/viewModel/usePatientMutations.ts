@@ -5,7 +5,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
-import { updatePatient } from "@/lib/api"
+import { ClearanceMissingError, updatePatient } from "@/lib/api"
 import { useToast } from "@/components/hooks/useToast"
 import type { Patient } from "@/db/schema/patients"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
@@ -131,12 +131,16 @@ export function usePatientMutations(
                     data: { status: value, triagedBy: newTriagedBy },
                 })
             } catch (error) {
+                // A clearance the organization asks for is missing: say which one.
+                if (error instanceof ClearanceMissingError) {
+                    setToast({ title: "Status not changed", description: error.message, variant: "default" })
+                }
                 console.error(error)
             } finally {
                 setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
             }
         },
-        [session, statusMutation, triggerToast, setLoadingStates, queryClient],
+        [session, statusMutation, triggerToast, setToast, setLoadingStates, queryClient],
     )
 
     const handleTakeCase = useCallback(

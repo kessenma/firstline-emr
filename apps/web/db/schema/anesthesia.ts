@@ -433,6 +433,32 @@ export const laLimitTables = pgTable(
   (table) => [index("la_limit_tables_picked_at_idx").on(table.pickedAt)],
 );
 
+/**
+ * A clearance mark someone gave by hand (plan D16). Used for "Triage: cleared" when the
+ * organization asks for both clearances: triage can then say so before the status moves, since
+ * the status waits for the anesthesia assessment. Every change is a new row with who and when;
+ * the newest row of a patient and kind is the one in use. Nothing here is synced to phones:
+ * the web chart reads it through /api/anesthesia/clearance. "Anesthesia: ready" has no row
+ * here: it is read from the newest assessment.
+ */
+export const patientClearances = pgTable(
+  "patient_clearances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    patientId: uuid("patient_id")
+      .references(() => patients.id, { onDelete: "cascade" })
+      .notNull(),
+    kind: varchar("kind", { length: 32 }).notNull(),
+    cleared: boolean("cleared").notNull(),
+    markedById: uuid("marked_by_id").references(() => users.id, { onDelete: "set null" }),
+    markedByName: text("marked_by_name"),
+    markedAt: timestamp("marked_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("patient_clearances_patient_idx").on(table.patientId, table.kind, table.markedAt)],
+);
+
+export type PatientClearance = typeof patientClearances.$inferSelect;
+
 export type OrgFeatureFlag = typeof orgFeatureFlags.$inferSelect;
 export type SurgicalCase = typeof surgicalCases.$inferSelect;
 export type NewSurgicalCase = typeof surgicalCases.$inferInsert;

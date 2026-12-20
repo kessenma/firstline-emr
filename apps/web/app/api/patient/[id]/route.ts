@@ -23,6 +23,7 @@ import {
   denyWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { guardClearedMove } from "@/lib/anesthesia/clearance";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -474,6 +475,11 @@ export async function PATCH(
       // columns are rewritten from the rows, never from the request text.
       const legacyFields = oldAppLegacyFields(pickLegacyFields(patientUpdateData));
 
+      // Which clearances a patient needs before "Pre-Op / Cleared" (anesthesia plan D16).
+      // Does nothing with the organization's default setting.
+      const cleared = await guardClearedMove(request, patientId, existingPatient[0].status, updateData);
+      if (cleared.response) return cleared.response;
+
       // Perform update
       const updatedPatient = await db.transaction(async (tx) => {
         if (hasLegacyText(legacyFields)) {
@@ -507,6 +513,7 @@ export async function PATCH(
           patient: rowOnly
             ? dashboardRowView(updatedPatient[0])
             : updatedPatient[0],
+          ...cleared.extra,
         },
         { status: 200 },
       );

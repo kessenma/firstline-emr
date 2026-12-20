@@ -568,6 +568,13 @@
       "when": 1797739677397,
       "tag": "0080_anesthesia_record",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797742872071,
+      "tag": "0081_surgery_clearance",
+      "breakpoints": true
     }
   ]
 }
