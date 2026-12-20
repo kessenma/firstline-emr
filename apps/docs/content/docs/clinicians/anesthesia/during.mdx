@@ -1,0 +1,98 @@
+---
+title: During surgery, on the phone (beta)
+description: Start a case in the iPhone app and chart rounds, doses, fluids and steps, correct an entry, hand over charting, and keep charting without a connection.
+---
+
+<BetaNote />
+
+A case is charted in the iPhone app, one tap at a time, with or without a connection.
+
+## Start a case
+
+On a patient's chart, the **Anesthesia record** bar has **Start a case** and **Cases**.
+
+<Shots>
+  <Shot id="anesduring-01-chart-bar" where="ios-sim" alt="A patient chart in the iPhone app with the Anesthesia record bar, its Beta badge, and the buttons Start a case and Cases (1)">
+    iOS app in the simulator, local stack, anesthesia record on, signed in as a doctor. A made-up
+    patient's chart, top of the Info tab, with the Anesthesia record bar.
+  </Shot>
+  <Shot id="anesduring-02-start-form" where="ios-sim" alt="The Start a case form: the operation, the three ways a case is staffed, the people, technique, template and monitors">
+    Same app. Start a case on a made-up patient, nothing chosen yet, scrolled so Operation, How is
+    the case staffed? and the first people field show. The Beta line must be at the top.
+  </Shot>
+</Shots>
+
+- Type the **Operation** and choose the staffing: **Anesthesia provider present**,
+  **Surgeon-led, with a watcher** ([its own page](/clinicians/anesthesia/surgeon-led/)) or
+  **Local only**, a short record with no round countdown.
+- Name the people. Pick a **Technique** and a **Template**: it sets the order of steps and the
+  drug buttons, and charts nothing.
+- Mark each monitor **In use** or **Not in use**, with a short reason.
+
+## The Now tab
+
+<Shot id="anesduring-03-now" where="ios-sim" alt="The Now tab of a running case: the Beta line, the patient header, the trend strip, the last readings, a reminder chip and the buttons Round, Dose, Fluid / loss and Note">
+  Same app, a running case after one round and one dose: header, trend strip, last readings, the
+  chip Antibiotic not charted yet, the four buttons and Totals.
+</Shot>
+
+- **NEXT** charts the template's next step. **Earlier…** back-times it; **Skip** and **Other
+  step…** handle steps that don't apply or come out of order.
+- **Round**: pulse, blood pressure and SpO2 on a number pad, every 5 minutes. The last values
+  show in grey beside each field, never inside it.
+- **Dose**: a drug from the template's buttons, the drug list or typed, then dose, unit and
+  route. Units are never converted.
+- **Fluid / loss** and **Note**.
+- Timers (since the start, next round, since the spinal, tourniquet up) and quiet reminders
+  for things not charted yet.
+- Three **checklist pauses**, each with its items as ticks. **About the checklist** carries the
+  WHO credit line.
+
+The **Page** tab shows the record in the paper form's layout, as a view only.
+
+## Correct an entry
+
+On **Summary**, **Strike** an entry: it stays on the record, struck through with your name and
+the time, and stops counting in totals. **Strike and chart the right one** opens its
+replacement. Nothing is deleted.
+
+<Shot id="anesduring-04-summary-strike" where="ios-sim" alt="The Summary tab listing the record's entries oldest first, each with a Strike button, and one entry marked Not on the server">
+  Same app, Summary of a running case, scrolled to the entries: rounds and notes with Strike
+  beside them, and the Sign record button.
+</Shot>
+
+## Who is charting
+
+One person charts a case, on one phone, at a time.
+
+- A second phone reads the case and offers **Take over charting**. The record keeps who took
+  over, and when.
+- **Hand over** lists what is running, then asks who takes over.
+
+<Shots>
+  <Shot id="anesduring-05-someone-else" where="ios-sim" alt="A case opened on a second phone: a bar saying who is charting on another device, with Take over charting">
+    Same app, a case that another doctor's phone is charting: the bar under the tabs with Take
+    over charting.
+  </Shot>
+  <Shot id="anesduring-06-hand-over" where="ios-sim" alt="Hand over charting: what is running, open reminders, totals so far, and who takes over">
+    Same app, Hand over on a running case: What is running, Open reminders, Totals so far and
+    the Who takes over? field with staff directory names.
+  </Shot>
+</Shots>
+
+## Offline and "Not on the server"
+
+- Offline, entries are saved on the phone, show **Waiting to sync** and go up by themselves.
+- If the server refuses an entry (the feature was switched off, or the record was signed on
+  another phone), the phone keeps it, marked **Not on the server**. **Summary** says why and
+  offers **Send again** or **Send as a late entry**.
+
+<Shot id="anesduring-07-not-on-server" where="ios-sim" alt="The Summary tab with a Not on the server box that says why the entry was refused and offers Send again">
+  Same app, with the feature switched off on the server after the case was opened: one entry
+  charted, then the Summary with the Not on the server (1) box and Send again.
+</Shot>
+
+## Related
+
+- [After surgery](/clinicians/anesthesia/after/)
+- [The iPhone app and working offline](/clinicians/mobile-app/)
