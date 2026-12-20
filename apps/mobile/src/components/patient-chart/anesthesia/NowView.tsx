@@ -26,7 +26,8 @@ import type { AnesCase, CaseRecord, StepKind } from '@firstline/shared/anesthesi
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
 import { CaseLimitCheck } from './LimitCheck';
-import { BigButton, QuietChip, TimeChoice } from './parts';
+import { stepsLeft } from '../../../utils/anesthesia/stepsLeft';
+import { BigButton, BulletLine, QuietChip, TimeChoice } from './parts';
 import { VitalsMarks } from './VitalsMarks';
 
 export type PanelKind = 'round' | 'dose' | 'fluid' | 'note';
@@ -114,6 +115,8 @@ export const NowView: React.FC<{
   const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs });
   const lastRound = latest(record.readings);
   const others = openSteps(template, record).filter((s) => s !== next);
+  // NEXT has nothing to offer: say only what is true about the steps (how many are left, which).
+  const left = next ? null : stepsLeft(template, record, anesCase.skippedSteps);
   // A tourniquet can go up more than once: offer the step again once both are charted.
   if (template.steps.includes('tourniquet_up')) {
     const again: StepKind = tourniquetIsUp(record) ? 'tourniquet_down' : 'tourniquet_up';
@@ -126,6 +129,23 @@ export const NowView: React.FC<{
     setMinutesAgo(0);
     setShowOther(false);
   };
+
+  /** " at 14:05" while a back-timed time is chosen: on NEXT and on every other step's button. */
+  const atEarlier = minutesAgo > 0 ? ` at ${formatClock(isoAt(backTimed(nowMs, minutesAgo, timers.startMs)))}` : '';
+  const earlierButton = !earlier ? (
+    <BigButton label="Earlier…" variant="outline" compact onPress={() => setEarlier(true)} style={styles.action} />
+  ) : (
+    <BigButton
+      label="Cancel earlier"
+      variant="outline"
+      compact
+      onPress={() => {
+        setEarlier(false);
+        setMinutesAgo(0);
+      }}
+      style={styles.action}
+    />
+  );
 
   const roundLine =
     timers.nextRoundInMs === null
@@ -190,7 +210,7 @@ export const NowView: React.FC<{
           {next ? (
             <>
               <BigButton
-                label={`NEXT: ${stepLabel(next)}${minutesAgo > 0 ? ` at ${formatClock(isoAt(backTimed(nowMs, minutesAgo, timers.startMs)))}` : ''}`}
+                label={`NEXT: ${stepLabel(next)}${atEarlier}`}
                 variant="teal"
                 onPress={() => chart(next)}
                 style={styles.next}
@@ -200,26 +220,30 @@ export const NowView: React.FC<{
                 <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} startOpen />
               ) : null}
               <View style={styles.nextRow}>
-                {!earlier ? (
-                  <BigButton label="Earlier…" variant="outline" compact onPress={() => setEarlier(true)} style={styles.action} />
-                ) : (
-                  <BigButton
-                    label="Cancel earlier"
-                    variant="outline"
-                    compact
-                    onPress={() => {
-                      setEarlier(false);
-                      setMinutesAgo(0);
-                    }}
-                    style={styles.action}
-                  />
-                )}
+                {earlierButton}
                 <BigButton label="Skip" variant="outline" compact onPress={() => onSkip(next)} style={styles.action} />
               </View>
             </>
-          ) : (
-            <Text style={[styles.last, { color: colors.text }]}>All steps of this template are charted or skipped.</Text>
-          )}
+          ) : left ? (
+            <>
+              <View style={styles.left} testID="anesthesia-steps-left">
+                <Text style={[styles.last, { color: colors.text }]}>{left.line}</Text>
+                {left.names.map((name) => (
+                  <BulletLine key={name} style={[styles.leftStep, { color: colors.text }]}>{name}</BulletLine>
+                ))}
+                {left.names.length > 0 ? (
+                  <Text style={[styles.leftHint, { color: colors.textSecondary }]}>
+                    {'To chart one, open "Other step…". "Earlier…" sets the time it happened.'}
+                  </Text>
+                ) : null}
+              </View>
+              {/* A step charted late happened earlier: the same time choice as under NEXT. */}
+              {others.length > 0 && earlier ? (
+                <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} startOpen />
+              ) : null}
+              {others.length > 0 ? <View style={styles.nextRow}>{earlierButton}</View> : null}
+            </>
+          ) : null}
           {others.length > 0 ? (
             <BigButton
               label={showOther ? 'Hide other steps' : 'Other step…'}
@@ -231,7 +255,8 @@ export const NowView: React.FC<{
           {showOther ? (
             <View style={styles.others}>
               {others.map((s) => (
-                <BigButton key={s} label={stepLabel(s)} variant="outline" compact onPress={() => chart(s)} />
+                // The time shows on the button whenever it is not "now", as it does on NEXT.
+                <BigButton key={s} label={`${stepLabel(s)}${atEarlier}`} variant="outline" compact onPress={() => chart(s)} />
               ))}
             </View>
           ) : null}
@@ -323,5 +348,17 @@ const styles = StyleSheet.create({
   },
   others: {
     gap: spacing.sm,
+  },
+  left: {
+    gap: 2,
+  },
+  leftStep: {
+    fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
+  },
+  leftHint: {
+    fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
+    marginTop: spacing.xs,
   },
 });
