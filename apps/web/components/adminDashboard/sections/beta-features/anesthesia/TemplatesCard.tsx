@@ -30,6 +30,8 @@ import {
 } from "@firstline/shared/anesthesia"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection"
+import { demoBlockedPart } from "@/lib/demo/adminSections"
 import { Switch } from "@/components/ui/switch"
 import { whoAndWhen, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
 
@@ -177,6 +179,8 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   const rows = vm.templates
   const own = rows.length > 0
   const keys = rows.map((r) => r.key)
+  // On a demo the templates are shown and nothing about them can be changed.
+  const off = vm.demo ? demoBlockedPart("beta-features/templates") : null
   const drugs = drugChoices(vm.drugs)
   const drugName = (key: string) => drugs.find((d) => d.key === key)?.name ?? key
 
@@ -221,7 +225,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                     <span className="text-xs text-muted-foreground">{t.active ? "On" : "Off"}</span>
                     <Switch
                       checked={t.active}
-                      disabled={vm.savingTemplates}
+                      disabled={vm.savingTemplates || !!off}
                       aria-label={`${t.name}: ${t.active ? "offered" : "switched off"}`}
                       onCheckedChange={(next) => t.row && setActive(t.row, next)}
                     />
@@ -230,6 +234,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                       variant="outline"
                       size="sm"
                       aria-label={`Edit ${t.name}`}
+                      disabled={!!off}
                       onClick={() => {
                         setErrors([])
                         if (t.row) setDraft(templateDraftFrom(t.row))
@@ -250,7 +255,9 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
           ))}
         </ul>
 
-        {draft ? (
+        {off ? (
+          <DemoBlockedSection section={off} />
+        ) : draft ? (
           <TemplateForm draft={draft} drugs={drugs} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} saving={vm.savingTemplates} errors={errors} />
         ) : (
           <div className="flex flex-wrap gap-2">

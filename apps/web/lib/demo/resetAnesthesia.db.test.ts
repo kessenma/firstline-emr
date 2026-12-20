@@ -1,0 +1,215 @@
+// A demo reset and the anesthesia record, against a real Postgres: the switch is on after every
+// reset, the sample case is there again with the same id, and what a visitor charted or picked
+// is gone. Runs only when DEMO_RESET_TEST_DATABASE_URL points at a scratch database built with
+// `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (so it carries the
+// demo marker).
+//
+//   DEMO_RESET_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/demo/resetAnesthesia.db.test.ts
+//
+// IT RESETS THE WHOLE DATABASE it is pointed at, the way a demo server's nightly reset does:
+// give it a throwaway copy and nothing else. It sets DEMO_MODE for this process only.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "@/db/schema";
+import {
+  validateCaseInput,
+  validateEntryInput,
+  validateLimitTableChoice,
+} from "@firstline/shared/anesthesia";
+import { ANESTHESIA_RECORD_FEATURE, BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
+import type { AnesthesiaDbOrTx } from "@/lib/anesthesia/service";
+import { SEED_VERSION, seedId } from "./seed";
+
+const url = process.env.DEMO_RESET_TEST_DATABASE_URL;
+if (url) process.env.DATABASE_URL = url;
+
+describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch database", () => {
+  let pool: Pool;
+  let db: ReturnType<typeof drizzle<typeof schema>>;
+  let reset: typeof import("./reset");
+  let svc: typeof import("@/lib/anesthesia/service");
+  let beta: typeof import("@/lib/betaFeatures");
+  const demoModeBefore = process.env.DEMO_MODE;
+
+  const omar = () => ({ id: seedId("users", "omar"), name: "Omar Khalil" });
+  const amira = () => ({ id: seedId("users", "amira"), name: "Amira Haddad" });
+  const handle = () => db as unknown as AnesthesiaDbOrTx;
+  const count = async (table: string) =>
+    Number((await pool.query(`select count(*)::int as n from "${table}"`)).rows[0].n);
+  const flags = async () =>
+    (await db.select({ key: schema.orgFeatureFlags.key, enabled: schema.orgFeatureFlags.enabled }).from(schema.orgFeatureFlags)).sort(
+      (a, b) => a.key.localeCompare(b.key),
+    );
+  const sampleCases = () =>
+    db.select().from(schema.surgicalCases).where(eq(schema.surgicalCases.deviceId, "demo-seed-phone"));
+  /** A reset runs only when something was written since the last one: say so, as the proxy does. */
+  const markWritten = () =>
+    pool.query("update demo_state set last_write_at = coalesce(last_reset_at, now()) + interval '1 millisecond' where id = 1");
+  const valid = <T,>(parsed: { ok: true; value: T } | { ok: false; errors: string[] }): T => {
+    if (!parsed.ok) throw new Error(parsed.errors.join(" "));
+    return parsed.value;
+  };
+
+  beforeAll(async () => {
+    process.env.DEMO_MODE = "true";
+    pool = new Pool({ connectionString: url, max: 3 });
+    db = drizzle(pool, { schema });
+    reset = await import("./reset");
+    svc = await import("@/lib/anesthesia/service");
+    beta = await import("@/lib/betaFeatures");
+    expect(await count("demo_state")).toBe(1);
+  });
+
+  afterAll(async () => {
+    if (demoModeBefore === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = demoModeBefore;
+    await pool.end();
+    const { getPool } = await import("@/db/connection");
+    await getPool().end();
+  });
+
+  let sampleId = "";
+
+  test("the first reset switches the record on and writes the one sample case", async () => {
+    await markWritten();
+    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false });
+
+    expect(await flags()).toEqual([...BETA_FEATURES_ON_IN_DEMO].sort().map((key) => ({ key, enabled: true })));
+    expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(true);
+    expect(await beta.enabledBetaFeatures()).toContain(ANESTHESIA_RECORD_FEATURE);
+
+    const cases = await db.select().from(schema.surgicalCases);
+    expect(cases).toHaveLength(1);
+    expect(cases[0].status).toBe("signed");
+    expect(cases[0].signedByName).toBe("Omar Khalil");
+    sampleId = cases[0].id;
+    expect(await count("case_readings")).toBe(8);
+    expect(await count("case_doses")).toBe(1);
+    expect(await count("case_fluids")).toBe(2);
+    expect(await count("case_checklist")).toBe(2);
+    // Nothing picked, no lists of the organization's own, no assessment, no mark.
+    for (const table of ["la_limit_tables", "drug_list", "case_templates", "anesthesia_assessments", "patient_clearances", "case_controlled_drugs"]) {
+      expect(`${table}: ${await count(table)}`).toBe(`${table}: 0`);
+    }
+    const [state] = (await pool.query("select seed_version from demo_state where id = 1")).rows;
+    expect(state.seed_version).toBe(SEED_VERSION);
+
+    // The route reads the sample case as any case: every part is there, the fluid slip struck.
+    const record = await svc.getCaseRecord(handle(), sampleId);
+    expect(record?.fluids.filter((f) => f.status === "entered_in_error")).toHaveLength(1);
+    expect(record?.staff.map((s) => s.role).sort()).toEqual(["surgeon", "watcher"]);
+  });
+
+  test("what a visitor charted, picked or switched is gone after the next reset; the switch is on again", async () => {
+    const [patient] = await db
+      .select({ id: schema.patients.id })
+      .from(schema.patients)
+      .where(eq(schema.patients.firstName, "Rania"))
+      .limit(1);
+    const at = (minute: number) => new Date(Date.now() - (30 - minute) * 60_000).toISOString();
+
+    // A visitor's pretend case with a round, an assessment, and a limit table picked.
+    const caseId = randomUUID();
+    await svc.createCase(
+      handle(),
+      valid(
+        validateCaseInput({
+          id: caseId,
+          patientId: patient.id,
+          operation: "Made-up visitor case",
+          staffingMode: "provider",
+          technique: "Sedation",
+          templateKey: "sedation",
+          monitors: {
+            pulse_oximeter: { inUse: true },
+            bp_cuff: { inUse: true },
+            ecg: { inUse: false, reason: "Broken" },
+            capnography: { inUse: false, reason: "Not available here" },
+            temperature: { inUse: false, reason: "Not needed for this case" },
+          },
+          skippedSteps: [],
+          noSeparateWatcher: false,
+          createdAt: at(0),
+          deviceId: "made-up-visitor-phone",
+        }),
+      ),
+      omar(),
+    );
+    const entry = (minute: number, over: Record<string, unknown>) => ({
+      id: randomUUID(),
+      caseId,
+      happenedAt: at(minute),
+      enteredAt: at(minute),
+      deviceId: "made-up-visitor-phone",
+      ...over,
+    });
+    await svc.createEntry(handle(), "case_readings", valid(validateEntryInput("case_readings", entry(5, { pulse: 80, systolic: 120, diastolic: 80, spo2: 98 }))), omar());
+    await svc.createEntry(handle(), "case_events", valid(validateEntryInput("case_events", entry(5, { kind: "anesthesia_start" }))), omar());
+    await svc.createEntry(
+      handle(),
+      "anesthesia_assessments",
+      valid(
+        validateEntryInput("anesthesia_assessments", {
+          id: randomUUID(),
+          patientId: patient.id,
+          happenedAt: at(0),
+          enteredAt: at(0),
+          deviceId: "web",
+          asaClass: 1,
+          plan: "Sedation",
+          ready: true,
+        }),
+      ),
+      omar(),
+    );
+    await svc.chooseLimitTable(handle(), valid(validateLimitTableChoice({ id: null, tableId: "statpearls", ownRows: [] })), amira());
+    // And, past the policy that blocks it on a demo, the switch itself moved to off.
+    await beta.setBetaFeature(ANESTHESIA_RECORD_FEATURE, false, amira().id);
+
+    expect(await count("surgical_cases")).toBe(2);
+    expect(await count("case_readings")).toBe(9);
+    expect(await count("anesthesia_assessments")).toBe(1);
+    expect(await count("la_limit_tables")).toBe(1);
+    expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(false);
+
+    await markWritten();
+    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false });
+
+    // The visitor's rows went.
+    expect(await db.select().from(schema.surgicalCases).where(eq(schema.surgicalCases.id, caseId))).toHaveLength(0);
+    expect(await count("surgical_cases")).toBe(1);
+    expect(await count("case_readings")).toBe(8);
+    expect(await count("case_events")).toBe(6);
+    expect(await count("anesthesia_assessments")).toBe(0);
+    expect(await count("la_limit_tables")).toBe(0);
+    expect(await svc.currentLimitTable(handle())).toBeNull();
+    // The switch is on again, and the sample case is the same row as before.
+    expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(true);
+    expect(await flags()).toEqual([...BETA_FEATURES_ON_IN_DEMO].sort().map((key) => ({ key, enabled: true })));
+    const again = await sampleCases();
+    expect(again.map((c) => c.id)).toEqual([sampleId]);
+    expect(again[0].status).toBe("signed");
+  });
+
+  test("with nothing written since, the next call changes nothing and the switch stays on", async () => {
+    const before = (await pool.query("select last_reset_at from demo_state where id = 1")).rows[0].last_reset_at;
+    expect(await reset.resetDemo(new Date(new Date(before).getTime() + 60_000))).toEqual({ outcome: "clean" });
+    expect((await pool.query("select last_reset_at from demo_state where id = 1")).rows[0].last_reset_at).toEqual(before);
+    expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(true);
+    expect((await sampleCases()).map((c) => c.id)).toEqual([sampleId]);
+  });
+
+  test("without DEMO_MODE the same call reads and writes nothing", async () => {
+    process.env.DEMO_MODE = "";
+    try {
+      await markWritten();
+      expect(await reset.resetDemo()).toEqual({ outcome: "not_demo" });
+      expect(await count("surgical_cases")).toBe(1);
+    } finally {
+      process.env.DEMO_MODE = "true";
+    }
+  });
+});

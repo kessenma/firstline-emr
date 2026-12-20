@@ -8,6 +8,10 @@ import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ANESTHESIA_RECORD_FEATURE, BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
+import { VITAL_SIGNS } from "@firstline/shared/visits";
+import { KETAMINE_IV_MG_PER_KG } from "./anesthesiaSample";
+import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
   DEMO_ORGANIZATION,
@@ -152,6 +156,85 @@ describe("seedDemo", () => {
     // No logo: nothing is stored on a demo.
     expect(rows[0].logoKeys).toBeUndefined();
     expect(rows[0].logoHash).toBeUndefined();
+  });
+
+  /** The tables of the anesthesia record the seed may write, and the ones it must leave empty. */
+  const CASE_TABLES = ["surgical_cases", "case_staff", "case_events", "case_doses", "case_fluids", "case_readings", "case_checklist"];
+  const NEVER_SEEDED = ["la_limit_tables", "drug_list", "case_templates", "case_controlled_drugs", "anesthesia_assessments", "patient_clearances"];
+
+  test("the local script's seed leaves the anesthesia record off: no switch, no case", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
+    for (const table of ["org_feature_flags", ...CASE_TABLES, ...NEVER_SEEDED]) {
+      expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
+    }
+  });
+
+  test("a demo server's seed switches the anesthesia record on, for every visitor", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, anesthesiaRecord: true });
+    // One row per feature, keyed by the feature (the table has no id column).
+    expect(inserted.get("org_feature_flags")).toEqual(BETA_FEATURES_ON_IN_DEMO.map((key) => ({ key, enabled: true })));
+    expect(inserted.get("org_feature_flags")!.map((r) => r.key)).toContain(ANESTHESIA_RECORD_FEATURE);
+  });
+
+  test("and writes one signed case on the patient who has a weight, the same rows every time", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const { inserted } = first;
+
+    const cases = inserted.get("surgical_cases")!;
+    expect(cases).toHaveLength(1);
+    const [sample] = cases;
+    const patient = inserted.get("patients")!.find((p) => p.id === sample.patientId)!;
+    expect([patient.firstName, patient.lastName]).toEqual(["Mahmoud", "Qasem"]);
+    expect(sample.status).toBe("signed");
+    expect(sample.signedById).toBe(seedId("users", "omar"));
+    expect(sample.missionId).toBe(inserted.get("missions")![0].id);
+
+    // The weight on his chart is the one the dose was worked out from.
+    const weights = inserted
+      .get("patient_observations")!
+      .filter((o) => o.patientId === patient.id && o.code === VITAL_SIGNS.weight.code);
+    expect(weights).toHaveLength(1);
+    const doses = inserted.get("case_doses")!;
+    expect(doses).toHaveLength(1);
+    expect(doses[0].dose).toBe(KETAMINE_IV_MG_PER_KG * (weights[0].valueNum as number));
+    // He was weighed before the case, and the case was over before the pre-op visit.
+    expect((weights[0].effectiveAt as Date).getTime()).toBeLessThan((sample.createdAt as Date).getTime());
+    const preOp = inserted.get("patient_encounters")!.find((e) => String(e.reasonText).startsWith("Pre-op"))!;
+    expect((sample.signedAt as Date).getTime()).toBeLessThan((preOp.startAt as Date).getTime());
+
+    // Every row belongs to that case, has a seed id, and is the same row on the next run.
+    for (const table of CASE_TABLES) {
+      const rows = inserted.get(table)!;
+      expect(`${table}: ${rows.length > 0}`).toBe(`${table}: true`);
+      for (const row of rows) {
+        expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
+        expect(row.patientId).toBe(patient.id);
+        if (table !== "surgical_cases") expect(row.caseId).toBe(sample.id);
+      }
+      expect(second.inserted.get(table)!.map((r) => r.id)).toEqual(rows.map((r) => r.id));
+    }
+    expect(inserted.get("case_readings")!.length).toBe(8);
+    expect(inserted.get("case_fluids")!.filter((f) => f.status === "entered_in_error")).toHaveLength(1);
+
+    // No limit-table choice (the check stays off until someone picks a table), no lists, no marks.
+    for (const table of NEVER_SEEDED) expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
+  });
+
+  test("everything the seed writes for it is wiped by a reset, so the seed can write it again", () => {
+    for (const table of ["org_feature_flags", ...CASE_TABLES, ...NEVER_SEEDED]) {
+      expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
+    }
+    // And the reset is the caller that asks for it.
+    const reset = readFileSync(join(import.meta.dir, "reset.ts"), "utf8");
+    expect(reset).toContain("anesthesiaRecord: true");
+    const script = readFileSync(join(import.meta.dir, "..", "..", "scripts", "seed-demo.ts"), "utf8");
+    expect(script).not.toContain("anesthesiaRecord");
   });
 
   test("a reviewer password adds one admin account, the same row every time", async () => {

@@ -12,6 +12,7 @@ import React from "react";
 import { CHECKLIST_CREDIT, type CaseView, type EntryLine } from "@firstline/shared/anesthesia";
 import { AssessmentCard } from "./AssessmentCard";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
+import { BetaBadge, BetaNoteLine } from "./BetaBadge";
 
 const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground";
 const heading = "text-lg font-semibold text-foreground";
@@ -69,10 +70,14 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
   return (
     <div className="flex flex-col gap-4" data-case-record>
       <section className={card} data-case-header>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-xl font-semibold text-foreground">{header.operation}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="text-xl font-semibold text-foreground">{header.operation}</h3>
+            <BetaBadge />
+          </div>
           <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-sm font-medium text-foreground">{header.status}</span>
         </div>
+        <BetaNoteLine />
         <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Fact name="Date" value={header.day} />
           <Fact name="Technique" value={header.technique} />

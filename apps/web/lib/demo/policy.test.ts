@@ -307,6 +307,113 @@ describe("demoDecision", () => {
   });
 });
 
+describe("the anesthesia record on a demo", () => {
+  const A = "/api/anesthesia";
+  const anesthesiaRoutes = routes.filter((r) => r.route.startsWith(`${A}/`));
+  /** Any id in the shape of a UUID, built here so the file holds no long literal. */
+  const id = [8, 4, 4, 4, 12].map((n) => "a".repeat(n)).join("-");
+
+  test("every anesthesia route has its own rule, for each kind of request it answers or by its silence on reads", () => {
+    expect(anesthesiaRoutes.map((r) => r.route)).toEqual([
+      `${A}/[table]`,
+      `${A}/[table]/[id]`,
+      `${A}/cases`,
+      `${A}/cases/[caseId]`,
+      `${A}/clearance`,
+      `${A}/clearance-setting`,
+      `${A}/drug-list`,
+      `${A}/limit-table`,
+      `${A}/templates`,
+    ]);
+    // A route added to the folder without a rule fails here: decide what a visitor may do with it.
+    expect(anesthesiaRoutes.filter((r) => !ruleByRoute.has(r.route)).map((r) => r.route)).toEqual([]);
+    for (const r of anesthesiaRoutes) {
+      const rule = ruleByRoute.get(r.route)!;
+      // Every write has an answer written down; no rule leaves a write to the default.
+      if (r.methods.some((m) => kindOf(m) === "write")) {
+        expect(`${r.route}: write ${rule.write ?? "unset"}`).not.toBe(`${r.route}: write unset`);
+      }
+      for (const method of r.methods) {
+        expect(`${method} ${r.route}: ${demoDecision(method, r.route)}`).not.toContain("simulate");
+      }
+    }
+  });
+
+  test("visitors chart for real: cases, entries, assessments, corrections and signing", () => {
+    for (const [method, path] of [
+      ["GET", `${A}/cases?patientId=${id}`],
+      ["POST", `${A}/cases`],
+      ["GET", `${A}/cases/${id}`],
+      ["PATCH", `${A}/cases/${id}`], // skipped steps, who is charting, recovery, signed
+      ["GET", `${A}/events?caseId=${id}`],
+      ["POST", `${A}/events`],
+      ["POST", `${A}/doses`],
+      ["POST", `${A}/fluids`],
+      ["POST", `${A}/readings`],
+      ["POST", `${A}/checklist`],
+      ["POST", `${A}/controlled-drugs`],
+      ["POST", `${A}/staff`],
+      ["GET", `${A}/assessments?patientId=${id}`],
+      ["POST", `${A}/assessments`],
+      ["PATCH", `${A}/doses/${id}`], // strike an entry
+      ["GET", `${A}/clearance?patientId=${id}`],
+      ["POST", `${A}/clearance`],
+    ] as const) {
+      expect(`${method} ${path}: ${demoDecision(method, path)}`).toBe(`${method} ${path}: allow`);
+    }
+  });
+
+  test("the limit table can be picked; the reset puts it back to none", () => {
+    expect(demoDecision("GET", `${A}/limit-table`)).toBe("allow");
+    expect(demoDecision("POST", `${A}/limit-table`)).toBe("allow");
+  });
+
+  test("what would change the record for every visitor is view only", () => {
+    for (const route of [`${A}/clearance-setting`, `${A}/drug-list`, `${A}/templates`]) {
+      expect(`GET ${route}: ${demoDecision("GET", route)}`).toBe(`GET ${route}: allow`);
+      for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+        expect(`${method} ${route}: ${demoDecision(method, route)}`).toBe(`${method} ${route}: block`);
+      }
+    }
+  });
+
+  test("the beta switches are shown and none can be moved", () => {
+    expect(demoDecision("GET", "/api/admin/GET/beta-features")).toBe("allow");
+    expect(demoDecision("POST", "/api/admin/POST/beta-features")).toBe("block");
+  });
+
+  test("no anesthesia route stores a file or sends anything outside the server", () => {
+    const sources: string[] = anesthesiaRoutes.map((r) => r.file);
+    for (const file of new Glob("lib/anesthesia/**/*.ts").scanSync({ cwd: webRoot })) {
+      if (!file.endsWith(".test.ts")) sources.push(file);
+    }
+    sources.push("lib/betaFeatures.ts", "lib/org/surgeryClearance.ts");
+    expect(sources.length).toBeGreaterThanOrEqual(12);
+    const OUTSIDE = [
+      ...STORE_CALLS,
+      "storageService",
+      "callTelegramBotApi(",
+      "nodemailer",
+      "sendEmail",
+      "sendPush",
+      "fetch(",
+      "axios",
+      "http://",
+      "https://",
+    ];
+    const found: string[] = [];
+    for (const file of sources) {
+      const code = readFileSync(join(webRoot, file), "utf8")
+        .split("\n")
+        .filter((line) => !line.trim().startsWith("//") && !line.trim().startsWith("*") && !line.trim().startsWith("/*"))
+        .join("\n");
+      for (const call of OUTSIDE) if (code.includes(call)) found.push(`${file}: ${call}`);
+    }
+    expect(found).toEqual([]);
+    expect(anesthesiaRoutes.filter((r) => r.uploads).map((r) => r.route)).toEqual([]);
+  });
+});
+
 describe("OpenEMR compatibility on a demo", () => {
   test("data exchange: views answer, changes and outside servers don't", () => {
     for (const path of [

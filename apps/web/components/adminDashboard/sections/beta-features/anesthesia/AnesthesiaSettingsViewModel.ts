@@ -16,6 +16,7 @@ import type {
   SurgeryClearanceRule,
   TemplatesResponse,
 } from "@firstline/shared/anesthesia"
+import { useDemo } from "@/components/demo/useDemo"
 import { useToast } from "@/components/hooks/useToast"
 
 const KEYS = {
@@ -56,6 +57,8 @@ export function whoAndWhen(name: string | null | undefined, at: string | null | 
 export function useAnesthesiaSettingsViewModel() {
   const { setToast } = useToast()
   const queryClient = useQueryClient()
+  // On a demo some parts are shown without their controls (lib/demo/adminSections.ts).
+  const demo = useDemo() !== null
   const failed = (error: unknown) => setToast({ title: "Not saved", description: message(error), variant: "destructive" })
   const saved = (description: string) => setToast({ title: "Saved", description, variant: "success" })
 
@@ -108,6 +111,7 @@ export function useAnesthesiaSettingsViewModel() {
   return {
     loading: clearance.isLoading || limitTable.isLoading || drugs.isLoading || templates.isLoading,
     loadError: loadError ? message(loadError) : null,
+    demo,
     clearance: clearance.data ?? null,
     limitChoice: limitTable.data?.current ?? null,
     drugs: drugs.data?.drugs ?? [],

@@ -10,6 +10,7 @@
 "use client";
 
 import React from "react";
+import { ANESTHESIA_BETA_PRINT_NOTE } from "@firstline/shared/beta-features";
 import {
   asaClassText,
   assessmentLines,
@@ -265,6 +266,9 @@ export function AnesthesiaPrintSheet({
 
       <div style={{ color: "#555", fontSize: 8 }}>
         {`Printed ${printedAt}. Times are on the clock of the computer that printed this sheet. A record of what was charted; it carries no advice.`}
+      </div>
+      <div style={{ color: "#555", fontSize: 8 }} data-print-beta-note>
+        {ANESTHESIA_BETA_PRINT_NOTE}
       </div>
     </div>
   );

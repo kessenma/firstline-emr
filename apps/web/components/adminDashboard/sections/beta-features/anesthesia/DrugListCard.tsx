@@ -23,6 +23,8 @@ import {
 } from "@firstline/shared/anesthesia"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection"
+import { demoBlockedPart } from "@/lib/demo/adminSections"
 import { Switch } from "@/components/ui/switch"
 import { whoAndWhen, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
 
@@ -118,6 +120,8 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   const rows = vm.drugs
   const own = rows.length > 0
   const keys = rows.map((r) => r.key)
+  // On a demo the list is shown and nothing about it can be changed.
+  const off = vm.demo ? demoBlockedPart("beta-features/drug-list") : null
 
   const save = async () => {
     if (!draft) return
@@ -173,7 +177,7 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                       <div className="flex items-center gap-2">
                         <Switch
                           checked={row.active}
-                          disabled={vm.savingDrugs}
+                          disabled={vm.savingDrugs || !!off}
                           aria-label={`${row.name}: ${row.active ? "offered" : "switched off"}`}
                           onCheckedChange={(next) => setActive(row, next)}
                         />
@@ -186,6 +190,7 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                         variant="outline"
                         size="sm"
                         aria-label={`Edit ${row.name}`}
+                        disabled={!!off}
                         onClick={() => {
                           setErrors([])
                           setDraft(drugDraftFrom(row))
@@ -206,7 +211,9 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
           </div>
         )}
 
-        {draft ? (
+        {off ? (
+          <DemoBlockedSection section={off} />
+        ) : draft ? (
           <DrugForm draft={draft} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} saving={vm.savingDrugs} errors={errors} />
         ) : (
           <div className="flex flex-wrap gap-2">
@@ -230,7 +237,7 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
             )}
           </div>
         )}
-        {!own && !draft && (
+        {!own && !draft && !off && (
           <p className="text-xs text-muted-foreground">
             Once you save one drug, your own list is used instead of the built-in one. Start from the built-in list to
             keep its drugs and change them.
