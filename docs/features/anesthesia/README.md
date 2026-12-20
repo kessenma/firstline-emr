@@ -312,7 +312,7 @@ assessments often happen the day before at a desk.
 
 **During, the page** (a view that scrolls sideways on a phone, the sideways layout on a tablet; F26). The paper page: time across in 5-minute columns, drug
 rows on top with totals at the right, the pressure-and-pulse graph in the middle, events below.
-Tapping a cell adds an entry at that time.
+For now it is a view only; adding an entry by tapping a cell comes with Phase 2.
 
 **Watcher's screen** (mode 2). The round button, the planned drugs, "Call for help" which logs a
 time and nothing else, and the read-back step.
@@ -583,11 +583,13 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | --- | --- |
 | Research | Done, 19 Dec 2026 |
 | 0 A prototype to show people | Built and charted in the simulator in all three modes, with the local anesthetic limit check, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
-| 1 Roles, the case, Before | Not started |
-| 2 During, one device | Not started |
+| 1 Roles, the case, Before | Server side started 19 Dec 2026: tables, sync, routes and the Beta features section, branch `anesthesia-server` |
+| 2 During, one device | Phone screens exist as the prototype; they move onto synced tables after the server side |
 | 3 After, sign, print | Not started |
 | 4 Second device | Not started |
 | 5 Less typing | Not started |
-| 6 After regulatory advice | Not started |
+| 6 More calculation | The local anesthetic check is built (D22); the rest waits for a route through the rules |
+
+Branches: `anesthesia` collects checked work. Nothing is merged to `main`.
 
 **Next task:** Phase 0: try the prototype on a phone in airplane mode, then show it to a practitioner with the five questions in [prototype.md](prototype.md).
