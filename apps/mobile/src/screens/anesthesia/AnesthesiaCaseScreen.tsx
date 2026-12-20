@@ -24,6 +24,7 @@ import { DosePanel } from '../../components/patient-chart/anesthesia/DosePanel';
 import { FluidPanel, NotePanel } from '../../components/patient-chart/anesthesia/FluidNotePanels';
 import { NowView } from '../../components/patient-chart/anesthesia/NowView';
 import { PageView } from '../../components/patient-chart/anesthesia/PageView';
+import { useUnsavedBack } from '../../components/patient-chart/anesthesia/parts';
 import { RoundPanel } from '../../components/patient-chart/anesthesia/RoundPanel';
 import { SummaryView } from '../../components/patient-chart/anesthesia/SummaryView';
 import { WatcherView } from '../../components/patient-chart/anesthesia/WatcherView';
@@ -54,6 +55,7 @@ import {
   type Replaces,
 } from '../../services/anesthesiaCases';
 import { afterHandoverLine, chartingView, lastChartingChange } from '../../utils/anesthesia/charting';
+import { emptyRecoveryNote, type RecoveryNoteDraft } from '../../utils/anesthesia/after';
 import { controlledLog } from '../../utils/anesthesia/controlledDrugs';
 import { templateFor } from '../../utils/anesthesia/lists';
 import { phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
@@ -103,6 +105,12 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [takeOverOpen, setTakeOverOpen] = useState(false);
+  // The note typed on the After tab, kept here so it outlives that tab: a round charted from it,
+  // or a look at another tab, no longer empties it. It goes when it is saved or the case is left.
+  const [recoveryNote, setRecoveryNote] = useState<RecoveryNoteDraft>(emptyRecoveryNote);
+  // Android's Back asks before it leaves the case with that note unsaved, from any tab. (An open
+  // form listens later, so Back still closes the form first.)
+  useUnsavedBack(recoveryNote.text.trim() !== '' || recoveryNote.complication !== null, onBack);
 
   const canWrite = canWriteAnesthesia(user?.accountType);
   const charting = useMemo(
@@ -419,6 +427,8 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             onSaveNote={(detail) => addRecoveryNote(anesCase, detail, Date.now())}
             onOpenSummary={() => setView('summary')}
             onLeave={onBack}
+            noteDraft={recoveryNote}
+            onNoteDraft={setRecoveryNote}
           />
         ) : (
           <SummaryView

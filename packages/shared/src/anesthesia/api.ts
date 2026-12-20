@@ -23,7 +23,8 @@
 //
 // THE SERVER NEVER WORKS OUT OR RETURNS A DOSE. The limit table route stores which table the
 // organization picked (or its own rows) and nothing else; the check runs on the client.
-import type { LimitTableId, OwnRowDraft } from './localAnestheticLimits';
+import { OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
+import { readOwnRows, type LimitTableId, type OwnRowDraft } from './localAnestheticLimits';
 import type {
   CaseChecklist,
   CaseDose,
@@ -1149,7 +1150,9 @@ const OWN_ROW_FIELDS = ['name', 'mgPerKg', 'maxMg', 'epiMgPerKg', 'epiMaxMg'] as
 
 /**
  * Reads a choice of limit table. The organization's own rows are kept exactly as typed (text),
- * the shape `activeTable()` reads; the server does no arithmetic on them.
+ * the shape `activeTable()` reads; the server does no arithmetic on them. "Our own table"
+ * without one complete row is refused with the sentence the screens use: a table with no rows
+ * would be stored as a choice and check nothing.
  */
 export function validateLimitTableChoice(body: unknown): ValidationResult<LimitTableChoiceInput> {
   const b = camelKeys(body);
@@ -1166,5 +1169,6 @@ export function validateLimitTableChoice(body: unknown): ValidationResult<LimitT
     for (const f of OWN_ROW_FIELDS) out[f] = typeof r[f] === 'string' ? (r[f] as string).slice(0, 64) : '';
     ownRows.push(out);
   }
+  if (tableId === 'own' && readOwnRows(ownRows).rows.length === 0) errors.push(OWN_TABLE_NEEDS_A_ROW);
   return done({ id: optionalUuid(b, 'id', errors), tableId, ownRows }, errors);
 }

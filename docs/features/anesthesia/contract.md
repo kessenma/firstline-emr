@@ -403,6 +403,11 @@ A case has one charting user and device at a time: `chartingUserId`, `chartingUs
   retired with `active: false`, never removed.
 - `POST /limit-table` with `{ tableId }` (`load_calc`, `statpearls`, `own`, or null for none)
   and, for `own`, `ownRows`. It adds a row unless the choice is the one already in use.
+  An empty choice is never stored: `own` without one complete row is refused, 400 `invalid` with
+  the detail "Your own table needs at least one complete row."; null while no table is in use
+  (nobody has chosen, or the newest choice is already null) answers 200 with the state as it
+  is (`current` is null when nobody has chosen) and adds nothing. Null after a table was in
+  use adds a row: that is how the check is switched off again.
 - No answer of any route carries a suggested dose, a limit in mg, or a percent of a limit.
 
 ## Sync

@@ -59,8 +59,8 @@ describe('what can be saved', () => {
     expect(limitChoiceProblem(own([{ ...row, maxMg: '280' }]), own())).toBeNull();
   });
 
-  test('the server would take the empty choices, so the screens must not send them', () => {
-    expect(validateLimitTableChoice({ id: null, tableId: 'own', ownRows: [] }).ok).toBe(true);
+  test('the server refuses an empty own table too, with the same sentence; "off" it reads, and stores only after a table', () => {
+    expect(validateLimitTableChoice({ id: null, tableId: 'own', ownRows: [] })).toEqual({ ok: false, errors: [OWN_TABLE_NEEDS_A_ROW] });
     expect(validateLimitTableChoice({ id: null, tableId: null, ownRows: [] }).ok).toBe(true);
   });
 });

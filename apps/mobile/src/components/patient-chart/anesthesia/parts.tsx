@@ -306,12 +306,28 @@ export const Panel: React.FC<{
   testID?: string;
   /** The body's scroll view, for a form that brings its active field into view. */
   scrollRef?: React.RefObject<ScrollView | null>;
-}> = ({ title, onClose, children, footer, accessory, testID, scrollRef }) => {
+  /** The form's own number pad: kept in the footer, above its buttons (see KeyboardForm). */
+  pad?: React.ReactNode;
+  /** The view the pad types into: a press on the pad scrolls the body until it is in sight. */
+  typingRef?: React.RefObject<View | null>;
+  /** Why the form did not save, shown inside `typingRef`: the body scrolls there when it appears. */
+  typingError?: string | null;
+  /**
+   * Android's Back only steps back to the form this one came from, where everything entered is
+   * kept (the read-back of a dose): it never asks.
+   */
+  backOnlyStepsBack?: boolean;
+  /** The form was already worked in before it was shown again (back from the read-back). */
+  startsTouched?: boolean;
+}> = ({ title, onClose, children, footer, accessory, testID, scrollRef, pad, typingRef, typingError, backOnlyStepsBack = false, startsTouched = false }) => {
   const colors = useThemeColors();
   // A touch anywhere on the form counts: a chip chosen, a key of the number pad, a field tapped
   // to type in. (The header's Cancel closes the form at once, so counting it changes nothing.)
-  const touched = useRef(false);
-  useFormBack(onClose, touched);
+  const touched = useRef(startsTouched);
+  // Also when this is the same Panel that showed the read-back a moment ago.
+  if (startsTouched) touched.current = true;
+  const nothingToLose = useRef(false);
+  useFormBack(onClose, backOnlyStepsBack ? nothingToLose : touched);
   return (
     <View
       style={[styles.panel, { backgroundColor: colors.background }]}
@@ -337,6 +353,9 @@ export const Panel: React.FC<{
       <KeyboardForm
         scrollRef={scrollRef}
         contentContainerStyle={styles.panelBodyContent}
+        pad={pad}
+        typingRef={typingRef}
+        typingError={typingError}
         footer={footer}
         footerStyle={[styles.panelFooter, { borderTopColor: colors.border }]}
       >

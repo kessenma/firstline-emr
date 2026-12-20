@@ -16,7 +16,13 @@
 //
 // With `readBack` (the watcher's screen, plan D4) the dose is first shown large with
 // "Read it back", and is saved only on Confirm.
-import React, { useMemo, useState } from 'react';
+//
+// The number pad is part of the form's footer, above the button that saves (Panel's `pad`). It
+// is whole and in the same place at every scroll position and on every screen size, and nothing
+// typed can push it. While it sat in the scrolling body, the form could open with its lower
+// rows cut off right above "Save dose", and a tap meant for a half-hidden key saved the dose
+// as typed so far. A key press scrolls the body until the number being typed is in sight.
+import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dialog, DialogContent } from '../../ui/Dialog';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -99,6 +105,10 @@ export const DosePanel: React.FC<{
   const [volumeField, setVolumeField] = useState<VolumeField>('volume');
   const [question, setQuestion] = useState<{ text: string; value: DoseValue; atMs: number } | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  /** What the number pad types into: kept in sight while its keys are pressed. */
+  const typing = useRef<View>(null);
+  /** True once a dose went to the read-back: the form it comes back to is not a fresh one. */
+  const wasReadBack = useRef(false);
 
   const def = drugIn(lists, draft.drugKey);
   const drugName = (def?.name ?? draft.drug).trim();
@@ -162,6 +172,7 @@ export const DosePanel: React.FC<{
   /** After any "Save anyway?": on to read-back, or save. */
   const proceed = (value: DoseValue, atMs: number) => {
     if (readBack) {
+      wasReadBack.current = true;
       setPending({ value: { ...value, calledOutBy: calledOutBy ?? null, readBack: true }, atMs });
       return;
     }
@@ -204,7 +215,8 @@ export const DosePanel: React.FC<{
   if (pending) {
     const detail = doseDetail(pending.value);
     return (
-      <Panel title="Read it back" onClose={() => setPending(null)} testID="anesthesia-read-back">
+      // Back from here only returns to the dose form, with everything typed still there.
+      <Panel title="Read it back" onClose={() => setPending(null)} backOnlyStepsBack testID="anesthesia-read-back">
         <View style={[styles.readBack, { borderColor: colors.text, backgroundColor: colors.surface }]}>
           <Text style={[styles.readBackText, { color: colors.text }]} testID="anesthesia-read-back-text">
             {doseText(pending.value)}
@@ -239,6 +251,12 @@ export const DosePanel: React.FC<{
         title="Dose"
         onClose={onClose}
         testID="anesthesia-dose-panel"
+        // The pad is part of the footer: whole, still, and never half out of sight above Save.
+        pad={<Keypad onKey={press} decimals compact />}
+        typingRef={typing}
+        typingError={error}
+        // Shown again after "Change" on the read-back: the dose typed before is still here.
+        startsTouched={wasReadBack.current}
         footer={
           <BigButton
             label={readBack ? 'Next: read it back' : saving ? 'Saving…' : 'Save dose'}
@@ -322,54 +340,7 @@ export const DosePanel: React.FC<{
           </>
         ) : null}
 
-        {local?.byVolume ? (
-          <>
-            <View style={styles.volumeRow}>
-              {(['volume', 'strength'] as const).map((f) => {
-                const isActive = volumeField === f;
-                return (
-                  <TouchableOpacity
-                    key={f}
-                    onPress={() => setVolumeField(f)}
-                    style={[
-                      styles.volumeField,
-                      { borderColor: isActive ? colors.text : colors.borderDark, backgroundColor: colors.surface },
-                      isActive && styles.volumeFieldActive,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={f === 'volume' ? 'Volume field' : 'Strength field'}
-                    accessibilityValue={{ text: (f === 'volume' ? volume : strength) || 'empty' }}
-                  >
-                    <Text style={[styles.volumeLabel, { color: colors.text }]}>{f === 'volume' ? 'Volume' : 'Strength'}</Text>
-                    <View style={styles.volumeValueRow}>
-                      <Text style={[styles.volumeValue, { color: colors.text }]}>
-                        {(f === 'volume' ? volume : strength) || (isActive ? '_' : '')}
-                      </Text>
-                      <Text style={[styles.volumeUnit, { color: colors.textSecondary }]}>
-                        {f === 'volume' ? 'mL' : strengthUnit}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            <ChoiceChips<StrengthUnit>
-              labelPrefix="Strength in"
-              options={[
-                { value: '%', label: '%' },
-                { value: 'mg/mL', label: 'mg/mL' },
-              ]}
-              value={strengthUnit}
-              onChange={setStrengthUnit}
-            />
-            {/* The pad sits with the two fields it types into; the result and the check follow. */}
-            <Keypad onKey={press} decimals />
-            <Text style={[styles.working, { color: colors.text }]} testID="anesthesia-dose-working">
-              {local.volume ? local.volume.working : 'Type the volume and the strength. 1% is 10 mg/mL.'}
-            </Text>
-          </>
-        ) : (
+        {local?.byVolume ? null : (
           <>
             <SectionLabel hint="Kept exactly as typed.">Strength (optional)</SectionLabel>
             <TextInput
@@ -384,50 +355,105 @@ export const DosePanel: React.FC<{
           </>
         )}
 
-        <SectionLabel>Dose</SectionLabel>
-        <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
-          {/* The drug's name stays beside the number, wherever the form is scrolled to. */}
-          <Text style={[styles.doseDrug, { color: colors.text }]} testID="anesthesia-dose-drug">
-            {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : 'No drug chosen'}
-          </Text>
-          <Text style={[styles.doseValue, { color: colors.text }]} testID="anesthesia-dose-value">
-            {shownDose}
-          </Text>
-          <Text style={[styles.doseUnit, { color: colors.text }]}>{unit}</Text>
-        </View>
-        <View style={styles.sums} testID="anesthesia-dose-sums">
-          {replaced ? (
-            // A correction: say which entry the sums below leave out.
-            <Text style={[styles.sumLine, { color: colors.text }]} testID="anesthesia-dose-replaces">
-              {`Replaces ${doseText(replaced)}, which is left out of the sums here.`}
-            </Text>
+        {/*
+          What the pad types into, with what is worked out from it (the sums, the limit check):
+          scrolled into sight on a key press. Where all of it does not fit, the number comes first.
+        */}
+        <View ref={typing} collapsable={false}>
+          {/* Why it did not save, right above what was typed: the body scrolls here when it appears. */}
+          <Notes lines={error ? [error] : []} tone="error" />
+          {local?.byVolume ? (
+            <>
+              <View style={styles.volumeRow}>
+                {(['volume', 'strength'] as const).map((f) => {
+                  const isActive = volumeField === f;
+                  return (
+                    <TouchableOpacity
+                      key={f}
+                      onPress={() => setVolumeField(f)}
+                      style={[
+                        styles.volumeField,
+                        { borderColor: isActive ? colors.text : colors.borderDark, backgroundColor: colors.surface },
+                        isActive && styles.volumeFieldActive,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isActive }}
+                      accessibilityLabel={f === 'volume' ? 'Volume field' : 'Strength field'}
+                      accessibilityValue={{ text: (f === 'volume' ? volume : strength) || 'empty' }}
+                    >
+                      <Text style={[styles.volumeLabel, { color: colors.text }]}>{f === 'volume' ? 'Volume' : 'Strength'}</Text>
+                      <View style={styles.volumeValueRow}>
+                        <Text style={[styles.volumeValue, { color: colors.text }]}>
+                          {(f === 'volume' ? volume : strength) || (isActive ? '_' : '')}
+                        </Text>
+                        <Text style={[styles.volumeUnit, { color: colors.textSecondary }]}>
+                          {f === 'volume' ? 'mL' : strengthUnit}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <ChoiceChips<StrengthUnit>
+                labelPrefix="Strength in"
+                options={[
+                  { value: '%', label: '%' },
+                  { value: 'mg/mL', label: 'mg/mL' },
+                ]}
+                value={strengthUnit}
+                onChange={setStrengthUnit}
+              />
+              {/* The pad is in the footer; here are the two fields it types into, then the result. */}
+              <Text style={[styles.working, { color: colors.text }]} testID="anesthesia-dose-working">
+                {local.volume ? local.volume.working : 'Type the volume and the strength. 1% is 10 mg/mL.'}
+              </Text>
+            </>
           ) : null}
-          {hasDrug ? (
-            <Text style={[styles.sumLine, { color: colors.text }]}>
-              {total ? `Total so far: ${total}` : 'Total so far: none charted'}
-            </Text>
-          ) : null}
-          {perKg ? (
-            <Text style={[styles.sumLine, { color: colors.text }]}>
-              {`This dose: ${perKg} (chart weight ${weightKgText(weightKg ?? 0)})`}
-            </Text>
-          ) : weightKg === null ? (
-            <Text style={[styles.sumLine, { color: colors.textSecondary }]}>No weight on the chart: per kg is not shown.</Text>
-          ) : null}
-        </View>
-        {local?.byVolume ? null : <Keypad onKey={press} decimals />}
 
-        {preview ? (
-          <View style={styles.limit}>
-            <LimitCheckBlock
-              check={preview.check}
-              only={preview.drug}
-              wording={typedDose ? 'with this dose' : 'given'}
-              onInfo={() => setShowInfo(true)}
-              testID="anesthesia-dose-limit-check"
-            />
+          <SectionLabel>Dose</SectionLabel>
+          <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
+            {/* The drug's name stays beside the number, wherever the form is scrolled to. */}
+            <Text style={[styles.doseDrug, { color: colors.text }]} testID="anesthesia-dose-drug">
+              {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : 'No drug chosen'}
+            </Text>
+            <Text style={[styles.doseValue, { color: colors.text }]} testID="anesthesia-dose-value">
+              {shownDose}
+            </Text>
+            <Text style={[styles.doseUnit, { color: colors.text }]}>{unit}</Text>
           </View>
-        ) : null}
+          <View style={styles.sums} testID="anesthesia-dose-sums">
+            {replaced ? (
+              // A correction: say which entry the sums below leave out.
+              <Text style={[styles.sumLine, { color: colors.text }]} testID="anesthesia-dose-replaces">
+                {`Replaces ${doseText(replaced)}, which is left out of the sums here.`}
+              </Text>
+            ) : null}
+            {hasDrug ? (
+              <Text style={[styles.sumLine, { color: colors.text }]}>
+                {total ? `Total so far: ${total}` : 'Total so far: none charted'}
+              </Text>
+            ) : null}
+            {perKg ? (
+              <Text style={[styles.sumLine, { color: colors.text }]}>
+                {`This dose: ${perKg} (chart weight ${weightKgText(weightKg ?? 0)})`}
+              </Text>
+            ) : weightKg === null ? (
+              <Text style={[styles.sumLine, { color: colors.textSecondary }]}>No weight on the chart: per kg is not shown.</Text>
+            ) : null}
+          </View>
+
+          {preview ? (
+            <View style={styles.limit}>
+              <LimitCheckBlock
+                check={preview.check}
+                only={preview.drug}
+                wording={typedDose ? 'with this dose' : 'given'}
+                onInfo={() => setShowInfo(true)}
+                testID="anesthesia-dose-limit-check"
+              />
+            </View>
+          ) : null}
+        </View>
 
         {local?.byVolume ? null : (
           <>
@@ -449,7 +475,6 @@ export const DosePanel: React.FC<{
           onChange={(r) => setDraft((d) => ({ ...d, route: r }))}
         />
 
-        <Notes lines={error ? [error] : []} tone="error" />
         <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} />
       </Panel>
 

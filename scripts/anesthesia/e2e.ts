@@ -542,6 +542,30 @@ await step("templates, the drug list and the choice of limit table: saved by an 
   eq((await call("GET", `${A}/limit-table`, tokens.james)).json.current.id, off.json.current.id, "the choice in use");
 });
 
+await step("an empty choice of limit table is refused or answered, never stored", async () => {
+  // The step before left "no table" as the choice in use.
+  const inUse = (await call("GET", `${A}/limit-table`, tokens.james)).json.current;
+  eq(inUse.tableId, null, "no table is in use");
+  const [before] = await sql`SELECT count(*)::int AS n FROM la_limit_tables`;
+  const needsARow = ["Your own table needs at least one complete row."];
+  for (const [ownRows, what] of [
+    [undefined, "no rows at all"],
+    [[], "an empty list of rows"],
+    [[{ name: "Madeupcaine", mgPerKg: "", maxMg: "", epiMgPerKg: "", epiMaxMg: "" }], "a row with a name and no number"],
+  ] as Array<[unknown, string]>) {
+    const refused = await call("POST", `${A}/limit-table`, tokens.omar, { tableId: "own", ownRows });
+    is(refused, 400, `our own table, ${what}`, "invalid");
+    eq(refused.json.details, needsARow, `why, for ${what}`);
+  }
+  // "No table" again: from the web (no id) and as a phone sends it (with an id of its own).
+  for (const body of [{ tableId: null }, { id: randomUUID(), tableId: null, ownRows: [] }]) {
+    const again = await call("POST", `${A}/limit-table`, tokens.amira, body);
+    eq([again.status, again.json.current.id, again.json.current.pickedById], [200, inUse.id, inUse.pickedById], "no table while none is in use: the choice in use, unchanged");
+  }
+  const [after] = await sql`SELECT count(*)::int AS n FROM la_limit_tables`;
+  eq(after.n, before.n, "rows of la_limit_tables");
+});
+
 // ---------- the two clearances (plan D16) ----------
 
 const NOT_CLEARED = "Pre-Op / Not Cleared";

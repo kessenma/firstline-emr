@@ -630,25 +630,68 @@ describe.skipIf(!url)("anesthesia record on a scratch database", () => {
     expect(Object.keys(d2).filter((k) => /dose|limit|max/i.test(k))).toEqual([]);
   });
 
+  const choice = (body: unknown) => {
+    const read = validateLimitTableChoice(body);
+    if (!read.ok) throw new Error(read.errors.join(" "));
+    return read.value;
+  };
+  const stored = <T,>(row: T | null): T => {
+    if (!row) throw new Error("no choice was stored");
+    return row;
+  };
+  const choiceCount = async (handle: AnesthesiaDbOrTx = db) => (await handle.select().from(schema.laLimitTables)).length;
+
   test("the choice of limit table is kept with who picked it; each change is a new row", async () => {
-    const before = (await db.select().from(schema.laLimitTables)).length;
-    const pick = validateLimitTableChoice({ tableId: "statpearls" });
-    if (!pick.ok) throw new Error(pick.errors.join(" "));
-    const a = await svc.chooseLimitTable(db, pick.value, doctor());
+    const before = await choiceCount();
+    const pick = choice({ tableId: "statpearls" });
+    const a = stored(await svc.chooseLimitTable(db, pick, doctor()));
     choiceIds.push(a.id);
     expect(a).toMatchObject({ tableId: "statpearls", ownRows: [], pickedById: doctorId, pickedByName: "Dr Made-up One" });
-    const same = await svc.chooseLimitTable(db, pick.value, otherDoctor());
-    expect(same.id).toBe(a.id);
-    const off = validateLimitTableChoice({ tableId: null });
-    if (!off.ok) throw new Error(off.errors.join(" "));
-    const b = await svc.chooseLimitTable(db, off.value, otherDoctor());
+    const same = await svc.chooseLimitTable(db, pick, otherDoctor());
+    expect(same?.id).toBe(a.id);
+    const b = stored(await svc.chooseLimitTable(db, choice({ tableId: null }), otherDoctor()));
     choiceIds.push(b.id);
     expect(b.id).not.toBe(a.id);
     expect(b).toMatchObject({ tableId: null, pickedById: otherDoctorId });
     expect((await svc.currentLimitTable(db))?.id).toBe(b.id);
-    expect((await db.select().from(schema.laLimitTables)).length).toBe(before + 2);
+    expect(await choiceCount()).toBe(before + 2);
     // The server keeps the choice only: none of the published tables' numbers.
     expect(Object.keys(a).sort()).toEqual(["id", "ownRows", "pickedAt", "pickedById", "pickedByName", "tableId"]);
+  });
+
+  test("\"no table\" while no table is in use stores nothing; after a table it is a choice", async () => {
+    // Nobody has chosen: seen on an emptied table inside a transaction that is rolled back, so
+    // the choices already in this database stay as they are.
+    const undo = new Error("undo");
+    const emptied = drizzle(pool, { schema })
+      .transaction(async (tx) => {
+        const handle = tx as unknown as AnesthesiaDbOrTx;
+        await tx.delete(schema.laLimitTables);
+        expect(await svc.chooseLimitTable(handle, choice({ tableId: null }), doctor())).toBeNull();
+        // The phone sends an id of its own with every choice: still nothing to store.
+        expect(await svc.chooseLimitTable(handle, choice({ id: randomUUID(), tableId: null }), doctor())).toBeNull();
+        expect(await choiceCount(handle)).toBe(0);
+        expect(await svc.currentLimitTable(handle)).toBeNull();
+        throw undo;
+      })
+      .catch((e) => e);
+    expect(await emptied).toBe(undo);
+
+    // A table in use, then "no table": stored, that is how the check is switched off again.
+    const before = await choiceCount();
+    const row = { name: "Madeupcaine", mgPerKg: "4", maxMg: "", epiMgPerKg: "", epiMaxMg: "" };
+    const own = stored(await svc.chooseLimitTable(db, choice({ tableId: "own", ownRows: [row] }), doctor()));
+    choiceIds.push(own.id);
+    expect(own).toMatchObject({ tableId: "own", ownRows: [row] });
+    const off = stored(await svc.chooseLimitTable(db, choice({ tableId: null }), doctor()));
+    choiceIds.push(off.id);
+    expect(off.tableId).toBeNull();
+    expect(await choiceCount()).toBe(before + 2);
+    // "No table" again, from the web (no id) and from a phone (its own id): the same row back.
+    expect((await svc.chooseLimitTable(db, choice({ tableId: null }), otherDoctor()))?.id).toBe(off.id);
+    expect((await svc.chooseLimitTable(db, choice({ id: randomUUID(), tableId: null }), otherDoctor()))?.id).toBe(off.id);
+    expect(await choiceCount()).toBe(before + 2);
+    expect(await svc.currentLimitTable(db)).toMatchObject({ id: off.id, pickedById: doctorId });
   });
 
   // --- Beta features ---

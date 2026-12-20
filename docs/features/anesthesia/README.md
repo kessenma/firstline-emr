@@ -432,7 +432,9 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | Gloves, a sterile bag over the phone | Large targets, no swipes needed for the core actions, nothing that needs a long press | 2 |
 | Very large text size | Forms wrap and scroll; the number pad stays on screen and "Next field" brings the next field into view. The page's grid grows only a little so its rows and columns keep lining up | 0 |
 | Battery | The case screen shows battery level; below a threshold it suggests plugging in | 2 |
-| Android's Back button or gesture while a form is open, or with a note typed on the After tab | It closes the form, never the case under it, and asks first once something was entered ("Keep editing" or "Close without saving"). With nothing unsaved, Back does what it always does | 2 |
+| Android's Back button or gesture while a form is open, or with a note typed on the After tab | It closes the form, never the case under it, and asks first once something was entered ("Keep editing" or "Close without saving"). With nothing unsaved, Back does what it always does. On "Read it back" it only steps back to the dose form, where the dose is still typed, and asks nothing | 2 |
+| A small phone: the number pad's lower keys half out of sight above Save | The pad of the dose form (also when a struck dose is replaced) and of the fluid form is part of the form's footer, like the round's: whole, in the same place at every scroll position, above the button that saves. Only the fields above it scroll. A key press scrolls the number being typed into sight; so does a Save that is refused, with the reason right above the number. While the system keyboard is up for a text field, the pad gives its room to that field | 2 |
+| A note half typed on the After tab, then a round is charted or another tab is looked at | The typed note and its "Any complication?" answer are still there afterwards. They go when the note is saved or the case is left (Android's Back asks first) | 2 |
 
 ## Phases
 

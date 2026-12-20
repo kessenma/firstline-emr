@@ -4,6 +4,10 @@
 // being typed in stays in sight, and a "Hide keyboard" button is always there, because a number
 // pad has no key of its own to put it away.
 //
+// A form with the app's own number pad hands it over as `pad`: it then sits in the footer, whole
+// and still, above the button that saves. In the scrolling body a pad can come to rest with its
+// lower rows cut off by the footer's edge, and a tap meant for a half-hidden key lands on Save.
+//
 // Only the anesthesia record's screens use this. It measures where the keyboard is against the
 // form (utils/anesthesia/keyboard.ts) instead of assuming the form starts at the top of the
 // screen, so it works under the Beta line and the safe areas, and it adds nothing where the
@@ -115,9 +119,26 @@ export const KeyboardForm: React.FC<{
    * has the keyboard, the body scrolls so this view's bottom edge shows too.
    */
   revealRef?: React.RefObject<View | null>;
+  /**
+   * The form's own number pad. It is part of the footer, above the footer's buttons: it does
+   * not scroll, so no key can come to rest half out of sight above Save, and nothing typed can
+   * push it. Left out while the system keyboard is up (a text field of the form is being typed
+   * in), so that field keeps its room on a small screen.
+   */
+  pad?: React.ReactNode;
+  /**
+   * The view the pad types into. A press on the pad scrolls the body until this view is in
+   * sight; the pad itself stays where it is.
+   */
+  typingRef?: React.RefObject<View | null>;
+  /**
+   * What the form says is wrong with what was typed, shown inside `typingRef`. When it appears
+   * the body scrolls there too: a refusal to save must not happen out of sight.
+   */
+  typingError?: string | null;
   /** testID of the scrolling body. */
   testID?: string;
-}> = ({ children, footer, scrollRef, contentContainerStyle, footerStyle, revealRef, testID }) => {
+}> = ({ children, footer, scrollRef, contentContainerStyle, footerStyle, revealRef, pad, typingRef, typingError, testID }) => {
   const colors = useThemeColors();
   const keyboardTop = useKeyboardTop();
   const shown = keyboardTop !== null;
@@ -170,6 +191,34 @@ export const KeyboardForm: React.FC<{
     offset.current = e.nativeEvent.contentOffset.y;
   };
 
+  /** After a press on the pad: scrolls the body so what the pad types into is in sight. */
+  const padTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showTyped = useCallback(() => {
+    if (!typingRef) return;
+    if (padTimer.current) clearTimeout(padTimer.current);
+    // Once the key's own change is laid out (a line under the number may have appeared). Both
+    // views are measured the same way and only their distance is used, so Android's count from
+    // under the status bar (see measureOnScreen) makes no difference here.
+    padTimer.current = setTimeout(() => {
+      measure(bodyRef.current, (view) => {
+        measure(typingRef.current, (typed) => {
+          const next = revealOffset({ view, field: typed, offset: offset.current });
+          if (next !== null) scroll.current?.scrollTo({ y: next, animated: true });
+        });
+      });
+    }, 50);
+  }, [typingRef, scroll]);
+  useEffect(
+    () => () => {
+      if (padTimer.current) clearTimeout(padTimer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (typingError) showTyped();
+  }, [typingError, showTyped]);
+  const shownPad = shown ? null : pad;
+
   return (
     <View ref={frameRef} style={[styles.frame, { paddingBottom: overlap }]} onLayout={place}>
       <View ref={bodyRef} style={styles.body}>
@@ -187,8 +236,8 @@ export const KeyboardForm: React.FC<{
           {children}
         </ScrollView>
       </View>
-      {footer || shown ? (
-        <View style={footer ? footerStyle : [styles.bareFooter, { borderTopColor: colors.border }]}>
+      {footer || shownPad || shown ? (
+        <View style={footer || shownPad ? footerStyle : [styles.bareFooter, { borderTopColor: colors.border }]}>
           {shown ? (
             <TouchableOpacity
               onPress={() => Keyboard.dismiss()}
@@ -199,6 +248,11 @@ export const KeyboardForm: React.FC<{
             >
               <Text style={[styles.hideText, { color: colors.text }]}>{HIDE_KEYBOARD_LABEL}</Text>
             </TouchableOpacity>
+          ) : null}
+          {shownPad ? (
+            <View style={styles.pad} onTouchEnd={showTyped} testID="anesthesia-form-pad">
+              {shownPad}
+            </View>
           ) : null}
           {footer}
         </View>
@@ -213,6 +267,10 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+  },
+  // A little more than the footer's own gap between the pad's last row and the button that saves.
+  pad: {
+    marginBottom: spacing.sm,
   },
   bareFooter: {
     paddingHorizontal: spacing.base,
