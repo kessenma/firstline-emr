@@ -7,13 +7,30 @@
 import { Loader2 } from "lucide-react"
 import { SURGERY_CLEARANCE_OPTIONS, CLEARED_STATUS } from "@firstline/shared/anesthesia"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection"
+import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge"
+import { demoBlockedPart } from "@/lib/demo/adminSections"
 import { useAnesthesiaSettingsViewModel, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
 import { DrugListCard } from "./DrugListCard"
 import { LimitTableCard } from "./LimitTableCard"
 import { TemplatesCard } from "./TemplatesCard"
 
-function ClearanceSettingCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
+export function ClearanceSettingCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   const rule = vm.clearance?.rule ?? "triage"
+  // On a demo the setting stays as it is: one visitor would change it for everyone.
+  const off = vm.demo ? demoBlockedPart("beta-features/clearance-setting") : null
+  if (off) {
+    return (
+      <Card data-anesthesia-setting="clearance">
+        <CardHeader>
+          <CardTitle>Clearances needed before surgery</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <DemoBlockedSection section={off} />
+        </CardContent>
+      </Card>
+    )
+  }
   return (
     <Card data-anesthesia-setting="clearance">
       <CardHeader>
@@ -68,9 +85,17 @@ export function AnesthesiaSettingsView() {
     )
   }
   if (vm.loadError) return <p className="p-2 text-red-700 dark:text-red-400">{vm.loadError}</p>
+  return <AnesthesiaSettingsBody vm={vm} />
+}
+
+/** The four parts under their heading, which carries the record's Beta badge. */
+export function AnesthesiaSettingsBody({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   return (
     <div className="flex flex-col gap-6" data-anesthesia-settings>
-      <h3 className="text-lg font-semibold text-foreground">Anesthesia record: settings</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-lg font-semibold text-foreground">Anesthesia record: settings</h3>
+        <BetaBadge />
+      </div>
       <ClearanceSettingCard vm={vm} />
       <LimitTableCard vm={vm} />
       <DrugListCard vm={vm} />

@@ -87,8 +87,9 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
-  // The anesthesia record (a beta feature, off after every reset) and its switch. A visitor who
-  // switches it on and charts a pretend case leaves nothing for the next one.
+  // The anesthesia record and its switch. The seed writes the switch (on, for every visitor) and
+  // one sample case again after every reset; what visitors charted or picked goes, so a pretend
+  // case leaves nothing for the next visitor.
   "org_feature_flags",
   "surgical_cases",
   "case_staff",

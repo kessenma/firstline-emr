@@ -18,6 +18,16 @@ import {
   type DrugListRow,
   type LimitTableChoiceRow,
 } from "@firstline/shared/anesthesia";
+import {
+  ALWAYS_ON_IN_DEMO_NOTE,
+  ANESTHESIA_BETA_NOTE,
+  ANESTHESIA_RECORD_FEATURE,
+  BETA_FEATURES,
+  type BetaFeatureState,
+} from "@firstline/shared/beta-features";
+import { DEMO_BLOCKED_ADMIN_PARTS, DEMO_SECTION_NOTE } from "@/lib/demo/adminSections";
+import { BetaFeatureRow, demoSwitchLine } from "../BetaFeatureRow";
+import { AnesthesiaSettingsBody, ClearanceSettingCard } from "./AnesthesiaSettingsView";
 import type { AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel";
 import { whoAndWhen } from "./AnesthesiaSettingsViewModel";
 import { DrugListCard } from "./DrugListCard";
@@ -35,6 +45,7 @@ const text = (html: string) =>
 const vm = (over: Partial<AnesthesiaSettingsViewModel> = {}): AnesthesiaSettingsViewModel => ({
   loading: false,
   loadError: null,
+  demo: false,
   clearance: { rule: "triage", applied: true },
   limitChoice: null,
   drugs: [],
@@ -226,6 +237,111 @@ describe("the templates", () => {
     const shown = text(render(TemplatesCard, vm()));
     expect(shown).toContain("It holds no dose and charts nothing by itself.");
     expect(shown).not.toMatch(/\bmg\b|\bmcg\b|\bml\b/);
+  });
+});
+
+describe("the beta mark on the admin screens", () => {
+  test("the settings carry the badge beside their heading, with the agreed sentence", () => {
+    const html = render(AnesthesiaSettingsBody, vm());
+    const heading = html.split("Anesthesia record: settings")[1].slice(0, 600);
+    expect(heading).toContain("data-beta-badge");
+    expect(html).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
+    expect(html.match(/data-beta-badge/g)).toHaveLength(1);
+    // All four parts are under it.
+    for (const part of ["clearance", "limit-table", "drug-list", "templates"]) {
+      expect(html).toContain(`data-anesthesia-setting="${part}"`);
+    }
+  });
+});
+
+describe("on a demo", () => {
+  const feature = (over: Partial<BetaFeatureState> = {}): BetaFeatureState => ({
+    ...BETA_FEATURES.find((f) => f.key === ANESTHESIA_RECORD_FEATURE)!,
+    enabled: true,
+    changedAt: "2026-12-20T03:00:00.000Z",
+    changedById: null,
+    changedByName: null,
+    ...over,
+  });
+  const row = (demo: boolean, over: Partial<BetaFeatureState> = {}) =>
+    renderToStaticMarkup(React.createElement(BetaFeatureRow, { feature: feature(over), demo, waiting: false, onChange: () => {} }));
+  const controls = (html: string) => html.match(/<(button|input|select|textarea)\b[^>]*>/g) ?? [];
+  const enabledControls = (html: string) => controls(html).filter((tag) => !/\sdisabled(=""|\s|>)/.test(tag));
+
+  test("the anesthesia switch is on, locked, and says why in one line", () => {
+    const html = row(true);
+    const shown = text(html);
+    expect(shown).toContain(ALWAYS_ON_IN_DEMO_NOTE);
+    expect(ALWAYS_ON_IN_DEMO_NOTE).toBe("Always on in the demo.");
+    expect(shown).not.toContain("Switched on");
+    const [toggle] = html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
+    expect(toggle).toContain('aria-checked="true"');
+    expect(toggle).toMatch(/\sdisabled=""/);
+    expect(html).toContain('data-beta-feature-locked="yes"');
+  });
+
+  test("a feature the demo does not have on would be locked too, with the demo's usual sentence", () => {
+    expect(demoSwitchLine({ key: ANESTHESIA_RECORD_FEATURE, enabled: true })).toBe(ALWAYS_ON_IN_DEMO_NOTE);
+    expect(demoSwitchLine({ key: "something_else", enabled: true })).toBe(DEMO_SECTION_NOTE);
+    expect(demoSwitchLine({ key: ANESTHESIA_RECORD_FEATURE, enabled: false })).toBe(DEMO_SECTION_NOTE);
+    expect(row(true, { enabled: false })).toMatch(/<button[^>]*role="switch"[^>]*\sdisabled=""/);
+  });
+
+  test("on an organization's server the row is as before: who switched it, and a switch that moves", () => {
+    const html = row(false, { changedByName: "Made-up Admin" });
+    const shown = text(html);
+    expect(shown).toContain("Switched on by Made-up Admin");
+    expect(shown).not.toContain(ALWAYS_ON_IN_DEMO_NOTE);
+    expect(html).not.toContain("data-beta-feature-locked");
+    expect((html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [])[0]).not.toMatch(/\sdisabled=""/);
+    expect(text(row(false, { enabled: false, changedAt: null }))).toContain("Never switched on.");
+  });
+
+  test("the clearance setting is shown without its choices", () => {
+    const html = render(ClearanceSettingCard, vm({ demo: true, clearance: { rule: "triage", applied: true } }));
+    const shown = text(html);
+    expect(shown).toContain("Clearances needed before surgery");
+    expect(shown).toContain(DEMO_BLOCKED_ADMIN_PARTS["beta-features/clearance-setting"].description);
+    expect(shown).toContain(DEMO_SECTION_NOTE);
+    expect(controls(html)).toHaveLength(0);
+    // Off a demo the three choices are there.
+    expect(render(ClearanceSettingCard, vm()).match(/type="radio"/g)).toHaveLength(3);
+  });
+
+  test("the drug list is shown; adding, editing and switching off are not offered", () => {
+    const html = render(DrugListCard, vm({ demo: true }));
+    const shown = text(html);
+    expect(shown).toContain(BUILT_IN_IN_USE);
+    for (const d of DRUG_LIST) expect(shown).toContain(d.name);
+    expect(shown).toContain(DEMO_BLOCKED_ADMIN_PARTS["beta-features/drug-list"].description);
+    expect(shown).toContain(DEMO_SECTION_NOTE);
+    expect(shown).not.toContain("Add a drug");
+    expect(shown).not.toContain("Start from the built-in list");
+    expect(controls(html)).toHaveLength(0);
+    // Rows a server already holds stay readable, with nothing that can be moved.
+    const own = render(DrugListCard, vm({ demo: true, drugs: [drug()] }));
+    expect(text(own)).toContain("Madeupcaine");
+    expect(controls(own).length).toBeGreaterThan(0);
+    expect(enabledControls(own)).toEqual([]);
+  });
+
+  test("the templates are shown; adding, editing and switching off are not offered", () => {
+    const html = render(TemplatesCard, vm({ demo: true }));
+    const shown = text(html);
+    expect(shown).toContain(BUILT_IN_IN_USE);
+    for (const t of TEMPLATES) expect(shown).toContain(t.name);
+    expect(shown).toContain(DEMO_BLOCKED_ADMIN_PARTS["beta-features/templates"].description);
+    expect(shown).toContain(DEMO_SECTION_NOTE);
+    expect(shown).not.toContain("Add a template");
+    expect(shown).not.toContain("Start from the built-in templates");
+    expect(controls(html)).toHaveLength(0);
+  });
+
+  test("the limit table can still be picked: its choices and its save button are there", () => {
+    const html = render(LimitTableCard, vm({ demo: true }));
+    expect(text(html)).not.toContain(DEMO_SECTION_NOTE);
+    expect(html).toContain("data-limit-table-save");
+    expect(enabledControls(html).length).toBeGreaterThan(3);
   });
 });
 

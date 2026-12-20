@@ -2,17 +2,22 @@
 //
 // Beta features (anesthesia plan, D21): features that are built but still being tried, each
 // with one switch for the whole organization. Everything is off until an admin switches it on.
+//
+// On a demo the switches are shown and locked: one visitor switching a feature would switch it
+// for everyone. A feature the demo has on for all (BETA_FEATURES_ON_IN_DEMO) says so.
 "use client"
 
 import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
-import { Switch } from "@/components/ui/switch"
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features"
-import { lastChangeLine, useBetaFeaturesViewModel } from "./BetaFeaturesViewModel"
+import { useDemo } from "@/components/demo/useDemo"
+import { BetaFeatureRow } from "./BetaFeatureRow"
+import { useBetaFeaturesViewModel } from "./BetaFeaturesViewModel"
 import { AnesthesiaSettingsView } from "./anesthesia/AnesthesiaSettingsView"
 
 export function BetaFeaturesView({ isDialog }: { isDialog?: boolean }) {
   const vm = useBetaFeaturesViewModel()
+  const demo = useDemo() !== null
 
   if (vm.loading) {
     return (
@@ -38,33 +43,15 @@ export function BetaFeaturesView({ isDialog }: { isDialog?: boolean }) {
           {vm.features.length === 0 && (
             <p className="text-sm text-muted-foreground">There are no beta features in this version.</p>
           )}
-          {vm.features.map((feature) => {
-            const changed = lastChangeLine(feature)
-            const waiting = vm.changingKey === feature.key
-            return (
-              <div
-                key={feature.key}
-                className="flex items-start justify-between gap-4 rounded-lg border border-border p-4"
-                data-beta-feature={feature.key}
-              >
-                <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium text-foreground">{feature.title}</span>
-                  <span className="text-sm text-muted-foreground">{feature.description}</span>
-                  <span className="text-xs text-muted-foreground">{changed ?? "Never switched on."}</span>
-                </div>
-                <div className="flex items-center gap-2 pt-1">
-                  {waiting && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-                  <span className="text-xs text-muted-foreground">{feature.enabled ? "On" : "Off"}</span>
-                  <Switch
-                    checked={feature.enabled}
-                    disabled={waiting}
-                    aria-label={`${feature.title}: ${feature.enabled ? "on" : "off"}`}
-                    onCheckedChange={(next) => vm.setEnabled(feature.key, next)}
-                  />
-                </div>
-              </div>
-            )
-          })}
+          {vm.features.map((feature) => (
+            <BetaFeatureRow
+              key={feature.key}
+              feature={feature}
+              demo={demo}
+              waiting={vm.changingKey === feature.key}
+              onChange={(next) => vm.setEnabled(feature.key, next)}
+            />
+          ))}
         </CardContent>
       </Card>
       {/* What an admin sets for the anesthesia record, only while it is switched on. */}

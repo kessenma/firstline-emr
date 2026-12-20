@@ -4,7 +4,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import type {
-  BetaFeatureState,
   BetaFeaturesResponse,
   SetBetaFeatureRequest,
 } from "@firstline/shared/beta-features"
@@ -12,17 +11,6 @@ import { useToast } from "@/components/hooks/useToast"
 import { useAdminApi } from "../organization/useAdminApi"
 
 export const BETA_FEATURES_QUERY_KEY = ["admin-beta-features"]
-
-/** "Switched on by Amira Haddad on 19 Dec 2026, 14:05", or null while it was never switched. */
-export function lastChangeLine(feature: BetaFeatureState): string | null {
-  if (!feature.changedAt) return null
-  const when = new Date(feature.changedAt)
-  if (Number.isNaN(when.getTime())) return null
-  const date = when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-  const time = when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-  const who = feature.changedByName ? ` by ${feature.changedByName}` : ""
-  return `Switched ${feature.enabled ? "on" : "off"}${who} on ${date}, ${time}`
-}
 
 export function useBetaFeaturesViewModel() {
   const { call, ready } = useAdminApi()

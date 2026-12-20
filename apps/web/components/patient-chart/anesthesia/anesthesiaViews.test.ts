@@ -4,6 +4,8 @@
 // Made-up people and a made-up case only.
 import { describe, expect, test } from "bun:test";
 import React from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   CHECKLIST_CREDIT,
@@ -13,10 +15,12 @@ import {
   type PatientClearanceResponse,
 } from "@firstline/shared/anesthesia";
 import { at } from "@firstline/shared/anesthesia/testing";
+import { ANESTHESIA_BETA_NOTE, ANESTHESIA_BETA_PRINT_NOTE, BETA_BADGE_LABEL } from "@firstline/shared/beta-features";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
 import { AnesthesiaPrintSheet } from "./AnesthesiaPrintSheet";
 import { AssessmentCard } from "./AssessmentCard";
 import { AssessmentForm } from "./AssessmentForm";
+import { BetaBadge, ChartSectionBetaBadge } from "./BetaBadge";
 import { CaseRecordView } from "./CaseRecordView";
 import { ClearanceMarksView } from "./ClearanceMarks";
 import { madeUpAssessment, madeUpCase } from "./testing/madeUpCase";
@@ -109,8 +113,9 @@ describe("the case view", () => {
     expect(before).toContain("Ready");
   });
 
-  test("it is read-only: no button, no field", () => {
-    expect(html).not.toContain("<button");
+  test("it is read-only: no button but the Beta badge, no field", () => {
+    const buttons = html.match(/<button[^>]*>/g) ?? [];
+    expect(buttons.filter((tag) => !tag.includes("data-beta-badge"))).toEqual([]);
     expect(html).not.toContain("<input");
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain("<select");
@@ -289,6 +294,70 @@ describe("the assessment form", () => {
   test("it has no dose field", () => {
     const html = renderToStaticMarkup(React.createElement(AssessmentForm, { ...props, replaces: null }));
     expect(text(html)).not.toMatch(/\bdose\b|\bmg\b/i);
+  });
+});
+
+describe("the beta mark", () => {
+  /** The badge as it is drawn: a button with the word, and the sentence for hover and tap. */
+  const badges = (html: string) => html.match(/<button[^>]*data-beta-badge[^>]*>[^<]*<\/button>/g) ?? [];
+
+  test("the badge says Beta, and its hover and tap text is the agreed sentence", () => {
+    const html = renderToStaticMarkup(React.createElement(BetaBadge));
+    expect(badges(html)).toHaveLength(1);
+    expect(text(html).trim()).toBe(BETA_BADGE_LABEL);
+    expect(html).toContain(`title="${ANESTHESIA_BETA_NOTE}"`);
+    expect(html).toContain(`aria-label="${ANESTHESIA_BETA_NOTE}"`);
+    expect(ANESTHESIA_BETA_NOTE).toBe("Beta. Not yet reviewed by an anesthesiologist.");
+  });
+
+  test("the badge shows on the Anesthesia section of the chart, and on no other section", () => {
+    const section = (sectionId: string) => renderToStaticMarkup(React.createElement(ChartSectionBetaBadge, { sectionId }));
+    expect(badges(section("anesthesia"))).toHaveLength(1);
+    for (const other of ["patient-dashboard", "clinical-lists", "visits", "notes", "medications", "media"]) {
+      expect(`${other}: ${section(other)}`).toBe(`${other}: `);
+    }
+    // The chart draws every section header through this one component.
+    const chart = readFileSync(join(import.meta.dir, "..", "PatientViewModel.tsx"), "utf8");
+    expect(chart).toContain("<ChartSectionBetaBadge sectionId={section.id} />");
+  });
+
+  test("the case view: the badge beside the operation, and the sentence as a line under the header", () => {
+    const html = renderToStaticMarkup(React.createElement(CaseRecordView, { view: view(), weightLine: WEIGHT, allergyLine: ALLERGY }));
+    const header = html.split("data-case-header")[1].split("</section>")[0];
+    expect(badges(header)).toHaveLength(1);
+    expect(header).toMatch(new RegExp(`<p[^>]*data-beta-note[^>]*>${ANESTHESIA_BETA_NOTE}</p>`));
+    // Above the facts, so it is read before them.
+    expect(header.indexOf("data-beta-note")).toBeLessThan(header.indexOf("Technique"));
+  });
+
+  test("the assessment form carries the badge, new or a correction", () => {
+    const props = { patientId: "patient-1", weightLine: WEIGHT, allergyLine: ALLERGY, onSaved: () => {}, onCancel: () => {} };
+    for (const replaces of [null, madeUpAssessment()]) {
+      const html = renderToStaticMarkup(React.createElement(AssessmentForm, { ...props, replaces }));
+      expect(badges(html)).toHaveLength(1);
+    }
+  });
+
+  test("the printed page ends with the one footer line, and has no badge (paper has no hover)", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(AnesthesiaPrintSheet, {
+        view: view(),
+        patient: { name: "Made-up Patient", recordNumber: "000123", born: "12 Apr 1990" },
+        weightLine: WEIGHT,
+        allergyLine: ALLERGY,
+        organization: "Sample Organization",
+        printedAt: "3 Mar 2026 16:02",
+      }),
+    );
+    expect(ANESTHESIA_BETA_PRINT_NOTE).toBe("Recorded with Firstline's anesthesia record (beta).");
+    const shown = text(html);
+    expect(shown.split(ANESTHESIA_BETA_PRINT_NOTE)).toHaveLength(2);
+    // The last thing on the sheet, after the line that says when it was printed.
+    expect(shown.trim().endsWith(ANESTHESIA_BETA_PRINT_NOTE)).toBe(true);
+    expect(shown.indexOf("Printed 3 Mar 2026 16:02")).toBeLessThan(shown.indexOf(ANESTHESIA_BETA_PRINT_NOTE));
+    expect(html).toContain("data-print-beta-note");
+    expect(badges(html)).toHaveLength(0);
+    expect(html).not.toContain("<button");
   });
 });
 

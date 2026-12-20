@@ -130,6 +130,8 @@ async function seed(tx: SeedTx): Promise<void> {
   await seedDemo(tx, {
     password: { mode: "random" },
     organization: true,
+    // A demo has the anesthesia record on for every visitor, with one sample case.
+    anesthesiaRecord: true,
     reviewerPassword: demoReviewerPassword(),
   });
 }

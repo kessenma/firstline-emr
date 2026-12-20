@@ -29,6 +29,7 @@ import {
 } from "@firstline/shared/anesthesia";
 import { Button } from "@/components/ui/button";
 import { saveAssessment } from "./anesthesiaApi";
+import { BetaBadge } from "./BetaBadge";
 
 const field = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground";
 const legend = "text-sm font-semibold text-foreground";
@@ -123,7 +124,10 @@ export function AssessmentForm({ patientId, replaces, weightLine, allergyLine, o
   return (
     <div className="flex flex-col gap-4" data-assessment-form>
       <div className="flex flex-col gap-1">
-        <h4 className="text-lg font-semibold text-foreground">{replaces ? "Correct the assessment" : "New assessment"}</h4>
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 className="text-lg font-semibold text-foreground">{replaces ? "Correct the assessment" : "New assessment"}</h4>
+          <BetaBadge />
+        </div>
         <p className="text-xs text-muted-foreground">
           {`${DRAFT_LABEL}: the wording of these lists. `}
           {replaces ? "Saving makes a new assessment. The one before it stays on the record, struck through." : ""}

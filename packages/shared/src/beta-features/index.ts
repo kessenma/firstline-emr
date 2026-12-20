@@ -11,6 +11,8 @@
 //   GET  /api/admin/GET/beta-features                       → BetaFeaturesResponse   (admins)
 //   POST /api/admin/POST/beta-features  body SetBetaFeatureRequest → BetaFeaturesResponse (admins)
 
+export * from './betaNotes';
+
 export interface BetaFeature {
   /** Stored in `org_feature_flags.key` and sent in the organization profile. Never renamed. */
   key: string;
