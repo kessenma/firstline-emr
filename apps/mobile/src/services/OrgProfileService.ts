@@ -6,7 +6,11 @@
 // directory so it still shows offline.
 //
 // - On start, on a server change and (lightly) on foreground: show the cache for the
-//   active server at once, then fetch again.
+//   active server at once, then fetch again. Foreground fetches again once the copy is older
+//   than a minute, so a phone left open picks up what an admin changed elsewhere. No timer.
+// - Every fetch asks the server itself, never the phone's HTTP cache (orgProfileFetchUrl).
+// - After this phone changed something the profile reports (a beta feature switched in the
+//   admin section), `betaFeaturesChanged` takes the server's answer at once and fetches again.
 // - Network trouble keeps the cache; a 404 (older server) clears it to "none".
 // - State is keyed by server, so one client's logo never shows on another client's server.
 //
@@ -22,9 +26,12 @@ import {
   isLogoFallbackUrl,
   logoCacheFileName,
   normalizeServerKey,
+  ORG_PROFILE_FETCH_HEADERS,
+  orgProfileFetchUrl,
   orgProfileStorageKey,
   parseCachedOrgProfile,
   resolveServerUrl,
+  withBetaFeatures,
   type CachedOrgProfile,
 } from '../utils/orgProfile';
 import type { PublicOrgProfile } from '@firstline/shared/org';
@@ -39,8 +46,11 @@ function getRNFS(): RNFSModule {
 
 const LOGO_DIR = 'org-logos';
 const FETCH_TIMEOUT_MS = 10000;
-/** Foreground refreshes are skipped when the last good fetch is newer than this. */
-const FOREGROUND_REFRESH_MS = 5 * 60 * 1000;
+/**
+ * Foreground refreshes are skipped when the last good fetch is newer than this: one minute,
+ * which is also how long the server lets a client keep its answer.
+ */
+export const FOREGROUND_REFRESH_MS = 60 * 1000;
 
 export interface OrgProfileState {
   /** Normalized address of the server this state belongs to. */
@@ -217,6 +227,28 @@ class OrgProfileStore {
     return this.inflight;
   }
 
+  /**
+   * This phone has just switched a beta feature and the server answered with the keys that are
+   * on now. The copy here takes that answer at once, so what the feature shows or hides follows
+   * without a restart, also when the fetch after it fails. Then the profile is fetched again;
+   * a fetch that started before the switch may carry the old list, so it is waited for first
+   * and not reused.
+   */
+  async betaFeaturesChanged(enabledKeys: readonly string[]): Promise<void> {
+    this.syncServer();
+    const { serverKey, baseUrl } = this.state;
+    if (!serverKey) return;
+    const cached = this.readCache(serverKey);
+    if (cached?.profile) {
+      const entry: CachedOrgProfile = { ...cached, profile: withBetaFeatures(cached.profile, enabledKeys) };
+      this.writeCache(serverKey, entry);
+      this.applyIfCurrent(serverKey, baseUrl, entry);
+    }
+    const before = this.inflightKey === serverKey ? this.inflight : null;
+    if (before) await before.catch(() => undefined);
+    await this.refresh();
+  }
+
   /** Foreground: refresh unless the last good fetch is recent. */
   refreshIfStale(): Promise<void> {
     this.syncServer();
@@ -229,8 +261,8 @@ class OrgProfileStore {
     let status = 0;
     let json: unknown = null;
     try {
-      const res = await fetchWithTimeout(resolveServerUrl(baseUrl, '/api/org/profile'), {
-        headers: { Accept: 'application/json' },
+      const res = await fetchWithTimeout(orgProfileFetchUrl(baseUrl, Date.now()), {
+        headers: { ...ORG_PROFILE_FETCH_HEADERS },
       });
       status = res.status;
       if (res.ok) json = await res.json().catch(() => null);
