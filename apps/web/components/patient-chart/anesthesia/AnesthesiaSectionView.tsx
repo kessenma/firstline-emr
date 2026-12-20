@@ -21,6 +21,7 @@ import {
   newestAssessment,
   type AnesthesiaAssessmentRow,
   type CaseTemplateRow,
+  type DrugListRow,
   type SurgicalCaseRow,
 } from "@firstline/shared/anesthesia";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ import { dobDisplay } from "@/lib/patients/dobDisplay";
 import { usePatientDashboard } from "../PatientViewModelContext";
 import { useOptionalClinicalLists } from "../clinical-lists/ClinicalListsContext";
 import { useOptionalVisits } from "../visits/VisitsContext";
-import { fetchAssessments, fetchCases, fetchTemplates } from "./anesthesiaApi";
+import { fetchAssessments, fetchCases, fetchDrugList, fetchTemplates } from "./anesthesiaApi";
 import { AnesthesiaCaseView } from "./AnesthesiaCaseView";
 import { AssessmentCard } from "./AssessmentCard";
 import { AssessmentForm } from "./AssessmentForm";
@@ -47,6 +48,8 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
   const [cases, setCases] = useState<SurgicalCaseRow[] | null>(null);
   const [assessments, setAssessments] = useState<AnesthesiaAssessmentRow[]>([]);
   const [templates, setTemplates] = useState<CaseTemplateRow[]>([]);
+  // The organization's drug list: a drug it marked as an antibiotic counts in a case's Missing list.
+  const [drugs, setDrugs] = useState<DrugListRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [openCaseId, setOpenCaseId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -55,10 +58,11 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
   const load = useCallback(async () => {
     if (!patientId) return;
     try {
-      const [c, a, t] = await Promise.all([fetchCases(patientId), fetchAssessments(patientId), fetchTemplates()]);
+      const [c, a, t, d] = await Promise.all([fetchCases(patientId), fetchAssessments(patientId), fetchTemplates(), fetchDrugList()]);
       setCases(c.cases);
       setAssessments(a.entries);
       setTemplates(t.templates);
+      setDrugs(d.drugs);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The anesthesia record could not be loaded.");
@@ -93,6 +97,7 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
         <AnesthesiaCaseView
           caseId={openCaseId}
           templates={templates}
+          drugs={drugs}
           patientAssessments={assessments}
           weightKg={weight?.kg ?? null}
           weightLine={weightLine}

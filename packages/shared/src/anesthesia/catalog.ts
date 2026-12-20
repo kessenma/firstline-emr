@@ -34,11 +34,26 @@ export const STAFFING_MODES: readonly { key: StaffingMode; label: string; help: 
   { key: 'local_only', label: 'Local only', help: 'Local anesthetic by the surgeon, patient awake. A short record.' },
 ];
 
-export function staffingLabel(mode: StaffingMode): string {
+export const NO_SEPARATE_WATCHER = 'No separate person watching';
+
+/** A surgeon-led case recorded with nobody separate watching: the label makes no claim of one. */
+export const SURGEON_LED_ALONE_LABEL = 'Surgeon-led';
+
+/**
+ * How a case is staffed, as a header, a summary or a list names it. The choice on the start
+ * screen reads "Surgeon-led, with a watcher"; a case recorded with no separate person watching
+ * must not say so, so it reads "Surgeon-led" and the screen shows NO_SEPARATE_WATCHER with it.
+ */
+export function staffingLabel(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}): string {
+  if (mode === 'surgeon_led' && options.noSeparateWatcher) return SURGEON_LED_ALONE_LABEL;
   return STAFFING_MODES.find((m) => m.key === mode)?.label ?? mode;
 }
 
-export const NO_SEPARATE_WATCHER = 'No separate person watching';
+/** The staffing on one line, for a list: "Surgeon-led · No separate person watching". */
+export function staffingLine(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}): string {
+  const label = staffingLabel(mode, options);
+  return options.noSeparateWatcher ? `${label} · ${NO_SEPARATE_WATCHER}` : label;
+}
 
 // --- Monitors ---
 
@@ -179,6 +194,28 @@ export const DRUG_LIST: readonly DrugDef[] = [
 
 export function drugByKey(key: string | null | undefined): DrugDef | undefined {
   return key ? DRUG_LIST.find((d) => d.key === key) : undefined;
+}
+
+/** What the "antibiotic before incision" check reads of a drug: its key and its mark. */
+export type DrugMark = Pick<DrugDef, 'key' | 'antibiotic'>;
+
+/**
+ * The drug list in use, for reading a record: the organization's rows when it has any (retired
+ * ones too, since a dose charted from a row keeps what that row said), else the built-in drafts.
+ */
+export function drugListInUse(organizationDrugs: readonly DrugMark[] | null | undefined): readonly DrugMark[] {
+  return organizationDrugs && organizationDrugs.length > 0 ? organizationDrugs : DRUG_LIST;
+}
+
+/**
+ * True when the list in use marks this key as an antibiotic. A key the list does not hold (a
+ * dose charted from the built-in buttons before the organization made its own list) is read
+ * from the built-in drafts, so the record keeps what was charted. No key: not known, so no.
+ */
+export function isAntibioticKey(key: string | null | undefined, drugs: readonly DrugMark[]): boolean {
+  if (!key) return false;
+  const own = drugs.find((d) => d.key === key);
+  return (own ?? drugByKey(key))?.antibiotic === true;
 }
 
 // --- Templates ---

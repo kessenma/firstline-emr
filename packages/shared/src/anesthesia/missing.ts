@@ -2,7 +2,7 @@
 // The Missing list on the summary: what the record lacks, worked out from the case's staffing
 // mode and the monitors ticked at the start (plan D7). It lists gaps in the record. It never
 // judges a value: a round is "not charted", never "too low".
-import { MONITORS, STEP_LABELS, type CaseTemplate } from './catalog';
+import { MONITORS, STEP_LABELS, type CaseTemplate, type DrugMark } from './catalog';
 import { MINUTE_MS, formatClock, formatMinutes, isoAt, toMs } from './clock';
 import { active, byHappened } from './entries';
 import { antibioticCharted, roundsExpected } from './reminders';
@@ -56,15 +56,24 @@ function countWithout(rounds: readonly CaseReading[], keys: readonly RoundNumber
   return rounds.filter((r) => keys.some((k) => r[k] === null)).length;
 }
 
+/**
+ * The line for a record with no antibiotic it can recognize before incision. It says what the
+ * app knows: no dose was charted from a drug marked as an antibiotic. A dose typed free is not
+ * recognized, so the line does not claim that no antibiotic was given.
+ */
+export const NO_ANTIBIOTIC_BEFORE_INCISION = 'No dose marked as an antibiotic before incision';
+
 export function missingList(input: {
   anesCase: Pick<AnesCase, 'staffingMode' | 'monitors'>;
   template: Pick<CaseTemplate, 'steps' | 'reminders'>;
   record: CaseRecord;
+  /** The drug list in use: the organization's when it has one, else the built-in drafts. */
+  drugs: readonly DrugMark[];
   /** The chart's weight in kg, or null when there is none. */
   weightKg: number | null;
   nowMs: number;
 }): MissingItem[] {
-  const { anesCase, template, record, weightKg, nowMs } = input;
+  const { anesCase, template, record, drugs, weightKg, nowMs } = input;
   const out: MissingItem[] = [];
   const steps = stepTimes(record);
   const mode = anesCase.staffingMode;
@@ -89,8 +98,8 @@ export function missingList(input: {
   if (active(record.doses).length === 0) out.push({ key: 'no_dose', text: 'No dose charted' });
 
   if (template.reminders.includes('antibiotic_before_incision') && steps.incision !== undefined) {
-    if (!antibioticCharted(record, toMs(steps.incision))) {
-      out.push({ key: 'antibiotic', text: 'No antibiotic charted before incision' });
+    if (!antibioticCharted(record, drugs, toMs(steps.incision))) {
+      out.push({ key: 'antibiotic', text: NO_ANTIBIOTIC_BEFORE_INCISION });
     }
   }
 

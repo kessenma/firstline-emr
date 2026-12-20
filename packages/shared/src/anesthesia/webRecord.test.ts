@@ -9,9 +9,10 @@ import type {
   CaseRecordResponse,
   CaseStaffRow,
   CaseTemplateRow,
+  DrugListRow,
   SurgicalCaseRow,
 } from './api';
-import { NO_SEPARATE_WATCHER, staffingLabel, templateByKey } from './catalog';
+import { DRUG_LIST, NO_SEPARATE_WATCHER, staffingLabel, templateByKey, type DrugMark } from './catalog';
 import { buildPage } from './grid';
 import { missingList } from './missing';
 import { at, checklist, dose, event, fluid, iso, monitors, reading } from './testing/fixtures';
@@ -70,6 +71,28 @@ function surgicalCase(over: Partial<SurgicalCaseRow> = {}): SurgicalCaseRow {
     updatedAt: iso('13:55'),
     ...over,
   } as SurgicalCaseRow;
+}
+
+/** A row of an organization's own drug list (made up). */
+function drugRow(over: Partial<DrugListRow>): DrugListRow {
+  return {
+    id: `drug-${over.key}`,
+    key: 'sample',
+    name: 'Sample drug',
+    strengths: [],
+    unit: 'g',
+    route: 'IV',
+    drugClass: null,
+    controlled: false,
+    antibiotic: false,
+    active: true,
+    position: 0,
+    updatedById: null,
+    updatedByName: null,
+    createdAt: iso('09:00'),
+    updatedAt: iso('09:00'),
+    ...over,
+  };
 }
 
 function staff(over: Partial<CaseStaffRow>): CaseStaffRow {
@@ -330,16 +353,50 @@ describe('Missing and the page are the shared ones', () => {
   test('the Missing list equals missingList() on the same record', () => {
     const res = response({ ...record, case: surgicalCase({ status: 'signed', signedAt: iso('14:40') }) });
     const template = templateOfCase('spinal', []);
-    const ours = missingOfCase({ response: res, template, weightKg: null, nowMs: at('20:00') });
+    const ours = missingOfCase({ response: res, template, drugs: [], weightKg: null, nowMs: at('20:00') });
     const shared = missingList({
       anesCase: { staffingMode: res.case.staffingMode, monitors: res.case.monitors },
       template,
       record: recordOf(res),
+      drugs: DRUG_LIST,
       weightKg: null,
       nowMs: at('14:40'),
     });
     expect(ours).toEqual(shared);
     expect(ours.length).toBeGreaterThan(0);
+  });
+
+  test('an antibiotic the organization marked on its drug list counts in the Missing list', () => {
+    const line = 'No dose marked as an antibiotic before incision';
+    const texts = (doses: unknown[], drugs: readonly DrugMark[]) =>
+      missingOfCase({
+        response: response({ ...record, doses: doses as CaseRecordResponse['doses'] }),
+        template: templateOfCase('spinal', []),
+        drugs,
+        weightKg: 62,
+        nowMs: at('15:00'),
+      }).map((m) => m.text);
+    const own = [drugRow({ key: 'samplecillin', antibiotic: true }), drugRow({ key: 'retired_abx', antibiotic: true, active: false })];
+    const marked = row(dose('Samplecillin', 2, 'g', '14:10', { drugKey: 'samplecillin' }));
+    // Incision is at 14:20. Before it, the organization's mark clears the line.
+    expect(texts([marked], own)).not.toContain(line);
+    // The organization has no list of its own: the key is not known, so the line stays.
+    expect(texts([marked], [])).toContain(line);
+    // After incision it does not clear the line.
+    expect(texts([row(dose('Samplecillin', 2, 'g', '14:25', { drugKey: 'samplecillin' }))], own)).toContain(line);
+    // Typed free, with no drug key: the app does not know what it was.
+    expect(texts([row(dose('Samplecillin', 2, 'g', '14:10'))], own)).toContain(line);
+    // A drug since retired from the pick list still counts for the dose charted from it.
+    expect(texts([row(dose('Old antibiotic', 1, 'g', '14:10', { drugKey: 'retired_abx' }))], own)).not.toContain(line);
+    // The built-in "Antibiotic" button still clears it, with or without an organization list.
+    const builtIn = row(dose('Antibiotic: cefazolin', 2, 'g', '14:10', { drugKey: 'antibiotic' }));
+    expect(texts([builtIn], [])).not.toContain(line);
+    expect(texts([builtIn], own)).not.toContain(line);
+    // caseView hands the list on.
+    const view = (drugs: readonly DrugMark[]) =>
+      caseView({ response: response({ ...record, doses: [marked] as CaseRecordResponse['doses'] }), templates: [], drugs, weightKg: 62, nowMs: at('15:00') });
+    expect(view(own).missing.map((m) => m.text)).not.toContain(line);
+    expect(view([]).missing.map((m) => m.text)).toContain(line);
   });
 
   test('the page ends at the last thing charted, not at now', () => {
@@ -355,6 +412,7 @@ describe('Missing and the page are the shared ones', () => {
     const view = caseView({
       response: res,
       templates: [],
+      drugs: [],
       patientAssessments: [assessment('09:00'), assessment('10:00', { ready: false })],
       weightKg: 62,
       nowMs: at('20:00'),
@@ -368,6 +426,7 @@ describe('Missing and the page are the shared ones', () => {
     const own = caseView({
       response: response({ ...record, assessments: [assessment('08:00')] }),
       templates: [],
+      drugs: [],
       patientAssessments: [assessment('10:00')],
       weightKg: null,
       nowMs: at('20:00'),

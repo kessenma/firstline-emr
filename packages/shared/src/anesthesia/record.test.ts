@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { templateByKey } from './catalog';
+import { DRUG_LIST, drugListInUse, isAntibioticKey, templateByKey, type DrugMark } from './catalog';
 import {
   CHECKLIST_CREDIT,
   CHECKLIST_INFO,
@@ -25,7 +25,7 @@ import {
   pageColumns,
   trendPoints,
 } from './grid';
-import { missingList, roundGaps } from './missing';
+import { NO_ANTIBIOTIC_BEFORE_INCISION, missingList, roundGaps } from './missing';
 import { antibioticCharted, isAntibioticDose, reminders, roundsExpected } from './reminders';
 import {
   emptyStartDraft,
@@ -52,9 +52,21 @@ import {
 const spinal = templateByKey('spinal')!;
 const antibiotic = (clock: string) => dose('Antibiotic: cefazolin', 3, 'g', clock, { drugKey: 'antibiotic' });
 
+// An organization's own drug list (made up): one drug it marked as an antibiotic, one it did not.
+const OWN_DRUGS: readonly DrugMark[] = [
+  { key: 'samplecillin', antibiotic: true },
+  { key: 'ketamine', antibiotic: false },
+];
+const ownAntibiotic = (clock: string) => dose('Samplecillin', 2, 'g', clock, { drugKey: 'samplecillin' });
+const typedAntibiotic = (clock: string) => dose('cefazolin', 2, 'g', clock);
+
 describe('anesthesia reminders (timers and "not charted yet" only)', () => {
-  const run = (r: ReturnType<typeof record>, clock: string, mode: 'provider' | 'surgeon_led' | 'local_only' = 'provider') =>
-    reminders({ mode, template: spinal, record: r, nowMs: at(clock) });
+  const run = (
+    r: ReturnType<typeof record>,
+    clock: string,
+    mode: 'provider' | 'surgeon_led' | 'local_only' = 'provider',
+    drugs: readonly DrugMark[] = DRUG_LIST,
+  ) => reminders({ mode, template: spinal, record: r, drugs, nowMs: at(clock) });
 
   test('nothing before anesthesia start or after anesthesia end', () => {
     expect(run(record(), '14:30')).toEqual([]);
@@ -86,20 +98,52 @@ describe('anesthesia reminders (timers and "not charted yet" only)', () => {
   });
 
   test('only the antibiotic entry counts, and not a struck one', () => {
-    expect(isAntibioticDose(antibiotic('14:00'))).toBe(true);
-    expect(isAntibioticDose(dose('Ketamine', 7, 'mg', '14:00', { drugKey: 'ketamine' }))).toBe(false);
-    expect(isAntibioticDose(dose('cefazolin', 3, 'g', '14:00'))).toBe(false);
+    expect(isAntibioticDose(antibiotic('14:00'), DRUG_LIST)).toBe(true);
+    expect(isAntibioticDose(dose('Ketamine', 7, 'mg', '14:00', { drugKey: 'ketamine' }), DRUG_LIST)).toBe(false);
+    expect(isAntibioticDose(dose('cefazolin', 3, 'g', '14:00'), DRUG_LIST)).toBe(false);
     const struck = record({ doses: [{ ...antibiotic('14:00'), status: 'entered_in_error' }] });
-    expect(antibioticCharted(struck)).toBe(false);
+    expect(antibioticCharted(struck, DRUG_LIST)).toBe(false);
     const late = record({ doses: [antibiotic('14:20')] });
-    expect(antibioticCharted(late)).toBe(true);
-    expect(antibioticCharted(late, at('14:10'))).toBe(false);
-    expect(antibioticCharted(late, at('14:20'))).toBe(true);
+    expect(antibioticCharted(late, DRUG_LIST)).toBe(true);
+    expect(antibioticCharted(late, DRUG_LIST, at('14:10'))).toBe(false);
+    expect(antibioticCharted(late, DRUG_LIST, at('14:20'))).toBe(true);
+  });
+
+  test('a drug the organization marked as an antibiotic counts; one it did not mark does not', () => {
+    expect(isAntibioticDose(ownAntibiotic('14:00'), OWN_DRUGS)).toBe(true);
+    expect(isAntibioticDose(dose('Ketamine', 7, 'mg', '14:00', { drugKey: 'ketamine' }), OWN_DRUGS)).toBe(false);
+    // The same dose read with the built-in list only: its key is not known there.
+    expect(isAntibioticDose(ownAntibiotic('14:00'), DRUG_LIST)).toBe(false);
+    // The organization's row decides for a key it holds, also against the built-in mark.
+    expect(isAntibioticDose(antibiotic('14:00'), [{ key: 'antibiotic', antibiotic: false }])).toBe(false);
+    // A key the organization's list does not hold is read from the built-in drafts.
+    expect(isAntibioticDose(antibiotic('14:00'), OWN_DRUGS)).toBe(true);
+  });
+
+  test('the chip clears for an organization-marked antibiotic, not for a dose typed free', () => {
+    const r = record({ events: [event('anesthesia_start', '14:00')], readings: [reading('14:03')] });
+    const chip = [{ key: 'antibiotic_before_incision', text: 'Antibiotic not charted yet' }];
+    expect(run(r, '14:04', 'provider', OWN_DRUGS)).toEqual(chip);
+    expect(run(record({ ...r, doses: [ownAntibiotic('14:02')] }), '14:04', 'provider', OWN_DRUGS)).toEqual([]);
+    // Typed free: no drug key, so the app cannot recognize it.
+    expect(run(record({ ...r, doses: [typedAntibiotic('14:02')] }), '14:04', 'provider', OWN_DRUGS)).toEqual(chip);
+    // The built-in "Antibiotic" button still clears it, with either list in use.
+    expect(run(record({ ...r, doses: [antibiotic('14:02')] }), '14:04', 'provider', OWN_DRUGS)).toEqual([]);
+    expect(run(record({ ...r, doses: [antibiotic('14:02')] }), '14:04')).toEqual([]);
+  });
+
+  test('the list in use: the organization\'s rows when it has any, else the built-in drafts', () => {
+    expect(drugListInUse(OWN_DRUGS)).toBe(OWN_DRUGS);
+    expect(drugListInUse([])).toBe(DRUG_LIST);
+    expect(drugListInUse(null)).toBe(DRUG_LIST);
+    expect(drugListInUse(undefined)).toBe(DRUG_LIST);
+    expect(isAntibioticKey(null, OWN_DRUGS)).toBe(false);
+    expect(isAntibioticKey('', OWN_DRUGS)).toBe(false);
   });
 
   test('a template without a reminder never shows it', () => {
     const r = record({ events: [event('anesthesia_start', '14:00')] });
-    expect(reminders({ mode: 'provider', template: { reminders: [] }, record: r, nowMs: at('14:30') })).toEqual([]);
+    expect(reminders({ mode: 'provider', template: { reminders: [] }, record: r, drugs: DRUG_LIST, nowMs: at('14:30') })).toEqual([]);
   });
 });
 
@@ -111,8 +155,13 @@ describe('anesthesia Missing list', () => {
       doses: [antibiotic('14:02')],
       readings: ['14:05', '14:10', '14:15', '14:20', '14:25', '14:30'].map((c) => reading(c)),
     });
-  const list = (r: ReturnType<typeof record>, over: Parameters<typeof anesCase>[0] = {}, weightKg: number | null = 62, clock = '15:00') =>
-    missingList({ anesCase: anesCase(over), template: spinal, record: r, weightKg, nowMs: at(clock) }).map((m) => m.text);
+  const list = (
+    r: ReturnType<typeof record>,
+    over: Parameters<typeof anesCase>[0] = {},
+    weightKg: number | null = 62,
+    clock = '15:00',
+    drugs: readonly DrugMark[] = DRUG_LIST,
+  ) => missingList({ anesCase: anesCase(over), template: spinal, record: r, drugs, weightKg, nowMs: at(clock) }).map((m) => m.text);
 
   test('a complete record misses nothing', () => {
     expect(list(full())).toEqual([]);
@@ -185,7 +234,8 @@ describe('anesthesia Missing list', () => {
   test('antibiotic after incision, a monitor without a reason, a tourniquet left up', () => {
     const r = full();
     r.doses = [antibiotic('14:20')];
-    expect(list(r)).toEqual(['No antibiotic charted before incision']);
+    expect(list(r)).toEqual(['No dose marked as an antibiotic before incision']);
+    expect(NO_ANTIBIOTIC_BEFORE_INCISION).toBe('No dose marked as an antibiotic before incision');
     const noReason = monitors('pulse_oximeter', 'bp_cuff');
     noReason.ecg = { inUse: false, reason: ' ' };
     expect(list(full(), { monitors: noReason })).toEqual(['ECG: no reason given for not using it']);
@@ -194,6 +244,26 @@ describe('anesthesia Missing list', () => {
     expect(list(up)).toEqual(['Tourniquet up with no time down']);
     up.events.push(event('tourniquet_down', '14:25'));
     expect(list(up)).toEqual([]);
+  });
+
+  test('an organization-marked antibiotic before incision clears the line; after incision, or typed free, it does not', () => {
+    const line = ['No dose marked as an antibiotic before incision'];
+    const withDoses = (...doses: ReturnType<typeof dose>[]) => ({ ...full(), doses });
+    // Incision is at 14:12 in this record.
+    expect(list(withDoses(ownAntibiotic('14:02')), {}, 62, '15:00', OWN_DRUGS)).toEqual([]);
+    expect(list(withDoses(ownAntibiotic('14:12')), {}, 62, '15:00', OWN_DRUGS)).toEqual([]);
+    expect(list(withDoses(ownAntibiotic('14:20')), {}, 62, '15:00', OWN_DRUGS)).toEqual(line);
+    // A dose typed free has no drug key: the app does not know it was an antibiotic.
+    expect(list(withDoses(typedAntibiotic('14:02')), {}, 62, '15:00', OWN_DRUGS)).toEqual(line);
+    // A struck one does not count; the one that replaced it does.
+    const struck = { ...ownAntibiotic('14:02'), status: 'entered_in_error' as const };
+    expect(list(withDoses(struck), {}, 62, '15:00', OWN_DRUGS)).toEqual(['No dose charted', ...line]);
+    expect(list(withDoses(struck, { ...ownAntibiotic('14:03'), id: 'dose-fix' }), {}, 62, '15:00', OWN_DRUGS)).toEqual([]);
+    // The built-in "Antibiotic" button still clears it, with either list in use.
+    expect(list(withDoses(antibiotic('14:02')), {}, 62, '15:00', OWN_DRUGS)).toEqual([]);
+    expect(list(withDoses(antibiotic('14:02')))).toEqual([]);
+    // Read with the built-in list only, the organization's drug is not known.
+    expect(list(withDoses(ownAntibiotic('14:02')))).toEqual(line);
   });
 
   test('one round reads "1 round"', () => {

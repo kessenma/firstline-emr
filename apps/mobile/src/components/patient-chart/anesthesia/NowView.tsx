@@ -13,7 +13,7 @@ import Svg from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
-import { FLUID_KINDS, type CaseTemplate } from '@firstline/shared/anesthesia';
+import { FLUID_KINDS, type CaseTemplate, type DrugMark } from '@firstline/shared/anesthesia';
 import { backTimed, formatClock, formatElapsed, isoAt } from '@firstline/shared/anesthesia';
 import { latest } from '@firstline/shared/anesthesia';
 import { trendPoints } from '@firstline/shared/anesthesia';
@@ -97,11 +97,13 @@ export const NowView: React.FC<{
   readOnly: boolean;
   /** The chosen table of local anesthetic limits; null: no limit check. */
   limitTable?: LimitTable | null;
+  /** The marks of the drug list in use (lists.drugMarks), for "antibiotic not charted yet". */
+  drugs: readonly DrugMark[];
   onOpenPanel: (kind: PanelKind) => void;
   /** Chart a step at `happenedAtMs`. Checklist pauses open their items instead. */
   onStep: (step: StepKind, happenedAtMs: number) => void;
   onSkip: (step: StepKind) => void;
-}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, onOpenPanel, onStep, onSkip }) => {
+}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, drugs, onOpenPanel, onStep, onSkip }) => {
   const colors = useThemeColors();
   const [earlier, setEarlier] = useState(false);
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -109,7 +111,7 @@ export const NowView: React.FC<{
 
   const timers = caseTimers(record, nowMs);
   const next = nextStep(template, record, anesCase.skippedSteps);
-  const chips = reminders({ mode: anesCase.staffingMode, template, record, nowMs });
+  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs });
   const lastRound = latest(record.readings);
   const others = openSteps(template, record).filter((s) => s !== next);
   // A tourniquet can go up more than once: offer the step again once both are charted.

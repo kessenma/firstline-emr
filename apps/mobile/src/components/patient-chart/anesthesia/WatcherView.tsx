@@ -41,7 +41,7 @@ export const WatcherView: React.FC<{
 }> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, lists = BUILT_IN_LISTS, onRound, onDose, onCallForHelp }) => {
   const colors = useThemeColors();
   const timers = caseTimers(record, nowMs);
-  const chips = reminders({ mode: anesCase.staffingMode, template, record, nowMs });
+  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs: lists.drugMarks, nowMs });
   const lastRound = latest(record.readings);
   const helpCalls = active(record.events).filter((e) => e.kind === 'help_called');
   const lastHelp = helpCalls.length ? helpCalls[helpCalls.length - 1] : null;

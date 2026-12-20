@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { contrastRatio } from '@firstline/shared/org';
 import { lightColors, darkColors } from '../../../../utils/colors';
-import { templateByKey } from '@firstline/shared/anesthesia';
+import { DRUG_LIST, templateByKey } from '@firstline/shared/anesthesia';
 import { CHECKLIST_CREDIT } from '@firstline/shared/anesthesia';
 import { at, anesCase, dose, event, monitors, reading, record } from '@firstline/shared/anesthesia/testing';
 import { BETA_LINE } from '../../../../utils/anesthesia/feature';
@@ -237,6 +237,7 @@ describe('the now view and the watcher’s screen', () => {
         facts={facts}
         nowMs={now}
         readOnly={false}
+        drugs={DRUG_LIST}
         onOpenPanel={jest.fn()}
         onStep={onStep}
         onSkip={jest.fn()}
@@ -261,6 +262,7 @@ describe('the now view and the watcher’s screen', () => {
         facts={facts}
         nowMs={now}
         readOnly
+        drugs={DRUG_LIST}
         onOpenPanel={jest.fn()}
         onStep={jest.fn()}
         onSkip={jest.fn()}
