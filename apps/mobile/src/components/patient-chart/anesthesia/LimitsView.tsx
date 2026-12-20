@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/anesthesia/LimitsView.tsx
-// "Local anesthetic limits": the prototype's setting for the limit check (plan board Q18).
-// The check is OFF until a clinician chooses a table. Two published tables are offered, each
+// "Local anesthetic limits": the organization's setting for the limit check (plan D22), chosen
+// by an admin for everyone (admin dashboard, Beta features).
+// The check is OFF until a table is chosen. Two published tables are offered, each
 // with its numbers and its source side by side, and a third the team types itself. The two
 // published tables disagree, and the screen says so: choosing is a clinical decision.
 //
@@ -81,7 +82,12 @@ export const LimitsView: React.FC<{
   settings: LimitSettings;
   onChange: (next: LimitSettings) => void;
   onClose: () => void;
-}> = ({ settings, onChange, onClose }) => {
+  /** With a save: the choice is a draft until an admin saves it for the whole organization. */
+  onSave?: () => void;
+  saving?: boolean;
+  /** Why the draft can't be saved, or why the server refused it. */
+  saveError?: string | null;
+}> = ({ settings, onChange, onClose, onSave, saving = false, saveError = null }) => {
   const colors = useThemeColors();
   const [showInfo, setShowInfo] = useState(false);
   const own = readOwnRows(settings.ownRows);
@@ -97,7 +103,20 @@ export const LimitsView: React.FC<{
         title="Local anesthetic limits"
         onClose={onClose}
         testID="anesthesia-limits-view"
-        footer={<BigButton label="About the limit check" variant="outline" onPress={() => setShowInfo(true)} />}
+        footer={
+          <>
+            <Notes lines={saveError ? [saveError] : []} tone="error" />
+            {onSave ? (
+              <BigButton
+                label={saving ? 'Saving…' : 'Save for the organization'}
+                onPress={onSave}
+                disabled={saving}
+                testID="anesthesia-limits-save"
+              />
+            ) : null}
+            <BigButton label="About the limit check" variant="outline" compact={!!onSave} onPress={() => setShowInfo(true)} />
+          </>
+        }
       >
         <Text style={[styles.lead, { color: colors.text }]} testID="anesthesia-limits-differ">{LIMITS_DIFFER}</Text>
         <Text style={[styles.body, { color: colors.textSecondary }]}>
@@ -179,7 +198,7 @@ export const LimitsView: React.FC<{
         visible={showInfo}
         onClose={() => setShowInfo(false)}
         table={settings.tableId === 'own' && own.rows.length > 0
-          ? { id: 'own', name: 'Our own table', source: 'Typed on this phone.', sourceUrl: null, notes: [], rows: own.rows }
+          ? { id: 'own', name: 'Our own table', source: 'Typed by an admin of your organization.', sourceUrl: null, notes: [], rows: own.rows }
           : chosen}
       />
     </>
