@@ -744,8 +744,9 @@ A visitor picks who they enter as, from a closed list on the server (`DEMO_ROLES
   the address, never the session, so every blocked route is blocked for both; the doctor's
   writes land in tables the reset wipes; and the entry is refused (503) if its account ever
   has admin rights (`demoAccountProblem` in `lib/demo/session.ts`).
-- The phone app enters with no role, so it still comes in as the admin. Offering the doctor
-  there is a phone change (a second button that calls `authService.demoSession('doctor')`).
+- The phone app offers the doctor too: a second button on the demo panel of its sign-in screen,
+  shown when the profile's `demo.roles` lists `doctor`, calls `authService.demoSession('doctor')`.
+  "Try the demo" and "Enter the demo" send no role and come in as the admin, as before.
 - The doctor opens charts by the usual rule: her specialty, or the care team. She is on the care
   team of the sample case's patient, so that chart and the sample case open for her directly.
   The chart screens (web and phone) read the care team copied onto the patient row; the seed

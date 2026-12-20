@@ -632,7 +632,8 @@ Branches: `anesthesia` was merged into `main` on 20 Dec 2026. `anesthesia-next` 
 **Checked on a device:** the iPhone simulator (all three modes, against a local server), and a real
 Android phone on 20 Dec 2026 (three signed cases, offline entries, the app killed mid-case). The
 number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
-simulator only, not on Android and not on a large iPhone.
+simulator only, not on Android and not on a large iPhone. The phone fixes of 20 Dec 2026 and the
+demo's doctor entry were seen on the iPhone simulator against a local server and a local demo.
 
 **Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
 the list below. Until then the feature stays Beta.
