@@ -202,6 +202,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         calledOutBy={panel.readBack ? surgeonName : null}
         limitTable={limitTable}
         lists={lists}
+        replacesId={panel.replaces?.id ?? null}
         onClose={close}
         onSave={async (value, at) => {
           await addDose(anesCase, value, at, panel.replaces);
