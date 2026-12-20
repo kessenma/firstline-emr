@@ -1,7 +1,8 @@
 # Anesthesia record: plan
 
-Status: built on the branch `anesthesia`, behind the **Beta features** switch, and marked Beta in
-the apps and the docs until an anesthesiologist has reviewed it. Not on `main`, not deployed.
+Status: on `main` and deployed since 20 Dec 2026, behind the **Beta features** switch (off until an
+admin switches it on), and marked Beta in the apps and the docs until an anesthesiologist has
+reviewed it.
 An internal TestFlight build of it exists (1.0.135, build 136, 20 Dec 2026). Kyle answered the
 questions on the board (see Decisions from Kyle).
 
@@ -626,16 +627,15 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | 5 Less typing | Not started |
 | 6 More calculation | The local anesthetic check is built (D22); the rest waits for a route through the rules |
 
-Branches: `anesthesia` collects checked work. Nothing is merged to `main`.
+Branches: `anesthesia` was merged into `main` on 20 Dec 2026. `anesthesia-next` collects checked follow-ups.
 
 **Checked on a device:** the iPhone simulator (all three modes, against a local server), and a real
 Android phone on 20 Dec 2026 (three signed cases, offline entries, the app killed mid-case). The
 number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
 simulator only, not on Android and not on a large iPhone.
 
-**Next task:** Kyle decides on merging `anesthesia` into `main` (the web deploy, one sync redeploy
-after which every phone downloads its data again). Then a practitioner tries it with the five
-questions in [prototype.md](prototype.md) and the list below.
+**Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
+the list below. Until then the feature stays Beta.
 
 ### For the anesthesiologist who reviews it
 
