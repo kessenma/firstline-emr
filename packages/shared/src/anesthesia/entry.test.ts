@@ -18,6 +18,7 @@ import {
   fluidLabel,
   monitorLabel,
   staffingLabel,
+  staffingLine,
   templateByKey,
   templateDrugs,
 } from './catalog';
@@ -96,6 +97,18 @@ describe('anesthesia catalog (draft lists)', () => {
   test('labels', () => {
     expect(STAFFING_MODES.map((m) => m.key)).toEqual(['provider', 'surgeon_led', 'local_only']);
     expect(staffingLabel('surgeon_led')).toBe('Surgeon-led, with a watcher');
+    expect(staffingLabel('surgeon_led', { noSeparateWatcher: false })).toBe('Surgeon-led, with a watcher');
+    // A case recorded with nobody separate watching must not claim a watcher.
+    expect(staffingLabel('surgeon_led', { noSeparateWatcher: true })).toBe('Surgeon-led');
+    expect(staffingLine('surgeon_led', { noSeparateWatcher: true })).toBe('Surgeon-led · No separate person watching');
+    expect(staffingLine('surgeon_led', { noSeparateWatcher: false })).toBe('Surgeon-led, with a watcher');
+    for (const m of STAFFING_MODES) {
+      expect(staffingLabel(m.key, { noSeparateWatcher: true })).not.toContain('with a watcher');
+      expect(staffingLine(m.key)).toBe(m.label);
+    }
+    expect(staffingLabel('provider', { noSeparateWatcher: true })).toBe('Anesthesia provider present');
+    // The choice on the start screen keeps its longer wording.
+    expect(STAFFING_MODES.find((m) => m.key === 'surgeon_led')?.label).toBe('Surgeon-led, with a watcher');
     expect(MONITORS.map((m) => m.label)).toEqual([
       'Pulse oximeter', 'Blood pressure cuff', 'ECG', 'Capnography', 'Temperature',
     ]);

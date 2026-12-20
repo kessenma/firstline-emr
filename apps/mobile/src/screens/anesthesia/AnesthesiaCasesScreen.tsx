@@ -17,7 +17,7 @@ import { limitChoiceLine } from '../../utils/anesthesia/limitChoice';
 import { templateFor, type AnesthesiaLists } from '../../utils/anesthesia/lists';
 import { unsentMark } from '../../utils/anesthesia/unsent';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { formatClock, formatDay, staffingLabel } from '@firstline/shared/anesthesia';
+import { formatClock, formatDay, staffingLine } from '@firstline/shared/anesthesia';
 import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -45,7 +45,7 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
         <Badge variant={signed ? 'secondary' : 'outline'}>{STATUS_LABELS[anesCase.status] ?? 'Running'}</Badge>
       </View>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
-        {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode)}`}
+        {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLine(anesCase.staffingMode, anesCase)}`}
       </Text>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
         {`${anesCase.technique} · ${templateFor(lists, anesCase.templateKey).name}`}

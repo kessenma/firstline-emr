@@ -30,6 +30,7 @@ import {
 } from '@firstline/shared/anesthesia';
 import { BUILT_IN_LISTS, drugIn, templateDrugsIn, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import { weightKgText } from '../../../utils/anesthesia/chartFacts';
+import { dosesCounted, replacedDose } from '../../../utils/anesthesia/doseForm';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import { doseDraftFor, doseDraftTyped, emptyDoseDraft, readDose, type DoseDraft } from '@firstline/shared/anesthesia';
 import {
@@ -66,11 +67,19 @@ export const DosePanel: React.FC<{
   limitTable?: LimitTable | null;
   /** The organization's drug list, or the built-in one while it has none. */
   lists?: AnesthesiaLists;
+  /**
+   * A correction: the id of the entry this dose replaces. It is still on the record as given
+   * until the new dose is saved, so the form leaves it out of the total and the limit check.
+   */
+  replacesId?: string | null;
   onClose: () => void;
   onSave: (value: DoseValue, happenedAtMs: number) => Promise<void>;
-}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, onClose, onSave }) => {
+}> = ({ template, record, facts, nowMs, initialDrugKey, readBack = false, calledOutBy, limitTable = null, lists = BUILT_IN_LISTS, replacesId = null, onClose, onSave }) => {
   const colors = useThemeColors();
   const buttons = useMemo(() => templateDrugsIn(lists, template), [lists, template]);
+  // What this form counts: the record's doses, less the entry being replaced.
+  const doses = useMemo(() => dosesCounted(record.doses, replacesId), [record.doses, replacesId]);
+  const replaced = replacedDose(record.doses, replacesId);
   const [draft, setDraft] = useState<DoseDraft>(() => {
     const def = drugIn(lists, initialDrugKey);
     return def ? doseDraftFor(def) : emptyDoseDraft();
@@ -103,11 +112,11 @@ export const DosePanel: React.FC<{
   const typedDose = local?.byVolume ? (local.volume?.mg ?? null) : padNumber(draft.dose);
   const unit = local?.byVolume ? 'mg' : draft.unit;
   const perKg = perKgText(typedDose, unit, weightKg);
-  const total = hasDrug ? totalForDrug(record.doses, { drug: drugName, drugKey: draft.drugKey }) : '';
+  const total = hasDrug ? totalForDrug(doses, { drug: drugName, drugKey: draft.drugKey }) : '';
   const preview = limitRow
     ? previewCheck(
         limitTable,
-        record.doses,
+        doses,
         { drug: drugName, drugKey: draft.drugKey, dose: typedDose ?? 0, unit: unit || 'mg', withEpinephrine },
         weightKg,
       )
@@ -174,7 +183,7 @@ export const DosePanel: React.FC<{
     const atMs = backTimed(nowMs, minutesAgo);
     const ask = overLimitQuestion(
       limitTable,
-      record.doses,
+      doses,
       {
         drug: drugName,
         drugKey: draft.drugKey,
@@ -387,6 +396,12 @@ export const DosePanel: React.FC<{
           <Text style={[styles.doseUnit, { color: colors.text }]}>{unit}</Text>
         </View>
         <View style={styles.sums} testID="anesthesia-dose-sums">
+          {replaced ? (
+            // A correction: say which entry the sums below leave out.
+            <Text style={[styles.sumLine, { color: colors.text }]} testID="anesthesia-dose-replaces">
+              {`Replaces ${doseText(replaced)}, which is left out of the sums here.`}
+            </Text>
+          ) : null}
           {hasDrug ? (
             <Text style={[styles.sumLine, { color: colors.text }]}>
               {total ? `Total so far: ${total}` : 'Total so far: none charted'}

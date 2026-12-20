@@ -17,6 +17,7 @@ import {
   type AnesthesiaAssessmentRow,
   type CaseRecordResponse,
   type CaseTemplateRow,
+  type DrugListRow,
 } from "@firstline/shared/anesthesia";
 import { Button } from "@/components/ui/button";
 import { fetchCaseRecord } from "./anesthesiaApi";
@@ -26,6 +27,8 @@ import { AnesthesiaPrintSheet, type PrintPatient } from "./AnesthesiaPrintSheet"
 export interface AnesthesiaCaseViewProps {
   caseId: string;
   templates: readonly CaseTemplateRow[];
+  /** The organization's drug list; empty means the built-in one. */
+  drugs: readonly DrugListRow[];
   patientAssessments: readonly AnesthesiaAssessmentRow[];
   weightKg: number | null;
   weightLine: string;
@@ -40,7 +43,7 @@ export const CASE_PRINT_PAGE_STYLE =
   "@page { size: A4 landscape; margin: 9mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\nbody { margin: 0; }";
 
 export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
-  const { caseId, templates, patientAssessments, weightKg, weightLine, allergyLine, patient, organization, onBack } = props;
+  const { caseId, templates, drugs, patientAssessments, weightKg, weightLine, allergyLine, patient, organization, onBack } = props;
   const [record, setRecord] = useState<CaseRecordResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -59,8 +62,8 @@ export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
   }, [caseId]);
 
   const view = useMemo(
-    () => (record ? caseView({ response: record, templates, patientAssessments, weightKg, nowMs: Date.now() }) : null),
-    [record, templates, patientAssessments, weightKg],
+    () => (record ? caseView({ response: record, templates, drugs, patientAssessments, weightKg, nowMs: Date.now() }) : null),
+    [record, templates, drugs, patientAssessments, weightKg],
   );
 
   // The sheet is laid out off screen at its paper width, so its height can be measured and a

@@ -22,6 +22,7 @@ import {
   type AnesCase,
   type CaseRecord,
   type CaseTemplate,
+  type DrugMark,
 } from '@firstline/shared/anesthesia';
 
 export interface RunningNow {
@@ -37,9 +38,11 @@ export function runningNow(input: {
   anesCase: Pick<AnesCase, 'staffingMode' | 'skippedSteps' | 'technique'>;
   template: CaseTemplate;
   record: CaseRecord;
+  /** The marks of the drug list in use (lists.drugMarks), for the open reminders. */
+  drugs: readonly DrugMark[];
   nowMs: number;
 }): RunningNow {
-  const { anesCase, template, record, nowMs } = input;
+  const { anesCase, template, record, drugs, nowMs } = input;
   const timers = caseTimers(record, nowMs);
   const now: string[] = [];
   if (anesCase.technique) now.push(`Technique: ${anesCase.technique}`);
@@ -64,7 +67,7 @@ export function runningNow(input: {
 
   return {
     now,
-    reminders: reminders({ mode: anesCase.staffingMode, template, record, nowMs }).map((r) => r.text),
+    reminders: reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs }).map((r) => r.text),
     totals,
   };
 }

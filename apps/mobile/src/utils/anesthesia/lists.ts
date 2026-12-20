@@ -8,8 +8,10 @@
 import {
   DRUG_LIST,
   TEMPLATES,
+  drugListInUse,
   type CaseTemplate,
   type DrugDef,
+  type DrugMark,
   type ReminderKey,
   type StepKind,
 } from '@firstline/shared/anesthesia';
@@ -34,6 +36,12 @@ export const CONTROLLED_MARKS_NOTE = 'Which drugs count differs by country. Your
 export interface AnesthesiaLists {
   templates: readonly CaseTemplate[];
   drugs: readonly PhoneDrug[];
+  /**
+   * The marks of the drug list in use, for reading a record ("antibiotic before incision"):
+   * every row of the organization's list, retired ones too, since a dose charted from a row
+   * keeps what that row said; the built-in drafts while the organization has no list.
+   */
+  drugMarks: readonly DrugMark[];
   /** True while the templates are the built-in starters (still a draft). */
   builtInTemplates: boolean;
   /** True while the drug list, and so the controlled marks, are the built-in ones (a draft). */
@@ -81,6 +89,16 @@ export function drugsFromRows(rows: readonly Row[] | undefined): PhoneDrug[] {
   return out.sort(byPosition).map(({ position: _p, ...d }) => d);
 }
 
+/** Every row of the organization's list with a key, active or retired: its key and its antibiotic mark. */
+export function drugMarksFromRows(rows: readonly Row[] | undefined): DrugMark[] {
+  const out: DrugMark[] = [];
+  for (const row of rows ?? []) {
+    const key = text(row.key);
+    if (key) out.push({ key, antibiotic: flag(row.antibiotic) });
+  }
+  return out;
+}
+
 /** The organization's active templates, in its order. */
 export function templatesFromRows(rows: readonly Row[] | undefined): CaseTemplate[] {
   const out: (CaseTemplate & { position: number })[] = [];
@@ -107,6 +125,7 @@ export function resolveLists(templateRows: readonly Row[] | undefined, drugRows:
   return {
     templates: hasTemplates ? templatesFromRows(templateRows) : TEMPLATES,
     drugs: hasDrugs ? drugsFromRows(drugRows) : BUILT_IN_DRUGS,
+    drugMarks: drugListInUse(drugMarksFromRows(drugRows)),
     builtInTemplates: !hasTemplates,
     builtInDrugs: !hasDrugs,
   };

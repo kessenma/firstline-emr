@@ -37,6 +37,7 @@ const view = (over: Parameters<typeof madeUpCase>[0] = {}) =>
   caseView({
     response: madeUpCase(over),
     templates: [],
+    drugs: [],
     patientAssessments: [madeUpAssessment()],
     weightKg: 62,
     nowMs: at("20:00"),
@@ -229,6 +230,7 @@ describe("the printed sheet", () => {
     const longView = caseView({
       response: { ...base, events: [...base.events, late] },
       templates: [],
+      drugs: [],
       patientAssessments: [],
       weightKg: null,
       nowMs: at("20:00"),

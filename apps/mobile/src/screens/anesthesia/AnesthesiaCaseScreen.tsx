@@ -202,6 +202,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
         calledOutBy={panel.readBack ? surgeonName : null}
         limitTable={limitTable}
         lists={lists}
+        replacesId={panel.replaces?.id ?? null}
         onClose={close}
         onSave={async (value, at) => {
           await addDose(anesCase, value, at, panel.replaces);
@@ -259,7 +260,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       />
     ) : (
       <HandoverPanel
-        running={runningNow({ anesCase: shown, template, record, nowMs })}
+        running={runningNow({ anesCase: shown, template, record, drugs: lists.drugMarks, nowMs })}
         directory={directory}
         currentName={anesCase.chartingUserName}
         onClose={close}
@@ -396,6 +397,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             nowMs={nowMs}
             readOnly={readOnly}
             limitTable={limitTable}
+            drugs={lists.drugMarks}
             onOpenPanel={(kind) =>
               setPanel(kind === 'dose' ? { kind: 'dose', drugKey: null, readBack: false } : { kind })
             }
@@ -424,6 +426,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
             templateIsDraft={lists.builtInTemplates}
             staff={staff}
             record={record}
+            drugs={lists.drugMarks}
             afterNotes={afterNotes}
             lines={lines}
             controlled={controlled}

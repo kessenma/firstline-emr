@@ -7,6 +7,7 @@ import type {
   AssessmentFormBody,
   CaseRecordResponse,
   CasesResponse,
+  DrugListResponse,
   EntriesResponse,
   EntryWriteResponse,
   PatientClearanceResponse,
@@ -48,6 +49,9 @@ export const fetchAssessments = (patientId: string) =>
   call<EntriesResponse<AnesthesiaAssessmentRow>>(`/api/anesthesia/assessments?patientId=${q(patientId)}`);
 
 export const fetchTemplates = () => call<TemplatesResponse>("/api/anesthesia/templates");
+
+/** The organization's drug list: which drugs it marked, for the Missing list of a case. */
+export const fetchDrugList = () => call<DrugListResponse>("/api/anesthesia/drug-list");
 
 export const saveAssessment = (body: AssessmentFormBody) =>
   post<EntryWriteResponse<AnesthesiaAssessmentRow>>("/api/anesthesia/assessments", body);

@@ -25,9 +25,12 @@ import {
   MONITORS,
   NO_SEPARATE_WATCHER,
   STEP_LABELS,
+  drugListInUse,
   staffingLabel,
+  staffingLine,
   templateByKey,
   type CaseTemplate,
+  type DrugMark,
 } from './catalog';
 import { CHECKLIST_PAUSES, pauseSummary, type ChecklistPause } from './checklist';
 import { entryTimeLabel, formatClock, formatDay, toMs } from './clock';
@@ -171,22 +174,13 @@ export interface CaseListLine {
   chartedBy: string;
 }
 
-/**
- * The staffing line of a case. The catalog's label for a surgeon-led case says "with a watcher";
- * a case charted with nobody else watching must not say so, so it reads "Surgeon-led" and the
- * plan's sentence "No separate person watching" stands beside it.
- */
-export function staffingLine(c: Pick<SurgicalCaseRow, 'staffingMode' | 'noSeparateWatcher'>): string {
-  if (c.noSeparateWatcher && c.staffingMode === 'surgeon_led') return 'Surgeon-led';
-  return staffingLabel(c.staffingMode);
-}
-
 export function caseListLine(c: SurgicalCaseRow): CaseListLine {
   return {
     id: c.id,
     operation: c.operation,
     day: formatDay(c.createdAt),
-    mode: c.noSeparateWatcher ? `${staffingLine(c)} · ${NO_SEPARATE_WATCHER}` : staffingLine(c),
+    // "Surgeon-led" with the plan's sentence beside it when nobody separate watched (catalog.ts).
+    mode: staffingLine(c.staffingMode, c),
     status: CASE_STATUS_LABELS[c.status] ?? c.status,
     chartedBy: c.chartingUserName?.trim() || c.createdByName?.trim() || 'not recorded',
   };
@@ -266,7 +260,7 @@ export function caseHeader(
     operation: c.operation,
     day: formatDay(c.createdAt),
     status: CASE_STATUS_LABELS[c.status] ?? c.status,
-    mode: staffingLine(c),
+    mode: staffingLabel(c.staffingMode, c),
     technique: c.technique.trim() || 'not recorded',
     template: template.name,
     hospital: c.hospital?.trim() || null,
@@ -449,6 +443,8 @@ export function recordReadAtMs(c: Pick<SurgicalCaseRow, 'status' | 'signedAt'>, 
 export function missingOfCase(input: {
   response: Pick<CaseRecordResponse, 'case' | 'events' | 'doses' | 'fluids' | 'readings' | 'checklists'>;
   template: Pick<CaseTemplate, 'steps' | 'reminders'>;
+  /** The organization's drug list (GET /api/anesthesia/drug-list); empty means the built-in one. */
+  drugs: readonly DrugMark[];
   weightKg: number | null;
   nowMs: number;
 }): MissingItem[] {
@@ -457,6 +453,7 @@ export function missingOfCase(input: {
     anesCase: { staffingMode: c.staffingMode, monitors: c.monitors },
     template: input.template,
     record: recordOf(input.response),
+    drugs: drugListInUse(input.drugs),
     weightKg: input.weightKg,
     nowMs: recordReadAtMs(c, input.nowMs),
   });
@@ -494,6 +491,8 @@ export function caseView(input: {
   response: CaseRecordResponse;
   /** The organization's templates (GET /api/anesthesia/templates); empty means the built-in ones. */
   templates: readonly CaseTemplateRow[];
+  /** The organization's drug list (GET /api/anesthesia/drug-list); empty means the built-in one. */
+  drugs: readonly DrugMark[];
   /** Every assessment of the patient, for a case whose assessment was made before the case. */
   patientAssessments?: readonly AnesthesiaAssessmentRow[];
   weightKg: number | null;
@@ -510,6 +509,6 @@ export function caseView(input: {
     totals: totalLines(record),
     pauses: pauseLines(record.checklists),
     controlledDrugs: controlledDrugLines(response.controlledDrugs, record.doses),
-    missing: missingOfCase({ response, template, weightKg: input.weightKg, nowMs: input.nowMs }),
+    missing: missingOfCase({ response, template, drugs: input.drugs, weightKg: input.weightKg, nowMs: input.nowMs }),
   };
 }

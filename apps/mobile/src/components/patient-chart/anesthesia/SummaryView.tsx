@@ -26,6 +26,7 @@ import {
   type CaseRecord,
   type CaseStaffRole,
   type CaseTemplate,
+  type DrugMark,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
 import { weightLine } from '../../../utils/anesthesia/chartFacts';
@@ -68,6 +69,8 @@ export const SummaryView: React.FC<{
   templateIsDraft: boolean;
   staff: PhoneStaff[];
   record: CaseRecord;
+  /** The marks of the drug list in use (lists.drugMarks), for the Missing list's antibiotic line. */
+  drugs: readonly DrugMark[];
   afterNotes: readonly PhoneEvent[];
   lines: readonly PhoneLine[];
   controlled: readonly ControlledLine[];
@@ -94,6 +97,7 @@ export const SummaryView: React.FC<{
   templateIsDraft,
   staff,
   record,
+  drugs,
   afterNotes,
   lines,
   controlled,
@@ -119,7 +123,7 @@ export const SummaryView: React.FC<{
 
   const signed = anesCase.status === 'signed';
   const missing = [
-    ...missingList({ anesCase: toAnesCase(anesCase), template, record, weightKg: facts.weight?.kg ?? null, nowMs }),
+    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }),
     ...afterMissing(record, afterNotes),
     ...controlledMissing(controlled),
   ];
@@ -160,7 +164,10 @@ export const SummaryView: React.FC<{
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-summary-view">
       <View style={box}>
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
-        <Text style={text}>{`${formatDay(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode)}`}</Text>
+        {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}
+        <Text style={text} testID="anesthesia-summary-staffing">
+          {`${formatDay(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode, anesCase)}`}
+        </Text>
         <Text style={text}>{`Technique: ${anesCase.technique}`}</Text>
         <Text style={text}>{`Template: ${template.name}${templateIsDraft ? ` (${DRAFT_LABEL})` : ''}`}</Text>
         <Text style={text}>{`Weight: ${weightLine(facts.weight, nowMs)}`}</Text>

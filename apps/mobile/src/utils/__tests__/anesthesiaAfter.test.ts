@@ -1,6 +1,6 @@
 // After "Anesthesia end", the record as the Summary reads it, and what is running at a handover
 // (utils/anesthesia: after.ts, recordView.ts, running.ts).
-import { MINUTE_MS, templateByKey } from '@firstline/shared/anesthesia';
+import { DRUG_LIST, MINUTE_MS, templateByKey } from '@firstline/shared/anesthesia';
 import { anesCase, at, dose, event, fluid, iso, reading, record } from '@firstline/shared/anesthesia/testing';
 import {
   RECOVERY_NOTE_KIND,
@@ -150,6 +150,7 @@ describe('what is running, for the person taking over', () => {
         fluids: [fluid('fluid_in', 500, '14:10')],
         readings: [reading('14:05', { pulse: 76, systolic: 118, diastolic: 72, spo2: 98 })],
       }),
+      drugs: DRUG_LIST,
       nowMs: at('14:20'),
     });
     expect(running.now).toEqual([
@@ -163,7 +164,7 @@ describe('what is running, for the person taking over', () => {
   });
 
   test('a case with nothing charted says so', () => {
-    const empty = runningNow({ anesCase: anesCase({ technique: '' }), template: templateByKey('spinal')!, record: record(), nowMs: at('14:20') });
+    const empty = runningNow({ anesCase: anesCase({ technique: '' }), template: templateByKey('spinal')!, record: record(), drugs: DRUG_LIST, nowMs: at('14:20') });
     expect(empty.now.slice(0, 2)).toEqual(['Anesthesia start not charted yet', 'No round yet']);
     expect(empty.totals).toEqual([]);
   });
