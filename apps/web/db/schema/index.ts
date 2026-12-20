@@ -38,6 +38,7 @@ export * from "./dataExchange";
 export * from "./patientListItems";
 export * from "./encounters";
 export * from "./demoState";
+export * from "./anesthesia";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";

@@ -52,7 +52,7 @@ this phone**) and chooses a table:
 The screen shows each table's numbers next to its source and says "Published limits differ. A
 clinician picks the table." The two published tables do differ (lidocaine without epinephrine:
 3 mg per kg in one, 4.5 in the other). The numbers live in one file,
-`apps/mobile/src/utils/anesthesia/localAnestheticLimits.ts`, with the source and the date read
+`packages/shared/src/anesthesia/localAnestheticLimits.ts`, with the source and the date read
 beside each table, and a test pins every one.
 
 What it does, for a drug in the chosen table:
@@ -139,7 +139,8 @@ Run on 19 Dec 2026, on the branch `anesthesia-prototype`.
 - Tests (`pnpm --filter mobile test`): before, 755 of 759 passed in 85 suites; after, 924 of 928
   in 91 suites. The same 4 old suites fail before and after for reasons unrelated to this work
   (`App`, `AdminContext`, `adminApi`, `SharedComponents`).
-- 169 of those tests are the prototype's: 141 on the logic under `src/utils/anesthesia`
+- 169 of those tests are the prototype's: 141 on the logic that was then under `src/utils/anesthesia` (most of it now lives in
+  `packages/shared/src/anesthesia`, with its tests)
   (99% of its lines) and 28 that render the screens, including that the chart shows nothing and
   runs no query with the switch off, that no field starts with a value, and that the banner,
   chips and the over-limit text are readable in light and dark.

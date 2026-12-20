@@ -15,8 +15,8 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 import Svg, { Line } from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
-import { COLUMN_MIN, GRAPH_LINES, buildPage, type PageRow } from '../../../utils/anesthesia/grid';
-import type { CaseRecord } from '../../../utils/anesthesia/types';
+import { COLUMN_MIN, GRAPH_LINES, buildPage, type PageRow } from '@firstline/shared/anesthesia';
+import type { CaseRecord } from '@firstline/shared/anesthesia';
 import { VitalsMarks, yFor } from './VitalsMarks';
 
 const LABEL_WIDTH = 104;

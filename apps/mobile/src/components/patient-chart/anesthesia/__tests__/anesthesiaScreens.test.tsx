@@ -3,9 +3,9 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { contrastRatio } from '@firstline/shared/org';
 import { lightColors, darkColors } from '../../../../utils/colors';
-import { PROTOTYPE_BANNER, templateByKey } from '../../../../utils/anesthesia/catalog';
-import { CHECKLIST_CREDIT } from '../../../../utils/anesthesia/checklist';
-import { at, anesCase, dose, event, monitors, reading, record } from '../../../../testing/anesthesiaFixtures';
+import { PROTOTYPE_BANNER, templateByKey } from '@firstline/shared/anesthesia';
+import { CHECKLIST_CREDIT } from '@firstline/shared/anesthesia';
+import { at, anesCase, dose, event, monitors, reading, record } from '@firstline/shared/anesthesia/testing';
 import { AnesthesiaChartEntry } from '../AnesthesiaChartEntry';
 import { ChecklistPanel } from '../ChecklistPanel';
 import { DosePanel } from '../DosePanel';
@@ -21,7 +21,7 @@ import {
   LOAD_CALC_TABLE,
   STATPEARLS_TABLE,
   emptyOwnRow,
-} from '../../../../utils/anesthesia/localAnestheticLimits';
+} from '@firstline/shared/anesthesia';
 import { WatcherView } from '../WatcherView';
 
 let mockColors: Record<string, string> = lightColors;

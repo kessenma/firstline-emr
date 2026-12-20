@@ -47,7 +47,7 @@ import { useAnesthesiaPrototype } from '../../hooks/useAnesthesiaPrototype';
 import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import { LimitsView } from '../../components/patient-chart/anesthesia/LimitsView';
 import { PrototypeBanner } from '../../components/patient-chart/anesthesia/parts';
-import { PROTOTYPE_BANNER, SETTING_LABEL } from '../../utils/anesthesia/catalog';
+import { PROTOTYPE_BANNER, SETTING_LABEL } from '@firstline/shared/anesthesia';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 
 interface SettingsSheetProps {

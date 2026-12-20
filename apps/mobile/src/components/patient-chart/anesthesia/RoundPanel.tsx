@@ -13,8 +13,8 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensio
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { stacksAtFontScale } from '../../../utils/textScale';
-import { backTimed } from '../../../utils/anesthesia/clock';
-import { latest } from '../../../utils/anesthesia/entries';
+import { backTimed } from '@firstline/shared/anesthesia';
+import { latest } from '@firstline/shared/anesthesia';
 import {
   asksRespondsToVoice,
   emptyRoundDraft,
@@ -26,8 +26,8 @@ import {
   type PadKey,
   type RoundDraft,
   type RoundValues,
-} from '../../../utils/anesthesia/rounds';
-import type { AnesCase, CaseRecord, RoundNumberKey } from '../../../utils/anesthesia/types';
+} from '@firstline/shared/anesthesia';
+import type { AnesCase, CaseRecord, RoundNumberKey } from '@firstline/shared/anesthesia';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
 export const RoundPanel: React.FC<{

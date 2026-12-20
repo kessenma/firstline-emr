@@ -11,6 +11,22 @@ import {
   type BackupMode,
 } from "@firstline/shared/admin";
 
+/** The anesthesia record's tables, parents first (ANESTHESIA_TABLE_ORDER in the shared package). */
+export const ANESTHESIA_BACKUP_TABLES = [
+  "drug_list",
+  "case_templates",
+  "la_limit_tables",
+  "surgical_cases",
+  "case_staff",
+  "anesthesia_assessments",
+  "case_events",
+  "case_doses",
+  "case_fluids",
+  "case_readings",
+  "case_checklist",
+  "case_controlled_drugs",
+] as const;
+
 /**
  * Data exchange tables (OpenEMR compatibility). `external_identifiers` and
  * `imported_practitioners` keep re-imports and sends matching after a restore; `fhir_jobs` and
@@ -43,6 +59,11 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // One row per prescribed drug (OpenEMR plan, Phase 4; server-only, Q71). Restore is to rebuild
   // it from rx_orders.prescriptions when a backup lacks it (P4-A).
   "rx_order_items",
+  // The anesthesia record (docs/features/anesthesia/contract.md): cases, what was charted on
+  // them, the assessment before, and the organization's templates, drug list and choice of limit
+  // table. Here and not in the shared lists until phones hold these tables. `org_feature_flags`
+  // is left out on purpose: a restore must not switch a beta feature on; an admin does.
+  ...ANESTHESIA_BACKUP_TABLES,
 ] as const;
 
 /**

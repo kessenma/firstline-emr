@@ -7,6 +7,7 @@
 // the real Schema) and the localOnly option.
 import * as fs from 'fs';
 import * as path from 'path';
+import { ANESTHESIA_TABLE_ORDER } from '@firstline/shared/anesthesia';
 import { groupChangesByTable, UPLOAD_ROUTES, uploadRouteFor } from '../uploadRoutes';
 
 jest.mock('@powersync/react-native', () => {
@@ -36,6 +37,14 @@ const SYNC_RULES = path.resolve(__dirname, '../../../../../powersync-server/conf
  * gets a rule can leave this list; a new table without a rule fails until it is added here.
  */
 const KNOWN_WITHOUT_SYNC_RULE = ['notification_recipients', 'notifications'];
+
+/**
+ * Tables the sync rules already send that this app's schema does not declare yet: the server
+ * side of the anesthesia record landed first (docs/features/anesthesia/contract.md, "What the
+ * phone changes"). PowerSync keeps rows of an undeclared table aside and no screen reads them.
+ * A table the phone declares must leave this list: the test below fails otherwise.
+ */
+const SYNCED_AHEAD_OF_THE_PHONE: readonly string[] = ANESTHESIA_TABLE_ORDER;
 
 /**
  * Client table names the sync rules' data queries write to: the alias after `AS`, else the
@@ -151,8 +160,15 @@ describe('sync rules vs schema', () => {
     // Aliased view queries land in the real tables
     expect(ruleTables).toEqual(expect.arrayContaining(['patients', 'rx_orders', 'care_team_conflicts']));
     expect(ruleTables).not.toContain('care_team_patients');
-    const undeclared = ruleTables.filter(t => !syncedTables.includes(t));
+    const undeclared = ruleTables.filter(
+      t => !syncedTables.includes(t) && !SYNCED_AHEAD_OF_THE_PHONE.includes(t),
+    );
     expect(undeclared).toEqual([]);
+  });
+
+  it('lists the tables synced ahead of the phone only while it does not declare them', () => {
+    expect(SYNCED_AHEAD_OF_THE_PHONE.filter(t => !ruleTables.includes(t))).toEqual([]);
+    expect(SYNCED_AHEAD_OF_THE_PHONE.filter(t => schemaTables.some(s => s.name === t))).toEqual([]);
   });
 
   it('reports synced schema tables with no sync rule (known gap)', () => {

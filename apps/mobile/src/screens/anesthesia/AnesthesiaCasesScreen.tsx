@@ -13,9 +13,9 @@ import { useAnesthesiaCases, useChartFacts } from '../../hooks/useAnesthesiaCase
 import { useLimitSettings } from '../../hooks/useAnesthesiaLimits';
 import { BigButton } from '../../components/patient-chart/anesthesia/parts';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { staffingLabel, templateByKey } from '../../utils/anesthesia/catalog';
-import { formatClock, formatDay } from '../../utils/anesthesia/clock';
-import type { AnesCase } from '../../utils/anesthesia/types';
+import { staffingLabel, templateByKey } from '@firstline/shared/anesthesia';
+import { formatClock, formatDay } from '@firstline/shared/anesthesia';
+import type { AnesCase } from '@firstline/shared/anesthesia';
 import { PrototypeScreen, useHideTabBar } from './prototypeScreen';
 
 const CaseRow: React.FC<{ anesCase: AnesCase; onOpen: () => void }> = ({ anesCase, onOpen }) => {

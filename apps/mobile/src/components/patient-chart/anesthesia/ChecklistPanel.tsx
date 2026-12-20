@@ -5,7 +5,7 @@
 //
 // The items are WHO's questions, laid out as three timed steps on a phone. That makes ours an
 // adaptation: no WHO logo anywhere, and the info sheet carries WHO's credit line exactly
-// (utils/anesthesia/checklist.ts, plan F23).
+// (@firstline/shared/anesthesia checklist.ts, plan F23).
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Check, Info } from 'lucide-react-native';
@@ -19,9 +19,9 @@ import {
   pauseByKey,
   pauseSummary,
   setAnswer,
-} from '../../../utils/anesthesia/checklist';
-import { backTimed } from '../../../utils/anesthesia/clock';
-import type { PauseKey } from '../../../utils/anesthesia/types';
+} from '@firstline/shared/anesthesia';
+import { backTimed } from '@firstline/shared/anesthesia';
+import type { PauseKey } from '@firstline/shared/anesthesia';
 import { BigButton, ChoiceChips, Notes, Panel, TimeChoice } from './parts';
 
 /** The sheet behind the info button: two short paragraphs and WHO's credit line. */

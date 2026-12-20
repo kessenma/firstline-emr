@@ -5,8 +5,8 @@
 import { allergyState, type ListItemRow } from '@firstline/shared/clinical';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { VITAL_SIGNS, weightInKg } from '@firstline/shared/visits';
-import { daysAgoLabel, toMs } from './clock';
-import { formatAmount } from './totals';
+import { daysAgoLabel, toMs } from '@firstline/shared/anesthesia';
+import { formatAmount } from '@firstline/shared/anesthesia';
 
 /** The code weight readings are stored under (patient_observations.code). */
 export const WEIGHT_CODE = VITAL_SIGNS.weight.code;

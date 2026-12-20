@@ -35,9 +35,9 @@ import {
   strikeEntry,
 } from '../../services/anesthesiaCases';
 import { spacing, typography } from '../../utils/theme';
-import { templateByKey, TEMPLATES } from '../../utils/anesthesia/catalog';
-import { isPause, withSkipped } from '../../utils/anesthesia/steps';
-import type { PauseKey, StepKind } from '../../utils/anesthesia/types';
+import { templateByKey, TEMPLATES } from '@firstline/shared/anesthesia';
+import { isPause, withSkipped } from '@firstline/shared/anesthesia';
+import type { PauseKey, StepKind } from '@firstline/shared/anesthesia';
 import { PrototypeScreen, useHideTabBar, useNow } from './prototypeScreen';
 
 type View_ = 'watcher' | 'now' | 'page' | 'summary';

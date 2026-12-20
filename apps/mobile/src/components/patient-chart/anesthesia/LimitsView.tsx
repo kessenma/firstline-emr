@@ -4,7 +4,7 @@
 // with its numbers and its source side by side, and a third the team types itself. The two
 // published tables disagree, and the screen says so: choosing is a clinical decision.
 //
-// Every number shown here comes from utils/anesthesia/localAnestheticLimits.ts, which names the
+// Every number shown here comes from @firstline/shared/anesthesia (localAnestheticLimits.ts), which names the
 // source of each and is pinned by a test. Nothing on this screen suggests a dose.
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -21,7 +21,7 @@ import {
   type LimitTable,
   type LimitTableId,
   type OwnRowDraft,
-} from '../../../utils/anesthesia/localAnestheticLimits';
+} from '@firstline/shared/anesthesia';
 import { LimitInfoSheet } from './LimitCheck';
 import { BigButton, Notes, Panel } from './parts';
 

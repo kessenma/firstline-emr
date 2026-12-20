@@ -9,11 +9,14 @@
 // prototype rows on a phone that had the switch on.
 //
 // Entries are only ever inserted, or marked struck through. There is no DELETE in this file.
-import { emptyMonitors, MONITORS } from './catalog';
-import type { StrikePatch } from './entries';
-import type { RoundValues } from './rounds';
-import type { StartCaseValue } from './setup';
-import type { EntryTable } from './summary';
+import { emptyMonitors, MONITORS } from '@firstline/shared/anesthesia';
+import type {
+  DoseValue,
+  EntryTable,
+  RoundValues,
+  StartCaseValue,
+  StrikePatch,
+} from '@firstline/shared/anesthesia';
 import type {
   AnesCase,
   Author,
@@ -31,7 +34,7 @@ import type {
   StaffRole,
   StaffingMode,
   StepKind,
-} from './types';
+} from '@firstline/shared/anesthesia';
 
 export const ANES_TABLES = {
   CASES: 'proto_surgical_cases',
@@ -332,19 +335,7 @@ export function eventStatement(input: {
   });
 }
 
-export interface DoseValue {
-  drug: string;
-  drugKey: string | null;
-  strength: string | null;
-  dose: number;
-  unit: string;
-  route: string | null;
-  calledOutBy?: string | null;
-  readBack?: boolean;
-  withEpinephrine?: boolean;
-  volumeMl?: number | null;
-  mgPerMl?: number | null;
-}
+export type { DoseValue };
 
 export function doseStatement(input: {
   id: string;

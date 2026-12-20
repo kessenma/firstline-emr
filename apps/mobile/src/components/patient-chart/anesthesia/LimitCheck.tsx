@@ -4,7 +4,7 @@
 //
 // It states numbers and one fact, "over the limit in your table", calmly: plain text and one
 // accent bar, the same in light and dark, no sound and nothing that moves. It never blocks. The
-// arithmetic and every word of a line come from utils/anesthesia/localAnestheticLimits.ts.
+// arithmetic and every word of a line come from @firstline/shared/anesthesia (localAnestheticLimits.ts).
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Info } from 'lucide-react-native';
@@ -23,8 +23,8 @@ import {
   type DrugCheck,
   type LimitCheck,
   type LimitTable,
-} from '../../../utils/anesthesia/localAnestheticLimits';
-import type { CaseDose } from '../../../utils/anesthesia/types';
+} from '@firstline/shared/anesthesia';
+import type { CaseDose } from '@firstline/shared/anesthesia';
 
 export const OVER_LIMIT_TEXT = 'Over the limit in your table';
 
