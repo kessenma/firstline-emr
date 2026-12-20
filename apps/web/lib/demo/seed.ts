@@ -16,8 +16,10 @@
  * them by the same rule lib/clinical/listItems.ts uses (summarize). Visits,
  * vitals and labs are rows of patient_encounters / patient_observations.
  *
- * Not seeded: media files (need object storage), live video rooms, and the
- * public prescription links (create a prescription in the app to get those).
+ * Not seeded: media files (need object storage), live video rooms, the public
+ * prescription links (create a prescription in the app to get those), and the
+ * anesthesia record: it is a beta feature, off on every demo, so the demo has no
+ * cases and no switch row (docs/features/anesthesia/contract.md).
  */
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
