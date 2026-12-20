@@ -26,6 +26,7 @@ import {
   Scale,
   Send,
   SlidersHorizontal,
+  FlaskConical,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -57,6 +58,7 @@ import VerifyAuthMigrationView from "./sections/verify-auth-migration/VerifyAuth
 import OrganizationProfileView from "./sections/organization/OrganizationProfileView";
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
+import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
 
 /** @deprecated Use AdminSectionCategory from @firstline/shared/admin */
 export type SectionCategory = AdminSectionCategory;
@@ -179,6 +181,13 @@ export const sections: SectionDefinition[] = [
     icon: Scale,
     category: "organization",
     component: LegalDocumentsView,
+  },
+  {
+    id: "beta-features",
+    title: "Beta Features",
+    icon: FlaskConical,
+    category: "organization",
+    component: BetaFeaturesView,
   },
 
   // Missions

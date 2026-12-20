@@ -1,0 +1,492 @@
+// apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+// The summary: the record read top to bottom, the totals, the controlled-drug log, the Missing
+// list, what the server refused, and Sign record.
+//
+// The Missing list is worked out from the case's staffing mode and monitors
+// (@firstline/shared/anesthesia missing.ts), plus the note after and the controlled-drug log.
+// It lists gaps; it never judges a value. A correction strikes an entry through and keeps it:
+// nothing here deletes (plan D8). Signing goes to the server as a change of the case; after it
+// the record takes late entries only ("Add a late note").
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Dialog, DialogContent } from '../../ui/Dialog';
+import { useThemeColors } from '../../../contexts/ThemeContext';
+import { borderRadius, spacing, typography } from '../../../utils/theme';
+import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
+import {
+  DRAFT_LABEL,
+  MONITORS,
+  NO_SEPARATE_WATCHER,
+  formatClock,
+  formatDay,
+  missingList,
+  skippedAndNotDone,
+  staffingLabel,
+  stepLabel,
+  type CaseRecord,
+  type CaseStaffRole,
+  type CaseTemplate,
+  type DrugMark,
+  type LimitTable,
+} from '@firstline/shared/anesthesia';
+import { weightLine } from '../../../utils/anesthesia/chartFacts';
+import { afterMissing } from '../../../utils/anesthesia/after';
+import { controlledLineText, controlledMissing, type ControlledLine } from '../../../utils/anesthesia/controlledDrugs';
+import { CONTROLLED_MARKS_NOTE } from '../../../utils/anesthesia/lists';
+import { replaceFormFor, type PhoneLine, type ReplaceForm } from '../../../utils/anesthesia/recordView';
+import { toAnesCase, type PhoneCase, type PhoneEvent, type PhoneStaff } from '../../../utils/anesthesia/rows';
+import {
+  FEATURE_OFF,
+  FEATURE_OFF_NOTICE,
+  canSendAgain,
+  canSendAsLateEntry,
+  unsentLine,
+  type UnsentChange,
+} from '../../../utils/anesthesia/unsent';
+import { CaseLimitCheck } from './LimitCheck';
+import { TotalsBlock } from './NowView';
+import { BigButton, BulletLine, SectionLabel } from './parts';
+
+const ROLE_LABELS: Record<CaseStaffRole, string> = {
+  surgeon: 'Surgeon',
+  anesthesia_provider: 'Anesthesia provider',
+  watcher: 'Watching the patient',
+  supervisor: 'Supervising',
+  nurse: 'Nurse',
+};
+
+/** "Anesthesia provider: Yusuf Karimi (until 14:40)": a person who left the case stays listed. */
+function staffLine(s: PhoneStaff): string {
+  const typed = s.userId ? '' : ' (name typed)';
+  const until = s.untilAt ? ` (${formatClock(s.fromAt)} to ${formatClock(s.untilAt)})` : '';
+  return `${ROLE_LABELS[s.role]}: ${s.name}${typed}${until}`;
+}
+
+export const SummaryView: React.FC<{
+  anesCase: PhoneCase;
+  template: CaseTemplate;
+  /** True while the template is a built-in starter (a draft). */
+  templateIsDraft: boolean;
+  staff: PhoneStaff[];
+  record: CaseRecord;
+  /** The marks of the drug list in use (lists.drugMarks), for the Missing list's antibiotic line. */
+  drugs: readonly DrugMark[];
+  afterNotes: readonly PhoneEvent[];
+  lines: readonly PhoneLine[];
+  controlled: readonly ControlledLine[];
+  /** True while the controlled marks are the built-in ones (a draft). */
+  controlledIsDraft: boolean;
+  unsent: readonly UnsentChange[];
+  facts: ChartFacts;
+  nowMs: number;
+  limitTable?: LimitTable | null;
+  /** False while someone else charts, or for an account that may only read. */
+  canChart: boolean;
+  /** True while the server does not have the case itself: it can't be signed yet. */
+  caseHeld?: boolean;
+  onStrike: (line: PhoneLine) => Promise<void>;
+  /** Strike and chart the right entry in one step: opens the form of that kind. */
+  onReplace: (line: PhoneLine, form: ReplaceForm) => void;
+  onSign: () => Promise<void>;
+  onControlledDrug: () => void;
+  onLateNote: () => void;
+  onSendAgain: (changes: readonly UnsentChange[], asLateEntry: boolean) => Promise<void>;
+}> = ({
+  anesCase,
+  template,
+  templateIsDraft,
+  staff,
+  record,
+  drugs,
+  afterNotes,
+  lines,
+  controlled,
+  controlledIsDraft,
+  unsent,
+  facts,
+  nowMs,
+  limitTable = null,
+  canChart,
+  caseHeld = false,
+  onStrike,
+  onReplace,
+  onSign,
+  onControlledDrug,
+  onLateNote,
+  onSendAgain,
+}) => {
+  const colors = useThemeColors();
+  const [strikeTarget, setStrikeTarget] = useState<PhoneLine | null>(null);
+  const [signOpen, setSignOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const signed = anesCase.status === 'signed';
+  const missing = [
+    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }),
+    ...afterMissing(record, afterNotes),
+    ...controlledMissing(controlled),
+  ];
+  const skipped = skippedAndNotDone(template, record, anesCase.skippedSteps);
+  const featureOff = unsent.some((u) => u.code === FEATURE_OFF);
+  const again = unsent.filter(canSendAgain);
+  const late = unsent.filter(canSendAsLateEntry);
+  const replaceForm = strikeTarget ? replaceFormFor(strikeTarget) : null;
+
+  const box = [styles.box, { backgroundColor: colors.surface, borderColor: colors.border }];
+  const text = [styles.text, { color: colors.text }];
+  const muted = [styles.text, { color: colors.textSecondary }];
+
+  const run = async (work: () => Promise<void>, fallback: string) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await work();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : fallback);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmStrike = async () => {
+    const target = strikeTarget;
+    setStrikeTarget(null);
+    if (target) await run(() => onStrike(target), "Couldn't strike the entry.");
+  };
+
+  const confirmSign = async () => {
+    setSignOpen(false);
+    await run(onSign, "Couldn't sign the record.");
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-summary-view">
+      <View style={box}>
+        <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
+        {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}
+        <Text style={text} testID="anesthesia-summary-staffing">
+          {`${formatDay(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode, anesCase)}`}
+        </Text>
+        <Text style={text}>{`Technique: ${anesCase.technique}`}</Text>
+        <Text style={text}>{`Template: ${template.name}${templateIsDraft ? ` (${DRAFT_LABEL})` : ''}`}</Text>
+        <Text style={text}>{`Weight: ${weightLine(facts.weight, nowMs)}`}</Text>
+        <Text style={text}>{facts.allergies}</Text>
+        {staff.map((s) => (
+          <Text key={s.id} style={text}>{staffLine(s)}</Text>
+        ))}
+        {anesCase.noSeparateWatcher ? (
+          <Text style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}>{NO_SEPARATE_WATCHER}</Text>
+        ) : null}
+        <Text style={muted}>{`Started by ${anesCase.createdByName}`}</Text>
+      </View>
+
+      {unsent.length > 0 ? (
+        <View style={[styles.box, { backgroundColor: colors.surfaceSecondary, borderColor: colors.borderStrong }]} testID="anesthesia-unsent">
+          <Text style={[styles.heading, { color: colors.text }]}>{`Not on the server (${unsent.length})`}</Text>
+          <Text style={text}>
+            {featureOff
+              ? FEATURE_OFF_NOTICE
+              : 'The server did not take these. They are kept on this phone and shown on this record; nothing is lost.'}
+          </Text>
+          {unsent.map((u) => (
+            <BulletLine key={u.id} style={text}>{unsentLine(u)}</BulletLine>
+          ))}
+          {again.length > 0 ? (
+            <BigButton
+              label={busy ? 'Sending…' : 'Send again'}
+              variant="outline"
+              compact
+              disabled={busy}
+              onPress={() => void run(() => onSendAgain(again, false), "Couldn't send again.")}
+              testID="anesthesia-send-again"
+            />
+          ) : null}
+          {late.length > 0 ? (
+            <BigButton
+              label={late.length === 1 ? 'Send as a late entry' : `Send ${late.length} as late entries`}
+              variant="outline"
+              compact
+              disabled={busy}
+              onPress={() => void run(() => onSendAgain(late, true), "Couldn't send again.")}
+              testID="anesthesia-send-late"
+            />
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={box}>
+        <Text style={[styles.heading, { color: colors.text }]}>Monitors</Text>
+        {MONITORS.map((m) => {
+          const state = anesCase.monitors[m.key];
+          return (
+            <Text key={m.key} style={text}>
+              {state.inUse ? `${m.label}: in use` : `${m.label}: not in use (${state.reason || 'no reason given'})`}
+            </Text>
+          );
+        })}
+      </View>
+
+      <TotalsBlock record={record} />
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
+
+      <View style={box} testID="anesthesia-controlled-drugs">
+        <Text style={[styles.heading, { color: colors.text }]}>Controlled drugs</Text>
+        {controlled.length === 0 ? (
+          <Text style={text}>No controlled drug given or logged.</Text>
+        ) : (
+          controlled.map((line) => (
+            <View key={line.key} style={styles.controlled}>
+              <Text style={[styles.text, styles.strong, { color: colors.text }]}>{line.drug}</Text>
+              <Text style={text}>{controlledLineText(line)}</Text>
+            </View>
+          ))
+        )}
+        <Text style={muted}>Given is added up from the doses on this record. It is never typed twice.</Text>
+        <Text style={muted}>{`${CONTROLLED_MARKS_NOTE}${controlledIsDraft ? ` ${DRAFT_LABEL}.` : ''}`}</Text>
+        {canChart ? (
+          <BigButton
+            label="Log drawn up or wasted"
+            variant="outline"
+            compact
+            onPress={onControlledDrug}
+            testID="anesthesia-log-controlled"
+          />
+        ) : null}
+      </View>
+
+      <View style={box} testID="anesthesia-missing">
+        <Text style={[styles.heading, { color: colors.text }]}>{`Missing (${missing.length})`}</Text>
+        {missing.length === 0 ? (
+          <Text style={text}>Nothing is missing from the record.</Text>
+        ) : (
+          missing.map((m) => (
+            <BulletLine key={m.key} style={text}>{m.text}</BulletLine>
+          ))
+        )}
+        {skipped.length > 0 ? (
+          <Text style={muted}>{`Skipped: ${skipped.map(stepLabel).join(', ')}`}</Text>
+        ) : null}
+      </View>
+
+      <SectionLabel hint="Oldest first. A struck entry stays on the record.">The record</SectionLabel>
+      <View style={box} testID="anesthesia-record-lines">
+        {lines.length === 0 ? <Text style={muted}>Nothing charted yet.</Text> : null}
+        {lines.map((l) => (
+          <View key={`${l.table}-${l.id}`} style={[styles.line, { borderBottomColor: colors.border }]}>
+            <View style={styles.lineBody}>
+              <Text style={[styles.lineTime, { color: colors.textSecondary }]}>{l.time}</Text>
+              <Text
+                style={[styles.text, { color: l.struck ? colors.textSecondary : colors.text }, l.struck && styles.struck]}
+              >
+                {l.text}
+              </Text>
+              <Text style={[styles.lineBy, { color: colors.textSecondary }]}>
+                {l.struckNote ? `${l.by} · ${l.struckNote}` : l.by}
+              </Text>
+              {l.marks.length > 0 ? (
+                <View style={styles.marks}>
+                  {l.marks.map((m) => (
+                    <Text key={m} style={[styles.mark, { color: colors.text, borderColor: colors.borderStrong }]}>{m}</Text>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+            {!l.struck && !signed && canChart && l.table !== 'charting' ? (
+              <BigButton label="Strike" variant="outline" compact onPress={() => setStrikeTarget(l)} />
+            ) : null}
+          </View>
+        ))}
+      </View>
+
+      {error ? (
+        <Text style={[styles.text, { color: colors.text }]} accessibilityRole="alert">{error}</Text>
+      ) : null}
+
+      {signed ? (
+        <View style={box} testID="anesthesia-signed">
+          <Text style={[styles.heading, { color: colors.text }]}>Signed</Text>
+          <Text style={text}>
+            {`${anesCase.signedByName ?? ''} · ${formatDay(anesCase.signedAt)} ${formatClock(anesCase.signedAt)}`}
+          </Text>
+          <Text style={muted}>
+            A signed record is closed. Nothing on it can be struck; anything added now is a late entry, marked as entered after the signature.
+          </Text>
+          {canChart ? (
+            <BigButton label="Add a late note" variant="outline" compact onPress={onLateNote} testID="anesthesia-add-late-note" />
+          ) : null}
+        </View>
+      ) : canChart && caseHeld ? (
+        <Text style={muted} testID="anesthesia-sign-waits">
+          This case is not on the server, so it can't be signed yet. Send it again first.
+        </Text>
+      ) : canChart ? (
+        <BigButton label="Sign record" onPress={() => setSignOpen(true)} disabled={busy} testID="anesthesia-sign-record" />
+      ) : null}
+
+      {/* The dialogs lay out their own text: the shared DialogTitle and DialogDescription clip. */}
+      <Dialog open={strikeTarget !== null} onOpenChange={(open) => !open && setStrikeTarget(null)}>
+        <DialogContent size="md" scrollable={false} onClose={() => setStrikeTarget(null)}>
+          <Text style={[styles.dialogTitle, { color: colors.text }]} accessibilityRole="header">Strike this entry?</Text>
+          <Text style={[styles.dialogEntry, { color: colors.text, borderColor: colors.border }]}>
+            {`${strikeTarget?.time ?? ''}\n${strikeTarget?.text ?? ''}`}
+          </Text>
+          <Text style={[styles.text, { color: colors.text }]}>
+            It stays on the record, struck through, with your name and the time. It no longer counts in totals or timers.
+          </Text>
+          <View style={styles.dialogButtons}>
+            <BigButton label="Keep it" variant="outline" compact onPress={() => setStrikeTarget(null)} style={styles.dialogButton} />
+            <BigButton label="Strike it" compact onPress={() => void confirmStrike()} style={styles.dialogButton} testID="anesthesia-confirm-strike" />
+            {replaceForm ? (
+              <BigButton
+                label="Strike and chart the right one"
+                variant="outline"
+                compact
+                onPress={() => {
+                  const target = strikeTarget;
+                  setStrikeTarget(null);
+                  if (target) onReplace(target, replaceForm);
+                }}
+                style={styles.dialogButton}
+                testID="anesthesia-strike-and-replace"
+              />
+            ) : null}
+          </View>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={signOpen} onOpenChange={setSignOpen}>
+        <DialogContent size="md" scrollable={false} onClose={() => setSignOpen(false)}>
+          <Text style={[styles.dialogTitle, { color: colors.text }]} accessibilityRole="header">Sign record</Text>
+          <Text style={[styles.text, { color: colors.text }]}>
+            {missing.length === 0
+              ? 'Nothing is missing.'
+              : `${missing.length} thing${missing.length === 1 ? ' is' : 's are'} missing. The record can still be signed.`}
+          </Text>
+          <Text style={[styles.text, styles.dialogPara, { color: colors.text }]}>
+            Signing closes the record under your name. After that nothing can be struck, and anything added is a late entry.
+          </Text>
+          <View style={styles.dialogButtons}>
+            <BigButton label="Not yet" variant="outline" compact onPress={() => setSignOpen(false)} style={styles.dialogButton} />
+            <BigButton label="Sign" compact onPress={() => void confirmSign()} style={styles.dialogButton} testID="anesthesia-confirm-sign" />
+          </View>
+        </DialogContent>
+      </Dialog>
+    </ScrollView>
+  );
+};
+
+const BODY_LINE = Math.round(typography.fontSize.md * 1.25);
+
+const styles = StyleSheet.create({
+  content: {
+    padding: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.huge,
+  },
+  box: {
+    borderWidth: 1,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    gap: 2,
+  },
+  title: {
+    fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
+    fontWeight: typography.fontWeight.bold,
+  },
+  heading: {
+    fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
+    fontWeight: typography.fontWeight.bold,
+    marginBottom: 2,
+  },
+  text: {
+    fontSize: typography.fontSize.md,
+    // A whole number of points per line. Without it a line that wraps can get a box a fraction
+    // too short for its second line, and the text is cut off at the edge instead of wrapping.
+    lineHeight: BODY_LINE,
+  },
+  strong: {
+    fontWeight: typography.fontWeight.semibold,
+  },
+  controlled: {
+    paddingVertical: spacing.xs,
+  },
+  plain: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
+    fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  lineBody: {
+    flex: 1,
+  },
+  lineTime: {
+    fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
+    fontVariant: ['tabular-nums'],
+  },
+  lineBy: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+  },
+  marks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: 2,
+  },
+  mark: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
+  },
+  struck: {
+    textDecorationLine: 'line-through',
+  },
+  dialogTitle: {
+    fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
+    fontWeight: typography.fontWeight.bold,
+    // Room for the dialog's close button at the top right.
+    paddingRight: spacing.xxl,
+    marginBottom: spacing.md,
+  },
+  dialogEntry: {
+    fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  dialogPara: {
+    marginTop: spacing.sm,
+  },
+  dialogButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  dialogButton: {
+    flexGrow: 1,
+  },
+});

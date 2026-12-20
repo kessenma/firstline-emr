@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients, medOrders, rxOrders } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { guardClearedMove } from "@/lib/anesthesia/clearance";
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -56,6 +57,11 @@ export async function PATCH(req: NextRequest) {
     if (priority !== undefined) {
       updateFields.priority = priority;
     }
+
+    // Which clearances a patient needs before "Pre-Op / Cleared" (anesthesia plan D16).
+    // Does nothing with the organization's default setting.
+    const cleared = await guardClearedMove(req, patientId, existingPatient.status, updateFields);
+    if (cleared.response) return cleared.response;
 
     // Update the patient
     if (Object.keys(updateFields).length > 0) {
@@ -120,7 +126,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { message: "Patient updated successfully!" },
+      { message: "Patient updated successfully!", ...cleared.extra },
       { status: 200 },
     );
   } catch (error) {

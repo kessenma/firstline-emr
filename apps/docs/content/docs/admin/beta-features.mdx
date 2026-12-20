@@ -1,0 +1,68 @@
+---
+title: Beta features
+description: What Beta means in Firstline, how an admin switches a beta feature on or off, and which features are Beta today.
+---
+
+Some features are built but still marked **Beta**. This page explains what that means and how to
+switch one on. Other pages link here instead of repeating it.
+
+## What Beta means
+
+- **Built and tested by the developers**, with made-up patients.
+- **Not yet reviewed by a clinician of that field, or not yet tried on a mission.** Until that
+  happens the feature keeps its Beta mark, in the app and in these docs.
+- **Off until an admin switches it on.** The switch is for the whole organization, on the web
+  and in the iPhone app.
+- **Can be switched off again.** That hides the feature and stops new entries. Nothing already
+  recorded is removed, and it shows again when the feature is switched back on.
+
+Your organization decides whether a beta feature is ready for its patients. Try it with made-up
+patients first, and have a clinician of that field look at it before your team relies on it.
+
+## Switch a feature on or off
+
+<Shot id="beta-01-web-section" where="web" alt="The Beta Features section of the web admin dashboard: the Anesthesia record row with a Beta badge beside its name, switched on, the line saying who switched it, and the settings heading with its Beta badge">
+  Local stack, signed in as an admin. Admin Dashboard → Beta Features. The Anesthesia record row
+  with the Beta badge beside its name, its switch on and the "Switched on by … on …" line (blur
+  the name), down to the heading "Anesthesia record: settings" with its Beta badge.
+</Shot>
+
+On the web:
+
+1. Sign in as an admin and open **Admin Dashboard**.
+2. Open **Beta Features**, in the **Organization** category.
+3. Move the switch. The row then says who switched it last, and when.
+
+In the iPhone app: **Admin** tab → **Beta Features**, the same switch.
+
+<Shot id="beta-02-phone-section" where="ios-sim" alt="Beta Features in the iPhone app's Admin Dashboard: the Anesthesia record with its Beta badge, switched on, and the limit table in use under it">
+  iOS app in the simulator, local stack, signed in as an admin. Admin tab → Beta Features, the
+  Anesthesia record switched on and a limit table picked. Blur the staff names.
+</Shot>
+
+- A change can take a minute to reach other people's screens. A phone asks the server when the
+  app is opened or brought back to the front, at most every five minutes.
+- A phone that is charting while the feature is switched off keeps what it charts: see
+  [Offline and "Not on the server"](/clinicians/anesthesia/during/#offline-and-not-on-the-server).
+
+## Beta features today
+
+| Feature | What it is | Why it is Beta |
+| --- | --- | --- |
+| [Anesthesia record](/clinicians/anesthesia/) <Beta /> | The record of the anesthetic of one operation: the assessment before, readings, doses, fluids and steps during, recovery and a signature after | Not yet reviewed by an anesthesiologist |
+
+Its own settings are on [Anesthesia record settings](/admin/anesthesia-settings/). The orthopedic
+workflow is not Beta: see [Status and limits](/leadership/status-and-limits/#built-for-orthopedics).
+
+## On the public demo
+
+The public demo has the anesthesia record switched on, with one sample case to look at. Its
+switch is locked there and says "Always on in the demo."
+
+## Related
+
+- [Anesthesia record](/clinicians/anesthesia/)
+- [Anesthesia record settings](/admin/anesthesia-settings/)
+- [Roadmap](/about/roadmap/)
+- Code: <Source path="packages/shared/src/beta-features/" />,
+  <Source path="apps/web/components/adminDashboard/sections/beta-features/" />.

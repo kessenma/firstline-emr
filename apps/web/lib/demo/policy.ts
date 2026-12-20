@@ -55,6 +55,14 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  betaFeatures:
+    "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
+  anesthesiaRecord:
+    "The anesthesia record (on for every visitor): cases, entries, assessments and signing are real, the reset undoes them",
+  anesthesiaLimitTable:
+    "Picking the local anesthetic limit table: real, on the shared demo; the reset puts it back to none picked",
+  anesthesiaSetup:
+    "The clearance setting, the drug list and the templates change the record for every visitor: view only",
   backups: "A restore replaces the database; backups hold the real server's data",
   server: "Describes or operates the real server",
   tokens: "Holds or uses real bot and push tokens",
@@ -106,6 +114,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/backups/[id]/preview", "block", WHY.backups),
   read("/api/admin/GET/backups/storage-files", "block", WHY.backups),
   read("/api/admin/GET/backups/upload-parts/[uploadId]", "block", WHY.backups),
+  read("/api/admin/GET/beta-features", "allow", WHY.betaFeatures),
   read("/api/admin/GET/call-logs", "allow", WHY.people),
   read("/api/admin/GET/central-notifications", "allow", WHY.announcements),
   read("/api/admin/GET/confirmed-users", "allow", WHY.people),
@@ -173,6 +182,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/get-token-expiry", "block", WHY.accounts),
   write("/api/admin/validate-verification-access", "block", WHY.accounts),
   write("/api/admin/verify-user-code", "block", WHY.accounts),
+  write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
@@ -307,6 +317,21 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/notifications/gorush-health", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
+
+  // ── The anesthesia record (a beta feature the demo has on) ────────────────
+  // Every route has its rule, so a new one forces a decision (policy.test.ts walks the folder).
+  // None stores a file and none sends anything outside the server.
+  both("/api/anesthesia/cases", "allow", "allow", WHY.anesthesiaRecord),
+  both("/api/anesthesia/cases/[caseId]", "allow", "allow", WHY.anesthesiaRecord),
+  both("/api/anesthesia/[table]", "allow", "allow", WHY.anesthesiaRecord),
+  write("/api/anesthesia/[table]/[id]", "allow", WHY.anesthesiaRecord),
+  both("/api/anesthesia/clearance", "allow", "allow", WHY.anesthesiaRecord),
+  both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
+  // Reading these three stays open (the phone and the chart need the lists); a rule that
+  // names only the write is what adminSections.test.ts asks of a part shown without controls.
+  write("/api/anesthesia/clearance-setting", "block", WHY.anesthesiaSetup),
+  write("/api/anesthesia/drug-list", "block", WHY.anesthesiaSetup),
+  write("/api/anesthesia/templates", "block", WHY.anesthesiaSetup),
 
   // ── OpenEMR compatibility outside /api/admin ──────────────────────────────
   // The command line: its handshake (contract version and commit, no data) answers, so the

@@ -129,6 +129,11 @@ export interface PublicOrgProfile {
    */
   phoneCodeList?: PhoneCodeList;
   /**
+   * Keys of the beta features an admin has switched on (`@firstline/shared/beta-features`).
+   * Absent on older servers: every beta feature is then off.
+   */
+  betaFeatures?: string[];
+  /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */

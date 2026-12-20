@@ -1,0 +1,327 @@
+// apps/mobile/src/components/patient-chart/anesthesia/NowView.tsx
+// During, phone upright: the "now" view (plan, Screens). Header from the chart, a small trend
+// strip, the last readings, the countdown to the next round, four actions, and the big NEXT
+// step button with "Earlier…" to back-time it.
+//
+// What it deliberately can't do (plan): suggest a dose, sound an alarm for a reading, chart
+// anything without a tap. The chips are timers and "not charted yet" notes only. The one
+// comparison it shows is the local anesthetic limit check, and only once a clinician has chosen
+// a table for it (LimitCheck.tsx): text and one accent, no sound.
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg from 'react-native-svg';
+import { useThemeColors } from '../../../contexts/ThemeContext';
+import { borderRadius, spacing, typography } from '../../../utils/theme';
+import type { ChartFacts } from '../../../hooks/useAnesthesiaCase';
+import { FLUID_KINDS, type CaseTemplate, type DrugMark } from '@firstline/shared/anesthesia';
+import { backTimed, formatClock, formatElapsed, isoAt } from '@firstline/shared/anesthesia';
+import { latest } from '@firstline/shared/anesthesia';
+import { trendPoints } from '@firstline/shared/anesthesia';
+import { reminders, roundsExpected } from '@firstline/shared/anesthesia';
+import { lastReadingLine } from '@firstline/shared/anesthesia';
+import { nextStep, openSteps, stepLabel, tourniquetIsUp } from '@firstline/shared/anesthesia';
+import { caseTimers } from '@firstline/shared/anesthesia';
+import { doseTotals, fluidTotals, formatAmount, totalText } from '@firstline/shared/anesthesia';
+import type { AnesCase, CaseRecord, StepKind } from '@firstline/shared/anesthesia';
+import type { LimitTable } from '@firstline/shared/anesthesia';
+import { CaseHeader } from './CaseHeader';
+import { CaseLimitCheck } from './LimitCheck';
+import { BigButton, QuietChip, TimeChoice } from './parts';
+import { VitalsMarks } from './VitalsMarks';
+
+export type PanelKind = 'round' | 'dose' | 'fluid' | 'note';
+
+const STRIP_HEIGHT = 96;
+/** Room at each end of the strip, so the newest mark isn't cut by the edge. */
+const STRIP_INSET = 12;
+
+export const TrendStrip: React.FC<{ record: CaseRecord; nowMs: number }> = ({ record, nowMs }) => {
+  const colors = useThemeColors();
+  const [width, setWidth] = useState(0);
+  const trend = trendPoints(record, nowMs);
+  return (
+    <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.strip, { borderColor: colors.border }]}
+      accessibilityLabel="Trend of the last hour: pressure as V marks, pulse as dots"
+      testID="anesthesia-trend-strip"
+    >
+      {width > 0 ? (
+        <Svg width={width} height={STRIP_HEIGHT}>
+          <VitalsMarks
+            points={trend.points}
+            pxPerMinute={(width - 2 * STRIP_INSET) / trend.windowMin}
+            fromMinute={0}
+            inset={STRIP_INSET}
+            height={STRIP_HEIGHT}
+            width={width}
+            color={colors.text}
+            gridColor={colors.borderDark}
+            size={5}
+          />
+        </Svg>
+      ) : null}
+      <Text style={[styles.stripLegend, { color: colors.textSecondary }]} maxFontSizeMultiplier={1.4}>
+        last hour · ∨ systolic · ∧ diastolic · ● pulse · scale 20 to 200
+      </Text>
+    </View>
+  );
+};
+
+/** Running totals as one quiet block: per drug as typed, then fluids in and out. */
+export const TotalsBlock: React.FC<{ record: CaseRecord }> = ({ record }) => {
+  const colors = useThemeColors();
+  const drugs = doseTotals(record.doses);
+  const fluids = fluidTotals(record.fluids);
+  const fluidLines = FLUID_KINDS.filter((k) => fluids[k.key] > 0).map((k) => `${k.total} ${formatAmount(fluids[k.key])} ml`);
+  if (drugs.length === 0 && fluidLines.length === 0) return null;
+  return (
+    <View style={[styles.totals, { borderColor: colors.border }]} testID="anesthesia-totals">
+      <Text style={[styles.totalsTitle, { color: colors.textSecondary }]}>Totals</Text>
+      {drugs.map((d) => (
+        <Text key={d.id} style={[styles.totalsLine, { color: colors.text }]}>{`${d.drug} ${totalText(d)}`}</Text>
+      ))}
+      {fluidLines.map((line) => (
+        <Text key={line} style={[styles.totalsLine, { color: colors.text }]}>{line}</Text>
+      ))}
+    </View>
+  );
+};
+
+export const NowView: React.FC<{
+  anesCase: AnesCase;
+  template: CaseTemplate;
+  record: CaseRecord;
+  facts: ChartFacts;
+  nowMs: number;
+  readOnly: boolean;
+  /** The chosen table of local anesthetic limits; null: no limit check. */
+  limitTable?: LimitTable | null;
+  /** The marks of the drug list in use (lists.drugMarks), for "antibiotic not charted yet". */
+  drugs: readonly DrugMark[];
+  onOpenPanel: (kind: PanelKind) => void;
+  /** Chart a step at `happenedAtMs`. Checklist pauses open their items instead. */
+  onStep: (step: StepKind, happenedAtMs: number) => void;
+  onSkip: (step: StepKind) => void;
+}> = ({ anesCase, template, record, facts, nowMs, readOnly, limitTable = null, drugs, onOpenPanel, onStep, onSkip }) => {
+  const colors = useThemeColors();
+  const [earlier, setEarlier] = useState(false);
+  const [minutesAgo, setMinutesAgo] = useState(0);
+  const [showOther, setShowOther] = useState(false);
+
+  const timers = caseTimers(record, nowMs);
+  const next = nextStep(template, record, anesCase.skippedSteps);
+  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs });
+  const lastRound = latest(record.readings);
+  const others = openSteps(template, record).filter((s) => s !== next);
+  // A tourniquet can go up more than once: offer the step again once both are charted.
+  if (template.steps.includes('tourniquet_up')) {
+    const again: StepKind = tourniquetIsUp(record) ? 'tourniquet_down' : 'tourniquet_up';
+    if (again !== next && !others.includes(again)) others.push(again);
+  }
+
+  const chart = (step: StepKind) => {
+    onStep(step, backTimed(nowMs, minutesAgo, timers.startMs));
+    setEarlier(false);
+    setMinutesAgo(0);
+    setShowOther(false);
+  };
+
+  const roundLine =
+    timers.nextRoundInMs === null
+      ? null
+      : timers.nextRoundInMs >= 0
+        ? `next round in ${formatElapsed(timers.nextRoundInMs)}`
+        : null;
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-now-view">
+      <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
+
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <TrendStrip record={record} nowMs={nowMs} />
+        <Text style={[styles.last, { color: colors.text }]} testID="anesthesia-last-reading">
+          {lastRound
+            ? `last ${lastReadingLine(lastRound)} (${formatClock(lastRound.happenedAt)}${
+                timers.sinceLastRoundMs !== null && timers.endMs === null ? `, ${formatElapsed(timers.sinceLastRoundMs)} ago` : ''
+              })`
+            : 'No round yet'}
+        </Text>
+        <View style={styles.timerRow}>
+          {roundsExpected(anesCase.staffingMode) && roundLine ? (
+            <Text style={[styles.timer, { color: colors.text }]} testID="anesthesia-next-round">{roundLine}</Text>
+          ) : null}
+          {timers.sinceSpinalMs !== null ? (
+            <Text style={[styles.timer, { color: colors.text }]}>{`since the spinal ${formatElapsed(timers.sinceSpinalMs)}`}</Text>
+          ) : null}
+          {timers.tourniquetUpMs !== null ? (
+            <Text style={[styles.timer, { color: colors.text }]}>{`tourniquet up ${formatElapsed(timers.tourniquetUpMs)}`}</Text>
+          ) : null}
+        </View>
+      </View>
+
+      {chips.length > 0 ? (
+        <View style={styles.chips} testID="anesthesia-reminders">
+          {chips.map((c) => (
+            <QuietChip key={c.key} text={c.text} />
+          ))}
+        </View>
+      ) : null}
+
+      {!readOnly ? (
+        <View style={styles.actions}>
+          <View style={styles.actionRow}>
+            <BigButton label="Round" onPress={() => onOpenPanel('round')} style={styles.action} testID="anesthesia-round" />
+            <BigButton label="Dose" onPress={() => onOpenPanel('dose')} style={styles.action} testID="anesthesia-dose" />
+          </View>
+          <View style={styles.actionRow}>
+            <BigButton label="Fluid / loss" variant="outline" onPress={() => onOpenPanel('fluid')} style={styles.action} />
+            <BigButton label="Note" variant="outline" onPress={() => onOpenPanel('note')} style={styles.action} />
+          </View>
+        </View>
+      ) : null}
+
+      <TotalsBlock record={record} />
+      <CaseLimitCheck table={limitTable} doses={record.doses} weightKg={facts.weight?.kg ?? null} />
+
+      {!readOnly ? (
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.nextTitle, { color: colors.textSecondary }]}>Next step</Text>
+          {next ? (
+            <>
+              <BigButton
+                label={`NEXT: ${stepLabel(next)}${minutesAgo > 0 ? ` at ${formatClock(isoAt(backTimed(nowMs, minutesAgo, timers.startMs)))}` : ''}`}
+                variant="teal"
+                onPress={() => chart(next)}
+                style={styles.next}
+                testID="anesthesia-next-step"
+              />
+              {earlier ? (
+                <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} startOpen />
+              ) : null}
+              <View style={styles.nextRow}>
+                {!earlier ? (
+                  <BigButton label="Earlier…" variant="outline" compact onPress={() => setEarlier(true)} style={styles.action} />
+                ) : (
+                  <BigButton
+                    label="Cancel earlier"
+                    variant="outline"
+                    compact
+                    onPress={() => {
+                      setEarlier(false);
+                      setMinutesAgo(0);
+                    }}
+                    style={styles.action}
+                  />
+                )}
+                <BigButton label="Skip" variant="outline" compact onPress={() => onSkip(next)} style={styles.action} />
+              </View>
+            </>
+          ) : (
+            <Text style={[styles.last, { color: colors.text }]}>All steps of this template are charted or skipped.</Text>
+          )}
+          {others.length > 0 ? (
+            <BigButton
+              label={showOther ? 'Hide other steps' : 'Other step…'}
+              variant="ghost"
+              compact
+              onPress={() => setShowOther(!showOther)}
+            />
+          ) : null}
+          {showOther ? (
+            <View style={styles.others}>
+              {others.map((s) => (
+                <BigButton key={s} label={stepLabel(s)} variant="outline" compact onPress={() => chart(s)} />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: {
+    padding: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.huge,
+  },
+  card: {
+    borderWidth: 1,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  strip: {
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    overflow: 'hidden',
+  },
+  stripLegend: {
+    fontSize: typography.fontSize.xs,
+    paddingHorizontal: spacing.sm,
+    paddingBottom: 2,
+  },
+  last: {
+    fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
+    fontWeight: typography.fontWeight.medium,
+  },
+  timerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.base,
+    rowGap: 2,
+  },
+  timer: {
+    fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
+    fontVariant: ['tabular-nums'],
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  actions: {
+    gap: spacing.sm,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  action: {
+    flex: 1,
+  },
+  totals: {
+    borderWidth: 1,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    gap: 2,
+  },
+  totalsTitle: {
+    fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+  },
+  totalsLine: {
+    fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
+  },
+  nextTitle: {
+    fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+  },
+  next: {
+    minHeight: 72,
+  },
+  nextRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  others: {
+    gap: spacing.sm,
+  },
+});

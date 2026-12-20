@@ -123,6 +123,23 @@ export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSectio
       "/api/admin/push-devices/[id]/test",
     ],
   },
+  // Beta features → Anesthesia record. The section itself shows on a demo, with the anesthesia
+  // switch on and locked; these three parts of it are shown without their controls.
+  "beta-features/clearance-setting": {
+    description:
+      "Choose which clearances a patient needs before the status can be set to cleared for surgery: triage, the anesthesia assessment, or both.",
+    blockedRoutes: ["/api/anesthesia/clearance-setting"],
+  },
+  "beta-features/drug-list": {
+    description:
+      "Add, edit or switch off the drugs offered when a dose is charted. The built-in list above is the one in use here.",
+    blockedRoutes: ["/api/anesthesia/drug-list"],
+  },
+  "beta-features/templates": {
+    description:
+      "Add, edit or switch off the templates a case starts from. The built-in templates above are the ones in use here.",
+    blockedRoutes: ["/api/anesthesia/templates"],
+  },
 };
 
 /** The note shown in place of a blocked section's controls. */

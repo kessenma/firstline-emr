@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
-import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse } from 'lucide-react';
+import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe } from 'lucide-react';
 import PatientInfoView from './patient-info/PatientInfoView';
 import { ClinicalListsProvider } from './clinical-lists/ClinicalListsContext';
 import ClinicalListsView from './clinical-lists/ClinicalListsView';
@@ -39,6 +39,10 @@ import { exportReadyToPrint, renderedExportOf, type PrintRequest } from './expor
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { buildPatientCardPayload, serializePatientCard, getPrimarySpecialty, type RecipientUser } from '@firstline/shared/patient-share';
 import { SendPatientRecipientPicker } from './SendPatientRecipientPicker';
+import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
+import { useOrg } from '@/components/org/OrgProvider';
+import AnesthesiaSectionView from './anesthesia/AnesthesiaSectionView';
+import { ChartSectionBetaBadge } from './anesthesia/BetaBadge';
 
 type InternalThreadOption = {
     id?: string;
@@ -64,6 +68,8 @@ const PatientDashboardContent: React.FC = () => {
         chartAccessDenied,
     } = usePatientDashboard();
     const { focus: visitFocus } = useVisits();
+    // The anesthesia record is a beta feature: without it the chart has no such section.
+    const anesthesiaOn = (useOrg().betaFeatures ?? []).includes(ANESTHESIA_RECORD_FEATURE);
 
     const [openSections, setOpenSections] = useState<string[]>(['patient-dashboard', 'clinical-lists']);
     const printRef = useRef<HTMLDivElement>(null);
@@ -183,6 +189,8 @@ const PatientDashboardContent: React.FC = () => {
             return <ClinicalListsView />;
         } else if (section === 'visits') {
             return <VisitsSectionView />;
+        } else if (section === 'anesthesia') {
+            return <AnesthesiaSectionView patientId={patientId} />;
         } else if (section === 'notes') {
             return <CombinedNotesView patientId={patientViewModel?.getPrimaryDetails().patientID?.toString() || ''} />;
         } else if (section === 'medications') {
@@ -277,6 +285,17 @@ const PatientDashboardContent: React.FC = () => {
             textColor: 'text-accent-foreground'
         }
     ]
+
+    if (anesthesiaOn) {
+        // After the visits, before the notes.
+        sections.splice(3, 0, {
+            id: 'anesthesia',
+            icon: Syringe,
+            label: 'Anesthesia',
+            color: 'bg-card border border-border',
+            textColor: 'text-primary'
+        });
+    }
 
     if (patientInfo?.telegramChatId) {
         sections.push(...contactSections);
@@ -742,6 +761,8 @@ const PatientDashboardContent: React.FC = () => {
                                             section.label
                                         )}
                                     </h2>
+                                    {/* The anesthesia record is marked as beta wherever it shows. */}
+                                    <ChartSectionBetaBadge sectionId={section.id} />
                                     {section.id === 'patient-dashboard' && patientViewModel && !loadingPatientInfo && patientViewModel.getPrimaryDetails().recordNumber && (
                                         <span
                                             className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-sm text-muted-foreground"

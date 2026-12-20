@@ -23,11 +23,17 @@ patient data.
 Specialties, patient statuses and notes follow an orthopedic surgical mission. Other specialties are
 on the [Roadmap](/about/roadmap/).
 
+The orthopedic workflow has been looked over by a practicing orthopedic surgeon. The
+[anesthesia record](/clinicians/anesthesia/) is new, marked Beta, and has not yet been reviewed by
+an anesthesiologist: see [Beta features](/admin/beta-features/).
+
 ## Clinical limits
 
 - **Prescriptions are free text.** Allergies and medicines are lists on the chart, but Firstline
   doesn't check prescriptions against them or for drug interactions. Clinicians stay responsible
   for both.
+- **The anesthesia record never proposes a dose.** Its one check compares local anesthetic given
+  with a [limit table the organization picks](/clinicians/anesthesia/limit-check/).
 - **Machine translation is Arabic ↔ English only**, and it hasn't been checked for clinical accuracy.
   The original message is kept next to the translation.
 - **Telegram is the only way to reach patients remotely.** See

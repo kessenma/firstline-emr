@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPool } from "@/db/connection";
-import { patientEncounters, videoCallSessions } from "@/db/schema";
+import { patientEncounters, surgicalCases, videoCallSessions } from "@/db/schema";
 import { refreshSummaries } from "@/lib/clinical/listItems";
 import { pauseAfterRestore } from "@/lib/fhir/autosend/pauses";
 import { afterRestoreApiExports, beforeRestoreApiExports } from "@/lib/fhir/api/bulk/restore";
@@ -481,7 +481,60 @@ async function dropUnavailableLinks(tableName: string, records: Record<string, a
     case "rx_orders":
       await dropUnknownLinks(records, "encounterId", "patient_encounters");
       break;
+    default:
+      await dropUnavailableAnesthesiaLinks(tableName, records);
   }
+}
+
+/**
+ * The anesthesia record's links to accounts, visits, missions and cases. Every one of them has a
+ * name snapshot beside it or is optional, so a row whose account (or visit, mission, case) is
+ * not on this server is kept without the link instead of failing on the foreign key.
+ */
+const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = {
+  surgical_cases: [
+    ["encounterId", "patient_encounters"],
+    ["missionId", "missions"],
+    ["chartingUserId", "users"],
+    ["createdById", "users"],
+    ["signedById", "users"],
+  ],
+  case_staff: [
+    ["userId", "users"],
+    ["authorId", "users"],
+    ["uploadedById", "users"],
+    ["struckById", "users"],
+  ],
+  anesthesia_assessments: [
+    ["caseId", "surgical_cases"],
+    ["authorId", "users"],
+    ["uploadedById", "users"],
+    ["struckById", "users"],
+  ],
+  case_controlled_drugs: [["witnessUserId", "users"]],
+  case_templates: [["updatedById", "users"]],
+  drug_list: [["updatedById", "users"]],
+  la_limit_tables: [["pickedById", "users"]],
+  patient_clearances: [["markedById", "users"]],
+};
+const ANESTHESIA_ENTRY_TABLES = [
+  "case_events",
+  "case_doses",
+  "case_fluids",
+  "case_readings",
+  "case_checklist",
+  "case_controlled_drugs",
+];
+
+async function dropUnavailableAnesthesiaLinks(
+  tableName: string,
+  records: Record<string, any>[],
+): Promise<void> {
+  const links = [...(ANESTHESIA_LINKS[tableName] ?? [])];
+  if (ANESTHESIA_ENTRY_TABLES.includes(tableName)) {
+    links.push(["authorId", "users"], ["uploadedById", "users"], ["struckById", "users"]);
+  }
+  for (const [field, table] of links) await dropUnknownLinks(records, field, table);
 }
 /** How writeRecords reports. */
 interface WriteOptions {
@@ -933,6 +986,11 @@ export async function restoreTables(
         }
         if (tableName === "video_call_sessions") {
           await db.delete(videoCallSessions);
+          continue;
+        }
+        // Cases too: an assessment points at its case, and only that link is cleared.
+        if (tableName === "surgical_cases") {
+          await db.delete(surgicalCases);
           continue;
         }
         await db.execute(sql.raw(`TRUNCATE TABLE "${tableName}" CASCADE`));

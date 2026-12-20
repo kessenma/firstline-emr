@@ -16,8 +16,12 @@
  * them by the same rule lib/clinical/listItems.ts uses (summarize). Visits,
  * vitals and labs are rows of patient_encounters / patient_observations.
  *
- * Not seeded: media files (need object storage), live video rooms, and the
- * public prescription links (create a prescription in the app to get those).
+ * Not seeded: media files (need object storage), live video rooms and the public
+ * prescription links (create a prescription in the app to get those).
+ *
+ * The anesthesia record is a beta feature, off by default. A demo server has it on
+ * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch and one signed, made-up
+ * case (lib/demo/anesthesiaSample.ts). The local script's seed leaves both out, as before.
  */
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
@@ -26,7 +30,9 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
+import { anesthesiaSampleCase } from "./anesthesiaSample";
 import { planRxItems } from "@/lib/rx/items";
+import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import {
   CODE_SYSTEMS,
   LEGACY_COLUMNS,
@@ -70,7 +76,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-15.3";
+export const SEED_VERSION = "2026-12-20.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -95,6 +101,13 @@ export interface SeedDemoOptions {
    * always has.
    */
   organization?: boolean;
+  /**
+   * Also switch on the beta features a demo has on for every visitor
+   * (BETA_FEATURES_ON_IN_DEMO: the anesthesia record) and write one signed, made-up case, so
+   * there is a record to look at. The reset of a demo server sets this; the local script
+   * leaves the feature off, as on any organization's server.
+   */
+  anesthesiaRecord?: boolean;
   /**
    * When set, also create one admin account, DEMO_REVIEWER_EMAIL, with this
    * password (hashed like any other). The same row with the same id on every
@@ -1158,6 +1171,8 @@ export async function seedDemo(
       );
     };
 
+    // His weight is on the chart once, here; the anesthesia sample case below reads the same number.
+    const MAHMOUD_WEIGHT_KG = 81.5;
     const clinicAt = daysAgo(4, 1);
     const clinicVisit = await visit("clinic", clinicAt, 30, "Fracture clinic review, right tibia");
     const vitalsAt = new Date(clinicAt.getTime() + 5 * 60_000);
@@ -1168,7 +1183,7 @@ export async function seedDemo(
       bloodPressure(vitalsAt, 128, 82),
       vital("oxygen_saturation", vitalsAt, 98),
       vital("height", vitalsAt, 176),
-      vital("weight", vitalsAt, 81.5),
+      vital("weight", vitalsAt, MAHMOUD_WEIGHT_KG),
     ]);
     await db
       .update(t.notes)
@@ -1196,6 +1211,33 @@ export async function seedDemo(
       labResult("type_and_screen", labsAt, "O positive, antibody screen negative"),
       labResult("covid_test", labsAt, "Negative"),
     ]);
+
+    // ── Anesthesia record (demo servers only) ───────────────────────────────
+    // The switch, on for every visitor, and one finished, signed case on Mahmoud: after the
+    // fracture clinic weighed him, before the pre-op visit for the nailing. No limit-table
+    // choice, no drug list and no templates: the built-in drafts are in use and the local
+    // anesthetic check stays off until someone picks a table.
+    if (options.anesthesiaRecord) {
+      await db
+        .insert(t.orgFeatureFlags)
+        .values(BETA_FEATURES_ON_IN_DEMO.map((key) => ({ key, enabled: true })));
+      const sample = anesthesiaSampleCase({
+        id,
+        patientId: mahmoud.id,
+        weightKg: MAHMOUD_WEIGHT_KG,
+        surgeon: { id: staff.omar.id, name: name("omar") },
+        missionId: mission.id,
+        hospital: "Al-Amal Field Hospital",
+        day: daysAgo(3),
+      });
+      await db.insert(t.surgicalCases).values(sample.surgicalCase);
+      await db.insert(t.caseStaff).values(sample.staff);
+      await db.insert(t.caseChecklist).values(sample.checklist);
+      await db.insert(t.caseEvents).values(sample.events);
+      await db.insert(t.caseReadings).values(sample.readings);
+      await db.insert(t.caseDoses).values(sample.doses);
+      await db.insert(t.caseFluids).values(sample.fluids);
+    }
 
     // ── Medications ──────────────────────────────────────────────────────────
     const medFor = (

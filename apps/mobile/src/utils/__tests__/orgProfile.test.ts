@@ -155,6 +155,16 @@ describe('parseOrgProfile', () => {
     expect(parseOrgProfile(fullProfile)).not.toHaveProperty('phoneCodeList');
   });
 
+  it('keeps the beta features the organization switched on (anesthesia plan, D21)', () => {
+    expect(parseOrgProfile({ ...fullProfile, betaFeatures: ['anesthesia_record'] })?.betaFeatures).toEqual(['anesthesia_record']);
+    expect(parseOrgProfile({ ...fullProfile, betaFeatures: [] })?.betaFeatures).toEqual([]);
+    // Only strings are keys; anything else in the list is dropped.
+    expect(parseOrgProfile({ ...fullProfile, betaFeatures: ['anesthesia_record', 7, null] })?.betaFeatures).toEqual(['anesthesia_record']);
+    // An older server sends no list, and a broken one is not a list: both read as "all off".
+    expect(parseOrgProfile(fullProfile)).not.toHaveProperty('betaFeatures');
+    expect(parseOrgProfile({ ...fullProfile, betaFeatures: 'anesthesia_record' })).not.toHaveProperty('betaFeatures');
+  });
+
   it('rejects things that are not a profile', () => {
     expect(parseOrgProfile(null)).toBeNull();
     expect(parseOrgProfile('<html>')).toBeNull();

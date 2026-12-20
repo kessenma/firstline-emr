@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { cleanRepoPath, extractValues, findRepoRoot } from "./code-refs.mjs";
 import { repoFileUrl } from "./shared";
+import {
+  ANESTHESIA_BETA_NOTE,
+  BETA_FEATURES_LINK_TEXT,
+  BETA_FEATURES_PATH,
+  BETA_LABEL,
+} from "./beta";
 
 function attr(tag: string, name: string) {
   return new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`)
@@ -60,6 +66,17 @@ export function codeRefsToMarkdown(markdown: string) {
         },
       )
       .replace(/<\/?Shots>/g, "")
+      // Beta marks (components/beta.tsx): the note with its link, and the badge as a word.
+      .replace(
+        /<BetaNote\s*\/>/g,
+        `> ${ANESTHESIA_BETA_NOTE} [${BETA_FEATURES_LINK_TEXT}](${BETA_FEATURES_PATH})`,
+      )
+      .replace(
+        /<BetaNote>([\s\S]*?)<\/BetaNote>/g,
+        (_m, text: string) =>
+          `> ${text.trim().replace(/\s+/g, " ")} [${BETA_FEATURES_LINK_TEXT}](${BETA_FEATURES_PATH})`,
+      )
+      .replace(/[ \t]*<Beta\s*\/>/g, ` (${BETA_LABEL})`)
       .replace(/\n{3,}/g, "\n\n");
 
   // Leave fenced code blocks (examples of the syntax) untouched.

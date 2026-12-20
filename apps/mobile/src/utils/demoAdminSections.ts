@@ -25,6 +25,8 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: readonly string[] = [
   'databaseBackup',
   // Passkeys and two-step sign-in are off on a demo.
   'verifyAuthMigration',
+  // Switches features for every visitor at once.
+  'betaFeatures',
 ];
 
 export function isAdminSectionBlockedInDemo(sectionId: string): boolean {

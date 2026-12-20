@@ -3,6 +3,7 @@
 // This schema defines the local SQLite tables that will sync with PostgreSQL via PowerSync
 
 import { column, Schema, Table } from '@powersync/react-native';
+import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchema';
 
 /**
  * Core Tables - Synced from PostgreSQL
@@ -1021,6 +1022,9 @@ const patient_drafts = new Table(
   },
 );
 
+// The anesthesia record's tables (twelve synced, one local-only) are declared in
+// ./anesthesiaSchema.ts and added to the schema below.
+
 // Telegram link codes - for connecting manually-created patients to Telegram
 const telegram_link_codes = new Table(
   {
@@ -1101,6 +1105,10 @@ export const powerSyncSchema = new Schema({
   offline_queue,
   media_cache,
   sync_metadata,
+
+  // Anesthesia record (docs/features/anesthesia/contract.md): synced, then local-only
+  ...anesthesiaSyncedTables,
+  ...anesthesiaLocalTables,
 });
 
 /**

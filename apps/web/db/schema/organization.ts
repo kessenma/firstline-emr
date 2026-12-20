@@ -54,6 +54,11 @@ export const organizationProfile = pgTable(
     // Who opens a mission's files besides its members and admins
     // (@firstline/shared/media canOpenMissionFiles): "open_missions" (default) or "members".
     missionFileAccess: varchar("mission_file_access", { length: 16 }).default("open_missions").notNull(),
+    // Which clearances a patient needs before the status "Pre-Op / Cleared" can be set
+    // (anesthesia plan D16; @firstline/shared/anesthesia webClearance.ts): "triage" (default,
+    // the status works as it always has), "anesthesia" or "both". Applied only while the
+    // anesthesia beta feature is on.
+    surgeryClearance: varchar("surgery_clearance", { length: 16 }).default("triage").notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

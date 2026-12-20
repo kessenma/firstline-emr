@@ -1,4 +1,5 @@
 // apps/web/lib/api.ts
+import { clearanceRefusalOf } from "@firstline/shared/anesthesia";
 import type { PatientFieldSelection } from "@/types/patient";
 
 export const fetchPatients = async (
@@ -80,17 +81,27 @@ export const fetchUnreadMessages = async (chatId: string) => {
   }
 };
 
+/** The status was not set to cleared: the message says which clearance is missing. */
+export class ClearanceMissingError extends Error {}
+
 export const updatePatient = async (id: string, data: any) => {
   const response = await fetch(`/api/patient/${id}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
+      // Asks to be told plainly when a clearance is missing (anesthesia plan D16). It changes
+      // nothing unless the organization asks for more than the triage clearance.
+      "x-clearance-check": "1",
     },
     credentials: "include",
     body: JSON.stringify(data),
   });
 
   if (!response.ok) {
+    if (response.status === 409) {
+      const refusal = clearanceRefusalOf(await response.json().catch(() => null));
+      if (refusal) throw new ClearanceMissingError(refusal.error);
+    }
     throw new Error("Failed to update patient");
   }
 

@@ -155,6 +155,29 @@ describe('sync rules vs schema', () => {
     expect(undeclared).toEqual([]);
   });
 
+  it('declares the twelve tables of the anesthesia record, each with an upload entry', () => {
+    const anesthesia = [
+      'surgical_cases', 'case_staff', 'case_events', 'case_doses', 'case_fluids', 'case_readings',
+      'case_checklist', 'case_controlled_drugs', 'anesthesia_assessments', 'case_templates',
+      'drug_list', 'la_limit_tables',
+    ];
+    for (const table of anesthesia) {
+      expect(syncedTables).toContain(table);
+      expect(ruleTables).toContain(table);
+      expect(uploadRouteFor(table)).toBeDefined();
+    }
+    // The phone writes the case and its entries; the organization's lists are the server's.
+    for (const table of anesthesia.slice(0, 9)) {
+      expect(uploadRouteFor(table)).toMatchObject({ kind: 'special', handler: 'anesthesia' });
+    }
+    for (const table of anesthesia.slice(9)) {
+      expect(uploadRouteFor(table)).toMatchObject({ kind: 'serverWrittenOnly' });
+    }
+    // The held refusals never leave the phone, and no prototype table is left.
+    expect(schemaTables.find(s => s.name === 'anesthesia_unsent')).toMatchObject({ localOnly: true });
+    expect(schemaTables.filter(s => s.name.startsWith('proto_'))).toEqual([]);
+  });
+
   it('reports synced schema tables with no sync rule (known gap)', () => {
     const withoutRule = syncedTables.filter(t => !ruleTables.includes(t));
     if (withoutRule.length > 0) {

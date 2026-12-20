@@ -1,0 +1,67 @@
+---
+title: Before surgery (beta)
+description: Write the anesthesia assessment on the web chart, mark the patient Ready, and read the two clearance marks.
+---
+
+<BetaNote />
+
+The assessment before surgery is written on the web chart, in the **Anesthesia** section. It's
+on the web only.
+
+<Shot id="anesbefore-01-marks-and-assessment" where="web" alt="The Anesthesia section of a chart: Clearances before surgery with Triage: cleared and Anesthesia: ready, and the newest assessment marked Ready">
+  Local stack, anesthesia record on, signed in as a doctor. A made-up patient with a saved
+  assessment that says Ready: the clearances strip with both marks and the newest assessment
+  under it.
+</Shot>
+
+## Write the assessment
+
+1. Open the patient's chart on the web and open **Anesthesia**.
+2. Select **New assessment**. Doctor accounts only; others can read it.
+3. Fill in what you assessed, then **Save the assessment**.
+
+| Part | What it asks |
+| --- | --- |
+| **ASA class** | I to VI, and **Emergency (E)** |
+| **Airway** | Mallampati class, mouth opening, neck movement, teeth, and a note |
+| **Fasting** | Last solid food and last clear fluid, as times |
+| **History** | A short list: **+** for yes, **−** for no. Leave an item alone when it wasn't asked |
+| **Plan** | Technique, a note, **Consent noted** |
+| **Ready for anesthesia?** | **Ready** or **Not ready**. Your name and the time are kept with it |
+
+- Weight and allergies are shown from the chart, not copied. Change them on the chart.
+- An assessment can be saved half done as **Not ready**. **Ready** needs the ASA class and the
+  technique.
+- The form scores nothing. A fasting time shows as a time and a length, never as long enough or
+  not.
+
+<Shot id="anesbefore-02-form" where="web" alt="The New assessment form with its Beta badge: weight and allergies from the chart, ASA class, airway and fasting">
+  Same chart, New assessment open on a patient without one: the heading with the Beta badge,
+  the From the chart line, ASA class, Airway and Fasting. Nothing saved.
+</Shot>
+
+## Correct it
+
+**Correct the assessment** starts from what was written and saves a new assessment. The one
+before it stays on the record, struck through, under **Show the earlier ones**. The newest one
+that isn't struck decides whether the patient is ready.
+
+## The two marks
+
+**Clearances before surgery**, at the top of the section, shows two marks with who and when:
+
+- **Triage: cleared** follows the patient's status.
+- **Anesthesia: ready** follows the newest assessment. Nobody sets it by hand.
+
+Which of them a patient needs before the status can be set to **Pre-Op / Cleared** is an
+[admin setting](/admin/anesthesia-settings/#clearances-needed-before-surgery). By default it's
+triage only, and the status works as it always did.
+
+- When a mark is missing, the web refuses the status change and says which one.
+- When both are asked for, triage staff give theirs with **Mark triage cleared** in the same
+  strip, and can **Take back the triage mark**.
+
+## Related
+
+- [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Getting started: triage](/clinicians/triage/)

@@ -1,0 +1,87 @@
+---
+title: After surgery (beta)
+description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, and read or print it on the web.
+---
+
+<BetaNote />
+
+## The After tab
+
+The **After** tab appears once **Anesthesia end** is charted.
+
+- **Handover to recovery**: what was done and what was given, as charted, to read out.
+- **Rounds in recovery**: a line says when the next round is due, every 15 minutes. That
+  interval is a draft. It's text only; nothing sounds.
+- **Note after the case**, with **Any complication?** Yes or No.
+
+<Shot id="anesafter-01-after-tab" where="ios-sim" alt="The After tab: the handover to recovery summary, rounds in recovery with the next round due, and the note after the case">
+  iOS app in the simulator, local stack, signed in as a doctor. A made-up case after Anesthesia
+  end, on the After tab: Handover to recovery, Rounds in recovery and Note after the case.
+</Shot>
+
+## Summary and Missing
+
+**Summary** is the record from top to bottom: who was on the case, the monitors, totals,
+**Controlled drugs**, **Missing** and every entry.
+
+- **Missing** lists gaps in the record: a stretch with no round, a checklist pause not done, no
+  weight on the chart. It never judges a value.
+- **Controlled drugs**: for a drug marked controlled, **Log drawn up or wasted** takes the
+  amount drawn up, the amount wasted and who saw the waste. **Given** is added up from the
+  doses and never typed twice. Drawn up more than given, with no waste recorded, shows under
+  **Missing**.
+
+<Shot id="anesafter-02-controlled-and-missing" where="ios-sim" alt="The Summary tab with the Controlled drugs block, Log drawn up or wasted, and the Missing list">
+  Same app, Summary of a case with one controlled drug drawn up and given: the Controlled drugs
+  block with Log drawn up or wasted and the Missing list under it.
+</Shot>
+
+## Sign record
+
+**Sign record** is at the foot of **Summary**. A record can be signed with things missing; the
+question says how many. Signing closes the record under your name:
+
+- Nothing on it can be struck any more.
+- **Add a late note** is the only way to add, and the note is marked as entered after the
+  signature.
+
+<Shots>
+  <Shot id="anesafter-03-sign" where="ios-sim" alt="The Sign record question: how many things are missing, what signing does, and the buttons Not yet and Sign">
+    Same app, Sign record tapped on a case with things missing: the question with Not yet and
+    Sign.
+  </Shot>
+  <Shot id="anesafter-04-signed" where="ios-sim" alt="A signed record: who signed and when, and the button Add a late note">
+    Same app after signing: the foot of the Summary with the Signed block and Add a late note.
+  </Shot>
+</Shots>
+
+## On the web and on paper
+
+On the web chart, **Anesthesia** → **Cases** opens a case read-only: the header, the assessment
+before, the page in the paper form's layout, every entry with struck ones beside what replaced
+them, totals, checklist pauses, controlled drugs, **Missing** and the signature.
+
+<Shot id="anesafter-05-web-case" where="web" alt="A signed case on the web chart: the operation with its Beta badge and Beta line, the header facts, who was on it and the monitors, with the buttons All cases and Print">
+  Local stack, anesthesia record on, signed in as a doctor. A made-up patient's chart →
+  Anesthesia → a signed case: the top of the case with All cases, Print, the Beta badge and
+  line, and the header.
+</Shot>
+
+<Shot id="anesafter-07-web-page" where="web" alt="The page of a case on the web: time across in 5-minute columns, drugs and fluids with totals, the pressure and pulse graph, SpO2 and the events">
+  Same case, scrolled to The page: the whole grid with its key line and the list of events
+  under it.
+</Shot>
+
+**Print** makes one sheet in that layout, in English, for the host hospital to file. Its last
+line reads "Recorded with Firstline's anesthesia record (beta)." The chart's **Export PDF**
+doesn't include the anesthesia record.
+
+<Shot id="anesafter-06-print" where="web" alt="The printed sheet of a case: header facts, the page with drugs, fluids and the pressure and pulse graph, events, totals, Missing and the signature, ending with the beta line">
+  Same case: the sheet that Print hands to the printer (A4 on its side), whole, with made-up
+  names only and the last line Recorded with Firstline's anesthesia record (beta).
+</Shot>
+
+## Related
+
+- [During surgery, on the phone](/clinicians/anesthesia/during/)
+- [Exporting a chart](/clinicians/exporting/)

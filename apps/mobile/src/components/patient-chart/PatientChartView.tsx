@@ -34,6 +34,7 @@ import { PatientChartDashboardView } from './PatientChartDashboardView';
 import { CareTeamSheet } from './CareTeamSheet';
 import { SendPatientSheet } from './SendPatientSheet';
 import { PatientChartBottomBar } from './PatientChartBottomBar';
+import { AnesthesiaChartEntry } from './anesthesia/AnesthesiaChartEntry';
 import { MedicationsView } from './medications';
 import {
   VideoCallContainer,
@@ -124,12 +125,20 @@ interface PatientChartViewProps {
   onBack: () => void;
   onGoToChatAfterSend?: (threadId: string) => void;
   showHeaderActions?: boolean;
+  /**
+   * Anesthesia record prototype. Passed only by the chart screen; without both, or with the
+   * device setting off, the chart shows nothing of the prototype.
+   */
+  onStartAnesthesiaCase?: () => void;
+  onOpenAnesthesiaCases?: () => void;
 }
 
 export const PatientChartView: React.FC<PatientChartViewProps> = ({
   onBack,
   onGoToChatAfterSend,
   showHeaderActions = true,
+  onStartAnesthesiaCase,
+  onOpenAnesthesiaCases,
 }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
@@ -264,6 +273,15 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         </View>
         <View style={styles.headerButton} />
       </View>
+
+      {/* Anesthesia record (Beta): renders nothing unless the organization switched it on. */}
+      {patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
+        <AnesthesiaChartEntry
+          patientId={patientInfo.id}
+          onStartCase={onStartAnesthesiaCase}
+          onOpenCases={onOpenAnesthesiaCases}
+        />
+      ) : null}
 
       {/* Transcription progress for this patient. Uses the same banner slot as
           the care-team notice — above the tab bar, below the header — so it

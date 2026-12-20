@@ -1,0 +1,92 @@
+---
+title: Anesthesia record settings (beta)
+description: What an admin sets for the anesthesia record, the clearances needed before surgery, the local anesthetic limit table, the drug list and the templates.
+---
+
+<BetaNote />
+
+While the anesthesia record is switched on, the web **Beta Features** section shows **Anesthesia
+record: settings**, with four cards. The iPhone app has the switch and the limit table only.
+
+## Clearances needed before surgery
+
+Pick which of the chart's two marks, **Triage: cleared** and **Anesthesia: ready**, a patient
+needs before the status can be set to **Pre-Op / Cleared**. It's saved as soon as you pick.
+
+<Shot id="anesset-01-clearances" where="web" alt="The Clearances needed before surgery card with its three choices: Triage only, Anesthesia only and Both">
+  Local stack, signed in as an admin, the anesthesia record switched on. Admin Dashboard → Beta
+  Features, the heading "Anesthesia record: settings" with its Beta badge and the clearances
+  card under it, Triage only picked.
+</Shot>
+
+| Choice | What changes |
+| --- | --- |
+| **Triage only** (the default) | Nothing. A patient is cleared when someone sets the status, as before. |
+| **Anesthesia only** | The status can be set once the newest anesthesia assessment says **Ready**. |
+| **Both** | The status can be set once triage has cleared the patient and the newest assessment says **Ready**. Triage gives its mark on the chart, because the status waits for the assessment. |
+
+- Only the step to **Pre-Op / Cleared** waits for the marks.
+- Phones that have not been updated keep working: a status they send as cleared stays as it was
+  until the marks are in.
+- With the anesthesia record switched off, the setting is kept but not applied.
+
+The marks on a chart: [Before surgery](/clinicians/anesthesia/before/#the-two-marks).
+
+## Local anesthetic limit table
+
+Until a table is picked, the [limit check](/clinicians/anesthesia/limit-check/) is off.
+
+- Choose **No table: the check is off**, one of the two published tables, or **Our own table**,
+  then **Save the choice**. The card says who picked it, and when.
+- Each published table shows its limits beside their source.
+- A row of your own table needs the drug and mg per kg, a maximum in mg, or both.
+- In the iPhone app: **Beta Features** → **Choose a table** → **Save for the organization** →
+  **Yes, use this table**.
+
+<Shot id="anesset-02-limit-table" where="web" alt="The top of the Local anesthetic limit table card: what the check is, that nobody has picked a table yet, and the first choice, No table: the check is off">
+  Same section. The top of the limit table card down to the first choice, before any table is
+  picked. The published tables with their numbers follow below and stay out of the picture.
+</Shot>
+
+## Drug list
+
+The drugs offered when a dose is charted: a name, the strengths stocked, the usual unit and
+route, and two marks, **Controlled drug** and **Antibiotic**. It holds no dose and no limit.
+
+- While nothing is saved, the built-in list is used. It's a draft, not yet checked by a
+  clinician, and the app says so.
+- Once you save one drug, your own list is used instead. **Start from the built-in list** copies
+  it first.
+- A drug that is switched off is no longer offered. Doses already charted keep its name.
+- **Controlled drug** puts the drug in the controlled-drug log. Which drugs count differs by
+  country.
+
+<Shot id="anesset-03-drug-list" where="web" alt="The Drug list card while the built-in draft list is in use, with Add a drug and Start from the built-in list">
+  Same section, nothing saved yet: the line saying the built-in list is used, the built-in
+  list, and the two buttons.
+</Shot>
+
+## Templates
+
+A template sets up a case: the order of its steps, which drugs show as buttons, and which
+reminders apply. It holds no dose and charts nothing by itself.
+
+- Five built-in drafts are used while nothing is saved: General with a tube, Spinal, Ketamine,
+  Nerve block or local, and Sedation. **Start from the built-in templates** copies them.
+- A drug button fills in the drug's name only. The dose is always typed, and a reminder makes
+  no sound.
+- A template that is switched off is no longer offered for new cases.
+
+<Shot id="anesset-04-templates" where="web" alt="The Templates card listing the built-in draft templates, each with its steps, drug buttons and reminders">
+  Same section, nothing saved yet: the first two or three built-in templates with their steps,
+  drug buttons and reminders.
+</Shot>
+
+## Related
+
+- [Beta features](/admin/beta-features/)
+- [Anesthesia record](/clinicians/anesthesia/)
+- Code: <Source path="apps/web/components/adminDashboard/sections/beta-features/anesthesia/" />,
+  the built-in lists in <Source path="packages/shared/src/anesthesia/catalog.ts" />, the
+  published tables in <Source path="packages/shared/src/anesthesia/localAnestheticLimits.ts" />,
+  the clearance rules in <Source path="packages/shared/src/anesthesia/webClearance.ts" />.

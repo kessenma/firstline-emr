@@ -1,7 +1,7 @@
 // apps/web/db/schema/shared-types.contract.ts
 //
 // Compile-time bridge between the Drizzle rows and the cross-platform contracts
-// in `@firstline/shared` (medications and notes). Mobile reads the same records over
+// in `@firstline/shared` (medications, notes, visits and the anesthesia record). Mobile reads the same records over
 // PowerSync and cannot see this schema, so a column that is renamed, dropped,
 // or narrowed here would otherwise drift silently until it broke on a device.
 //
@@ -26,6 +26,17 @@ import type {
   ObservationSource,
   ObservationStatus,
 } from "@firstline/shared/visits";
+
+import type {
+  CaseDoseRecord as DrizzleCaseDose,
+  CaseEventRecord as DrizzleCaseEvent,
+  SurgicalCase as DrizzleSurgicalCase,
+} from "./anesthesia";
+import type {
+  EntryStatus as SharedEntryStatus,
+  StaffingMode as SharedStaffingMode,
+  SurgicalCaseStatus as SharedCaseStatus,
+} from "@firstline/shared/anesthesia";
 
 /** Fails to compile unless `T` is assignable to `U`. */
 type Extends<T extends U, U> = true;
@@ -96,3 +107,31 @@ export type EncounterSourceMatches = Same<DrizzleEncounter["source"], EncounterS
 export type ObservationCategoryMatches = Same<DrizzleObservation["category"], ObservationCategory>;
 export type ObservationStatusMatches = Same<DrizzleObservation["status"], ObservationStatus>;
 export type ObservationSourceMatches = Same<DrizzleObservation["source"], ObservationSource>;
+
+// The anesthesia record (docs/features/anesthesia/contract.md). The value lists the database
+// enforces and the ones `@firstline/shared/anesthesia` declares must be the same lists, both
+// ways: a status the server can store and a phone doesn't know would break a screen, and one a
+// phone can send that the server can't store would fail the upload. The column-by-column match
+// of each row is in lib/anesthesia/rows.ts, which fails `tsc` if a column goes missing.
+export type SurgicalCaseStatusMatches = Same<DrizzleSurgicalCase["status"], SharedCaseStatus>;
+export type StaffingModeMatches = Same<DrizzleSurgicalCase["staffingMode"], SharedStaffingMode>;
+export type CaseEntryStatusMatches = Same<DrizzleCaseEvent["status"], SharedEntryStatus>;
+// What a client needs on every entry to show who charted it and whether it still counts.
+type HasEntryFields = Extends<
+  DrizzleCaseDose,
+  {
+    id: string;
+    caseId: string;
+    patientId: string;
+    happenedAt: Date;
+    enteredAt: Date;
+    receivedAt: Date;
+    authorId: string | null;
+    authorName: string;
+    deviceId: string;
+    status: SharedEntryStatus;
+    replaces: string | null;
+    addendum: boolean;
+  }
+>;
+export type CaseDoseRowHasEntryFields = HasEntryFields;

@@ -2,11 +2,14 @@
 //
 // The rows GET /api/patient/{id}/export shapes into the printable chart (chartPdf.ts): the
 // patient, medicine orders, prescriptions, finished notes (newest first; drafts stay out, as in
-// the FHIR export) and the Telegram thread. The caller checks access first.
+// the FHIR export), the Telegram thread, and the anesthesia record of each of the patient's
+// operations. The caller checks access first.
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { db as appDb } from "@/db";
-import { medOrders, notes, patients, rxOrders, telegramThreads } from "@/db/schema";
+import { medOrders, notes, patients, rxOrders, surgicalCases, telegramThreads } from "@/db/schema";
+import { getCaseRecord, type AnesthesiaDbOrTx } from "@/lib/anesthesia/service";
+import type { CaseRecordResponse } from "@firstline/shared/anesthesia";
 
 type Db = Pick<typeof appDb, "select">;
 
@@ -40,8 +43,21 @@ export async function loadChartPdfRows(db: Db, patientId: string) {
       .limit(1);
   }
 
+  // The anesthesia record: one entry per operation, oldest first. Empty for a patient with none.
+  const cases = await db
+    .select({ id: surgicalCases.id })
+    .from(surgicalCases)
+    .where(eq(surgicalCases.patientId, patientId))
+    .orderBy(asc(surgicalCases.createdAt), asc(surgicalCases.id));
+  const anesthesia: CaseRecordResponse[] = [];
+  for (const c of cases) {
+    const record = await getCaseRecord(db as AnesthesiaDbOrTx, c.id);
+    if (record) anesthesia.push(record);
+  }
+
   return {
     patient,
+    anesthesia,
     medOrders: patientMedOrders,
     rxOrders: patientRxOrders,
     notes: finishedNotes,

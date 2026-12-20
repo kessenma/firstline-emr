@@ -555,3 +555,114 @@ bucket_definitions:
                status, note, source, recorded_by_id, recorded_by_name, created_at, updated_at
         FROM patient_observations
         WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'
+
+  # The anesthesia record (docs/features/anesthesia/contract.md): cases, who is on them, what was
+  # charted, the assessment before, and the organization's templates, drug list and choice of
+  # local anesthetic limit table.
+  #
+  # A NEW bucket, same audience as reference_data and clinical_lists (every approved user, the
+  # same `authorized = true` rule), so adding it recomputes nothing else: phones download this
+  # bucket and keep the patients, notes and visits they have.
+  #
+  # Every row of a case goes to every approved phone, the way patients and notes do. Who may
+  # open a case is decided in the app and on the server's routes. With the beta feature off the
+  # case tables are empty unless the organization used the feature before; the switch itself
+  # (org_feature_flags) is not synced, clients read it from /api/org/profile.
+  #
+  # Unlike clinical_lists, struck entries (status entered_in_error) ARE sent: a correction stays
+  # on the record, struck through (plan D8). Nothing here is ever deleted.
+  #
+  # Columns are listed by name and match db/schema/anesthesia.ts; the phone's schema must list
+  # the same ones (contract.md, "What the phone changes").
+  anesthesia_record:
+    parameters:
+      # One shared bucket, for approved users only
+      - SELECT 'anesthesia' as anes_id FROM users
+        WHERE id = request.user_id() AND authorized = true
+    data:
+      # One row per operation.
+      - SELECT id, patient_id, encounter_id, mission_id, hospital, operation, staffing_mode,
+               technique, template_key, monitors, skipped_steps, no_separate_watcher, status,
+               charting_user_id, charting_user_name, charting_device_id, charting_since,
+               created_at, created_by_id, created_by_name, device_id, signed_at, signed_by_id,
+               signed_by_name, received_at, updated_at
+        FROM surgical_cases
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # Who is on each case.
+      - SELECT id, case_id, patient_id, user_id, name, role, provider_type, from_at, until_at,
+               created_at, author_id, author_name, device_id, uploaded_by_id, status, struck_at,
+               struck_by_id, struck_by_name, received_at, updated_at
+        FROM case_staff
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # Steps, notes and the charting events the server writes.
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, kind, detail
+        FROM case_events
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # Doses given.
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, drug, drug_key, strength, dose,
+               unit, route, called_out_by, read_back, with_epinephrine, volume_ml, mg_per_ml
+        FROM case_doses
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # Fluids in and losses.
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, kind, label, volume_ml
+        FROM case_fluids
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # One row per round (D10).
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, pulse, systolic, diastolic, spo2,
+               etco2, respiration, temperature, responds_to_voice
+        FROM case_readings
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # The checklist pauses.
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, pause, answers
+        FROM case_checklist
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # The controlled-drug log (D18).
+      - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, addendum, updated_at, drug, drug_key, drawn_up, wasted,
+               unit, witness_user_id, witness_name
+        FROM case_controlled_drugs
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # The assessment before.
+      - SELECT id, patient_id, case_id, happened_at, entered_at, received_at, author_id,
+               author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
+               struck_by_name, replaces, asa_class, asa_emergency, airway, last_solids_at,
+               last_clear_fluids_at, history, plan, consent_noted, ready, note, updated_at
+        FROM anesthesia_assessments
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # The organization's templates (empty: the app's built-in starters).
+      - SELECT id, key, name, technique, steps, drug_buttons, reminders, active, position,
+               updated_by_id, updated_by_name, created_at, updated_at
+        FROM case_templates
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # The organization's drug pick list (empty: the app's built-in list).
+      - SELECT id, key, name, strengths, unit, route, drug_class, controlled, antibiotic, active,
+               position, updated_by_id, updated_by_name, created_at, updated_at
+        FROM drug_list
+        WHERE bucket.anes_id = 'anesthesia'
+
+      # Which table of local anesthetic limits the organization picked (D22): the choice
+      # only. The published numbers ship in the app.
+      - SELECT id, table_id, own_rows, picked_by_id, picked_by_name, picked_at
+        FROM la_limit_tables
+        WHERE bucket.anes_id = 'anesthesia'
