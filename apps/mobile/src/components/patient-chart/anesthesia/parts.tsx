@@ -261,16 +261,37 @@ export function useFormBack(onClose: () => void, touched: React.RefObject<boolea
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+    const onBack = () => {
       if (!touched.current) {
         close.current();
         return true;
       }
       askBeforeLeaving(LEAVE_FORM_TITLE, () => close.current());
       return true;
-    });
-    return () => subscription.remove();
+    };
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBack);
+    openForms.push(onBack);
+    return () => {
+      subscription.remove();
+      const at = openForms.lastIndexOf(onBack);
+      if (at !== -1) openForms.splice(at, 1);
+    };
   }, [touched]);
+}
+
+/** What Back does on each form that is open now, oldest first. */
+const openForms: (() => boolean)[] = [];
+
+/**
+ * Android's Back for a form shown inside a `Modal` (the admin's limit table). A Modal is its
+ * own window: while it is open the system hands Back to the Modal's `onRequestClose`, and the
+ * listeners of `useFormBack` never hear it. The Modal calls this from there, and Back then does
+ * what it does on every other form of the record: an untouched form closes, a touched one asks
+ * first. False when no form is open, so the caller closes the Modal itself.
+ */
+export function formBackPressed(): boolean {
+  const newest = openForms[openForms.length - 1];
+  return newest ? newest() : false;
 }
 
 /**

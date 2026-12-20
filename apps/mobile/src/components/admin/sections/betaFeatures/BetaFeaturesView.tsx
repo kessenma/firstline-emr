@@ -17,7 +17,7 @@ import { limitChoiceLine, limitSourceLines, pickedLine } from '../../../../utils
 import { useBetaFeaturesViewModel } from '../../../../viewModels/admin/useBetaFeaturesViewModel';
 import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { LimitsView } from '../../../patient-chart/anesthesia/LimitsView';
-import { BetaBadge, BigButton } from '../../../patient-chart/anesthesia/parts';
+import { BetaBadge, BigButton, formBackPressed } from '../../../patient-chart/anesthesia/parts';
 
 export default function BetaFeaturesView() {
   const colors = useThemeColors();
@@ -122,7 +122,15 @@ export default function BetaFeaturesView() {
         <Text style={[styles.text, { color: colors.text }]} accessibilityRole="alert" testID="admin-beta-notice">{vm.notice}</Text>
       ) : null}
 
-      <Modal visible={draft !== null} animationType="slide" onRequestClose={closeLimits}>
+      <Modal
+        visible={draft !== null}
+        animationType="slide"
+        // Android's Back. The form decides, as every form of the record does: untouched it
+        // closes, with a choice tapped or a row typed it asks "Close this form?" first.
+        onRequestClose={() => {
+          if (!formBackPressed()) closeLimits();
+        }}
+      >
         {/* A Modal is its own window: it needs its own provider for the safe area to apply. */}
         <SafeAreaProvider>
           <SafeAreaView style={[styles.modal, { backgroundColor: colors.background }]}>
