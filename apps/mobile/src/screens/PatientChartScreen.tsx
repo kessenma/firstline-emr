@@ -54,7 +54,8 @@ export default function PatientChartScreen() {
 
   return (
     <View style={styles.container}>
-      <PatientChartProvider patientId={patientId} initialTab={initialTab}>
+      {/* key: a new patient always gets fresh chart state, even if the screen is reused. */}
+      <PatientChartProvider key={patientId} patientId={patientId} initialTab={initialTab}>
         <PatientChartView
           onBack={handleBack}
           onGoToChatAfterSend={(threadId) =>

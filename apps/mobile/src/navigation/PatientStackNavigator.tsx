@@ -60,6 +60,10 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
       <Stack.Screen
         name="PatientChart"
         component={PatientChartScreen}
+        // One screen per patient. Without an id, opening patient B while A's chart is on top
+        // (a notification, a push, the Sync sheet, a deep link) only swapped the params, so
+        // A's open edit form, photos and drafts stayed on screen and could be saved into B.
+        getId={({ params }) => params?.patientId}
         options={{
           headerShown: false,
         }}
