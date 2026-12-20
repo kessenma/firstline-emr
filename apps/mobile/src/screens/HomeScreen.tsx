@@ -6,7 +6,9 @@ import {
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
+  Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Activity,
   Bell,
@@ -24,6 +26,7 @@ import { useDeviceType } from '../hooks/useDeviceType';
 import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardingSheet';
 import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
+import { androidStatusBarInset } from '../utils/statusBarInset';
 
 interface HomeScreenProps {
   onLogout?: () => void;
@@ -68,11 +71,14 @@ export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
   }, [user, isDemo, startDataSync]);
 
   const colors = useThemeColors();
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // greeting sits under the status bar. 0 on iPhone.
+  const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
 
   // Early return if no user (shouldn't happen but good for safety)
   if (!user) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <Text>Loading...</Text>
         </View>
@@ -154,7 +160,10 @@ export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      style={[
+        styles.safeArea,
+        { backgroundColor: colors.background, paddingTop: statusBarInset },
+      ]}
     >
       <ScrollView
         style={styles.container}
