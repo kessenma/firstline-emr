@@ -1,8 +1,9 @@
 # Anesthesia record: plan
 
-Status: draft. Kyle answered two rounds of questions on 19 Dec 2026 (see Decisions from Kyle).
-A prototype inside the phone app is being built on `anesthesia-prototype`. After it, the full
-build goes on behind a **Beta features** switch in the admin dashboard.
+Status: built on the branch `anesthesia`, behind the **Beta features** switch, and marked Beta in
+the apps and the docs until an anesthesiologist has reviewed it. Not on `main`, not deployed.
+An internal TestFlight build of it exists (1.0.135, build 136, 20 Dec 2026). Kyle answered the
+questions on the board (see Decisions from Kyle).
 
 **Not clinical advice.** This plan was written from public sources by people who are not
 clinicians. Nothing here is used on a real patient before an anesthesia provider has tried the
@@ -627,4 +628,39 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 
 Branches: `anesthesia` collects checked work. Nothing is merged to `main`.
 
-**Next task:** Phase 0: try the prototype on a phone in airplane mode, then show it to a practitioner with the five questions in [prototype.md](prototype.md).
+**Checked on a device:** the iPhone simulator (all three modes, against a local server), and a real
+Android phone on 20 Dec 2026 (three signed cases, offline entries, the app killed mid-case). The
+number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
+simulator only, not on Android and not on a large iPhone.
+
+**Next task:** Kyle decides on merging `anesthesia` into `main` (the web deploy, one sync redeploy
+after which every phone downloads its data again). Then a practitioner tries it with the five
+questions in [prototype.md](prototype.md) and the list below.
+
+### For the anesthesiologist who reviews it
+
+Things the build decided by default and a clinician should confirm or change:
+
+- Which drugs the built-in list marks as controlled: ketamine, morphine and fentanyl today.
+  Midazolam and diazepam are not marked. The web's built-in drug list marks none.
+- Rounds in recovery are due every 15 minutes.
+- After "Anesthesia end" the phone stays on the Now tab and adds the After tab.
+- When a person without an account charts on someone's sign-in, the signature is the account's name.
+- A patient can go from Not Cleared straight to "Peri-Op / In Surgery" without the two marks; only
+  the step to "Pre-Op / Cleared" waits for them.
+- Who may give the triage mark: triage, coordinator and evacuation accounts and admins.
+- The wording of the assessment (class, airway, fasting, history) is our own.
+- The templates, their step order and their drug buttons are drafts.
+- The LoAD Calc table has no bupivacaine row, as its source prints, so a bupivacaine dose gets no
+  check under that table and the form does not say so.
+- The docs screenshots show a made-up record with made-up doses.
+
+### Known and not fixed
+
+- Switching the feature off and on again reaches the admin's own phone only after a restart.
+- On Android, Back in the admin's limit-table form closes it and drops a typed row.
+- After a handover to a typed name and an app restart, the case does not say whose name entries carry.
+- After "Anesthesia end" charted out of order, Now says every step is charted or skipped.
+- The round form shows the reason for a refused Save at its far end, out of sight on a small phone.
+- "Strike and chart the right one" opens with no drug chosen, and picking one clears a typed number.
+- A demo visitor can read the record but not chart it (visitors are not Doctor accounts).
