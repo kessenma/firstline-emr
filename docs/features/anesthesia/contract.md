@@ -671,3 +671,87 @@ is true and `canGiveTriageMark` says the account may.
 Checks: `packages/shared/src/anesthesia/webClearance.test.ts`,
 `apps/web/lib/anesthesia/clearance.db.test.ts` (run with `CLEARANCE_TEST_DATABASE_URL`), and the
 clearance steps of `scripts/anesthesia/e2e.ts`.
+
+## Beta mark, and the record on a demo server
+
+Added 20 Dec 2026. Where this section and an earlier line of this file disagree about a demo
+server ("every beta feature stays off there", "Demo reset", "Demo seed"), this section holds.
+
+### The beta mark
+
+Until an anesthesiologist has reviewed the record it is marked as beta wherever it shows. The
+words are constants of `@firstline/shared/beta-features` (`betaNotes.ts`), for both clients:
+
+| Constant | Text | Where the web shows it |
+| --- | --- | --- |
+| `BETA_BADGE_LABEL` | `Beta` | A small badge on the chart's Anesthesia section header, the case view's header, the assessment form and the admin settings |
+| `ANESTHESIA_BETA_NOTE` | `Beta. Not yet reviewed by an anesthesiologist.` | The badge's hover and tap text, and a line under the case view's header |
+| `ANESTHESIA_BETA_PRINT_NOTE` | `Recorded with Firstline's anesthesia record (beta).` | One small line at the foot of the printed page |
+
+### On a demo server
+
+A demo server (`await isDemo()`) has the anesthesia record **on for every visitor**.
+
+- `BETA_FEATURES_ON_IN_DEMO` (same file) lists the features a demo has on; `isAlwaysOnInDemo(key)`
+  asks about one. Today: `anesthesia_record`.
+- The seed writes the switch row and one signed, made-up case when it is called with
+  `anesthesiaRecord: true`, which the reset of a demo server does (`lib/demo/reset.ts`). The
+  local script `pnpm db:seed-demo` does not: a database it fills has the feature off, like any
+  organization's server.
+- `org_feature_flags` and the case tables stay in `WIPE_TABLES`: every reset empties them and
+  the seed writes the switch and the sample case again, with the same ids. What a visitor
+  charted, assessed or picked is gone after the reset.
+- `/api/org/profile` therefore lists `anesthesia_record` in `betaFeatures` on a demo, and carries
+  `surgeryClearance: "triage"`.
+
+What the demo policy (`lib/demo/policy.ts`) does with each route:
+
+| Route | Read | Write |
+| --- | --- | --- |
+| `/api/admin/GET/beta-features` | allowed: the Beta features section shows | |
+| `/api/admin/POST/beta-features` | | blocked: one visitor would switch a feature for everyone |
+| `/api/anesthesia/cases`, `/cases/{id}`, `/{table}`, `/{table}/{id}`, `/clearance` | allowed | allowed: real, the reset undoes it |
+| `/api/anesthesia/limit-table` | allowed | allowed: real, back to "none picked" after the reset |
+| `/api/anesthesia/clearance-setting`, `/drug-list`, `/templates` | allowed | blocked |
+
+A blocked request gets the demo's usual 403 (`DEMO_BLOCKED_MESSAGE`, demo-mode contract). The
+policy only decides whether a request reaches its route. The route's own rules still apply, so
+on a demo too **only a Doctor account writes the record**, and only an admin picks the limit
+table.
+
+Open, 20 Dec 2026: the one account a visitor enters as (`DEMO_ROLES` in `lib/demo/info.ts`,
+the seeded admin) is a triage account with admin rights. So today a visitor reads and prints
+the sample case and picks the limit table, and is refused with "Only doctors can add to an
+anesthesia record" when starting a case or writing an assessment. A Doctor account on the same
+demo server charts and signs. Which account a visitor gets is a decision about the whole demo,
+not made here.
+
+On the web the Beta features section shows the anesthesia switch on and locked, with the line
+`ALWAYS_ON_IN_DEMO_NOTE` (`Always on in the demo.`). The clearance setting is shown without its
+choices; the drug list and the templates are shown without the controls that change them
+(`DEMO_BLOCKED_ADMIN_PARTS` in `lib/demo/adminSections.ts`).
+
+For the phone package: lock the switch the same way when the profile carries `demo`, and use
+the three constants above for the badge, its text and nothing else.
+
+### The sample case
+
+`lib/demo/anesthesiaSample.ts`. One finished, signed case on the seeded patient who has a
+weight on the chart (Mahmoud Qasem, 81.5 kg): a closed reduction under ketamine, surgeon-led
+with a watcher named by typed text, three days before "now", from 07:00 UTC.
+
+- 8 rounds, the steps of a case with nothing cut (incision and tourniquet skipped), checklist
+  pauses 1 and 2, one bag of fluid first typed as 5000 ml, struck and replaced by 500 ml.
+- The Missing list shows two lines: checklist pause 3 not done, and one stretch of 10 minutes
+  without a round.
+- **One dose line**: ketamine, `KETAMINE_IV_MG_PER_KG` (2 mg/kg IV, MSF Essential drugs, the
+  line cited in `research/01-clinical.md` section 5) times the weight on the seeded chart,
+  163 mg. No other dose is seeded because that file cites no other number that is a dose to
+  give. A new seeded dose needs a number cited there, with the source in a comment beside it.
+- No limit-table choice, no drug list, no templates, no assessment, no controlled-drug line.
+
+Checks: `packages/shared/src/beta-features/betaNotes.test.ts`,
+`apps/web/lib/demo/anesthesiaSample.test.ts`, `seed.test.ts`, `policy.test.ts`,
+`adminSections.test.ts`, the render tests beside the chart and admin components, and
+`apps/web/lib/demo/resetAnesthesia.db.test.ts` (run with `DEMO_RESET_TEST_DATABASE_URL` on a
+throwaway database: it resets all of it).
