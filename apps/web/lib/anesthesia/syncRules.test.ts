@@ -1,0 +1,103 @@
+// The anesthesia record on phones: its own bucket in the PowerSync sync rules
+// (docs/features/anesthesia/contract.md, Sync). Reads the rules as text: a phone gets exactly
+// what these queries select.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import { getTableColumns, getTableName } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { ANESTHESIA_TABLE_ORDER } from "@firstline/shared/anesthesia";
+import * as schema from "@/db/schema";
+
+const RULES = readFileSync(
+  resolve(import.meta.dir, "../../../powersync-server/config/sync-rules.yaml"),
+  "utf8",
+);
+const BUCKET = "anesthesia_record";
+
+/** The text of one bucket definition: from `  <name>:` to the next bucket at the same indent. */
+function bucket(name: string): string {
+  const start = RULES.indexOf(`\n  ${name}:\n`);
+  expect(start).toBeGreaterThan(-1);
+  const rest = RULES.slice(start + 1);
+  const next = rest.slice(1).search(/\n {2}[a-z_]+:\n/);
+  return next < 0 ? rest : rest.slice(0, next + 1);
+}
+
+/** The bucket without its comment lines. */
+const code = (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("#"))
+    .join("\n");
+
+/** Each `- SELECT ... FROM <table> WHERE ...` data query of a bucket, by table. */
+function dataQueries(text: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const data = code(text).split(/\n\s+data:\n/)[1] ?? "";
+  for (const q of `\n${data}`.split(/\n\s+- SELECT /).slice(1)) {
+    const table = /FROM\s+([a-z_]+)/.exec(q)?.[1];
+    if (table) out.set(table, q.replace(/\s+/g, " ").trim());
+  }
+  return out;
+}
+
+const columnsOf = (table: PgTable) =>
+  Object.values(getTableColumns(table))
+    .map((c) => c.name)
+    .sort();
+
+const tableByName = new Map<string, PgTable>();
+for (const value of Object.values(schema)) {
+  if (value && typeof value === "object" && Symbol.for("drizzle:IsDrizzleTable") in (value as object)) {
+    tableByName.set(getTableName(value as PgTable), value as PgTable);
+  }
+}
+
+describe("the anesthesia record on phones (sync rules)", () => {
+  const text = bucket(BUCKET);
+  const queries = dataQueries(text);
+
+  test("the bucket sends the twelve tables of the record and nothing else", () => {
+    expect([...queries.keys()].sort()).toEqual([...ANESTHESIA_TABLE_ORDER].sort());
+    expect(queries.size).toBe(12);
+  });
+
+  test("each query lists exactly the columns of its table", () => {
+    for (const [table, query] of queries) {
+      const listed = query
+        .slice(0, query.indexOf(" FROM "))
+        .split(",")
+        .map((c) => c.trim())
+        .sort();
+      const drizzle = tableByName.get(table);
+      expect(drizzle).toBeDefined();
+      expect({ table, columns: listed }).toEqual({ table, columns: columnsOf(drizzle as PgTable) });
+    }
+  });
+
+  test("single-table queries: no JOIN, ORDER BY, LIMIT or subquery", () => {
+    for (const query of queries.values()) {
+      expect(query).not.toMatch(/\b(JOIN|ORDER BY|LIMIT|GROUP BY)\b/i);
+      expect(query.match(/\bSELECT\b/gi)).toBeNull();
+      expect(query).toMatch(/WHERE bucket\.anes_id = 'anesthesia'$/);
+    }
+  });
+
+  test("only approved users get the bucket", () => {
+    const parameters = code(text).split(/\n\s+data:\n/)[0].replace(/\s+/g, " ");
+    expect(parameters).toContain("FROM users WHERE id = request.user_id() AND authorized = true");
+  });
+
+  test("struck entries are sent: a correction stays on the record", () => {
+    for (const query of queries.values()) expect(query).not.toContain("entered_in_error");
+  });
+
+  test("no other bucket sends these tables, and the switch is not synced", () => {
+    const elsewhere = RULES.replace(text, "");
+    for (const table of ANESTHESIA_TABLE_ORDER) {
+      expect(elsewhere).not.toMatch(new RegExp(`FROM\\s+${table}\\b`));
+    }
+    expect(RULES).not.toMatch(/FROM\s+org_feature_flags\b/);
+  });
+});
