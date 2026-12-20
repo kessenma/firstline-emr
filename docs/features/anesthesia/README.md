@@ -148,6 +148,7 @@ modes 2 and 3 are not side cases here. The prototype gives all three modes the s
 | F23 | WHO lets the Surgical Safety Checklist be reproduced whole and unchanged. A modified one must drop the WHO logo and carry: "Based on the WHO Surgical Safety Checklist, © World Health Organization 2009. All rights reserved." Adapting it locally is encouraged | [WHO](https://www.who.int/teams/integrated-health-services/patient-safety/research/safe-surgery/tool-and-resources), read 19 Dec 2026 | Ours is an adaptation (three timed steps on a phone): no logo, that line on the info sheet (D17) |
 | F24 | The Stanford Emergency Manual is under "a Creative Commons attribution-no commercial-no derivatives license"; contents may be altered only for local use or with explicit permission | [Stanford](https://emergencymanual.stanford.edu/use-disclaimer-copyright/), read 19 Dec 2026 | Offer the manual as its own unchanged PDF with attribution; don't rebuild it as app screens without asking them (D19) |
 | F25 | Kyle: on these missions anesthesia isn't practised as in a modern hospital | Kyle, 19 Dec 2026 | Surgeon-led and local-only cases get equal weight (D3, D4) |
+| F26 | The iPhone build is upright only; the iPad build turns sideways | `apps/mobile/ios/FajrEMR/Info.plist` (`UISupportedInterfaceOrientations`) | On a phone the paper page is its own view that scrolls sideways; on a tablet it is the sideways layout. Don't unlock rotation for the whole app for this |
 
 ## Words on screen
 
@@ -303,7 +304,7 @@ assessments often happen the day before at a desk.
 └────────────────────────────────────┘
 ```
 
-**During, phone on its side or tablet.** The paper page: time across in 5-minute columns, drug
+**During, the page** (a view that scrolls sideways on a phone, the sideways layout on a tablet; F26). The paper page: time across in 5-minute columns, drug
 rows on top with totals at the right, the pressure-and-pulse graph in the middle, events below.
 Tapping a cell adds an entry at that time.
 
@@ -392,7 +393,7 @@ Phone only. No server, schema or sync change. Data stays on the phone.
       template, monitors
 - [ ] During, upright: rounds on a number pad, doses, fluids and losses, notes, Next step and
       Earlier…, timers, reminders, the checklist's three pauses
-- [ ] During, sideways: the paper page
+- [ ] During, the page: the paper layout (F26)
 - [ ] The watcher's screen with read-back
 - [ ] A summary with the Missing list and a pretend Sign record
 - [ ] Totals and mg per kg only. No dose limits (Q18)
