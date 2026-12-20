@@ -414,6 +414,31 @@ describe("the anesthesia record on a demo", () => {
   });
 });
 
+describe("whoever the visitor entered as", () => {
+  // A visitor enters as the demo admin or as the demo doctor (DEMO_ROLES in ./info). The
+  // policy must give both the same answers: it is asked before any session is read.
+  test("the policy cannot know: it takes a method and an address, and imports nothing", () => {
+    expect(demoDecision.length).toBe(2);
+    expect(demoRuleFor.length).toBe(1);
+    const source = readFileSync(join(webRoot, "lib/demo/policy.ts"), "utf8");
+    const code = source.split("\n").filter((line) => !line.trim().startsWith("//"));
+    expect(code.filter((line) => /^\s*import\b|\brequire\(/.test(line))).toEqual([]);
+  });
+
+  test("both ways in are one address each, whatever role is asked for", () => {
+    expect(demoDecision("POST", "/api/demo/session")).toBe("allow");
+    expect(demoDecision("POST", "/api/auth/callback/demo")).toBe("allow");
+  });
+
+  test("what only a Doctor account may do is open to every visitor already, or blocked", () => {
+    // Writing the anesthesia record: real, the reset undoes it.
+    expect(demoDecision("POST", "/api/anesthesia/assessments")).toBe("allow");
+    expect(demoDecision("POST", "/api/anesthesia/cases")).toBe("allow");
+    // A doctor's license is a stored file.
+    expect(demoDecision("POST", "/api/upload-license")).toBe("block");
+  });
+});
+
 describe("OpenEMR compatibility on a demo", () => {
   test("data exchange: views answer, changes and outside servers don't", () => {
     for (const path of [

@@ -3,7 +3,7 @@
 // The body a phone gets when it is signed in: the long-lived API token, the
 // short-lived sync token and the account. POST /api/auth/mobile-login answers
 // with it after a password or passkey sign-in, and POST /api/demo/session
-// answers with it for the seeded demo admin
+// answers with it for the seeded account a demo visitor enters as
 // (docs/features/demo-mode-contract.md, section 2). One function builds it,
 // so the two can't drift.
 

@@ -11,6 +11,7 @@ import { seedId } from "./seed";
 import {
   authorizeDemoVisitor,
   demoAccountId,
+  demoAccountProblem,
   demoClientAddress,
   enterDemo,
   parseDemoRole,
@@ -49,7 +50,7 @@ afterEach(() => {
 describe("the demo field of the public profile", () => {
   test("on a demo: the roles and the notice", async () => {
     server("true", true);
-    expect(await demoInfo()).toEqual({ roles: ["admin"], notice: DEMO_NOTICE });
+    expect(await demoInfo()).toEqual({ roles: ["admin", "doctor"], notice: DEMO_NOTICE });
     const field = await demoProfileField();
     expect(isDemoProfile(field)).toBe(true);
   });
@@ -67,25 +68,81 @@ describe("the demo field of the public profile", () => {
 });
 
 describe("roles", () => {
-  test("admin is offered and is the default", () => {
-    expect([...DEMO_ROLES]).toEqual(["admin"]);
+  test("the list is closed: admin, the default, and doctor", () => {
+    expect([...DEMO_ROLES]).toEqual(["admin", "doctor"]);
     expect(parseDemoRole(undefined)).toBe("admin");
     expect(parseDemoRole(null)).toBe("admin");
     expect(parseDemoRole("")).toBe("admin");
     expect(parseDemoRole("admin")).toBe("admin");
+    expect(parseDemoRole("doctor")).toBe("doctor");
   });
 
   test("a role that isn't offered is refused, not replaced", () => {
-    expect(parseDemoRole("doctor")).toBeNull();
     expect(parseDemoRole("triage")).toBeNull();
     expect(parseDemoRole("Admin")).toBeNull();
+    expect(parseDemoRole("Doctor")).toBeNull();
+    expect(parseDemoRole(" doctor")).toBeNull();
+    expect(parseDemoRole("doctor,admin")).toBeNull();
     expect(parseDemoRole(1)).toBeNull();
+    expect(parseDemoRole(true)).toBeNull();
+    expect(parseDemoRole(["doctor"])).toBeNull();
     expect(parseDemoRole({ role: "admin" })).toBeNull();
   });
 
-  test("the admin is the seeded account with the fixed id", () => {
+  test("a role is never an account: ids, e-mails and account types are refused", () => {
+    for (const value of [
+      seedId("users", "omar"),
+      seedId("users", "sara"),
+      "omar@demo.firstline.local",
+      "sara@demo.firstline.local",
+      "omar",
+      "sara",
+      "reviewer",
+      "Triage",
+      "Evac",
+      "surgeon",
+      "__proto__",
+      "constructor",
+      "toString",
+    ]) {
+      expect(`${value}: ${parseDemoRole(value)}`).toBe(`${value}: null`);
+    }
+  });
+
+  test("each role is one seeded account with a fixed id", () => {
     expect(demoAccountId("admin")).toBe(seedId("users", "amira"));
-    expect(demoAccountId("doctor")).toBeNull();
+    expect(demoAccountId("doctor")).toBe(seedId("users", "sara"));
+    expect(demoAccountId("doctor")).not.toBe(demoAccountId("admin"));
+    // Known to the shared type, not offered: no account behind it.
+    expect(demoAccountId("triage")).toBeNull();
+  });
+
+  test("every role offered has an account, and no account is offered twice", () => {
+    const ids = DEMO_ROLES.map((role) => demoAccountId(role));
+    expect(ids.every((id) => typeof id === "string")).toBe(true);
+    expect(new Set(ids).size).toBe(DEMO_ROLES.length);
+  });
+});
+
+describe("the account behind a role", () => {
+  const approved = { authorized: true, admin: null };
+
+  test("must exist and be approved, whatever the role", () => {
+    for (const role of DEMO_ROLES) {
+      expect(demoAccountProblem(role, undefined)).toBe("is missing");
+      expect(demoAccountProblem(role, null)).toBe("is missing");
+      expect(demoAccountProblem(role, { authorized: false })).toBe("is not approved");
+      expect(demoAccountProblem(role, { authorized: null })).toBe("is not approved");
+    }
+    expect(demoAccountProblem("doctor", approved)).toBeNull();
+    expect(demoAccountProblem("doctor", { authorized: true })).toBeNull();
+  });
+
+  test("the admin entry is the one that may have admin rights", () => {
+    const admin = { authorized: true, admin: { id: "x" } };
+    expect(demoAccountProblem("admin", admin)).toBeNull();
+    expect(demoAccountProblem("doctor", admin)).toBe("has admin rights");
+    expect(demoAccountProblem("triage", admin)).toBe("has admin rights");
   });
 });
 
@@ -103,6 +160,7 @@ describe("on a server that isn't a demo", () => {
   test("the sign-in provider refuses, and nothing is looked up without the switch", async () => {
     server(undefined, true);
     expect(await authorizeDemoVisitor("admin", headers())).toBeNull();
+    expect(await authorizeDemoVisitor("doctor", headers())).toBeNull();
     expect(await authorizeDemoVisitor(undefined, headers())).toBeNull();
     expect(lookups).toBe(0);
   });
@@ -110,16 +168,20 @@ describe("on a server that isn't a demo", () => {
   test("the switch alone is not enough", async () => {
     server("true", false);
     expect(await authorizeDemoVisitor("admin", headers())).toBeNull();
-    expect(await enterDemo("admin", "203.0.113.7")).toEqual({
-      ok: false,
-      status: 404,
-      error: "Not found",
-    });
+    expect(await authorizeDemoVisitor("doctor", headers())).toBeNull();
+    for (const role of DEMO_ROLES) {
+      expect(await enterDemo(role, "203.0.113.7")).toEqual({
+        ok: false,
+        status: 404,
+        error: "Not found",
+      });
+    }
   });
 
   test("entering answers 404 before the role or the address matter", async () => {
     server("false", true);
     expect((await enterDemo("admin", "203.0.113.7")).ok).toBe(false);
+    expect((await enterDemo("doctor", "203.0.113.7")).ok).toBe(false);
     expect(await authorizeDemoVisitor("no-such-role", headers())).toBeNull();
     expect(lookups).toBe(0);
   });
@@ -128,8 +190,10 @@ describe("on a server that isn't a demo", () => {
 describe("on a demo", () => {
   test("a role that isn't offered is an error the sign-in page can show", async () => {
     server("true", true);
-    await expect(authorizeDemoVisitor("doctor", headers())).rejects.toThrow(
-      "That role is not offered in the demo",
-    );
+    for (const role of ["triage", "Doctor", seedId("users", "omar"), "omar@demo.firstline.local"]) {
+      await expect(authorizeDemoVisitor(role, headers())).rejects.toThrow(
+        "That role is not offered in the demo",
+      );
+    }
   });
 });

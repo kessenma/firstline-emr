@@ -55,6 +55,13 @@ export const DEMO_DOMAIN = "demo.firstline.local";
 /** The seeded admin a visitor becomes when they enter the demo as "admin". */
 export const DEMO_ADMIN_KEY = "amira";
 
+/**
+ * The seeded doctor a visitor becomes when they enter the demo as "doctor": an approved Doctor
+ * account that is not an admin. She leads one patient, shares a specialty with others, and has
+ * a care-team row on the patient who has the sample anesthesia case.
+ */
+export const DEMO_DOCTOR_KEY = "sara";
+
 /** The private account for app-store reviewers (see SeedDemoOptions.reviewerPassword). */
 export const DEMO_REVIEWER_EMAIL = `reviewer@${DEMO_DOMAIN}`;
 
