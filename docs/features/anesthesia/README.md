@@ -658,9 +658,10 @@ Things the build decided by default and a clinician should confirm or change:
 
 ### Known and not fixed
 
-- A demo visitor can read the record but not chart it (visitors are not Doctor accounts).
-- The phone fixes of 20 Dec 2026 (branch `anesthesia-fixes-2`) are covered by tests and were not
-  yet looked at on a simulator or a phone: the Beta switch reaching the admin's own phone, Android
-  Back in the admin's limit-table form, whose name entries carry after a handover to a typed
-  name, the steps left on Now, the round form's reason for a refused Save, the dose form a
-  correction opens with, and the line for a local anesthetic the limit table has no row for.
+- A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
+  not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
+  straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**
+  on Profile, or **Sign in with an account instead** and then **Back to the demo**).
+- Android: Back in the admin's limit-table form (it asks before dropping a typed row) is covered
+  by tests only. So is every other Android behaviour of the phone fixes of 20 Dec 2026 (branch
+  `anesthesia-fixes-2`): they were looked at on the iPhone simulator, not on an Android phone.

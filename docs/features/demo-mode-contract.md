@@ -109,6 +109,11 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
   the address field. Never the main button (App Review 2.2).
 - The demo address is one constant, `DEMO_SERVER_URL`, in `apps/mobile/src/config/index.ts`:
   `https://demo.firstline.care`.
+- The sign-in screen of a demo server (`LoginScreen.tsx`) shows **Enter the demo**, which sends
+  no role. When `demo.roles` lists `doctor` it shows a second button, **Enter as a doctor**
+  (`components/demo/DemoDoctorEntry.tsx`), which sends `{ "role": "doctor" }`, with one line
+  saying what a doctor can try on the phone. **Try the demo** and its confirm card still enter
+  with no role.
 - Banner on every signed-in screen with `demo.notice` and **Leave the demo** (signs out, clears
   local data through the existing `LocalDataGuard` path, returns to the first screen).
 - Hidden in demo: sign-up, forgot password, 2FA setup, passkey buttons, push permission prompt,
