@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/anesthesia/FluidNotePanels.tsx
 // Two short forms of the "now" view: Fluid / loss (fluid in, blood product, blood loss, urine,
 // with running totals) and Note (free text with a time).
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
@@ -27,6 +27,8 @@ export const FluidPanel: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const totals = fluidTotals(record.fluids);
+  /** What the number pad types into: kept in sight while its keys are pressed. */
+  const typing = useRef<View>(null);
 
   const press = (key: PadKey) => {
     setError(null);
@@ -53,6 +55,10 @@ export const FluidPanel: React.FC<{
       title="Fluid / loss"
       onClose={onClose}
       testID="anesthesia-fluid-panel"
+      // The pad is part of the footer, as on the dose form: never half out of sight above Save.
+      pad={<Keypad onKey={press} decimals={false} compact />}
+      typingRef={typing}
+      typingError={error}
       footer={<BigButton label={saving ? 'Saving…' : 'Save'} onPress={() => void save()} disabled={saving} testID="anesthesia-save-fluid" />}
     >
       <SectionLabel>What</SectionLabel>
@@ -66,12 +72,15 @@ export const FluidPanel: React.FC<{
         }}
       />
 
-      <SectionLabel>Volume</SectionLabel>
-      <View style={[styles.valueBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
-        <Text style={[styles.value, { color: colors.text }]} testID="anesthesia-fluid-volume">{volume || '_'}</Text>
-        <Text style={[styles.unit, { color: colors.text }]}>ml</Text>
+      <View ref={typing} collapsable={false}>
+        {/* Why it did not save, right above the volume: the body scrolls here when it appears. */}
+        <Notes lines={error ? [error] : []} tone="error" />
+        <SectionLabel>Volume</SectionLabel>
+        <View style={[styles.valueBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
+          <Text style={[styles.value, { color: colors.text }]} testID="anesthesia-fluid-volume">{volume || '_'}</Text>
+          <Text style={[styles.unit, { color: colors.text }]}>ml</Text>
+        </View>
       </View>
-      <Keypad onKey={press} decimals={false} />
 
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
@@ -92,7 +101,6 @@ export const FluidPanel: React.FC<{
         ))}
       </View>
 
-      <Notes lines={error ? [error] : []} tone="error" />
       <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} />
     </Panel>
   );
