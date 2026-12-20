@@ -358,7 +358,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| The watcher has no account | Named by typed text on `case_staff`; charts on the surgeon's or another signed-in device. The record says whose sign-in was used | 2 |
+| The watcher has no account | Named by typed text on `case_staff`; charts on the surgeon's or another signed-in device. The record says whose sign-in was used, and while that person charts the case screen says whose name new entries carry, also after the app was restarted | 2 |
 | The anesthesia provider changes mid-case | Handover entry; `case_staff` rows show who held it when | 4 |
 | Two people try to chart one case | The second sees "Dr X is charting on another device" and may ask to take over; taking over offline is allowed and logged, and the server keeps both sets of entries with their devices if it happens | 4 |
 | A nurse anesthetist signs in as "Doctor" | The provider type on the profile and the record says what they are (Q7) | 1 |
@@ -404,7 +404,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | An organization saves its own drug list or templates | Its own rows replace the built-in drafts; the screen says which is in use. A row that is switched off is no longer offered; records already charted keep its name | 2 |
 | An organization's own drug list has no drug marked as an antibiotic, while a template in use has the antibiotic reminder | The reminder and its Missing line can't clear. The web admin's drug list card says so in one line; no drug is marked for the admin | 3 |
 | An admin saves the limit-table choice without changing it, or picks "Our own table" with no complete row | Nothing is saved: Save is off and the screen says why. On the phone a tap on a choice saves nothing; Save asks once more, with the table's source in view | 2 |
-| Limit check, a drug that is not in the chosen table | No check and no message | 0 |
+| Limit check, a drug that is not in the chosen table | No check. A local anesthetic that another published table lists (bupivacaine under LoAD Calc) gets one sentence on the dose form, the read-back and the check's block: "The limit table in use has no row for bupivacaine. This dose is not checked." Any other drug gets no message | 0 |
 | Limit check, two local anesthetics in one case | Each one's percent of its limit, and "Together: N% (percentages added)"; the question before saving is also asked when only the total passes 100% | 0 |
 | Limit check, some doses with epinephrine and some without | Each dose counts against the limit for its own kind and the shares are added; both limits are shown | 0 |
 | Limit check, a table drug charted in ml or another unit with no strength | Not counted; the check says how many doses were left out. Entering a volume and a strength gives mg | 0 |
@@ -652,15 +652,15 @@ Things the build decided by default and a clinician should confirm or change:
 - The wording of the assessment (class, airway, fasting, history) is our own.
 - The templates, their step order and their drug buttons are drafts.
 - The LoAD Calc table has no bupivacaine row, as its source prints, so a bupivacaine dose gets no
-  check under that table and the form does not say so.
+  check under that table. The phone says so on the dose form, the read-back and the check's block.
+  It says it only for drugs a published table lists; other local anesthetics are not known to it.
 - The docs screenshots show a made-up record with made-up doses.
 
 ### Known and not fixed
 
-- Switching the feature off and on again reaches the admin's own phone only after a restart.
-- On Android, Back in the admin's limit-table form closes it and drops a typed row.
-- After a handover to a typed name and an app restart, the case does not say whose name entries carry.
-- After "Anesthesia end" charted out of order, Now says every step is charted or skipped.
-- The round form shows the reason for a refused Save at its far end, out of sight on a small phone.
-- "Strike and chart the right one" opens with no drug chosen, and picking one clears a typed number.
 - A demo visitor can read the record but not chart it (visitors are not Doctor accounts).
+- The phone fixes of 20 Dec 2026 (branch `anesthesia-fixes-2`) are covered by tests and were not
+  yet looked at on a simulator or a phone: the Beta switch reaching the admin's own phone, Android
+  Back in the admin's limit-table form, whose name entries carry after a handover to a typed
+  name, the steps left on Now, the round form's reason for a refused Save, the dose form a
+  correction opens with, and the line for a local anesthetic the limit table has no row for.

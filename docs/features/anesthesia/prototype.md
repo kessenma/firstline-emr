@@ -21,9 +21,9 @@ An admin does this once, for everyone in the organization.
    **Cases**.
 
 With the feature off the chart shows nothing of the record and none of its queries run. Switching
-it off hides it; nothing recorded is removed. The admin's own phone follows at once. Another
-phone asks the server when the app is started or brought back to the front, at most every five
-minutes; until then what it charts is kept and marked (see "What is real now").
+it off hides it; nothing recorded is removed. The admin's own phone follows at once, without a
+restart. Another phone asks the server when the app is started or brought back to the front, at
+most once a minute; until then what it charts is kept and marked (see "What is real now").
 
 Starting a case and charting need a Doctor account; the server refuses others.
 

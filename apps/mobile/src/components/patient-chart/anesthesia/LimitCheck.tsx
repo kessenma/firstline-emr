@@ -5,12 +5,16 @@
 // It states numbers and one fact, "over the limit in your table", calmly: plain text and one
 // accent bar, the same in light and dark, no sound and nothing that moves. It never blocks. The
 // arithmetic and every word of a line come from @firstline/shared/anesthesia (localAnestheticLimits.ts).
+//
+// A local anesthetic the chosen table has no row for is not checked. The block says so in a
+// sentence (utils/anesthesia/limitGaps.ts) rather than leaving it out without a word.
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Info } from 'lucide-react-native';
 import { BottomSheet } from '../../BottomSheet';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
+import { dosesNotCheckedLines } from '../../../utils/anesthesia/limitGaps';
 import { BulletLine } from './parts';
 import {
   ADDITIVE_BASIS,
@@ -36,12 +40,17 @@ export const LimitCheckBlock: React.FC<{
   /** "given" on the record's views, "with this dose" on the dose form. */
   wording?: 'given' | 'with this dose';
   onInfo: () => void;
+  /**
+   * Sentences for local anesthetics the table has no row for: "... has no row for bupivacaine.
+   * ... not checked." With these the block shows even when no drug of the table is charted.
+   */
+  notChecked?: readonly string[];
   testID?: string;
-}> = ({ check, only, wording = 'given', onInfo, testID = 'anesthesia-limit-check' }) => {
+}> = ({ check, only, wording = 'given', onInfo, notChecked = [], testID = 'anesthesia-limit-check' }) => {
   const colors = useThemeColors();
   if (!check) return null;
   const drugs = only ? [only] : check.drugs;
-  if (drugs.length === 0) return null;
+  if (drugs.length === 0 && notChecked.length === 0) return null;
   const together = togetherLine(check);
   const over = drugs.some((d) => isOver(d.fraction)) || isOver(check.togetherFraction);
   return (
@@ -88,16 +97,22 @@ export const LimitCheckBlock: React.FC<{
       {together && isOver(check.togetherFraction) && !drugs.some((d) => isOver(d.fraction)) ? (
         <Text style={[styles.over, { color: colors.text }]}>{OVER_LIMIT_TEXT}</Text>
       ) : null}
-      {check.weightKg === null ? (
+      {check.weightKg === null && drugs.length > 0 ? (
         <Text style={[styles.line, { color: colors.textSecondary }]}>{NO_WEIGHT_NOTE}</Text>
       ) : null}
+      {notChecked.map((line) => (
+        <Text key={line} style={[styles.lineMain, { color: colors.text }]} testID="anesthesia-limit-not-checked">
+          {line}
+        </Text>
+      ))}
     </View>
   );
 };
 
 /**
  * The check for a case, with its info sheet: on the now view, the watcher's screen and the
- * summary. Renders nothing while the check is off or no drug of the table has been charted.
+ * summary. Renders nothing while the check is off, or while neither a drug of the table nor a
+ * local anesthetic the table has no row for has been charted.
  */
 export const CaseLimitCheck: React.FC<{
   table: LimitTable | null;
@@ -106,10 +121,11 @@ export const CaseLimitCheck: React.FC<{
 }> = ({ table, doses, weightKg }) => {
   const [showInfo, setShowInfo] = useState(false);
   const check = useMemo(() => checkCase(table, doses, weightKg), [table, doses, weightKg]);
-  if (!check || check.drugs.length === 0) return null;
+  const notChecked = useMemo(() => dosesNotCheckedLines(table, doses), [table, doses]);
+  if (!check || (check.drugs.length === 0 && notChecked.length === 0)) return null;
   return (
     <>
-      <LimitCheckBlock check={check} onInfo={() => setShowInfo(true)} />
+      <LimitCheckBlock check={check} notChecked={notChecked} onInfo={() => setShowInfo(true)} />
       <LimitInfoSheet visible={showInfo} onClose={() => setShowInfo(false)} table={table} />
     </>
   );

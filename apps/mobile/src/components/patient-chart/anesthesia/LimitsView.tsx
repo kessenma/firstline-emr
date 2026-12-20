@@ -11,7 +11,7 @@
 //
 // Every number shown here comes from @firstline/shared/anesthesia (localAnestheticLimits.ts), which names the
 // source of each and is pinned by a test. Nothing on this screen suggests a dose.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
@@ -105,9 +105,16 @@ export const LimitsView: React.FC<{
   const [showInfo, setShowInfo] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const own = readOwnRows(settings.ownRows);
-  const choose = (tableId: LimitTableId | null) => onChange({ ...settings, tableId });
+  // True once a choice was tapped or a row typed. The form is drawn anew when it comes back from
+  // the question before saving, and Android's Back must still ask there before dropping that.
+  const worked = useRef(false);
+  const change = (next: LimitSettings) => {
+    worked.current = true;
+    onChange(next);
+  };
+  const choose = (tableId: LimitTableId | null) => change({ ...settings, tableId });
   const setRow = (index: number, patch: Partial<OwnRowDraft>) =>
-    onChange({ ...settings, ownRows: settings.ownRows.map((r, i) => (i === index ? { ...r, ...patch } : r)) });
+    change({ ...settings, ownRows: settings.ownRows.map((r, i) => (i === index ? { ...r, ...patch } : r)) });
   const input = [styles.input, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.background }];
   const chosen = settings.tableId === null ? null : (PUBLISHED_TABLES.find((t) => t.id === settings.tableId) ?? null);
   // Why this draft can't be saved: nothing was chosen, or our own table has no complete row.
@@ -121,6 +128,8 @@ export const LimitsView: React.FC<{
       <Panel
         title="Save for the organization"
         onClose={() => setConfirming(false)}
+        // Android's Back only steps back to the choices, where everything typed is kept.
+        backOnlyStepsBack
         testID="anesthesia-limits-confirm"
         footer={
           <>
@@ -158,6 +167,7 @@ export const LimitsView: React.FC<{
       <Panel
         title="Local anesthetic limits"
         onClose={onClose}
+        startsTouched={worked.current}
         testID="anesthesia-limits-view"
         footer={
           <>
@@ -232,7 +242,7 @@ export const LimitsView: React.FC<{
                   label="Remove this row"
                   variant="ghost"
                   compact
-                  onPress={() => onChange({ ...settings, ownRows: settings.ownRows.filter((_, i) => i !== index) })}
+                  onPress={() => change({ ...settings, ownRows: settings.ownRows.filter((_, i) => i !== index) })}
                 />
               </View>
             ))}
@@ -240,7 +250,7 @@ export const LimitsView: React.FC<{
               label="Add a row"
               variant="outline"
               compact
-              onPress={() => onChange({ ...settings, ownRows: [...settings.ownRows, emptyOwnRow()] })}
+              onPress={() => change({ ...settings, ownRows: [...settings.ownRows, emptyOwnRow()] })}
             />
             <Notes lines={own.errors} />
             {own.rows.length === 0 ? (
