@@ -78,13 +78,7 @@ import { useDeviceType } from '../../hooks/useDeviceType';
 import { bottomTabBarHeight } from '../../utils/tabBarLayout';
 import { demoUploadNotice } from '../../services/demoUploads';
 
-interface ProfileScreenViewProps {
-  onLogout?: () => void;
-}
-
-export default function ProfileScreenView({
-  onLogout,
-}: ProfileScreenViewProps) {
+export default function ProfileScreenView() {
   const { theme } = useTheme();
   const { user, logout } = useAuth();
   const isDemo = useIsDemo();
@@ -193,10 +187,8 @@ export default function ProfileScreenView({
         onPress: async () => {
           try {
             console.log('🚪 Logging out...');
+            // The one sign-out: App.tsx follows it (sessionEvents.onSignedOut).
             await logout();
-            console.log('✅ Logout successful from AuthContext');
-            // Call the optional onLogout prop if provided
-            onLogout?.();
           } catch (err) {
             console.error('❌ Logout error:', err);
             Alert.alert('Error', 'Failed to logout. Please try again.');
@@ -390,7 +382,7 @@ export default function ProfileScreenView({
   const renderAccountTypePicker = () => (
     <View style={styles.fieldContainer}>
       <Text style={styles.fieldLabel}>Account Type</Text>
-      {isEditing && user.isAdmin ? (
+      {isEditing && user?.isAdmin ? (
         <View style={styles.pickerContainer}>
           {(['Doctor', 'Triage'] as const).map(type => {
             const isSelected = formData.accountType === type;
@@ -625,7 +617,7 @@ export default function ProfileScreenView({
               {formData.firstName} {formData.lastName}
             </Text>
             <Text style={styles.userEmail}>{formData.email}</Text>
-            {user.isAdmin && (
+            {user?.isAdmin && (
               <View style={styles.adminBadge}>
                 <Text style={styles.adminBadgeText}>Admin</Text>
               </View>

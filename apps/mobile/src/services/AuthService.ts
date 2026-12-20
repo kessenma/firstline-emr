@@ -3,36 +3,11 @@ import { storageUtils } from '../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { pushNotificationService } from './PushNotificationService';
+import type { SessionUser } from '../types/session';
 
 interface LoginCredentials {
   email: string;
   password: string;
-}
-
-interface SessionUser {
-  id: string; // UUID v4 (PostgreSQL primary key)
-  email: string;
-  accountType: 'Doctor' | 'Triage';
-  firstName: string;
-  lastName: string;
-  city: string;
-  countries: string[];
-  languages: string[];
-  doctorSpecialty?: string[];
-  image?: string;
-  isAdmin: boolean;
-  dob?: string | Date;
-  gender?: 'Male' | 'Female';
-  token?: string;
-  userSettings?: string;
-  userNotifications?: string;
-  userMessages?: string;
-  // Authorization status (for WaitingRoom logic)
-  authorized?: boolean;
-  approvalDate?: string | null; // ISO timestamp of admin approval
-  // PowerSync metadata fields
-  powersync_id?: string;
-  powersync_updated_at?: string;
 }
 
 interface LoginResponse {
@@ -78,6 +53,11 @@ export class AuthService {
 
   getCurrentUser(): SessionUser | null {
     return this.currentUser;
+  }
+
+  /** AuthContext (the owner of the signed-in user) keeps this copy in step. */
+  setCurrentUser(user: SessionUser | null): void {
+    this.currentUser = user;
   }
 
   /**
@@ -335,9 +315,6 @@ export class AuthService {
       if (powerSyncToken) {
         console.log('🔐 PowerSync token length:', powerSyncToken.length);
       }
-
-      // Also update legacy storage for backward compatibility
-      storageUtils.setUser({ ...user, token: authToken });
     } catch (storageError) {
       console.error('❌ Failed to save tokens to storage:', storageError);
       throw new Error('Failed to save authentication data');

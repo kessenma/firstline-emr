@@ -29,6 +29,7 @@ import { ProfileStep } from './steps/ProfileStep';
 import { LicenseUploadStep } from './steps/LicenseUploadStep';
 import { MissionSelectStep } from './steps/MissionSelectStep';
 import { authService } from '../../services/AuthService';
+import { useAuth } from '../../contexts/AuthContext';
 import { usePasskey } from '../../hooks/usePasskey';
 import { useOptionalToast } from '../../hooks/useToast';
 import { OrgLogo } from '../../components/org/OrgLogo';
@@ -55,6 +56,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
     goBack,
   } = useSignupContext();
 
+  const { login } = useAuth();
   const [termsOpen, setTermsOpen] = useState(false);
   // The server's published terms and privacy policy (or the bundled text): shown in the
   // drawer, and their version ids go with the signup request.
@@ -214,6 +216,8 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
 
       if (loginResult.success && loginResult.user) {
         console.log('[Signup] Auto-login successful, transitioning...');
+        // AuthContext owns the signed-in user, pending accounts included.
+        await login(loginResult.user);
         playExitAnimation(loginResult.user);
       } else {
         // If auto-login fails, still tell user account was created

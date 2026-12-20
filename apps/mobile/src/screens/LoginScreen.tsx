@@ -195,15 +195,10 @@ export default function LoginScreen({
   const finishSignIn = async (signedInUser: any): Promise<boolean> => {
     if (!(await confirmLocalData(signedInUser))) return false;
 
-    // Tokens are now stored separately in TokenStorage by AuthService
-    // Notify AuthContext to initialize PowerSync for admin users
-    const powerSyncToken = TokenStorage.getPowerSyncToken();
-    if (powerSyncToken) {
-      console.log('[LoginScreen] Notifying AuthContext of login...');
-      await login(powerSyncToken, signedInUser);
-    } else {
-      console.warn('[LoginScreen] No PowerSync token found after login');
-    }
+    // Tokens are stored by AuthService. AuthContext takes the user (pending accounts
+    // too) and starts sync for approved ones.
+    console.log('[LoginScreen] Notifying AuthContext of login...');
+    await login(signedInUser);
 
     // Initialize push notifications (will only register if token changed)
     setTimeout(() => {
@@ -339,11 +334,8 @@ export default function LoginScreen({
         console.log('✅ Passkey login successful:', response.user.email);
         if (!(await confirmLocalData(response.user))) return;
 
-        // Notify AuthContext to initialize PowerSync
-        const powerSyncToken = TokenStorage.getPowerSyncToken();
-        if (powerSyncToken) {
-          await login(powerSyncToken, response.user);
-        }
+        // AuthContext takes the user (pending accounts too)
+        await login(response.user);
 
         // Initialize push notifications
         setTimeout(() => {
@@ -399,6 +391,9 @@ export default function LoginScreen({
     }
     if (data.powerSyncToken) {
       TokenStorage.setPowerSyncToken(data.powerSyncToken);
+    } else {
+      // Pending account: no sync token, and none left over from an earlier sign-in.
+      TokenStorage.clearPowerSyncToken();
     }
     if (data.user) {
       if (!(await confirmLocalData(data.user))) {
@@ -408,11 +403,7 @@ export default function LoginScreen({
         setTwoFALoading(false);
         return true;
       }
-      TokenStorage.setUser(data.user);
-      const powerSyncToken = TokenStorage.getPowerSyncToken();
-      if (powerSyncToken) {
-        await login(powerSyncToken, data.user);
-      }
+      await login(data.user);
       setTimeout(() => {
         pushNotificationService.initialize().catch(() => {});
       }, 1000);
@@ -629,13 +620,12 @@ export default function LoginScreen({
                           const authToken = data.authToken || data.token;
                           if (authToken) TokenStorage.setAuthToken(authToken);
                           if (data.powerSyncToken) TokenStorage.setPowerSyncToken(data.powerSyncToken);
+                          else TokenStorage.clearPowerSyncToken();
                           if (!(await confirmLocalData(data.user))) {
                             setTwoFAState(null);
                             return;
                           }
-                          TokenStorage.setUser(data.user);
-                          const pst = TokenStorage.getPowerSyncToken();
-                          if (pst) await login(pst, data.user);
+                          await login(data.user);
                           playExitAnimation(data.user);
                           return;
                         }

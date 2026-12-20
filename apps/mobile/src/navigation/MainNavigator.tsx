@@ -38,79 +38,34 @@ import { useVoipRegistration } from '../hooks/useVoipRegistration';
 import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotificationsOnForeground';
 import { IncomingCallHost } from '../components/calls/IncomingCallHost';
 import { OrgLogo } from '../components/org/OrgLogo';
-
-
+import { useAuth } from '../contexts/AuthContext';
 
 const Tab = createBottomTabNavigator();
 
-export interface SessionUser {
-  id: string;
-  email: string;
-  accountType: 'Doctor' | 'Triage';
-  firstName: string;
-  lastName: string;
-  city: string;
-  countries: string[];
-  languages: string[];
-  doctorSpecialty?: string[];
-  image?: string;
-  isAdmin: boolean;
-  dob?: string | Date;
-  gender?: 'Male' | 'Female';
-  token?: string;
-  userSettings?: string;
-  userNotifications?: string;
-  userMessages?: string;
-  // Authorization status (for WaitingRoom logic)
-  authorized?: boolean;
+// The signed-in user's type lives with AuthContext's other session types.
+export type { SessionUser } from '../types/session';
+
+// Tab screens are plain components defined once: a component created during render (or
+// memoized on a prop) gets a new identity whenever that changes, and React Navigation then
+// unmounts and remounts the tab with all its state.
+function HomeTab() {
+  return <HomeStackNavigator />;
 }
 
-interface MainNavigatorProps {
-  user: SessionUser;
-  onLogout: () => void;
+function DashboardTab() {
+  return <PatientStackNavigator />;
 }
 
-// Create wrapper components to avoid React warnings
-const createHomeWrapper = (onLogout: () => void) => {
-  return function HomeWrapper() {
-    return <HomeStackNavigator onLogout={onLogout} />;
-  };
-};
+function AdminTab() {
+  return <AdminStackNavigator />;
+}
 
-const createMessagesWrapper = (onLogout: () => void) => {
-  return function MessagesWrapper() {
-    return <MessagesScreen onBack={onLogout} />;
-  };
-};
-
-const createNotificationsWrapper = () => {
-  return function NotificationsWrapper() {
-    return <NotificationsScreen />;
-  };
-};
-
-const createDashboardWrapper = () => {
-  return function DashboardWrapper() {
-    return <PatientStackNavigator />;
-  };
-};
-
-const createProfileWrapper = (onLogout: () => void) => {
-  return function ProfileWrapper() {
-    return <ProfileScreen onLogout={onLogout} />;
-  };
-};
-
-const createAdminWrapper = () => {
-  return function AdminWrapper() {
-    return <AdminStackNavigator />;
-  };
-};
-
-export const MainNavigator: React.FC<MainNavigatorProps> = ({
-  user,
-  onLogout,
-}) => {
+/**
+ * The signed-in tabs. Reads the user from AuthContext (its one owner), so the tab tint and
+ * the Admin tab follow an account type switch or a rights change from the server.
+ */
+export const MainNavigator: React.FC = () => {
+  const { user } = useAuth();
   const [isReady, setIsReady] = useState(false);
   const navigationRef = useRef(createNavigationContainerRef());
 
@@ -147,30 +102,6 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
 
   // Notification list and counts refetch when the app comes back to the foreground.
   useRefreshNotificationsOnForeground(isReady);
-
-  const HomeWrapper = React.useMemo(
-    () => createHomeWrapper(onLogout),
-    [onLogout],
-  );
-
-  const MessagesWrapper = React.useMemo(
-    () => createMessagesWrapper(onLogout),
-    [onLogout],
-  );
-
-  const NotificationsWrapper = React.useMemo(
-    () => createNotificationsWrapper(),
-    [],
-  );
-
-  const DashboardWrapper = React.useMemo(() => createDashboardWrapper(), []);
-
-  const ProfileWrapper = React.useMemo(
-    () => createProfileWrapper(onLogout),
-    [onLogout],
-  );
-
-  const AdminWrapper = React.useMemo(() => createAdminWrapper(), []);
 
   // Guard must stay below every hook call: `user` goes falsy on logout, and an
   // early return above the hooks would change hook count between renders.
@@ -240,7 +171,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
           >
             <Tab.Screen
               name="Home"
-              component={HomeWrapper}
+              component={HomeTab}
               options={{
                 tabBarLabel: 'Home',
                 tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
@@ -249,7 +180,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
 
             <Tab.Screen
               name="Messages"
-              component={MessagesWrapper}
+              component={MessagesScreen}
               options={{
                 tabBarLabel: 'Messages',
                 tabBarIcon: ({ color, size }) => (
@@ -260,7 +191,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
 
             <Tab.Screen
               name="Notifications"
-              component={NotificationsWrapper}
+              component={NotificationsScreen}
               options={{
                 tabBarLabel: 'Notifications',
                 tabBarIcon: ({ color, size }) => <Bell size={size} color={color} />,
@@ -270,7 +201,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
 
             <Tab.Screen
               name="Dashboard"
-              component={DashboardWrapper}
+              component={DashboardTab}
               options={{
                 tabBarLabel: 'Dashboard',
                 tabBarIcon: ({ color, size }) => (
@@ -281,7 +212,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
 
             <Tab.Screen
               name="Profile"
-              component={ProfileWrapper}
+              component={ProfileScreen}
               options={{
                 tabBarLabel: 'Profile',
                 tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
@@ -291,7 +222,7 @@ export const MainNavigator: React.FC<MainNavigatorProps> = ({
             {user.isAdmin && (
               <Tab.Screen
                 name="Admin"
-                component={AdminWrapper}
+                component={AdminTab}
                 options={{
                   tabBarLabel: 'Admin',
                   tabBarIcon: ({ color, size }) => (

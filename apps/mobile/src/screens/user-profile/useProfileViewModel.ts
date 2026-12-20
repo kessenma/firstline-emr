@@ -221,25 +221,8 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
       setFormData(merged);
       setIsEditing(false);
 
-      // Update stored user data in TokenStorage
-      const storedUser = TokenStorage.getUser();
-      if (storedUser) {
-        TokenStorage.setUser({
-          ...storedUser,
-          firstName: updatedProfile.firstName,
-          lastName: updatedProfile.lastName,
-          dob: updatedProfile.dob,
-          gender: updatedProfile.gender,
-          countries: updatedProfile.countries,
-          languages: updatedProfile.languages,
-          doctorSpecialty: updatedProfile.doctorSpecialty,
-          accountType: updatedProfile.accountType,
-          city: updatedProfile.city,
-        });
-        console.log('✅ Local storage updated');
-      }
-      // The rest of the app reads the signed-in user from AuthContext (Home, Settings, role
-      // colours): give it the saved values too.
+      // AuthContext keeps (and stores) the signed-in user the rest of the app reads (Home,
+      // Settings, role colours): give it the saved values.
       if (authUser) {
         await updateUser(userAfterProfileSave(authUser, updatedProfile));
       }
