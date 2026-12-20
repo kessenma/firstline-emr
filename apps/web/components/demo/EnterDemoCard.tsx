@@ -3,11 +3,17 @@
 
 // "Enter the demo" on the sign-in page of a demo server: one click signs the
 // visitor in as the seeded demo admin and opens the patient dashboard
-// (docs/features/demo-mode-contract.md, sections 2 and 7). Renders nothing on
-// an organization's server.
+// (docs/features/demo-mode-contract.md, sections 2 and 7). When the server
+// also offers the role "doctor", a second button enters as the seeded demo
+// doctor, who can write the doctor's part of the anesthesia record. Renders
+// nothing on an organization's server.
+//
+// The card sends only the role's name. Which account that means is the
+// server's decision (lib/demo/session.ts).
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
+import type { DemoRole } from "@firstline/shared/demo";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,24 +22,33 @@ import { useDemo } from "./useDemo";
 /** Where a visitor lands after entering. */
 export const DEMO_LANDING_PATH = "/patient-dashboard";
 
+/** The one line under "Enter as a doctor": what that entry lets a visitor try. */
+export const DEMO_DOCTOR_ENTRY_NOTE =
+  "A doctor, not an admin. Write the assessment before anesthesia and mark a patient Ready.";
+
 /**
  * `onEntering` is called just before the sign-in starts, so the page can send
  * the visitor to DEMO_LANDING_PATH when its own "signed in" redirect fires first.
  */
 export function EnterDemoCard({ onEntering }: { onEntering?: () => void }) {
   const demo = useDemo();
-  const [entering, setEntering] = useState(false);
+  // The role being entered as, while its sign-in runs.
+  const [entering, setEntering] = useState<DemoRole | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   if (!demo) return null;
 
-  const enter = async () => {
-    setEntering(true);
+  // The first role is the default entry, as before the doctor entry existed.
+  const defaultRole = demo.roles[0];
+  const offersDoctor = demo.roles.includes("doctor");
+
+  const enter = async (role: DemoRole) => {
+    setEntering(role);
     setProblem(null);
     onEntering?.();
     try {
       // Entering may reset the data first: this can take a few seconds.
-      const result = await signIn("demo", { role: demo.roles[0], redirect: false });
+      const result = await signIn("demo", { role, redirect: false });
       if (result?.ok && !result.error) {
         window.location.href = DEMO_LANDING_PATH;
         return;
@@ -46,7 +61,7 @@ export function EnterDemoCard({ onEntering }: { onEntering?: () => void }) {
     } catch {
       setProblem("The demo could not be opened. Try again in a minute.");
     }
-    setEntering(false);
+    setEntering(null);
   };
 
   return (
@@ -62,10 +77,30 @@ export function EnterDemoCard({ onEntering }: { onEntering?: () => void }) {
           No account needed. You come in as an admin of a made-up clinic and can open
           everything.
         </p>
-        <Button type="button" onClick={enter} disabled={entering} className="w-full">
-          {entering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {entering ? "Opening the demo" : "Enter the demo"}
+        <Button
+          type="button"
+          onClick={() => enter(defaultRole)}
+          disabled={entering !== null}
+          className="w-full"
+        >
+          {entering === defaultRole && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {entering === defaultRole ? "Opening the demo" : "Enter the demo"}
         </Button>
+        {offersDoctor && defaultRole !== "doctor" && (
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => enter("doctor")}
+              disabled={entering !== null}
+              className="w-full"
+            >
+              {entering === "doctor" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {entering === "doctor" ? "Opening the demo" : "Enter as a doctor"}
+            </Button>
+            <p className="text-xs text-muted-foreground">{DEMO_DOCTOR_ENTRY_NOTE}</p>
+          </div>
+        )}
         {problem && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
             {problem}

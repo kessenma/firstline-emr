@@ -14,6 +14,7 @@ import { KETAMINE_IV_MG_PER_KG } from "./anesthesiaSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
+  DEMO_DOCTOR_KEY,
   DEMO_ORGANIZATION,
   DEMO_REVIEWER_EMAIL,
   SEED_VERSION,
@@ -101,6 +102,41 @@ describe("seedDemo", () => {
     );
     expect(result.staff.length).toBe(users.length);
     expect(result.patients).toBe(first.inserted.get("patients")!.length);
+  });
+
+  test("the accounts a visitor enters as: an admin, and a doctor who is not one", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, {
+      password: { mode: "random" },
+      organization: true,
+      anesthesiaRecord: true,
+      reviewerPassword: "a-made-up-reviewer-password",
+    });
+    const users = inserted.get("users")!;
+    const adminUserIds = inserted.get("admins")!.map((a) => a.userId);
+    const account = (key: string) => users.find((u) => u.id === seedId("users", key))!;
+
+    const admin = account(DEMO_ADMIN_KEY);
+    expect(admin.authorized).toBe(true);
+    expect(adminUserIds).toContain(admin.id);
+
+    const doctor = account(DEMO_DOCTOR_KEY);
+    expect(DEMO_DOCTOR_KEY).not.toBe(DEMO_ADMIN_KEY);
+    expect(doctor.accountType).toBe("Doctor");
+    expect(doctor.authorized).toBe(true);
+    expect(adminUserIds).not.toContain(doctor.id);
+    expect(doctor.email).toBe(`${DEMO_DOCTOR_KEY}@demo.firstline.local`);
+
+    // She has charts to open: on the care team of the patient with the sample anesthesia
+    // case, and the lead of at least one other patient.
+    const [sample] = inserted.get("surgical_cases")!;
+    const team = inserted.get("patient_care_team")!.filter((row) => row.userId === doctor.id);
+    expect(team.some((row) => row.patientId === sample.patientId)).toBe(true);
+    expect(team.some((row) => row.isLead === true && row.patientId !== sample.patientId)).toBe(
+      true,
+    );
+    // The sample case stays the surgeon's: the visitor's doctor did not chart or sign it.
+    expect(sample.signedById).not.toBe(doctor.id);
   });
 
   test("shared mode: one password for every account, and it signs in", async () => {
