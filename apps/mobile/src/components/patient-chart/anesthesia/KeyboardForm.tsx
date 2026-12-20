@@ -6,8 +6,10 @@
 //
 // Only the anesthesia record's screens use this. It measures where the keyboard is against the
 // form (utils/anesthesia/keyboard.ts) instead of assuming the form starts at the top of the
-// screen, so it works under the Beta line and the safe areas, and it adds nothing when the
-// system has already resized the window around the keyboard (Android).
+// screen, so it works under the Beta line and the safe areas, and it adds nothing where the
+// system has already resized the window around the keyboard. The Android app draws edge to
+// edge, so the system resizes nothing there and the form makes the room itself; the form is
+// measured in the keyboard's own coordinates on each platform (measureOnScreen).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dimensions,
@@ -41,6 +43,33 @@ function measure(target: unknown, done: (frame: { y: number; height: number }) =
   const view = target as Partial<Measurable> | null | undefined;
   if (!view || typeof view.measureInWindow !== 'function') return false;
   view.measureInWindow((_x, y, _w, height) => done({ y, height }));
+  return true;
+}
+
+/** What a view answers when asked where it is from the top of the app's own root view. */
+interface MeasurableFromRoot {
+  measure: (callback: (x: number, y: number, width: number, height: number, pageX: number, pageY: number) => void) => void;
+}
+
+/**
+ * Where a view is on the screen, in the coordinates the keyboard reports its top edge in.
+ *
+ * On iPhone that is what `measureInWindow` answers. On Android it is not: there `measureInWindow`
+ * counts from the top of the visible area, which starts under the status bar, while the keyboard
+ * reports its place from the top of the screen. The two differ by the height of the status bar,
+ * and a form placed with that answer leaves its Save button that far under the keyboard. The app
+ * draws edge to edge on Android, so its root view starts at the top of the screen and `measure`
+ * (which counts from the root view) gives the screen position.
+ */
+export function measureOnScreen(
+  target: unknown,
+  done: (frame: { y: number; height: number }) => void,
+  os: string = Platform.OS,
+): boolean {
+  if (os !== 'android') return measure(target, done);
+  const view = target as Partial<MeasurableFromRoot> | null | undefined;
+  if (!view || typeof view.measure !== 'function') return false;
+  view.measure((_x, _y, _w, height, _pageX, pageY) => done({ y: pageY, height }));
   return true;
 }
 
@@ -106,7 +135,7 @@ export const KeyboardForm: React.FC<{
       setOverlap(0);
       return;
     }
-    measure(frameRef.current, (frame) => setOverlap(keyboardOverlap(frame, keyboardTop)));
+    measureOnScreen(frameRef.current, (frame) => setOverlap(keyboardOverlap(frame, keyboardTop)));
   }, [keyboardTop]);
   useEffect(place, [place]);
 
