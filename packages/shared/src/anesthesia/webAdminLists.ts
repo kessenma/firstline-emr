@@ -18,7 +18,7 @@ export const OWN_LIST_IN_USE = 'Your own list is in use. Rows that are switched 
 
 export const REMINDER_OPTIONS: readonly { key: ReminderKey; label: string }[] = [
   { key: 'round_overdue', label: 'A round is overdue' },
-  { key: 'antibiotic_before_incision', label: 'No antibiotic charted before incision' },
+  { key: 'antibiotic_before_incision', label: 'No dose marked as an antibiotic before incision' },
 ];
 
 export const STEP_OPTIONS: readonly { key: StepKind; label: string }[] = ALL_STEPS.map((key) => ({
