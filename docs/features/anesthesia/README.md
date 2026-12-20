@@ -199,7 +199,9 @@ which sit behind a login (02, top). Each hospital's build differs.
 
 ## Data model
 
-A sketch, not final names. No migration numbers here: generate them in the phase.
+A sketch, not final names. No migration numbers here: generate them in the phase. The tables
+as built, column by column, with the routes and the sync bucket, are in
+[contract.md](contract.md).
 
 | Table | Holds | Notes |
 | --- | --- | --- |
@@ -221,15 +223,20 @@ A sketch, not final names. No migration numbers here: generate them in the phase
 Each new table has to be considered for every list below. Tick them off in the phase that adds
 the table:
 
-- [ ] Drizzle schema and a generated migration listed in `_journal.json`
-- [ ] Baseline (`apps/web/db/baseline/schema.sql`)
-- [ ] Sync rules (`apps/powersync-server/config/sync-rules.yaml`): single-table SELECTs, no JOINs
+- [x] Drizzle schema and a generated migration listed in `_journal.json`
+- [x] Baseline (`apps/web/db/baseline/schema.sql`)
+- [x] Sync rules (`apps/powersync-server/config/sync-rules.yaml`): single-table SELECTs, no JOINs.
+      Their own bucket, `anesthesia_record`
 - [ ] Phone schema (`apps/mobile/src/db/powerSyncSchema.ts`) and `UPLOAD_ROUTES`
-      (`apps/mobile/src/services/powersync/uploadRoutes.ts`; its test fails if a synced table is missing)
-- [ ] Backup and restore (`apps/web/lib/backup/tables.ts`, `columnMaps.ts`)
-- [ ] Patient delete, patient export, demo seed and demo reset
-- [ ] Account deletion: entries stay under the author's name
-- [ ] OpenEMR exchange: decide per table whether it is sent; by default it is not (see Coordinating with)
+      (`apps/mobile/src/services/powersync/uploadRoutes.ts`; its test fails if a synced table is missing).
+      What to add is in [contract.md](contract.md), "What the phone changes"
+- [x] Backup and restore (`apps/web/lib/backup/tables.ts`, `columnMaps.ts`): in server backups;
+      not yet in the phone's own backup lists
+- [x] Patient delete (goes with the patient), patient export (the data; the printed page is
+      Phase 3), demo reset (wiped). Demo seed: none, because beta features stay off on a demo
+- [x] Account deletion: entries stay under the author's name
+- [x] OpenEMR exchange: decide per table whether it is sent; by default it is not (see Coordinating with).
+      None is sent
 
 ## Flows
 
@@ -369,6 +376,12 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | A round typed by hand lands 5 to 6 minutes after the last | A stretch counts as "no round" on the Missing list only past 6 minutes (5 plus 1 of grace) | 0 |
 | An entry is back-timed to before the case began | "Earlier…" on a step stops at the anesthesia start; no entry can be timed in the future | 0 |
 | Local only: nobody is doing rounds | No round countdown, no "round overdue" and no round gaps on the Missing list in that mode; rounds can still be charted | 0 |
+| An entry typed before the case was signed reaches the server after the signature | Accepted as a normal entry: a phone sends the signature before that case's entries. Only an entry typed after the signature needs the addendum mark | 1 |
+| A correction reaches the server before the entry it corrects | Both are kept; the corrected entry is marked entered in error when it arrives | 1 |
+| The same entry is sent twice | Stored once. The second send changes nothing, whatever it carries | 1 |
+| Entries typed by one account are sent after another account signed in on that phone | They keep their author; the record also keeps which account sent them | 1 |
+| The feature is switched off while a phone still holds entries it hasn't sent | The server refuses them plainly until the feature is on again; nothing already stored is removed. What the phone does with them is decided with the phone's sync work ([contract.md](contract.md)) | 1 |
+| A case names a visit or mission the server doesn't have | The case is stored without that link | 1 |
 
 ### The record
 
@@ -583,7 +596,7 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | --- | --- |
 | Research | Done, 19 Dec 2026 |
 | 0 A prototype to show people | Built and charted in the simulator in all three modes, with the local anesthetic limit check, 19 Dec 2026, branch `anesthesia-prototype`. Not yet tried on a phone or shown to a practitioner |
-| 1 Roles, the case, Before | Server side started 19 Dec 2026: tables, sync, routes and the Beta features section, branch `anesthesia-server` |
+| 1 Roles, the case, Before | Server side built and checked locally, 19 Dec 2026, branch `anesthesia-server`: tables, the sync bucket, routes with their rules, and the Beta features section on the web ([contract.md](contract.md)). Not built: the anesthesia role and provider type on accounts (D11), the two clearances (D16), the assessment screens, the phone's Beta features section |
 | 2 During, one device | Phone screens exist as the prototype; they move onto synced tables after the server side |
 | 3 After, sign, print | Not started |
 | 4 Second device | Not started |
