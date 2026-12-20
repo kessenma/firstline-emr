@@ -19,6 +19,7 @@ import {
   validateLimitTableChoice,
   validateTemplateInput,
 } from './api';
+import { OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
 import { LOAD_CALC_TABLE, STATPEARLS_TABLE, activeTable } from './localAnestheticLimits';
 import { emptyMonitors } from './catalog';
 import { VITAL_SIGNS } from '../visits';
@@ -381,6 +382,28 @@ describe('the organization lists', () => {
       ownRows: [{ name: 'Lidocaine', mgPerKg: '4', maxMg: '', epiMgPerKg: '', epiMaxMg: '', suggestedDose: '100' }],
     });
     expect(own.ok && own.value.ownRows).toEqual([{ name: 'Lidocaine', mgPerKg: '4', maxMg: '', epiMgPerKg: '', epiMaxMg: '' }]);
+  });
+
+  test('our own table without one complete row is refused, in the sentence the screens use', () => {
+    const blank = { name: '', mgPerKg: '', maxMg: '', epiMgPerKg: '', epiMaxMg: '' };
+    const refused = [
+      { tableId: 'own' },
+      { tableId: 'own', ownRows: [] },
+      { tableId: 'own', ownRows: [blank] },
+      // A name with no number, and a number with no name: neither is a row the check can use.
+      { tableId: 'own', ownRows: [{ ...blank, name: 'Madeupcaine' }] },
+      { tableId: 'own', ownRows: [{ ...blank, mgPerKg: '4' }] },
+    ];
+    for (const body of refused) {
+      expect(validateLimitTableChoice(body)).toEqual({ ok: false, errors: [OWN_TABLE_NEEDS_A_ROW] });
+    }
+    expect(OWN_TABLE_NEEDS_A_ROW).toBe('Your own table needs at least one complete row.');
+    // One complete row is enough; a blank row beside it is kept as typed.
+    const kept = validateLimitTableChoice({ tableId: 'own', ownRows: [blank, { ...blank, name: 'Madeupcaine', maxMg: '200' }] });
+    expect(kept.ok && kept.value.ownRows).toHaveLength(2);
+    // Rows sent with another choice are not looked at: they are not stored either.
+    expect(validateLimitTableChoice({ tableId: 'statpearls', ownRows: [blank] }).ok).toBe(true);
+    expect(validateLimitTableChoice({ tableId: null, ownRows: [] }).ok).toBe(true);
   });
 
   test('a stored choice gives the client the same table the phone prototype built', () => {

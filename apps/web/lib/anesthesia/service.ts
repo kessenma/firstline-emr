@@ -987,12 +987,17 @@ export async function currentLimitTable(handle: AnesthesiaDbOrTx): Promise<Limit
  * Records which table of local anesthetic limits the organization uses, with who picked it and
  * when. Each choice is a new row. Sending the choice already in use again adds nothing. The
  * server stores the choice only: it holds no published number and works out no dose.
+ *
+ * "No table" while no table is in use (nobody has chosen, or the newest choice already says no
+ * table) adds nothing either and answers with what is in use, which is null when nobody has
+ * chosen. "No table" after a table was in use is a choice like any other: that is how the check
+ * is switched off again.
  */
 export async function chooseLimitTable(
   handle: AnesthesiaDbOrTx,
   input: LimitTableChoiceInput,
   actor: AnesthesiaActor,
-): Promise<LimitTableChoiceRow> {
+): Promise<LimitTableChoiceRow | null> {
   return inTx(handle, async (tx) => {
     // One choice at a time: the lock is released when the transaction ends.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('la_limit_tables'))`);
@@ -1001,6 +1006,7 @@ export async function chooseLimitTable(
       if (same) return toLimitChoiceRow(same);
     }
     const current = await currentLimitTable(tx);
+    if (input.tableId === null && (current?.tableId ?? null) === null) return current;
     const ownRows = input.tableId === "own" ? input.ownRows : [];
     if (
       current &&
