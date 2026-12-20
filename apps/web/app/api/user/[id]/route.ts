@@ -76,6 +76,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
       columns: PROFILE_COLUMNS,
+      // The phone re-reads its rights (admin flag included) from this answer.
+      with: { admin: { columns: { userId: true } } },
     });
     if (!existingUser) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -85,6 +87,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     for (const key of Object.keys(PROFILE_COLUMNS)) {
       safeUser[key] = (existingUser as Record<string, unknown>)[key] ?? null;
     }
+    safeUser.isAdmin = !!(existingUser as { admin?: unknown }).admin;
 
     // Sign image URL if it's a storage path
     if (
@@ -102,7 +105,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       }
     }
 
-    return NextResponse.json({ ...safeUser });
+    return NextResponse.json(safeUser);
   } catch (error) {
     console.error("Error fetching user:", error);
     return NextResponse.json(
