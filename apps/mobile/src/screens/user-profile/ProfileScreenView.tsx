@@ -73,6 +73,9 @@ import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDeviceType } from '../../hooks/useDeviceType';
+import { bottomTabBarHeight } from '../../utils/tabBarLayout';
 import { demoUploadNotice } from '../../services/demoUploads';
 
 interface ProfileScreenViewProps {
@@ -87,6 +90,10 @@ export default function ProfileScreenView({
   const isDemo = useIsDemo();
   const { downloads, isAnyDownloading, totalProgress, downloadCount } = useDownloadProgress();
   const styles = createStyles(theme);
+  // The tab bar floats over the screen: the last rows and the edit footer sit above it.
+  const insets = useSafeAreaInsets();
+  const { isTablet } = useDeviceType();
+  const tabBarSpace = bottomTabBarHeight(insets.bottom, isTablet);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Sheet visibility states
@@ -254,8 +261,8 @@ export default function ProfileScreenView({
     );
   }
 
-  // Error state
-  if (error) {
+  // Error state (nothing loaded). A failed save keeps the form and shows an alert instead.
+  if (error && !profile) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
@@ -527,6 +534,9 @@ export default function ProfileScreenView({
         {/* Content */}
         <ScrollView
           style={styles.scrollView}
+          contentContainerStyle={{
+            paddingBottom: tabBarSpace + (isEditing ? EDIT_FOOTER_SPACE : theme.spacing.lg),
+          }}
           showsVerticalScrollIndicator={false}
         >
           {/* Logout Button */}
@@ -994,36 +1004,36 @@ export default function ProfileScreenView({
             </View>
           </View>
 
-          {/* Action Buttons */}
-          <View style={styles.actionsSection}>
-            {isEditing ? (
-              <>
-                <TouchableOpacity
-                  style={[styles.actionButton, styles.saveButton]}
-                  onPress={handleSavePress}
-                  disabled={isSaving}
-                >
-                  {isSaving ? (
-                    <ActivityIndicator color={theme.colors.textInverse} />
-                  ) : (
-                    <Text
-                      style={[styles.actionButtonText, styles.saveButtonText]}
-                    >
-                      Save Changes
-                    </Text>
-                  )}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.actionButton}
-                  onPress={handleCancelPress}
-                  disabled={isSaving}
-                >
-                  <Text style={styles.actionButtonText}>Cancel</Text>
-                </TouchableOpacity>
-              </>
-            ) : null}
-          </View>
         </ScrollView>
+
+        {/* Save / Cancel stay in reach above the tab bar while editing: at the end of this
+            long screen they were below the fold, and Cancel sat under the tab bar. */}
+        {isEditing && (
+          <View style={[styles.editFooter, { bottom: tabBarSpace }]}>
+            <TouchableOpacity
+              style={[styles.actionButton, styles.editFooterButton]}
+              onPress={handleCancelPress}
+              disabled={isSaving}
+              accessibilityRole="button"
+            >
+              <Text style={styles.actionButtonText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.actionButton, styles.saveButton, styles.editFooterButton]}
+              onPress={handleSavePress}
+              disabled={isSaving}
+              accessibilityRole="button"
+            >
+              {isSaving ? (
+                <ActivityIndicator color={theme.colors.textInverse} />
+              ) : (
+                <Text style={[styles.actionButtonText, styles.saveButtonText]}>
+                  Save Changes
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Settings Sheet */}
         <SettingsSheet
@@ -1174,6 +1184,9 @@ export default function ProfileScreenView({
     </SafeAreaView>
   );
 }
+
+/** Room under the scrolled content for the edit footer (two 48 pt buttons plus padding). */
+const EDIT_FOOTER_SPACE = 96;
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -1481,9 +1494,22 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.textSecondary,
       marginTop: theme.spacing.xs,
     },
-    actionsSection: {
-      padding: theme.spacing.lg,
-      paddingBottom: theme.spacing.xxxl,
+    editFooter: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      flexDirection: 'row',
+      gap: theme.spacing.md,
+      paddingHorizontal: theme.spacing.lg,
+      paddingTop: theme.spacing.md,
+      backgroundColor: theme.colors.background,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.border,
+    },
+    editFooterButton: {
+      flex: 1,
+      minHeight: 48,
+      justifyContent: 'center',
     },
     actionButton: {
       backgroundColor: theme.colors.surface,
