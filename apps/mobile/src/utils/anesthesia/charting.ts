@@ -6,6 +6,7 @@
 // a case someone else is charting is read-only here until this phone takes charting over, which
 // is a change of those four columns that the server records as an event.
 import {
+  CHARTING_HANDOVER,
   CHARTING_TAKEN_OVER,
   formatClock,
   holdsCharting,
@@ -92,9 +93,14 @@ export function afterHandoverLine(incoming: StaffPick, me: Author): string {
   return `${name} is charting now, on this phone.`;
 }
 
-/** The latest take-over the server recorded, as it wrote it: "B took over charting from A". */
-export function lastTakeOver(chartingEvents: readonly PhoneEvent[]): PhoneEvent | null {
-  return latest(chartingEvents.filter((e) => (e.kind as string) === CHARTING_TAKEN_OVER));
+/**
+ * The latest change of who charts that the server recorded, as it wrote it: "B took over
+ * charting from A" or "A handed charting to B". Shown under the name of who is charting.
+ */
+export function lastChartingChange(chartingEvents: readonly PhoneEvent[]): PhoneEvent | null {
+  return latest(
+    chartingEvents.filter((e) => (e.kind as string) === CHARTING_TAKEN_OVER || (e.kind as string) === CHARTING_HANDOVER),
+  );
 }
 
 /**

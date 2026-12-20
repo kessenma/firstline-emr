@@ -52,15 +52,18 @@ const styles = StyleSheet.create({
   },
   main: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   line: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   plain: {
     alignSelf: 'flex-start',
     marginTop: spacing.xs,
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
     borderWidth: 1,
     borderRadius: borderRadius.sm,

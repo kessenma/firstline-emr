@@ -53,7 +53,7 @@ import {
   takeCharting,
   type Replaces,
 } from '../../services/anesthesiaCases';
-import { afterHandoverLine, chartingView, lastTakeOver } from '../../utils/anesthesia/charting';
+import { afterHandoverLine, chartingView, lastChartingChange } from '../../utils/anesthesia/charting';
 import { controlledLog } from '../../utils/anesthesia/controlledDrugs';
 import { templateFor } from '../../utils/anesthesia/lists';
 import { phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
@@ -152,7 +152,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const surgeonName = staff.find((s) => s.role === 'surgeon' && s.untilAt === null)?.name ?? null;
   const heldCase = unsentRows.get(anesCase.id) ?? null;
   const featureOff = unsent.some((u) => u.code === FEATURE_OFF);
-  const takeOver = charting?.state === 'other' ? lastTakeOver(chartingEvents) : null;
+  const takeOver = charting?.state === 'other' ? lastChartingChange(chartingEvents) : null;
   const close = () => setPanel(null);
 
   /** Runs a write; a failure shows as a line under the tabs instead of being lost. */
@@ -313,7 +313,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       <Tabs value={current} onValueChange={(v) => setView(v as View_)} variant="underline">
         <TabsList>
           {tabs.map((t) => (
-            <TabsTrigger key={t.key} value={t.key} style={styles.tab}>
+            <TabsTrigger key={t.key} value={t.key} style={[styles.tab, tabs.length > 4 && styles.tabTight]}>
               <Text
                 style={[
                   styles.tabText,
@@ -486,6 +486,7 @@ const styles = StyleSheet.create({
   },
   message: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     textAlign: 'center',
   },
   header: {
@@ -518,13 +519,20 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   subtitle: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   tab: {
     minHeight: 48,
+  },
+  // Five tabs (a surgeon-led case after anesthesia end) fit the width of a phone only with
+  // less room beside each label; otherwise the last one, Summary, is cut off at the edge.
+  tabTight: {
+    paddingHorizontal: 10,
   },
   tabText: {
     fontSize: typography.fontSize.md,
@@ -535,6 +543,7 @@ const styles = StyleSheet.create({
   },
   strip: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     borderWidth: 1,
     borderRadius: 8,
     marginHorizontal: spacing.md,
@@ -552,10 +561,12 @@ const styles = StyleSheet.create({
   },
   unsentText: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   error: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     borderWidth: 1,
     margin: spacing.md,
     padding: spacing.md,

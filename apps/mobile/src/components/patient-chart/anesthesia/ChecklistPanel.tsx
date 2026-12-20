@@ -147,11 +147,13 @@ export const ChecklistPanel: React.FC<{
 const styles = StyleSheet.create({
   when: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.semibold,
     marginTop: spacing.md,
   },
   who: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginBottom: spacing.sm,
   },
   item: {
@@ -175,6 +177,7 @@ const styles = StyleSheet.create({
   },
   itemText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   tickText: {
     flex: 1,
@@ -197,5 +200,6 @@ const styles = StyleSheet.create({
   },
   credit: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
 });

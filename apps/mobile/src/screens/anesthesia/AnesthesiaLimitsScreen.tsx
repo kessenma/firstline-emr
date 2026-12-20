@@ -86,6 +86,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   content: {
@@ -101,18 +102,22 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
     marginBottom: spacing.xs,
   },
   number: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontVariant: ['tabular-nums'],
   },
   text: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   small: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginTop: 2,
   },
 });

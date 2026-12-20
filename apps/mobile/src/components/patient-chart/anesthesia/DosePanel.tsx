@@ -513,6 +513,7 @@ const styles = StyleSheet.create({
   },
   sumLine: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   volumeRow: {
     flexDirection: 'row',
@@ -554,6 +555,7 @@ const styles = StyleSheet.create({
   },
   working: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.medium,
     marginTop: spacing.sm,
   },
@@ -562,15 +564,18 @@ const styles = StyleSheet.create({
   },
   questionTitle: {
     fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
     fontWeight: typography.fontWeight.bold,
     paddingRight: spacing.xxl,
     marginBottom: spacing.md,
   },
   questionText: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
   },
   questionSmall: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginTop: spacing.sm,
   },
   questionButtons: {
@@ -597,10 +602,12 @@ const styles = StyleSheet.create({
   },
   readBackSub: {
     fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
     textAlign: 'center',
   },
   readBackHelp: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     marginTop: spacing.base,
     textAlign: 'center',
   },

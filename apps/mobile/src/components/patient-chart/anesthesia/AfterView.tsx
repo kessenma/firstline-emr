@@ -169,12 +169,14 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   strong: {
     fontWeight: typography.fontWeight.semibold,
   },
   timer: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
     fontVariant: ['tabular-nums'],
   },

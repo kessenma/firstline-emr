@@ -11,7 +11,7 @@ import {
   weightKgText,
   weightLine,
 } from '../anesthesia/chartFacts';
-import { BETA_LINE, FEATURE_OFF_SCREEN, FEATURE_TITLE, isAnesthesiaOn } from '../anesthesia/feature';
+import { BETA_BADGE, BETA_LINE, FEATURE_OFF_SCREEN, FEATURE_TITLE, isAnesthesiaOn } from '../anesthesia/feature';
 import { newRecordId } from '../anesthesia/ids';
 import { isUuid } from '@firstline/shared/anesthesia';
 
@@ -77,7 +77,8 @@ describe('the one gate: the organization’s beta feature', () => {
   });
 
   test('the words on screen', () => {
-    expect(BETA_LINE).toBe('Beta. Your organization switched this on.');
+    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
+    expect(BETA_BADGE).toBe('Beta');
     expect(FEATURE_TITLE).toBe('Anesthesia record');
     expect(FEATURE_OFF_SCREEN).toContain('Nothing recorded is removed.');
   });

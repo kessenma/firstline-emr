@@ -224,6 +224,7 @@ const styles = StyleSheet.create({
   },
   fieldHint: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontStyle: 'italic',
   },
   footerRow: {
@@ -235,6 +236,7 @@ const styles = StyleSheet.create({
   },
   stillSaves: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginTop: spacing.xs,
   },
 });

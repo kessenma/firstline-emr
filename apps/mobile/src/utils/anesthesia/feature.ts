@@ -7,8 +7,14 @@
 // before this work sends no such list: that reads as off.
 import { ANESTHESIA_RECORD_FEATURE, betaFeature, isBetaFeatureOn } from '@firstline/shared/beta-features';
 
-/** The slim line every screen of the record carries. */
-export const BETA_LINE = 'Beta. Your organization switched this on.';
+/**
+ * The slim line every screen of the record carries: the record stays a beta until an
+ * anesthesiologist has looked it over. One constant, so the sentence is changed in one place.
+ */
+export const BETA_LINE = 'Beta. Not yet reviewed by an anesthesiologist.';
+
+/** The word on the small badge beside the feature's name. */
+export const BETA_BADGE = 'Beta';
 
 export const FEATURE_TITLE = betaFeature(ANESTHESIA_RECORD_FEATURE)?.title ?? 'Anesthesia record';
 

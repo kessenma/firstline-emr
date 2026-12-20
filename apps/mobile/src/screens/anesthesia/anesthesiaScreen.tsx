@@ -73,6 +73,7 @@ const styles = StyleSheet.create({
   },
   offText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     textAlign: 'center',
   },
 });

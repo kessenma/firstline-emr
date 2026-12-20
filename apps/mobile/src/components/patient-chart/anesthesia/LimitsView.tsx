@@ -208,11 +208,13 @@ export const LimitsView: React.FC<{
 const styles = StyleSheet.create({
   lead: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
     marginTop: spacing.md,
   },
   body: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     marginTop: spacing.xs,
   },
   choice: {
@@ -255,10 +257,12 @@ const styles = StyleSheet.create({
   },
   number: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontVariant: ['tabular-nums'],
   },
   source: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginTop: 2,
   },
   ownRows: {

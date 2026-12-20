@@ -14,7 +14,7 @@ import {
   authorOnCase,
   chartingView,
   handoverHolder,
-  lastTakeOver,
+  lastChartingChange,
   staffChangeForHandover,
   takeOverHolder,
 } from '../anesthesia/charting';
@@ -112,14 +112,18 @@ describe('who is charting', () => {
     expect(afterHandoverLine({ userId: null, name: 'Nurse Rana Aziz' }, me)).toBe('Nurse Rana Aziz is charting now, on this phone.');
   });
 
-  test('the latest take-over the server recorded', () => {
+  test('the latest change of who charts, as the server recorded it', () => {
     const events = eventsFromRows([
       { id: 'a', happened_at: iso('14:10'), kind: CHARTING_TAKEN_OVER, detail: 'Dr B took over charting from Dr A' },
       { id: 'b', happened_at: iso('14:30'), kind: CHARTING_TAKEN_OVER, detail: 'Dr C took over charting from Dr B' },
-      { id: 'c', happened_at: iso('14:40'), kind: 'charting_handover', detail: 'Dr C handed charting to Dr D' },
     ]);
-    expect(lastTakeOver(events)?.detail).toBe('Dr C took over charting from Dr B');
-    expect(lastTakeOver([])).toBeNull();
+    expect(lastChartingChange(events)?.detail).toBe('Dr C took over charting from Dr B');
+    // A handover after it is the newer change, so that is the one to read.
+    const handed = eventsFromRows([{ id: 'c', happened_at: iso('14:40'), kind: 'charting_handover', detail: 'Dr C handed charting to Dr D' }]);
+    expect(lastChartingChange([...events, ...handed])?.detail).toBe('Dr C handed charting to Dr D');
+    // Notes and steps are not changes of who charts.
+    expect(lastChartingChange(eventsFromRows([{ id: 'n', happened_at: iso('14:50'), kind: 'note', detail: 'x' }]))).toBeNull();
+    expect(lastChartingChange([])).toBeNull();
   });
 
   test('a handover closes the staff row of the person charting, and only theirs', () => {

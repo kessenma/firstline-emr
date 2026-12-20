@@ -120,6 +120,7 @@ const styles = StyleSheet.create({
   },
   line: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   countdown: {
     fontSize: typography.fontSize.xl,
@@ -155,5 +156,6 @@ const styles = StyleSheet.create({
   },
   helpText: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
 });

@@ -297,13 +297,16 @@ const styles = StyleSheet.create({
   },
   patientMain: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   body: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   small: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginTop: spacing.xs,
   },
   staffField: {
@@ -319,6 +322,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: spacing.sm,
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
     borderWidth: 1,
     borderRadius: borderRadius.sm,
@@ -332,6 +336,7 @@ const styles = StyleSheet.create({
   },
   monitorLabel: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
 });

@@ -80,10 +80,12 @@ describe('the gate', () => {
 
   it('on: the chart offers Start a case and this patient’s cases', () => {
     mockBetaFeatures = ['anesthesia_record'];
-    const { getByText } = render(entry);
+    const { getByText, getByTestId } = render(entry);
     expect(getByText('Start a case')).toBeTruthy();
     expect(getByText('Cases (2)')).toBeTruthy();
-    expect(getByText('Anesthesia record · Beta')).toBeTruthy();
+    expect(getByText('Anesthesia record')).toBeTruthy();
+    // The small badge beside the name.
+    expect(getByTestId('anesthesia-chart-entry-beta').props.children).toBe('Beta');
     expect(mockCount).toHaveBeenCalledWith('patient-1', true);
   });
 });
@@ -91,7 +93,7 @@ describe('the gate', () => {
 describe('the Beta line and chips', () => {
   it('says what every screen of the record must say', () => {
     const { getByText } = render(<BetaLine />);
-    expect(BETA_LINE).toBe('Beta. Your organization switched this on.');
+    expect(BETA_LINE).toBe('Beta. Not yet reviewed by an anesthesiologist.');
     expect(getByText(BETA_LINE)).toBeTruthy();
   });
 
@@ -431,7 +433,7 @@ describe('the local anesthetic limit check', () => {
     expect(queryByText('Over the limit in your table')).toBeNull();
     fireEvent.press(getByLabelText('About the limit check'));
     expect(getByText(CHECK_NOT_ADVICE)).toBeTruthy();
-    expect(getByText('• It does not adjust for age, pregnancy, or heart, liver or kidney disease.')).toBeTruthy();
+    expect(getByText('It does not adjust for age, pregnancy, or heart, liver or kidney disease.')).toBeTruthy();
     expect(getByText(STATPEARLS_TABLE.sourceUrl!)).toBeTruthy();
     expect(toJSON()).not.toBeNull();
   });

@@ -44,7 +44,7 @@ import {
 } from '../../../utils/anesthesia/unsent';
 import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
-import { BigButton, SectionLabel } from './parts';
+import { BigButton, BulletLine, SectionLabel } from './parts';
 
 const ROLE_LABELS: Record<CaseStaffRole, string> = {
   surgeon: 'Surgeon',
@@ -183,7 +183,7 @@ export const SummaryView: React.FC<{
               : 'The server did not take these. They are kept on this phone and shown on this record; nothing is lost.'}
           </Text>
           {unsent.map((u) => (
-            <Text key={u.id} style={text}>{`• ${unsentLine(u)}`}</Text>
+            <BulletLine key={u.id} style={text}>{unsentLine(u)}</BulletLine>
           ))}
           {again.length > 0 ? (
             <BigButton
@@ -254,7 +254,7 @@ export const SummaryView: React.FC<{
           <Text style={text}>Nothing is missing from the record.</Text>
         ) : (
           missing.map((m) => (
-            <Text key={m.key} style={text}>{`• ${m.text}`}</Text>
+            <BulletLine key={m.key} style={text}>{m.text}</BulletLine>
           ))
         )}
         {skipped.length > 0 ? (
@@ -369,6 +369,8 @@ export const SummaryView: React.FC<{
   );
 };
 
+const BODY_LINE = Math.round(typography.fontSize.md * 1.25);
+
 const styles = StyleSheet.create({
   content: {
     padding: spacing.md,
@@ -383,15 +385,20 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   heading: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.bold,
     marginBottom: 2,
   },
   text: {
     fontSize: typography.fontSize.md,
+    // A whole number of points per line. Without it a line that wraps can get a box a fraction
+    // too short for its second line, and the text is cut off at the edge instead of wrapping.
+    lineHeight: BODY_LINE,
   },
   strong: {
     fontWeight: typography.fontWeight.semibold,
@@ -403,6 +410,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: spacing.xs,
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
     borderWidth: 1,
     borderRadius: borderRadius.sm,
@@ -421,10 +429,12 @@ const styles = StyleSheet.create({
   },
   lineTime: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontVariant: ['tabular-nums'],
   },
   lineBy: {
     fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
   },
   marks: {
     flexDirection: 'row',
@@ -445,6 +455,7 @@ const styles = StyleSheet.create({
   },
   dialogTitle: {
     fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
     fontWeight: typography.fontWeight.bold,
     // Room for the dialog's close button at the top right.
     paddingRight: spacing.xxl,
@@ -452,6 +463,7 @@ const styles = StyleSheet.create({
   },
   dialogEntry: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
     borderWidth: 1,
     borderRadius: borderRadius.md,

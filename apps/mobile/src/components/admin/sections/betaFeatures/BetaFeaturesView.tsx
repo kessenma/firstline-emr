@@ -17,7 +17,7 @@ import { limitChoiceLine, limitSourceLines, pickedLine } from '../../../../utils
 import { useBetaFeaturesViewModel } from '../../../../viewModels/admin/useBetaFeaturesViewModel';
 import { ToggleSwitch } from '../../../ui/ToggleSwitch';
 import { LimitsView } from '../../../patient-chart/anesthesia/LimitsView';
-import { BigButton } from '../../../patient-chart/anesthesia/parts';
+import { BetaBadge, BigButton } from '../../../patient-chart/anesthesia/parts';
 
 export default function BetaFeaturesView() {
   const colors = useThemeColors();
@@ -60,10 +60,22 @@ export default function BetaFeaturesView() {
         >
           <View style={styles.head}>
             <View style={styles.headText}>
-              <Text style={[styles.title, { color: colors.text }]}>{feature.title}</Text>
+              <View style={styles.titleRow}>
+                <Text style={[styles.title, { color: colors.text }]}>{feature.title}</Text>
+                <BetaBadge testID={`admin-beta-feature-${feature.key}-badge`} />
+              </View>
               <Text style={[styles.state, { color: colors.text }]}>{feature.enabled ? 'On' : 'Off'}</Text>
             </View>
-            <View accessibilityLabel={`${feature.title}: ${feature.enabled ? 'on' : 'off'}`} accessibilityRole="switch">
+            <View
+              accessible
+              accessibilityRole="switch"
+              accessibilityLabel={feature.title}
+              accessibilityState={{ checked: feature.enabled, disabled: vm.changingKey !== null }}
+              onAccessibilityTap={() => {
+                if (vm.changingKey === null) void vm.setEnabled(feature.key, !feature.enabled);
+              }}
+              testID={`admin-beta-feature-${feature.key}-switch`}
+            >
               <ToggleSwitch
                 value={feature.enabled}
                 disabled={vm.changingKey !== null}
@@ -139,6 +151,12 @@ export default function BetaFeaturesView() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
   center: {
     padding: spacing.xl,
     alignItems: 'center',
@@ -163,17 +181,21 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   state: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   text: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   small: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   sub: {
     borderTopWidth: 1,
@@ -183,6 +205,7 @@ const styles = StyleSheet.create({
   },
   subTitle: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   modal: {

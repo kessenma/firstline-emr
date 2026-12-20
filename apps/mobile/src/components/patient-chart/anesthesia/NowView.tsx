@@ -263,6 +263,7 @@ const styles = StyleSheet.create({
   },
   last: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.medium,
   },
   timerRow: {
@@ -273,6 +274,7 @@ const styles = StyleSheet.create({
   },
   timer: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontVariant: ['tabular-nums'],
   },
   chips: {
@@ -298,13 +300,16 @@ const styles = StyleSheet.create({
   },
   totalsTitle: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   totalsLine: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   nextTitle: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   next: {

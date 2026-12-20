@@ -12,7 +12,7 @@ import { Button } from '../../ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
-import { BETA_LINE } from '../../../utils/anesthesia/feature';
+import { BETA_BADGE, BETA_LINE } from '../../../utils/anesthesia/feature';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import type { PadKey } from '@firstline/shared/anesthesia';
 
@@ -270,6 +270,33 @@ export const Panel: React.FC<{
   );
 };
 
+/** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
+export const BetaBadge: React.FC<{ testID?: string }> = ({ testID }) => {
+  const colors = useThemeColors();
+  return (
+    <Text
+      style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
+      accessibilityLabel={BETA_BADGE}
+      testID={testID ?? 'anesthesia-beta-badge'}
+    >
+      {BETA_BADGE}
+    </Text>
+  );
+};
+
+/**
+ * One line of a list: the bullet in its own column, so a long line wraps under its own text
+ * and never under the bullet.
+ */
+export const BulletLine: React.FC<{ children: string; style?: StyleProp<TextStyle> }> = ({ children, style }) => (
+  <View style={styles.bulletRow}>
+    <Text style={style} accessibilityElementsHidden importantForAccessibility="no">
+      {'•'}
+    </Text>
+    <Text style={[style, styles.bulletText]}>{children}</Text>
+  </View>
+);
+
 /** A form's own errors and "check this value" notes, as plain text lines. */
 export const Notes: React.FC<{ lines: readonly string[]; tone?: 'note' | 'error'; testID?: string }> = ({
   lines,
@@ -294,6 +321,23 @@ export const Notes: React.FC<{ lines: readonly string[]; tone?: 'note' | 'error'
 };
 
 const styles = StyleSheet.create({
+  betaBadge: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
+    overflow: 'hidden',
+    alignSelf: 'center',
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  bulletText: {
+    flex: 1,
+  },
   banner: {
     paddingHorizontal: spacing.md,
     paddingVertical: 3,
@@ -301,6 +345,7 @@ const styles = StyleSheet.create({
   },
   bannerText: {
     fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.25),
     fontWeight: typography.fontWeight.medium,
     textAlign: 'center',
   },
@@ -335,10 +380,12 @@ const styles = StyleSheet.create({
   },
   sectionLabelText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   sectionHint: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   chips: {
     flexDirection: 'row',
@@ -467,5 +514,6 @@ const styles = StyleSheet.create({
   },
   noteText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
 });

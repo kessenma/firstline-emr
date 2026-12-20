@@ -131,6 +131,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   content: {
@@ -140,6 +141,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     textAlign: 'center',
     paddingVertical: spacing.xxl,
   },
@@ -159,11 +161,13 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.semibold,
     flexShrink: 1,
   },
   rowText: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   mark: {
     alignSelf: 'flex-start',

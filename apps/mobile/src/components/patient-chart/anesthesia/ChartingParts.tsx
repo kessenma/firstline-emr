@@ -14,7 +14,7 @@ import type { StaffDirectoryEntry } from '../../../hooks/useAnesthesiaCase';
 import type { ChartingView } from '../../../utils/anesthesia/charting';
 import type { RunningNow } from '../../../utils/anesthesia/running';
 import type { StaffPick } from '@firstline/shared/anesthesia';
-import { BigButton, Notes, Panel, SectionLabel } from './parts';
+import { BigButton, BulletLine, Notes, Panel, SectionLabel } from './parts';
 import { StaffField } from './StartCaseView';
 
 /** Shown under the tabs while this phone is not the one charting. */
@@ -139,7 +139,7 @@ export const HandoverPanel: React.FC<{
           <Text style={[styles.line, { color: colors.textSecondary }]}>None.</Text>
         ) : (
           running.reminders.map((line) => (
-            <Text key={line} style={[styles.line, { color: colors.text }]}>{`• ${line}`}</Text>
+            <BulletLine key={line} style={[styles.line, { color: colors.text }]}>{line}</BulletLine>
           ))
         )}
       </View>
@@ -185,10 +185,12 @@ const styles = StyleSheet.create({
   },
   barTitle: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   barText: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   box: {
     borderWidth: 1,
@@ -198,19 +200,23 @@ const styles = StyleSheet.create({
   },
   line: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   small: {
     fontSize: typography.fontSize.base,
+    lineHeight: Math.round(typography.fontSize.base * 1.25),
     marginTop: spacing.sm,
   },
   dialogTitle: {
     fontSize: typography.fontSize.xl,
+    lineHeight: Math.round(typography.fontSize.xl * 1.25),
     fontWeight: typography.fontWeight.bold,
     paddingRight: spacing.xxl,
     marginBottom: spacing.md,
   },
   dialogText: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   dialogPara: {
     marginTop: spacing.sm,

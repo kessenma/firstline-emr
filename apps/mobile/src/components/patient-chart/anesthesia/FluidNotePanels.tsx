@@ -191,5 +191,6 @@ const styles = StyleSheet.create({
   },
   totalLine: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
 });

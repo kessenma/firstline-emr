@@ -11,7 +11,7 @@ import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
-import { BigButton } from './parts';
+import { BetaBadge, BigButton } from './parts';
 
 interface Props {
   patientId: string;
@@ -27,9 +27,12 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
       style={[styles.bar, { backgroundColor: colors.surfaceSecondary, borderBottomColor: colors.border }]}
       testID="anesthesia-chart-entry"
     >
-      <Text style={[styles.title, { color: colors.textSecondary }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-        {`${FEATURE_TITLE} · Beta`}
-      </Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.textSecondary }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+          {FEATURE_TITLE}
+        </Text>
+        <BetaBadge testID="anesthesia-chart-entry-beta" />
+      </View>
       <View style={styles.buttons}>
         <BigButton label="Start a case" compact onPress={onStartCase} style={styles.button} testID="anesthesia-start-a-case" />
         <BigButton
@@ -58,8 +61,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     gap: spacing.xs,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   title: {
     fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
     fontWeight: typography.fontWeight.semibold,
   },
   buttons: {

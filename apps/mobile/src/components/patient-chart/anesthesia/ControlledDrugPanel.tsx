@@ -154,12 +154,14 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
     fontWeight: typography.fontWeight.semibold,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
   text: {
     fontSize: typography.fontSize.md,
+    lineHeight: Math.round(typography.fontSize.md * 1.25),
   },
   sofar: {
     borderWidth: 1,
