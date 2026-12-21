@@ -7,6 +7,12 @@ Offline sync copies records from PostgreSQL into an **encrypted database on each
 sends changes made offline back when the phone reconnects. It's what lets the iPhone app work without
 a connection. It uses [PowerSync](https://www.powersync.com).
 
+<Illustration
+  name="offline-sync"
+  alt="An iPhone with a locked local database and a queue of changes. Changes go up to the web app and into the main database; the sync service copies records back down to the phone."
+  caption="The sync service copies records to each iPhone, and the phone sends back changes made offline once it reconnects."
+/>
+
 <Callout type="info" title="Off until you turn it on">
   The [quick install](/self-hosting/quick-install/) includes offline sync, switched off: it needs a
   third address and about 400 MB of memory. Turn it on as below before staff use the iPhone app with
