@@ -232,6 +232,9 @@ export default function ProfileScreenView() {
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
               <Settings size={24} color={theme.colors.text} strokeWidth={2} />
             </TouchableOpacity>
@@ -264,6 +267,9 @@ export default function ProfileScreenView() {
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
               <Settings size={24} color={theme.colors.text} strokeWidth={2} />
             </TouchableOpacity>
@@ -478,7 +484,12 @@ export default function ProfileScreenView() {
           <Text style={styles.title}>Profile</Text>
           <View style={styles.headerRight}>
             {!isEditing && (
-              <TouchableOpacity onPress={handleEditPress}>
+              <TouchableOpacity
+                onPress={handleEditPress}
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
+                accessibilityRole="button"
+                testID="profile-edit"
+              >
                 <Text style={styles.editButton}>Edit</Text>
               </TouchableOpacity>
             )}
@@ -487,6 +498,9 @@ export default function ProfileScreenView() {
                 <TouchableOpacity
                   onPress={() => setIsModelDownloadsSheetOpen(true)}
                   style={styles.settingsButton}
+                  hitSlop={HEADER_ICON_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel="AI model downloads"
                 >
                   <Download size={22} color={theme.colors.text} strokeWidth={2} />
                 </TouchableOpacity>
@@ -506,6 +520,9 @@ export default function ProfileScreenView() {
             <TouchableOpacity
               onPress={() => setIsSyncSheetOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Sync status"
             >
               {isSyncActive ? (
                 <Animated.View style={syncIconStyle}>
@@ -518,6 +535,9 @@ export default function ProfileScreenView() {
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
               <Settings size={24} color={theme.colors.text} strokeWidth={2} />
             </TouchableOpacity>
@@ -1162,6 +1182,9 @@ export default function ProfileScreenView() {
     </SafeAreaView>
   );
 }
+
+/** Header icons are 30 pt with 12 pt between them: 42 × 48 pt to touch (UI-16). */
+const HEADER_ICON_SLOP = { top: 9, bottom: 9, left: 6, right: 6 };
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
