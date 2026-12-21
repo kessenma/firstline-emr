@@ -85,16 +85,17 @@ Kyle, answering board question Q28 (a second demo button, "Enter as a doctor"), 
 ## Coordinating with
 
 Another thread (the edge-case audit, `docs/audits/edge-case-audit.md`) is changing this same area.
-Its follow-ups were being built while this was written. This plan is laid around them.
+Its follow-ups were built on their own branches while this was written; none is on `main` yet.
+This plan is laid around them.
 
 | Their work | Branch (21 Dec) | What it means here |
 | --- | --- | --- |
 | Account type and specialty changes need an admin (audit Phase 6) | On `main` | Part B's "change it later in Profile" uses these screens as they are |
-| A demo of one's own (audit Phase 7) | `feat/demo-per-visitor`, local, not on origin yet | Each visitor gets a copy of the role's seeded account, found again by a random id the browser or phone keeps; patients stay shared. **Part B waits for it** and changes how a copy is made (see D8) |
-| Who sees which chart | `origin/feat/chart-access-model`; next step in its `docs/features/chart-access-sync.md` | Doctors see care-team and specialty charts, others for 24 hours with a reason. Its next step keeps an access table in Postgres from `patients.specialties` and `users.doctor_specialty`. **Part A must not change those two columns or how they match** (D1) |
-| Profile requests follow-ups | `feat/profile-requests-followups`, local | Edits `packages/shared/src/user/profileChanges.ts`. Phase A0 leaves that file alone; A1 touches it after their merge |
-| Admin and device settings | `origin/feat/admin-device-settings` | Adds organization settings to `organization_profile` and an admin section. Phase A1 follows its pattern and merges after it |
-| Mission scoping spike | `origin/docs/mission-scoping-spike` | Asks whether a mission should limit which patients staff see. It does not change what a specialty is. If it is built, a mission could later narrow the organization's specialty groups; nothing here depends on it |
+| A demo of one's own (audit Phase 7) | `origin/feat/demo-per-visitor` (`apps/web/lib/demo/visitors.ts`, `visitorRules.ts` there) | Each visitor gets a copy of the role's seeded account (one per visitor and role), found again by a random id the browser or phone keeps; patients stay shared; a copy unused for a day is cleared; limits on new copies per address and in total. **Part B waits for it** and changes what a copy is made from (D8) |
+| Who sees which chart | `origin/feat/chart-access-model`; its next step is in `docs/features/chart-access-sync.md` on that branch | Doctors see care-team and specialty charts, others for 24 hours with a reason. Its next step keeps an access table in Postgres from `patients.specialties` and `users.doctor_specialty`. **Part A must not change those two columns or how they match** (D1) |
+| Profile requests follow-ups | `origin/feat/profile-requests-followups` | A person may remove their own specialty without an admin, withdraw a request, and read their profile history. Edits `packages/shared/src/user/profileChanges.ts`. Phase A0 leaves that file alone; A1 touches it after their merge |
+| Admin and device settings | `origin/feat/admin-device-settings` | Adds three organization settings to `organization_profile`, one of them sent in the public profile, and an admin section **Privacy Settings**. Phase A1 follows that pattern and merges after it |
+| Mission scoping spike | `origin/docs/mission-scoping-spike` (`docs/features/mission-scoping-spike.md` there) | Asks whether a mission should limit which patients staff see; its options keep care team and specialty as they are. It does not change what a specialty is. If it is built, a mission could later narrow the organization's specialty groups; nothing here depends on it |
 
 - Migration numbers: three of those branches hold new migrations. Never write a number into this
   plan or a commit message; the number is whatever is free when a phase merges.
@@ -145,7 +146,7 @@ one field on the account. The specialty columns stay.
 | --- | --- | --- | --- |
 | F1 | The list is one flat enum with no parent, named in 55 source files | `packages/shared/src/constants/doctor-specialties.ts` | Keep the enum's name and its eight values; add the levels beside it (D2) |
 | F2 | Three places refuse a name outside the enum: the web session, the web profile form, the change check | `apps/web/lib/auth.ts`, `apps/web/components/user-profile/viewModel/schema.ts`, `packages/shared/src/user/profileChanges.ts` | A new name must be known to all three in one step, or a mental-health doctor loses the specialty in the web session |
-| F3 | Sign-up and admin "create user" store the specialty list as sent; profile changes check it | `apps/web/app/api/auth/signup/route.ts`, `apps/web/app/api/admin/POST/create-user/route.ts` | Phase A1 gives every route that stores specialties the same check |
+| F3 | The check of specialty names is written once, for profile changes; sign-up and admin "create user" are separate routes with their own handling | `packages/shared/src/user/profileChanges.ts`, `apps/web/app/api/auth/signup/route.ts`, `apps/web/app/api/admin/POST/create-user/route.ts` | Phase A1 gives every route that stores specialties the one shared check, so a new name is accepted or refused the same way everywhere |
 | F4 | Old phones carry the list in the app | `apps/mobile/src/data/doctorSpecialty.ts`, `useAvailableSpecialties.ts` | They display a new name but cannot pick or filter by it. New names need a phone release to be chosen on a phone (A3) |
 | F5 | The phone reads the organization's public profile and keeps it offline | `apps/mobile/src/services/OrgProfileService.ts`, `apps/mobile/src/utils/orgProfile.ts` | The organization's specialty groups travel there, like `betaFeatures`; no sync rule changes |
 | F6 | Chart access compares names, and the other thread will build its access table from the two arrays | `packages/shared/src/care-team/chart-access.ts`; that thread's `docs/features/chart-access-sync.md` | D1 |
@@ -216,7 +217,7 @@ Accessors, all pure: `DEFAULT_SPECIALTY_GROUPS = ['orthopedics']`, `ALL_SPECIALT
 | `organization_profile.specialty_groups` (text array, null = orthopedics) | A1 | Not synced. Sent as `specialtyGroups` in `/api/org/profile` (`apps/web/lib/org/index.ts`) |
 | `users.provider_type` (short text, null) and a new value `providerType` in the request field enum `admin_approval_field` (`apps/web/db/schema/userProfileUpdateRequests.ts`) | A4 | Not added to the sync rules: the phone reads it from the account routes. Adding it to the three `users` column lists later would make phones download those buckets again |
 
-Side lists to check for each: `apps/web/db/baseline/schema.sql`, `scripts/check-migrations.ts`,
+Side lists to check for each: `apps/web/db/baseline/schema.sql`, `apps/web/scripts/check-migrations.ts`,
 `apps/web/lib/backup/columnMaps.ts` (a column added to a backed-up table), the demo seed
 (`organization: true` writes the profile; the demo has every seeded group on), and the user
 export. No new table, so `WIPE_TABLES` / `KEEP_TABLES` do not change.
@@ -411,6 +412,7 @@ specialty. No screen branches on a specialty name directly.
 | A request sends a specialty with Triage, an unknown word, a list, a number | 400, nobody is signed in | B1 |
 | A request sends a user id or an e-mail in any field | 400 for the listed fields; any other field is not read | B1 |
 | A returning visitor sends a different pick | Ignored: they come in as they left (D8) | B1 |
+| The other thread leaves the seeded person a visitor was copied from out of that visitor's lists, by role (`DEMO_TEMPLATE_EMAILS` on its branch) | With one account per visitor the seeded person left out is the one the account was made from; keep that rule in step in B1 | B1 |
 | A visitor's account was cleared after a day unused | A new one is made from the pick their browser or phone remembered | B1 |
 | A visitor makes themselves Triage in Profile, then opens the anesthesia record | Reads it; "Only doctors can add to an anesthesia record" (as any Triage account) | — |
 | A visitor with admin rights edits a seeded colleague's account type | Refused on a demo (D10) | B1 |
