@@ -11,8 +11,12 @@ export interface UploadedQueuedPhoto {
 type Listener<T> = (value: T) => void;
 const queuedListeners = new Set<Listener<void>>();
 const uploadedListeners = new Set<Listener<UploadedQueuedPhoto>>();
+const backlogListeners = new Set<Listener<string>>();
 
-/** A photo was queued (start a drain) or a queued one reached the server (show it). */
+/**
+ * A photo was queued (start a drain), a queued one reached the server (show it), or a backlog
+ * has gone out (one quiet summary line, utils/patientPhotoQueue.ts photoUploadSummary).
+ */
 export const photoQueueEvents = {
   onQueued(listener: Listener<void>): () => void {
     queuedListeners.add(listener);
@@ -26,10 +30,19 @@ export const photoQueueEvents = {
       uploadedListeners.delete(listener);
     };
   },
+  onBacklogSent(listener: Listener<string>): () => void {
+    backlogListeners.add(listener);
+    return () => {
+      backlogListeners.delete(listener);
+    };
+  },
   queued(): void {
     queuedListeners.forEach(l => l());
   },
   uploaded(photo: UploadedQueuedPhoto): void {
     uploadedListeners.forEach(l => l(photo));
+  },
+  backlogSent(summary: string): void {
+    backlogListeners.forEach(l => l(summary));
   },
 };

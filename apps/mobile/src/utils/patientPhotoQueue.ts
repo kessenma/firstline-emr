@@ -178,3 +178,51 @@ export async function discardRefusedPatientPhotos(
     if (path) await deps.removeFile(path).catch(() => {});
   }
 }
+
+/** How many of this feature's queued photos still wait to be sent (refused ones don't). */
+export async function countWaitingPhotos(db: PhotoQueueDb, table: string): Promise<number> {
+  const rows = await db.query<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM ${table} WHERE operation = ? AND error IS NULL`,
+    [PATIENT_PHOTO_OPERATION],
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * Photos sent and refused since the queue last ran empty. The drain runs every minute while
+ * photos wait (and stops at the first one that gets no answer), so a backlog can take
+ * several runs: the phone says so once, when nothing waits any more.
+ */
+export interface PhotoUploadTally {
+  sent: number;
+  refused: number;
+}
+
+export const EMPTY_PHOTO_TALLY: PhotoUploadTally = { sent: 0, refused: 0 };
+
+/** The one line for a finished backlog, or null when nothing was sent or refused. */
+export function photoUploadSummary(tally: PhotoUploadTally): string | null {
+  const photos = (n: number) => (n === 1 ? '1 photo' : `${n} photos`);
+  if (tally.sent === 0 && tally.refused === 0) return null;
+  const refusedLine =
+    tally.refused === 0
+      ? ''
+      : `${photos(tally.refused)} couldn't be uploaded: see the patient's chart.`;
+  if (tally.sent === 0) return refusedLine;
+  const sentLine = `Uploaded ${photos(tally.sent)} taken offline.`;
+  return refusedLine ? `${sentLine} ${refusedLine}` : sentLine;
+}
+
+/**
+ * Add one drain run to the tally. Once no photo waits (and the run wasn't cut short), the
+ * summary line is returned and the tally starts again from zero; until then, null.
+ */
+export function afterPhotoDrain(
+  tally: PhotoUploadTally,
+  run: Pick<QueueDrainSummary, 'sent' | 'refused' | 'stoppedEarly'>,
+  waitingLeft: number,
+): { tally: PhotoUploadTally; summary: string | null } {
+  const next = { sent: tally.sent + run.sent, refused: tally.refused + run.refused };
+  if (run.stoppedEarly || waitingLeft > 0) return { tally: next, summary: null };
+  return { tally: EMPTY_PHOTO_TALLY, summary: photoUploadSummary(next) };
+}

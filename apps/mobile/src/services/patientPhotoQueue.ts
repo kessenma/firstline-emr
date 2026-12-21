@@ -11,14 +11,18 @@ import {
 } from '@dr.pogodin/react-native-fs';
 import { TABLES } from '../db/powerSyncSchema';
 import {
+  EMPTY_PHOTO_TALLY,
   PATIENT_PHOTO_OPERATION,
   QUEUED_PHOTOS_DIR,
+  afterPhotoDrain,
+  countWaitingPhotos,
   discardRefusedPatientPhotos,
   drainPatientPhotoQueue,
   fsPath,
   queuedPhotoFile,
   type PhotoQueueDb,
   type PhotoQueueDeps,
+  type PhotoUploadTally,
   type QueuedPhotoData,
 } from '../utils/patientPhotoQueue';
 import type { QueueDrainSummary } from '../utils/telegramQueueDrain';
@@ -34,7 +38,11 @@ const queuedDir = () => `${DocumentDirectoryPath}/${QUEUED_PHOTOS_DIR}`;
 // person: their photo copies go too.
 sessionEvents.onLocalDataCleared(() => {
   unlink(queuedDir()).catch(() => undefined);
+  tally = EMPTY_PHOTO_TALLY;
 });
+
+// Sent and refused since the queue last ran empty: one summary once the backlog is out.
+let tally: PhotoUploadTally = EMPTY_PHOTO_TALLY;
 
 function deps(db: PhotoQueueDb): PhotoQueueDeps {
   return {
@@ -84,12 +92,26 @@ export async function queuePatientPhoto(
 
 let draining: Promise<QueueDrainSummary> | null = null;
 
+/** Count one run; once nothing waits, announce the backlog's one summary line. */
+async function tallyRun(db: PhotoQueueDb, run: QueueDrainSummary): Promise<void> {
+  if (run.sent === 0 && run.refused === 0 && tally === EMPTY_PHOTO_TALLY) return;
+  const waiting = await countWaitingPhotos(db, TABLES.OFFLINE_QUEUE).catch(() => 1);
+  const next = afterPhotoDrain(tally, run, waiting);
+  tally = next.tally;
+  if (next.summary) photoQueueEvents.backlogSent(next.summary);
+}
+
 /** Send the queued photos now; a second call while one runs waits for that one. */
 export function drainQueuedPatientPhotos(db: PhotoQueueDb): Promise<QueueDrainSummary> {
   if (!draining) {
-    draining = drainPatientPhotoQueue(deps(db)).finally(() => {
-      draining = null;
-    });
+    draining = drainPatientPhotoQueue(deps(db))
+      .then(async run => {
+        await tallyRun(db, run).catch(() => undefined);
+        return run;
+      })
+      .finally(() => {
+        draining = null;
+      });
   }
   return draining;
 }
