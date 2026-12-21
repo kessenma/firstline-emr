@@ -28,7 +28,7 @@ import {
   type LocalDataDecision,
 } from '../utils/localDataDecision';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
-import { signOutQuestion, type SignOutChoice } from '../utils/signOutData';
+import { signOutQuestion, type SignOutChoice, type SignOutQuestion } from '../utils/signOutData';
 
 /** What to do with the local database once the person has decided. */
 export type LocalDataOutcome = 'keep' | 'clear' | 'cancel';
@@ -283,9 +283,14 @@ function askUnsentBeforeRemoval(
  * discarded after a second confirmation). Null when the person cancels; pass the answer to
  * useAuth().logout.
  */
-export async function askSignOut(): Promise<{ removeLocalData: boolean } | null> {
+export async function askSignOut(
+  choose: (question: SignOutQuestion) => Promise<SignOutChoice> = (q) =>
+    ask<SignOutChoice>(q.title, q.message, q.buttons, 'cancel'),
+): Promise<{ removeLocalData: boolean } | null> {
   const question = signOutQuestion(countAccountsOnPhone());
-  const choice = await ask<SignOutChoice>(question.title, question.message, question.buttons, 'cancel');
+  // The profile screen asks in its sign-out sheet (components/SignOutSheet.tsx, with the
+  // storage picture); anywhere else gets the plain alert.
+  const choice = await choose(question);
   if (choice === 'cancel') return null;
   if (choice === 'keep') return { removeLocalData: false };
 

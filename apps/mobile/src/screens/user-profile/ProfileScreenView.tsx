@@ -82,6 +82,7 @@ import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestShee
 import { pendingLine } from '../../utils/profileChangeRequests';
 import type { AdminGatedProfileField } from '@firstline/shared/user';
 import { askSignOut } from '../../services/LocalDataGuard';
+import { useSignOutSheet } from '../../components/SignOutSheet';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -95,6 +96,8 @@ export default function ProfileScreenView() {
   const statusBarInset = androidStatusBarInset(Platform.OS, insets.top);
   const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Sign-out question with this phone's storage picture (components/SignOutSheet.tsx).
+  const signOutSheet = useSignOutSheet();
 
   // Sheet visibility states
   const [isPasskeySheetOpen, setIsPasskeySheetOpen] = useState(false);
@@ -189,7 +192,7 @@ export default function ProfileScreenView() {
   const handleLogout = async () => {
     // Sign out, keeping or removing this phone's patient data (LocalDataGuard asks, and
     // settles unsent changes first when the data goes).
-    const answer = await askSignOut();
+    const answer = await askSignOut(signOutSheet.choose);
     if (!answer) return;
     try {
       console.log('🚪 Logging out...', answer.removeLocalData ? '(removing local data)' : '');
@@ -255,6 +258,7 @@ export default function ProfileScreenView() {
             <Text style={styles.loadingText}>Loading profile...</Text>
           </View>
         </View>
+        {signOutSheet.sheet}
       </SafeAreaView>
     );
   }
@@ -296,6 +300,7 @@ export default function ProfileScreenView() {
             </TouchableOpacity>
           </View>
         </View>
+        {signOutSheet.sheet}
       </SafeAreaView>
     );
   }
@@ -1229,6 +1234,7 @@ export default function ProfileScreenView() {
           }}
         />
       </View>
+      {signOutSheet.sheet}
     </SafeAreaView>
   );
 }
