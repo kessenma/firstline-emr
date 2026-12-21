@@ -66,7 +66,6 @@ app from booting (no import-time throws found; Phase 0 confirms by booting with 
 | Passkeys on Android | `WEBAUTHN_ANDROID_ORIGIN`, `WEBAUTHN_RP_NAME` |
 | Mobile JWT secret | `JWT_SECRET` (falls back to `NEXTAUTH_SECRET`) |
 | Telegram intake form | `NEXT_PUBLIC_PATIENT_INTAKE_FORM_CRYPTO_ENCRYPTION` (build) |
-| Polling transport | `NEXT_PUBLIC_WEBSOCKET_URL` |
 | Deploy alerts (`migrate` service) | `TELEGRAM_OPS_BOT_TOKEN`, `TELEGRAM_OPS_CHAT_ID` |
 
 ## 4. Handed to the container but never read by the web app
