@@ -374,3 +374,7 @@ They are fixed in their own branches after Kyle says go.
   App and SharedComponents before and after; shared 626 → 631; types 0 errors (web: the known
   `migrate-license-keys` one). Checked on a local demo (web and Pixel); the step B spike is
   written up, not built.
+- 2026-12-21: Phase 7 step A, before merging: on a demo, routes that act on one person or request
+  by id answer another visitor's own account like a missing one (404); the Chart Access Record,
+  its 24-hour looks, the admins, mission and admin notification lists leave other visitors out.
+  Demo only; seeded staff unchanged.

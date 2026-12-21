@@ -96,9 +96,11 @@ recommendation for B are at the end.
 ### Lists
 
 Each visitor sees the seeded clinic and their own accounts, never the copies other visitors use:
-web user lists (admin existing users and search, staff directory and search), the admin's request
-queue (own and seeded requests only), a patient's care team on both clients, the phone's staff
-directory and admin user list. The seeded account a visitor's own was copied from is left out of
+web user lists (admin existing users and search, staff directory and search, admins and their
+search, mission members), the admin's request queues (profile and mission requests: own and seeded
+only), a patient's care team on both clients, the phone's staff directory and admin user list, the
+admin's notification list, and the Chart Access Record (page, CSV and person filter) with its list
+of running 24-hour looks. The seeded account a visitor's own was copied from is left out of
 those lists too (the visitor is that person here, so the name would show twice). Anyone who isn't a
 visitor (the reviewer account; every organization's server) sees no difference.
 
@@ -106,6 +108,18 @@ Sync is unchanged: demo phones still receive other visitors' copies in `users` (
 their `admins`, `user_settings` and requests rows); the phone leaves them out when showing lists.
 Leaving them out of the sync itself means changing shared buckets, which every install would
 download again; that belongs in step B's demo-only rules file.
+
+### Actions by id
+
+A route that acts on one person, request, care-team place or look by its id answers 404, as for a
+missing record, when the id belongs to another visitor's own account
+(`lib/demo/visitorTargets.ts`): user read and edit, approve, re-approve, deny, mission members,
+mission request review, profile update request review and delete, profile logs, call history,
+licences, unread counts, care-team changes and ending a 24-hour look. A request naming several
+people is refused whole when one of them is another visitor's. Seeded staff, the templates
+included, stay reachable as before (the demo policy still decides what may change them), and an
+account that isn't a visitor (the reviewer) reaches no copy. `lib/demo/visitorLists.test.ts` keeps
+each of these routes on the rule. Off a demo the checks answer at once without a query.
 
 ### The note on the entry
 
@@ -124,7 +138,8 @@ Older servers send no `entryNote`; the clients then show nothing.
   confirm card and sign-in panel note.
 - `lib/demo/visitors.db.test.ts` against a scratch Postgres (`DEMO_VISITORS_TEST_DATABASE_URL`):
   copy, find again, doctor copy with care-team places, no address in any column, the 11th copy
-  refused, busy at 300, reset keeps and relinks, lists, use noted, cleanup after 24 h, leave.
+  refused, busy at 300, reset keeps and relinks, lists, use noted, cleanup after 24 h, leave,
+  actions by id (accounts, requests, looks), the chart access record and looks.
 - A local demo (`DEMO_MODE=true` dev server, scratch Postgres bootstrapped by the reset): the
   card's note and cookie, entering twice in one browser gives the same account, a new cookie a new
   one, the admin user list shows only the seeded staff and the visitor.
@@ -188,9 +203,5 @@ reset every night, and the entry note says so.
 - The phone's entry note and "Leave the demo" against a server with step A: see the testing
   checklist for what was checked where.
 - Demo phones still receive other visitors' account rows through sync (hidden in the app).
-- The chart access record and 24-hour looks (merged after this branch started) list every
-  account that opened a chart, so on the demo other visitors' copies show there under the
-  seeded names. The same list rule (`lib/demo/visitorLists.ts`) can be applied to them.
-- Only lists are limited to the visitor's own accounts: an admin action on one request or user
-  by its id is not.
+- Statistics (doctor specialty counts) and the call log still count every visitor's copy.
 - Step B, if Kyle says go.
