@@ -360,3 +360,8 @@ They are fixed in their own branches after Kyle says go.
 - 2026-12-21: docs illustrations: three candidate styles drawn for two scenes on
   `docs/illustrations` (`apps/docs/drafts/illustrations/`, not shipped) and a page plan in
   `docs/features/docs-illustrations-plan.md`; no docs page changed yet.
+- 2026-12-21: docs illustrations rolled out in the chosen fine-line style: a small drawing set in
+  `apps/docs/illustrations/` (shared parts, theme variables, README), an `<Illustration>` figure
+  (lazy, follows the theme toggle, alt text and a plain caption) and one picture on each of the
+  twelve planned pages; the B and C drafts were removed. Docs build, code-refs and internal links
+  clean; every page checked in light and dark at 1280 and 390 px.
