@@ -16,9 +16,11 @@ import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { readTypedMeasures } from "@firstline/shared/visits";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
-import { mayDeletePatient, PATIENT_DELETE_REFUSED } from "@/lib/patient/patientDeletion";
+import { mayDeletePatient, patientDeleteRefusal } from "@/lib/patient/patientDeletion";
+import { getOrgProfile } from "@/lib/org/profile";
 import {
   checkChartAccess,
+  loadCareTeamLeadIds,
   denySpecialtyChange,
   denyUnlessChartAccess,
   denyWithJoinPrompt,
@@ -543,10 +545,15 @@ export async function DELETE(
       return NextResponse.json({ message: "Patient not found" }, { status: 200 });
     }
 
-    // Deleting for good is for admins (lib/patient/patientDeletion.ts); the
-    // phone shows this sentence for a refused synced delete.
-    if (!mayDeletePatient(session)) {
-      return NextResponse.json({ error: PATIENT_DELETE_REFUSED }, { status: 403 });
+    // Deleting for good is for admins, and for the care-team lead when the
+    // organisation allows it (lib/patient/patientDeletion.ts, admin Privacy
+    // Settings); the phone shows this sentence for a refused synced delete.
+    if (!session.isAdmin) {
+      const { leadsDeletePatients } = await getOrgProfile();
+      const leads = leadsDeletePatients ? await loadCareTeamLeadIds(id) : [];
+      if (!mayDeletePatient(session, leads, leadsDeletePatients)) {
+        return NextResponse.json({ error: patientDeleteRefusal(leadsDeletePatients) }, { status: 403 });
+      }
     }
 
     const patient = existing[0];
