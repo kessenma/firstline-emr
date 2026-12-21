@@ -27,6 +27,7 @@ import {
   Send,
   SlidersHorizontal,
   FlaskConical,
+  ScrollText,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -45,6 +46,7 @@ import TranslationServiceView from "./sections/translation-service/TranslationSe
 import { PowerSyncView } from "./sections/powersync";
 import MissionsManagementView from "./sections/missions/MissionsManagementView";
 import CareTeamConflictsView from "./sections/care-team-conflicts/CareTeamConflictsView";
+import ChartAccessRecordView from "./sections/chart-access/ChartAccessRecordView";
 import UserFeedbackView from "./sections/user-feedback/UserFeedbackView";
 import MissionRequestsView from "./sections/mission-requests/MissionRequestsView";
 import { AdminNotificationsView } from "@/components/adminDashboard/sections/notifications/AdminNotificationsView";
@@ -156,6 +158,13 @@ export const sections: SectionDefinition[] = [
     icon: AlertTriangle,
     category: "clinicalOperations",
     component: CareTeamConflictsView,
+  },
+  {
+    id: "chart-access-record",
+    title: "Chart Access Record",
+    icon: ScrollText,
+    category: "clinicalOperations",
+    component: ChartAccessRecordView,
   },
 
   // Patient Intake

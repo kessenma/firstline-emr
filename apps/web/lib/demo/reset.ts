@@ -120,6 +120,9 @@ async function wipe(tx: SeedTx): Promise<void> {
         `Add them to WIPE_TABLES in lib/demo/resetPlan.ts. Kept on purpose: ${KEEP_TABLES.join(", ")}.`,
     );
   }
+  // The chart access record refuses deletes unless the transaction says so
+  // (lib/patient/chartAccessRecord.ts); a reset empties it like every other table.
+  await tx.execute(sql`select set_config('firstline.chart_access_purge', 'on', true)`);
   for (const table of planWipeOrder(WIPE_TABLES, edges)) {
     // Names come from the constant list above, never from a request.
     await tx.execute(sql.raw(`delete from "${table}"`));

@@ -31,6 +31,7 @@ export type OrgProfilePatch = Partial<{
   showPoweredBy: boolean;
   phoneCodeList: PhoneCodeList;
   missionFileAccess: MissionFileAccess;
+  chartAccessRetentionDays: number | null;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */

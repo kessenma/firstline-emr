@@ -87,6 +87,8 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
+  // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
+  "chart_access_log",
   // The anesthesia record and its switch. The seed writes the switch (on, for every visitor) and
   // one sample case again after every reset; what visitors charted or picked goes, so a pretend
   // case leaves nothing for the next visitor.

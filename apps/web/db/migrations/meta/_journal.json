@@ -582,6 +582,13 @@
       "when": 1797825503980,
       "tag": "0082_drop_unused_sync_views",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797839015921,
+      "tag": "0083_chart_access_record",
+      "breakpoints": true
     }
   ]
 }

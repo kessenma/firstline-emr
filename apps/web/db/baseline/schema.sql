@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0082_drop_unused_sync_views
+-- covers-journal-through: 0083_chart_access_record
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -983,6 +983,7 @@ CREATE TABLE "organization_profile" (
 	"phone_code_list" varchar(16) DEFAULT 'common' NOT NULL,
 	"mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL,
 	"surgery_clearance" varchar(16) DEFAULT 'triage' NOT NULL,
+	"chart_access_retention_days" integer,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
@@ -1374,6 +1375,18 @@ CREATE TABLE "imported_practitioners" (
 	"created_by_job_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "chart_access_log" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"action" varchar(16) NOT NULL,
+	"source" varchar(8) NOT NULL,
+	"reason" text,
+	"occurred_at" timestamp with time zone NOT NULL,
+	"recorded_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"client_event_id" varchar(64)
 );
 
 CREATE TABLE "patient_list_items" (
@@ -2174,6 +2187,10 @@ CREATE INDEX "fhir_outbox_due_idx" ON "fhir_outbox" USING btree ("connection_id"
 CREATE INDEX "fhir_outbox_patient_idx" ON "fhir_outbox" USING btree ("patient_id");
 CREATE UNIQUE INDEX "imported_practitioners_source_unique" ON "imported_practitioners" USING btree ("source_system","source_id");
 CREATE INDEX "imported_practitioners_job_idx" ON "imported_practitioners" USING btree ("created_by_job_id");
+CREATE INDEX "chart_access_log_patient_idx" ON "chart_access_log" USING btree ("patient_id","occurred_at");
+CREATE INDEX "chart_access_log_user_idx" ON "chart_access_log" USING btree ("user_id","occurred_at");
+CREATE INDEX "chart_access_log_occurred_idx" ON "chart_access_log" USING btree ("occurred_at");
+CREATE UNIQUE INDEX "chart_access_log_client_event_idx" ON "chart_access_log" USING btree ("user_id","client_event_id") WHERE "chart_access_log"."client_event_id" IS NOT NULL;
 CREATE INDEX "patient_list_items_patient_kind_idx" ON "patient_list_items" USING btree ("patient_id","kind");
 CREATE INDEX "patient_list_items_updated_at_idx" ON "patient_list_items" USING btree ("updated_at");
 CREATE INDEX "patient_encounters_patient_start_idx" ON "patient_encounters" USING btree ("patient_id","start_at");

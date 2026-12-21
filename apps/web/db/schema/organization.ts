@@ -59,6 +59,9 @@ export const organizationProfile = pgTable(
     // the status works as it always has), "anesthesia" or "both". Applied only while the
     // anesthesia beta feature is on.
     surgeryClearance: varchar("surgery_clearance", { length: 16 }).default("triage").notNull(),
+    // How long the chart access record is kept, in days (null: six years,
+    // DEFAULT_CHART_ACCESS_RETENTION_DAYS in @firstline/shared/care-team).
+    chartAccessRetentionDays: integer("chart_access_retention_days"),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

@@ -24,6 +24,7 @@ import {
   denyWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 
 // UUID validation regex
@@ -144,6 +145,15 @@ export async function GET(
       })
       .from(patientMedia)
       .where(eq(patientMedia.patientId, patientId));
+
+    // The record of chart access (lib/patient/chartAccessRecord.ts); a failed
+    // write doesn't stop the chart from opening.
+    await recordChartAccess({
+      userId: session.userId,
+      patientId,
+      action: "open",
+      source: requestSource(request),
+    });
 
     return NextResponse.json({ patient: { ...patient[0], photos } });
   } catch (error) {
@@ -585,6 +595,12 @@ export async function DELETE(
 
     await deletePatientRecorded(id);
     console.info("[patient-delete] patient", id, "deleted by", session.userId);
+    await recordChartAccess({
+      userId: session.userId,
+      patientId: id,
+      action: "delete",
+      source: requestSource(request),
+    });
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,
