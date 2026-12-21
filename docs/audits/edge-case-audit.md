@@ -115,26 +115,36 @@ is open), never at the end of a long scroll. Kyle's decision: build ONE shared f
 and move every edit form onto it, Profile first, so the UX is the same everywhere. Full list of screens and a Pixel check list:
 private copy of the layout pass (ask the lead).
 
-## Phase 4: calls that go nowhere or hide failures
+## Phase 4: calls that go nowhere or hide failures (done on `fix/broken-api-calls`, not merged)
 
-| ID | Sev | Finding | Where |
+| ID | Sev | Finding | Fix |
 | --- | --- | --- | --- |
-| API-3 | P1 | Phone admin "Edit user" says saved, sends nothing | `useExistingUsersViewModel.ts:145` |
-| API-4 | P1 | Phone "Create New User" posts to a missing route | `useUserCreationViewModel.ts:198` (use `/api/admin/POST/create-user`) |
-| API-6 | P2 | Phone media storage delete / bulk delete: missing routes | admin image storage |
-| API-7 | P2 | Phone Telegram bot settings: all 4 calls 404 | admin patient intake |
-| API-8 | P2 | Web chart Telegram chat stops updating after one SSE error | web chat hook |
-| API-9 | P2 | Web toast "mark read": missing route | web notifications |
-| API-10 | P2 | Web sync queue single "Retry": missing route | web admin |
-| API-11 | P2 | Web users "Export CSV": missing route | web admin |
-| API-13 | P2 | Web "Refer" uses the collection PATCH; refusals invisible | web chart |
-| API-14 | P2 | Phone preference toggles drop write failures | user-settings hooks |
-| API-15 | P2 | Doctor signup: licence upload failures swallowed | signup |
-| API-18 | P2 | Phone Telegram queue: one refused item blocks the rest | `useTelegramMessagesViewModel.ts` |
-| API-12, 19-22 | P3 | Dead callers, a 401 that doesn't clear the token, a debug call without a token | various |
-| API-23 | P3 | The route-scan test passes while 8 phone calls miss routes: widen it | `src/config/__tests__/apiUrls.test.ts` |
+| API-3 | P1 | Phone admin "Edit user" says saved, sends nothing | `PATCH /api/user/{id}` with the changed names (`adminApi.updateUser`, `utils/adminUserEdit.ts`); refusals shown, form stays open; email read-only (the route never changes it) |
+| API-4 | P1 | Phone "Create New User" posts to a missing route | Posts to `/api/admin/POST/create-user`; says when the setup email didn't go out |
+| API-6 | P2 | Phone media storage delete / bulk delete: missing routes | Hidden: "Browse only. Deleting stored files isn't available yet." (needs a server route with demo rules and an audit entry) |
+| API-7 | P2 | Phone Telegram bot settings: all 4 calls 404 | Section rebuilt as "Telegram Intake Messages" on `/api/admin/{GET,POST}/patient-intake`, like the web |
+| API-8 | P2 | Web chart Telegram chat stops updating after one SSE error | Polls the thread's own route every 15 s, retries the live stream after a minute; polling service removed |
+| API-9 | P2 | Web toast "mark read": missing route | `PATCH /api/notifications/{id}`; failure shown |
+| API-10 | P2 | Web sync queue single "Retry": missing route | Button removed (queued changes live on the phones; no route retries one item) |
+| API-11 | P2 | Web users "Export CSV": missing route | Reads `/api/admin/GET/existing-users` (`lib/admin/existingUsersCsv.ts`) |
+| API-12 | P3 | Phone "Clear Test Data": missing route | Section says to use the web admin's Clear Test Data; old view model removed |
+| API-13 | P2 | Web "Refer" uses the collection PATCH; refusals invisible | `updatePatient` (per-patient route, clearance check); refusal in a toast |
+| API-14 | P2 | Phone preference toggles drop write failures | `utils/userSettingsSave.ts`: "Changed on this phone only" (chart view, translation model, call transcription) or old value back with "Setting not changed" (notifications, Wi-Fi only sync) |
+| API-15 | P2 | Doctor signup: licence upload failures swallowed | Signup names the licences that didn't upload and where to add them |
+| API-18 | P2 | Phone Telegram queue: one refused item blocks the rest | `utils/telegramQueueDrain.ts`: refused items marked and skipped, banner with Discard |
+| API-19, 20 | P3 | Dead web callers of missing routes | Removed (`/complete-signup`, MessagesPolling, MessageThreadView(Model), NotificationBell, `handleDoctorNoteSave`) |
+| API-21 | P3 | apiClient 401 doesn't clear the token | Already fixed in Phase 2 (401 → `sessionEvents.onUnauthorized`) |
+| API-22 | P3 | APNs debug call without a token | Sends the session |
+| API-23 | P3 | Route-scan test passes while 8 phone calls miss routes | `@firstline/shared/api-scan`: phone `apiUrls.test.ts` and web `app/api/clientRoutes.test.ts` read every literal, check routes and stated methods; on `origin/main` they list the 8 phone and 10 web misses |
+| ST-13 | P2 | Web call directory cache shared by everyone on the browser | Cache carries an owner (user id), emptied on sign-out (phone side was done in Phase 2) |
 
-Plus a few items from the private register.
+Plus a private-register item (see the private copy). API-2 and API-17 are another branch's.
+
+- [x] Tests: `apiFailure`, `adminUserEdit`, `patientIntakeMessages`, `userSettingsSave`,
+  `signupLicenses`, `telegramQueueDrain`, `adminApi` (was failing, passes now), `apiUrls`
+  (widened), web `translation/sessionChecks`, `existingUsersCsv`, `useCallDirectoryStore`,
+  `clientRoutes`, shared `api-scan`
+- [x] Pixel (JS-only build against the demo, admin role): see the changelog line
 
 ## Phase 5: data and sync correctness
 
@@ -180,3 +190,11 @@ They are fixed in their own branches after Kyle says go.
 - 2026-12-20: audit written; Phase 1 fixed (6 commits), checked on the Pixel, merged to main.
 - 2026-12-20: Phase 2 fixed on `fix/phone-session-state` (7 commits + this note), checked on the
   Pixel against the demo; jest 1063 passed, 3 known failing suites (AdminContext now passes).
+- 2026-12-20: Phase 4 fixed on `fix/broken-api-calls` (18 commits + this note): web 2501 pass,
+  0 fail; jest 1200 passed, failing suites App, SharedComponents and LoginScreen.demoEntry
+  (the last one fails on `origin/main` too; adminApi passes now). Pixel against the demo:
+  admin user edit saved and showed "Saved" (name put back afterwards), intake messages saved
+  and put back, media storage shows browse only with no delete, Clear Test Data points to
+  the web admin. The demo server runs main, so the web fixes and the translation session
+  checks were not seen on the phone; translation, signup licences and the Telegram queue
+  were covered by tests only.
