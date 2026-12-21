@@ -561,7 +561,9 @@ const PatientDashboardContent: React.FC = () => {
                     message={prompt.message}
                     onGranted={() => {
                         joinedRef.current = true;
-                        fetchPatientData?.();
+                        // Reload: the chart's blocks fetched while refused and
+                        // would keep their "not found" until reloaded.
+                        window.location.reload();
                     }}
                 />
             </div>
