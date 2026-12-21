@@ -667,7 +667,7 @@ Things the build decided by default and a clinician should confirm or change:
 - Android: the number pad above Save, Back in every form of the record and the phone fixes of
   20 Dec 2026 were looked at on an Android emulator (API 37), not on a real phone. An emulator
   does not show the edge-swipe Back gesture, other keyboards, a display cutout or real touch.
-- Android, outside the record: the app closes when Android re-creates its screen while it is open
-  (seen by changing the display size or font size in Settings). Not fixed: the documented fix
-  brings the app back on the home screen, so an open form would still be lost.
-- Android, outside the record: the Notifications and Profile titles sit under the status bar.
+- Android, outside the record: when Android re-creates the app's screen (the app was ended in the
+  background, "Don't keep activities", a language or bold-text change) the app no longer closes,
+  but it comes back on Home: the open screen and any typed, unsaved text are gone. Nothing saved is
+  lost. A font-size or display-size change keeps the open form. Seen on an emulator only.
