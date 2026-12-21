@@ -81,7 +81,7 @@ describe('sendChangeRequest', () => {
     expect(result.message).toMatch(/updated/);
   });
 
-  it('shows the server\'s refusal, and plain words for no connection or an ended session', async () => {
+  it('shows the server\'s refusal, and plain words for no connection or a 401', async () => {
     const bad = jest.fn(async () => reply(400, { error: 'Unknown specialty: Cardiology' }));
     expect(
       await sendChangeRequest(API, 't', 'doctorSpecialty', ['Cardiology'], { fetchImpl: bad as unknown as typeof fetch }),
@@ -93,7 +93,7 @@ describe('sendChangeRequest', () => {
     expect(r1).toEqual({ ok: false, message: expect.stringMatching(/No connection/) });
     const ended = jest.fn(async () => reply(401, {}));
     const r2 = await sendChangeRequest(API, 't', 'accountType', 'Triage', { fetchImpl: ended as unknown as typeof fetch });
-    expect(r2).toEqual({ ok: false, message: expect.stringMatching(/session has ended/) });
+    expect(r2).toEqual({ ok: false, message: expect.stringMatching(/web only/) });
     const broken = jest.fn(async () => reply(500, null));
     const r3 = await sendChangeRequest(API, 't', 'accountType', 'Triage', { fetchImpl: broken as unknown as typeof fetch });
     expect(r3).toEqual({ ok: false, message: 'Could not send the request. Try again.' });

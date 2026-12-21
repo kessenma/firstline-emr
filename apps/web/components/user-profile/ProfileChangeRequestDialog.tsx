@@ -93,7 +93,7 @@ export function ProfileChangeRequestDialog({
         <Dialog open={field !== null} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Request a change: {label.toLowerCase()}</DialogTitle>
+                    <DialogTitle>Request a change</DialogTitle>
                     <DialogDescription>
                         An admin approves changes to your account type and specialties. Your profile
                         changes once the request is approved.
@@ -107,7 +107,7 @@ export function ProfileChangeRequestDialog({
                     </div>
                 ) : field ? (
                     <div className="space-y-4">
-                        <p className="font-medium">Now: {describeGatedValue(currentValue)}</p>
+                        <p className="font-medium">{`${label} now: ${describeGatedValue(currentValue)}`}</p>
                         {waiting && (
                             <p className="text-sm text-amber-700 dark:text-amber-300">
                                 {waiting} Sending again replaces it.

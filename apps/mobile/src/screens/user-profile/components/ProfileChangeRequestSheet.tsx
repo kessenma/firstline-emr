@@ -149,7 +149,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
     <BottomSheet
       visible={field !== null}
       onClose={onClose}
-      title={`Request a change: ${label.toLowerCase()}`}
+      title="Request a change"
       snapPoint={field === 'doctorSpecialty' ? 85 : 60}
       showHandle
       showCloseButton
@@ -189,7 +189,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
               changes once the request is approved.
             </Text>
             <Text style={[styles.now, text]}>
-              Now: {describeGatedValue(currentValue)}
+              {label} now: {describeGatedValue(currentValue)}
             </Text>
             {waiting ? (
               <Text style={[styles.small, { color: isDark ? colors.warning : colors.warningDark }]}>

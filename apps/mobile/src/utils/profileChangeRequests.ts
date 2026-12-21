@@ -32,7 +32,9 @@ export interface RequestDeps {
 }
 
 const NO_CONNECTION = 'No connection to the server. Try again when you are online.';
-const SESSION_ENDED = 'Your session has ended. Sign in again, then try once more.';
+const REQUEST_REFUSED_401 =
+  'The server did not take the request. If you are signed in, this server takes change ' +
+  'requests on the web only: send it there or ask an admin.';
 
 function url(apiBase: string, query = ''): string {
   return `${apiBase.replace(/\/+$/, '')}${PROFILE_UPDATE_REQUESTS_PATH}${query}`;
@@ -100,7 +102,9 @@ export async function sendChangeRequest(
     return { ok: false, message: NO_CONNECTION };
   }
   const body = await readJson(res);
-  if (res.status === 401) return { ok: false, message: SESSION_ENDED };
+  // Servers from before this change answered the phone's token here with 401 (they read the
+  // web cookie only), so a 401 is not proof the session ended.
+  if (res.status === 401) return { ok: false, message: REQUEST_REFUSED_401 };
   if (res.status === 403) {
     return { ok: false, message: body?.error || 'This server does not take change requests here.' };
   }
