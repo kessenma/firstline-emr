@@ -82,7 +82,6 @@ export default function QueueViewer() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true); // Auto-refresh on by default
   const [filterTable, setFilterTable] = useState<string>("all");
-  const [processingId, setProcessingId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"desktop" | "mobile">(
     typeof window !== "undefined" && window.innerWidth < 768
       ? "mobile"
@@ -147,29 +146,8 @@ export default function QueueViewer() {
     }
   };
 
-  /**
-   * Retry a single failed item
-   */
-  const retryItem = async (itemId: string) => {
-    setProcessingId(itemId);
-    try {
-      const response = await fetch(
-        `/api/powersync/retry-queue-item/${itemId}`,
-        {
-          method: "POST",
-        },
-      );
-
-      if (!response.ok) throw new Error("Failed to retry item");
-
-      await refreshData();
-    } catch (err) {
-      console.error("[QueueViewer] Retry failed:", err);
-      setError(err instanceof Error ? err.message : "Failed to retry item");
-    } finally {
-      setProcessingId(null);
-    }
-  };
+  // No single-item Retry: the queued changes live on the phones, which send them again
+  // themselves, and the server has no route that retries one item (edge audit API-10).
 
   /**
    * Retry all failed items
@@ -364,19 +342,6 @@ export default function QueueViewer() {
                 <XCircle className="h-4 w-4" />
                 <span className="text-sm font-medium">Failed</span>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => retryItem(item.id)}
-                disabled={processingId === item.id}
-                className="mt-1 h-6 text-xs"
-              >
-                {processingId === item.id ? (
-                  <RefreshCw className="h-3 w-3 animate-spin" />
-                ) : (
-                  "Retry"
-                )}
-              </Button>
             </div>
           );
         }
@@ -716,19 +681,6 @@ export default function QueueViewer() {
                                       Failed
                                     </span>
                                   </div>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => retryItem(item.id)}
-                                    disabled={processingId === item.id}
-                                    className="mt-1 h-6 text-xs"
-                                  >
-                                    {processingId === item.id ? (
-                                      <RefreshCw className="h-3 w-3 animate-spin" />
-                                    ) : (
-                                      "Retry"
-                                    )}
-                                  </Button>
                                 </div>
                               ) : (
                                 <div className="flex items-center gap-1 text-yellow-600 dark:text-yellow-400">
