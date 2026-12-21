@@ -46,9 +46,8 @@ function findApiUrlUses(file: string, text: string): ApiUrlUse[] {
 
 const uses = sourceFiles(SRC).flatMap((f) => findApiUrlUses(f, fs.readFileSync(f, 'utf8')));
 
-// Files whose calls name routes the server doesn't have, left as they are on purpose:
-// - Clear Test Data admin section: the web has other routes (/admin/patients/search|delete).
-const KNOWN_GAPS = ['viewModels/admin/useClearTestDataViewModel.ts'];
+// Files whose calls name routes the server doesn't have, left as they are on purpose (none).
+const KNOWN_GAPS: string[] = [];
 
 describe('URLs built on getApiUrl()', () => {
   it('finds the phone API calls (sanity check of the scanner)', () => {
