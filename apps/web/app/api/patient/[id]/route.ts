@@ -16,6 +16,7 @@ import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { readTypedMeasures } from "@firstline/shared/visits";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
+import { mayDeletePatient, PATIENT_DELETE_REFUSED } from "@/lib/patient/patientDeletion";
 import {
   checkChartAccess,
   denySpecialtyChange,
@@ -546,8 +547,6 @@ export async function DELETE(
       );
     }
 
-    console.log("[Debug] DELETE request for patient:", id);
-
     // A patient that is already gone keeps the idempotent 200 below; one the
     // user can't open answers 404.
     const access = await checkChartAccess(session, id);
@@ -570,8 +569,13 @@ export async function DELETE(
 
     if (!existing || existing.length === 0) {
       // Record doesn't exist — treat as success for idempotent PowerSync retries
-      console.log("[Debug] Patient not found (already deleted?):", id);
       return NextResponse.json({ message: "Patient not found" }, { status: 200 });
+    }
+
+    // Deleting for good is for admins (lib/patient/patientDeletion.ts); the
+    // phone shows this sentence for a refused synced delete.
+    if (!mayDeletePatient(session)) {
+      return NextResponse.json({ error: PATIENT_DELETE_REFUSED }, { status: 403 });
     }
 
     const patient = existing[0];
@@ -609,7 +613,7 @@ export async function DELETE(
     }
 
     await deletePatientRecorded(id);
-    console.log("[Debug] Patient deleted");
+    console.info("[patient-delete] patient", id, "deleted by", session.userId);
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,

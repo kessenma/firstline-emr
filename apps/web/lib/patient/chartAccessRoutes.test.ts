@@ -15,6 +15,11 @@ import { dalStandIn } from "@/lib/testing/dalStandIn";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { sharedDbStandIn } from "@/lib/testing/routeDb";
+import {
+  LEADS_DELETE_PATIENTS,
+  mayDeletePatient,
+  PATIENT_DELETE_REFUSED,
+} from "@/lib/patient/patientDeletion";
 import * as schemaModule from "@/db/schema";
 
 const dialect = new PgDialect();
@@ -461,6 +466,40 @@ describe("routes that stay open to a doctor outside the team", () => {
       MISSING,
     );
     expect(r.status).toBe(200);
+  });
+});
+
+describe("only admins delete a patient for good", () => {
+  const chartDelete: Case = {
+    name: "chart DELETE",
+    module: "@/app/api/patient/[id]/route",
+    method: "DELETE",
+    path: (p) => `/api/patient/${p}`,
+  };
+
+  for (const who of ["nurse", "teamDoctor"] as const) {
+    test(`${who} (can open the chart): 403 with a sentence, nothing deleted`, async () => {
+      currentUser = users[who];
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe(PATIENT_DELETE_REFUSED);
+      expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+    });
+  }
+
+  test("an admin deletes the patient", async () => {
+    currentUser = users.adminDoctor;
+    touched = [];
+    const r = await call(chartDelete, PATIENT);
+    expect(r.status).toBe(200);
+    expect(touched).toContain("delete:patients");
+  });
+
+  test("the rule: admins only unless leads are switched on", () => {
+    expect(mayDeletePatient({ userId: "a", isAdmin: true })).toBe(true);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, ["a"])).toBe(LEADS_DELETE_PATIENTS);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, [])).toBe(false);
   });
 });
 
