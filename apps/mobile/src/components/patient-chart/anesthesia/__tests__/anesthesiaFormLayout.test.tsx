@@ -194,7 +194,7 @@ function footerOrder(view: ReturnType<typeof render>, saveLabel: string): string
  */
 function scrollsOf(view: ReturnType<typeof render>, doing: () => void): unknown[] {
   jest.useFakeTimers();
-  const keyboard = jest.requireActual('../../../../utils/anesthesia/keyboard') as { revealOffset: () => number | null };
+  const keyboard = jest.requireActual('../../../../utils/keyboard') as { revealOffset: () => number | null };
   const reveal = jest.spyOn(keyboard, 'revealOffset').mockImplementation(() => 449);
   const nativeMeasure = jest.requireActual('react-native/jest/MockNativeMethods').default.measureInWindow as jest.Mock;
   try {

@@ -1,7 +1,8 @@
-// apps/mobile/src/utils/anesthesia/keyboard.ts
-// Where the system keyboard sits against a form of the anesthesia record, as plain arithmetic:
-// how much of the form it covers, and how far the form must scroll so the field being typed in
-// (and the button under it) stays in sight. Pure; KeyboardForm.tsx does the measuring.
+// apps/mobile/src/utils/keyboard.ts
+// Where the system keyboard sits against a form, as plain arithmetic: how much of the form it
+// covers, and how far the form must scroll so the field being typed in (and the button under it)
+// stays in sight. Pure; components/form/FormLayout.tsx and the anesthesia record's KeyboardForm
+// do the measuring.
 
 /** A view's top edge and height, in window coordinates. */
 export interface Frame {
