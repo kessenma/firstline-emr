@@ -161,7 +161,7 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   {
     id: 'clearTestData',
     title: 'Clear Test Data',
-    subtitle: 'Remove test data (dev only)',
+    subtitle: 'On the web admin',
     icon: Trash2,
   },
   {
@@ -576,9 +576,9 @@ export default function AdminDashboardView({
               {'\n'}• Notifications - Send system notifications{'\n'}• Medical
               Orders - View medical order history{'\n'}• Statistics - View
               system statistics{'\n'}• Analytics - Access detailed analytics
-              {'\n'}• Telegram Bot - Configure patient intake bot{'\n'}• Image
-              Storage - Manage stored images{'\n'}• Clear Test Data - Remove
-              test data (development only)
+              {'\n'}• Telegram Intake Messages - What the patient bot sends new
+              patients{'\n'}• Media Storage - Browse stored media{'\n'}• Clear
+              Test Data - On the web admin
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>
