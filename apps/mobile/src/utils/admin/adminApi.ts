@@ -36,9 +36,6 @@ import {
   ActivityMetrics,
   ImageStorageListResponse,
   ImageStorageStatsResponse,
-  DeleteImageRequest,
-  BulkDeleteImagesRequest,
-  DeleteImageResponse,
 } from '../../types/admin';
 import type {
   StorageCategoryId,
@@ -356,26 +353,6 @@ class AdminApiClient {
       refresh: params?.refresh ? 'true' : undefined,
     });
     return this.request(`/admin/GET/image-storage/list${qs}`);
-  }
-
-  async deleteImage(req: DeleteImageRequest): Promise<DeleteImageResponse> {
-    // TODO: Backend endpoint to be implemented
-    // POST /admin/POST/image-storage/delete
-    return this.request('/admin/POST/image-storage/delete', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
-  }
-
-  async bulkDeleteImages(
-    req: BulkDeleteImagesRequest,
-  ): Promise<DeleteImageResponse> {
-    // TODO: Backend endpoint to be implemented
-    // POST /admin/POST/image-storage/bulk-delete
-    return this.request('/admin/POST/image-storage/bulk-delete', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    });
   }
 
   // Listing URLs expire after an hour; call this to re-sign one whose preview
