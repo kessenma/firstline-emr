@@ -29,6 +29,7 @@ import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../../utils/textScale';
 import { getApiUrl } from '../../../config';
+import { patientInfoPatchBody, type PatientInfoForm } from '../../../utils/patientInfoPatch';
 import { dobDisplay } from '../../../utils/dobDisplay';
 
 // Countries and languages lists for dropdowns
@@ -51,19 +52,7 @@ import {
   type TypedKind,
 } from '../../../utils/typedMeasures';
 
-interface EditableFields {
-  bmi: string;
-  email: string;
-  country: string;
-  city: string;
-  language: string;
-  occupation: string;
-  drinkCount: string;
-  smokeCount: string;
-  otherDrugs: string;
-  missionId: string;
-  hospital: string;
-}
+type EditableFields = PatientInfoForm;
 
 interface PatientInfoViewProps {
   /**
@@ -123,6 +112,8 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     missionId: '',
     hospital: '',
   });
+  // The values the form started from: Save sends only what differs from them (ST-12)
+  const [startValues, setStartValues] = useState<EditableFields | null>(null);
 
   const updateField = useCallback(
     (field: keyof EditableFields, value: string) => {
@@ -132,8 +123,8 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
   );
 
   const startEditing = useCallback(() => {
-    // Populate form with current values
-    setFormValues({
+    // Populate form with current values; the same copy is what Save compares against
+    const start: EditableFields = {
       bmi: expandedDetails?.bmi || '',
       email: patientInfo?.email || '',
       country: patientInfo?.country || '',
@@ -145,7 +136,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       otherDrugs: expandedDetails?.otherDrugs || '',
       missionId: patientInfo?.missionId || '',
       hospital: patientInfo?.hospital || '',
-    });
+    };
+    setStartValues(start);
+    setFormValues(start);
     setMeasureEntries({
       height: typedMeasureEntry('height', patientInfo?.heightValue, patientInfo?.heightUnit, unitSystem),
       weight: typedMeasureEntry('weight', patientInfo?.weightValue, patientInfo?.weightUnit, unitSystem),
@@ -175,6 +168,16 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       return;
     }
 
+    // Only the fields the person changed (ST-12): a colleague's edit made while this form was
+    // open stays. Only a changed height or weight is sent too, value and unit together.
+    const body = { ...patientInfoPatchBody(startValues ?? formValues, formValues), ...measures.patch };
+    if (Object.keys(body).length === 0) {
+      setIsEditing(false);
+      return;
+    }
+    // Field names only, never values
+    console.log(`[PatientInfo] Saving: ${Object.keys(body).join(', ')}`);
+
     setIsSaving(true);
     try {
       const token = TokenStorage.getAuthToken();
@@ -188,20 +191,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({
-            bmi: formValues.bmi || undefined,
-            email: formValues.email || undefined,
-            country: formValues.country || undefined,
-            city: formValues.city || undefined,
-            language: formValues.language || undefined,
-            occupation: formValues.occupation || undefined,
-            drinkCount: formValues.drinkCount || undefined,
-            smokeCount: formValues.smokeCount || undefined,
-            otherDrugs: formValues.otherDrugs || undefined,
-            missionId: formValues.missionId || null,
-            hospital: formValues.hospital || null,
-            ...measures.patch,
-          }),
+          body: JSON.stringify(body),
         },
       );
 
@@ -223,7 +213,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     } finally {
       setIsSaving(false);
     }
-  }, [patientInfo, formValues, measureEntries, fetchPatientData]);
+  }, [patientInfo, formValues, startValues, measureEntries, fetchPatientData]);
 
   // Build mission options for dropdown
   const missionOptions: SelectOption[] = missions.map((m) => ({
