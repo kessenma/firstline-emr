@@ -221,13 +221,42 @@ and phones download the changed buckets again on their next sync, without signin
 new `chart_media` once. An app from before this branch ignores columns it doesn't declare and
 keeps an empty `telegram_access_hash` column. Migration 0082 drops views only (no data).
 
-## Phase 6: account type and specialty changes need an admin
+## Phase 6: account type and specialty changes need an admin (done on `feat/profile-change-requests`, not merged)
 
 Kyle's decision: admins change a person's account type and specialties directly; everyone else
 sends a request that an admin approves (the `profile-update-requests` flow and
 `lib/profileUpdateHelpers.ts` already exist and list both fields). Each change, approved or
 direct, is written to that user's profile log. Phone: the Settings switcher stays admin-only;
 the Profile form's type/specialty pickers become "Request a change" for non-admins. Web: same.
+
+| Where | Before | Now |
+| --- | --- | --- |
+| `PATCH /api/user/{id}` | Saved account type and specialties from any profile form | Only an admin: others get 403 `ADMIN_APPROVAL_REQUIRED`, nothing written (a value equal to the stored one is not a change). Values checked against the Postgres enums, gender too (400, was a 500). An admin's change is logged as an admin action, own profile included |
+| `PATCH /api/user-settings/{id}` | Also saved specialties (no log entry) | Ignores specialties |
+| `POST /api/profile-update-requests` | Cookie only (the phone couldn't use it), value unchecked, current value from the client, 409 on a second request | Cookie or Bearer, value checked, current value from the database, one open request per person and field: a new one replaces the open one's value (200 `replaced`) |
+| `PATCH /api/admin/profile-update-requests/{id}` | Status, change and log in one transaction, decline not logged, value unchecked | Approve and decline both logged in the same transaction as the change (a decline keeps old = new and names the value asked for); 409 if reviewed meanwhile, 422 if the stored value can't be stored (left open to decline) |
+| Phone Profile | Specialties editable by everyone | Non-admins: account type and specialties read-only with "Request a change" (sheet on the shared FormLayout) and "Requested: … Waiting for an admin."; a save never sends the two fields. Admins unchanged |
+| Web profile | Account type and specialties editable by everyone | Same as the phone (dialog); admins keep the pickers |
+| Web admin requests | Never loaded (waited for a Bearer token web sessions don't have) | Loads, approve/decline work, counts cover every status, a profile log per row and in the review dialog |
+| Profile log views (web) | Field / old / new only | Plain field names and "Request approved" / "Request declined (asked for: …)" with the admin's note |
+
+Shared rules: `@firstline/shared/user` `profileChanges.ts` (stored account types = the Postgres
+enum, a web test compares them; DB-10 for the server's checks). The phone admin area already had
+a requests list with approve/decline (`components/admin/sections/profileUpdateRequests`): wired,
+unchanged. The phone has no profile log view.
+
+- [x] Tests: `profileChangeRequests.test.ts` (routes: refuse, allow, request, replace, approve,
+  decline, log in the same transaction with rollback, validation), `profilePatch.test.ts`,
+  `components/user-profile/profileChangeRequests.test.ts`, shared `profileChanges.test.ts`,
+  phone `utils/__tests__/profileChangeRequests.test.ts`, `useProfileViewModel.requests.test.ts`
+- [x] Real Postgres (scratch, baseline + seed): the routes end to end as a triage user and an
+  admin; web pages on a local dev server (non-admin profile and request dialog, admin approve and
+  decline, profile log with the decision)
+- [x] Pixel (JS-only build against the demo, which runs main): non-admin read-only fields with
+  "Request a change", both sheets, admin pickers, phone admin requests list; nothing sent
+  reached the demo (main refuses the phone's token on the request route)
+- [ ] Left: no migration, so two requests sent at the same instant can both stay open (no
+  partial unique index); an admin's direct change leaves an open request for that field open
 
 ## Phase 7: a demo of one's own
 
@@ -273,3 +302,12 @@ They are fixed in their own branches after Kyle says go.
   directory's contacts load with the slimmer `users` table. The demo runs main and blocks
   uploads, so the photo fixes, the sync rules and the web changes were checked by tests and on
   a local stack / dev server instead.
+- 2026-12-21: Phase 6 done on `feat/profile-change-requests` (8 commits + this note, on top of
+  `fix/data-sync`): web 2545 → 2570 pass, 0 fail; jest 1302 → 1318 passed, failing suites App
+  and SharedComponents before and after; shared 584 → 591; types 0 errors (web: the known
+  `migrate-license-keys` one) at every commit; no migration. Routes checked end to end on a
+  scratch Postgres and the web pages on a local dev server. Pixel against the demo (JS-only
+  build): a demo doctor sees account type and specialties read-only with "Request a change",
+  the sheets fit above the tab bar (title shortened after the first look), the demo admin keeps
+  the pickers. The demo runs main, so sending a request there is refused (the sheet says so)
+  and the pending state, approval and the log were checked locally only.
