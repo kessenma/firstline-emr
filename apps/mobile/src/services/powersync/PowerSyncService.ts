@@ -30,6 +30,7 @@ import { uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
 import { holdStatements } from '../../utils/anesthesia/unsent';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
+import { ListenerRegistry } from '../../utils/listenerRegistry';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -146,14 +147,12 @@ export class PowerSyncService {
     crudUploadStatus: 'stopped',
     clientId: 'mock-client',
   } as any;
-  private eventListeners: Partial<PowerSyncServiceEvents> = {};
+  // Any number of listeners per event (ST-17): several hook instances register at once.
+  private eventListeners = new ListenerRegistry<PowerSyncServiceEvents>();
   // Multi-subscriber status fan-out.
   //
-  // Separate from `eventListeners` above, which is a single-slot map: registering
-  // 'onSyncStatusChange' twice silently replaces the first handler, and removing
-  // it clears the slot for every consumer. That is fine for the one-off internal
-  // hooks it was built for, but useSyncStatus is mounted concurrently by several
-  // components, so it needs a real set.
+  // Separate from `eventListeners` above (which was single-slot until ST-17); this is
+  // what useSyncStatus uses.
   //
   // Subscribing here rather than to db.registerListener() directly also survives
   // resetDatabase(), which swaps in a brand-new PowerSyncDatabase — a listener
@@ -321,11 +320,11 @@ export class PowerSyncService {
       this.isConnecting = false;
 
       console.log('✅ PowerSyncService initialized successfully');
-      this.eventListeners.onConnected?.();
+      this.eventListeners.emit('onConnected');
     } catch (error) {
       this.isConnecting = false;
       console.error('❌ PowerSyncService initialization failed:', error);
-      this.eventListeners.onError?.(error as Error);
+      this.eventListeners.emit('onError', error as Error);
       throw error;
     }
   }
@@ -1164,7 +1163,7 @@ export class PowerSyncService {
     this.db.registerListener({
       statusChanged: (status: SyncStatus) => {
         this.syncStatus = status;
-        this.eventListeners.onSyncStatusChange?.(status);
+        this.eventListeners.emit('onSyncStatusChange', status);
         this.statusSubscribers.forEach(cb => {
           try {
             cb(status);
@@ -1232,7 +1231,7 @@ export class PowerSyncService {
     // Upload queue listener
     this.db.registerListener({
       uploadQueueStatsChanged: (stats: UploadQueueStats) => {
-        this.eventListeners.onUploadQueueChange?.(stats);
+        this.eventListeners.emit('onUploadQueueChange', stats);
         if (__DEV__) {
           console.log('📤 Upload queue stats:', stats);
         }
@@ -1254,7 +1253,7 @@ export class PowerSyncService {
     conflict: any,
   ): Promise<ConflictResolutionResult> {
     // Notify listeners
-    this.eventListeners.onConflict?.(conflict);
+    this.eventListeners.emit('onConflict', conflict);
 
     // Check if custom resolver exists
     const customResolver = this.conflictResolvers.get(table);
@@ -1281,17 +1280,13 @@ export class PowerSyncService {
     };
   }
 
-  // Add event listener
+  // Adds an event listener. Returns the function that removes this registration (and only
+  // this one: other hook instances listening to the same event keep theirs).
   addEventListener<K extends keyof PowerSyncServiceEvents>(
     event: K,
     listener: PowerSyncServiceEvents[K],
-  ): void {
-    this.eventListeners[event] = listener;
-  }
-
-  // Remove event listener
-  removeEventListener<K extends keyof PowerSyncServiceEvents>(event: K): void {
-    delete this.eventListeners[event];
+  ): () => void {
+    return this.eventListeners.add(event, listener);
   }
 
   // Watch a query reactively — re-runs whenever underlying tables change.
@@ -1491,8 +1486,8 @@ export class PowerSyncService {
   /**
    * Subscribe to sync status changes. Returns an unsubscribe function.
    *
-   * Unlike addEventListener('onSyncStatusChange', ...) this supports any number
-   * of concurrent subscribers, and it keeps working across resetDatabase() —
+   * Like addEventListener('onSyncStatusChange', ...) it takes any number of
+   * subscribers, and it keeps working across resetDatabase() —
    * the fan-out is re-attached to the new database by setupEventListeners().
    */
   subscribeToSyncStatus(callback: (status: SyncStatus) => void): () => void {
@@ -1537,7 +1532,7 @@ export class PowerSyncService {
     try {
       await this.db.disconnect();
       this.lastDisconnectTime = Date.now();
-      this.eventListeners.onDisconnected?.();
+      this.eventListeners.emit('onDisconnected');
       console.log('[PowerSync] Sync stream disconnected (DB still active)');
     } catch (error) {
       console.error('[PowerSync] disconnectSync failed:', error);
@@ -1585,7 +1580,7 @@ export class PowerSyncService {
       console.log('[PowerSync] Reconnecting sync stream...');
       await this.db.connect(this.buildConnector(), this.buildConnectOptions());
       this.reconnectAttempts = 0;
-      this.eventListeners.onConnected?.();
+      this.eventListeners.emit('onConnected');
       console.log('[PowerSync] Sync stream reconnected');
     } catch (error) {
       this.reconnectAttempts++;
@@ -1736,7 +1731,7 @@ export class PowerSyncService {
     if (db) {
       try { await db.disconnect(); } catch { /* ignore */ }
       try { await db.close(); } catch { /* ignore */ }
-      this.eventListeners.onDisconnected?.();
+      this.eventListeners.emit('onDisconnected');
     }
   }
 
@@ -1750,7 +1745,7 @@ export class PowerSyncService {
       await this.db.disconnect();
       this.lastDisconnectTime = Date.now();
       this.isInitialized = false;
-      this.eventListeners.onDisconnected?.();
+      this.eventListeners.emit('onDisconnected');
       console.log('🔌 Disconnected from PowerSync');
     } catch (error) {
       console.error('Disconnect failed:', error);
@@ -1776,7 +1771,7 @@ export class PowerSyncService {
   // Clean up resources
   async destroy(): Promise<void> {
     await this.disconnect();
-    this.eventListeners = {};
+    this.eventListeners.clear();
     this.conflictResolvers.clear();
     PowerSyncService.instance = null as any;
   }
@@ -1790,7 +1785,7 @@ export class PowerSyncService {
       syncStatistics: this.syncStatistics,
       config: this.config ? { ...this.config, authToken: '[REDACTED]' } : null,
       conflictResolvers: Array.from(this.conflictResolvers.keys()),
-      eventListeners: Object.keys(this.eventListeners),
+      eventListeners: this.eventListeners.events(),
     };
   }
 }
