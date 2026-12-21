@@ -101,23 +101,34 @@ async function request<T>(
 // ---------------------------------------------------------------------------
 
 const serverInfoCache = new Map<string, ServerInfo>();
+const serverInfoFetchedAt = new Map<string, number>();
 const serverInfoInFlight = new Map<string, Promise<ServerInfo>>();
 
+/** How long a fetched answer is used before asking again (ST-18): the same five minutes as
+ * the org profile, so turning Telegram on for the org shows without relaunching the app. */
+export const SERVER_INFO_MAX_AGE_MS = 5 * 60 * 1000;
+
 /**
- * What this server can do (Apple push, Telegram). Cached per server for the
- * session; a failed fetch is not cached, so the next caller tries again.
+ * What this server can do (Apple push, Telegram). Cached per server for five minutes; a
+ * failed fetch is not cached, and while a refresh fails the last answer is kept.
  */
-export function getServerInfo(): Promise<ServerInfo> {
+export function getServerInfo(now: number = Date.now()): Promise<ServerInfo> {
   const key = getApiUrl();
   const cached = serverInfoCache.get(key);
-  if (cached) return Promise.resolve(cached);
+  const fetchedAt = serverInfoFetchedAt.get(key) ?? 0;
+  if (cached && now - fetchedAt < SERVER_INFO_MAX_AGE_MS) return Promise.resolve(cached);
 
   let pending = serverInfoInFlight.get(key);
   if (!pending) {
     pending = request<ServerInfo>('GET', '/server-info')
       .then(info => {
         serverInfoCache.set(key, info);
+        serverInfoFetchedAt.set(key, Date.now());
         return info;
+      })
+      .catch(error => {
+        if (cached) return cached;
+        throw error;
       })
       .finally(() => {
         serverInfoInFlight.delete(key);
