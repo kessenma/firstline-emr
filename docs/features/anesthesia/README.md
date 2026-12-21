@@ -1,7 +1,8 @@
 # Anesthesia record: plan
 
-Status: built on the branch `anesthesia`, behind the **Beta features** switch, and marked Beta in
-the apps and the docs until an anesthesiologist has reviewed it. Not on `main`, not deployed.
+Status: on `main` and deployed since 20 Dec 2026, behind the **Beta features** switch (off until an
+admin switches it on), and marked Beta in the apps and the docs until an anesthesiologist has
+reviewed it.
 An internal TestFlight build of it exists (1.0.135, build 136, 20 Dec 2026). Kyle answered the
 questions on the board (see Decisions from Kyle).
 
@@ -357,7 +358,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| The watcher has no account | Named by typed text on `case_staff`; charts on the surgeon's or another signed-in device. The record says whose sign-in was used | 2 |
+| The watcher has no account | Named by typed text on `case_staff`; charts on the surgeon's or another signed-in device. The record says whose sign-in was used, and while that person charts the case screen says whose name new entries carry, also after the app was restarted | 2 |
 | The anesthesia provider changes mid-case | Handover entry; `case_staff` rows show who held it when | 4 |
 | Two people try to chart one case | The second sees "Dr X is charting on another device" and may ask to take over; taking over offline is allowed and logged, and the server keeps both sets of entries with their devices if it happens | 4 |
 | A nurse anesthetist signs in as "Doctor" | The provider type on the profile and the record says what they are (Q7) | 1 |
@@ -368,7 +369,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | Both clearances are asked for, so triage can't say "cleared" through the status before the assessment is in | Triage gives its own mark on the chart, with who and when; it can be taken back, and every change is kept. With any other setting the status says it, as before | 1 |
 | The anesthesia feature is switched off while a clearance setting other than the default is saved | The setting is kept but not applied: the status works as it always did, and the profile carries no clearance field | 1 |
 | A demo visitor tries to switch the anesthesia record off, or to change the clearance setting, the drug list or a template | Not offered: the switch is shown on and locked ("Always on in the demo."), and those three parts are shown without their controls. The server blocks the requests too, because one visitor would change the demo for everyone. Picking the limit table is allowed and goes back to "none picked" at the reset | 1 |
-| The demo's visitor is a triage account with admin rights | It reads the sample case, prints it and picks the limit table. It cannot start a case or write an assessment: only Doctor accounts write the record, on a demo too (open question for Kyle) | 1 |
+| The demo's visitor is a triage account with admin rights | It reads the sample case, prints it and picks the limit table. It cannot start a case or write an assessment: only Doctor accounts write the record, on a demo too. Kyle, 20 Dec 2026: the demo's sign-in page also offers **Enter as a doctor**, a seeded Doctor who is not an admin and can write the assessment (contract, "On a demo server") | 1 |
 | A patient is taken straight to "Peri-Op / In Surgery" without being cleared first | Not asked about: only the step to "Pre-Op / Cleared" waits for the marks (open question for Kyle) | 1 |
 
 ### Time and sync
@@ -403,7 +404,7 @@ Things neither Epic nor Cerner needs to do, which a mission does:
 | An organization saves its own drug list or templates | Its own rows replace the built-in drafts; the screen says which is in use. A row that is switched off is no longer offered; records already charted keep its name | 2 |
 | An organization's own drug list has no drug marked as an antibiotic, while a template in use has the antibiotic reminder | The reminder and its Missing line can't clear. The web admin's drug list card says so in one line; no drug is marked for the admin | 3 |
 | An admin saves the limit-table choice without changing it, or picks "Our own table" with no complete row | Nothing is saved: Save is off and the screen says why. On the phone a tap on a choice saves nothing; Save asks once more, with the table's source in view | 2 |
-| Limit check, a drug that is not in the chosen table | No check and no message | 0 |
+| Limit check, a drug that is not in the chosen table | No check. A local anesthetic that another published table lists (bupivacaine under LoAD Calc) gets one sentence on the dose form, the read-back and the check's block: "The limit table in use has no row for bupivacaine. This dose is not checked." Any other drug gets no message | 0 |
 | Limit check, two local anesthetics in one case | Each one's percent of its limit, and "Together: N% (percentages added)"; the question before saving is also asked when only the total passes 100% | 0 |
 | Limit check, some doses with epinephrine and some without | Each dose counts against the limit for its own kind and the shares are added; both limits are shown | 0 |
 | Limit check, a table drug charted in ml or another unit with no strength | Not counted; the check says how many doses were left out. Entering a volume and a strength gives mg | 0 |
@@ -626,16 +627,17 @@ https://questions.testing.firstline.care/b/anesthesia, and in this table with a 
 | 5 Less typing | Not started |
 | 6 More calculation | The local anesthetic check is built (D22); the rest waits for a route through the rules |
 
-Branches: `anesthesia` collects checked work. Nothing is merged to `main`.
+Branches: `anesthesia` was merged into `main` on 20 Dec 2026. `anesthesia-next` collects checked follow-ups.
 
 **Checked on a device:** the iPhone simulator (all three modes, against a local server), and a real
 Android phone on 20 Dec 2026 (three signed cases, offline entries, the app killed mid-case). The
 number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
-simulator only, not on Android and not on a large iPhone.
+simulator only, not on Android and not on a large iPhone. The phone fixes of 20 Dec 2026 and the
+demo's doctor entry were seen on the iPhone simulator against a local server and a local demo. The
+Android start-up crash fix and the record's forms were seen on an Android emulator.
 
-**Next task:** Kyle decides on merging `anesthesia` into `main` (the web deploy, one sync redeploy
-after which every phone downloads its data again). Then a practitioner tries it with the five
-questions in [prototype.md](prototype.md) and the list below.
+**Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
+the list below. Until then the feature stays Beta.
 
 ### For the anesthesiologist who reviews it
 
@@ -652,15 +654,20 @@ Things the build decided by default and a clinician should confirm or change:
 - The wording of the assessment (class, airway, fasting, history) is our own.
 - The templates, their step order and their drug buttons are drafts.
 - The LoAD Calc table has no bupivacaine row, as its source prints, so a bupivacaine dose gets no
-  check under that table and the form does not say so.
+  check under that table. The phone says so on the dose form, the read-back and the check's block.
+  It says it only for drugs a published table lists; other local anesthetics are not known to it.
 - The docs screenshots show a made-up record with made-up doses.
 
 ### Known and not fixed
 
-- Switching the feature off and on again reaches the admin's own phone only after a restart.
-- On Android, Back in the admin's limit-table form closes it and drops a typed row.
-- After a handover to a typed name and an app restart, the case does not say whose name entries carry.
-- After "Anesthesia end" charted out of order, Now says every step is charted or skipped.
-- The round form shows the reason for a refused Save at its far end, out of sight on a small phone.
-- "Strike and chart the right one" opens with no drug chosen, and picking one clears a typed number.
-- A demo visitor can read the record but not chart it (visitors are not Doctor accounts).
+- A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
+  not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
+  straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**
+  on Profile, or **Sign in with an account instead** and then **Back to the demo**).
+- Android: the number pad above Save, Back in every form of the record and the phone fixes of
+  20 Dec 2026 were looked at on an Android emulator (API 37), not on a real phone. An emulator
+  does not show the edge-swipe Back gesture, other keyboards, a display cutout or real touch.
+- Android, outside the record: the app closes when Android re-creates its screen while it is open
+  (seen by changing the display size or font size in Settings). Not fixed: the documented fix
+  brings the app back on the home screen, so an open form would still be lost.
+- Android, outside the record: the Notifications and Profile titles sit under the status bar.

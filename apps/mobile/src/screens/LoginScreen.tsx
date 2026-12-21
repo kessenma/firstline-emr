@@ -41,6 +41,8 @@ import { hostLabel, isFirstlineCloud } from '../utils/serverAddress';
 import { TelegramApprovalPanel } from '../components/auth/TelegramApprovalPanel';
 import { firstTwoFactorMethod } from '../utils/telegramApproval';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
+import { DEMO_DOCTOR_ROLE } from '../utils/demoEntry';
+import { DemoDoctorEntry } from '../components/demo/DemoDoctorEntry';
 import type { DemoStart } from './ServerChoiceScreen';
 
 interface LoginScreenProps {
@@ -103,6 +105,8 @@ export default function LoginScreen({
     demoStart === 'account' ? 'form' : 'panel',
   );
   const [demoEntering, setDemoEntering] = useState(false);
+  // True while the entry that runs is "Enter as a doctor": its button shows the spinner.
+  const [demoEnteringAsDoctor, setDemoEnteringAsDoctor] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
   const showDemoPanel = isDemo && demoView === 'panel';
 
@@ -274,16 +278,18 @@ export default function LoginScreen({
 
   /**
    * Enter the demo (POST /api/demo/session). Its answer is a sign-in like any other and is
-   * finished by finishSignIn, the same as a password sign-in.
+   * finished by finishSignIn, the same as a password sign-in. With no role the server enters
+   * as its default, the admin; "Enter as a doctor" names the one other role it offers.
    */
-  const handleEnterDemo = async () => {
+  const handleEnterDemo = async (role?: typeof DEMO_DOCTOR_ROLE) => {
     if (demoEntering) return;
     setDemoEntering(true);
+    setDemoEnteringAsDoctor(role === DEMO_DOCTOR_ROLE);
     setDemoError(null);
     try {
       // Pinned on mount too; set again so an entry on mount can't use the launch-time server.
       authService.setBaseUrl(BASE_URL);
-      const response = await authService.demoSession();
+      const response = role ? await authService.demoSession(role) : await authService.demoSession();
       if (response.success && response.user) {
         await finishSignIn(response.user);
       } else {
@@ -294,6 +300,7 @@ export default function LoginScreen({
       setDemoError(DEMO_UNAVAILABLE_MESSAGE);
     } finally {
       setDemoEntering(false);
+      setDemoEnteringAsDoctor(false);
     }
   };
 
@@ -680,11 +687,11 @@ export default function LoginScreen({
 
               <Button
                 variant="teal"
-                onPress={handleEnterDemo}
+                onPress={() => void handleEnterDemo()}
                 disabled={demoEntering}
                 style={styles.demoButton}
               >
-                {demoEntering ? (
+                {demoEntering && !demoEnteringAsDoctor ? (
                   <ActivityIndicator color={tealContent(true)} />
                 ) : (
                   <View style={styles.buttonContent}>
@@ -692,6 +699,14 @@ export default function LoginScreen({
                   </View>
                 )}
               </Button>
+
+              {/* Only on a demo whose server offers the role: a Doctor account, not an admin. */}
+              <DemoDoctorEntry
+                demo={org.demo}
+                entering={demoEnteringAsDoctor}
+                disabled={demoEntering}
+                onEnter={() => void handleEnterDemo(DEMO_DOCTOR_ROLE)}
+              />
 
               <TouchableOpacity
                 onPress={() => setDemoView('form')}

@@ -10,8 +10,12 @@
 import { DEMO_NOTICE, type DemoInfo, type DemoRole } from "@firstline/shared/demo";
 import { isDemo } from "./config";
 
-/** Roles a visitor may enter as. The first is the default. */
-export const DEMO_ROLES: readonly DemoRole[] = ["admin"];
+/**
+ * Roles a visitor may enter as. The first is the default. This list is the whole choice: a
+ * request names one of these words and nothing else about the account it gets
+ * (lib/demo/session.ts maps each to one seeded account).
+ */
+export const DEMO_ROLES: readonly DemoRole[] = ["admin", "doctor"];
 
 /** The `demo` field, or null when this server is not a demo. */
 export async function demoInfo(): Promise<DemoInfo | null> {

@@ -16,11 +16,15 @@ import { checkRateLimit } from "@/lib/auth-db-helpers";
 import { isDemo } from "./config";
 import { DEMO_ROLES } from "./info";
 import { recordDemoEntry, resetDemoIfDue } from "./reset";
-import { DEMO_ADMIN_KEY, seedId } from "./seed";
+import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, seedId } from "./seed";
 
-/** The seeded account behind each role offered (DEMO_ROLES in ./info). */
+/**
+ * The seeded account behind each role offered (DEMO_ROLES in ./info). A role is a word from
+ * that list; which account it means is decided here and nowhere in a request.
+ */
 const ROLE_ACCOUNT: Partial<Record<DemoRole, string>> = {
   admin: DEMO_ADMIN_KEY,
+  doctor: DEMO_DOCTOR_KEY,
 };
 
 export const DEMO_ENTRY_LIMIT = { max: 20, windowMs: 60_000 } as const;
@@ -60,6 +64,22 @@ function loadDemoAccount(id: string) {
 }
 
 /**
+ * Why the account found for a role can't be entered as, or null when it can. Every role needs
+ * an approved account. The doctor entry is refused while its account has admin rights: it is
+ * seeded without them and no route a demo allows gives them, so this only holds the line if
+ * the seed or the policy changes later. Entering as a doctor never signs anyone in as an admin.
+ */
+export function demoAccountProblem(
+  role: DemoRole,
+  account: { authorized: boolean | null; admin?: unknown } | null | undefined,
+): string | null {
+  if (!account) return "is missing";
+  if (!account.authorized) return "is not approved";
+  if (role !== "admin" && account.admin) return "has admin rights";
+  return null;
+}
+
+/**
  * Let a visitor in as `role`. Answers 404 on a server that isn't a demo,
  * before anything else is looked at.
  */
@@ -82,8 +102,9 @@ export async function enterDemo(
 
   const id = demoAccountId(role);
   const user = id ? await loadDemoAccount(id) : undefined;
-  if (!user || !user.authorized) {
-    console.error(`[demo] the seeded account for role "${role}" is missing or not approved`);
+  const problem = demoAccountProblem(role, user);
+  if (!user || problem) {
+    console.error(`[demo] the seeded account for role "${role}" ${problem}`);
     return { ok: false, status: 503, error: "The demo is not ready. Try again in a minute." };
   }
 

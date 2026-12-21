@@ -2,9 +2,14 @@
 //
 // POST: enter the demo without an account. Public. Answers exactly what
 // POST /api/auth/mobile-login answers after a password sign-in, for the
-// seeded demo admin (docs/features/demo-mode-contract.md, section 2). The
-// phone app calls it; the web signs in through the NextAuth "demo" provider
-// instead (lib/auth.ts).
+// seeded account of the role asked for (docs/features/demo-mode-contract.md,
+// section 2). The phone app calls it; the web signs in through the NextAuth
+// "demo" provider instead (lib/auth.ts).
+//
+// The body may carry `role`, one word from the list the server offers
+// (DEMO_ROLES: "admin", the default, or "doctor"). Nothing else in the request
+// chooses the account: no id, no e-mail, no account type. Any other role
+// answers 400.
 //
 // On a server that isn't a demo this route answers 404, like an address that
 // doesn't exist.

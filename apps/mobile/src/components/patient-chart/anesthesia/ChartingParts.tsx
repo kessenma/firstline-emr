@@ -54,6 +54,26 @@ export const ChartingBar: React.FC<{
   );
 };
 
+/**
+ * Whose name new entries carry while a person without an account charts on this phone's sign-in
+ * (utils/anesthesia/charting.ts, chartingAsLine). It comes from the case, not from what was
+ * tapped a moment ago, so it is there for as long as that person charts, also after the app was
+ * closed and opened again. A plain line: nothing to tap, no colour that means anything.
+ */
+export const ChartingAsBar: React.FC<{ line: string | null }> = ({ line }) => {
+  const colors = useThemeColors();
+  if (!line) return null;
+  return (
+    <View
+      style={[styles.bar, styles.asBar, { backgroundColor: colors.surfaceSecondary, borderColor: colors.borderStrong }]}
+      accessibilityRole="text"
+      testID="anesthesia-charting-as"
+    >
+      <Text style={[styles.barText, styles.asText, { color: colors.text }]}>{line}</Text>
+    </View>
+  );
+};
+
 /** One question before taking over. The dialog lays out its own text (the shared title clips). */
 export const TakeOverDialog: React.FC<{
   open: boolean;
@@ -191,6 +211,12 @@ const styles = StyleSheet.create({
   barText: {
     fontSize: typography.fontSize.base,
     lineHeight: Math.round(typography.fontSize.base * 1.25),
+  },
+  asBar: {
+    paddingVertical: spacing.sm,
+  },
+  asText: {
+    fontWeight: typography.fontWeight.semibold,
   },
   box: {
     borderWidth: 1,

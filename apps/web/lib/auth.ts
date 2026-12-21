@@ -438,7 +438,9 @@ export const authOptions: NextAuthOptions = {
 
 /**
  * The same options plus the "demo" provider: one click signs a visitor in as
- * the seeded demo admin (docs/features/demo-mode-contract.md, section 2).
+ * the seeded account of the role they picked, the demo admin or the demo
+ * doctor (docs/features/demo-mode-contract.md, section 2). The role is one
+ * word from the server's own list; lib/demo/session.ts refuses any other.
  *
  * Only the NextAuth route uses this, and only when the server is a demo, so
  * an organization's server never lists or accepts the provider. The provider

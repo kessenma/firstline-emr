@@ -37,7 +37,8 @@ On a patient's chart, the **Anesthesia record** bar has **Start a case** and **C
 </Shot>
 
 - **NEXT** charts the template's next step. **Earlier…** back-times it; **Skip** and **Other
-  step…** handle steps that don't apply or come out of order.
+  step…** handle steps that don't apply or come out of order. Once the last step is charted,
+  Now lists any step that was neither charted nor skipped.
 - **Round**: pulse, blood pressure and SpO2 on a number pad, every 5 minutes. The last values
   show in grey beside each field, never inside it.
 - **Dose**: a drug from the template's buttons, the drug list or typed, then dose, unit and
@@ -54,7 +55,8 @@ The **Page** tab shows the record in the paper form's layout, as a view only.
 
 On **Summary**, **Strike** an entry: it stays on the record, struck through with your name and
 the time, and stops counting in totals. **Strike and chart the right one** opens its
-replacement. Nothing is deleted.
+replacement: for a dose, with the drug and route of the struck entry chosen and the dose empty.
+Nothing is deleted.
 
 <Shot id="anesduring-04-summary-strike" where="ios-sim" alt="The Summary tab listing the record's entries oldest first, each with a Strike button, and one entry marked Not on the server">
   Same app, Summary of a running case, scrolled to the entries: rounds and notes with Strike
@@ -68,6 +70,8 @@ One person charts a case, on one phone, at a time.
 - A second phone reads the case and offers **Take over charting**. The record keeps who took
   over, and when.
 - **Hand over** lists what is running, then asks who takes over.
+- After a handover to someone without an account, the case says whose name new entries carry
+  for as long as that person charts.
 
 <Shots>
   <Shot id="anesduring-05-someone-else" where="ios-sim" alt="A case opened on a second phone: a bar saying who is charting on another device, with Take over charting">

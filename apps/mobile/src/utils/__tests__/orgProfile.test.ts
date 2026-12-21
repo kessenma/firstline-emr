@@ -7,12 +7,15 @@ import {
   isLogoFallbackUrl,
   logoCacheFileName,
   normalizeServerKey,
+  ORG_PROFILE_FETCH_HEADERS,
+  orgProfileFetchUrl,
   orgProfileStorageKey,
   parseCachedOrgProfile,
   parseDemoInfo,
   parseOrgProfile,
   parseServerServices,
   resolveServerUrl,
+  withBetaFeatures,
 } from '../orgProfile';
 
 const fullProfile = {
@@ -85,6 +88,30 @@ describe('resolveServerUrl', () => {
     );
     expect(resolveServerUrl('https://a.org', 'api/x')).toBe('https://a.org/api/x');
     expect(resolveServerUrl('https://a.org', 'https://cdn.org/l.png')).toBe('https://cdn.org/l.png');
+  });
+});
+
+describe('asking for the profile past the HTTP cache', () => {
+  it('the address changes with the time, so no cache holds an answer for it', () => {
+    expect(orgProfileFetchUrl('https://a.org/', 1000)).toBe('https://a.org/api/org/profile?fresh=1000');
+    expect(orgProfileFetchUrl('https://a.org', 2500.4)).toBe('https://a.org/api/org/profile?fresh=2500');
+    expect(orgProfileFetchUrl('http://localhost:3000', 1)).not.toBe(orgProfileFetchUrl('http://localhost:3000', 2));
+  });
+
+  it('the request says it wants the server\'s own answer', () => {
+    expect(ORG_PROFILE_FETCH_HEADERS).toEqual({ Accept: 'application/json', 'Cache-Control': 'no-cache', Pragma: 'no-cache' });
+  });
+});
+
+describe('withBetaFeatures', () => {
+  it('replaces the list of beta features and keeps the rest of the profile', () => {
+    const profile = parseOrgProfile({ ...fullProfile, betaFeatures: ['anesthesia_record'] })!;
+    const off = withBetaFeatures(profile, []);
+    expect(off.betaFeatures).toEqual([]);
+    expect({ ...off, betaFeatures: profile.betaFeatures }).toEqual(profile);
+    // The profile it was made from is not changed.
+    expect(profile.betaFeatures).toEqual(['anesthesia_record']);
+    expect(withBetaFeatures(off, ['anesthesia_record']).betaFeatures).toEqual(['anesthesia_record']);
   });
 });
 

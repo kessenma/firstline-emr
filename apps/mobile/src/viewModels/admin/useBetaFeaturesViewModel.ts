@@ -3,8 +3,9 @@
 // switches, who switched each one last, and the organization's choice of limit table under the
 // anesthesia record. The calls and their wording are in utils/admin/betaFeaturesApi.ts.
 //
-// After a switch the organization profile is fetched again, so the record shows or hides on
-// this phone at once instead of at the next refresh.
+// After a switch the phone's copy of the organization profile takes the server's answer and is
+// fetched again (orgProfileStore.betaFeaturesChanged), so the record shows or hides on this
+// phone at once, without a restart.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ANESTHESIA_RECORD_FEATURE, type BetaFeatureState } from '@firstline/shared/beta-features';
 import { limitChoiceProblem, toMs, type LimitSettings, type LimitTable } from '@firstline/shared/anesthesia';
@@ -83,7 +84,11 @@ export function useBetaFeaturesViewModel(): BetaFeaturesViewModel {
       setFeatures(next);
       const title = next.find((f) => f.key === key)?.title ?? 'The feature';
       setNotice(`${title} is now ${enabled ? 'on' : 'off'} for everyone.`);
-      await orgProfileStore.refresh();
+      // The switch is made. Trouble bringing this phone's copy up to date must not read as
+      // "Not changed": the copy has the server's answer already, and the next fetch repeats it.
+      await orgProfileStore
+        .betaFeaturesChanged(next.filter((f) => f.enabled).map((f) => f.key))
+        .catch(() => undefined);
     } catch (e) {
       setNotice(`Not changed. ${sentence(e, 'Something went wrong.')}`);
     } finally {

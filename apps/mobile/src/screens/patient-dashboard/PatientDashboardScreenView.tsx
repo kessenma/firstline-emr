@@ -11,7 +11,9 @@ import {
   TextInput,
   ActivityIndicator,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Search, X, AlertCircle, RotateCcw, SlidersHorizontal, CloudDownload, CloudUpload, Globe, Info } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MobilePatientDashboardTable } from '../../components/MobilePatientDashboardTable';
@@ -27,6 +29,7 @@ import {
   shadows,
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { palette } from '../../utils/colors';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
 
@@ -44,6 +47,9 @@ import { DashboardHelpSheet } from './DashboardHelpSheet';
 
 export const PatientDashboardScreenView: React.FC = () => {
   const colors = useThemeColors();
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // title sits under the status bar. 0 on iPhone.
+  const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
   const { user } = useAuth();
   const navigation = useNavigation();
   const { isTablet } = useDeviceType();
@@ -169,7 +175,9 @@ export const PatientDashboardScreenView: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background, paddingTop: statusBarInset }]}
+    >
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>

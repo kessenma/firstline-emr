@@ -60,6 +60,32 @@ export function resolveServerUrl(baseUrl: string, pathOrUrl: string): string {
 }
 
 /**
+ * Where the app asks for the profile. The server lets clients keep its answer for a minute
+ * (`Cache-Control: max-age=60`), and the phone's HTTP cache then answers instead of the server:
+ * a beta feature an admin has just switched would stay as it was until that minute is over. The
+ * app keeps its own copy of the profile, so it always asks the server itself: the changing
+ * `fresh` value makes the address one no cache has an answer for. The server ignores it.
+ */
+export function orgProfileFetchUrl(baseUrl: string, nowMs: number): string {
+  return resolveServerUrl(baseUrl, `/api/org/profile?fresh=${Math.round(nowMs)}`);
+}
+
+/** Sent with that request, for a cache between the phone and the server that looks at headers. */
+export const ORG_PROFILE_FETCH_HEADERS: Readonly<Record<string, string>> = {
+  Accept: 'application/json',
+  'Cache-Control': 'no-cache',
+  Pragma: 'no-cache',
+};
+
+/**
+ * The profile with its list of beta features replaced by what the server has just answered to
+ * this phone's own switch (the keys that are on). Everything else is kept.
+ */
+export function withBetaFeatures(profile: PublicOrgProfile, enabledKeys: readonly string[]): PublicOrgProfile {
+  return { ...profile, betaFeatures: [...enabledKeys] };
+}
+
+/**
  * The logo route redirects to the Firstline icon (/icon.png) when the logo is missing or
  * storage is down. True when a response ended up somewhere other than the logo route,
  * so that image isn't cached as the organization's logo. An empty URL (unknown) is trusted.

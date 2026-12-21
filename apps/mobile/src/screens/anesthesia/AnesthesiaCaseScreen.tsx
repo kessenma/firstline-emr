@@ -17,7 +17,7 @@ import type { StackNavigationProp } from '@react-navigation/stack';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { Tabs, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import { AfterView } from '../../components/patient-chart/anesthesia/AfterView';
-import { ChartingBar, HandoverPanel, TakeOverDialog } from '../../components/patient-chart/anesthesia/ChartingParts';
+import { ChartingAsBar, ChartingBar, HandoverPanel, TakeOverDialog } from '../../components/patient-chart/anesthesia/ChartingParts';
 import { ChecklistPanel } from '../../components/patient-chart/anesthesia/ChecklistPanel';
 import { ControlledDrugPanel } from '../../components/patient-chart/anesthesia/ControlledDrugPanel';
 import { DosePanel } from '../../components/patient-chart/anesthesia/DosePanel';
@@ -54,7 +54,7 @@ import {
   takeCharting,
   type Replaces,
 } from '../../services/anesthesiaCases';
-import { afterHandoverLine, chartingView, lastChartingChange } from '../../utils/anesthesia/charting';
+import { afterHandoverLine, chartingAsLine, chartingView, lastChartingChange } from '../../utils/anesthesia/charting';
 import { emptyRecoveryNote, type RecoveryNoteDraft } from '../../utils/anesthesia/after';
 import { controlledLog } from '../../utils/anesthesia/controlledDrugs';
 import { templateFor } from '../../utils/anesthesia/lists';
@@ -116,6 +116,12 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   const charting = useMemo(
     () => (anesCase && me ? chartingView(anesCase, me) : null),
     [anesCase, me],
+  );
+  // After a handover to a person without an account: whose name new entries carry. Read from
+  // the case, so the screen says it for as long as that person charts, also after a restart.
+  const chartingAs = useMemo(
+    () => (anesCase && me && canWrite ? chartingAsLine(me, anesCase) : null),
+    [anesCase, me, canWrite],
   );
 
   // Opening a case nobody charts yet makes this phone the charting device (plan D2). Once per
@@ -346,6 +352,8 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
           onTakeOver={() => (charting.state === 'nobody' ? void guard(() => takeCharting(anesCase.id)) : setTakeOverOpen(true))}
         />
       ) : null}
+
+      <ChartingAsBar line={chartingAs} />
 
       {!canWrite ? (
         <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-only">

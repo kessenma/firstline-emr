@@ -84,11 +84,36 @@ export function authorOnCase(me: Author, c: Pick<PhoneCase, 'chartingUserId' | '
   return me;
 }
 
-/** What the person reads after handing over, by who the incoming person is. */
-export function afterHandoverLine(incoming: StaffPick, me: Author): string {
+/**
+ * Whose name new entries carry, when it is not the signed-in account's own: charting was handed
+ * to a person without an account (a typed name) on this phone. One plain line for the case
+ * screen, read from the case itself, so it says the same before and after the app is restarted
+ * and for as long as that person charts. Null when entries carry the signed-in account's name.
+ */
+export function chartingAsLine(
+  me: Author,
+  c: Pick<PhoneCase, 'status' | 'chartingUserId' | 'chartingUserName' | 'chartingDeviceId'>,
+): string | null {
+  const author = authorOnCase(me, c);
+  if (author.name === me.name) return null;
+  // A signed record takes late entries only; nobody "is charting" it.
+  if (c.status === 'signed') return `Late entries from this phone carry the name: ${author.name}.`;
+  return `${c.chartingUserName?.trim()} is charting on this phone. New entries carry the name: ${author.name}.`;
+}
+
+/**
+ * What the person reads once after handing over, by who the incoming person is. Null after a
+ * handover to a typed name: the case then says whose name entries carry for as long as that
+ * person charts (chartingAsLine), which a line shown once would only repeat.
+ */
+export function afterHandoverLine(incoming: StaffPick, me: Author): string | null {
   const name = incoming.name.trim();
   if (incoming.userId && incoming.userId !== me.id) {
     return `${name} is charting now. On this phone ${name} signs in to continue; on another phone ${name} opens this case and takes charting over.`;
+  }
+  const after = handoverHolder(incoming, me);
+  if (chartingAsLine(me, { status: 'running', chartingUserId: after.userId, chartingUserName: after.userName, chartingDeviceId: after.deviceId })) {
+    return null;
   }
   return `${name} is charting now, on this phone.`;
 }

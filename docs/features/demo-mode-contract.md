@@ -15,7 +15,7 @@ can't drift.
 export type DemoRole = "admin" | "doctor" | "triage";
 
 export interface DemoInfo {
-  /** Roles a visitor may enter as. Phases 1-3: ["admin"]. */
+  /** Roles a visitor may enter as. Phases 1-3: ["admin"]. Since 20 Dec 2026: ["admin", "doctor"]. */
   roles: DemoRole[];
   /** One line for the banner. The server words it; clients show it as is. */
   notice: string;
@@ -48,6 +48,11 @@ demo?: DemoInfo | null;
 - The web does not call it. The web signs in with NextAuth: `signIn("demo", { role })`, a
   credentials provider that exists only when the server is a demo.
 - Entering may reset the data first (plan D4). A client just waits for the answer; allow 20 s.
+- `role` is one word from `demo.roles` and the only thing a request says about the account. The
+  server maps each role to one seeded account (`lib/demo/session.ts`): `admin` is a triage
+  account with admin rights, `doctor` an approved Doctor account without them. A user id, an
+  e-mail or an account type in its place answers 400. Who a visitor entered as changes nothing
+  in section 3: a blocked request is blocked for every visitor.
 
 ## 3. Blocked actions
 
@@ -104,6 +109,11 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
   the address field. Never the main button (App Review 2.2).
 - The demo address is one constant, `DEMO_SERVER_URL`, in `apps/mobile/src/config/index.ts`:
   `https://demo.firstline.care`.
+- The sign-in screen of a demo server (`LoginScreen.tsx`) shows **Enter the demo**, which sends
+  no role. When `demo.roles` lists `doctor` it shows a second button, **Enter as a doctor**
+  (`components/demo/DemoDoctorEntry.tsx`), which sends `{ "role": "doctor" }`, with one line
+  saying what a doctor can try on the phone. **Try the demo** and its confirm card still enter
+  with no role.
 - Banner on every signed-in screen with `demo.notice` and **Leave the demo** (signs out, clears
   local data through the existing `LocalDataGuard` path, returns to the first screen).
 - Hidden in demo: sign-up, forgot password, 2FA setup, passkey buttons, push permission prompt,
@@ -112,7 +122,8 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 ## 7. Web-only rules in demo
 
 - `/auth/login` shows an **Enter the demo** card above the form. The password form stays visible
-  for the private reviewer account (plan Q5).
+  for the private reviewer account (plan Q5). When `demo.roles` lists `doctor`, the card has a
+  second button, **Enter as a doctor**, with one line saying what a doctor can try.
 - Banner in `app/ClientLayout.tsx` with `demo.notice`.
 - Every response carries `X-Robots-Tag: noindex, nofollow`.
 
