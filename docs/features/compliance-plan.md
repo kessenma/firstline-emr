@@ -85,7 +85,7 @@ This table is the core of the plan. Every public sentence about compliance must 
 | F6 | Web sessions set no lifetime of their own (`session: { strategy: "jwt" }`), phone tokens last 30 days (`AUTH_TOKEN_EXPIRY`), and there is no sign-out after inactivity | `apps/web/lib/auth.ts`, `apps/web/lib/jwt-config.ts` | "Automatic logoff" is not covered today. Confirm the web lifetime in Phase 1 |
 | F7 | Two-step sign-in is optional until `REQUIRE_2FA_LOGIN` is set | `self-hosting/security-checklist.mdx` | Already disclosed. The mapping says so plainly, and Q9 asks about the default |
 | F8 | Every patient syncs to every staff phone | `leadership/data-and-privacy.mdx` | Already disclosed. It goes in the mapping under access control |
-| F9 | `openemr` and the fix branches this plan waited for are on `main` (19 Dec 2026). Three feature lines that touch assessed areas are not, as of 20 Dec: `feat/2fa-recovery` (sign-in), `feat/demo-intake-form`, which holds `fix-intake-form` (the patient form), and `anesthesia-next` (a doctor entry to the demo) | `git branch -r --no-merged origin/main`, `git merge-tree` | The assessment starts on `main` now (D3). Rows a branch touches are re-checked when it lands (Q12) |
+| F9 | `openemr`, the fix branches and the anesthesia work are on `main` (20 Dec 2026). Not there yet: `feat/2fa-recovery` (sign-in) and `feat/demo-intake-form`, which holds `fix-intake-form` (the patient form). Both conflict with `main` | `git branch -r --no-merged origin/main`, `git merge-tree` | Kyle picks which go in first (Q15); the assessment starts after that (D3, Q12) |
 | F10 | ASVS 5.0.0 (30 May 2025) keeps Levels 1 to 3. MASVS 2 dropped its levels; the testing guide now has profiles MAS-L1, MAS-L2 and MAS-R | owasp.org, mas.owasp.org | Say "ASVS 5.0 Level 1" and "MAS-L1 profile", never "MASVS L1" |
 | F11 | The SRA Tool is for small and medium healthcare providers, and is a Windows app or a workbook | healthit.gov | It suits Firstline's customers, not Firstline (Options) |
 | F12 | A stricter HIPAA Security Rule was proposed on 6 Jan 2025 and is not final. Reports give July 2027 as the target. It would make two-step sign-in and encryption at rest mandatory | Federal Register notice; target date from secondary reports, check before quoting | Map against today's rule, and note per row what the proposal would change |
@@ -126,9 +126,10 @@ lists what was found, with severity, branch and status. An item moves to the pub
 when it is fixed, or when it is a limit an organization must know to use Firstline safely (as
 `status-and-limits` does today).
 
-**D3. Assess `main`, now that `openemr` and the fix branches are merged.**
-Every result records the commit it was checked at. Branches that land later (F9) trigger a
-re-check of the rows they touch, not a second full assessment.
+**D3. Assess `main` once the feature branches Kyle picks are merged (Q12, Q15).**
+Every result records the commit it was checked at. The scans of 20 Dec 2026 were a first look at
+`445e2682`; they are run again on the merged `main`. A branch that lands after that triggers a
+re-check of the rows it touches, not a second full assessment.
 
 **D4. ASVS Level 1 first, then chosen Level 2 chapters.**
 Level 1 is 70 requirements and gives the first claim. Then the Level 2 parts of V6 Authentication,
@@ -183,8 +184,8 @@ sign-in, access or storage, whichever is first. The page shows the date.
       (`AboutPageViewModel.ts`, `sections/StatisticsSection.tsx`, `animations/HipaaAnimation.tsx`).
       Done on `site-wording`, together with four lines that claimed end-to-end encryption or
       that no patient data leaves the server; the link goes to the data and privacy page.
-- [ ] Set up mail forwarding for `security@firstline.care` at the domain's registrar, and send a
-      test message through it (Q5, Q14).
+- [ ] Set up mail forwarding for `security@firstline.care` to the address of Kyle's GitHub account
+      at the domain's registrar, and send a test message through it (Q5, Q14).
 - [ ] Add `apps/site/public/.well-known/security.txt` (RFC 9116: two `Contact` lines, the mailbox
       and the GitHub private report link, plus `Expires` and `Policy` pointing at `SECURITY.md`),
       and check nginx serves it as text. Add the mailbox to `SECURITY.md`.
@@ -279,16 +280,17 @@ Answered on the survey board, 15 Dec 2026.
 | Q9 | Two-step sign-in on by default for new installs? | Yes, with the 14-day grace period. Kyle wants passkeys encouraged over authenticator apps, and a way back in for people who replace a phone. That recovery work is on `feat/2fa-recovery`, so this item waits for it |
 | Q10 | When do scanner results fail the build? | After the first sorting, for new high-severity results only |
 | Q11 | Phase 0 before the `openemr` merge? | Wait for the merge. The merge is done (19 Dec 2026), so Phase 0 goes first |
+| Q12 | Start the assessment now, or wait for the open feature branches? | Wait. Kyle wants as much as possible on `main` before the audit starts (20 Dec 2026). The scans of 20 Dec are a first look and are run again after the merges |
+| Q13 | Framework updates first, and who merges? | Deploying to the live sites is fine: the app is still pre-production, so updates and pushes can be brisk (20 Dec 2026) |
+| Q14 | Where does `security@firstline.care` forward to? | The email address of Kyle's GitHub account, set up at the registrar (20 Dec 2026) |
 
 ## Open questions
 
-Board: `compliance` on the survey page. Work goes on with the defaults.
+Board: `compliance` on the survey page.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| Q12 | Start the assessment on `main` now, or wait for `feat/2fa-recovery` and `feat/demo-intake-form`? | Start now. Re-check the sign-in and patient-form rows when they land |
-| Q13 | Bring in the waiting framework updates as the first dependency step? | Yes: one branch, built and tried on the test install. Ask Kyle right before it goes to `main` |
-| Q14 | Where does `security@firstline.care` forward to? | Ask Kyle right before setting it up |
+| Q15 | Which branches should this session merge into `main` before the audit? (tick any) | Nothing is merged until Kyle ticks something |
 
 ## Rules for agents working on this
 
@@ -307,16 +309,15 @@ Board: `compliance` on the survey page. Work goes on with the defaults.
 
 | Phase | Status |
 | --- | --- |
-| 0 Wording | on branch `site-wording` (built, served and checked locally; not merged). The mailbox waits on Q14 |
-| 1 Baseline scans | code, dependency and secret scans run and sorted on `main` at `445e2682` (20 Dec 2026). Still to run: ZAP on the test install, MobSF on the phone builds. CI workflow not started |
+| 0 Wording | on branch `site-wording` (built, served and checked locally; not merged). The mailbox forwarding is not set up yet |
+| 1 Baseline scans | first look done on `main` at `445e2682` (20 Dec 2026): code, dependency and secret scans run and sorted. To run again after the merges (Q12), with ZAP on the test install and MobSF on the phone builds. CI workflow not started |
 | 2 Mapping | not started |
 | 3 Self-assessment | not started |
 | 4 Fixes | not started |
 | 5 Publish | not started |
 | 6 Later | optional |
 
-**Next task:** Kyle reads the `site-wording` branch; then ZAP and MobSF, and the framework update
-branch (Q13).
+**Next task:** Kyle ticks the branches to merge (Q15); merge them; then run the scans again.
 
 ## Sources
 
