@@ -1,7 +1,9 @@
 // apps/mobile/src/components/admin/sections/existingUsers/UserDetailsModal.tsx
 // Modal for viewing and editing user details
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardOverlap } from '../../../form/keyboard';
 import {
   Modal,
   View,
@@ -33,6 +35,11 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   onSave,
 }) => {
   const colors = useThemeColors();
+  // The sheet sits on the keyboard while it is up, above the home indicator / navigation bar
+  // while it is down, so its footer (Save) stays in reach (UI-14).
+  const insets = useSafeAreaInsets();
+  const overlayRef = useRef<View>(null);
+  const { shown: keyboardShown, overlap, place } = useKeyboardOverlap(overlayRef);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   
@@ -97,7 +104,12 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
+        <View
+          ref={overlayRef}
+          style={[styles.overlay, { paddingBottom: keyboardShown ? overlap : insets.bottom }]}
+          onLayout={place}
+          collapsable={false}
+        >
           <TouchableWithoutFeedback>
             <View
               style={[
