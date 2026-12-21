@@ -15,6 +15,7 @@ import React, {
   useEffect,
 } from 'react';
 import { mergeChartPhotos, stillPending, type ChartPhoto } from '../../utils/chartPhotos';
+import { photoQueueEvents } from '../../services/patientPhotoQueueEvents';
 import { PatientInfoViewModel } from '../../viewModels/PatientInfoViewModel';
 import { usePatient } from '../../hooks/usePatients';
 import { usePatientListItems } from '../../hooks/usePatientListItems';
@@ -338,6 +339,16 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
   const addUploadedPhoto = useCallback((photo: ChartPhoto) => {
     setPendingPhotos(prev => [...prev, photo]);
   }, []);
+
+  // A photo queued offline for this patient just reached the server (ST-9): list it too.
+  useEffect(
+    () =>
+      photoQueueEvents.onUploaded(photo => {
+        if (photo.patientId !== patientId) return;
+        addUploadedPhoto({ id: photo.id, url: photo.url, uploadedAt: new Date() });
+      }),
+    [patientId, addUploadedPhoto],
+  );
 
   const loadingMedia = photosQuery.isLoading;
   const mediaError = photosQuery.error?.message || null;

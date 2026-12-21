@@ -28,6 +28,7 @@ import MessagesScreen from '../screens/MessagesScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { AdminStackNavigator } from './AdminStackNavigator';
+import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { setGoLinkNavigationReady } from '../services/GoLinkService';
@@ -75,6 +76,9 @@ export const MainNavigator: React.FC = () => {
   // Register this device's PushKit token so colleagues can ring it. Reaching
   // MainNavigator means there is a session, which the endpoint requires.
   useVoipRegistration(!!user);
+
+  // Patient photos taken offline go out once the phone is online (ST-9).
+  usePatientPhotoQueueDrain(!!user);
 
   // Delay initialization to avoid race conditions
   useEffect(() => {
