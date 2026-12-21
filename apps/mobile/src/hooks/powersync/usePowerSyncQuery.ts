@@ -66,6 +66,23 @@ export function usePowerSyncQuery<T = any>(
 
   // Reactive watch via db.watch() — callback-based (async iterables are not
   // supported in Hermes without a Symbol.asyncIterator polyfill).
+  //
+  // Rows belong to one query: when the SQL or its parameters change (another patient), or the
+  // query is switched off or the database closes (sign-out), the old rows go at once instead of
+  // showing under the new header until the first new result (ST-16). A refetch keeps them.
+  const queryKey = `${sql}\u0000${JSON.stringify(params)}`;
+  const shownKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!enabled || !isInitialized) {
+      shownKey.current = null;
+      setData(undefined);
+      setLoading(false);
+      return;
+    }
+    if (shownKey.current !== null && shownKey.current !== queryKey) setData(undefined);
+    shownKey.current = queryKey;
+  }, [queryKey, enabled, isInitialized]);
+
   useEffect(() => {
     if (!enabled || !isInitialized) return;
     let cancelled = false;
