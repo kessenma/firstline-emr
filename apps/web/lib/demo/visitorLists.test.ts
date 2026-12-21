@@ -19,6 +19,11 @@ const ROUTES: Record<string, string> = {
   "app/api/admin/profile-update-requests/route.ts":
     "notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId)",
   "app/api/patient/care-team/route.ts": "hiddenFromDemoViewer(",
+  "app/api/admin/GET/existing-admins/route.ts": "demoVisitorFilter(session.userId)",
+  "app/api/admin/GET/admin-mgmt-search/route.ts": "demoVisitorFilter(session.userId)",
+  "app/api/admin/GET/mission-members/route.ts": "demoVisitorFilter(session.userId)",
+  "app/api/admin/GET/mission-requests/route.ts":
+    "demoVisitorRowFilter(missionRequests.userId, session.userId)",
 };
 
 /**
