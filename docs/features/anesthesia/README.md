@@ -642,7 +642,9 @@ Android phone on 20 Dec 2026 (three signed cases, offline entries, the app kille
 number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
 simulator only, not on Android and not on a large iPhone. The phone fixes of 20 Dec 2026 and the
 demo's doctor entry were seen on the iPhone simulator against a local server and a local demo. The
-Android start-up crash fix and the record's forms were seen on an Android emulator.
+Android start-up crash fix and the record's forms were seen on an Android emulator. The emergency
+manual (D19) was seen on the iPhone simulator on 21 Dec 2026, on a large and a small iPhone, light
+and dark, and with the server stopped and sync cut after a cold start. It was not seen on Android.
 
 **Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
 the list below. Until then the feature stays Beta.
@@ -668,6 +670,12 @@ Things the build decided by default and a clinician should confirm or change:
 
 ### Known and not fixed
 
+- The emergency manual on Android is covered by tests only. On Android the app first copies the
+  PDF out of its resources into the cache folder (5 MB, once) and checks its size before opening
+  it; that copy, the viewer's place under the status bar and Android's Back out of the manual
+  have not been seen on a device or an emulator.
+- The docs pictures of the record's phone screens, other than the chart bar, were taken before
+  the **Emergency manual** button stood beside the Beta line, so they show the Beta line alone.
 - A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
   not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
   straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**
