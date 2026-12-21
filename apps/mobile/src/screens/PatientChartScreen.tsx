@@ -10,6 +10,7 @@ import { PatientChartProvider } from '../components/patient-chart/PatientChartCo
 import { PatientChartView } from '../components/patient-chart/PatientChartView';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import { useSecureScreen } from '../hooks/useSecureScreen';
+import { useRecordChartOpen } from '../hooks/useChartOpenRecord';
 
 type RootStackParamList = {
   PatientChart: { patientId: string; initialTab?: string; returnTo?: string };
@@ -27,6 +28,8 @@ export default function PatientChartScreen() {
   const navigationAny = navigation as any;
   const route = useRoute<PatientChartScreenRouteProp>();
   const { patientId, initialTab, returnTo } = route.params;
+  // The record of chart access: this phone opened this chart (sent, or queued offline).
+  useRecordChartOpen(patientId);
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   // This chart's own hold on the tab bar: sheets opened on the chart release only theirs.
   const tabBarKey = `patient-chart:${useId()}`;

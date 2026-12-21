@@ -29,6 +29,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
+import { useChartOpenQueueDrain } from '../hooks/useChartOpenRecord';
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { setGoLinkNavigationReady } from '../services/GoLinkService';
@@ -79,6 +80,8 @@ export const MainNavigator: React.FC = () => {
 
   // Patient photos taken offline go out once the phone is online (ST-9).
   usePatientPhotoQueueDrain(!!user);
+  // Chart opens recorded while offline (record of chart access).
+  useChartOpenQueueDrain(!!user);
 
   // Delay initialization to avoid race conditions
   useEffect(() => {
