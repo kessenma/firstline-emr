@@ -1,13 +1,16 @@
 // apps/web/lib/patient/chartAccess.ts
 //
-// Who may read or write one patient's chart through the API.
+// Who may read or write one patient's chart through the API: the one place the
+// server decides "may see this chart". Every patient route, the media rule, the
+// anesthesia record and the call routes go through it (chartAccessDb.ts).
 //
 // The rule is the one the web and phone chart screens apply
 // (evaluateChartAccess from @firstline/shared/care-team): admins and every
-// account type except Doctor open every chart; a Doctor opens charts in their
-// specialty or where they are on the care team. The API also counts active
-// patient_care_team rows (the JSON copy on the patient can lag a join by a
-// moment).
+// account type except Doctor (triage) open every chart; a Doctor opens charts in
+// their specialty or where they are on the care team, and any chart during a
+// 24-hour look they started with a reason (chart_access_grants). The API also
+// counts active patient_care_team rows (the JSON copy on the patient can lag a
+// join by a moment).
 //
 // Routes answer 404 for a chart the user can't open, the same as for a
 // missing patient. GET /api/patient/{id} is the one exception: it answers 403
@@ -41,6 +44,8 @@ export interface ChartFacts {
   careTeam: ChartAccessCareTeamMember[] | null;
   /** Users with an active patient_care_team row. */
   careTeamUserIds: string[];
+  /** Users with a 24-hour look at this chart running now (absent: none). */
+  lookUserIds?: string[];
 }
 
 /** The chart rule for one viewer and patient, with the screens' reason and message. */
@@ -56,6 +61,9 @@ export function chartAccessFor(viewer: ChartViewer, facts: ChartFacts): ChartAcc
   if (rule.allowed) return rule;
   if (facts.careTeamUserIds.includes(viewer.userId)) {
     return { allowed: true, reason: "allowed-care-team", message: null };
+  }
+  if (facts.lookUserIds?.includes(viewer.userId)) {
+    return { allowed: true, reason: "allowed-chart-look", message: null };
   }
   return rule;
 }

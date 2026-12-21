@@ -95,8 +95,14 @@ function rowsFor(table: unknown, where: unknown): unknown[] {
   if (tableName(table) === "patient_care_team") {
     return text.includes(PATIENT) ? [{ userId: users.teamDoctor.userId }] : [];
   }
+  if (tableName(table) === "chart_access_grants") {
+    return text.includes(PATIENT) ? activeLooks : [];
+  }
   return [];
 }
+
+/** 24-hour looks running on PATIENT (chart_access_grants rows the check reads). */
+let activeLooks: { userId: string; expiresAt: Date }[] = [];
 
 function tableName(table: unknown): string {
   const sym = Object.getOwnPropertySymbols(table ?? {}).find((s) =>
@@ -123,9 +129,10 @@ function selectBuilder() {
   }
   b.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
     try {
-      // The access check reads patients and patient_care_team with the patient
-      // id in the filter; anything else is the route's own work.
-      const own = ["patients", "patient_care_team"].includes(tableName(table));
+      // The access check reads patients, patient_care_team and the running
+      // 24-hour looks with the patient id in the filter; anything else is the
+      // route's own work.
+      const own = ["patients", "patient_care_team", "chart_access_grants"].includes(tableName(table));
       const rows = own ? rowsFor(table, where) : [];
       if (!own) touched.push(`select:${tableName(table)}`);
       return Promise.resolve(rows).then(resolve, reject);
@@ -335,6 +342,7 @@ describe("patient routes apply the chart access rule", () => {
         expect(touched).toEqual([]);
         if (c.refused === 403) {
           expect(r.body.chartAccess.reason).toBe("specialty-mismatch");
+          expect(r.body.chartAccess.canLook).toBe(true);
           expect(r.body.patient).toEqual({ id: PATIENT, displayName: expect.any(String) });
         } else {
           expect(r.body.error).toBe("Patient Not Found");
@@ -364,6 +372,29 @@ describe("patient routes apply the chart access rule", () => {
         touched = [];
         const r = await call(c, MISSING);
         expect(r.status).toBe(404);
+      });
+
+      test("a 24-hour look lets its holder past the check, and only its holder", async () => {
+        activeLooks = [
+          { userId: users.outsideDoctor.userId, expiresAt: new Date(Date.now() + 3600_000) },
+        ];
+        try {
+          currentUser = users.outsideDoctor;
+          touched = [];
+          const r = await call(c, PATIENT);
+          expect(r.status).not.toBe(401);
+          expect(r.body?.chartAccess?.reason).not.toBe("specialty-mismatch");
+          const passedGate = touched.length > 0 || r.body?.error !== "Patient Not Found";
+          expect(`${c.name}: ${passedGate}`).toBe(`${c.name}: true`);
+          // Somebody else's look opens nothing for this doctor.
+          activeLooks = [{ userId: users.teamDoctor.userId, expiresAt: new Date(Date.now() + 3600_000) }];
+          touched = [];
+          const other = await call(c, PATIENT);
+          expect(other.status).toBe(c.refused ?? 404);
+          expect(touched).toEqual([]);
+        } finally {
+          activeLooks = [];
+        }
       });
     });
   }

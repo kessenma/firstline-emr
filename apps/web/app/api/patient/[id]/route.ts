@@ -21,7 +21,7 @@ import {
   checkChartAccess,
   denySpecialtyChange,
   denyUnlessChartAccess,
-  denyWithJoinPrompt,
+  checkWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
 import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
@@ -58,8 +58,11 @@ export async function GET(
 
     // The chart rule (lib/patient/chartAccess.ts). A chart the user can't
     // open answers 403 with the join prompt's text.
-    const denied = await denyWithJoinPrompt(session, patientId);
-    if (denied) return denied;
+    // On success the check says how the chart opened: the reply carries it so a
+    // chart opened through a 24-hour look can say so (and until when).
+    const gate = await checkWithJoinPrompt(session, patientId);
+    if ("denied" in gate) return gate.denied;
+    const access = gate.allowed;
 
     // Fetch patient with coordinator details
     const patient = await db
@@ -155,7 +158,10 @@ export async function GET(
       source: requestSource(request),
     });
 
-    return NextResponse.json({ patient: { ...patient[0], photos } });
+    return NextResponse.json({
+      patient: { ...patient[0], photos },
+      chartAccess: { allowed: true, reason: access.reason, lookEndsAt: access.lookEndsAt ?? null },
+    });
   } catch (error) {
     console.error("[Error] Error fetching patient:", error);
     return NextResponse.json(

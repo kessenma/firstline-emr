@@ -589,6 +589,13 @@
       "when": 1797839015921,
       "tag": "0083_chart_access_record",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797839648123,
+      "tag": "0084_chart_looks",
+      "breakpoints": true
     }
   ]
 }

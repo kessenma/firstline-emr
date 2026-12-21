@@ -4,7 +4,12 @@
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ChartAccessAction, ChartAccessRecordRow } from "@firstline/shared/care-team";
+import type { ChartAccessAction, ChartAccessRecordRow, ChartLook } from "@firstline/shared/care-team";
+
+export interface AdminLook extends ChartLook {
+  user: { id: string; name: string | null; email: string | null };
+  patient: { id: string; displayName: string };
+}
 
 export interface ChartAccessPerson {
   id: string;
@@ -102,6 +107,36 @@ export function useChartAccessRecordViewModel() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["adminChartAccess"] }),
   });
 
+  const looksQuery = useQuery<AdminLook[]>({
+    queryKey: ["adminChartLooks"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/GET/chart-looks", { credentials: "same-origin" });
+      if (!res.ok) throw new Error("Could not load the 24-hour looks");
+      const body = await res.json();
+      return body.looks as AdminLook[];
+    },
+    enabled: isAdmin,
+    refetchInterval: 60_000,
+  });
+
+  const endLook = useMutation({
+    mutationFn: async ({ lookId, reason }: { lookId: string; reason: string }) => {
+      const res = await fetch("/api/admin/POST/end-chart-look", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lookId, reason }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error ?? "Could not end the look");
+      return body;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["adminChartLooks"] });
+      void queryClient.invalidateQueries({ queryKey: ["adminChartAccess"] });
+    },
+  });
+
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil((query.data?.total ?? 0) / PAGE_SIZE)),
     [query.data?.total],
@@ -129,5 +164,10 @@ export function useChartAccessRecordViewModel() {
     setRetention: retention.mutateAsync,
     savingRetention: retention.isPending,
     retentionError: retention.error instanceof Error ? retention.error.message : null,
+    looks: looksQuery.data ?? [],
+    looksError: looksQuery.error instanceof Error ? looksQuery.error.message : null,
+    endLook: endLook.mutateAsync,
+    endingLook: endLook.isPending,
+    endLookError: endLook.error instanceof Error ? endLook.error.message : null,
   };
 }

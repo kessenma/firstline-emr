@@ -5,6 +5,7 @@
 // choose how long the record is kept. Rules: @firstline/shared/care-team chart-access-record.ts.
 "use client";
 
+import { useState } from "react";
 import { format } from "date-fns";
 import { Download, Smartphone, Monitor, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -22,10 +23,11 @@ import {
   CHART_ACCESS_ACTIONS,
   CHART_ACCESS_ACTION_LABELS,
   CHART_ACCESS_RETENTION_CHOICES,
+  lookTimeLeft,
   type ChartAccessAction,
   type ChartAccessRecordRow,
 } from "@firstline/shared/care-team";
-import { useChartAccessRecordViewModel } from "./ChartAccessRecordViewModel";
+import { useChartAccessRecordViewModel, type AdminLook } from "./ChartAccessRecordViewModel";
 
 const ANY = "__any";
 
@@ -43,6 +45,55 @@ function actionVariant(action: ChartAccessAction): "default" | "secondary" | "de
 export default function ChartAccessRecordView() {
   const vm = useChartAccessRecordViewModel();
   const { filters, setFilters } = vm;
+  const [ending, setEnding] = useState<{ id: string; reason: string } | null>(null);
+
+  // A plain function, not a component: the reason input must keep its focus while typing.
+  const lookRow = (look: AdminLook) => (
+    <tr key={look.id} className="border-b border-border align-top">
+      <td className="py-2 pr-3 text-sm">{personLabel(look.user)}</td>
+      <td className="py-2 pr-3 text-sm">
+        {look.patient.displayName}
+        <div className="text-xs text-muted-foreground font-mono">{look.patient.id.slice(0, 8)}</div>
+      </td>
+      <td className="py-2 pr-3 text-sm max-w-[24rem] break-words">{look.reason}</td>
+      <td className="py-2 pr-3 text-sm whitespace-nowrap">{lookTimeLeft(look.endsAt)}</td>
+      <td className="py-2 text-sm">
+        {ending?.id === look.id ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-56">
+              <Input
+                aria-label="Why the look ends early"
+                placeholder="Reason (optional)"
+                value={ending.reason}
+                onChange={(e) => setEnding({ id: look.id, reason: e.target.value })}
+              />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={vm.endingLook}
+              onClick={() =>
+                void vm
+                  .endLook({ lookId: look.id, reason: ending.reason })
+                  .then(() => setEnding(null))
+                  .catch(() => undefined)
+              }
+            >
+              End now
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEnding(null)}>
+              Keep
+            </Button>
+          </div>
+        ) : (
+          <Button type="button" size="sm" variant="outline" onClick={() => setEnding({ id: look.id, reason: "" })}>
+            End early
+          </Button>
+        )}
+      </td>
+    </tr>
+  );
   const filtered =
     !!filters.userId || !!filters.patientId || !!filters.patient || !!filters.from || !!filters.to || !!filters.action;
 
@@ -96,6 +147,35 @@ export default function ChartAccessRecordView() {
         offline arrive when the phone reconnects. The record can&apos;t be changed.
       </p>
 
+      {/* 24-hour looks running now */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold">24-hour looks running now</h3>
+        {vm.looksError ? (
+          <p className="text-sm text-destructive">{vm.looksError}</p>
+        ) : vm.looks.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody is looking at a chart outside their care team right now.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="py-2 pr-3 font-medium">Person</th>
+                  <th className="py-2 pr-3 font-medium">Patient</th>
+                  <th className="py-2 pr-3 font-medium">Reason</th>
+                  <th className="py-2 pr-3 font-medium">Time left</th>
+                  <th className="py-2 font-medium" />
+                </tr>
+              </thead>
+              <tbody>
+                {vm.looks.map((look) => lookRow(look))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {vm.endLookError && <p className="text-sm text-destructive">{vm.endLookError}</p>}
+      </div>
+
+      <h3 className="text-sm font-semibold pt-2">The record</h3>
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-56">

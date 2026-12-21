@@ -11,6 +11,8 @@
 
 import { sql } from "drizzle-orm";
 import { index, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { users } from "./users";
+import { patients } from "./patients";
 
 export const chartAccessLog = pgTable(
   "chart_access_log",
@@ -42,3 +44,31 @@ export const chartAccessLog = pgTable(
 );
 
 export type ChartAccessLogRow = typeof chartAccessLog.$inferSelect;
+
+// 24-hour looks (@firstline/shared/care-team chart-look.ts): a person the chart rule refuses
+// may open one patient's chart until `expires_at`, with a reason. An admin may end a look early
+// (`revoked_*`). Starting and ending a look are also written to chart_access_log.
+export const chartAccessGrants = pgTable(
+  "chart_access_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    patientId: uuid("patient_id")
+      .notNull()
+      .references(() => patients.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    grantedAt: timestamp("granted_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by").references(() => users.id, { onDelete: "set null" }),
+    revokeReason: text("revoke_reason"),
+  },
+  (t) => [
+    index("chart_access_grants_patient_idx").on(t.patientId, t.expiresAt),
+    index("chart_access_grants_user_idx").on(t.userId, t.expiresAt),
+  ],
+);
+
+export type ChartAccessGrantRow = typeof chartAccessGrants.$inferSelect;

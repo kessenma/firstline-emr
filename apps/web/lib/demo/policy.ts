@@ -119,6 +119,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/beta-features", "allow", WHY.betaFeatures),
   read("/api/admin/GET/call-logs", "allow", WHY.people),
   read("/api/admin/GET/chart-access", "allow", WHY.accessRecord),
+  read("/api/admin/GET/chart-looks", "allow", WHY.accessRecord),
   read("/api/admin/GET/central-notifications", "allow", WHY.announcements),
   read("/api/admin/GET/confirmed-users", "allow", WHY.people),
   read("/api/admin/GET/denied-users", "allow", WHY.people),
@@ -174,6 +175,7 @@ const ADMIN_RULES: DemoRule[] = [
   // ── Writes that are blocked ───────────────────────────────────────────────
   write("/api/admin/POST/deny-existing-users", "block", WHY.lockOut),
   write("/api/admin/POST/chart-access-retention", "block", WHY.accessRetention),
+  write("/api/admin/POST/end-chart-look", "allow", WHY.accessRecord),
   write("/api/admin/POST/admin-mgmt-add", "block", WHY.lockOut),
   write("/api/admin/POST/admin-mgmt-remove", "block", WHY.lockOut),
   write("/api/admin/POST/sign-out-phones", "block", WHY.lockOut),
