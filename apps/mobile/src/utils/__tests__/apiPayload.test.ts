@@ -47,4 +47,16 @@ describe('toApiPayload', () => {
   it('passes null data through', () => {
     expect(toApiPayload('patients', null)).toBeNull();
   });
+
+  it('sends a note author as authorID too, the name the doctor-notes route reads', () => {
+    const author = '11111111-1111-4111-8111-111111111111';
+    const body = toApiPayload('notes', { patient_id: 'p1', author_id: author, content: 'x' });
+    expect(body.authorID).toBe(author);
+    expect(body.authorId).toBe(author);
+  });
+
+  it('adds no author to a note PATCH that did not change it, nor to other tables', () => {
+    expect(toApiPayload('notes', { content: 'x' })).toEqual({ content: 'x' });
+    expect(toApiPayload('patients', { author_id: 'a' }).authorID).toBeUndefined();
+  });
 });

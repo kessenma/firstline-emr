@@ -14,6 +14,7 @@ import {
   encounterIdForCall,
   findLinkableEncounter,
 } from "@/lib/visits/service";
+import { createdNoteAuthor, isNoteAuthorId, noteAuthorFromBody } from "@/lib/notes/noteAuthor";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -118,12 +119,16 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const body = await request.json();
     const {
-      noteType, content, email, authorName, authorID, draft,
+      noteType, content, email, authorName, draft,
       attendingPhysicianId, attendingPhysicianName,
       lastEditorAccountType, lastEditorCareTeamRole,
       encounterId,
-    } = await request.json();
+    } = body;
+    // `authorID` from the web, `authorId` from a phone upload.
+    const authorID = noteAuthorFromBody(body);
+    const createdBy = createdNoteAuthor(body, session.userId);
     const { id } = await params;
 
     console.log("[Debug] Creating note for patient:", id);
@@ -169,7 +174,7 @@ export async function POST(
         noteType: noteType,
         date: new Date(),
         authorName: authorName,
-        authorId: authorID || null,
+        authorId: createdBy,
         attendingPhysicianId: attendingPhysicianId && UUID_REGEX.test(attendingPhysicianId) ? attendingPhysicianId : null,
         attendingPhysicianName: attendingPhysicianName || null,
         content: content,
@@ -183,7 +188,7 @@ export async function POST(
     // Insert 'created' edit record
     await db.insert(noteEdits).values({
       noteId: newNote[0].id,
-      editorId: authorID && UUID_REGEX.test(authorID) ? authorID : null,
+      editorId: createdBy,
       editorName: authorName || null,
       editorAccountType: lastEditorAccountType || null,
       editorCareTeamRole: lastEditorCareTeamRole || null,
@@ -217,11 +222,15 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json();
     const {
-      noteId, noteType, content, email, authorName, authorID, draft,
+      noteId, noteType, content, email, authorName, draft,
       attendingPhysicianId, attendingPhysicianName,
       lastEditorAccountType, lastEditorCareTeamRole,
       skipEditRecord, encounterId,
     } = body;
+    // `authorID` from the web, `authorId` from a phone upload (undefined: not sent).
+    const authorID = noteAuthorFromBody(body);
+    // A note created here is written by the one the body names, else the signed-in sender.
+    const createdBy = createdNoteAuthor(body, session.userId);
     // Editor ID/name: prefer new last_editor_* columns, fall back to legacy field names
     const lastEditedById = body.lastEditorId || body.lastEditedById;
     const lastEditedByName = body.lastEditorName || body.lastEditedByName;
@@ -286,7 +295,7 @@ export async function PATCH(
             noteType: noteType,
             date: new Date(),
             authorName: authorName,
-            authorId: authorID || null,
+            authorId: createdBy,
             attendingPhysicianId: attendingPhysicianId && UUID_REGEX.test(attendingPhysicianId) ? attendingPhysicianId : null,
             attendingPhysicianName: attendingPhysicianName || null,
             content: content,
@@ -300,7 +309,7 @@ export async function PATCH(
         // Insert 'created' edit record
         await db.insert(noteEdits).values({
           noteId: newNote[0].id,
-          editorId: authorID && UUID_REGEX.test(authorID) ? authorID : null,
+          editorId: createdBy,
           editorName: authorName || null,
           editorAccountType: lastEditorAccountType || null,
           editorCareTeamRole: lastEditorCareTeamRole || null,
@@ -325,8 +334,7 @@ export async function PATCH(
       if (email !== undefined) updateData.email = email;
       if (authorName !== undefined) updateData.authorName = authorName;
       if (authorID !== undefined) {
-        updateData.authorId =
-          authorID && UUID_REGEX.test(authorID) ? authorID : null;
+        updateData.authorId = isNoteAuthorId(authorID) ? authorID : null;
       }
       if (draft !== undefined) updateData.draft = draft;
       if (attendingPhysicianId !== undefined) {
@@ -391,7 +399,7 @@ export async function PATCH(
           noteType: noteType,
           date: new Date(),
           authorName: authorName,
-          authorId: authorID || null,
+          authorId: createdBy,
           attendingPhysicianId: attendingPhysicianId && UUID_REGEX.test(attendingPhysicianId) ? attendingPhysicianId : null,
           attendingPhysicianName: attendingPhysicianName || null,
           content: content,
@@ -405,7 +413,7 @@ export async function PATCH(
       // Insert 'created' edit record
       await db.insert(noteEdits).values({
         noteId: newNote[0].id,
-        editorId: authorID && UUID_REGEX.test(authorID) ? authorID : null,
+        editorId: createdBy,
         editorName: authorName || null,
         editorAccountType: lastEditorAccountType || null,
         editorCareTeamRole: lastEditorCareTeamRole || null,
