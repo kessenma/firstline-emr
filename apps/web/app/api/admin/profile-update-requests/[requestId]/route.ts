@@ -15,6 +15,7 @@ import {
   declinedLogChange,
   RequestAlreadyReviewed,
 } from "@/lib/profile/adminGatedChanges";
+import { REQUEST_OUTCOME_LABELS, requestOutcome } from "@firstline/shared/user";
 
 export const dynamic = "force-dynamic";
 
@@ -55,10 +56,11 @@ export async function PATCH(
       );
     }
 
-    // Check if already processed
+    // Check if already processed (withdrawn by its sender or closed by a direct change too)
     if (updateRequest.status !== "pending") {
+      const outcome = requestOutcome(updateRequest);
       return NextResponse.json(
-        { error: `This request has already been ${updateRequest.status}` },
+        { error: `This request is already closed: ${REQUEST_OUTCOME_LABELS[outcome].toLowerCase()}`, outcome },
         { status: 409 },
       );
     }
