@@ -1,6 +1,6 @@
 -- The chart access record is append-only (db/schema/chartAccess.ts): no change, and no removal
 -- except by the retention sweep or the demo reset, which set firstline.chart_access_purge = 'on'
--- for their own transaction. Same SQL as migration 0083; a fresh install applies this file right
+-- for their own transaction. Same SQL as migration 0084; a fresh install applies this file right
 -- after the baseline (POST_BASELINE_FILES in scripts/check-migrations.ts). Idempotent.
 CREATE OR REPLACE FUNCTION "chart_access_log_append_only"() RETURNS trigger
 LANGUAGE plpgsql AS $$

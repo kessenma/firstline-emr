@@ -4,7 +4,7 @@
 // looks). Rules and wording: @firstline/shared/care-team chart-access-record.ts; writes:
 // lib/patient/chartAccessRecord.ts.
 //
-// Append-only: a trigger (migration 0083) refuses UPDATE and DELETE, except a DELETE inside a
+// Append-only: a trigger (migration 0084) refuses UPDATE and DELETE, except a DELETE inside a
 // transaction that set `firstline.chart_access_purge` to 'on' (the retention sweep and the demo
 // reset). user_id and patient_id carry no foreign key on purpose: the record outlives a deleted
 // account or patient.

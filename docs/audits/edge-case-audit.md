@@ -334,5 +334,6 @@ They are fixed in their own branches after Kyle says go.
   specialty charts, anyone else's for 24 hours with a reason, and admins can end a look early.
   web 2612 → 2662 pass, 0 fail; jest 1371 → 1388 passed, failing suites App and
   SharedComponents before and after; shared 597 → 606; types 0 errors (web: the known
-  `migrate-license-keys` one); migrations 0083 and 0084. Sync scoping on the phone is not in
+  `migrate-license-keys` one); migrations 0084 and 0085 (after
+  0083 of `feat/admin-device-settings`). Sync scoping on the phone is not in
   this branch: `docs/features/chart-access-sync.md`.
