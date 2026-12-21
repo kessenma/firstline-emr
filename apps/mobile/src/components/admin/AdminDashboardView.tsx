@@ -166,8 +166,8 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   },
   {
     id: 'patientIntake',
-    title: 'Telegram Bot Settings',
-    subtitle: 'Patient intake configuration',
+    title: 'Telegram Intake Messages',
+    subtitle: 'What the patient bot sends new patients',
     icon: BotMessageSquare,
   },
   {

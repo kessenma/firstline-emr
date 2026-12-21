@@ -1,301 +1,103 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Alert } from 'react-native';
-import axios from 'axios';
-import { getApiUrl } from '../../config';
-import { storageUtils } from '../../utils/storage';
+// apps/mobile/src/viewModels/admin/usePatientIntakeViewModel.ts
+// Admin → Telegram Intake Messages. Loads and saves the patient bot's intake and
+// confirmation texts through the web admin's routes (adminApi.getPatientIntake /
+// updatePatientIntake). The section used to show bot settings from routes the server never
+// had (edge audit API-7); the bot's token and other settings stay server-side.
+import { useCallback, useEffect, useState } from 'react';
+import { adminApi } from '../../utils/admin/adminApi';
+import {
+  EMPTY_INTAKE_MESSAGES,
+  intakeMessagesChanged,
+  intakeMessagesProblem,
+  latestIntakeMessages,
+  type IntakeMessages,
+  type IntakeMessagesState,
+} from '../../utils/patientIntakeMessages';
 
-// Bot Settings Interface
-export interface BotSettings {
-  botToken: string;
-  botUsername: string;
-  welcomeMessage: string;
-  helpMessage: string;
-  isActive: boolean;
-  allowedUsers: string[]; // User IDs or usernames
-  adminChatId: string;
-  notificationsChatId: string;
-  autoResponseEnabled: boolean;
-  workingHoursStart: string; // HH:mm format
-  workingHoursEnd: string; // HH:mm format
-  timezone: string;
-  maxIntakesPerDay: number;
-  enableLogging: boolean;
-}
+export type SaveIntakeResult = { ok: true } | { ok: false; message: string };
 
-// Intake Statistics Interface
-export interface IntakeStatistics {
-  totalIntakes: number;
-  todayIntakes: number;
-  weekIntakes: number;
-  monthIntakes: number;
-  averageResponseTime: number; // in minutes
-  activeUsers: number;
-  completedIntakes: number;
-  pendingIntakes: number;
-  lastIntakeTimestamp?: string;
-  popularTimeSlots: Array<{ hour: number; count: number }>;
-  intakesByDay: Array<{ date: string; count: number }>;
-}
-
-// ViewModel Interface
 export interface UsePatientIntakeViewModel {
-  // Settings State
-  settings: BotSettings | null;
-  originalSettings: BotSettings | null;
+  /** The texts being edited. */
+  draft: IntakeMessages;
+  /** What the server has. */
+  saved: IntakeMessagesState;
+  setIntakeMessage: (text: string) => void;
+  setConfirmationMessage: (text: string) => void;
   hasUnsavedChanges: boolean;
-  
-  // Statistics State
-  statistics: IntakeStatistics | null;
-  
-  // Loading States
-  isLoadingSettings: boolean;
-  isLoadingStatistics: boolean;
+  isLoading: boolean;
   isSaving: boolean;
-  
-  // Error State
-  error: string | null;
-  
-  // Actions
-  fetchBotSettings: () => Promise<void>;
-  fetchIntakeStatistics: () => Promise<void>;
-  updateSetting: <K extends keyof BotSettings>(key: K, value: BotSettings[K]) => void;
-  saveSettings: () => Promise<void>;
-  resetSettings: () => void;
-  testBotConnection: () => Promise<void>;
-  refreshData: () => Promise<void>;
+  /** Set when loading failed; the form then stays hidden. */
+  loadError: string | null;
+  load: () => Promise<void>;
+  save: () => Promise<SaveIntakeResult>;
+  discardChanges: () => void;
 }
+
+const toDraft = (s: IntakeMessages): IntakeMessages => ({
+  intakeMessage: s.intakeMessage,
+  confirmationMessage: s.confirmationMessage,
+});
 
 export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
-  const [settings, setSettings] = useState<BotSettings | null>(null);
-  const [originalSettings, setOriginalSettings] = useState<BotSettings | null>(null);
-  const [statistics, setStatistics] = useState<IntakeStatistics | null>(null);
-  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
-  const [isLoadingStatistics, setIsLoadingStatistics] = useState(false);
+  const [saved, setSaved] = useState<IntakeMessagesState>(EMPTY_INTAKE_MESSAGES);
+  const [draft, setDraft] = useState<IntakeMessages>(toDraft(EMPTY_INTAKE_MESSAGES));
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Check if there are unsaved changes
-  const hasUnsavedChanges = JSON.stringify(settings) !== JSON.stringify(originalSettings);
-
-  // Fetch bot settings from API
-  const fetchBotSettings = useCallback(async () => {
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
     try {
-      setIsLoadingSettings(true);
-      setError(null);
-
-      const token = storageUtils.getToken();
-      const apiUrl = getApiUrl();
-
-      const response = await axios.get(`${apiUrl}/admin/GET/bot-settings`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const botSettings: BotSettings = response.data.settings || {
-        botToken: '',
-        botUsername: '',
-        welcomeMessage: 'Welcome! Please provide your patient information.',
-        helpMessage: 'Type /help for assistance.',
-        isActive: false,
-        allowedUsers: [],
-        adminChatId: '',
-        notificationsChatId: '',
-        autoResponseEnabled: true,
-        workingHoursStart: '08:00',
-        workingHoursEnd: '17:00',
-        timezone: 'UTC',
-        maxIntakesPerDay: 50,
-        enableLogging: true,
-      };
-
-      setSettings(botSettings);
-      setOriginalSettings(botSettings);
+      const response = await adminApi.getPatientIntake();
+      const latest = latestIntakeMessages(response.patientIntakes);
+      setSaved(latest);
+      setDraft(toDraft(latest));
     } catch (err) {
-      const errorMessage = axios.isAxiosError(err)
-        ? err.response?.data?.message || err.message
-        : 'Failed to fetch bot settings';
-      setError(errorMessage);
-      console.error('Fetch bot settings error:', err);
+      setLoadError(err instanceof Error ? err.message : 'Failed to load the intake messages');
     } finally {
-      setIsLoadingSettings(false);
+      setIsLoading(false);
     }
   }, []);
 
-  // Fetch intake statistics from API
-  const fetchIntakeStatistics = useCallback(async () => {
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const save = useCallback(async (): Promise<SaveIntakeResult> => {
+    const problem = intakeMessagesProblem(draft);
+    if (problem) return { ok: false, message: problem };
+    setIsSaving(true);
     try {
-      setIsLoadingStatistics(true);
-      setError(null);
-
-      const token = storageUtils.getToken();
-      const apiUrl = getApiUrl();
-
-      const response = await axios.get(`${apiUrl}/admin/GET/bot-statistics`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const response = await adminApi.updatePatientIntake({
+        intakeMessage: draft.intakeMessage.trim(),
+        confirmationMessage: draft.confirmationMessage.trim(),
       });
-
-      const stats: IntakeStatistics = response.data.statistics || {
-        totalIntakes: 0,
-        todayIntakes: 0,
-        weekIntakes: 0,
-        monthIntakes: 0,
-        averageResponseTime: 0,
-        activeUsers: 0,
-        completedIntakes: 0,
-        pendingIntakes: 0,
-        popularTimeSlots: [],
-        intakesByDay: [],
+      const latest = latestIntakeMessages([response.patientIntake]);
+      setSaved(latest);
+      setDraft(toDraft(latest));
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : 'Failed to save the intake messages',
       };
-
-      setStatistics(stats);
-    } catch (err) {
-      console.error('Fetch statistics error:', err);
-      // Don't set error here as it's not critical
-    } finally {
-      setIsLoadingStatistics(false);
-    }
-  }, []);
-
-  // Update a single setting
-  const updateSetting = useCallback(
-    <K extends keyof BotSettings>(key: K, value: BotSettings[K]) => {
-      if (!settings) return;
-
-      setSettings(prev => {
-        if (!prev) return prev;
-        return { ...prev, [key]: value };
-      });
-    },
-    [settings]
-  );
-
-  // Save settings to API
-  const saveSettings = useCallback(async () => {
-    if (!settings) {
-      Alert.alert('Error', 'No settings to save');
-      return;
-    }
-
-    // Validation
-    if (settings.isActive && !settings.botToken) {
-      Alert.alert('Validation Error', 'Bot token is required when bot is active');
-      return;
-    }
-
-    if (settings.maxIntakesPerDay < 1) {
-      Alert.alert('Validation Error', 'Max intakes per day must be at least 1');
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      setError(null);
-
-      const token = storageUtils.getToken();
-      const apiUrl = getApiUrl();
-
-      await axios.post(
-        `${apiUrl}/admin/POST/bot-settings`,
-        { settings },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      // Update original settings to match saved settings
-      setOriginalSettings(settings);
-
-      Alert.alert('Success', 'Bot settings saved successfully');
-    } catch (err) {
-      const errorMessage = axios.isAxiosError(err)
-        ? err.response?.data?.message || err.message
-        : 'Failed to save bot settings';
-      setError(errorMessage);
-      Alert.alert('Error', errorMessage);
-      console.error('Save settings error:', err);
     } finally {
       setIsSaving(false);
     }
-  }, [settings]);
-
-  // Reset settings to original values
-  const resetSettings = useCallback(() => {
-    if (originalSettings) {
-      setSettings(originalSettings);
-    }
-  }, [originalSettings]);
-
-  // Test bot connection
-  const testBotConnection = useCallback(async () => {
-    if (!settings?.botToken) {
-      Alert.alert('Error', 'Bot token is required to test connection');
-      return;
-    }
-
-    try {
-      const token = storageUtils.getToken();
-      const apiUrl = getApiUrl();
-
-      const response = await axios.post(
-        `${apiUrl}/admin/POST/test-bot-connection`,
-        { botToken: settings.botToken },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      if (response.data.success) {
-        Alert.alert(
-          'Connection Successful',
-          `Bot @${response.data.botUsername} is responding correctly.`
-        );
-      } else {
-        Alert.alert('Connection Failed', response.data.message || 'Unable to connect to bot');
-      }
-    } catch (err) {
-      const errorMessage = axios.isAxiosError(err)
-        ? err.response?.data?.message || err.message
-        : 'Failed to test bot connection';
-      Alert.alert('Error', errorMessage);
-      console.error('Test connection error:', err);
-    }
-  }, [settings?.botToken]);
-
-  // Refresh all data
-  const refreshData = useCallback(async () => {
-    await Promise.all([fetchBotSettings(), fetchIntakeStatistics()]);
-  }, [fetchBotSettings, fetchIntakeStatistics]);
-
-  // Fetch data on mount
-  useEffect(() => {
-    fetchBotSettings();
-    fetchIntakeStatistics();
-  }, [fetchBotSettings, fetchIntakeStatistics]);
+  }, [draft]);
 
   return {
-    settings,
-    originalSettings,
-    hasUnsavedChanges,
-    statistics,
-    isLoadingSettings,
-    isLoadingStatistics,
+    draft,
+    saved,
+    setIntakeMessage: text => setDraft(d => ({ ...d, intakeMessage: text })),
+    setConfirmationMessage: text => setDraft(d => ({ ...d, confirmationMessage: text })),
+    hasUnsavedChanges: intakeMessagesChanged(draft, saved),
+    isLoading,
     isSaving,
-    error,
-    fetchBotSettings,
-    fetchIntakeStatistics,
-    updateSetting,
-    saveSettings,
-    resetSettings,
-    testBotConnection,
-    refreshData,
+    loadError,
+    load,
+    save,
+    discardChanges: () => setDraft(toDraft(saved)),
   };
 };
