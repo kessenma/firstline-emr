@@ -1,15 +1,13 @@
 // apps/web/lib/api.ts
 import { clearanceRefusalOf } from "@firstline/shared/anesthesia";
-import type { PatientFieldSelection } from "@/types/patient";
 
 export const fetchPatients = async (
-  fields: PatientFieldSelection = "minimal",
   cursor?: string,
   limit: number = 20,
   /** "All Patients" view — returns active AND discharged from one cursor. */
   includeDischarged: boolean = false,
 ) => {
-  const params = new URLSearchParams({ fields });
+  const params = new URLSearchParams();
   if (cursor) params.append("cursor", cursor);
   params.append("limit", limit.toString());
   if (includeDischarged) params.append("scope", "all");
@@ -24,11 +22,10 @@ export const fetchPatients = async (
 };
 
 export const fetchArchivedPatients = async (
-  fields: PatientFieldSelection = "minimal",
   cursor?: string,
   limit: number = 20,
 ) => {
-  const params = new URLSearchParams({ fields });
+  const params = new URLSearchParams();
   if (cursor) params.append("cursor", cursor);
   params.append("limit", limit.toString());
 
@@ -42,11 +39,10 @@ export const fetchArchivedPatients = async (
 };
 
 export const fetchUnassignedSpecialtyPatients = async (
-  fields: PatientFieldSelection = "minimal",
   cursor?: string,
   limit: number = 20,
 ) => {
-  const params = new URLSearchParams({ fields });
+  const params = new URLSearchParams();
   if (cursor) params.append("cursor", cursor);
   params.append("limit", limit.toString());
 
@@ -113,56 +109,32 @@ export const updatePatient = async (id: string, data: any) => {
 };
 
 /**
- * Fetch unread message counts for multiple chat IDs in a single batch request
+ * Unread message counts for many patients in one request (the patient list
+ * carries no Telegram chat ids).
  *
- * @param chatIds - Array of Telegram chat IDs
- * @returns Map of chatId -> unread message count
+ * @param patientIds - Patient ids (only those with a Telegram chat matter)
+ * @returns Map of patientId -> unread message count
  */
 export const fetchBatchUnreadMessages = async (
-  chatIds: string[],
+  patientIds: string[],
 ): Promise<Record<string, number>> => {
-  // Handle edge cases
-  if (!chatIds || chatIds.length === 0) {
-    console.log("[Batch API] No chat IDs to fetch");
-    return {};
-  }
-
-  // Remove duplicates
-  const uniqueChatIds = [...new Set(chatIds)];
-
-  console.log(
-    `[Batch API] Fetching unread messages for ${uniqueChatIds.length} chats`,
-  );
-
+  const unique = [...new Set(patientIds ?? [])];
+  if (unique.length === 0) return {};
   try {
     const response = await fetch("/api/telegram/unread-messages/batch", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ chatIds: uniqueChatIds }),
+      body: JSON.stringify({ patientIds: unique }),
     });
-
     if (!response.ok) {
-      console.error(
-        "[Batch API] Failed to fetch batch unread messages:",
-        response.status,
-        response.statusText,
-      );
-      // Return empty map on error - don't break the dashboard
+      console.error("[Batch API] Failed to fetch batch unread messages:", response.status);
+      // Don't break the dashboard over the counts.
       return {};
     }
-
-    const data = await response.json();
-    console.log(
-      `[Batch API] Successfully received unread counts for ${Object.keys(data).length} chats`,
-    );
-
-    return data;
+    return await response.json();
   } catch (error) {
     console.error("[Batch API] Error fetching batch unread messages:", error);
-    // Return empty map on error - graceful degradation
     return {};
   }
 };

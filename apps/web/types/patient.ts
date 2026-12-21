@@ -128,7 +128,3 @@ export type PatientWithMessages<T = PatientListItem> = T & {
   unreadMessages: number;
 };
 
-/**
- * Field selection option for API queries
- */
-export type PatientFieldSelection = "minimal" | "full";

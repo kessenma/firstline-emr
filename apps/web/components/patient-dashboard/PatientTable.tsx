@@ -115,7 +115,7 @@ export function PatientTable({
           columns={columns}
           rowClassName={(patient) => {
             const classes: string[] = [];
-            if (!patient.telegramChatId) classes.push("bg-muted");
+            if (!patient.hasTelegram) classes.push("bg-muted");
             if (recentlyChangedIds?.has(patient.id)) classes.push("realtime-highlight-row");
             return classes.join(" ");
           }}
@@ -138,10 +138,7 @@ export function PatientTable({
               <PatientMobileActions
                 patient={patient}
                 onChat={(patient: PatientWithMessages) => {
-                  // Handle chat action
-                  if (patient.telegramChatId) {
-                    router.push(`/chat/${patient.telegramChatId}`);
-                  }
+                  if (patient.hasTelegram) handleChatClick(patient);
                 }}
                 onNotes={(patient: PatientWithMessages) => {
                   // This function is now handled directly in PatientMobileActions

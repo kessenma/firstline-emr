@@ -85,7 +85,7 @@ export function usePatientMutations(
     )
 
     const handleStatusChange = useCallback(
-        async (value: Patient["status"], row: Patient, index?: number) => {
+        async (value: Patient["status"], row: PatientWithMessages, index?: number) => {
             const patientId = getPatientId(row)
             console.log("🔴 handleStatusChange called:", { value, patientId, index })
 
