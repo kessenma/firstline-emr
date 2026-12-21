@@ -81,6 +81,8 @@ export interface FormLayoutProps {
     ScrollViewProps,
     'children' | 'contentContainerStyle' | 'style' | 'ref'
   >;
+  /** Fill behind the footer and the room under it ('transparent' over a picture). */
+  background?: string;
   /** testID of the scrolling body; the footer is `${testID}-footer`. */
   testID?: string;
 }
@@ -96,6 +98,7 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   footerStyle,
   bottomInset,
   scrollProps,
+  background: backgroundProp,
   testID,
 }) => {
   const colors = useThemeColors();
@@ -150,7 +153,8 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const Body: React.ComponentType<any> = inSheet
     ? BottomSheetScrollView
     : ScrollView;
-  const background = inSheet ? colors.surface : colors.background;
+  const background =
+    backgroundProp ?? (inSheet ? colors.surface : colors.background);
 
   return (
     <View
