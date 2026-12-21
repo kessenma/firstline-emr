@@ -271,7 +271,10 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                             {/* A Triage account keeps its specialties (admins switch people between
                                 the two), so a non-admin sees and can remove them while there are any. */}
                             {(vm.profile.accountType === "Doctor" ||
-                                (!canEditGated && (vm.profile.doctorSpecialty?.length ?? 0) > 0)) && (
+                                (!canEditGated &&
+                                    ((vm.profile.doctorSpecialty?.length ?? 0) > 0 ||
+                                        ownActionNote?.field === "doctorSpecialty" ||
+                                        !!pendingRequestFor(changeRequests.requests, "doctorSpecialty")))) && (
                             <DoctorSpecialties
                                 specialties={canEditGated ? specialties : (vm.profile.doctorSpecialty ?? []) as DoctorSpecialtyList[]}
                                 isEditing={vm.isEditing && canEditGated}

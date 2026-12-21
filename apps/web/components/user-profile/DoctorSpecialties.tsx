@@ -61,7 +61,7 @@ export function DoctorSpecialties({
                     </div>
                 ))
                 : specialties.map((specialty, index) => (
-                    <div key={index} className="flex items-end gap-2">
+                    <div key={index} className="flex items-center gap-2">
                         <ReadOnlyField
                             fieldName={`doctorSpecialty${index + 1}`}
                             fieldLabel={`Specialty ${index + 1}`}
@@ -77,7 +77,7 @@ export function DoctorSpecialties({
                                 onClick={() => onRemoveOwn(specialty)}
                                 aria-label={`Remove ${specialty}`}
                                 data-testid={`remove-specialty-${index}`}
-                                className="text-red-700 dark:text-red-400"
+                                className="mt-2 text-red-700 dark:text-red-400"
                             >
                                 <Trash2 className="h-4 w-4" />
                                 <span>Remove</span>
