@@ -77,6 +77,26 @@ export function checkGatedValue(
   return { ok: true, value: unique };
 }
 
+/** A specialty list as stored: a list of strings (a single string counts as a list of one). */
+export function specialtyList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((s): s is string => typeof s === 'string');
+  return typeof value === 'string' && value ? [value] : [];
+}
+
+/**
+ * Does `requested` only take specialties away from `stored`? Kyle's rule: a person may remove
+ * their own specialties without an admin; adding one still needs a request. Nothing removed
+ * (the same list) is not a removal.
+ */
+export function isSpecialtyRemovalOnly(stored: unknown, requested: unknown): boolean {
+  if (!Array.isArray(requested) && typeof requested !== 'string') return false;
+  const before = new Set(specialtyList(stored));
+  const after = new Set(specialtyList(requested));
+  if (after.size >= before.size) return false;
+  for (const s of after) if (!before.has(s)) return false;
+  return true;
+}
+
 /** Same stored value? Specialties compare as a set (order is not a change). */
 export function sameGatedValue(field: AdminGatedProfileField, a: unknown, b: unknown): boolean {
   if (field === 'doctorSpecialty') {
@@ -110,6 +130,39 @@ export interface ProfileRequestSummary {
   requestedAt?: string;
 }
 
+// A request closes in four ways. The database knows only pending / approved / denied
+// (`request_status`), so the two closings no admin decided are stored as one of those with a
+// fixed note: withdrawn by the person (status denied) and closed by an admin's direct change of
+// the field (approved when the admin set what was asked for, else denied).
+
+/** Review note of a request its sender withdrew. */
+export const REQUEST_WITHDRAWN_NOTE = 'Withdrawn by the person who asked.';
+/** Review note of a request closed because an admin changed the field directly. */
+export const REQUEST_SUPERSEDED_NOTE = 'Closed: an admin changed this directly.';
+
+export type ProfileRequestOutcome = 'pending' | 'approved' | 'declined' | 'withdrawn' | 'superseded';
+
+/** How a request ended, as people read it. */
+export function requestOutcome(request: { status: string; reviewNotes?: string | null }): ProfileRequestOutcome {
+  if (request.status === 'pending') return 'pending';
+  if (request.reviewNotes === REQUEST_WITHDRAWN_NOTE) return 'withdrawn';
+  if (request.reviewNotes === REQUEST_SUPERSEDED_NOTE) return 'superseded';
+  return request.status === 'approved' ? 'approved' : 'declined';
+}
+
+export const REQUEST_OUTCOME_LABELS: Record<ProfileRequestOutcome, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  declined: 'Declined',
+  withdrawn: 'Withdrawn',
+  superseded: 'Closed by a direct change',
+};
+
+/** Request routes for one request, under the API base: PATCH `{ action: 'withdraw' }`. */
+export function profileRequestPath(requestId: string): string {
+  return `${PROFILE_UPDATE_REQUESTS_PATH}/${encodeURIComponent(requestId)}`;
+}
+
 /** The open (pending) request for a field, newest first if there are several. */
 export function pendingRequestFor<R extends ProfileRequestSummary>(
   requests: readonly R[] | null | undefined,
@@ -132,9 +185,16 @@ export interface ProfileLogChange {
   oldValue: unknown;
   newValue: unknown;
   requestId?: string;
-  decision?: 'approved' | 'denied';
+  /**
+   * approved / denied: an admin decided a request. withdrawn: its sender took it back.
+   * superseded: an admin changed the field directly while it was open. restored: put back
+   * after a re-approval (account memberships). notRestored: re-approved too late for that.
+   */
+  decision?: 'approved' | 'denied' | 'withdrawn' | 'superseded' | 'restored' | 'notRestored';
   requestedValue?: unknown;
   reviewNotes?: string | null;
+  /** Rows an account denial removed, so a re-approval can put them back. */
+  removed?: unknown;
 }
 
 /** Field name for a log line: the gated labels, otherwise "firstName" → "First name". */
@@ -150,6 +210,12 @@ export function profileLogChangeNote(change: ProfileLogChange): string | null {
   if (change.decision === 'denied') {
     const asked = `Request declined (asked for: ${describeGatedValue(change.requestedValue)})`;
     return change.reviewNotes ? `${asked}. ${change.reviewNotes}` : asked;
+  }
+  if (change.decision === 'withdrawn') {
+    return `Request withdrawn (asked for: ${describeGatedValue(change.requestedValue)})`;
+  }
+  if (change.decision === 'superseded') {
+    return `Open request closed by this change (asked for: ${describeGatedValue(change.requestedValue)})`;
   }
   return null;
 }
