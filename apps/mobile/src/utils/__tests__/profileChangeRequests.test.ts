@@ -6,8 +6,12 @@ import {
   initialChoice,
   pendingLine,
   profileSaveRefusal,
+  removeOwnSpecialty,
+  removeSpecialtyPrompt,
   sendChangeRequest,
   toggleSpecialty,
+  withdrawChangeRequest,
+  withdrawPrompt,
   withoutGatedFields,
 } from '../profileChangeRequests';
 
@@ -157,5 +161,67 @@ describe('the request sheet', () => {
       'Requested: None. Waiting for an admin.',
     );
     expect(pendingLine(null)).toBeNull();
+  });
+});
+
+describe('withdrawChangeRequest (follow-up)', () => {
+  it('sends PATCH { action: withdraw } for that request', async () => {
+    const fetchImpl = jest.fn(async () => reply(200, { message: 'Request withdrawn' }));
+    const result = await withdrawChangeRequest(API, 'tok', 'r 1', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result).toEqual({ ok: true, message: 'Request withdrawn.' });
+    expect(fetchImpl).toHaveBeenCalledWith(`${API}/profile-update-requests/r%201`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'withdraw' }),
+    });
+  });
+
+  it("the server's reason when refused; a server without the route says so", async () => {
+    const refused = jest.fn(async () => reply(409, { error: 'An admin reviewed this request a moment ago.' }));
+    expect(await withdrawChangeRequest(API, 'tok', 'r1', { fetchImpl: refused as unknown as typeof fetch })).toEqual({
+      ok: false,
+      message: 'An admin reviewed this request a moment ago.',
+    });
+    const missing = jest.fn(async () => reply(404, null));
+    const old = await withdrawChangeRequest(API, 'tok', 'r1', { fetchImpl: missing as unknown as typeof fetch });
+    expect(old.ok).toBe(false);
+    expect(old.message).toContain("can't withdraw");
+    const offline = jest.fn(async () => {
+      throw new Error('Network request failed');
+    });
+    expect((await withdrawChangeRequest(API, 'tok', 'r1', { fetchImpl: offline as unknown as typeof fetch })).ok).toBe(false);
+  });
+
+  it('the confirmation names what was asked for', () => {
+    const open = { id: 'p', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending' };
+    expect(withdrawPrompt(open).message).toContain('You asked for: Triage.');
+    expect(withdrawPrompt(null).title).toBe('Withdraw this request?');
+  });
+});
+
+describe('removeOwnSpecialty (follow-up)', () => {
+  it('PATCHes removeSpecialty and returns the stored list', async () => {
+    const fetchImpl = jest.fn(async () => reply(200, { id: 'u1', doctorSpecialty: ['Spine'] }));
+    const result = await removeOwnSpecialty(API, 'tok', 'u1', 'Foot & Ankle', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result).toEqual({ ok: true, doctorSpecialty: ['Spine'], message: 'Foot & Ankle removed.' });
+    expect(fetchImpl).toHaveBeenCalledWith(`${API}/user/u1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ removeSpecialty: 'Foot & Ankle' }),
+    });
+  });
+
+  it('a server that still gates removals points to "Request a change"', async () => {
+    const fetchImpl = jest.fn(async () => reply(403, { code: 'ADMIN_APPROVAL_REQUIRED', error: 'x' }));
+    const result = await removeOwnSpecialty(API, 'tok', 'u1', 'Spine', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('Request a change');
+  });
+
+  it('the confirmation says adding it back needs an admin', () => {
+    expect(removeSpecialtyPrompt('Spine')).toEqual({
+      title: 'Remove Spine?',
+      message: 'Adding it back later needs an admin to approve it.',
+    });
   });
 });
