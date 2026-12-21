@@ -346,8 +346,42 @@ describe('rights from the server', () => {
     await waitFor(() => expect(result.current.user).toBeNull());
     expect(authService.logout).toHaveBeenCalledTimes(1);
     expect(signedOut).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).toHaveBeenCalledWith('Signed out', expect.any(String));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'Your session has ended. Sign in again to continue.',
+    );
     unsubscribe();
+  });
+
+  it('says why when the server names the reason', async () => {
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 401,
+      body: { error: 'Unauthorized', code: 'SIGNED_OUT_ELSEWHERE' },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'You were signed out because your password changed or you signed out on all devices. ' +
+        'Sign in again to continue.',
+    );
+  });
+
+  it('says the account is no longer approved when the server answers authorized: false', async () => {
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 200,
+      body: { id: approved.id, authorized: false },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'Your account is no longer approved. Ask an admin if you think this is a mistake.',
+    );
   });
 
   it('keeps the user when the server cannot be reached', async () => {

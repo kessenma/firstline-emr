@@ -38,6 +38,7 @@ import {
   shouldRefreshRights,
   withoutTokens,
 } from '../utils/sessionUser';
+import { SESSION_ENDED_TITLE, sessionEndedMessage } from '../utils/sessionEnded';
 import type { SessionUser } from '../types/session';
 
 // How long login will wait for the first sync before carrying on without it.
@@ -431,9 +432,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const decision = decideRightsRefresh(latest, reply);
       if (decision.kind === 'signOut') {
-        console.log('[AuthContext] The server ended this session; signing out');
+        console.log(`[AuthContext] The server ended this session (${decision.reason}); signing out`);
         await logout();
-        Alert.alert('Signed out', 'Your session has ended. Sign in again to continue.');
+        Alert.alert(SESSION_ENDED_TITLE, sessionEndedMessage(decision.reason));
         return;
       }
       if (decision.kind === 'update') {

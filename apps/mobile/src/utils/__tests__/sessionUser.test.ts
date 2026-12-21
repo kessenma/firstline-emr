@@ -61,14 +61,39 @@ describe('decideRightsRefresh', () => {
     expect(decideRightsRefresh(user, { status: 200, body: null })).toEqual({ kind: 'keep' });
   });
 
-  it('signs out on 401', () => {
+  it('signs out on 401; without a code the reason is unknown', () => {
     expect(decideRightsRefresh(user, { status: 401, body: { error: 'Unauthorized' } })).toEqual({
       kind: 'signOut',
+      reason: 'unknown',
     });
+    expect(decideRightsRefresh(user, { status: 401, body: null })).toEqual({
+      kind: 'signOut',
+      reason: 'unknown',
+    });
+    expect(
+      decideRightsRefresh(user, { status: 401, body: { error: 'Unauthorized', code: 'SOMETHING_NEW' } }),
+    ).toEqual({ kind: 'signOut', reason: 'unknown' });
+  });
+
+  it("takes the reason from the 401's code", () => {
+    const reasonFor = (code: string) => {
+      const decision = decideRightsRefresh(user, {
+        status: 401,
+        body: { error: 'Unauthorized', code },
+      });
+      return decision.kind === 'signOut' ? decision.reason : decision.kind;
+    };
+    expect(reasonFor('SESSION_EXPIRED')).toBe('expired');
+    expect(reasonFor('ACCOUNT_REMOVED')).toBe('removed');
+    expect(reasonFor('ACCOUNT_NOT_APPROVED')).toBe('not_approved');
+    expect(reasonFor('SIGNED_OUT_ELSEWHERE')).toBe('signed_out_elsewhere');
   });
 
   it('signs out when the server says the account is not approved', () => {
-    expect(decideRightsRefresh(user, ok({ authorized: false }))).toEqual({ kind: 'signOut' });
+    expect(decideRightsRefresh(user, ok({ authorized: false }))).toEqual({
+      kind: 'signOut',
+      reason: 'not_approved',
+    });
   });
 
   it('keeps the user when nothing the phone decides with changed', () => {
