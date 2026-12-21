@@ -10,12 +10,14 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/
 import { History } from "lucide-react"
 import { useUserProfile } from "./UserProfileContext"
 import { cn } from "@/lib/utils"
+import {
+    profileLogChangeNote,
+    profileLogFieldLabel,
+    type ProfileLogChange,
+} from "@firstline/shared/user"
 
-interface ProfileChange {
-    field: string
-    oldValue: any
-    newValue: any
-}
+// Entries for account type / specialty requests also carry the decision (Phase 6).
+type ProfileChange = ProfileLogChange
 
 interface UserProfileLog {
     id: string
@@ -36,9 +38,11 @@ interface PaginationData {
 interface UserProfileLogViewerProps {
     userId?: string // Optional - if provided, only show logs for this user
     className?: string
+    /** Start expanded (e.g. inside a dialog that exists only to show the log). */
+    defaultOpen?: boolean
 }
 
-export function UserProfileLogViewer({ userId, className }: UserProfileLogViewerProps) {
+export function UserProfileLogViewer({ userId, className, defaultOpen = false }: UserProfileLogViewerProps) {
     const [logs, setLogs] = useState<UserProfileLog[]>([])
     const { setToast } = useToast()
     const [pagination, setPagination] = useState<PaginationData>({
@@ -99,9 +103,7 @@ export function UserProfileLogViewer({ userId, className }: UserProfileLogViewer
     }
 
     // Format field names for display
-    const formatFieldName = (field: string) => {
-        return field.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())
-    }
+    const formatFieldName = (field: string) => profileLogFieldLabel(field)
 
     // Format values for display
     const formatValue = (value: any) => {
@@ -118,7 +120,7 @@ export function UserProfileLogViewer({ userId, className }: UserProfileLogViewer
 
     return (
         <Card className={cn("w-full max-w-3xl mx-auto", className)} backgroundColor="card" shadowSize="lg">
-            <Accordion type="single" collapsible>
+            <Accordion type="single" collapsible defaultValue={defaultOpen ? "logs" : undefined}>
                 <AccordionItem value="logs" className="border-none">
                     <AccordionTrigger className="px-6 py-4">
                         <div className="flex items-center gap-2 transition-colors border border-border p-2 rounded-2xl hover:bg-accent hover:text-accent-foreground">
@@ -155,13 +157,21 @@ export function UserProfileLogViewer({ userId, className }: UserProfileLogViewer
                                                     </tr>
                                                     </thead>
                                                     <tbody>
-                                                    {log.changes.map((change, index) => (
-                                                        <tr key={index} className="border-b border-border">
-                                                            <td className="py-2">{formatFieldName(change.field)}</td>
-                                                            <td className="py-2">{formatValue(change.oldValue)}</td>
-                                                            <td className="py-2">{formatValue(change.newValue)}</td>
-                                                        </tr>
-                                                    ))}
+                                                    {log.changes.map((change, index) => {
+                                                        const note = profileLogChangeNote(change)
+                                                        return (
+                                                            <tr key={index} className="border-b border-border align-top">
+                                                                <td className="py-2">{formatFieldName(change.field)}</td>
+                                                                <td className="py-2">{formatValue(change.oldValue)}</td>
+                                                                <td className="py-2">
+                                                                    {formatValue(change.newValue)}
+                                                                    {note && (
+                                                                        <div className="text-xs text-muted-foreground mt-1">{note}</div>
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        )
+                                                    })}
                                                     </tbody>
                                                 </table>
                                             </div>

@@ -46,6 +46,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
     handlePageChange,
     formatFieldName,
     formatValue,
+    changeNote,
   } = useUserEditLogsViewModel();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -364,6 +365,11 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                                   {formatValue(change.newValue)}
                                                 </div>
                                               </div>
+                                              {changeNote(change) && (
+                                                <div className="text-xs text-muted-foreground">
+                                                  {changeNote(change)}
+                                                </div>
+                                              )}
                                             </div>
                                           </div>
                                         ))}

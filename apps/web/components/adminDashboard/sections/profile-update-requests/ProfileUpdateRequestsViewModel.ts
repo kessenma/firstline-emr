@@ -11,7 +11,8 @@ export type { ProfileUpdateRequest };
 
 export function useProfileUpdateRequestsViewModel() {
   const { data: session } = useSession();
-  const token = (session?.user as any)?.token;
+  // The web session is the cookie: web sessions carry no Bearer token (it is undefined), and
+  // waiting for one kept this list from ever loading.
   const isAdmin = (session?.user as any)?.isAdmin;
   const queryClient = useQueryClient();
   const { setToast } = useToast();
@@ -26,7 +27,7 @@ export function useProfileUpdateRequestsViewModel() {
     queryFn: async () => {
       const statusParam = filterStatus === 'all' ? '' : `?status=${filterStatus}`;
       const res = await fetch(`/api/admin/profile-update-requests${statusParam}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'same-origin',
       });
       if (!res.ok) {
         const errorData = await res.json();
@@ -34,7 +35,7 @@ export function useProfileUpdateRequestsViewModel() {
       }
       return res.json();
     },
-    enabled: !!token && !!isAdmin,
+    enabled: !!isAdmin,
   });
 
   const requests: ProfileUpdateRequest[] = useMemo(() => data?.requests || [], [data]);
@@ -76,13 +77,12 @@ export function useProfileUpdateRequestsViewModel() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ action, reviewNotes }),
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.error || `Failed to ${action} request`);
       }
 
@@ -112,9 +112,6 @@ export function useProfileUpdateRequestsViewModel() {
     mutationFn: async (requestId: string) => {
       const res = await fetch(`/api/admin/profile-update-requests/${requestId}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       if (!res.ok) {

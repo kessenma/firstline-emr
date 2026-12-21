@@ -6,12 +6,14 @@ import { useSession } from "next-auth/react"
 import { useToast } from "@/components/hooks/useToast"
 import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
+import {
+    profileLogChangeNote,
+    profileLogFieldLabel,
+    type ProfileLogChange,
+} from "@firstline/shared/user"
 
-interface ProfileChange {
-    field: string
-    oldValue: any
-    newValue: any
-}
+// Entries for account type / specialty requests also carry the decision (Phase 6).
+type ProfileChange = ProfileLogChange
 
 export interface UserProfileLog {
     _id: string
@@ -73,9 +75,7 @@ export function useUserEditLogsViewModel() {
     }
 
     // Format field names for display
-    const formatFieldName = (field: string) => {
-        return field.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())
-    }
+    const formatFieldName = (field: string) => profileLogFieldLabel(field)
 
     // Format values for display
     const formatValue = (value: any) => {
@@ -94,6 +94,7 @@ export function useUserEditLogsViewModel() {
         handlePageChange,
         formatFieldName,
         formatValue,
+        changeNote: profileLogChangeNote,
     }
 }
 
