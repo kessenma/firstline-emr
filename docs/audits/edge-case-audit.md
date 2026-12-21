@@ -174,24 +174,52 @@ Plus a private-register item (see the private copy). API-2 and API-17 are anothe
   `clientRoutes`, shared `api-scan`
 - [x] Pixel (JS-only build against the demo, admin role): see the changelog line
 
-## Phase 5: data and sync correctness
+## Phase 5: data and sync correctness (done on `fix/data-sync`, not merged)
 
-| ID | Sev | Finding | Where |
+| ID | Sev | Finding | Fix |
 | --- | --- | --- | --- |
-| DB-1 | P1 | Notes written on the phone reach the server with no author (`authorId` vs `authorID`) | notes PATCH route `:220/289/327`, phone `apiPayload.ts` |
-| ST-8 | P1 | After one upload the chart shows only that photo until reopened | media gallery hooks |
-| ST-9 | P1 | Offline patient photos are queued but nothing uploads them | `useMediaUpload.ts:83-94` |
-| DB-3 | P2 | Same row in several buckets with different columns: admins lose `unit_system` and user fields | `sync-rules.yaml` |
-| DB-4 | P2 | Publication name setting has no effect (PowerSync reads `powersync` only) | `setup-database.sh`, docs |
-| DB-5 | P2 | Unused views pin every column of `patients`/`notes`: a future DROP/ALTER fails at deploy | `user-functions.sql` |
-| DB-6 | P2 | A refused phone upload is dropped when another table in the batch succeeds | `PowerSyncService.ts` |
-| ST-12 | P2 | Patient Info edit sends every field (overwrites a colleague's change) | `PatientInfoView.tsx:122-193` |
-| ST-19/21 | P2/P3 | Web profile forms reset on tab focus, and send a stale account type | web profile view model |
-| ST-16-18 | P3 | Query hook keeps old rows on param change; single-slot listeners; preferences in several places | hooks, services |
-| DB-7-13 | P3 | Fresh-install path, unused phone columns, enum width, journal hygiene, indexes | see private copy |
+| DB-1 | P1 | Notes written on the phone reach the server with no author (`authorId` vs `authorID`) | Route reads both, falls back to the sender for a new note (`lib/notes/noteAuthor.ts`); phone also sends `authorID` |
+| ST-8 | P1 | After one upload the chart shows only that photo until reopened | Uploaded photos listed next to the synced ones, dropped when their row arrives (`utils/chartPhotos.ts`) |
+| ST-9 | P1 | Offline patient photos are queued but nothing uploads them | Copied into the app folder, drained by `usePatientPhotoQueueDrain` (own `offline_queue` rows only, `utils/patientPhotoQueue.ts`); refusals kept with Discard in the Images tab |
+| DB-6 | P2 | A refused phone upload is dropped when another table in the batch succeeds | No answer / 401 / 408 / 429 keep the batch; 5xx retried 15 min; other refusals listed in the sync sheet (`uploadRefusals.ts`); an edit of an unknown note gets 409 and the phone sends the whole note (DB-12) |
+| ST-12 | P2 | Patient Info edit sends every field (overwrites a colleague's change) | Sends only changed fields, emptied ones as null (`utils/patientInfoPatch.ts`) |
+| DB-3 | P2 | Same row in several buckets with different columns: admins lose `unit_system` and user fields | One column list per table in every bucket; `uploadRoutes.test.ts` compares them and checks them against the phone schema |
+| DB-9 | P3 | `SELECT *` sends patient columns phones don't use | `patients` listed by name; history columns and one server-only column no longer sent |
+| — | P2 | Only admins synced `patient_media`: other users lost a photo once the chart closed | New bucket `chart_media` (every approved user) |
+| DB-5 | P2 | Unused views pin every column of `patients`/`notes`: a future DROP/ALTER fails at deploy | Migration `0082_drop_unused_sync_views`; `user-functions.sql` no longer creates them |
+| DB-4 | P2 | Publication name setting has no effect (PowerSync reads `powersync` only) | Setup and configure scripts create/check `powersync`; the setting is gone from config and docs |
+| ST-19/21 | P2/P3 | Web profile forms reset on tab focus, and send a stale account type | Load keyed on the user id, never resets while editing; Save sends changed fields only (`profilePatch.ts`) |
+| ST-16 | P3 | Query hook keeps old rows on param change / sign-out | Rows cleared when the query changes, is off or the database closes |
+| ST-17 | P3 | Single-slot service listeners | Any number per event (`utils/listenerRegistry.ts`); `addEventListener` returns its own remover |
+| ST-18 | P3 | Server info cached until relaunch (one of three preference items) | Five-minute cache, asked again on foreground |
+| DB-8 | P3 | Phone `users` columns nothing fills | Removed with their readers; test: phone declares no `users`/`patients`/`patient_media` column the rules don't send |
 
 Checked clean: fresh baseline vs upgraded database identical (except `uuid-ossp`), no schema
 drift from drizzle-kit, `seed-demo` runs.
+
+- [x] Tests: `noteAuthor`, `apiPayload`, `uploadOutcome`, `PowerSyncService.upload`, `chartPhotos`,
+  `patientPhotoQueue`, `useMediaUpload`, `patientInfoPatch`, `uploadRoutes` (column checks),
+  `profilePatch`, `usePowerSyncQuery`, `listenerRegistry`, `StaffBotService.serverInfo`
+- [x] Migration 0082 on a scratch Postgres: with the old views a column drop on `patients` fails,
+  after 0082 it goes through; fresh install = upgrade; drizzle-kit check clean
+- [x] Sync rules on a local PowerSync stack (`scripts/openemr-test/powersync`): every bucket's
+  copy of a `users` row has the same columns; a non-admin doctor gets `patient_media`
+- [x] Web (local dev server): a profile edit survives a tab-focus session refresh (the old code
+  reset it), and Save sent `{"firstName": …}` only, leaving an account type changed meanwhile
+- [x] Pixel (JS-only build against the demo): see the changelog line
+- [ ] Left (P3): DB-7 (CI job for the upgrade-path catalog diff), DB-10 (shared account-type and
+  gender lists wider than Postgres; overlaps Phase 6), DB-11 (move non-journal SQL to
+  `db/migrations/manual/`), ST-18 (chart-view and Wi-Fi-only caches not per user, Wi-Fi-only
+  override never cleared), DB-8 rest (`admin_notifications` title/audience flags,
+  `notifications` tables without a rule). Also seen: 30 phone schema tables declare an `id`
+  column, which the PowerSync SDK warns about at every start ("custom id columns are not
+  supported").
+
+Deploy: no app update is needed. After the sync-rule change PowerSync reprocesses the rules,
+and phones download the changed buckets again on their next sync, without signing out:
+`reference_data` (every patient and note), `global`, `user_data`, `staff_directory`, plus the
+new `chart_media` once. An app from before this branch ignores columns it doesn't declare and
+keeps an empty `telegram_access_hash` column. Migration 0082 drops views only (no data).
 
 ## Phase 6: account type and specialty changes need an admin
 
@@ -236,3 +264,12 @@ They are fixed in their own branches after Kyle says go.
   changed on the demo (Profile's Save was tapped with its values unchanged). Found on the
   Pixel and fixed: Create Patient's tabs filled the screen, and a sheet
   that opens with a field focused (Add medicine) left its footer under the keyboard.
+- 2026-12-21: Phase 5 fixed on `fix/data-sync` (13 commits + this note, on top of
+  `fix/form-layout`): web 2532 → 2545 pass, 0 fail; jest 1237 → 1302 passed, failing suites
+  App and SharedComponents before and after; shared 584; types 0 errors at every commit; one
+  migration (0082, views only). Pixel against the demo (JS-only build): Patient Info Save with
+  nothing changed sent nothing; changing City logged `Saving: city` only and the server had it
+  (put back to its old value the same way); staff thread participants and the call
+  directory's contacts load with the slimmer `users` table. The demo runs main and blocks
+  uploads, so the photo fixes, the sync rules and the web changes were checked by tests and on
+  a local stack / dev server instead.
