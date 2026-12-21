@@ -311,3 +311,7 @@ They are fixed in their own branches after Kyle says go.
   the sheets fit above the tab bar (title shortened after the first look), the demo admin keeps
   the pickers. The demo runs main, so sending a request there is refused (the sheet says so)
   and the pending state, approval and the log were checked locally only.
+- 2026-12-21: Phase 8 part 1: route checks, on `fix/route-access` (9 commits + this note, on top
+  of `feat/profile-change-requests`): web 2570 → 2606 pass, 0 fail; jest 1318 passed, failing
+  suites App and SharedComponents before and after; shared 591 → 594; types 0 errors (web: the
+  known `migrate-license-keys` one); no migration. Checked by route tests (no database).
