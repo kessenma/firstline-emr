@@ -16,9 +16,9 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { sharedDbStandIn } from "@/lib/testing/routeDb";
 import {
-  LEADS_DELETE_PATIENTS,
   mayDeletePatient,
   PATIENT_DELETE_REFUSED,
+  PATIENT_DELETE_REFUSED_LEADS,
 } from "@/lib/patient/patientDeletion";
 import * as schemaModule from "@/db/schema";
 
@@ -73,6 +73,8 @@ const users: Record<string, Viewer> = {
 };
 
 let currentUser: Viewer | null = null;
+/** The organisation profile row (admin Privacy Settings); undefined = defaults. */
+let orgProfileRow: Record<string, unknown> | undefined;
 /** Tables other than the access check's own reads, plus every write. */
 let touched: string[] = [];
 
@@ -172,6 +174,8 @@ const queryProxy = new Proxy(
   {
     get: (_t, name) => ({
       findFirst: async () => {
+        // The organisation's settings are not chart work.
+        if (name === "organizationProfile") return orgProfileRow ? { ...orgProfileRow } : undefined;
         touched.push(`query:${String(name)}`);
         return undefined;
       },
@@ -506,8 +510,45 @@ describe("only admins delete a patient for good", () => {
 
   test("the rule: admins only unless leads are switched on", () => {
     expect(mayDeletePatient({ userId: "a", isAdmin: true })).toBe(true);
-    expect(mayDeletePatient({ userId: "a", isAdmin: false }, ["a"])).toBe(LEADS_DELETE_PATIENTS);
-    expect(mayDeletePatient({ userId: "a", isAdmin: false }, [])).toBe(false);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, ["a"])).toBe(false);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, ["a"], true)).toBe(true);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, [], true)).toBe(false);
+  });
+
+  describe("with \"Care team leads may delete patients\" switched on", () => {
+    const setLeads = async (on: boolean | undefined) => {
+      orgProfileRow = on === undefined ? undefined : { id: 1, leadsDeletePatients: on };
+      (await import("@/lib/org/profile")).invalidateOrgProfile();
+    };
+    afterAll(() => setLeads(undefined));
+
+    test("the lead (team doctor) deletes the patient", async () => {
+      await setLeads(true);
+      currentUser = users.teamDoctor;
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(200);
+      expect(touched).toContain("delete:patients");
+    });
+
+    test("a nurse who isn't the lead is still refused, with the sentence naming leads", async () => {
+      await setLeads(true);
+      currentUser = users.nurse;
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe(PATIENT_DELETE_REFUSED_LEADS);
+      expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+    });
+
+    test("switched off again: the lead is refused", async () => {
+      await setLeads(false);
+      currentUser = users.teamDoctor;
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe(PATIENT_DELETE_REFUSED);
+    });
   });
 });
 

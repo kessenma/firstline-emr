@@ -3,8 +3,11 @@
 
 import NetInfo, { NetInfoState, NetInfoStateType } from '@react-native-community/netinfo';
 import { storage } from '../../utils/mmkv';
+import { readPersonString, writePersonValue } from '../../utils/personPreferences';
+import { TokenStorage } from '../TokenStorage';
 import { PowerSyncService } from './PowerSyncService';
 
+// Kept per person (utils/personPreferences.ts): on a shared phone each person's own choice.
 const MMKV_KEY = 'data_sync_wifi_only';
 
 export class SyncNetworkController {
@@ -63,18 +66,22 @@ export class SyncNetworkController {
   }
 
   /**
-   * Read WiFi-only preference from MMKV (not PowerSync — avoids chicken-and-egg).
+   * Read the signed-in person's WiFi-only preference from MMKV (not PowerSync — avoids
+   * chicken-and-egg). Nobody signed in: off.
    */
-  getWifiOnlyPreference(): boolean {
-    const value = storage.getString(MMKV_KEY);
+  getWifiOnlyPreference(userId: string | null = TokenStorage.getUser()?.id ?? null): boolean {
+    const value = readPersonString(storage, MMKV_KEY, userId);
     return value === 'true';
   }
 
   /**
-   * Update preference in MMKV and immediately re-evaluate sync state.
+   * Update the person's preference in MMKV and immediately re-evaluate sync state.
    */
-  setWifiOnlyPreference(enabled: boolean): void {
-    storage.set(MMKV_KEY, enabled ? 'true' : 'false');
+  setWifiOnlyPreference(
+    enabled: boolean,
+    userId: string | null = TokenStorage.getUser()?.id ?? null,
+  ): void {
+    writePersonValue(storage, MMKV_KEY, userId, enabled ? 'true' : 'false');
     console.log('[SyncNetworkController] WiFi-only preference set to:', enabled);
     this.evaluateNow();
   }

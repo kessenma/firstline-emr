@@ -59,6 +59,13 @@ export const organizationProfile = pgTable(
     // the status works as it always has), "anesthesia" or "both". Applied only while the
     // anesthesia beta feature is on.
     surgeryClearance: varchar("surgery_clearance", { length: 16 }).default("triage").notNull(),
+    // Admin "Privacy Settings" (@firstline/shared/org privacySettings.ts). How much a phone
+    // push about a patient says: "minimal" (default), "standard" or "full".
+    pushDetailLevel: varchar("push_detail_level", { length: 20 }).default("minimal").notNull(),
+    // Phones keep chart, message thread and media screens out of screenshots (default on).
+    blockScreenshots: boolean("block_screenshots").default(true).notNull(),
+    // The patient's care-team lead may delete the patient as well as admins (default off).
+    leadsDeletePatients: boolean("leads_delete_patients").default(false).notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

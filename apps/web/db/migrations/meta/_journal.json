@@ -582,6 +582,13 @@
       "when": 1797825503980,
       "tag": "0082_drop_unused_sync_views",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797838495027,
+      "tag": "0083_org_privacy_settings",
+      "breakpoints": true
     }
   ]
 }

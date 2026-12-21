@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0082_drop_unused_sync_views
+-- covers-journal-through: 0083_org_privacy_settings
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -983,6 +983,9 @@ CREATE TABLE "organization_profile" (
 	"phone_code_list" varchar(16) DEFAULT 'common' NOT NULL,
 	"mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL,
 	"surgery_clearance" varchar(16) DEFAULT 'triage' NOT NULL,
+	"push_detail_level" varchar(20) DEFAULT 'minimal' NOT NULL,
+	"block_screenshots" boolean DEFAULT true NOT NULL,
+	"leads_delete_patients" boolean DEFAULT false NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)

@@ -232,8 +232,11 @@ export default function StaffBotAdminView() {
           </Select>
           <p className="text-sm text-muted-foreground">{LEVEL_TEXT[s.detailLevel].help}</p>
           <p className="text-sm text-muted-foreground">
-            Apple push about a patient follows this setting too: below Full it names no
-            patient and quotes no message.
+            This is for Telegram only. Phone push about a patient has its own setting in{" "}
+            <a className="underline" href="/admin?section=privacy-settings">
+              Privacy Settings
+            </a>
+            .
           </p>
           <div className="rounded-md bg-muted px-3 py-2 text-sm">
             <span className="text-muted-foreground">Example: </span>

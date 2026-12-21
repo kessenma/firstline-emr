@@ -129,6 +129,11 @@ export interface PublicOrgProfile {
    */
   phoneCodeList?: PhoneCodeList;
   /**
+   * Phones keep chart, message thread and media screens out of screenshots and screen
+   * recordings (admin Privacy Settings; default on). Absent on older servers: phones block.
+   */
+  blockScreenshots?: boolean;
+  /**
    * Keys of the beta features an admin has switched on (`@firstline/shared/beta-features`).
    * Absent on older servers: every beta feature is then off.
    */

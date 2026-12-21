@@ -55,6 +55,8 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  privacySettings:
+    "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
   anesthesiaRecord:
@@ -134,6 +136,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/missions", "allow", WHY.missions),
   read("/api/admin/GET/new-users", "allow", WHY.people),
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
+  read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
   read("/api/admin/GET/patient-intake", "allow", WHY.missions),
   read("/api/admin/GET/search-users", "allow", WHY.people),
   read("/api/admin/GET/server-links", "block", WHY.server),
@@ -184,6 +187,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/verify-user-code", "block", WHY.accounts),
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
+  write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
   write("/api/admin/POST/backups/create-server", "block", WHY.backups),

@@ -57,6 +57,7 @@ export type AdminSectionId =
   | 'care-team-conflicts'
   | 'telegram-bot-settings'
   | 'organization-profile'
+  | 'privacy-settings'
   | 'legal-documents'
   | 'beta-features'
   | 'missions-management'
@@ -104,6 +105,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
 
   // Organization
   { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details, logo and colors', category: 'organization' },
+  { id: 'privacy-settings', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
   { id: 'legal-documents', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
   { id: 'beta-features', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
