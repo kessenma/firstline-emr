@@ -13,6 +13,7 @@ import {
   parseCachedOrgProfile,
   parseDemoInfo,
   parseOrgProfile,
+  blocksScreenshots,
   parseServerServices,
   resolveServerUrl,
   withBetaFeatures,
@@ -274,5 +275,23 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
     expect(demoInfoOf(cached({ ...fullProfile, demo })?.profile)).toEqual(demo);
     expect(demoInfoOf(cached(fullProfile)?.profile)).toBeNull();
     expect(demoInfoOf(cached(null)?.profile)).toBeNull();
+  });
+});
+
+describe('screenshot blocking (admin Privacy Settings)', () => {
+  it('keeps the server\'s answer, and through the per-server cache', () => {
+    expect(parseOrgProfile({ ...fullProfile, blockScreenshots: false })?.blockScreenshots).toBe(false);
+    expect(parseOrgProfile({ ...fullProfile, blockScreenshots: true })?.blockScreenshots).toBe(true);
+    const cached = parseCachedOrgProfile(
+      JSON.stringify({ profile: { ...fullProfile, blockScreenshots: false }, logoFile: null, logoHash: null, fetchedAt: 1 }),
+    );
+    expect(blocksScreenshots(cached?.profile)).toBe(false);
+  });
+
+  it('blocks unless the organisation switched it off (older servers, no profile, odd values)', () => {
+    expect(blocksScreenshots(null)).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile(fullProfile))).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile({ ...fullProfile, blockScreenshots: 'no' }))).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile({ ...fullProfile, blockScreenshots: false }))).toBe(false);
   });
 });

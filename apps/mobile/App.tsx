@@ -48,6 +48,7 @@ import { ToastProvider } from './src/hooks/useToast';
 import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
+import { useScreenshotBlockingSetting } from './src/hooks/useScreenshotBlockingSetting';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 import { DemoFrame } from './src/components/demo/DemoFrame';
 import { installDemoUploadGuard } from './src/services/demoUploads';
@@ -149,6 +150,8 @@ export default function App() {
   // The organization of the server the app points at (name, logo): fetched on
   // start, refreshed on foreground.
   useOrgProfileSync();
+  // The organisation's "block screenshots" setting, for chart, message and media screens.
+  useScreenshotBlockingSetting();
 
   // Initialize ExecuTorch after the component mounts (bridge is ready)
   useEffect(() => {

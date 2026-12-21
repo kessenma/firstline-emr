@@ -151,6 +151,9 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(services ? { services } : {}),
     // Offline code list for phones (Q93); absent on older servers (the common list then).
     ...(isPhoneCodeList(o.phoneCodeList) ? { phoneCodeList: o.phoneCodeList } : {}),
+    // Screenshot blocking on patient screens (admin Privacy Settings); absent on older
+    // servers, which phones read as "block".
+    ...(typeof o.blockScreenshots === 'boolean' ? { blockScreenshots: o.blockScreenshots } : {}),
     ...(demo ? { demo } : {}),
     // Beta features the organization switched on (anesthesia plan, D21). Absent on a server
     // from before that work, which reads as "all off".
@@ -254,4 +257,12 @@ export function parseCachedOrgProfile(raw: string | null | undefined): CachedOrg
 /** True when the organization has set its own name (not the Firstline fallback). */
 export function hasOrgName(profile: PublicOrgProfile | null | undefined): boolean {
   return !!profile?.name && profile.name.trim().toLowerCase() !== FIRSTLINE_NAME.toLowerCase();
+}
+
+/**
+ * Whether chart, message and media screens keep out of screenshots (services/secureScreen.ts):
+ * yes unless the organisation switched it off. No profile, or an older server: yes.
+ */
+export function blocksScreenshots(profile: PublicOrgProfile | null | undefined): boolean {
+  return profile?.blockScreenshots !== false;
 }

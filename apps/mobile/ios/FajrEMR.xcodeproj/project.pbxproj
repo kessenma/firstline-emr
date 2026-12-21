@@ -13,6 +13,8 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8AC821CC2F590EBA0067E22C /* NativeSpeechRecognitionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */; };
 		8AC821CD2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AC821CB2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift */; };
+		4D2FA84BD924F04BD794C187 /* SecureScreen.m in Sources */ = {isa = PBXBuildFile; fileRef = BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */; };
+		CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179C87541769055F28452571 /* SecureScreen.swift */; };
 		AAE815D45F28266FF87DDDD0 /* CTranslate2Bridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */; };
 		APNS00030000000000000001 /* APNsDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = APNS00010000000000000001 /* APNsDiagnostics.swift */; };
 		APNS00040000000000000001 /* APNsDiagnostics.m in Sources */ = {isa = PBXBuildFile; fileRef = APNS00020000000000000001 /* APNsDiagnostics.m */; };
@@ -41,6 +43,8 @@
 		8A321AB42F157A6600B06323 /* FajrEMR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = FajrEMR.entitlements; path = FajrEMR/FajrEMR.entitlements; sourceTree = "<group>"; };
 		8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NativeSpeechRecognitionModule.m; path = FajrEMR/NativeSpeechRecognitionModule.m; sourceTree = "<group>"; };
 		8AC821CB2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeSpeechRecognitionModule.swift; path = FajrEMR/NativeSpeechRecognitionModule.swift; sourceTree = "<group>"; };
+		BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = SecureScreen.m; path = FajrEMR/SecureScreen.m; sourceTree = "<group>"; };
+		179C87541769055F28452571 /* SecureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SecureScreen.swift; path = FajrEMR/SecureScreen.swift; sourceTree = "<group>"; };
 		A7CFB9194ED87BACA5078448 /* Pods-FajrEMR.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-FajrEMR.release.xcconfig"; path = "Target Support Files/Pods-FajrEMR/Pods-FajrEMR.release.xcconfig"; sourceTree = "<group>"; };
 		APNS00010000000000000001 /* APNsDiagnostics.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = APNsDiagnostics.swift; path = FajrEMR/APNsDiagnostics.swift; sourceTree = "<group>"; };
 		APNS00020000000000000001 /* APNsDiagnostics.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = APNsDiagnostics.m; path = FajrEMR/APNsDiagnostics.m; sourceTree = "<group>"; };
@@ -113,6 +117,8 @@
 			children = (
 				8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */,
 				8AC821CB2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift */,
+				BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */,
+				179C87541769055F28452571 /* SecureScreen.swift */,
 				13B07FAE1A68108700A75B9A /* FajrEMR */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
@@ -291,6 +297,8 @@
 			files = (
 				8AC821CC2F590EBA0067E22C /* NativeSpeechRecognitionModule.m in Sources */,
 				8AC821CD2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift in Sources */,
+				4D2FA84BD924F04BD794C187 /* SecureScreen.m in Sources */,
+				CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */,
 				13B07FBC1A68108700A75B9A /* AppDelegate.swift in Sources */,
 				APNS00030000000000000001 /* APNsDiagnostics.swift in Sources */,
 				APNS00040000000000000001 /* APNsDiagnostics.m in Sources */,
