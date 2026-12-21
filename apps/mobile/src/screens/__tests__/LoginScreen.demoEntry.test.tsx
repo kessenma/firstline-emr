@@ -116,7 +116,8 @@ describe('the sign-in screen on a demo server', () => {
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     expect(mockDemoSession).toHaveBeenCalledWith('doctor');
     await waitFor(() => expect(view.onLoginSuccess).toHaveBeenCalledWith(doctor));
-    expect(mockLogin).toHaveBeenCalledWith('sync-token', doctor);
+    // The session takes the account the server answered with.
+    expect(mockLogin).toHaveBeenCalledWith(doctor);
   });
 
   it('"Enter the demo" still sends no role: the server\'s default, the admin', async () => {
