@@ -4,6 +4,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
+import { NO_CONNECTION_MESSAGE, readFailure } from '../../utils/apiFailure';
 
 export type AccountType = 'Doctor' | 'Triage';
 export type Gender = 'Male' | 'Female';
@@ -37,7 +38,7 @@ interface UseUserCreationViewModelReturn {
   isFormComplete: boolean;
   
   // Actions
-  createUser: () => Promise<boolean>;
+  createUser: () => Promise<CreateUserResult>;
   resetForm: () => void;
   
   // Loading and error states
@@ -45,6 +46,10 @@ interface UseUserCreationViewModelReturn {
   error: string | null;
   clearError: () => void;
 }
+
+export type CreateUserResult =
+  | { ok: true; emailSent: boolean }
+  | { ok: false; message: string };
 
 const initialFormData: FormData = {
   accountType: null,
@@ -167,19 +172,38 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
   // Check if entire form is complete
   const isFormComplete = isBasicInfoComplete && isAccountSpecificComplete;
 
-  // Create user
-  const createUser = useCallback(async (): Promise<boolean> => {
-    if (!isFormComplete) {
-      setError('Please complete all required fields');
+  // Send the account-setup email (POST /api/admin-signup/send-follow-up). False when it
+  // didn't go out; the account exists either way.
+  const sendConfirmationEmail = useCallback(async (userId: string): Promise<boolean> => {
+    try {
+      const response = await fetch(`${getBaseUrl()}/api/admin-signup/send-follow-up`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ userId }),
+      });
+      if (!response.ok) {
+        console.error('Failed to send confirmation email:', response.status);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error('Error sending confirmation email:', err);
       return false;
+    }
+  }, [getAuthHeaders]);
+
+  // Create user: POST /api/admin/POST/create-user (the route the web admin uses), then the
+  // setup email. The result says what happened, so the screen never reports more than that.
+  const createUser = useCallback(async (): Promise<CreateUserResult> => {
+    if (!isFormComplete) {
+      const message = 'Please complete all required fields';
+      setError(message);
+      return { ok: false, message };
     }
 
     try {
       setIsCreating(true);
       setError(null);
-
-      const headers = getAuthHeaders();
-      const baseUrl = getBaseUrl();
 
       const requestData = {
         accountType: formData.accountType,
@@ -195,55 +219,39 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
         ...(formData.countries.length > 0 && { countries: formData.countries }),
       };
 
-      const response = await fetch(`${baseUrl}/api/admin-signup/create-user`, {
+      const response = await fetch(`${getBaseUrl()}/api/admin/POST/create-user`, {
         method: 'POST',
-        headers,
+        headers: getAuthHeaders(),
         body: JSON.stringify(requestData),
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to create user');
+        const message = await readFailure(response, 'Failed to create user');
+        setError(message);
+        return { ok: false, message };
       }
 
-      const data = await response.json();
-
-      if (data.success && data.userId) {
-        // Send confirmation email
-        await sendConfirmationEmail(data.userId);
-        return true;
+      const data = await response.json().catch(() => null);
+      if (!data?.success || !data.userId) {
+        const message = 'The server did not confirm the new account.';
+        setError(message);
+        return { ok: false, message };
       }
 
-      throw new Error('User creation failed');
+      const emailSent = await sendConfirmationEmail(data.userId);
+      return { ok: true, emailSent };
     } catch (err) {
-      const error = err as Error;
-      setError(error.message);
-      console.error('Error creating user:', error);
-      return false;
+      const message =
+        err instanceof Error && err.message !== 'Network request failed'
+          ? err.message
+          : NO_CONNECTION_MESSAGE;
+      setError(message);
+      console.error('Error creating user:', err);
+      return { ok: false, message };
     } finally {
       setIsCreating(false);
     }
-  }, [formData, isFormComplete, getAuthHeaders]);
-
-  // Send confirmation email
-  const sendConfirmationEmail = useCallback(async (userId: string) => {
-    try {
-      const headers = getAuthHeaders();
-      const baseUrl = getBaseUrl();
-
-      const response = await fetch(`${baseUrl}/api/admin-signup/send-follow-up`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ userId }),
-      });
-
-      if (!response.ok) {
-        console.error('Failed to send confirmation email');
-      }
-    } catch (err) {
-      console.error('Error sending confirmation email:', err);
-    }
-  }, [getAuthHeaders]);
+  }, [formData, isFormComplete, getAuthHeaders, sendConfirmationEmail]);
 
   // Reset form
   const resetForm = useCallback(() => {
