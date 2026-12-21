@@ -2,6 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  CHART_BAR_CHROME,
+  chartBottomBarHeight,
   bottomChromeInset,
   bottomTabBarHeight,
   minimizedSheetHeight,
@@ -43,6 +45,20 @@ describe('TAB_BAR_CHROME matches the tab bar NavigationBar draws', () => {
     const bar = block('tabBar');
     const button = block('tabButton');
     expect(num(container, 'paddingTop') + 2 * num(bar, 'paddingVertical') + num(button, 'height')).toBe(TAB_BAR_CHROME);
+  });
+});
+
+describe('CHART_BAR_CHROME matches the bar PatientChartBottomBar draws', () => {
+  // The chart reserved 42 pt for a 44 pt bar.
+  const source = fs.readFileSync(path.join(__dirname, '../../components/patient-chart/PatientChartBottomBar.tsx'), 'utf8');
+  const block = (name: string) => source.match(new RegExp(`\\n  ${name}: \\{([^}]*)\\}`))![1];
+  const num = (style: string, prop: string) => Number(style.match(new RegExp(`${prop}: (\\d+)`))![1]);
+
+  it('is paddingTop + 2 × paddingVertical + the button height', () => {
+    expect(num(block('container'), 'paddingTop') + 2 * num(block('row'), 'paddingVertical') + num(block('button'), 'height')).toBe(
+      CHART_BAR_CHROME,
+    );
+    expect(chartBottomBarHeight(0)).toBe(CHART_BAR_CHROME + 12);
   });
 });
 

@@ -20,6 +20,17 @@ export function bottomTabBarHeight(insetBottom: number, isTablet = false): numbe
   return isTablet ? bottom : TAB_BAR_CHROME + bottom;
 }
 
+/** The patient chart's bottom bar without its bottom padding: paddingTop 4 + 2 × 2 + 36 pt buttons. */
+export const CHART_BAR_CHROME = 44;
+
+/**
+ * Height of the patient chart's own bottom bar (PatientChartBottomBar), which floats over the
+ * chart like the tab bar does; the chart holds the tab bar hidden.
+ */
+export function chartBottomBarHeight(insetBottom: number): number {
+  return CHART_BAR_CHROME + Math.max(insetBottom, 12);
+}
+
 /** Where BottomSheet puts its minimized pill's top edge, from the bottom of the screen. */
 export function minimizedSheetHeight(insetBottom: number): number {
   return TAB_BAR_CHROME + Math.max(insetBottom, 12) + MINI_SHEET_BAR_HEIGHT;

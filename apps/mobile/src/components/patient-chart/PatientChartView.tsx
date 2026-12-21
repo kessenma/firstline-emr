@@ -34,6 +34,7 @@ import { PatientChartDashboardView } from './PatientChartDashboardView';
 import { CareTeamSheet } from './CareTeamSheet';
 import { SendPatientSheet } from './SendPatientSheet';
 import { PatientChartBottomBar } from './PatientChartBottomBar';
+import { chartBottomBarHeight } from '../../utils/tabBarLayout';
 import { AnesthesiaChartEntry } from './anesthesia/AnesthesiaChartEntry';
 import { MedicationsView } from './medications';
 import {
@@ -162,9 +163,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   const insets = useSafeAreaInsets();
   const recordNumber = formatMrn(patientInfo?.mrn);
   // Reserve space for the absolute-positioned bottom bar so content isn't obscured
-  const bottomBarHeight = showHeaderActions
-    ? 4 + 2 + 36 + Math.max(insets.bottom, 12)
-    : 0;
+  const bottomBarHeight = showHeaderActions ? chartBottomBarHeight(insets.bottom) : 0;
 
   const [refreshing, setRefreshing] = React.useState(false);
   const [showCareTeamSheet, setShowCareTeamSheet] = React.useState(false);

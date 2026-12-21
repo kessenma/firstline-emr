@@ -493,7 +493,13 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         snapPoint={config?.snapPoint || 90}
         showHandle={true}
         showCloseButton={true}
-        rawContent={activeSection === 'messaging' || activeSection === 'images' || activeSection === 'medications'}
+        // Patient info brings its own scroll view and footer (FormLayout).
+        rawContent={
+          activeSection === 'messaging' ||
+          activeSection === 'images' ||
+          activeSection === 'medications' ||
+          activeSection === 'patient-info'
+        }
         startExpanded={activeSection === 'images'}
         // Patient info is edited in this sheet: keep the tab bar off its Save button.
         hideTabBarWhileOpen={activeSection === 'patient-info'}
