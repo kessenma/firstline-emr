@@ -12,7 +12,9 @@ import React, {
   useCallback,
   ReactNode,
   useMemo,
+  useEffect,
 } from 'react';
+import { mergeChartPhotos, stillPending, type ChartPhoto } from '../../utils/chartPhotos';
 import { PatientInfoViewModel } from '../../viewModels/PatientInfoViewModel';
 import { usePatient } from '../../hooks/usePatients';
 import { usePatientListItems } from '../../hooks/usePatientListItems';
@@ -132,7 +134,8 @@ interface PatientChartContextType {
   setPatientInfo: (info: PatientInfo | null) => void;
   addRxOrder: (order: RxOrder) => void;
   addMedOrder: (order: MedOrder) => void;
-  setPatientPhotos: React.Dispatch<React.SetStateAction<MediaItem[]>>;
+  /** A photo this phone just uploaded: listed until the sync brings its row back. */
+  addUploadedPhoto: (photo: ChartPhoto) => void;
 }
 
 // Create context
@@ -305,17 +308,36 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
     { enabled: !!patientId, refetchInterval: 30000 },
   );
 
-  const [localPhotos, setLocalPhotos] = useState<MediaItem[]>([]);
+  // Photos this phone uploaded that the sync hasn't brought back yet (ST-8): shown next to
+  // the synced ones, never instead of them, and dropped once their row arrives.
+  const [pendingPhotos, setPendingPhotos] = useState<ChartPhoto[]>([]);
 
-  const photos = useMemo((): MediaItem[] => {
-    if (localPhotos.length > 0) return localPhotos;
+  const syncedPhotos = useMemo((): MediaItem[] => {
     if (!photosQuery.data) return [];
     return photosQuery.data.map((row: any): MediaItem => ({
+      id: row.id,
       url: row.url,
       uploadedAt: row.uploaded_at ? new Date(row.uploaded_at) : new Date(),
       type: row.content_type === 'application/pdf' ? 'pdf' : 'image',
     }));
-  }, [photosQuery.data, localPhotos]);
+  }, [photosQuery.data]);
+
+  useEffect(() => {
+    setPendingPhotos(prev => {
+      if (prev.length === 0) return prev;
+      const left = stillPending(prev, syncedPhotos);
+      return left.length === prev.length ? prev : left;
+    });
+  }, [syncedPhotos]);
+
+  const photos = useMemo(
+    (): MediaItem[] => mergeChartPhotos(syncedPhotos, pendingPhotos),
+    [syncedPhotos, pendingPhotos],
+  );
+
+  const addUploadedPhoto = useCallback((photo: ChartPhoto) => {
+    setPendingPhotos(prev => [...prev, photo]);
+  }, []);
 
   const loadingMedia = photosQuery.isLoading;
   const mediaError = photosQuery.error?.message || null;
@@ -570,7 +592,7 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
     setPatientInfo: setPatientInfoLocal,
     addRxOrder,
     addMedOrder,
-    setPatientPhotos: setLocalPhotos,
+    addUploadedPhoto,
   };
 
   return (

@@ -12,10 +12,10 @@ jest.mock('@react-native-documents/picker', () => ({
 }));
 
 jest.mock('../../../PatientChartContext', () => {
-  const state = { setPatientPhotos: jest.fn() };
+  const state = { addUploadedPhoto: jest.fn() };
   return {
     __state: state,
-    usePatientChart: () => ({ patientInfo: { id: 'patient-1' }, setPatientPhotos: state.setPatientPhotos }),
+    usePatientChart: () => ({ patientInfo: { id: 'patient-1' }, addUploadedPhoto: state.addUploadedPhoto }),
   };
 });
 
@@ -66,7 +66,7 @@ const powersync = jest.requireMock('../../../../../hooks/powersync').__state as 
   execute: jest.Mock;
 };
 const chart = jest.requireMock('../../../PatientChartContext').__state as {
-  setPatientPhotos: jest.Mock;
+  addUploadedPhoto: jest.Mock;
 };
 
 const camera = launchCamera as jest.Mock;
@@ -115,7 +115,7 @@ describe('outside the demo: a photo for the chart', () => {
     });
     expect(upload).toHaveBeenCalledTimes(1);
     expect(upload).toHaveBeenCalledWith('patient-1', SHOT.uri, 'shot.jpg');
-    expect(chart.setPatientPhotos).toHaveBeenCalledTimes(1);
+    expect(chart.addUploadedPhoto).toHaveBeenCalledTimes(1);
     expect(powersync.execute).not.toHaveBeenCalled();
   });
 
@@ -206,7 +206,7 @@ describe('in the demo: a photo for the chart stays on the phone', () => {
     expect(upload).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(powersync.execute).not.toHaveBeenCalled();
-    expect(chart.setPatientPhotos).not.toHaveBeenCalled();
+    expect(chart.addUploadedPhoto).not.toHaveBeenCalled();
   };
 
   beforeEach(() => setDemo(true));

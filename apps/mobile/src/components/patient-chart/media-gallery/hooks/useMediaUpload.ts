@@ -47,7 +47,7 @@ interface UseMediaUploadReturn {
 }
 
 export function useMediaUpload(): UseMediaUploadReturn {
-  const { patientInfo, setPatientPhotos } = usePatientChart();
+  const { patientInfo, addUploadedPhoto } = usePatientChart();
   const { service } = usePowerSync();
   const { isConnected } = useSyncConnection();
 
@@ -124,11 +124,13 @@ export function useMediaUpload(): UseMediaUploadReturn {
           prev.map(i => (i.id === item.id ? { ...i, status: 'complete' as const, progress: 100 } : i)),
         );
 
-        // Add to local photos for immediate display
-        setPatientPhotos(prev => [
-          ...prev,
-          { url: result.filePath, uploadedAt: new Date() },
-        ]);
+        // Shown with the synced photos until the sync brings this row back (ST-8)
+        addUploadedPhoto({
+          id: result.mediaId,
+          url: result.filePath,
+          uploadedAt: new Date(),
+          type: item.fileName.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+        });
 
         // Remove completed item after brief delay
         setTimeout(() => {
@@ -147,7 +149,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
         );
       }
     },
-    [patientId, isConnected, service, setPatientPhotos],
+    [patientId, isConnected, service, addUploadedPhoto],
   );
 
   const handleFilesSelected = useCallback(

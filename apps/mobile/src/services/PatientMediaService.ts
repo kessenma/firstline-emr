@@ -42,7 +42,7 @@ export async function uploadPatientPhoto(
   patientId: string,
   fileUri: string,
   fileName?: string,
-): Promise<{ filePath: string; signedUrl: string } | null> {
+): Promise<{ filePath: string; signedUrl: string; mediaId?: string } | null> {
   if (!patientId || !fileUri) return null;
   assertUploadAllowed();
 
@@ -79,6 +79,7 @@ export async function uploadPatientPhoto(
     return {
       filePath: data.filePath,
       signedUrl: data.signedUrl,
+      mediaId: typeof data.mediaId === 'string' ? data.mediaId : undefined,
     };
   } catch (err) {
     console.error('[PatientMedia] Upload error:', err);
