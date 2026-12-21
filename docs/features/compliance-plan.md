@@ -181,6 +181,8 @@ sign-in, access or storage, whichever is first. The page shows the date.
 - [ ] Replace the two HIPAA claims on the site with "Self-hosted: records stay on your server",
       linking to the limits page (Q3)
       (`AboutPageViewModel.ts`, `sections/StatisticsSection.tsx`, `animations/HipaaAnimation.tsx`).
+      Done on `site-wording`, together with four lines that claimed end-to-end encryption or
+      that no patient data leaves the server; the link goes to the data and privacy page.
 - [ ] Set up mail forwarding for `security@firstline.care` at the domain's registrar, and send a
       test message through it (Q5, Q14).
 - [ ] Add `apps/site/public/.well-known/security.txt` (RFC 9116: two `Contact` lines, the mailbox
@@ -305,15 +307,16 @@ Board: `compliance` on the survey page. Work goes on with the defaults.
 
 | Phase | Status |
 | --- | --- |
-| 0 Wording | not started (the mailbox waits on Q14) |
-| 1 Baseline scans | started 20 Dec 2026 on `main` at `445e2682` |
+| 0 Wording | on branch `site-wording` (built, served and checked locally; not merged). The mailbox waits on Q14 |
+| 1 Baseline scans | code, dependency and secret scans run and sorted on `main` at `445e2682` (20 Dec 2026). Still to run: ZAP on the test install, MobSF on the phone builds. CI workflow not started |
 | 2 Mapping | not started |
 | 3 Self-assessment | not started |
 | 4 Fixes | not started |
 | 5 Publish | not started |
 | 6 Later | optional |
 
-**Next task:** sort the first scan results (Phase 1); Phase 0 on its own small branch.
+**Next task:** Kyle reads the `site-wording` branch; then ZAP and MobSF, and the framework update
+branch (Q13).
 
 ## Sources
 
