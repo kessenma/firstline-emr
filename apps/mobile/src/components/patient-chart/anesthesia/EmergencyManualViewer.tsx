@@ -10,8 +10,9 @@
 //
 // The reader finds their way with what the PDF itself carries: its contents page (page 1) and
 // its own links from page to page, plus scrolling and pinch to zoom. The app adds a way back
-// to the contents page and the page number, and nothing else: no list of the manual's events,
-// no search over its text (its licence allows no derivative).
+// to the contents page, and nothing else: no list of the manual's events, no search over its
+// text (its licence allows no derivative). It shows no page count either: the manual numbers
+// its events, not its pages, and a second number above it would be mistaken for those.
 //
 // Loaded only when the manual is opened (EmergencyManualEntry), so screens that merely show
 // the button do not load the PDF library.
@@ -32,7 +33,6 @@ import {
   EMERGENCY_MANUAL_NOT_OURS,
   EMERGENCY_MANUAL_UNAVAILABLE,
   isWebLink,
-  manualPageLine,
   manualStartPage,
 } from '../../../utils/anesthesia/emergencyManual';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
@@ -58,8 +58,6 @@ export const EmergencyManualViewer: React.FC<{
   const [found, setFound] = useState<Found>({ state: 'looking' });
   // Fixed for this opening: the viewer jumps whenever this number changes.
   const [openOn] = useState(() => manualStartPage(startPage));
-  const [page, setPage] = useState(openOn);
-  const [pages, setPages] = useState(0);
   const [creditsOpen, setCreditsOpen] = useState(false);
 
   useEffect(() => {
@@ -76,156 +74,175 @@ export const EmergencyManualViewer: React.FC<{
     };
   }, []);
 
-  const landedOn = (next: number, total: number) => {
-    setPage(next);
-    if (total > 0) setPages(total);
+  // The PDF view places the page while this window is still sliding in, and on an iPhone that
+  // leaves the top of the page cut off: the first lines of the contents page were hidden. So
+  // the page is asked for once more when both are true: the window is in place and the file
+  // has loaded.
+  const shown = useRef(openOn);
+  const loaded = useRef(false);
+  const inPlace = useRef(false);
+  const realign = () => {
+    if (loaded.current && inPlace.current) pdf.current?.setPage(shown.current);
+  };
+
+  const landedOn = (next: number) => {
+    shown.current = next;
     onPage?.(next);
   };
 
   /** Android's Back: out of the credits first, then out of the manual. */
   const back = () => (creditsOpen ? setCreditsOpen(false) : onClose());
-  const pageLine = manualPageLine(page, pages);
 
   return (
-    <Modal visible animationType="slide" onRequestClose={back} statusBarTranslucent>
+    <Modal
+      visible
+      animationType="slide"
+      onRequestClose={back}
+      onShow={() => {
+        inPlace.current = true;
+        realign();
+      }}
+      statusBarTranslucent
+    >
       <SafeAreaProvider>
         <SafeAreaView
           style={[styles.safe, { backgroundColor: colors.background }]}
           edges={['top', 'left', 'right', 'bottom']}
           testID="emergency-manual-viewer"
         >
-          <View style={[styles.header, { borderBottomColor: colors.border }]}>
-            <TouchableOpacity
-              onPress={onClose}
-              style={styles.close}
-              accessibilityRole="button"
-              accessibilityLabel="Close the manual"
-              testID="emergency-manual-close"
+          {/* Inside the safe area: the credits, when open, cover this and nothing beyond it. */}
+          <View style={styles.inside}>
+            <View
+              style={styles.inside}
+              accessibilityElementsHidden={creditsOpen}
+              importantForAccessibility={creditsOpen ? 'no-hide-descendants' : 'auto'}
             >
-              <X size={28} color={colors.text} />
-            </TouchableOpacity>
-            <View style={styles.headerText}>
-              <Text
-                style={[styles.title, { color: colors.text }]}
-                accessibilityRole="header"
-                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-              >
-                {EMERGENCY_MANUAL_LABEL}
-              </Text>
-              {pageLine ? (
+              <View style={[styles.header, { borderBottomColor: colors.border }]}>
+                <TouchableOpacity
+                  onPress={onClose}
+                  style={styles.close}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close the manual"
+                  testID="emergency-manual-close"
+                >
+                  <X size={28} color={colors.text} />
+                </TouchableOpacity>
                 <Text
-                  style={[styles.page, { color: colors.textSecondary }]}
+                  style={[styles.title, { color: colors.text }]}
+                  accessibilityRole="header"
                   maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-                  testID="emergency-manual-page"
                 >
-                  {pageLine}
+                  {EMERGENCY_MANUAL_LABEL}
                 </Text>
-              ) : null}
-            </View>
-            <BigButton
-              label="Contents"
-              variant="outline"
-              compact
-              disabled={found.state !== 'ready'}
-              onPress={() => pdf.current?.setPage(1)}
-              testID="emergency-manual-contents"
-            />
-          </View>
-
-          <View
-            style={[styles.credit, { backgroundColor: colors.surfaceSecondary, borderBottomColor: colors.border }]}
-            testID="emergency-manual-attribution"
-          >
-            <View style={styles.creditText}>
-              <Text style={[styles.creditMain, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-                {EMERGENCY_MANUAL_CREDIT}
-              </Text>
-              <Text style={[styles.creditLine, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-                {EMERGENCY_MANUAL_LICENCE_LINE}
-              </Text>
-              <Text style={[styles.creditLine, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-                {EMERGENCY_MANUAL_NOT_OURS}
-              </Text>
-            </View>
-            <BigButton
-              label={EMERGENCY_MANUAL_CREDITS.open}
-              variant="outline"
-              compact
-              onPress={() => setCreditsOpen(true)}
-              testID="emergency-manual-open-credits"
-            />
-          </View>
-
-          <View style={[styles.body, { backgroundColor: colors.surfaceTertiary }]}>
-            {found.state === 'ready' ? (
-              <Pdf
-                ref={pdf}
-                source={found.source}
-                page={openOn}
-                // The whole width of the phone for the page; pinch for more.
-                fitPolicy={0}
-                minScale={1}
-                maxScale={4}
-                trustAllCerts={false}
-                style={[styles.pdf, { backgroundColor: colors.surfaceTertiary }]}
-                onLoadComplete={(total) => setPages(total)}
-                onPageChanged={landedOn}
-                onPressLink={(url) => {
-                  if (isWebLink(url)) openInBrowser(url);
-                }}
-                onError={() => setFound({ state: 'missing' })}
-              />
-            ) : (
-              <View style={styles.center}>
-                <Text
-                  style={[styles.message, { color: colors.text }]}
-                  accessibilityRole={found.state === 'missing' ? 'alert' : undefined}
-                  testID={found.state === 'missing' ? 'emergency-manual-unavailable' : 'emergency-manual-opening'}
-                >
-                  {found.state === 'missing' ? EMERGENCY_MANUAL_UNAVAILABLE : 'Opening the manual…'}
-                </Text>
+                <BigButton
+                  label="Contents"
+                  variant="outline"
+                  compact
+                  disabled={found.state !== 'ready'}
+                  onPress={() => pdf.current?.setPage(1)}
+                  testID="emergency-manual-contents"
+                />
               </View>
-            )}
-          </View>
 
-          {creditsOpen ? (
-            <View style={[styles.credits, { backgroundColor: colors.background }]} testID="emergency-manual-credits">
-              <ScrollView contentContainerStyle={styles.creditsContent}>
-                <Text style={[styles.creditsTitle, { color: colors.text }]} accessibilityRole="header">
-                  {EMERGENCY_MANUAL_CREDITS.title}
-                </Text>
-                <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.citationLabel}</Text>
-                <Text
-                  style={[styles.citation, { color: colors.text, borderColor: colors.borderStrong }]}
-                  selectable
-                  testID="emergency-manual-citation"
-                >
-                  {EMERGENCY_MANUAL.citation}
-                </Text>
-                <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.licence}</Text>
-                <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.copy}</Text>
-                <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.noEndorsement}</Text>
+              <View
+                style={[styles.credit, { backgroundColor: colors.surfaceSecondary, borderBottomColor: colors.border }]}
+                testID="emergency-manual-attribution"
+              >
+                <View style={styles.creditText}>
+                  <Text style={[styles.creditMain, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+                    {EMERGENCY_MANUAL_CREDIT}
+                  </Text>
+                  <Text style={[styles.creditLine, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+                    {EMERGENCY_MANUAL_LICENCE_LINE}
+                  </Text>
+                  <Text style={[styles.creditLine, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
+                    {EMERGENCY_MANUAL_NOT_OURS}
+                  </Text>
+                </View>
                 <BigButton
-                  label={EMERGENCY_MANUAL_CREDITS.openLicence}
+                  label={EMERGENCY_MANUAL_CREDITS.open}
                   variant="outline"
-                  onPress={() => openInBrowser(EMERGENCY_MANUAL.licenceUrl)}
-                  testID="emergency-manual-open-licence"
+                  compact
+                  onPress={() => setCreditsOpen(true)}
+                  testID="emergency-manual-open-credits"
                 />
-                <BigButton
-                  label={EMERGENCY_MANUAL_CREDITS.openSite}
-                  variant="outline"
-                  onPress={() => openInBrowser(EMERGENCY_MANUAL.siteUrl)}
-                  testID="emergency-manual-open-site"
-                />
-                <Text style={[styles.creditsNote, { color: colors.textSecondary }]}>{EMERGENCY_MANUAL_CREDITS.linksNote}</Text>
-                <BigButton
-                  label={EMERGENCY_MANUAL_CREDITS.back}
-                  onPress={() => setCreditsOpen(false)}
-                  testID="emergency-manual-close-credits"
-                />
-              </ScrollView>
+              </View>
+
+              <View style={[styles.body, { backgroundColor: colors.surfaceTertiary }]}>
+                {found.state === 'ready' ? (
+                  <Pdf
+                    ref={pdf}
+                    source={found.source}
+                    page={openOn}
+                    // The whole width of the phone for the page; pinch for more.
+                    fitPolicy={0}
+                    minScale={1}
+                    maxScale={4}
+                    trustAllCerts={false}
+                    style={[styles.pdf, { backgroundColor: colors.surfaceTertiary }]}
+                    onLoadComplete={() => {
+                      loaded.current = true;
+                      requestAnimationFrame(realign);
+                    }}
+                    onPageChanged={landedOn}
+                    onPressLink={(url) => {
+                      if (isWebLink(url)) openInBrowser(url);
+                    }}
+                    onError={() => setFound({ state: 'missing' })}
+                  />
+                ) : (
+                  <View style={styles.center}>
+                    <Text
+                      style={[styles.message, { color: colors.text }]}
+                      accessibilityRole={found.state === 'missing' ? 'alert' : undefined}
+                      testID={found.state === 'missing' ? 'emergency-manual-unavailable' : 'emergency-manual-opening'}
+                    >
+                      {found.state === 'missing' ? EMERGENCY_MANUAL_UNAVAILABLE : 'Opening the manual…'}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
-          ) : null}
+
+            {creditsOpen ? (
+              <View style={[styles.credits, { backgroundColor: colors.background }]} testID="emergency-manual-credits">
+                <ScrollView contentContainerStyle={styles.creditsContent}>
+                  <Text style={[styles.creditsTitle, { color: colors.text }]} accessibilityRole="header">
+                    {EMERGENCY_MANUAL_CREDITS.title}
+                  </Text>
+                  <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.citationLabel}</Text>
+                  <Text
+                    style={[styles.citation, { color: colors.text, borderColor: colors.borderStrong }]}
+                    selectable
+                    testID="emergency-manual-citation"
+                  >
+                    {EMERGENCY_MANUAL.citation}
+                  </Text>
+                  <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.licence}</Text>
+                  <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.copy}</Text>
+                  <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.noEndorsement}</Text>
+                  <BigButton
+                    label={EMERGENCY_MANUAL_CREDITS.openLicence}
+                    variant="outline"
+                    onPress={() => openInBrowser(EMERGENCY_MANUAL.licenceUrl)}
+                    testID="emergency-manual-open-licence"
+                  />
+                  <BigButton
+                    label={EMERGENCY_MANUAL_CREDITS.openSite}
+                    variant="outline"
+                    onPress={() => openInBrowser(EMERGENCY_MANUAL.siteUrl)}
+                    testID="emergency-manual-open-site"
+                  />
+                  <Text style={[styles.creditsNote, { color: colors.textSecondary }]}>{EMERGENCY_MANUAL_CREDITS.linksNote}</Text>
+                  <BigButton
+                    label={EMERGENCY_MANUAL_CREDITS.back}
+                    onPress={() => setCreditsOpen(false)}
+                    testID="emergency-manual-close-credits"
+                  />
+                </ScrollView>
+              </View>
+            ) : null}
+          </View>
         </SafeAreaView>
       </SafeAreaProvider>
       {/* A Modal is its own window: the app's cover for the app switcher is drawn here too. */}
@@ -236,6 +253,9 @@ export const EmergencyManualViewer: React.FC<{
 
 const styles = StyleSheet.create({
   safe: {
+    flex: 1,
+  },
+  inside: {
     flex: 1,
   },
   header: {
@@ -252,17 +272,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerText: {
-    flex: 1,
-  },
   title: {
+    flex: 1,
     fontSize: typography.fontSize.lg,
     lineHeight: Math.round(typography.fontSize.lg * 1.25),
     fontWeight: typography.fontWeight.bold,
-  },
-  page: {
-    fontSize: typography.fontSize.base,
-    lineHeight: Math.round(typography.fontSize.base * 1.25),
   },
   credit: {
     flexDirection: 'row',

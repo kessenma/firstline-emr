@@ -81,7 +81,7 @@ describe('where the manual is offered', () => {
     expect(mockSource).not.toHaveBeenCalled();
   });
 
-  it('feature on: the patient chart offers it beside Start a case', () => {
+  it('feature on: the patient chart offers it on the Anesthesia record bar, the same button', () => {
     const view = render(chartEntry);
     expect(view.getByText('Start a case')).toBeTruthy();
     expect(view.getByTestId('anesthesia-chart-emergency-manual')).toBeTruthy();
@@ -94,13 +94,12 @@ describe('where the manual is offered', () => {
     expect(view.getByTestId('anesthesia-feature-off')).toBeTruthy();
     expect(view.queryByTestId('anesthesia-emergency-manual')).toBeNull();
     expect(render(chartEntry).toJSON()).toBeNull();
-    expect(render(<EmergencyManualEntry variant="top" />).toJSON()).toBeNull();
-    expect(render(<EmergencyManualEntry variant="chart" />).toJSON()).toBeNull();
+    expect(render(<EmergencyManualEntry />).toJSON()).toBeNull();
   });
 
   it('a server that sends no list of beta features: off', () => {
     mockBetaFeatures = undefined;
-    expect(render(<EmergencyManualEntry variant="top" />).toJSON()).toBeNull();
+    expect(render(<EmergencyManualEntry />).toJSON()).toBeNull();
   });
 
   it('switched off while the manual is open: the manual goes with the rest', async () => {
@@ -162,15 +161,26 @@ describe('the open manual', () => {
     openURL.mockRestore();
   });
 
-  it('shows the page from what the PDF reports, and Contents goes to the PDF’s own first page', async () => {
+  it('Contents goes to the PDF’s own first page, and the app shows no page count of its own', async () => {
     const view = render(frame);
     await open(view);
-    expect(view.queryByTestId('emergency-manual-page')).toBeNull();
     act(() => mockPdf.props?.onLoadComplete(60, '/app/assets/SEM_interactive.pdf'));
-    expect(view.getByTestId('emergency-manual-page').props.children).toBe('Page 1 of 60');
     act(() => mockPdf.props?.onPageChanged(18, 60));
-    expect(view.getByTestId('emergency-manual-page').props.children).toBe('Page 18 of 60');
+    // The manual numbers its events, not its pages: no second number above it.
+    expect(view.queryByText(/of 60/)).toBeNull();
     fireEvent.press(view.getByTestId('emergency-manual-contents'));
+    expect(mockPdf.setPage).toHaveBeenCalledWith(1);
+  });
+
+  it('once its window is in place and the file has loaded, it asks for the page again (iPhone: the top of the page was cut off)', async () => {
+    const view = render(frame);
+    await open(view);
+    const modal = view.UNSAFE_getByProps({ animationType: 'slide' });
+    // Loaded while the window is still sliding in: nothing yet.
+    act(() => mockPdf.props?.onLoadComplete(60, '/app/assets/SEM_interactive.pdf'));
+    expect(mockPdf.setPage).not.toHaveBeenCalled();
+    act(() => modal.props.onShow());
+    expect(mockPdf.setPage).toHaveBeenCalledTimes(1);
     expect(mockPdf.setPage).toHaveBeenCalledWith(1);
   });
 

@@ -13,7 +13,6 @@ import {
   EMERGENCY_MANUAL_LICENCE_LINE,
   EMERGENCY_MANUAL_NOT_OURS,
   isWebLink,
-  manualPageLine,
   manualStartPage,
 } from '../anesthesia/emergencyManual';
 
@@ -94,13 +93,6 @@ describe('what the app says about it', () => {
 });
 
 describe('finding one’s way', () => {
-  it('the page line comes from what the PDF reports', () => {
-    expect(manualPageLine(3, 60)).toBe('Page 3 of 60');
-    expect(manualPageLine(1, 0)).toBe('');
-    expect(manualPageLine(99, 60)).toBe('Page 60 of 60');
-    expect(manualPageLine(0, 60)).toBe('Page 1 of 60');
-  });
-
   it('it opens on the remembered page, or the first', () => {
     expect(manualStartPage(17)).toBe(17);
     expect(manualStartPage(null)).toBe(1);

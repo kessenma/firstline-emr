@@ -51,9 +51,9 @@ export const AnesthesiaScreen: React.FC<{ children: () => React.ReactNode; onBac
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right', 'bottom']}>
       {enabled ? (
         <>
-          <View style={styles.top}>
+          <View style={[styles.top, { backgroundColor: colors.surfaceTertiary, borderBottomColor: colors.borderDark }]}>
             <BetaLine style={styles.beta} />
-            <EmergencyManualEntry variant="top" />
+            <EmergencyManualEntry />
           </View>
           {children()}
         </>
@@ -75,10 +75,13 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: 'row',
     alignItems: 'stretch',
+    borderBottomWidth: 1,
   },
+  // The row draws the line under both; the Beta line keeps its own colours and words.
   beta: {
     flex: 1,
     justifyContent: 'center',
+    borderBottomWidth: 0,
   },
   off: {
     flex: 1,

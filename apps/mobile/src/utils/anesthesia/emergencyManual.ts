@@ -70,13 +70,6 @@ export const EMERGENCY_MANUAL_CREDITS = {
 /** Said in place of the pages when the file cannot be opened on this phone. */
 export const EMERGENCY_MANUAL_UNAVAILABLE = `The manual couldn't be opened on this phone. With a connection, Stanford's site has it: ${EMERGENCY_MANUAL.siteLabel}.`;
 
-/** "Page 3 of 60", from what the PDF itself reports. Empty until the file is open. */
-export function manualPageLine(page: number, pages: number): string {
-  if (!Number.isFinite(pages) || pages < 1) return '';
-  const shown = Math.min(Math.max(1, Math.round(page) || 1), pages);
-  return `Page ${shown} of ${pages}`;
-}
-
 /** The page to open on: the remembered one when it is a real page number, else the first. */
 export function manualStartPage(remembered: number | null | undefined): number {
   return typeof remembered === 'number' && Number.isInteger(remembered) && remembered >= 1 ? remembered : 1;
