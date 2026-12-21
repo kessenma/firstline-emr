@@ -8,6 +8,8 @@ import {
 } from '@firstline/shared/clinical';
 import { PowerSyncService } from '../PowerSyncService';
 import { MAX_NOT_FOUND_RETRIES } from '../listItemUpload';
+import { SERVER_ERROR_GIVE_UP_MS } from '../uploadOutcome';
+import { uploadRefusalStore } from '../uploadRefusals';
 
 jest.mock('@powersync/react-native', () => ({
   PowerSyncDatabase: class {},
@@ -54,6 +56,7 @@ type ServerItem = { patientId: string; kind: ListItemKind; fields: Record<string
 class FakeServer {
   patients = new Set<string>([EXISTING]);
   items = new Map<string, ServerItem>();
+  notes = new Map<string, Record<string, any>>();
   requests: { method: string; path: string; body: any }[] = [];
   /** Answer the next request whose path matches with this status (or throw for 'network'). */
   failures: { match: RegExp; status: number | 'network'; times: number }[] = [];
@@ -89,6 +92,18 @@ class FakeServer {
     }
     if (method === 'PATCH' && /^\/patient\/[^/]+$/.test(path)) {
       return this.reply(this.patients.has(path.split('/')[2]) ? 200 : 404, {});
+    }
+    // The doctor-notes route with DB-12's rule: an edit of a note it doesn't have is a 409.
+    const notePath = /^\/patient\/([^/]+)\/notes\/doctor-notes$/.exec(path);
+    if (notePath && method === 'PATCH') {
+      const existing = this.notes.get(body.noteId);
+      if (existing) {
+        Object.assign(existing, body);
+        return this.reply(200, {});
+      }
+      if (!body.noteType || !body.email) return this.reply(409, { error: 'Note not found' });
+      this.notes.set(body.noteId, { ...body });
+      return this.reply(201, {});
     }
     let m = /^\/patient\/([^/]+)\/list-items$/.exec(path);
     if (m && method === 'POST') {
@@ -371,5 +386,105 @@ describe('PowerSyncService upload connector — registry', () => {
       'POST /patient',
       `PATCH /patient/${EXISTING}`,
     ]);
+  });
+});
+
+describe('PowerSyncService upload connector — refusals and retries (DB-6)', () => {
+  const realFetch = global.fetch;
+  let server: FakeServer;
+  let service: PowerSyncService;
+  const NOTE = '55555555-5555-4555-8555-555555555555';
+  const AUTHOR = '66666666-6666-4666-8666-666666666666';
+  const patientEdit = () => crud('patients', 'PATCH', EXISTING, { city: 'Irbid' });
+  const noteEdit = () => crud('notes', 'PATCH', NOTE, { content: '{"subjective":"edited"}' });
+  const localNote = {
+    patient_id: EXISTING,
+    email: 'doc@example.test',
+    note_type: 'subjective',
+    author_id: AUTHOR,
+    author_name: 'Made Up',
+    content: '{"subjective":"edited"}',
+    draft: 0,
+  };
+
+  beforeEach(() => {
+    server = new FakeServer();
+    (global as any).fetch = jest.fn(server.fetch);
+    service = newService();
+    uploadRefusalStore.dismissAll();
+    for (const level of ['log', 'warn', 'error', 'info'] as const) {
+      jest.spyOn(console, level).mockImplementation(() => {});
+    }
+  });
+
+  afterEach(() => {
+    (global as any).fetch = realFetch;
+    jest.restoreAllMocks();
+  });
+
+  async function upload(batch: ReturnType<typeof crud>[], localRows: Record<string, any> = {}) {
+    const db = fakeDb(batch, localRows);
+    (service as any).db = db;
+    const result = await (service as any).uploadData(db).then(
+      () => 'ok' as const,
+      (e: Error) => e,
+    );
+    return { db, result };
+  }
+
+  it('a 5xx on a note keeps the batch even when the patient edit in it went through', async () => {
+    server.notes.set(NOTE, { noteId: NOTE });
+    server.failures.push({ match: /doctor-notes/, status: 503, times: 1 });
+    const { db, result } = await upload([patientEdit(), noteEdit()], { [NOTE]: localNote });
+    expect(result).toBeInstanceOf(Error);
+    expect(db.complete).not.toHaveBeenCalled();
+    expect(uploadRefusalStore.list()).toHaveLength(0);
+  });
+
+  it('no network on a patient edit keeps the batch', async () => {
+    server.failures.push({ match: /^\/patient\/[^/]+$/, status: 'network', times: 1 });
+    const { db, result } = await upload([patientEdit()]);
+    expect(result).toBeInstanceOf(Error);
+    expect(db.complete).not.toHaveBeenCalled();
+  });
+
+  it('a refused patient edit is dropped and listed with the server sentence', async () => {
+    server.failures.push({ match: /^\/patient\/[^/]+$/, status: 400, times: 1 });
+    const { db, result } = await upload([patientEdit()]);
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({ table: 'patients', op: 'PATCH', recordId: EXISTING, status: 400, message: 'forced' }),
+    ]);
+  });
+
+  it('a note that keeps getting 5xx counts as refused after the give-up time', async () => {
+    server.notes.set(NOTE, { noteId: NOTE });
+    server.failures.push({ match: /doctor-notes/, status: 500, times: 2 });
+    const change = noteEdit();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const first = await upload([change], { [NOTE]: localNote });
+    expect(first.db.complete).not.toHaveBeenCalled();
+    now.mockReturnValue(1_000_000 + SERVER_ERROR_GIVE_UP_MS);
+    const second = await upload([change], { [NOTE]: localNote });
+    expect(second.result).toBe('ok');
+    expect(second.db.complete).toHaveBeenCalled();
+    expect(uploadRefusalStore.list()[0]).toMatchObject({ table: 'notes', status: 500 });
+  });
+
+  it('a new note reaches the server with its author (DB-1)', async () => {
+    const { result } = await upload([crud('notes', 'PUT', NOTE, localNote)]);
+    expect(result).toBe('ok');
+    expect(server.notes.get(NOTE)).toMatchObject({ authorID: AUTHOR, authorId: AUTHOR });
+  });
+
+  it('an edit of a note the server lost is sent again as the whole note (DB-12)', async () => {
+    const { result, db } = await upload([noteEdit()], { [NOTE]: localNote });
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    const notes = server.requests.filter(r => r.path.endsWith('/doctor-notes'));
+    expect(notes).toHaveLength(2);
+    expect(notes[0].body).toEqual({ content: { subjective: 'edited' }, noteId: NOTE });
+    expect(server.notes.get(NOTE)).toMatchObject({ noteType: 'subjective', email: 'doc@example.test', authorID: AUTHOR });
   });
 });

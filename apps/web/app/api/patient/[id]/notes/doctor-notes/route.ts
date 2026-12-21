@@ -281,6 +281,15 @@ export async function PATCH(
 
       // If note is not found, create a new note instead
       if (!existingNote || existingNote.length === 0) {
+        // A phone edit carries only the columns that changed: without the note's type and
+        // email it can't be created (both NOT NULL), so ask for the whole note (the phone
+        // resends it on 409) instead of failing with a 500.
+        if (!noteType || !email) {
+          return NextResponse.json(
+            { error: "Note not found; send the whole note to create it" },
+            { status: 409 },
+          );
+        }
         const link = await noteEncounter(id, encounterId, noteType, content);
         console.log(
           "[Debug] Note not found, creating new note instead:",

@@ -18,6 +18,13 @@ import { getOrCreateEncryptionKey, deleteEncryptionKey } from '../EncryptionKeyM
 import { migrateToCipherDb } from './migrateToCipherDb';
 import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
+import {
+  fetchForUpload,
+  throwForFailedAnswer,
+  UploadRefusedError,
+  type ServerErrorClock,
+} from './uploadOutcome';
+import { uploadRefusalStore } from './uploadRefusals';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
@@ -196,7 +203,8 @@ export class PowerSyncService {
   // (anesthesiaUpload.ts)
   private batchCaseCreates = new Set<string>();
   private anesthesiaNotFoundAttempts = new Map<string, number>();
-
+  // When each change first got a 5xx answer (uploadOutcome.ts gives up after a while)
+  private serverErrorSince: ServerErrorClock = new Map();
   // Singleton instance
   private static instance: PowerSyncService;
   static getInstance(): PowerSyncService {
@@ -696,6 +704,7 @@ export class PowerSyncService {
 
     let succeeded = 0;
     let failed = 0;
+    let refused = 0;
 
     for (const change of changes) {
       try {
@@ -704,6 +713,20 @@ export class PowerSyncService {
       } catch (error) {
         // Stop here: this change and everything after it go again with the batch.
         if (error instanceof UploadRetryError) throw error;
+        // Refused for good: it leaves the queue, and the sync sheet lists it (DB-6).
+        if (error instanceof UploadRefusedError) {
+          refused++;
+          console.warn(`⚠️ ${change.op} ${table}/${change.id} refused by the server (${error.status}); dropped`);
+          uploadRefusalStore.record({
+            table,
+            op: change.op,
+            recordId: change.id,
+            status: error.status,
+            message: error.serverMessage,
+            at: new Date().toISOString(),
+          });
+          continue;
+        }
         failed++;
         const msg = error instanceof Error ? error.message : String(error);
         console.error(`❌ Record ${change.id} in ${table} failed: ${msg}`);
@@ -712,11 +735,11 @@ export class PowerSyncService {
     }
 
     console.log(
-      `📤 Table '${table}': ${succeeded} succeeded, ${failed} failed out of ${changes.length}`,
+      `📤 Table '${table}': ${succeeded} succeeded, ${refused} refused, ${failed} failed out of ${changes.length}`,
     );
 
     // Throw if > 50% of the batch failed — signals a systemic issue
-    const total = succeeded + failed;
+    const total = succeeded + refused + failed;
     if (total > 0 && failed / total > 0.5) {
       throw new Error(
         `Table '${table}' upload: ${failed}/${total} records failed (>50% threshold)`,
@@ -755,14 +778,14 @@ export class PowerSyncService {
       switch (route.handler) {
         // Notes: API uses /patient/{patientId}/notes/doctor-notes
         case 'notes':
-          await this.processNoteChange(op, opData, recordId, headers, getApiUrl);
+          await this.processNoteChange(change, headers, getApiUrl);
           return;
         // Care team: API uses /patient/care-team
         case 'patient_care_team':
-          await this.processCareTeamChange(op, opData, recordId, headers, getApiUrl);
+          await this.processCareTeamChange(change, headers, getApiUrl);
           return;
         case 'telegram_link_codes':
-          await this.processTelegramLinkCodeChange(op, opData, headers, getApiUrl);
+          await this.processTelegramLinkCodeChange(change, headers, getApiUrl);
           return;
         // Clinical list items: /patient/{patientId}/list-items (listItemUpload.ts)
         case 'patient_list_items':
@@ -781,121 +804,107 @@ export class PowerSyncService {
     }
 
     const endpoint = route.endpoint;
+    const { send, fail } = this.uploadIo(change, table);
 
-    try {
-      switch (op) {
-        case 'PUT': { // New record created locally — POST to create on server
-          const apiData = this.convertToApiFormat(table, opData);
-          apiData.id = recordId; // include the local ID so server uses it
+    switch (op) {
+      case 'PUT': { // New record created locally — POST to create on server
+        const apiData = this.convertToApiFormat(table, opData);
+        apiData.id = recordId; // include the local ID so server uses it
 
-          // Patients created locally (drafts or published) need POST, not PATCH
-          if (table === 'patients') {
-            console.log(`📤 Syncing CREATE to POST ${endpoint} (id: ${recordId})`);
-            const createResponse = await fetch(getApiUrl(endpoint), {
-              method: 'POST',
-              headers,
-              body: JSON.stringify(apiData),
-            });
-            if (!createResponse.ok) {
-              const errorText = await createResponse.text();
-              // If 409 conflict (already exists), fall through to PATCH
-              if (createResponse.status === 409) {
-                console.log(`⚠️ Patient ${recordId} already exists, falling back to PATCH`);
-                const patchResponse = await fetch(getApiUrl(`${endpoint}/${recordId}`), {
-                  method: 'PATCH',
-                  headers,
-                  body: JSON.stringify(apiData),
-                });
-                if (!patchResponse.ok) {
-                  const patchError = await patchResponse.text();
-                  console.error(`❌ Fallback PATCH failed for ${table}:`, patchResponse.status, patchError);
-                  throw new Error(`Fallback PATCH failed: ${patchResponse.statusText}`);
-                }
-              } else {
-                console.error(`❌ Create failed for ${table}:`, createResponse.status, errorText);
-                throw new Error(`Create failed: ${createResponse.statusText}`);
-              }
-            }
-            console.log(`✅ CREATE synced successfully for ${table}/${recordId}`);
-          } else {
-            // Other tables: keep original PUT → PATCH behavior
-            console.log(`📤 Syncing UPDATE to ${endpoint}/${recordId}`);
-            const updateResponse = await fetch(getApiUrl(`${endpoint}/${recordId}`), {
+        // Patients created locally (drafts or published) need POST, not PATCH
+        if (table === 'patients') {
+          console.log(`📤 Syncing CREATE to POST ${endpoint} (id: ${recordId})`);
+          const createResponse = await send(getApiUrl(endpoint), {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(apiData),
+          });
+          if (createResponse.status === 409) {
+            // Already there (an earlier try went through): send it as an update
+            console.log(`⚠️ Patient ${recordId} already exists, falling back to PATCH`);
+            const patchResponse = await send(getApiUrl(`${endpoint}/${recordId}`), {
               method: 'PATCH',
               headers,
               body: JSON.stringify(apiData),
             });
-            if (!updateResponse.ok) {
-              const errorText = await updateResponse.text();
-              console.error(`❌ Update failed for ${table}:`, updateResponse.status, errorText);
-              throw new Error(`Update failed: ${updateResponse.statusText}`);
-            }
-            console.log(`✅ UPDATE synced successfully for ${table}/${recordId}`);
+            if (!patchResponse.ok) await fail(patchResponse);
+          } else if (!createResponse.ok) {
+            await fail(createResponse);
           }
-          break;
-        }
-
-        case 'PATCH': // Partial update
-          console.log(`📤 Syncing PATCH to ${endpoint}/${recordId}`);
-          const patchResponse = await fetch(getApiUrl(`${endpoint}/${recordId}`), {
+          console.log(`✅ CREATE synced successfully for ${table}/${recordId}`);
+        } else {
+          // Other tables: keep original PUT → PATCH behavior
+          console.log(`📤 Syncing UPDATE to ${endpoint}/${recordId}`);
+          const updateResponse = await send(getApiUrl(`${endpoint}/${recordId}`), {
             method: 'PATCH',
             headers,
-            body: JSON.stringify(this.convertToApiFormat(table, opData)),
+            body: JSON.stringify(apiData),
           });
-          if (!patchResponse.ok) {
-            const errorText = await patchResponse.text();
-            console.error(`❌ Patch failed for ${table}:`, patchResponse.status, errorText);
-            throw new Error(`Patch failed: ${patchResponse.statusText}`);
-          }
-          console.log(`✅ PATCH synced successfully for ${table}/${recordId}`);
-          break;
-
-        case 'DELETE':
-          console.log(`📤 Syncing DELETE to ${endpoint}/${recordId}`);
-          const deleteResponse = await fetch(getApiUrl(`${endpoint}/${recordId}`), {
-            method: 'DELETE',
-            headers,
-          });
-          if (!deleteResponse.ok && deleteResponse.status !== 404) {
-            // 404 = already deleted on server, treat as success
-            const errorText = await deleteResponse.text();
-            console.error(`❌ Delete failed for ${table}:`, deleteResponse.status, errorText);
-            throw new Error(`Delete failed: ${deleteResponse.statusText}`);
-          }
-          console.log(`✅ DELETE synced successfully for ${table}/${recordId}`);
-          break;
-
-        default:
-          console.warn(`⚠️ Unknown operation type: ${op} for table ${table}`);
+          if (!updateResponse.ok) await fail(updateResponse);
+          console.log(`✅ UPDATE synced successfully for ${table}/${recordId}`);
+        }
+        break;
       }
-    } catch (error) {
-      console.error(`❌ Failed to sync ${op} for ${table}:`, error);
-      throw error;
+
+      case 'PATCH': { // Partial update
+        console.log(`📤 Syncing PATCH to ${endpoint}/${recordId}`);
+        const patchResponse = await send(getApiUrl(`${endpoint}/${recordId}`), {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify(this.convertToApiFormat(table, opData)),
+        });
+        if (!patchResponse.ok) await fail(patchResponse);
+        console.log(`✅ PATCH synced successfully for ${table}/${recordId}`);
+        break;
+      }
+
+      case 'DELETE': {
+        console.log(`📤 Syncing DELETE to ${endpoint}/${recordId}`);
+        const deleteResponse = await send(getApiUrl(`${endpoint}/${recordId}`), {
+          method: 'DELETE',
+          headers,
+        });
+        // 404 = already deleted on server, treat as success
+        if (!deleteResponse.ok && deleteResponse.status !== 404) await fail(deleteResponse);
+        console.log(`✅ DELETE synced successfully for ${table}/${recordId}`);
+        break;
+      }
+
+      default:
+        console.warn(`⚠️ Unknown operation type: ${op} for table ${table}`);
     }
+  }
+
+  // Failure handling shared by the upload handlers (uploadOutcome.ts). The key names the change
+  // for the 5xx clock; `what` is for log lines (no field values).
+  private uploadIo(change: CrudEntry, table: string) {
+    const key = `${change.clientId ?? ''}:${change.op}:${change.id}`;
+    const what = `${change.op} ${table}/${change.id}`;
+    return {
+      send: (url: string, init: RequestInit) => fetchForUpload(what, () => fetch(url, init)),
+      fail: (res: Response) => throwForFailedAnswer(what, key, res, this.serverErrorSince),
+    };
   }
 
   // Telegram link codes: POST to /patient/{patientId}/generate-telegram-link-code
   private async processTelegramLinkCodeChange(
-    op: string,
-    opData: any,
+    change: CrudEntry,
     headers: Record<string, string>,
     getApiUrl: (path: string) => string,
   ): Promise<void> {
+    const { op, opData } = change;
     if (op === 'PUT') {
       const patientId = opData?.patient_id;
       if (!patientId) {
         console.warn('⚠️ telegram_link_codes record missing patient_id, skipping');
         return;
       }
+      const { send, fail } = this.uploadIo(change, 'telegram_link_codes');
       const url = getApiUrl(`/patient/${patientId}/generate-telegram-link-code`);
       console.log(`📤 Syncing link code for patient ${patientId}`);
-      const response = await fetch(url, { method: 'POST', headers });
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`❌ Failed to sync link code: ${response.status} ${errorText}`);
-      } else {
-        console.log(`✅ Link code synced for patient ${patientId}`);
-      }
+      const response = await send(url, { method: 'POST', headers });
+      if (!response.ok) await fail(response);
+      console.log(`✅ Link code synced for patient ${patientId}`);
     }
     // PATCH/DELETE not needed for link codes — server manages state
   }
@@ -1009,12 +1018,13 @@ export class PowerSyncService {
 
   // Special handler for notes: API endpoint requires patient_id in URL path
   private async processNoteChange(
-    op: string,
-    opData: any,
-    recordId: string,
+    change: CrudEntry,
     headers: Record<string, string>,
     getApiUrl: (path: string) => string,
   ): Promise<void> {
+    const { op, opData } = change;
+    const recordId = change.id;
+    const { send, fail } = this.uploadIo(change, 'notes');
     // For DELETE ops, opData is null — use pre-registered lookup (peek, don't consume yet)
     let patientId = opData?.patient_id;
     if (!patientId && op === 'DELETE') {
@@ -1042,113 +1052,100 @@ export class PowerSyncService {
     const noteId = opData?.id || recordId;
     const noteEndpoint = `/patient/${patientId}/notes/doctor-notes`;
 
-    try {
-      switch (op) {
-        case 'PUT': // New note created locally
-        case 'PATCH': { // Note updated locally
-          console.log(`📤 Syncing note ${op} to ${noteEndpoint}`);
-          const apiData = this.convertToApiFormat('notes', opData);
-          apiData.noteId = noteId;
-          const response = await fetch(getApiUrl(noteEndpoint), {
-            method: 'PATCH',
-            headers,
-            body: JSON.stringify(apiData),
-          });
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error(`❌ Note sync failed:`, response.status, errorText);
-            throw new Error(`Note sync failed: ${response.statusText}`);
+    switch (op) {
+      case 'PUT': // New note created locally
+      case 'PATCH': { // Note updated locally
+        console.log(`📤 Syncing note ${op} to ${noteEndpoint}`);
+        const apiData = this.convertToApiFormat('notes', opData);
+        apiData.noteId = noteId;
+        let response = await send(getApiUrl(noteEndpoint), {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify(apiData),
+        });
+        // 409: the server doesn't have this note (its create was lost) and an edit carries
+        // only the changed columns, so send the whole local note once (DB-12).
+        if (response.status === 409 && op === 'PATCH' && this.db) {
+          const rows = await this.db.getAll<Record<string, unknown>>(
+            `SELECT * FROM notes WHERE id = ? LIMIT 1`,
+            [recordId],
+          );
+          if (rows[0]) {
+            const full = this.convertToApiFormat('notes', rows[0]);
+            full.noteId = noteId;
+            console.log(`📤 Note ${noteId} isn't on the server: sending the whole note`);
+            response = await send(getApiUrl(noteEndpoint), {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify(full),
+            });
           }
-          console.log(`✅ Note synced successfully: ${noteId}`);
-          break;
         }
-        case 'DELETE': {
-          console.log(`📤 Syncing note DELETE to ${noteEndpoint}`);
-          const response = await fetch(getApiUrl(noteEndpoint), {
-            method: 'DELETE',
-            headers,
-            body: JSON.stringify({ noteId }),
-          });
-          // 404 = note already gone on server → treat as success (idempotent delete)
-          if (!response.ok && response.status !== 404) {
-            const errorText = await response.text();
-            console.error(`❌ Note delete failed:`, response.status, errorText);
-            throw new Error(`Note delete failed: ${response.statusText}`);
-          }
-          this.clearPendingNoteDelete(recordId);
-          console.log(`✅ Note deleted successfully: ${noteId}`);
-          break;
-        }
-        default:
-          console.warn(`⚠️ Unknown operation type: ${op} for notes`);
+        if (!response.ok) await fail(response);
+        console.log(`✅ Note synced successfully: ${noteId}`);
+        break;
       }
-    } catch (error) {
-      console.error(`❌ Failed to sync note ${op}:`, error);
-      throw error;
+      case 'DELETE': {
+        console.log(`📤 Syncing note DELETE to ${noteEndpoint}`);
+        const response = await send(getApiUrl(noteEndpoint), {
+          method: 'DELETE',
+          headers,
+          body: JSON.stringify({ noteId }),
+        });
+        // 404 = note already gone on server → treat as success (idempotent delete)
+        if (!response.ok && response.status !== 404) await fail(response);
+        this.clearPendingNoteDelete(recordId);
+        console.log(`✅ Note deleted successfully: ${noteId}`);
+        break;
+      }
+      default:
+        console.warn(`⚠️ Unknown operation type: ${op} for notes`);
     }
   }
 
   // Special handler for care team: API endpoint at /patient/care-team
   private async processCareTeamChange(
-    op: string,
-    opData: any,
-    recordId: string,
+    change: CrudEntry,
     headers: Record<string, string>,
     getApiUrl: (path: string) => string,
   ): Promise<void> {
+    const { op, opData } = change;
+    const recordId = change.id;
+    const { send, fail } = this.uploadIo(change, 'patient_care_team');
     const careTeamEndpoint = '/patient/care-team';
 
-    try {
-      switch (op) {
-        case 'PUT':
-        case 'PATCH': {
-          console.log(`📤 Syncing care team ${op} to ${careTeamEndpoint}`);
-          const apiData = this.convertToApiFormat('patient_care_team', opData);
-          apiData.id = recordId;
-          const method = op === 'PUT' ? 'POST' : 'PATCH';
-          const response = await fetch(getApiUrl(careTeamEndpoint), {
-            method,
-            headers,
-            body: JSON.stringify(apiData),
-          });
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error(`❌ Care team sync failed:`, response.status, errorText);
-            throw new Error(`Care team sync failed: ${response.statusText}`);
-          }
-          const result = await response.json();
-          if (result.conflict) {
-            console.warn(
-              `⚠️ Care team conflict detected for patient ${opData?.patient_id}:`,
-              result.conflict,
-            );
-          }
-          console.log(`✅ Care team synced successfully: ${recordId}`);
-          break;
+    switch (op) {
+      case 'PUT':
+      case 'PATCH': {
+        console.log(`📤 Syncing care team ${op} to ${careTeamEndpoint}`);
+        const apiData = this.convertToApiFormat('patient_care_team', opData);
+        apiData.id = recordId;
+        const method = op === 'PUT' ? 'POST' : 'PATCH';
+        const response = await send(getApiUrl(careTeamEndpoint), {
+          method,
+          headers,
+          body: JSON.stringify(apiData),
+        });
+        if (!response.ok) await fail(response);
+        const result = await response.json().catch(() => ({}));
+        if (result?.conflict) {
+          console.warn(`⚠️ Care team conflict detected for patient ${opData?.patient_id}`);
         }
-        case 'DELETE': {
-          console.log(`📤 Syncing care team DELETE`);
-          const response = await fetch(
-            getApiUrl(`${careTeamEndpoint}?id=${recordId}`),
-            {
-              method: 'DELETE',
-              headers,
-            },
-          );
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error(`❌ Care team delete failed:`, response.status, errorText);
-            throw new Error(`Care team delete failed: ${response.statusText}`);
-          }
-          console.log(`✅ Care team deleted successfully: ${recordId}`);
-          break;
-        }
-        default:
-          console.warn(`⚠️ Unknown operation type: ${op} for patient_care_team`);
+        console.log(`✅ Care team synced successfully: ${recordId}`);
+        break;
       }
-    } catch (error) {
-      console.error(`❌ Failed to sync care team ${op}:`, error);
-      throw error;
+      case 'DELETE': {
+        console.log(`📤 Syncing care team DELETE`);
+        const response = await send(getApiUrl(`${careTeamEndpoint}?id=${recordId}`), {
+          method: 'DELETE',
+          headers,
+        });
+        if (!response.ok) await fail(response);
+        console.log(`✅ Care team deleted successfully: ${recordId}`);
+        break;
+      }
+      default:
+        console.warn(`⚠️ Unknown operation type: ${op} for patient_care_team`);
     }
   }
 
@@ -1732,6 +1729,9 @@ export class PowerSyncService {
     this.batchCaseCreates.clear();
     this.anesthesiaNotFoundAttempts.clear();
     this.listItemNotFoundAttempts.clear();
+    this.serverErrorSince.clear();
+    // Refusals belong to the account that made the changes.
+    uploadRefusalStore.dismissAll();
 
     if (db) {
       try { await db.disconnect(); } catch { /* ignore */ }
