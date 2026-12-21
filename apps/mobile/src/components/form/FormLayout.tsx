@@ -21,7 +21,7 @@
 //
 // `error` shows above the buttons, in sight of the button that was just tapped, instead of at the
 // top of a long form.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -38,8 +38,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { BottomSheetScrollView, useBottomSheet } from '@gorhom/bottom-sheet';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardOff } from 'lucide-react-native';
 import { useIsDarkMode, useThemeColors } from '../../contexts/ThemeContext';
@@ -47,19 +46,17 @@ import { useInsideBottomSheet } from '../BottomSheet';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { borderRadius, spacing, typography } from '../../utils/theme';
-import { keyboardOverlap, revealOffset } from '../../utils/keyboard';
-import { formBottomPad, sheetHiddenBelow } from '../../utils/formLayout';
+import { revealOffset } from '../../utils/keyboard';
+import { formBottomPad } from '../../utils/formLayout';
 import {
   HIDE_KEYBOARD_LABEL,
+  SETTLE_MS,
   measureInWindow,
-  measureOnScreen,
-  useKeyboardTop,
+  useKeyboardOverlap,
 } from './keyboard';
+import { SheetFollower } from './SheetFollower';
 
 export { HIDE_KEYBOARD_LABEL };
-
-/** How long a sheet takes to settle after the keyboard moves it (it extends to full height). */
-const SETTLE_MS = 350;
 
 export interface FormLayoutProps {
   children: React.ReactNode;
@@ -108,33 +105,12 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const chromeInset = useBottomChromeInset();
   const restingInset = bottomInset ?? (inSheet ? insets.bottom : chromeInset);
 
-  const keyboardTop = useKeyboardTop();
-  const shown = keyboardTop !== null;
-  const [overlap, setOverlap] = useState(0);
   const frameRef = useRef<View>(null);
+  const { shown, overlap, place } = useKeyboardOverlap(frameRef);
   const bodyRef = useRef<View>(null);
   const ownScrollRef = useRef<any>(null);
   const scroll = scrollRef ?? ownScrollRef;
   const offset = useRef(0);
-
-  // How much of this form the keyboard covers. The frame's own size does not change with the
-  // padding below, so measuring again after a layout gives the same answer.
-  const place = useCallback(() => {
-    if (keyboardTop === null) {
-      setOverlap(0);
-      return;
-    }
-    measureOnScreen(frameRef.current, frame =>
-      setOverlap(keyboardOverlap(frame, keyboardTop)),
-    );
-  }, [keyboardTop]);
-  useEffect(() => {
-    place();
-    if (keyboardTop === null) return undefined;
-    // Again once a sheet has finished moving up with the keyboard.
-    const timer = setTimeout(place, SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [place, keyboardTop]);
 
   /** Scrolls the body so the field that has the keyboard is in sight. */
   const reveal = useCallback(() => {
@@ -247,27 +223,6 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
     </View>
   );
 };
-
-/**
- * Inside a sheet: room under the footer equal to how far the sheet's content reaches below the
- * screen at the sheet's current position, on the UI thread, so the footer rides with the sheet.
- */
-const SheetFollower: React.FC<{ color: string }> = ({ color }) => {
-  const sheet = useSheetPosition();
-  const style = useAnimatedStyle(() => ({
-    height: sheet ? sheetHiddenBelow(sheet.animatedPosition.value) : 0,
-  }));
-  return <Animated.View style={[{ backgroundColor: color }, style]} />;
-};
-
-/** The sheet's position, or null outside a gorhom sheet (the hook throws there). */
-function useSheetPosition(): { animatedPosition: { value: number } } | null {
-  try {
-    return useBottomSheet();
-  } catch {
-    return null;
-  }
-}
 
 export interface FormFooterProps {
   /** Cancel; left out when the form closes another way (a sheet's X). */

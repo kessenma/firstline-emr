@@ -2,7 +2,8 @@
 // Where the system keyboard and a view are on the screen, for forms that keep their footer above
 // the keyboard (FormLayout, the anesthesia record's KeyboardForm). The arithmetic on the answers
 // is in utils/keyboard.ts.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { keyboardOverlap } from '../../utils/keyboard';
 import {
   Dimensions,
   Keyboard,
@@ -107,4 +108,37 @@ export function useKeyboardTop(): number | null {
     return () => subscriptions.forEach(s => s?.remove?.());
   }, []);
   return top;
+}
+
+/** How long a sheet takes to settle after the keyboard moves it (it extends to full height). */
+export const SETTLE_MS = 350;
+
+/**
+ * How much of the view in `frameRef` the keyboard covers, measured in the keyboard's own
+ * coordinates, again after layouts and once a sheet has settled. Give the measured view a fixed
+ * size (flex: 1) and put the room below it inside: then measuring again gives the same answer.
+ * `place` measures now (pass it as the view's onLayout).
+ */
+export function useKeyboardOverlap(frameRef: RefObject<unknown>): {
+  keyboardTop: number | null;
+  shown: boolean;
+  overlap: number;
+  place: () => void;
+} {
+  const keyboardTop = useKeyboardTop();
+  const [overlap, setOverlap] = useState(0);
+  const place = useCallback(() => {
+    if (keyboardTop === null) {
+      setOverlap(0);
+      return;
+    }
+    measureOnScreen(frameRef.current, frame => setOverlap(keyboardOverlap(frame, keyboardTop)));
+  }, [keyboardTop, frameRef]);
+  useEffect(() => {
+    place();
+    if (keyboardTop === null) return undefined;
+    const timer = setTimeout(place, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [place, keyboardTop]);
+  return { keyboardTop, shown: keyboardTop !== null, overlap, place };
 }

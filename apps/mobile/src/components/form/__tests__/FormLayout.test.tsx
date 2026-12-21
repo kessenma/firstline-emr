@@ -161,15 +161,13 @@ describe('FormLayout', () => {
     try {
       const view = render(form());
       // The frame covers the whole 900 pt screen; the keyboard's top edge is at 600.
-      jest
-        .spyOn(require('../keyboard'), 'measureOnScreen')
-        .mockImplementation((...args: unknown[]) => {
-          (args[1] as (f: { y: number; height: number }) => void)({
-            y: 0,
-            height: 900,
-          });
-          return true;
-        });
+      // (Android measures with `measure`, whose pageY counts from the top of the screen.)
+      const nativeMeasure = jest.requireActual('react-native/jest/MockNativeMethods').default
+        .measure as jest.Mock;
+      nativeMeasure.mockImplementation(
+        (cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) =>
+          cb(0, 0, 400, 900, 0, 0),
+      );
       keyboard('keyboardDidShow', 600);
       expect(padUnderFooter(view)).toBe(300);
       const hide = view.getByLabelText(HIDE_KEYBOARD_LABEL);
@@ -181,6 +179,7 @@ describe('FormLayout', () => {
       expect(view.queryByLabelText(HIDE_KEYBOARD_LABEL)).toBeNull();
     } finally {
       Platform.OS = os;
+      (jest.requireActual('react-native/jest/MockNativeMethods').default.measure as jest.Mock).mockReset();
     }
   });
 });
