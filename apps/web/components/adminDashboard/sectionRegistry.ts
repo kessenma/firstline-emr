@@ -27,6 +27,7 @@ import {
   Send,
   SlidersHorizontal,
   FlaskConical,
+  LockKeyhole,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -59,6 +60,7 @@ import OrganizationProfileView from "./sections/organization/OrganizationProfile
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
+import PrivacySettingsView from "./sections/privacy-settings/PrivacySettingsView";
 
 /** @deprecated Use AdminSectionCategory from @firstline/shared/admin */
 export type SectionCategory = AdminSectionCategory;
@@ -174,6 +176,13 @@ export const sections: SectionDefinition[] = [
     icon: Building2,
     category: "organization",
     component: OrganizationProfileView,
+  },
+  {
+    id: "privacy-settings",
+    title: "Privacy Settings",
+    icon: LockKeyhole,
+    category: "organization",
+    component: PrivacySettingsView,
   },
   {
     id: "legal-documents",

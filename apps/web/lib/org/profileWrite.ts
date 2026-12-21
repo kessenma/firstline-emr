@@ -7,7 +7,7 @@
 // ./profile, which calls this and then clears the cache.
 
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { PhoneCodeList } from "@firstline/shared/org";
+import type { PhoneCodeList, PushDetailLevel } from "@firstline/shared/org";
 import * as schema from "@/db/schema";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import type { MissionFileAccess } from "@firstline/shared/media";
@@ -31,6 +31,9 @@ export type OrgProfilePatch = Partial<{
   showPoweredBy: boolean;
   phoneCodeList: PhoneCodeList;
   missionFileAccess: MissionFileAccess;
+  pushDetailLevel: PushDetailLevel;
+  blockScreenshots: boolean;
+  leadsDeletePatients: boolean;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */
