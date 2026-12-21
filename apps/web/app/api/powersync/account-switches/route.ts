@@ -1,7 +1,6 @@
 // apps/web/app/api/powersync/account-switches/route.ts
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { users } from "@/db/schema/users";
@@ -25,19 +24,15 @@ import { eq, desc, and, sql } from "drizzle-orm";
 export async function GET(request: Request) {
   try {
     // Check authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    // The account is re-read on every call (lib/dal.ts): a denied or demoted
+    // account's cookie gets nothing.
+    const session = await verifySessionFromRequest(request);
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Only admins can view account switch logs
-    const adminUser = await db
-      .select()
-      .from(admins)
-      .where(eq(admins.userId, session.user.id))
-      .limit(1);
-
-    if (adminUser.length === 0) {
+    if (!session.isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

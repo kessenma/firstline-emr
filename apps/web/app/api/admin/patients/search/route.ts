@@ -1,29 +1,22 @@
 // apps/web/app/api/admin/patients/search/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
-import { patients, admins } from "@/db/schema";
+import { patients } from "@/db/schema";
 import { eq, ilike, desc, sql, and } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await verifySessionFromRequest(request);
 
-    if (!session?.user) {
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Only admins can use this endpoint - check if user exists in admins table
-    const adminUser = await db
-      .select()
-      .from(admins)
-      .where(eq(admins.userId, session.user.id))
-      .limit(1);
-
-    if (adminUser.length === 0) {
+    // Only admins can use this endpoint (read from the database on each call)
+    if (!session.isAdmin) {
       return NextResponse.json(
         { error: "Forbidden - Admin access required" },
         { status: 403 },
