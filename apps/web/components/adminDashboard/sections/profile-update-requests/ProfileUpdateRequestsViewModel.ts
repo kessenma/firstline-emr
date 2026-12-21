@@ -21,12 +21,12 @@ export function useProfileUpdateRequestsViewModel() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'denied'>('pending');
   const [selectedRequest, setSelectedRequest] = useState<ProfileUpdateRequest | null>(null);
 
-  // Fetch profile update requests
+  // Fetch every request once: the counts above the list cover all statuses, and the status
+  // filter is applied here (a filtered fetch showed 0 approved / 0 denied).
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['adminProfileUpdateRequests', filterStatus],
+    queryKey: ['adminProfileUpdateRequests'],
     queryFn: async () => {
-      const statusParam = filterStatus === 'all' ? '' : `?status=${filterStatus}`;
-      const res = await fetch(`/api/admin/profile-update-requests${statusParam}`, {
+      const res = await fetch(`/api/admin/profile-update-requests`, {
         credentials: 'same-origin',
       });
       if (!res.ok) {
@@ -40,18 +40,20 @@ export function useProfileUpdateRequestsViewModel() {
 
   const requests: ProfileUpdateRequest[] = useMemo(() => data?.requests || [], [data]);
 
-  // Filter requests by search term
+  // Filter requests by status and search term
   const filteredRequests = useMemo(() => {
-    if (!searchTerm) return requests;
+    const byStatus =
+      filterStatus === 'all' ? requests : requests.filter((r) => r.status === filterStatus);
+    if (!searchTerm) return byStatus;
 
     const lowerSearch = searchTerm.toLowerCase();
-    return requests.filter(
+    return byStatus.filter(
       (req) =>
         req.userName.toLowerCase().includes(lowerSearch) ||
         req.userEmail.toLowerCase().includes(lowerSearch) ||
         req.fieldName.toLowerCase().includes(lowerSearch)
     );
-  }, [requests, searchTerm]);
+  }, [requests, searchTerm, filterStatus]);
 
   // Group requests by status
   const requestsByStatus = useMemo(() => {
@@ -91,7 +93,7 @@ export function useProfileUpdateRequestsViewModel() {
     onSuccess: (data, variables) => {
       setToast({
         title: 'Success',
-        description: `Profile update request ${variables.action}d successfully.`,
+        description: variables.action === 'approve' ? 'Request approved.' : 'Request declined.',
         variant: 'default',
       });
       queryClient.invalidateQueries({ queryKey: ['adminProfileUpdateRequests'] });

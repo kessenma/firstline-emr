@@ -188,7 +188,7 @@ export async function PATCH(
 
     return NextResponse.json(
       {
-        message: `Profile update request ${action}d successfully`,
+        message: action === "approve" ? "Request approved" : "Request declined",
         status: newStatus,
       },
       { status: 200 },
