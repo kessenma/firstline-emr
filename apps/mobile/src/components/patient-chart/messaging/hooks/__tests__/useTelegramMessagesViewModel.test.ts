@@ -237,7 +237,12 @@ describe('a file waiting in the queue', () => {
     });
 
     expect(network).not.toHaveBeenCalled();
-    // The row was not marked as sent either.
-    expect(powersync.execute).not.toHaveBeenCalled();
+    // Not marked as sent: each row is kept with the demo's words, so it no longer holds up
+    // the items queued after it and the chat can say why it wasn't sent (edge audit API-18).
+    const writes = powersync.execute.mock.calls.map((call: any[]) => [call[0], call[1][0], call[1][2]]);
+    expect(writes).toEqual([
+      ['UPDATE offline_queue SET error = ?, attempted_at = ? WHERE id = ?', 'Not available in the demo', 'queue-tg-media-1'],
+      ['UPDATE offline_queue SET error = ?, attempted_at = ? WHERE id = ?', 'Not available in the demo', 'queue-tg-media-2'],
+    ]);
   });
 });

@@ -16,6 +16,12 @@ import { useTelegramTranslation } from './useTelegramTranslation';
 import { telegramMessageCache } from '../utils/telegramMessageCache';
 import { useDemoChatMedia } from '../../../../hooks/useDemoMedia';
 import { withDemoMessages } from '../utils/demoMessages';
+import { readFailure } from '../../../../utils/apiFailure';
+import {
+  drainQueue,
+  refusedQueueSummary,
+  type QueueSendResult,
+} from '../../../../utils/telegramQueueDrain';
 import type {
   TelegramMessagesViewModel,
   UseTelegramMessagesViewModelParams,
@@ -35,7 +41,11 @@ function parseJson<T>(value: any, fallback: T): T {
 // Extended interface with offline state
 export interface TelegramMessagesViewModelOffline extends TelegramMessagesViewModel {
   isOffline: boolean;
+  /** Queued items still waiting to be sent (refused ones not counted). */
   queuedCount: number;
+  /** Set when the server refused queued items; they wait for Discard. */
+  refusedQueueMessage: string | null;
+  discardRefusedQueueItems: () => Promise<void>;
   isOfflineTranslation: boolean;
   sendTranslatedMessage: (translatedText: string, originalText: string) => Promise<void>;
   translateForSend: (text: string) => Promise<string>;
@@ -159,152 +169,131 @@ export function useTelegramMessagesViewModel({
     { enabled: !!telegramChatId, refetchInterval: 3000 },
   );
 
-  const queuedCount = queueQuery.data?.length || 0;
+  // Items the server refused stay in the queue (marked with its sentence) until discarded.
+  const queueRows: any[] = queueQuery.data ?? [];
+  const queuedCount = queueRows.filter(row => !row.error).length;
+  const refusedQueueMessage = refusedQueueSummary(queueRows);
+
+  const discardRefusedQueueItems = useCallback(async () => {
+    const ids = queueRows.filter(row => row.error).map(row => row.id as string);
+    if (ids.length === 0) return;
+    await service.execute(
+      `DELETE FROM ${TABLES.OFFLINE_QUEUE} WHERE id IN (${ids.map(() => '?').join(', ')})`,
+      ids,
+    );
+    await queueQuery.refetch();
+  }, [queueRows, service, queueQuery]);
 
   // ── Drain queue when coming back online ──
   useEffect(() => {
     if (!isConnected || isDrainingRef.current) return;
-    if (!queueQuery.data || queueQuery.data.length === 0) return;
+    if (queuedCount === 0) return;
 
-    const drainQueue = async () => {
+    const drain = async () => {
       isDrainingRef.current = true;
       try {
         const token = await getStoredToken();
         if (!token) return;
 
-        for (const item of queueQuery.data!) {
-          try {
-            const data = parseJson<Record<string, any>>(item.data, {});
+        const post = (path: string, init: RequestInit) =>
+          fetch(getApiUrl(path), {
+            ...init,
+            headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` },
+          });
+        const failed = async (res: Response, what: string): Promise<QueueSendResult> => ({
+          ok: false,
+          status: res.status,
+          message: await readFailure(res, what),
+        });
+        // Upload the file, then send it into the chat (photos and voice notes).
+        const sendMedia = async (
+          chatPath: string,
+          kind: 'photo' | 'audio',
+          data: Record<string, any>,
+          form: FormData,
+        ): Promise<QueueSendResult> => {
+          const uploadRes = await post(`${chatPath}/upload-${kind}`, { method: 'POST', body: form });
+          if (!uploadRes.ok) return failed(uploadRes, `Failed to upload the ${kind}`);
+          const uploadData = await uploadRes.json();
+          const sendRes = await post(`${chatPath}/send-${kind}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mediaUrl: uploadData.signedUrl,
+              caption: data.caption || (kind === 'audio' ? 'Audio message' : ''),
+            }),
+          });
+          return sendRes.ok ? { ok: true } : failed(sendRes, `Failed to send the ${kind}`);
+        };
 
-            if (item.operation === 'send_telegram_message') {
-              const encodedChatId = encodeURIComponent(item.record_id);
-              const res = await fetch(
-                getApiUrl(`/telegram-thread/${encodedChatId}/send-text`),
-                {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify({
-                    text: data.text || data.message,
-                    ...(data.originalMessage && { originalMessage: data.originalMessage }),
-                  }),
-                },
-              );
+        const send = async (item: any): Promise<QueueSendResult> => {
+          const data = parseJson<Record<string, any>>(item.data, {});
+          const chatPath = `/telegram-thread/${encodeURIComponent(item.record_id)}`;
 
-              if (!res.ok) break; // Stop on failure
-            } else if (item.operation === 'send_telegram_image') {
-              // For queued images, re-upload from local URI
-              const formData = new FormData();
-              formData.append('file', {
-                uri: data.localUri,
-                type: 'image/jpeg',
-                name: `photo_${Date.now()}.jpg`,
-              } as any);
-              formData.append('telegramChatId', item.record_id);
-
-              const encodedChatId = encodeURIComponent(item.record_id);
-              const uploadRes = await fetch(
-                getApiUrl(`/telegram-thread/${encodedChatId}/upload-photo`),
-                {
-                  method: 'POST',
-                  headers: { Authorization: `Bearer ${token}` },
-                  body: formData,
-                },
-              );
-
-              if (!uploadRes.ok) break;
-
-              const uploadData = await uploadRes.json();
-
-              const sendRes = await fetch(
-                getApiUrl(`/telegram-thread/${encodedChatId}/send-photo`),
-                {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify({
-                    mediaUrl: uploadData.signedUrl,
-                    caption: data.caption || '',
-                  }),
-                },
-              );
-
-              if (!sendRes.ok) break;
-            } else if (item.operation === 'send_telegram_audio') {
-              const formData = new FormData();
-              formData.append('file', {
-                uri: data.localUri,
-                type: 'audio/mp4',
-                name: `audio_${Date.now()}.m4a`,
-              } as any);
-              formData.append('telegramChatId', item.record_id);
-              formData.append('duration', String(data.duration || 0));
-
-              const encodedChatId = encodeURIComponent(item.record_id);
-              const uploadRes = await fetch(
-                getApiUrl(`/telegram-thread/${encodedChatId}/upload-audio`),
-                {
-                  method: 'POST',
-                  headers: { Authorization: `Bearer ${token}` },
-                  body: formData,
-                },
-              );
-
-              if (!uploadRes.ok) break;
-
-              const uploadData = await uploadRes.json();
-
-              const sendRes = await fetch(
-                getApiUrl(`/telegram-thread/${encodedChatId}/send-audio`),
-                {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify({
-                    mediaUrl: uploadData.signedUrl,
-                    caption: data.caption || `Audio message`,
-                  }),
-                },
-              );
-
-              if (!sendRes.ok) break;
-            } else if (item.operation === 'update_telegram_translations') {
-              const encodedChatId = encodeURIComponent(item.record_id);
-              const res = await fetch(
-                getApiUrl(`/telegram-thread/${encodedChatId}/update-translations`),
-                {
-                  method: 'PATCH',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify(data),
-                },
-              );
-
-              if (!res.ok) break;
-            }
-
-            // Remove from queue on success
-            await service.execute(
-              `DELETE FROM ${TABLES.OFFLINE_QUEUE} WHERE id = ?`,
-              [item.id],
-            );
-          } catch {
-            // Update retry count and stop
-            await service.execute(
-              `UPDATE ${TABLES.OFFLINE_QUEUE} SET retry_count = retry_count + 1, attempted_at = ? WHERE id = ?`,
-              [new Date().toISOString(), item.id],
-            ).catch(() => {});
-            break;
+          if (item.operation === 'send_telegram_message') {
+            const res = await post(`${chatPath}/send-text`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: data.text || data.message,
+                ...(data.originalMessage && { originalMessage: data.originalMessage }),
+              }),
+            });
+            return res.ok ? { ok: true } : failed(res, 'Failed to send the message');
           }
-        }
+          if (item.operation === 'send_telegram_image') {
+            // Re-upload queued images from their local file.
+            const form = new FormData();
+            form.append('file', {
+              uri: data.localUri,
+              type: 'image/jpeg',
+              name: `photo_${Date.now()}.jpg`,
+            } as any);
+            form.append('telegramChatId', item.record_id);
+            return sendMedia(chatPath, 'photo', data, form);
+          }
+          if (item.operation === 'send_telegram_audio') {
+            const form = new FormData();
+            form.append('file', {
+              uri: data.localUri,
+              type: 'audio/mp4',
+              name: `audio_${Date.now()}.m4a`,
+            } as any);
+            form.append('telegramChatId', item.record_id);
+            form.append('duration', String(data.duration || 0));
+            return sendMedia(chatPath, 'audio', data, form);
+          }
+          if (item.operation === 'update_telegram_translations') {
+            const res = await post(`${chatPath}/update-translations`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data),
+            });
+            return res.ok ? { ok: true } : failed(res, 'Failed to save the translations');
+          }
+          return { ok: false, status: 400, message: `Unknown queued item (${item.operation})` };
+        };
+
+        await drainQueue(queueRows, {
+          send,
+          remove: async id => {
+            await service.execute(`DELETE FROM ${TABLES.OFFLINE_QUEUE} WHERE id = ?`, [id]);
+          },
+          markRefused: async (id, message) => {
+            await service.execute(
+              `UPDATE ${TABLES.OFFLINE_QUEUE} SET error = ?, attempted_at = ? WHERE id = ?`,
+              [message, new Date().toISOString(), id],
+            );
+          },
+          countRetry: async id => {
+            await service
+              .execute(
+                `UPDATE ${TABLES.OFFLINE_QUEUE} SET retry_count = retry_count + 1, attempted_at = ? WHERE id = ?`,
+                [new Date().toISOString(), id],
+              )
+              .catch(() => {});
+          },
+        });
 
         // Refresh queries
         await queueQuery.refetch();
@@ -313,9 +302,9 @@ export function useTelegramMessagesViewModel({
       }
     };
 
-    drainQueue();
+    void drain();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConnected, queueQuery.data?.length]);
+  }, [isConnected, queuedCount]);
 
   // Combined states
   const isSending = isSendingText || isUploading;
@@ -401,6 +390,8 @@ export function useTelegramMessagesViewModel({
     // Offline state
     isOffline,
     queuedCount,
+    refusedQueueMessage,
+    discardRefusedQueueItems,
   };
 }
 

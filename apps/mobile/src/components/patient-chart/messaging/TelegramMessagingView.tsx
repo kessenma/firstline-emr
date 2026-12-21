@@ -26,6 +26,9 @@ interface TelegramMessagingViewProps extends TelegramMessagesViewModel {
   patientId: string;
   isOffline?: boolean;
   queuedCount?: number;
+  /** Set when the server refused queued items; they wait for Discard. */
+  refusedQueueMessage?: string | null;
+  discardRefusedQueueItems?: () => Promise<void>;
   isOfflineTranslation?: boolean;
   sendTranslatedMessage?: (translatedText: string, originalText: string) => Promise<void>;
   translateForSend?: (text: string) => Promise<string>;
@@ -71,6 +74,8 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   // Offline
   isOffline = false,
   queuedCount = 0,
+  refusedQueueMessage = null,
+  discardRefusedQueueItems,
   isOfflineTranslation = false,
 
   // Send-time translation
@@ -283,6 +288,28 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
         </View>
       )}
 
+      {/* Queued items the server refused: they stay until discarded, the rest goes on. */}
+      {refusedQueueMessage && (
+        <View
+          style={[styles.refusedBanner, { backgroundColor: colors.error + '1A' }]}
+          accessibilityRole="alert"
+        >
+          <Text style={[styles.refusedBannerText, { color: colors.text }]}>
+            {refusedQueueMessage}
+          </Text>
+          {discardRefusedQueueItems && (
+            <TouchableOpacity
+              onPress={() => void discardRefusedQueueItems()}
+              accessibilityRole="button"
+              accessibilityLabel="Discard the items that couldn't be sent"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Text style={[styles.refusedBannerAction, { color: colors.text }]}>Discard</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       {/* Message List */}
       <MessageList
         messages={messages}
@@ -382,6 +409,24 @@ const styles = StyleSheet.create({
   offlineBannerSubtext: {
     fontSize: typography.fontSize.xs,
     marginTop: 2,
+  },
+  refusedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  refusedBannerText: {
+    flex: 1,
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+  },
+  refusedBannerAction: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+    textDecorationLine: 'underline',
   },
   errorBanner: {
     flexDirection: 'row',
