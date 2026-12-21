@@ -77,6 +77,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { demoUploadNotice } from '../../services/demoUploads';
+import { Button } from '../../components/ui/Button';
+import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestSheet';
+import { pendingLine } from '../../utils/profileChangeRequests';
+import type { AdminGatedProfileField } from '@firstline/shared/user';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -110,6 +114,8 @@ export default function ProfileScreenView() {
   const [isSyncSheetOpen, setIsSyncSheetOpen] = useState(false);
   const [is2faExpanded, setIs2faExpanded] = useState(false);
   const [feedbackPrefill, setFeedbackPrefill] = useState<FeedbackPrefill | undefined>();
+  // Account type / specialties change request sheet (non-admins), by field; null = closed.
+  const [requestField, setRequestField] = useState<AdminGatedProfileField | null>(null);
 
   const {
     profile,
@@ -126,6 +132,9 @@ export default function ProfileScreenView() {
     removeSpecialty,
     removeLanguage,
     removeCountry,
+    isAdmin,
+    pendingRequests,
+    submitChangeRequest,
   } = useProfileViewModel(user?.id || '');
 
   // Missions data from PowerSync (offline) — query user's missions column directly
@@ -386,10 +395,34 @@ export default function ProfileScreenView() {
     </View>
   );
 
+  // Non-admins: account type and specialties are read-only, with "Request a change" and the
+  // open request's value (edge audit Phase 6). Admins edit them in the form.
+  const renderRequestRow = (field: AdminGatedProfileField) => {
+    const waiting = pendingLine(pendingRequests[field]);
+    return (
+      <View style={styles.requestRow}>
+        {waiting ? (
+          <Text style={styles.requestPending} testID={`profile-pending-${field}`}>
+            {waiting}
+          </Text>
+        ) : null}
+        <Button
+          variant="outline"
+          size="sm"
+          onPress={() => setRequestField(field)}
+          style={styles.requestButton}
+          testID={`profile-request-${field}`}
+        >
+          Request a change
+        </Button>
+      </View>
+    );
+  };
+
   const renderAccountTypePicker = () => (
     <View style={styles.fieldContainer}>
       <Text style={styles.fieldLabel}>Account Type</Text>
-      {isEditing && user?.isAdmin ? (
+      {isEditing && isAdmin ? (
         <View style={styles.pickerContainer}>
           {(['Doctor', 'Triage'] as const).map(type => {
             const isSelected = formData.accountType === type;
@@ -426,6 +459,7 @@ export default function ProfileScreenView() {
           <Text style={styles.fieldValue}>{formData.accountType}</Text>
         </View>
       )}
+      {!isAdmin && renderRequestRow('accountType')}
     </View>
   );
 
@@ -434,6 +468,7 @@ export default function ProfileScreenView() {
     items: string[],
     onRemove?: (item: string) => void,
     onAdd?: () => void,
+    footer?: React.ReactNode,
   ) => (
     <View style={styles.fieldContainer}>
       <View style={styles.fieldLabelRow}>
@@ -466,6 +501,7 @@ export default function ProfileScreenView() {
           <Text style={styles.emptyChipText}>None selected</Text>
         )}
       </View>
+      {footer}
     </View>
   );
 
@@ -715,12 +751,20 @@ export default function ProfileScreenView() {
                 isEditing ? () => setIsCountryPickerOpen(true) : undefined,
               )}
 
-              {isDoctor &&
+              {isDoctor && isAdmin &&
                 renderChipListWithAdd(
                   'Specialties',
                   formData.doctorSpecialty || [],
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
+                )}
+              {isDoctor && !isAdmin &&
+                renderChipListWithAdd(
+                  'Specialties',
+                  formData.doctorSpecialty || [],
+                  undefined,
+                  undefined,
+                  renderRequestRow('doctorSpecialty'),
                 )}
             </View>
           </View>
@@ -1105,6 +1149,19 @@ export default function ProfileScreenView() {
           onSelectionChange={handleCountrySelectionChange}
         />
 
+        {/* Account type / specialties change request (non-admins) */}
+        <ProfileChangeRequestSheet
+          field={requestField}
+          onClose={() => setRequestField(null)}
+          currentValue={
+            requestField === 'doctorSpecialty'
+              ? profile?.doctorSpecialty ?? []
+              : profile?.accountType
+          }
+          pending={requestField ? pendingRequests[requestField] : null}
+          onSubmit={submitChangeRequest}
+        />
+
         {/* Specialty Picker Sheet */}
         <SpecialtyPickerSheet
           visible={isSpecialtyPickerOpen}
@@ -1388,6 +1445,20 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: theme.spacing.sm,
     },
+    requestRow: {
+      marginTop: theme.spacing.sm,
+      gap: theme.spacing.xs,
+      alignItems: 'flex-start',
+    },
+    requestPending: {
+      fontSize: theme.typography.fontSize.sm,
+      lineHeight: Math.round(theme.typography.fontSize.sm * 1.25),
+      color: theme.colors.textSecondary,
+    },
+    requestButton: {
+      alignSelf: 'flex-start',
+    },
+
     input: {
       fontSize: theme.typography.fontSize.md,
       color: theme.colors.text,
