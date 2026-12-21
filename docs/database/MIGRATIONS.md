@@ -140,7 +140,7 @@ error: cannot alter type of a column used by a view or rule
 detail: rule _RETURN on view user_accessible_patients depends on column "hospital"
 ```
 
-**Cause**: A migration tries to `ALTER COLUMN ... SET DATA TYPE` on a column that a view depends on. PostgreSQL requires dropping the view first.
+**Cause**: A migration tries to `ALTER COLUMN ... SET DATA TYPE` on a column that a view depends on. PostgreSQL requires dropping the view first. (`user_accessible_patients` / `_notes` and the `powersync_views` views over them are gone from migration `0082_drop_unused_sync_views` on, and `user-functions.sql` no longer creates them; this only bites a server that hasn't applied 0082 yet.)
 
 **Fix**: Edit the migration SQL to drop and recreate the view around the ALTER:
 
