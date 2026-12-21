@@ -222,6 +222,8 @@ type Case = {
   body?: unknown;
   /** Status the chart GET answers a refused user (default 404). */
   refused?: number;
+  /** Prescribing: past the chart rule, a nurse is refused by canPrescribe (403 not-allowed). */
+  doctorsOnly?: boolean;
 };
 
 const base = "http://localhost:3456";
@@ -238,10 +240,10 @@ const cases: Case[] = [
   { name: "med orders GET", module: "@/app/api/patient/[id]/medications/med-order/route", method: "GET", path: (p) => `/api/patient/${p}/medications/med-order` },
   { name: "med orders POST", module: "@/app/api/patient/[id]/medications/med-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/med-order`, body: {} },
   { name: "rx orders GET", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "GET", path: (p) => `/api/patient/${p}/medications/rx-order` },
-  { name: "rx orders POST", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order`, body: {} },
+  { name: "rx orders POST", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order`, body: {}, doctorsOnly: true },
   { name: "rx access log GET", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/access-log/route", method: "GET", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/access-log`, params: (p) => ({ id: p, rxOrderId: SUB }) },
   { name: "rx cancel POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/cancel/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/cancel`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {} },
-  { name: "rx send POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/send-to-patient`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {} },
+  { name: "rx send POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/send-to-patient`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {}, doctorsOnly: true },
   { name: "notes GET", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "GET", path: (p) => `/api/patient/${p}/notes/doctor-notes` },
   { name: "notes POST", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "POST", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { note: "Made-up note" } },
   { name: "notes PATCH", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "PATCH", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { noteId: SUB, note: "Made-up note" } },
@@ -345,6 +347,12 @@ describe("patient routes apply the chart access rule", () => {
           touched = [];
           const r = await call(c, PATIENT);
           expect(r.status).not.toBe(401);
+          if (c.doctorsOnly && who === "nurse") {
+            expect(r.status).toBe(403);
+            expect(r.body.reason).toBe("not-allowed");
+            expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+            return;
+          }
           expect(r.status).not.toBe(403);
           const passedGate = touched.length > 0 || r.body?.error !== "Patient Not Found";
           expect(passedGate).toBe(true);

@@ -10,8 +10,13 @@ import QRCode from "qrcode";
 import sharp from "sharp";
 import { db } from "@/db";
 import { patients, rxOrders } from "@/db/schema";
-import { eq, desc, sql } from "drizzle-orm";
-import type { CreateRxOrderResponse } from "@firstline/shared/medications";
+import { eq, desc } from "drizzle-orm";
+import {
+  canPrescribe,
+  PRESCRIBING_REFUSED_MESSAGE,
+  type CreateRxOrderResponse,
+} from "@firstline/shared/medications";
+import { prescriberFor } from "@/lib/rx/prescriber";
 import { storableRxLines, writeRxItems } from "@/lib/rx/items";
 import { findLinkableEncounter } from "@/lib/visits/service";
 
@@ -85,13 +90,6 @@ export async function GET(
       .where(eq(rxOrders.patientId, patientId))
       .orderBy(desc(rxOrders.prescribedDate));
 
-    console.log(
-      "[Debug] Found",
-      patientRxOrders.length,
-      "rx orders for patient",
-      patientId,
-    );
-
     return NextResponse.json({ rxOrders: patientRxOrders });
   } catch (error) {
     console.error("[Error] Failed to fetch RX orders:", error);
@@ -118,7 +116,6 @@ export async function POST(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log("[Debug] Creating RX order for patient:", patientId);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -131,24 +128,23 @@ export async function POST(
     const denied = await denyUnlessChartAccess(session, patientId);
     if (denied) return denied;
 
+    // Doctors write prescriptions (canPrescribe); the prescriber is the
+    // signed-in person, whatever the body says (lib/rx/prescriber.ts).
+    if (!canPrescribe(session)) {
+      return NextResponse.json(
+        { error: PRESCRIBING_REFUSED_MESSAGE, reason: "not-allowed" },
+        { status: 403 },
+      );
+    }
+
     const requestData = await request.json();
     const {
       doctorSpecialty,
-      prescribingDr,
-      drEmail,
-      drId,
       validTill,
       city,
-      validated,
       prescriptions,
       encounterId: rawEncounterId,
     } = requestData;
-
-    console.log("[Debug] RX order data:", {
-      doctorSpecialty,
-      prescribingDr,
-      prescriptions: prescriptions?.length,
-    });
 
     // Empty lines are dropped, as they get no item row (lib/rx/items.ts): a prescription
     // needs at least one line with something in it.
@@ -158,14 +154,6 @@ export async function POST(
     if (!doctorSpecialty || lines.length === 0) {
       return NextResponse.json(
         { error: "Missing required fields" },
-        { status: 400 },
-      );
-    }
-
-    // Validate doctor ID if provided
-    if (drId && !UUID_REGEX.test(drId)) {
-      return NextResponse.json(
-        { error: "Invalid doctor ID format" },
         { status: 400 },
       );
     }
@@ -220,7 +208,6 @@ export async function POST(
     const patientRxUrl = `${baseUrl}/rx-order/patient/${uniqueId}`;
     const pharmacyQrUrl = `${baseUrl}/rx-order/pharmacy/${uniqueId}`;
 
-    console.log("[Debug] Generated URLs with ID:", uniqueId);
 
     // Create prescriptions array with proper structure
     const formattedPrescriptions = lines.map((p: any) => ({
@@ -250,7 +237,8 @@ export async function POST(
     // Convert buffer to base64 for storage
     const compressedQrCodeBase64 = `data:image/png;base64,${compressedQrCodeBuffer.toString("base64")}`;
 
-    console.log("[Debug] QR code generated and compressed");
+
+    const prescriber = await prescriberFor(session);
 
     // Create new RX order in database, with one item row per drug in the same transaction
     const newRxOrder = await db.transaction(async (tx) => {
@@ -260,9 +248,9 @@ export async function POST(
           rxOrderId: uniqueId,
           patientId: patientId,
           doctorSpecialty: doctorSpecialty,
-          prescribingDr: prescribingDr,
-          drEmail: drEmail,
-          drId: drId || sql`NULL`,
+          prescribingDr: prescriber.prescribingDr,
+          drEmail: prescriber.drEmail,
+          drId: prescriber.drId,
           prescribedDate: new Date(),
           validTill: validTill ? new Date(validTill) : new Date(),
           city: city,
@@ -283,7 +271,6 @@ export async function POST(
       return inserted;
     });
 
-    console.log("[Debug] RX order created successfully:", newRxOrder[0].id);
 
     // Return the persisted row, not just its id. The client puts this straight
     // into its list and shares it, so it needs the generated link and QR code.

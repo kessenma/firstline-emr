@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { medOrders, patients } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
+import { prescriberFor } from "@/lib/rx/prescriber";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -134,11 +135,10 @@ export async function POST(
     }
 
 
+    // The requester is the signed-in person (lib/rx/prescriber.ts); any
+    // prescribingDr / drEmail / drId in the body is ignored.
     const {
       doctorSpecialty,
-      prescribingDr,
-      drEmail,
-      drId,
       patientName,
       patientPhone,
       patientCity,
@@ -153,9 +153,6 @@ export async function POST(
     const isValid =
       [
         doctorSpecialty,
-        prescribingDr,
-        drEmail,
-        drId,
         patientName,
         patientPhone,
         patientCity,
@@ -176,14 +173,7 @@ export async function POST(
       );
     }
 
-    // Validate drId UUID format
-    if (!UUID_REGEX.test(drId)) {
-      console.error("[Error] Invalid doctor ID format:", drId);
-      return NextResponse.json(
-        { error: "Invalid doctor ID format" },
-        { status: 400 },
-      );
-    }
+    const { prescribingDr, drEmail, drId } = await prescriberFor(session);
 
 
     const medicationsWithIds = medications.map((med: any) => ({

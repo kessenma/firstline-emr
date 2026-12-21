@@ -11,6 +11,7 @@ import {
   type PrescriptionCancelFailureReason,
   prescriptionLinkCopiedToast,
   prescriptionMissingLinkToast,
+  prescriptionSendFailureFrom,
   prescriptionSendToast,
   type PrescriptionSendFailureReason,
   type RxOrder,
@@ -97,12 +98,7 @@ export function useRxOrderDrawerViewModel(
       }
 
       const body = await response.json().catch(() => ({}));
-      const reason: PrescriptionSendFailureReason =
-        body?.reason === "no-channel" ||
-        body?.reason === "no-thread" ||
-        body?.reason === "missing-link"
-          ? body.reason
-          : "unknown";
+      const reason: PrescriptionSendFailureReason = prescriptionSendFailureFrom(body);
 
       setSendState("failed");
       setToast(prescriptionSendToast({ ok: false, reason }));
