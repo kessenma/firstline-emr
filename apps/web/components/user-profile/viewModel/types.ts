@@ -3,6 +3,7 @@ import type { z } from "zod/v3"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { userProfileSchema } from "./schema"
 import type { PasskeyCredentialDisplay, MedicalLicenseView } from '@firstline/shared/user'
+import type { RemoveSpecialtyResult } from "../ownProfileChanges"
 
 export type UserProfileFormValues = z.infer<typeof userProfileSchema>
 
@@ -16,7 +17,8 @@ export interface UserProfileViewModel {
     setSpecialties: (specialties: string[] | ((prev: string[]) => string[])) => void
     setLanguages: (languages: string[] | ((prev: string[]) => string[])) => void
     handleSpecialtyChange: (index: number, value: DoctorSpecialtyList) => void
-    handleRemoveSpecialty: (specialty: string) => void
+    /** Remove one of your own specialties (no admin needed). */
+    handleRemoveSpecialty: (specialty: string) => Promise<RemoveSpecialtyResult | void>
     specialties: string[]
     languages: string[]
     isEditing: boolean

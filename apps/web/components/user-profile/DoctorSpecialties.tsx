@@ -15,6 +15,10 @@ interface DoctorSpecialtiesProps {
     handleAddSpecialty: () => void
     /** Shown under the list (the "Request a change" button for non-admins). */
     footer?: React.ReactNode
+    /** Read-only list with a remove button per specialty (a person's own: no admin needed). */
+    onRemoveOwn?: (specialty: string) => void
+    /** Disables the remove buttons while one runs. */
+    removeBusy?: boolean
 }
 
 export function DoctorSpecialties({
@@ -24,6 +28,8 @@ export function DoctorSpecialties({
                                       handleRemoveSpecialty,
                                       handleAddSpecialty,
                                       footer,
+                                      onRemoveOwn,
+                                      removeBusy = false,
                                   }: DoctorSpecialtiesProps) {
     return (
         <div className="mt-4">
@@ -55,13 +61,29 @@ export function DoctorSpecialties({
                     </div>
                 ))
                 : specialties.map((specialty, index) => (
-                    <ReadOnlyField
-                        key={index}
-                        fieldName={`doctorSpecialty${index + 1}`}
-                        fieldLabel={`Specialty ${index + 1}`}
-                        value={specialty || "N/A"}
-                        className="mt-2"
-                    />
+                    <div key={index} className="flex items-end gap-2">
+                        <ReadOnlyField
+                            fieldName={`doctorSpecialty${index + 1}`}
+                            fieldLabel={`Specialty ${index + 1}`}
+                            value={specialty || "N/A"}
+                            className="mt-2"
+                        />
+                        {onRemoveOwn && specialty && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={removeBusy}
+                                onClick={() => onRemoveOwn(specialty)}
+                                aria-label={`Remove ${specialty}`}
+                                data-testid={`remove-specialty-${index}`}
+                                className="text-red-700 dark:text-red-400"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                <span>Remove</span>
+                            </Button>
+                        )}
+                    </div>
                 ))}
             {isEditing && specialties.length < 2 && (
                 <Button type="button" variant="ghost" className="mt-2 flex items-center space-x-2" onClick={handleAddSpecialty}>
