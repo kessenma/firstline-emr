@@ -145,7 +145,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   };
 
   const handleOpenChat = (patient: PatientWithMessages) => {
-    if (!patient.telegramChatId) return;
+    if (!patient.hasTelegram) return;
     // Deep-links straight into the chart, so it needs the same gate.
     guardChart(patient, 'messaging');
   };

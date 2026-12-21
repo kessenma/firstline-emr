@@ -24,7 +24,6 @@ import {
 import { Skeleton } from './ui/Skeleton';
 import type { PatientWithMessages } from '../types/patient';
 import {
-  dobToAge,
   formatLocation,
   getStatusColor,
   getPriorityColor,
@@ -101,7 +100,6 @@ export const MobilePatientDashboardTable: React.FC<
   const renderItem = useCallback(
     ({ item: patient }: { item: PatientWithMessages }) => {
       const lastName = patient.lastName || '';
-      const age = patient.dob ? dobToAge(patient.dob) : '';
       const location = formatLocation(
         patient.city || '',
         patient.country || '',
@@ -132,7 +130,7 @@ export const MobilePatientDashboardTable: React.FC<
 
       const isActive = activePatientId === patientId;
       const isNavigating = navigatingPatientId === patientId;
-      const hasNoTelegram = !patient.telegramChatId;
+      const hasNoTelegram = !patient.hasTelegram;
 
       const statusColors = getStatusColor(status);
       const priorityColors = getPriorityColor(priority);
@@ -210,8 +208,7 @@ export const MobilePatientDashboardTable: React.FC<
               <View style={styles.patientInfo}>
                 <Text style={[styles.patientName, { color: colors.text }]}>{getAnonymizedName(patient.firstName, patient.lastName)}</Text>
                 <Text style={[styles.patientMeta, { color: colors.textSecondary }]}>
-                  {age && `${age} years`}
-                  {location && ` • ${location}`}
+                  {location}
                 </Text>
               </View>
             </View>

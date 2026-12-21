@@ -288,7 +288,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   };
 
   const handleChatPress = () => {
-    if (!patient.telegramChatId) return;
+    if (!patient.hasTelegram) return;
     onOpenChat?.(patient);
   };
 
@@ -372,14 +372,14 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
             style={[
               styles.actionButton,
               { borderColor: colors.primary, backgroundColor: colors.surfaceSecondary },
-              !patient.telegramChatId && styles.actionButtonDisabled,
+              !patient.hasTelegram && styles.actionButtonDisabled,
             ]}
             onPress={handleChatPress}
-            disabled={!patient.telegramChatId}
+            disabled={!patient.hasTelegram}
           >
             <MessageSquare
               size={22}
-              color={!patient.telegramChatId ? colors.textTertiary : colors.primary}
+              color={!patient.hasTelegram ? colors.textTertiary : colors.primary}
             />
           </TouchableOpacity>
 
