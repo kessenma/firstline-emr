@@ -8,7 +8,7 @@
 // the sheet's children: the Portal detaches React context (chart CLAUDE.md, BottomSheet).
 // Mount it next to ClinicalListsView, never inside another sheet.
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import {
   ALLERGY_SEVERITIES,
   KIND_COPY,
@@ -18,7 +18,8 @@ import {
   type ListItemDraft,
 } from '@firstline/shared/clinical';
 import { BottomSheet, BottomSheetTextInput } from '../../BottomSheet';
-import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
+import { FormFooter, FormLayout } from '../../form/FormLayout';
+import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useClinicalLists } from './ClinicalListsContext';
 import { canPickCode, draftWithCode, formatDateTyping } from './clinicalListsLogic';
@@ -108,7 +109,6 @@ const DateField: React.FC<{
 
 export const ListItemFormSheet: React.FC = () => {
   const colors = useThemeColors();
-  const isDark = useIsDarkMode();
   const vm = useClinicalLists();
   const { form } = vm;
   const copy = KIND_COPY[form.kind];
@@ -136,8 +136,22 @@ export const ListItemFormSheet: React.FC = () => {
       snapPoint={90}
       showHandle
       showCloseButton
+      // The form brings its own scroll view and footer (FormLayout, UI-11).
+      rawContent
     >
-      <View style={styles.body}>
+      <FormLayout
+        contentContainerStyle={styles.body}
+        error={form.error}
+        footer={
+          <FormFooter
+            onCancel={vm.closeForm}
+            onSubmit={() => void vm.submitForm()}
+            submitLabel={form.mode === 'add' ? `Add ${copy.noun}` : 'Save'}
+            submitting={form.saving}
+            submitTestID="list-item-save"
+          />
+        }
+      >
         <Field
           label={copy.textLabel}
           value={draft.text}
@@ -280,41 +294,10 @@ export const ListItemFormSheet: React.FC = () => {
           multiline
         />
 
-        {form.error && (
-          <Text style={[styles.error, { color: isDark ? colors.error : colors.errorDark }]} accessibilityRole="alert">
-            {form.error}
-          </Text>
-        )}
-
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.footerButton, styles.outline, { borderColor: colors.border }]}
-            onPress={vm.closeForm}
-            disabled={form.saving}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.footerText, { color: colors.text }]}>Cancel</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.footerButton, { backgroundColor: colors.primary }]}
-            onPress={() => void vm.submitForm()}
-            disabled={form.saving}
-            accessibilityRole="button"
-            testID="list-item-save"
-          >
-            {form.saving ? (
-              <ActivityIndicator size="small" color={colors.textInverse} />
-            ) : (
-              <Text style={[styles.footerText, { color: colors.textInverse }]}>
-                {form.mode === 'add' ? `Add ${copy.noun}` : 'Save'}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
         <Text style={[styles.help, { color: colors.textSecondary }]}>
           Saved on this phone first; it reaches the server when the phone is online.
         </Text>
-      </View>
+      </FormLayout>
     </BottomSheet>
   );
 };
@@ -322,6 +305,7 @@ export const ListItemFormSheet: React.FC = () => {
 const styles = StyleSheet.create({
   body: {
     gap: spacing.md,
+    padding: spacing.lg,
   },
   field: {
     gap: spacing.xs,
@@ -396,28 +380,5 @@ const styles = StyleSheet.create({
   switchLabel: {
     flex: 1,
     fontSize: typography.fontSize.base,
-  },
-  error: {
-    fontSize: typography.fontSize.base,
-  },
-  footer: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    justifyContent: 'flex-end',
-  },
-  footerButton: {
-    minHeight: 44,
-    minWidth: 96,
-    paddingHorizontal: spacing.base,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  outline: {
-    borderWidth: 1,
-  },
-  footerText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
   },
 });

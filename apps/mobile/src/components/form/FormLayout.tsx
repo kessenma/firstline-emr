@@ -42,7 +42,7 @@ import { BottomSheetScrollView, useBottomSheet } from '@gorhom/bottom-sheet';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardOff } from 'lucide-react-native';
-import { useThemeColors } from '../../contexts/ThemeContext';
+import { useIsDarkMode, useThemeColors } from '../../contexts/ThemeContext';
 import { useInsideBottomSheet } from '../BottomSheet';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
@@ -94,6 +94,7 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   testID,
 }) => {
   const colors = useThemeColors();
+  const isDark = useIsDarkMode();
   const inSheet = useInsideBottomSheet();
   const insets = useSafeAreaInsets();
   const chromeInset = useBottomChromeInset();
@@ -188,7 +189,8 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
         >
           {error ? (
             <Text
-              style={[styles.error, { color: colors.error }]}
+              // The darker red on light grounds: plain error red is under 4.5:1 there.
+              style={[styles.error, { color: isDark ? colors.error : colors.errorDark }]}
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
               testID="form-error"
