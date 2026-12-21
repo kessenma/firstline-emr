@@ -290,6 +290,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         forgetLegacyToken();
+        // The tokens are read from the Keychain/Keystore once per launch (older builds'
+        // MMKV copies are moved there) before anything decides who is signed in.
+        await TokenStorage.load();
         // Pinned twice on purpose: here at launch, and by LoginScreen on mount.
         authService.setBaseUrl(getBaseUrl());
         const result = await authService.restoreSession();

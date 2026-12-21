@@ -12,10 +12,169 @@
  * - Secure token rotation support
  * - Memory-safe token handling
  *
+ * Where they live: the two tokens (and the sync token's refresh time) are kept in the
+ * Keychain (iOS) / Keystore-backed storage (Android), this device only, as one item. A copy
+ * is held in memory so every method here stays synchronous: `load()` reads the item once at
+ * launch (AuthContext awaits it before restoring the session) and moves tokens that older
+ * builds left in MMKV; writes update memory at once and reach the secure store in order
+ * (`flush()` waits for them). The user record and push device token stay in MMKV.
+ *
  * @module TokenStorage
  */
 
+import * as Keychain from 'react-native-keychain';
 import { storage } from '../utils/mmkv';
+import {
+  SECRETS_FALLBACK_KEY,
+  SECRET_KEYS,
+  hasSecrets,
+  parseSecrets,
+  planSecretLoad,
+  serializeSecrets,
+  type SecretKey,
+  type SessionSecrets,
+} from '../utils/sessionSecrets';
+
+const SECURE_SERVICE = 'firstline-session';
+const SECURE_ACCOUNT = 'session';
+
+// ── Secure store with an in-memory copy ──
+
+/** The tokens in memory (the secure store's content once `load()` has run). */
+const secrets = new Map<SecretKey, string>();
+/** Keys written or cleared before `load()` finished: the store's older value must not win. */
+const touchedBeforeLoad = new Set<SecretKey>();
+let loaded = false;
+let loadPromise: Promise<void> | null = null;
+/** Every secure-store read/write runs in this order. */
+let chain: Promise<void> = Promise.resolve();
+
+function enqueue(task: () => Promise<void>): Promise<void> {
+  chain = chain.then(task, task).catch((error) => {
+    console.warn('[TokenStorage] Secure store task failed:', error);
+  });
+  return chain;
+}
+
+function readLegacySecrets(): SessionSecrets {
+  const out: SessionSecrets = {};
+  for (const key of SECRET_KEYS) {
+    try {
+      const value = storage.getString(key);
+      if (value) out[key] = value;
+    } catch {
+      // unreadable counts as absent
+    }
+  }
+  return out;
+}
+
+function snapshot(): SessionSecrets {
+  const out: SessionSecrets = {};
+  secrets.forEach((value, key) => {
+    out[key] = value;
+  });
+  return out;
+}
+
+/** Write the in-memory tokens to the secure store; MMKV keeps them only if that fails. */
+async function persistSnapshot(): Promise<void> {
+  const current = snapshot();
+  try {
+    if (hasSecrets(current)) {
+      const ok = await Keychain.setGenericPassword(SECURE_ACCOUNT, serializeSecrets(current), {
+        service: SECURE_SERVICE,
+        accessible: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+        storage: Keychain.STORAGE_TYPE.AES_GCM_NO_AUTH,
+      });
+      if (ok === false) throw new Error('secure store refused the write');
+    } else {
+      await Keychain.resetGenericPassword({ service: SECURE_SERVICE });
+    }
+    for (const key of SECRET_KEYS) storage.remove(key);
+    storage.remove(SECRETS_FALLBACK_KEY);
+  } catch (error) {
+    // Never sign anyone out because the secure store failed: keep the tokens in MMKV
+    // (as older builds did) and try the move again at the next launch.
+    console.warn(
+      '[TokenStorage] Secure store write failed; keeping the session in app storage:',
+      error instanceof Error ? error.message : error,
+    );
+    try {
+      for (const key of SECRET_KEYS) {
+        const value = current[key];
+        if (value) storage.set(key, value);
+        else storage.remove(key);
+      }
+      storage.set(SECRETS_FALLBACK_KEY, '1');
+    } catch (fallbackError) {
+      console.error('[TokenStorage] Fallback write failed:', fallbackError);
+    }
+  }
+}
+
+function getSecret(key: SecretKey): string | undefined {
+  if (secrets.has(key)) return secrets.get(key);
+  // Before load() has run, tokens an older build left in MMKV are still readable there.
+  if (!loaded && !touchedBeforeLoad.has(key)) {
+    try {
+      return storage.getString(key) || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+function setSecrets(changes: Partial<Record<SecretKey, string | null>>): void {
+  // The first write of a launch waits for the stored item to be read, so it can't replace
+  // tokens it never saw.
+  loadSecrets();
+  for (const [key, value] of Object.entries(changes) as [SecretKey, string | null][]) {
+    if (!loaded) touchedBeforeLoad.add(key);
+    if (value) secrets.set(key, value);
+    else secrets.delete(key);
+  }
+  enqueue(persistSnapshot);
+}
+
+async function readStoredSecrets(): Promise<void> {
+  let secure: SessionSecrets | null;
+  try {
+    const item = await Keychain.getGenericPassword({ service: SECURE_SERVICE });
+    secure = item ? parseSecrets(item.password) : {};
+  } catch (error) {
+    console.warn(
+      '[TokenStorage] Secure store not readable right now:',
+      error instanceof Error ? error.message : error,
+    );
+    secure = null;
+  }
+  let fallbackActive = false;
+  try {
+    fallbackActive = storage.getString(SECRETS_FALLBACK_KEY) === '1';
+  } catch {
+    fallbackActive = false;
+  }
+  const plan = planSecretLoad({ secure, legacy: readLegacySecrets(), fallbackActive });
+  for (const key of SECRET_KEYS) {
+    if (touchedBeforeLoad.has(key)) continue;
+    const value = plan.values[key];
+    if (value) secrets.set(key, value);
+    else secrets.delete(key);
+  }
+  loaded = true;
+  touchedBeforeLoad.clear();
+  if (plan.migrate) {
+    console.log('[TokenStorage] Moving the stored session to the secure store');
+    await persistSnapshot();
+  }
+}
+
+function loadSecrets(): Promise<void> {
+  if (!loadPromise) loadPromise = enqueue(readStoredSecrets);
+  return loadPromise;
+}
 
 /**
  * Storage keys for different token types
@@ -55,6 +214,20 @@ interface DecodedToken {
  */
 export class TokenStorage {
   /**
+   * Read the stored session from the secure store into memory, moving tokens an older
+   * build left in MMKV (nobody is signed out by the move). Once per launch; call it before
+   * reading the session (AuthContext does). Safe to call again: same promise.
+   */
+  static load(): Promise<void> {
+    return loadSecrets();
+  }
+
+  /** Resolves once every write so far has reached the secure store (or its fallback). */
+  static flush(): Promise<void> {
+    return chain;
+  }
+
+  /**
    * Store the long-lived authentication token
    * Used for API calls and session management
    *
@@ -72,7 +245,7 @@ export class TokenStorage {
         throw new Error('Invalid token format: expected JWT structure');
       }
 
-      storage.set(STORAGE_KEYS.AUTH_TOKEN, token);
+      setSecrets({ [STORAGE_KEYS.AUTH_TOKEN]: token });
       console.log('[TokenStorage] Auth token stored successfully');
       console.log('[TokenStorage] Auth token length:', token.length);
 
@@ -100,7 +273,7 @@ export class TokenStorage {
    */
   static getAuthToken(): string | null {
     try {
-      const token = storage.getString(STORAGE_KEYS.AUTH_TOKEN);
+      const token = getSecret(STORAGE_KEYS.AUTH_TOKEN);
 
       if (!token) {
         console.log('[TokenStorage] No auth token found');
@@ -139,12 +312,13 @@ export class TokenStorage {
         throw new Error('Invalid token format: expected JWT structure');
       }
 
-      storage.set(STORAGE_KEYS.POWERSYNC_TOKEN, token);
-
       // Calculate and store when to refresh this token (20 hours from now)
       // We refresh 4 hours before expiry to ensure continuous connectivity
       const refreshTime = Date.now() + 20 * 60 * 60 * 1000; // 20 hours
-      storage.set(STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY, refreshTime.toString());
+      setSecrets({
+        [STORAGE_KEYS.POWERSYNC_TOKEN]: token,
+        [STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY]: refreshTime.toString(),
+      });
 
       console.log('[TokenStorage] PowerSync token stored successfully');
       console.log('[TokenStorage] PowerSync token length:', token.length);
@@ -180,7 +354,7 @@ export class TokenStorage {
    */
   static getPowerSyncToken(): string | null {
     try {
-      const token = storage.getString(STORAGE_KEYS.POWERSYNC_TOKEN);
+      const token = getSecret(STORAGE_KEYS.POWERSYNC_TOKEN);
 
       if (!token) {
         console.log('[TokenStorage] No PowerSync token found');
@@ -209,9 +383,7 @@ export class TokenStorage {
    */
   static needsPowerSyncRefresh(): boolean {
     try {
-      const expiryString = storage.getString(
-        STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY,
-      );
+      const expiryString = getSecret(STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY);
 
       if (!expiryString) {
         // If no expiry time stored, check the token itself
@@ -250,9 +422,7 @@ export class TokenStorage {
    */
   static getTimeUntilPowerSyncRefresh(): number {
     try {
-      const expiryString = storage.getString(
-        STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY,
-      );
+      const expiryString = getSecret(STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY);
 
       if (!expiryString) {
         return 0; // No expiry = refresh now
@@ -329,7 +499,7 @@ export class TokenStorage {
    */
   static clearAuthToken(): void {
     try {
-      storage.remove(STORAGE_KEYS.AUTH_TOKEN);
+      setSecrets({ [STORAGE_KEYS.AUTH_TOKEN]: null });
       console.log('[TokenStorage] Auth token cleared');
     } catch (error) {
       console.error('[TokenStorage] Error clearing auth token:', error);
@@ -341,8 +511,10 @@ export class TokenStorage {
    */
   static clearPowerSyncToken(): void {
     try {
-      storage.remove(STORAGE_KEYS.POWERSYNC_TOKEN);
-      storage.remove(STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY);
+      setSecrets({
+        [STORAGE_KEYS.POWERSYNC_TOKEN]: null,
+        [STORAGE_KEYS.POWERSYNC_TOKEN_EXPIRY]: null,
+      });
       console.log('[TokenStorage] PowerSync token cleared');
     } catch (error) {
       console.error('[TokenStorage] Error clearing PowerSync token:', error);

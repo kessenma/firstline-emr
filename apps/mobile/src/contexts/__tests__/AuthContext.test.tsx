@@ -66,7 +66,7 @@ jest.mock('../../services/AuthService', () => ({
   },
 }));
 jest.mock('../../services/TokenStorage', () => ({
-  TokenStorage: { setUser: jest.fn(), clearAll: jest.fn() },
+  TokenStorage: { setUser: jest.fn(), clearAll: jest.fn(), load: jest.fn(async () => {}) },
 }));
 jest.mock('../../services/PushNotificationService', () => ({
   pushNotificationService: { initialize: jest.fn(async () => {}) },
@@ -230,6 +230,19 @@ describe('sign-out', () => {
     expect(result.current.user).toBeNull();
     expect(signedOut).toHaveBeenCalledTimes(1);
     unsubscribe();
+  });
+
+  it('reads the stored tokens before restoring the session', async () => {
+    const order: string[] = [];
+    TokenStorage.load.mockImplementationOnce(async () => {
+      order.push('load');
+    });
+    authService.restoreSession.mockImplementationOnce(async () => {
+      order.push('restore');
+      return { success: false, error: 'No stored session' };
+    });
+    await renderAuth();
+    expect(order).toEqual(['load', 'restore']);
   });
 
   it('does not start a sync that was scheduled before signing out', async () => {
