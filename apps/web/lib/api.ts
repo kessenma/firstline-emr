@@ -98,11 +98,15 @@ export const updatePatient = async (id: string, data: any) => {
   });
 
   if (!response.ok) {
+    const body = await response.json().catch(() => null);
     if (response.status === 409) {
-      const refusal = clearanceRefusalOf(await response.json().catch(() => null));
+      const refusal = clearanceRefusalOf(body);
       if (refusal) throw new ClearanceMissingError(refusal.error);
     }
-    throw new Error("Failed to update patient");
+    // The server's own sentence (a specialty change it doesn't allow, a chart the caller
+    // can't open) when it sent one.
+    const message = typeof body?.error === "string" && body.error.trim() ? body.error : null;
+    throw new Error(message ?? "Failed to update patient");
   }
 
   return response.json();
