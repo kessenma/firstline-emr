@@ -60,6 +60,18 @@ describe('chart look store', () => {
     expect(useChartLookStore.getState().looks).toEqual([]);
   });
 
+  it('names a server without looks, and never shows a bare "Request failed"', async () => {
+    mockPost.mockResolvedValue({ status: 404, error: 'Request failed: ' });
+    const old = await startChartLook('me', P, 'covering tonight');
+    expect(!old.ok && old.message).toBe("This server doesn't offer 24-hour looks yet.");
+    mockPost.mockResolvedValue({ status: 404, error: 'Patient Not Found' });
+    const gone = await startChartLook('me', P, 'covering tonight');
+    expect(!gone.ok && gone.message).toBe('Patient Not Found');
+    mockPost.mockResolvedValue({ status: 500, error: 'Request failed: ' });
+    const failed = await startChartLook('me', P, 'covering tonight');
+    expect(!failed.ok && failed.message).toBe('Could not start the 24-hour look.');
+  });
+
   it('a chart that opens anyway (409) needs no look', async () => {
     mockPost.mockResolvedValue({ status: 409, error: 'no look needed' });
     expect(await startChartLook('me', P, 'covering tonight')).toEqual({ ok: true, look: null });

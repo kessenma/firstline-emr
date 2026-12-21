@@ -15,7 +15,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { UserPlus, ShieldQuestion, Eye } from 'lucide-react-native';
-import { BottomSheet, BottomSheetTextInput } from '../BottomSheet';
+import { BottomSheet, BottomSheetKeyboardSpacer, BottomSheetTextInput } from '../BottomSheet';
 import { startChartLook } from '../../stores/useChartLookStore';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../utils/theme';
@@ -229,6 +229,8 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
             </TouchableOpacity>
           </View>
         )}
+        {/* Room to scroll the reason field above the keyboard (Android doesn't lift sheets). */}
+        <BottomSheetKeyboardSpacer />
       </View>
     </BottomSheet>
   );

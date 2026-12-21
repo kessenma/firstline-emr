@@ -74,5 +74,13 @@ export async function startChartLook(
   if (res.status === 0) {
     return { ok: false, message: 'Starting a 24-hour look needs a connection. Try again when you are online.' };
   }
-  return { ok: false, message: res.data?.error ?? res.error ?? 'Could not start the 24-hour look.' };
+  // A server without 24-hour looks (older version) answers 404 with no message of its own.
+  if (res.status === 404 && !/patient not found/i.test(res.error ?? '')) {
+    return { ok: false, message: "This server doesn't offer 24-hour looks yet." };
+  }
+  const message = (res.data?.error ?? res.error ?? '').trim();
+  return {
+    ok: false,
+    message: message && !/^Request failed:?\s*$/i.test(message) ? message : 'Could not start the 24-hour look.',
+  };
 }
