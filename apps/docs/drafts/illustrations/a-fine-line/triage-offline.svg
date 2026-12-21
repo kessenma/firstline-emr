@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="fl-a" viewBox="0 40 640 256" role="img" aria-labelledby="fl-a-triage-offline-t">
+<title id="fl-a-triage-offline-t">A triage staff member registers a seated patient on a phone with no connection; the new record waits on the phone until the server can be reached.</title>
+<style>
+svg.fl-a{--ink:#236261;--accent:#359d98;--faint:#bcd5d2;--paper:#fbfdfd;--warm:#e07a45;--tint:#d5ebe8}
+.dark svg.fl-a{--ink:#abe4dd;--accent:#4db4ad;--faint:#2b4a49;--paper:#071415;--warm:#ffa270;--tint:#1d4645}
+@media (prefers-color-scheme:dark){svg.fl-a:root{--ink:#abe4dd;--accent:#4db4ad;--faint:#2b4a49;--paper:#071415;--warm:#ffa270;--tint:#1d4645}}
+.fl-a *{fill:var(--paper);stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fl-a .canopy{fill:none;stroke:none}
+.fl-a .canopy-line,.fl-a .callout,.fl-a .rule{fill:none;stroke:var(--faint)}
+.fl-a .ground{stroke:var(--faint)}
+.fl-a .detail,.fl-a .steth,.fl-a .row,.fl-a .furn-line,.fl-a .vitals{fill:none}
+.fl-a .row{stroke-width:2.4;stroke:var(--faint)}
+.fl-a .row.strong{stroke:var(--ink);stroke-width:2.4}
+.fl-a .hair,.fl-a .scarf,.fl-a .cap{fill:var(--tint)}
+.fl-a .shoe{fill:var(--ink)}
+.fl-a .badge,.fl-a .link-dot,.fl-a .bullet{fill:var(--accent);stroke:none}
+.fl-a .card-new{stroke:var(--accent);stroke-width:1.8}
+.fl-a .vitals,.fl-a .steth{stroke:var(--accent)}
+.fl-a .steth-head{stroke:var(--accent)}
+.fl-a .link{fill:none;stroke:var(--accent);stroke-dasharray:3 5}
+.fl-a .pending{stroke:var(--warm)} .fl-a .pending-mark{fill:none;stroke:var(--warm);stroke-width:1.4}
+.fl-a .cloud{stroke:var(--ink)} .fl-a .slash{stroke:var(--ink)}
+.fl-a .led{fill:var(--faint);stroke:none}
+.fl-a .team{stroke:var(--ink)} .fl-a .team.t1{fill:var(--accent);stroke:var(--paper)}
+.fl-a .screen-sm{fill:var(--ink);stroke:none;opacity:.25}
+.fl-a .device-detail{fill:var(--faint);stroke:none}
+.fl-a .server{fill:var(--paper)}
+</style>
+<path class="canopy" d="M36 136 L214 76 L392 136 L392 282 L36 282 Z"/>
+<path class="canopy-line" d="M36 136 L214 76 L392 136 M58 129 L58 282 M370 129 L370 282"/>
+<path class="ground" d="M24 282 H616"/>
+<g class="person">
+<path class="furn-line" d="M120 238 L115 282 M162 238 L167 282 M118 268 L164 268"/>
+<path class="hair" d="M125 152 C123 132 157 132 155 152 L157 179 Q140 183 123 179 Z"/>
+<rect class="skin s2" x="135" y="160" width="10" height="20" rx="3"/>
+<path class="cloth" d="M119 232 L118 188 Q118 176 129 176 L151 176 Q162 176 162 188 L161 232 Z"/>
+<path class="detail" d="M134 176 Q140 183 146 176"/>
+<rect class="furn" x="113" y="232" width="56" height="7" rx="3"/>
+<rect class="pants-p" x="128" y="218" width="54" height="14" rx="6"/>
+<rect class="pants-p" x="168" y="222" width="14" height="56" rx="5"/>
+<path class="shoe" d="M168 282 L168 276 L184 276 Q190 276 190 280 L190 282 Z"/>
+<rect class="sleeve-cloth" x="152" y="209.2" width="18" height="9.5" rx="4.75" transform="rotate(0 152 214)"/>
+<circle class="skin s2" cx="170" cy="214" r="4.6"/>
+<path class="detail" d="M153 192 L153 212"/>
+<circle class="skin s2" cx="140" cy="152" r="14"/>
+<path class="hair" d="M125.4 155 C123.5 134.5 156.5 134.5 154.6 155 C152 146 135 143 125.4 155 Z"/>
+</g>
+<g class="person">
+<rect class="pants" x="251" y="198" width="14" height="80" rx="3"/>
+<rect class="pants" x="271" y="198" width="14" height="80" rx="3"/>
+<path class="shoe" d="M249 282 L249 279 Q249 276 253 276 L265 276 L265 282 Z"/>
+<path class="shoe" d="M271 282 L271 276 L283 276 Q287 276 287 279 L287 282 Z"/>
+<rect class="skin s3" x="263" y="120" width="10" height="20" rx="3"/>
+<path class="scrub1" d="M246 204 L245 148 Q245 136 257 136 L279 136 Q291 136 291 148 L290 204 Z"/>
+<path class="detail" d="M253 152 L253 194"/>
+<path class="detail" d="M260 137 L266 164 M276 137 L270 164"/>
+<rect class="badge" x="263" y="164" width="10" height="13" rx="2"/>
+<path class="detail" d="M283 152 L284 174"/>
+<rect class="device" x="303" y="154" width="12" height="20" rx="2.5"/>
+<rect class="screen-sm" x="305" y="156" width="8" height="14" rx="1"/>
+<rect class="sleeve-scrub1" x="284" y="173.2" width="22.8" height="9.5" rx="4.75" transform="rotate(-15.3 284 178)"/>
+<circle class="skin s3" cx="306" cy="172" r="4.6"/>
+<circle class="skin s3" cx="268" cy="112" r="14"/>
+<path class="hair" d="M253.4 115 C251.5 94.5 284.5 94.5 282.6 115 C280 106 263 103 253.4 115 Z"/>
+</g>
+<circle class="callout" cx="309" cy="164" r="18"/>
+<path class="callout" d="M322 151.5 L404 86 M322 176.5 L404 250"/>
+<rect class="device" x="404" y="70" width="104" height="192" rx="17"/>
+<rect class="screen" x="411" y="77" width="90" height="178" rx="11"/>
+<rect class="device-detail" x="444" y="83" width="24" height="5" rx="2.5"/>
+<path class="row strong" d="M422 102 H462"/>
+<rect class="card-new" x="418" y="114" width="76" height="42" rx="8"/>
+<circle class="avatar" cx="433" cy="135" r="8.5"/>
+<path class="row" d="M448 129 H472 M448 141 H464"/>
+<circle class="pending" cx="483" cy="135" r="6"/>
+<path class="pending-mark" d="M483 138 V132 M480.2 134.6 L483 131.8 L485.8 134.6"/>
+<circle class="avatar-sm" cx="429" cy="174" r="5"/>
+<path class="row" d="M441 174 H485"/>
+<circle class="avatar-sm" cx="429" cy="195" r="5"/>
+<path class="row" d="M441 195 H475"/>
+<circle class="avatar-sm" cx="429" cy="216" r="5"/>
+<path class="row" d="M441 216 H489"/>
+<circle class="avatar-sm" cx="429" cy="237" r="5"/>
+<path class="row" d="M441 237 H471"/>
+<rect class="device-detail" x="444" y="249" width="24" height="3.5" rx="1.75"/>
+<path class="link" d="M514 180 H534 M558 180 H566"/>
+<circle class="link-dot" cx="514" cy="180" r="2.6"/>
+<g class="offline" transform="translate(546 146)">
+<path class="cloud" d="M-13 8 H12 A7 7 0 0 0 12 -6 A10 10 0 0 0 -7 -7 A8 8 0 0 0 -13 8 Z"/>
+<path class="slash" d="M-15 -13 L15 13"/>
+</g>
+<rect class="server" x="568" y="150" width="50" height="22" rx="4"/>
+<circle class="led" cx="579" cy="161" r="2.4"/>
+<path class="row" d="M588 161 H608"/>
+<rect class="server" x="568" y="176" width="50" height="22" rx="4"/>
+<circle class="led" cx="579" cy="187" r="2.4"/>
+<path class="row" d="M588 187 H608"/>
+<rect class="server" x="568" y="202" width="50" height="22" rx="4"/>
+<circle class="led" cx="579" cy="213" r="2.4"/>
+<path class="row" d="M588 213 H608"/>
+<path class="furn-line" d="M576 228 L576 282 M610 228 L610 282"/>
+</svg>

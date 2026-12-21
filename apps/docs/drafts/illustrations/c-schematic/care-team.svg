@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="fl-c" viewBox="-228.3 -35.1 560.6 280.3" role="img" aria-labelledby="fl-c-care-team-t">
+<title id="fl-c-care-team-t">Three clinicians, one on a phone and one at a laptop, linked to a single patient chart.</title>
+<style>
+svg.fl-c{--line:#236261;--top:#f2fbfa;--left:#d5f2ee;--right:#abe4dd;--grid:#dbe9e7;--accent:#359d98;--warm:#ff6f37;--wtop:#f6f8f8;--wl:#e4eaea;--wr:#cfd9d9;--dev:#1e4342;--devl:#204f4f;--devr:#277a78;--scr:#ffffff;--rowc:#abc9c6;--shadow:rgba(12,38,39,.07);--b1:#359d98;--b2:#2c629d;--b3:#3a7580}
+.dark svg.fl-c{--line:#79cfc7;--top:#163a3a;--left:#0f2a2b;--right:#123434;--grid:#14302f;--accent:#4db4ad;--warm:#ffa270;--wtop:#2c3a3b;--wl:#1f2b2c;--wr:#2a3738;--dev:#2b5251;--devl:#1e3f3f;--devr:#2b5251;--scr:#0b1d1e;--rowc:#2f5b59;--shadow:rgba(0,0,0,.25);--b1:#4db4ad;--b2:#4f8ec9;--b3:#5eaab2}
+@media (prefers-color-scheme:dark){svg.fl-c:root{--line:#79cfc7;--top:#163a3a;--left:#0f2a2b;--right:#123434;--grid:#14302f;--accent:#4db4ad;--warm:#ffa270;--wtop:#2c3a3b;--wl:#1f2b2c;--wr:#2a3738;--dev:#2b5251;--devl:#1e3f3f;--devr:#2b5251;--scr:#0b1d1e;--rowc:#2f5b59;--shadow:rgba(0,0,0,.25);--b1:#4db4ad;--b2:#4f8ec9;--b3:#5eaab2}}
+.fl-c *{stroke:var(--line);stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+.fl-c .grid{fill:none;stroke:var(--grid);stroke-width:1}
+.fl-c .ft{fill:var(--top)} .fl-c .fl{fill:var(--left)} .fl-c .fr{fill:var(--right)}
+.fl-c .device .ft{fill:var(--dev)} .fl-c .device .fl{fill:var(--devl)} .fl-c .device .fr{fill:var(--devr)}
+.fl-c .lap{fill:var(--devl)}
+.fl-c .scr{fill:var(--scr);stroke-width:.8}
+.fl-c .card{fill:var(--top);stroke:var(--accent);stroke-width:1.2}
+.dark .fl-c .card{fill:#123b3a}
+.fl-c .sheet{fill:var(--scr)}
+.fl-c .rowl{stroke:var(--rowc);stroke-width:2.2}
+.fl-c .av{fill:var(--accent);stroke:none} .fl-c .avs{fill:var(--rowc);stroke:none}
+.fl-c .vit{fill:none;stroke:var(--accent);stroke-width:1.5}
+.fl-c .pending{fill:var(--warm);stroke:none}
+.fl-c .slot{stroke:var(--line);stroke-width:1.4}
+.fl-c .led{fill:var(--rowc);stroke:none}
+.fl-c .link{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:3 5}
+.fl-c .leader{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:1.5 3.5}
+.fl-c .node{fill:var(--accent);stroke:none}
+.fl-c .pl{fill:var(--left)} .fl-c .pr{fill:var(--right);stroke:none} .fl-c .pt{fill:var(--top)} .fl-c .ph{fill:var(--top)}
+.fl-c .warm .pl{fill:var(--wl)} .fl-c .warm .pr{fill:var(--wr)} .fl-c .warm .pt,.fl-c .warm .ph{fill:var(--wtop)}
+.fl-c .shadow{fill:var(--shadow);stroke:none}
+.fl-c .band{fill:none;stroke-width:3.2} .fl-c .b1{stroke:var(--b1)} .fl-c .b2{stroke:var(--b2)} .fl-c .b3{stroke:var(--b3)} .fl-c .bw{stroke:var(--warm)}
+.fl-c .cloud{fill:var(--top)} .fl-c .slash{stroke-width:1.6}
+</style>
+<defs><radialGradient id="fl-c-care-team-fade-g" cx="51.9" cy="189.2" r="235.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="fl-c-care-team-fade"><rect x="-508.6" y="-175.2" width="1121.2" height="560.6" fill="url(#fl-c-care-team-fade-g)"/></mask></defs><g mask="url(#fl-c-care-team-fade)"><path class="grid" d="M0 -60 L-311.8 120 M34.6 -40 L-277.1 140 M69.3 -20 L-242.5 160 M103.9 0 L-207.8 180 M138.6 20 L-173.2 200 M173.2 40 L-138.6 220 M207.8 60 L-103.9 240 M242.5 80 L-69.3 260 M277.1 100 L-34.6 280 M311.8 120 L0 300 M346.4 140 L34.6 320 M381.1 160 L69.3 340 M0 -60 L398.4 170 M-34.6 -40 L363.7 190 M-69.3 -20 L329.1 210 M-103.9 0 L294.4 230 M-138.6 20 L259.8 250 M-173.2 40 L225.2 270 M-207.8 60 L190.5 290 M-242.5 80 L155.9 310 M-277.1 100 L121.2 330 M-311.8 120 L86.6 350"/></g>
+<g class="pawn ">
+<ellipse class="shadow" cx="95.3" cy="95" rx="19.9" ry="11.5"/>
+<path class="pl" d="M79.3 13 L79.3 95 A15.9 9.2 0 0 0 111.2 95 L111.2 13 Z"/>
+<path class="pr" d="M95.3 22.2 L95.3 104.2 A15.9 9.2 0 0 0 111.2 95 L111.2 13 A15.9 9.2 0 0 1 95.3 22.2 Z"/>
+<ellipse class="pt" cx="95.3" cy="13" rx="15.9" ry="9.2"/>
+<path class="band b2" d="M79.3 44.2 A15.9 9.2 0 0 0 111.2 44.2"/>
+<circle class="ph" cx="95.3" cy="-2" r="11"/>
+</g>
+<g class="pawn ">
+<ellipse class="shadow" cx="-43.3" cy="95" rx="19.9" ry="11.5"/>
+<path class="pl" d="M-59.2 13 L-59.2 95 A15.9 9.2 0 0 0 -27.4 95 L-27.4 13 Z"/>
+<path class="pr" d="M-43.3 22.2 L-43.3 104.2 A15.9 9.2 0 0 0 -27.4 95 L-27.4 13 A15.9 9.2 0 0 1 -43.3 22.2 Z"/>
+<ellipse class="pt" cx="-43.3" cy="13" rx="15.9" ry="9.2"/>
+<path class="band b1" d="M-59.2 44.2 A15.9 9.2 0 0 0 -27.4 44.2"/>
+<circle class="ph" cx="-43.3" cy="-2" r="11"/>
+</g>
+<g class="box"><polygon class="fl" points="-52,140 52,200 52,154 -52,94"/><polygon class="fr" points="129.9,155 52,200 52,154 129.9,109"/><polygon class="ft" points="26,49 129.9,109 52,154 -52,94"/></g>
+<polygon class="sheet" points="29.4,66.5 83.1,97.5 32.9,126.5 -20.8,95.5"/>
+<ellipse class="av" cx="29.4" cy="76.5" rx="6.5" ry="3.8"/>
+<path class="rowl" d="M40.7 80 L65 94"/>
+<path class="rowl" d="M35.5 83 L51.1 92"/>
+<polyline class="vit" points="12.1,82.5 20.8,87.5 27.7,87.5 24.2,93.5 32,93 41.6,99.5 51.1,100 47.6,106 55.4,107.5"/>
+<path class="rowl" d="M1.7 88.5 L36.4 108.5"/>
+<path class="rowl" d="M-3.5 91.5 L22.5 106.5"/>
+<path class="rowl" d="M-8.7 94.5 L31.2 117.5"/>
+<g class="box device"><polygon class="fl" points="29.4,137 43.3,145 43.3,142.5 29.4,134.5"/><polygon class="fr" points="65.8,132 43.3,145 43.3,142.5 65.8,129.5"/><polygon class="ft" points="52,121.5 65.8,129.5 43.3,142.5 29.4,134.5"/></g>
+<polygon class="scr" points="52,122.9 63.2,129.4 43.3,140.9 32,134.4"/>
+<g class="box device"><polygon class="fl" points="58.9,116 81.4,129 81.4,127 58.9,114"/><polygon class="fr" points="112.6,111 81.4,129 81.4,127 112.6,109"/><polygon class="ft" points="90.1,96 112.6,109 81.4,127 58.9,114"/></g>
+<polygon class="lap" points="90.1,96 58.9,114 58.9,88 90.1,70"/>
+<polygon class="scr" points="87.5,94.5 61.5,109.5 61.5,89.5 87.5,74.5"/>
+<g class="pawn ">
+<ellipse class="shadow" cx="147.2" cy="220" rx="19.9" ry="11.5"/>
+<path class="pl" d="M131.3 138 L131.3 220 A15.9 9.2 0 0 0 163.1 220 L163.1 138 Z"/>
+<path class="pr" d="M147.2 147.2 L147.2 229.2 A15.9 9.2 0 0 0 163.1 220 L163.1 138 A15.9 9.2 0 0 1 147.2 147.2 Z"/>
+<ellipse class="pt" cx="147.2" cy="138" rx="15.9" ry="9.2"/>
+<path class="band b3" d="M131.3 169.2 A15.9 9.2 0 0 0 163.1 169.2"/>
+<circle class="ph" cx="147.2" cy="123" r="11"/>
+</g>
+<path class="leader" d="M95.3 -19.1 Q63.2 -49.1 31.2 96.5"/>
+<path class="leader" d="M-43.3 -19.1 Q-6.1 -49.1 31.2 96.5"/>
+<path class="leader" d="M147.2 105.9 Q89.2 66.5 31.2 96.5"/>
+<circle class="node" cx="31.2" cy="96.5" r="3.4"/>
+</svg>

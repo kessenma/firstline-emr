@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="fl-a" viewBox="0 40 640 256" role="img" aria-labelledby="fl-a-care-team-t">
+<title id="fl-a-care-team-t">Three clinicians, one on a phone and one at a laptop, linked to a single patient chart.</title>
+<style>
+svg.fl-a{--ink:#236261;--accent:#359d98;--faint:#bcd5d2;--paper:#fbfdfd;--warm:#e07a45;--tint:#d5ebe8}
+.dark svg.fl-a{--ink:#abe4dd;--accent:#4db4ad;--faint:#2b4a49;--paper:#071415;--warm:#ffa270;--tint:#1d4645}
+@media (prefers-color-scheme:dark){svg.fl-a:root{--ink:#abe4dd;--accent:#4db4ad;--faint:#2b4a49;--paper:#071415;--warm:#ffa270;--tint:#1d4645}}
+.fl-a *{fill:var(--paper);stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fl-a .canopy{fill:none;stroke:none}
+.fl-a .canopy-line,.fl-a .callout,.fl-a .rule{fill:none;stroke:var(--faint)}
+.fl-a .ground{stroke:var(--faint)}
+.fl-a .detail,.fl-a .steth,.fl-a .row,.fl-a .furn-line,.fl-a .vitals{fill:none}
+.fl-a .row{stroke-width:2.4;stroke:var(--faint)}
+.fl-a .row.strong{stroke:var(--ink);stroke-width:2.4}
+.fl-a .hair,.fl-a .scarf,.fl-a .cap{fill:var(--tint)}
+.fl-a .shoe{fill:var(--ink)}
+.fl-a .badge,.fl-a .link-dot,.fl-a .bullet{fill:var(--accent);stroke:none}
+.fl-a .card-new{stroke:var(--accent);stroke-width:1.8}
+.fl-a .vitals,.fl-a .steth{stroke:var(--accent)}
+.fl-a .steth-head{stroke:var(--accent)}
+.fl-a .link{fill:none;stroke:var(--accent);stroke-dasharray:3 5}
+.fl-a .pending{stroke:var(--warm)} .fl-a .pending-mark{fill:none;stroke:var(--warm);stroke-width:1.4}
+.fl-a .cloud{stroke:var(--ink)} .fl-a .slash{stroke:var(--ink)}
+.fl-a .led{fill:var(--faint);stroke:none}
+.fl-a .team{stroke:var(--ink)} .fl-a .team.t1{fill:var(--accent);stroke:var(--paper)}
+.fl-a .screen-sm{fill:var(--ink);stroke:none;opacity:.25}
+.fl-a .device-detail{fill:var(--faint);stroke:none}
+.fl-a .server{fill:var(--paper)}
+</style>
+<rect class="canopy" x="24" y="52" width="592" height="230" rx="18"/>
+<path class="ground" d="M24 282 H616"/>
+<rect class="sheet" x="238" y="66" width="168" height="184" rx="12"/>
+<circle class="avatar" cx="262" cy="94" r="12"/>
+<path class="row strong" d="M284 88 H358"/><path class="row" d="M284 101 H334"/>
+<path class="rule" d="M252 122 H392"/>
+<polyline class="vitals" points="252,146 272,146 280,137 288,154 296,142 314,144 342,144 350,134 358,152 366,144 392,144"/>
+<rect class="bullet" x="253" y="171" width="6" height="6" rx="1.5"/>
+<path class="row" d="M268 174 H364"/>
+<rect class="bullet" x="253" y="189" width="6" height="6" rx="1.5"/>
+<path class="row" d="M268 192 H340"/>
+<rect class="bullet" x="253" y="207" width="6" height="6" rx="1.5"/>
+<path class="row" d="M268 210 H376"/>
+<path class="rule" d="M252 222 H392"/>
+<circle class="team t2" cx="262" cy="236" r="7"/>
+<circle class="team t1" cx="277" cy="236" r="7"/>
+<circle class="team t3" cx="292" cy="236" r="7"/>
+<g class="person">
+<rect class="pants" x="63" y="198" width="14" height="80" rx="3"/>
+<rect class="pants" x="83" y="198" width="14" height="80" rx="3"/>
+<path class="shoe" d="M61 282 L61 279 Q61 276 65 276 L77 276 L77 282 Z"/>
+<path class="shoe" d="M83 282 L83 276 L95 276 Q99 276 99 279 L99 282 Z"/>
+<rect class="skin s4" x="75" y="120" width="10" height="20" rx="3"/>
+<path class="scrub2" d="M58 204 L57 148 Q57 136 69 136 L91 136 Q103 136 103 148 L102 204 Z"/>
+<path class="detail" d="M73 136 L80 146 L87 136"/>
+<path class="detail" d="M65 152 L65 194"/>
+<path class="detail" d="M95 152 L95 194"/>
+<circle class="skin s4" cx="80" cy="112" r="14"/>
+<path class="cap" d="M64.8 112 C63.5 93 96.5 93 95.2 112 Q80 107 64.8 112 Z"/>
+</g>
+<g class="person">
+<rect class="pants" x="143" y="198" width="14" height="80" rx="3"/>
+<rect class="pants" x="163" y="198" width="14" height="80" rx="3"/>
+<path class="shoe" d="M141 282 L141 279 Q141 276 145 276 L157 276 L157 282 Z"/>
+<path class="shoe" d="M163 282 L163 276 L175 276 Q179 276 179 279 L179 282 Z"/>
+<rect class="skin s3" x="155" y="120" width="10" height="20" rx="3"/>
+<path class="scrub1" d="M138 204 L137 148 Q137 136 149 136 L171 136 Q183 136 183 148 L182 204 Z"/>
+<path class="detail" d="M145 152 L145 194"/>
+<path class="detail" d="M152 137 L158 164 M168 137 L162 164"/>
+<rect class="badge" x="155" y="164" width="10" height="13" rx="2"/>
+<path class="detail" d="M175 152 L176 174"/>
+<rect class="device" x="195" y="154" width="12" height="20" rx="2.5"/>
+<rect class="screen-sm" x="197" y="156" width="8" height="14" rx="1"/>
+<rect class="sleeve-scrub1" x="176" y="173.2" width="22.8" height="9.5" rx="4.75" transform="rotate(-15.3 176 178)"/>
+<circle class="skin s3" cx="198" cy="172" r="4.6"/>
+<circle class="skin s3" cx="160" cy="112" r="14"/>
+<path class="hair" d="M145.4 115 C143.5 94.5 176.5 94.5 174.6 115 C172 106 155 103 145.4 115 Z"/>
+</g>
+<path class="link" d="M210 168 H234"/><circle class="link-dot" cx="234" cy="168" r="2.6"/>
+<rect class="furn" x="430" y="214" width="98" height="7" rx="3"/>
+<path class="furn-line" d="M440 221 L440 282 M518 221 L518 282"/>
+<rect class="device" x="450" y="168" width="56" height="40" rx="4"/>
+<rect class="screen" x="454" y="172" width="48" height="32" rx="2"/>
+<circle class="avatar-sm" cx="463" cy="182" r="4"/><path class="row" d="M471 182 H492 M460 194 H494"/>
+<path class="device" d="M442 208 H514 L510 214 H446 Z"/>
+<path class="link" d="M446 188 H410"/><circle class="link-dot" cx="410" cy="188" r="2.6"/>
+<g class="person">
+<path class="scarf" d="M548 113 A18 18 0 0 1 584 113 L586 141 Q566 149 546 141 Z"/>
+<rect class="pants" x="549" y="198" width="14" height="80" rx="3"/>
+<rect class="pants" x="569" y="198" width="14" height="80" rx="3"/>
+<path class="shoe" d="M547 282 L547 279 Q547 276 551 276 L563 276 L563 282 Z"/>
+<path class="shoe" d="M569 282 L569 276 L581 276 Q585 276 585 279 L585 282 Z"/>
+<rect class="skin s1" x="561" y="120" width="10" height="20" rx="3"/>
+<path class="scrub3" d="M551 208 L551 156 L581 156 L581 208 Z"/>
+<path class="coat" d="M540 230 L543 148 Q543 136 555 136 L558 136 L565 166 L565 230 Z"/>
+<path class="coat" d="M592 230 L589 148 Q589 136 577 136 L574 136 L567 166 L567 230 Z"/>
+<path class="detail" d="M551 152 L551 214 M581 152 L581 214 M574 180 L583 180"/>
+<path class="steth" d="M557 137 C553 162 560 170 560 178 M575 137 C578 150 574 158 574 158"/>
+<circle class="steth-head" cx="560" cy="182" r="4"/>
+<circle class="skin s1" cx="566" cy="114" r="11.5"/>
+</g>
+</svg>

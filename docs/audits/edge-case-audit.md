@@ -357,3 +357,6 @@ They are fixed in their own branches after Kyle says go.
   `migrate-license-keys` one); migrations 0084 and 0085 (after
   0083 of `feat/admin-device-settings`). Sync scoping on the phone is not in
   this branch: `docs/features/chart-access-sync.md`.
+- 2026-12-21: docs illustrations: three candidate styles drawn for two scenes on
+  `docs/illustrations` (`apps/docs/drafts/illustrations/`, not shipped) and a page plan in
+  `docs/features/docs-illustrations-plan.md`; no docs page changed yet.
