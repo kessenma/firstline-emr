@@ -75,6 +75,7 @@ import { useIsDemo } from '../../hooks/useOrgProfile';
 import { FormFooter, FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { demoUploadNotice } from '../../services/demoUploads';
 
 export default function ProfileScreenView() {
@@ -87,6 +88,7 @@ export default function ProfileScreenView() {
   // Android draws edge to edge and SafeAreaView is a plain View there: without this the
   // title sits under the status bar. 0 on iPhone.
   const statusBarInset = androidStatusBarInset(Platform.OS, insets.top);
+  const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Sheet visibility states
@@ -526,6 +528,8 @@ export default function ProfileScreenView() {
         {/* The shared form layout: while editing, Save / Cancel stay in a footer above the tab
             bar (or the keyboard) instead of at the end of this long screen. */}
         <FormLayout
+          // This screen sits in React Native's own SafeAreaView (it pads the bottom on iPhone).
+          bottomInset={bottomChrome}
           contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
           scrollProps={{ showsVerticalScrollIndicator: false }}
           testID="profile-scroll"

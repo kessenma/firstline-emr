@@ -46,8 +46,20 @@ export function bottomChromeInset(input: {
   tabBarVisible: boolean;
   isTablet?: boolean;
   sheetMinimized?: boolean;
+  /**
+   * Room the screen's own wrapper already leaves at the bottom. React Native's own SafeAreaView
+   * pads by the safe-area bottom on iPhone (a plain View on Android): a screen inside it ends
+   * that far above the screen's edge, so the chrome covers that much less of it.
+   */
+  paddedBelow?: number;
 }): number {
-  const { insetBottom, tabBarVisible, isTablet = false, sheetMinimized = false } = input;
+  const { insetBottom, tabBarVisible, isTablet = false, sheetMinimized = false, paddedBelow = 0 } = input;
   const bar = tabBarVisible ? bottomTabBarHeight(insetBottom, isTablet) : Math.max(insetBottom, 0);
-  return sheetMinimized ? Math.max(bar, minimizedSheetHeight(insetBottom)) : bar;
+  const covered = sheetMinimized ? Math.max(bar, minimizedSheetHeight(insetBottom)) : bar;
+  return Math.max(0, covered - Math.max(0, paddedBelow));
+}
+
+/** What React Native's own SafeAreaView leaves at the bottom: the inset on iPhone, 0 on Android. */
+export function coreSafeAreaBottom(os: string, insetBottom: number): number {
+  return os === 'ios' ? Math.max(0, insetBottom) : 0;
 }

@@ -2,6 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  coreSafeAreaBottom,
   CHART_BAR_CHROME,
   chartBottomBarHeight,
   bottomChromeInset,
@@ -85,5 +86,21 @@ describe('bottomChromeInset', () => {
     expect(bottomChromeInset({ insetBottom: 20, tabBarVisible: true, isTablet: true, sheetMinimized: true })).toBe(
       minimizedSheetHeight(20),
     );
+  });
+});
+
+describe('a screen inside React Native\'s own SafeAreaView', () => {
+  it('on iPhone already ends the safe area above the edge: the chrome covers that much less', () => {
+    const paddedBelow = coreSafeAreaBottom('ios', 34);
+    expect(paddedBelow).toBe(34);
+    expect(bottomChromeInset({ insetBottom: 34, tabBarVisible: true, paddedBelow })).toBe(TAB_BAR_CHROME);
+    // Bar hidden: nothing left to clear.
+    expect(bottomChromeInset({ insetBottom: 34, tabBarVisible: false, paddedBelow })).toBe(0);
+  });
+
+  it('on Android (a plain View there) changes nothing', () => {
+    const paddedBelow = coreSafeAreaBottom('android', 24);
+    expect(paddedBelow).toBe(0);
+    expect(bottomChromeInset({ insetBottom: 24, tabBarVisible: true, paddedBelow })).toBe(TAB_BAR_CHROME + 24);
   });
 });

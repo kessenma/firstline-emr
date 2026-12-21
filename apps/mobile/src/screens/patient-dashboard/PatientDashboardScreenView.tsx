@@ -30,6 +30,7 @@ import {
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { palette } from '../../utils/colors';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
 
@@ -50,6 +51,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   // Android draws edge to edge and SafeAreaView is a plain View there: without this the
   // title sits under the status bar. 0 on iPhone.
   const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
+  const bottomInset = useBottomChromeInset({ insideSafeAreaView: true });
   const { user } = useAuth();
   const navigation = useNavigation();
   const { isTablet } = useDeviceType();
@@ -303,6 +305,9 @@ export const PatientDashboardScreenView: React.FC = () => {
               <TouchableOpacity
                 onPress={() => handleSearchChange('')}
                 style={styles.searchClear}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
               >
                 <X size={16} color={colors.textSecondary} />
               </TouchableOpacity>
@@ -380,6 +385,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             onRowClick={handlePatientPress}
             activePatientId={activePatientId}
             isLoading={isLoading}
+            bottomInset={bottomInset}
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}
