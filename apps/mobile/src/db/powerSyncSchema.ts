@@ -9,7 +9,10 @@ import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchem
  * Core Tables - Synced from PostgreSQL
  */
 
-// Users table - Healthcare providers and staff
+// Users table - Healthcare providers and staff. Exactly the columns the sync rules send
+// (user_data, global and staff_directory list the same ones; uploadRoutes.test.ts checks).
+// No password, Google, licence, language, gender or birth-date columns: no rule sends
+// them, so they were always empty here (DB-8).
 const users = new Table(
   {
     id: column.text, // UUID primary key
@@ -17,23 +20,13 @@ const users = new Table(
     first_name: column.text,
     last_name: column.text,
     account_type: column.text, // 'Doctor' | 'Triage'
-    password: column.text,
     doctor_specialty: column.text, // JSON array as text
-    languages: column.text, // JSON array as text
     countries: column.text, // JSON array as text
     missions: column.text, // JSON array of mission UUIDs as text
-    gender: column.text, // 'Male' | 'Female' | 'Other' | 'Prefer Not to Say'
-    dob: column.text, // ISO timestamp
     image: column.text,
-    medical_license: column.text,
-    medical_licenses: column.text, // JSON object as text
     authorized: column.integer, // boolean as 0/1
     approval_date: column.text, // ISO timestamp
     denial_date: column.text, // ISO timestamp
-    google_id: column.text,
-    google_email: column.text,
-    google_image: column.text,
-    last_login: column.text, // ISO timestamp
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
   },

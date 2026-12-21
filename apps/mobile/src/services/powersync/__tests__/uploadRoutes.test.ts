@@ -251,6 +251,14 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
     expect(missing).toEqual([]);
   });
 
+  // DB-8: a phone column no rule sends is always empty; code reading it reads nothing.
+  it('the phone declares no users / patients column the rules do not send', () => {
+    for (const table of ['users', 'patients', 'patient_media']) {
+      const sent = new Set(queries.filter(q => q.table === table).flatMap(q => q.columns));
+      expect(declaredColumns(table).filter(c => !sent.has(c))).toEqual([]);
+    }
+  });
+
   it('sends patients by name, without the Telegram access hash or the old history columns', () => {
     const patientQueries = queries.filter(q => q.table === 'patients');
     expect(patientQueries.length).toBeGreaterThan(0);

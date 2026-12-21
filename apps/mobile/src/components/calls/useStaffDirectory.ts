@@ -30,7 +30,6 @@ interface UserRow {
   account_type: string | null;
   doctor_specialty: string | null;
   image: string | null;
-  google_image: string | null;
 }
 
 export interface StaffDirectoryResult {
@@ -58,7 +57,7 @@ function mapRow(row: UserRow): DirectoryUser {
     firstName: row.first_name ?? '',
     lastName: row.last_name ?? '',
     accountType: row.account_type ?? '',
-    image: row.image || row.google_image || null,
+    image: row.image || null,
     doctorSpecialty: parseSpecialty(row.doctor_specialty),
   };
 }
@@ -82,7 +81,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
   // exist for users who have never been reviewed.
   const { data: rows, loading: psLoading } = usePowerSyncQuery<UserRow>(
     `SELECT id, first_name, last_name, email, account_type,
-            doctor_specialty, image, google_image
+            doctor_specialty, image
        FROM users
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,

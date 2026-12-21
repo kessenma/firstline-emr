@@ -127,7 +127,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
         : '';
 
       const results = await psService.query<any>(
-        `SELECT id, first_name, last_name, email, account_type, image, google_image
+        `SELECT id, first_name, last_name, email, account_type, image
          FROM ${TABLES.USERS}
          WHERE (first_name LIKE ? OR last_name LIKE ? OR email LIKE ?
                 OR (first_name || ' ' || last_name) LIKE ?)
@@ -757,7 +757,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                       <Avatar
                         size={40}
                         user={{
-                          image: item.image || item.google_image,
+                          image: item.image,
                           firstName: item.first_name,
                           lastName: item.last_name,
                         }}

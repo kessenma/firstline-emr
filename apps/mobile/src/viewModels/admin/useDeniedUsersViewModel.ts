@@ -60,10 +60,8 @@ interface DeniedUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number;
   approval_date: string | null;

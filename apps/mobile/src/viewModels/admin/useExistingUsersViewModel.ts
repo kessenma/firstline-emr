@@ -56,10 +56,8 @@ interface AuthorizedUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number | null;
   approval_date: string | null;
@@ -68,8 +66,6 @@ interface AuthorizedUserRow {
 // Extra columns kept for the details modal even though they are not part of
 // the shared AdminUserSummary type.
 type ExistingUserRecord = ExistingUserSummary & {
-  city?: string;
-  medicalLicense?: string;
   createdAt?: string;
 };
 
@@ -92,10 +88,8 @@ function mapRowToExistingUser(row: AuthorizedUserRow): ExistingUserRecord {
     lastName: row.last_name,
     email: row.email,
     accountType: row.account_type as 'Doctor' | 'Triage',
-    city: row.city ?? undefined,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
-    medicalLicense: row.medical_license ?? undefined,
     createdAt: row.created_at,
     authorized: row.authorized === 1,
     approvalDate: row.approval_date ?? undefined,
