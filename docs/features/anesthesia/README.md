@@ -194,7 +194,7 @@ which sit behind a login (02, top). Each hospital's build differs.
 | D16 | Two clearances, shown side by side: **Triage: cleared** and **Anesthesia: ready**. An admin setting says which a patient needs before surgery: triage only (today's behaviour, the default), anesthesia only, or both. The existing status "Pre-Op / Cleared" is set when the needed ones are in | Kyle, Q8: "multiple types of cleared", depending on the mission, with admin settings | One clearance that means different things on different missions |
 | D17 | The WHO Surgical Safety Checklist is part of the case as three timed steps (before the anesthetic, before the cut, before the patient leaves), each with its items as ticks. An info button opens a sheet saying what it is and where it comes from | Kyle, Q10; F23 | Timestamps with no items |
 | D18 | A controlled-drug log in the first version: per case and drug, how much was drawn up, how much was given (added up from the doses), how much was wasted, and who witnessed the waste. Which drugs count is a mark on the drug list | Kyle, Q13; 03 §7 | Tracking stock across the mission: that is a pharmacy system |
-| D19 | The Stanford Emergency Manual is offered offline as its own unchanged PDF, with attribution, opened in the app's PDF viewer. Ask Stanford before shipping it | Kyle, Q12; F24 | Rebuilding its pages as app screens |
+| D19 | The Stanford Emergency Manual is offered offline as its own unchanged PDF, with attribution, opened in the app's PDF viewer. Built 21 Dec 2026 without writing to Stanford first: its licence (CC BY-NC-ND 4.0, on its Publication Details page and on Stanford's download page) lets the manual be passed on unchanged, with credit, for non-commercial use, which is all the app does (Kyle, 21 Dec 2026). The file sits in its own folder, marked as not under the repository's Apache licence ([its README](../../../apps/mobile/src/assets/stanford-emergency-manual/README.md)); a test pins its SHA-256 | Kyle, Q12, Q21; F24 | Rebuilding its pages as app screens; a list of its events or a search over its text in the app (both would be derivatives, which the licence does not allow without asking) |
 | D21 | A **Beta features** section in the admin dashboard (web and phone) lists features that are built but still being tried, each with an on/off switch for the organization. The anesthesia record is its first entry. The server tells clients what is on through the organization profile | Kyle, Q16: build it as fully as possible, with an admin section to switch beta features on | One hidden setting per feature; build flags |
 | D22 | The local anesthetic limit check. An admin picks a limit table: one of the published ones the app carries, each shown with its source, or the organization's own. Until one is picked the check is off. With a table: every local anesthetic dose shows what has been given, mg per kg, the table's limit for this weight and the percent of it; a dose that would pass the limit asks "Save anyway?" and saves; two local anesthetics show their percents added. It uses the chart's weight as recorded and says what it doesn't adjust for. It never proposes a dose | Kyle, Q18: build it and deal with review if it comes up; he has hospital contacts. F22, F27; a trial found such a check cut overdoses from 79% to 12% of calculations (03 §7) | One built-in table presented as fact; blocking a dose |
 | D20 | Before any server work: a prototype in the phone app behind a switch that is off by default, with its data kept on the phone only. It is what practitioners are shown | Kyle, Q1 and Q2: feedback on a build, not on a document | A separate mock-up tool; a 21-point sheet as the first contact |
@@ -334,8 +334,14 @@ then **Missing** and **Sign record**.
 
 **Admin.** The on/off setting, templates, the drug list.
 
+**Emergency manual** (phone). One button beside the Beta line on every screen of the record, and
+on the chart's bar. It opens Stanford's PDF over the screen, which stays as it was underneath: a
+half-typed form is still there on closing. Above the pages: whose manual it is, the edition, the
+licence, and that it is not part of the record or its Beta review (D19).
+
 What the screens deliberately can't do: warn about a dose, sound an alarm for a reading, chart
-from a template without a tap, delete an entry, let two devices chart one case at once.
+from a template without a tap, delete an entry, let two devices chart one case at once, or open
+the emergency manual by themselves.
 
 ## Better than the hospital systems, for a mission
 
@@ -505,7 +511,9 @@ modes, and after sync the web shows the same timeline.
       not yet part of the patient export's printed pages)
 - [ ] Procedure note reads the case's times and technique (D14)
 - [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
-- [ ] The emergency manual as an offline PDF, once Stanford has answered (D19)
+- [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" beside the Beta
+      line on every screen of the record and on the chart's bar; Stanford's file unchanged,
+      with its credit above the pages)
 
 **Done when:** a signed case prints as one page a paper-chart user can read without a legend.
 
@@ -572,7 +580,7 @@ From the survey board, 19 Dec 2026.
 | Q18 | Dose maths? | Build the maximum-dose check in openly; he has hospital contacts if review asks (D22) |
 | Q19 | TestFlight? | Ask right before; internal testers first |
 | Q20 | Which Bluetooth device to test with? | Decide when that experiment starts |
-| Q21 | Write to Stanford? | Yes; the lead drafts the email for Kyle to send |
+| Q21 | Write to Stanford? | First: yes, the lead drafts the email for Kyle to send. On 21 Dec 2026, after reading the licence: "it doesn't look like we need permission to include it if we are not adjusting it", so the manual is included unchanged with credit, without waiting for an answer from Stanford (D19) |
 | Q22 | TestFlight for internal testers? | Wait until the server side is in, then one build with everything |
 | Q23 | The record on the public demo? | Switch it on for the demo now |
 | 20 Dec | Docs | Write user docs for the record and mark it Beta everywhere until an anesthesiologist has looked it over. The orthopedic workflow was looked over by a practicing orthopedic surgeon and is not beta |
