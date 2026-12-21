@@ -6,7 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isOtherDemoVisitor } from "@firstline/shared/demo";
+import { DEMO_TEMPLATE_EMAILS, isOtherDemoVisitor } from "@firstline/shared/demo";
+import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN } from "./seed";
 
 const WEB = join(import.meta.dir, "..", "..");
 
@@ -17,7 +18,7 @@ const ROUTES: Record<string, string> = {
   "app/api/admin/GET/search-users/route.ts": "notAnotherVisitor(session.userId)",
   "app/api/admin/profile-update-requests/route.ts":
     "notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId)",
-  "app/api/patient/care-team/route.ts": "isOtherDemoVisitor(",
+  "app/api/patient/care-team/route.ts": "hiddenFromDemoViewer(",
 };
 
 describe("lists of people on a demo", () => {
@@ -25,6 +26,13 @@ describe("lists of people on a demo", () => {
     for (const [file, call] of Object.entries(ROUTES)) {
       expect(`${file}: ${readFileSync(join(WEB, file), "utf8").includes(call)}`).toBe(`${file}: true`);
     }
+  });
+
+  test("the clients' list of seeded accounts copied for visitors matches the seed", () => {
+    expect(DEMO_TEMPLATE_EMAILS).toEqual({
+      admin: `${DEMO_ADMIN_KEY}@${DEMO_DOMAIN}`,
+      doctor: `${DEMO_DOCTOR_KEY}@${DEMO_DOMAIN}`,
+    });
   });
 
   test("the e-mail rule: other visitors out, the viewer and every other account in", () => {

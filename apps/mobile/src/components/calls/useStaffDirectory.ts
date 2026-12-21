@@ -21,7 +21,7 @@ import { useCallDirectoryOwner } from './useCallDirectoryOwner';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
-import { isOtherDemoVisitor } from '@firstline/shared/demo';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 
 interface UserRow {
   id: string;
@@ -148,9 +148,9 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
   const users = useMemo(
     () =>
       pool.filter(
-        u => !isOtherDemoVisitor(u, currentUserId) && matches(u, query.trim()),
+        u => !hiddenFromDemoViewer(u, user) && matches(u, query.trim()),
       ),
-    [pool, query, currentUserId],
+    [pool, query, user],
   );
 
   return { users, loading: psLoading || apiLoading, source };

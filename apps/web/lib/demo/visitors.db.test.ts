@@ -239,7 +239,11 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     const forAdmin = await seen(adminCopy);
     expect(forAdmin).toContain(adminCopy);
     expect(forAdmin).toContain(doctorCopy); // the same visitor's other role
-    expect(forAdmin).toContain(amira);
+    // The visitor is amira (and sara) here: the seeded originals are left out, so no name shows
+    // twice; every other seeded account stays.
+    expect(forAdmin).not.toContain(amira);
+    expect(forAdmin).not.toContain(sara);
+    expect(forAdmin).toContain(seedId("users", "omar"));
     const strangers = await q<{ id: string }>(
       `select u.id from users u join demo_visitors v on v.id = u.demo_visitor_id
         where v.key_hash is distinct from $1`,

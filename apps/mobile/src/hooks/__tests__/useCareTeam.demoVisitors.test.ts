@@ -4,11 +4,12 @@
 import { renderHook } from '@testing-library/react-native';
 
 const mockRows: Array<Record<string, unknown>> = [];
+let mockViewer: { id: string; email: string } = { id: 'me', email: 'doctor-aaaa@visitor.demo.firstline.local' };
 jest.mock('../powersync', () => ({
   usePowerSyncQuery: () => ({ data: mockRows, loading: false, error: null }),
 }));
 jest.mock('../../services/TokenStorage', () => ({
-  TokenStorage: { getUser: () => ({ id: 'me' }) },
+  TokenStorage: { getUser: () => mockViewer },
 }));
 jest.mock('../../services/powersync/PowerSyncService', () => ({
   PowerSyncService: { getInstance: () => ({ insert: jest.fn(), update: jest.fn() }) },
@@ -28,20 +29,23 @@ const row = (userId: string, email: string, isLead = 0) => ({
 });
 
 describe('useCareTeam on a demo', () => {
-  it("leaves out other visitors' accounts and keeps the viewer's and the seeded ones", () => {
+  it("leaves out other visitors' accounts and the viewer's own original; keeps the rest", () => {
+    mockViewer = { id: 'me', email: 'doctor-aaaa@visitor.demo.firstline.local' };
     mockRows.length = 0;
     mockRows.push(
-      row('lead', 'sara@demo.firstline.local', 1),
+      row('omar', 'omar@demo.firstline.local', 1),
+      row('sara', 'sara@demo.firstline.local'),
       row('me', 'doctor-aaaa@visitor.demo.firstline.local'),
       row('someone-else', 'doctor-bbbb@visitor.demo.firstline.local'),
       row('no-user-row', null as unknown as string),
     );
     const { result } = renderHook(() => useCareTeam('p1'));
-    expect(result.current.careTeam.map((m) => m.userId)).toEqual(['lead', 'me', 'no-user-row']);
+    expect(result.current.careTeam.map((m) => m.userId)).toEqual(['omar', 'me', 'no-user-row']);
     expect(result.current.isCurrentUserOnTeam).toBe(true);
   });
 
   it('on an organization server nobody is left out', () => {
+    mockViewer = { id: 'a', email: 'a@clinic.org' };
     mockRows.length = 0;
     mockRows.push(row('a', 'a@clinic.org', 1), row('b', 'b@clinic.org'));
     const { result } = renderHook(() => useCareTeam('p1'));

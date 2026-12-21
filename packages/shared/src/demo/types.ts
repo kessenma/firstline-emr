@@ -43,6 +43,23 @@ export function isDemoVisitorEmail(email: string | null | undefined): boolean {
 }
 
 /**
+ * The seeded account each role's visitor copies are made from (lib/demo/seed.ts on the server;
+ * a web test keeps the two in step). A visitor is that person in the demo's story, so lists
+ * shown to them leave the original out instead of showing the name twice.
+ */
+export const DEMO_TEMPLATE_EMAILS: Readonly<Partial<Record<DemoRole, string>>> = {
+  admin: "amira@demo.firstline.local",
+  doctor: "sara@demo.firstline.local",
+};
+
+/** The role a visitor's own account was made for (its e-mail starts with it), or null. */
+export function demoVisitorRole(email: string | null | undefined): DemoRole | null {
+  if (!isDemoVisitorEmail(email)) return null;
+  const role = email!.toLowerCase().split("-")[0];
+  return role === "admin" || role === "doctor" || role === "triage" ? role : null;
+}
+
+/**
  * Should a list shown to `viewerId` leave this person out? Yes for another visitor's own demo
  * account; the viewer's own account and every seeded or real account stay.
  */
@@ -81,4 +98,19 @@ export function isDemoProfile(
   profile: { demo?: DemoInfo | null } | null | undefined,
 ): profile is { demo: DemoInfo } {
   return !!profile?.demo && Array.isArray(profile.demo.roles);
+}
+
+/**
+ * Everything a list shown to a demo visitor leaves out: other visitors' own accounts, and the
+ * seeded account the viewer's own was copied from (the viewer is that person here). On an
+ * organization's server nobody is a visitor, so nothing is left out.
+ */
+export function hiddenFromDemoViewer(
+  person: { id?: string | null; userId?: string | null; email?: string | null },
+  viewer: { id?: string | null; email?: string | null } | null | undefined,
+): boolean {
+  if (isOtherDemoVisitor(person, viewer?.id)) return true;
+  const role = demoVisitorRole(viewer?.email);
+  const template = role ? DEMO_TEMPLATE_EMAILS[role] : undefined;
+  return !!template && person.email?.toLowerCase() === template;
 }

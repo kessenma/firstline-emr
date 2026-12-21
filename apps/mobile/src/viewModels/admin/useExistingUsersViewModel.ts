@@ -8,7 +8,7 @@ import type { ExistingUserSummary } from '../../types/admin';
 import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { TokenStorage } from '../../services/TokenStorage';
-import { isOtherDemoVisitor } from '@firstline/shared/demo';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 
 export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
 
@@ -116,10 +116,10 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
   // A demo leaves other visitors' own accounts out (docs/features/demo-per-visitor.md);
   // everywhere else nothing is left out.
   const users = useMemo<ExistingUserSummary[]>(() => {
-    const viewerId = TokenStorage.getUser()?.id ?? null;
+    const viewer = TokenStorage.getUser();
     return (usersQuery.data ?? [])
       .map(mapRowToExistingUser)
-      .filter((u) => !isOtherDemoVisitor(u, viewerId));
+      .filter((u) => !hiddenFromDemoViewer(u, viewer));
   }, [usersQuery.data]);
 
   const error = useMemo<Error | null>(

@@ -5,6 +5,8 @@ import {
   isDemoProfile,
   isDemoVisitorEmail,
   isOtherDemoVisitor,
+  hiddenFromDemoViewer,
+  demoVisitorRole,
   DEMO_ENTRY_NOTE,
   DEMO_NOTICE,
   DEMO_VISITOR_EMAIL_DOMAIN,
@@ -56,6 +58,25 @@ describe("visitors' own demo accounts", () => {
     expect(isOtherDemoVisitor({ userId: viewer, email: visitorMail(viewer) }, viewer)).toBe(false);
     expect(isOtherDemoVisitor({ id: other, email: "omar@demo.firstline.local" }, viewer)).toBe(false);
     expect(isOtherDemoVisitor({ id: other, email: "someone@clinic.org" }, viewer)).toBe(false);
+  });
+
+  test("a visitor's role comes from the start of their account's e-mail", () => {
+    expect(demoVisitorRole(`doctor-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBe("doctor");
+    expect(demoVisitorRole(`admin-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBe("admin");
+    expect(demoVisitorRole(`owner-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBeNull();
+    expect(demoVisitorRole("doctor-ab12@clinic.org")).toBeNull();
+  });
+
+  test("a visitor's lists leave out the seeded account they were copied from, and others' copies", () => {
+    const me = { id: viewer, email: visitorMail(viewer) };
+    expect(hiddenFromDemoViewer({ id: "t", email: "amira@demo.firstline.local" }, me)).toBe(true);
+    expect(hiddenFromDemoViewer({ id: "t", email: "sara@demo.firstline.local" }, me)).toBe(false);
+    expect(hiddenFromDemoViewer({ id: other, email: visitorMail(other) }, me)).toBe(true);
+    expect(hiddenFromDemoViewer({ id: viewer, email: visitorMail(viewer) }, me)).toBe(false);
+    // Anyone who isn't a visitor (the reviewer account, every organization) sees everyone but copies.
+    const seeded = { id: "o", email: "omar@demo.firstline.local" };
+    expect(hiddenFromDemoViewer({ id: "t", email: "amira@demo.firstline.local" }, seeded)).toBe(false);
+    expect(hiddenFromDemoViewer({ id: "t", email: "x@clinic.org" }, null)).toBe(false);
   });
 
   test("the entry line says what is the visitor's and what is shared", () => {

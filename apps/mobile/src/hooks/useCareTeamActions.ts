@@ -8,7 +8,7 @@ import { generateUUID } from '../utils/uuid';
 import { TokenStorage } from '../services/TokenStorage';
 import { PowerSyncService } from '../services/powersync/PowerSyncService';
 import type { CareTeamRole, CareTeamMember } from '../types/patient';
-import { isOtherDemoVisitor } from '@firstline/shared/demo';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 
 function mapRowToCareTeamMember(row: any): CareTeamMember {
   return {
@@ -53,7 +53,10 @@ export function useCareTeam(patientId: string) {
       .map(mapRowToCareTeamMember)
       .filter(
         (m: CareTeamMember) =>
-          !isOtherDemoVisitor({ userId: m.userId, email: m.userEmail }, currentUserId),
+          !hiddenFromDemoViewer(
+            { userId: m.userId, email: m.userEmail },
+            { id: currentUserId, email: TokenStorage.getUser()?.email ?? null },
+          ),
       );
   }, [query.data, currentUserId]);
 
