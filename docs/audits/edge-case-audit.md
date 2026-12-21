@@ -265,6 +265,9 @@ session, so one visitor's changes (account type, profile, data) don't show for t
 Needs its own short plan first (how far the copy goes: account only, or the patients too;
 cleanup; limits per address).
 
+Step A (an account per visitor, patients shared) is done on `feat/demo-per-visitor`; the
+patients-per-visitor spike and its recommendation are in `docs/features/demo-per-visitor.md`.
+
 ## Security and privacy
 
 Items from the privacy pass and the other passes are in the private register on the Mac mini.
@@ -365,3 +368,9 @@ They are fixed in their own branches after Kyle says go.
   (lazy, follows the theme toggle, alt text and a plain caption) and one picture on each of the
   twelve planned pages; the B and C drafts were removed. Docs build, code-refs and internal links
   clean; every page checked in light and dark at 1280 and 390 px.
+- 2026-12-21: Phase 7 step A on `feat/demo-per-visitor` (on top of `main`): each demo visitor
+  gets their own copy of the admin or doctor account, found again by a random id; patients stay
+  shared. Migration 0086. web 2707 → 2731 pass, 0 fail; jest 1438 → 1453 passed, failing suites
+  App and SharedComponents before and after; shared 626 → 631; types 0 errors (web: the known
+  `migrate-license-keys` one). Checked on a local demo (web and Pixel); the step B spike is
+  written up, not built.
