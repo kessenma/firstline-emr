@@ -11,6 +11,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { approveAccounts } from "@/lib/account/approveAccounts";
 import { notificationService } from "@/lib/NotificationService";
 import { getOrgDisplayName } from "@/lib/org/profile";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,6 +32,11 @@ export async function POST(request: NextRequest) {
         { message: "User IDs are required" },
         { status: 400 },
       );
+    }
+
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, userIds)) {
+      return NextResponse.json({ message: "No users found" }, { status: 404 });
     }
 
     // Fetch users to approve (need their details for email)

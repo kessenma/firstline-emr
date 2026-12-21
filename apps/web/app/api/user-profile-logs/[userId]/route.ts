@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { userProfileLogs, users } from "@/db/schema";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { profileLogLimit } from "@firstline/shared/user";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ use
   if (!isOwner && !isAdmin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
-  if (!UUID.test(userId)) {
+  // A demo answers another visitor's own account like a missing one.
+  if (!UUID.test(userId) || (!isOwner && (await isAnotherVisitorsAccount(session.userId, userId)))) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { approveAccounts } from "@/lib/account/approveAccounts";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,6 +26,11 @@ export async function POST(request: NextRequest) {
         { message: "User IDs are required" },
         { status: 400 },
       );
+    }
+
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, userIds)) {
+      return NextResponse.json({ message: "No users found" }, { status: 404 });
     }
 
     // Re-approve: approved again, denial date cleared. Accounts denied within the last

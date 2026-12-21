@@ -16,6 +16,7 @@ import {
   RequestAlreadyReviewed,
 } from "@/lib/profile/adminGatedChanges";
 import { REQUEST_OUTCOME_LABELS, requestOutcome } from "@firstline/shared/user";
+import { isAnotherVisitorsAccount, isAnotherVisitorsRow } from "@/lib/demo/visitorTargets";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,8 @@ export async function PATCH(
       where: eq(userProfileUpdateRequests.id, params.requestId),
     });
 
-    if (!updateRequest) {
+    // A demo answers a request of another visitor's own account like a missing one.
+    if (!updateRequest || (await isAnotherVisitorsAccount(session.userId, updateRequest.userId))) {
       return NextResponse.json(
         { error: "Update request not found" },
         { status: 404 },
@@ -216,6 +218,19 @@ export async function DELETE(
 
     if (!session || !session.isAdmin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // A demo answers a request of another visitor's own account like a missing one.
+    if (
+      await isAnotherVisitorsRow(
+        session.userId,
+        userProfileUpdateRequests,
+        userProfileUpdateRequests.id,
+        userProfileUpdateRequests.userId,
+        params.requestId,
+      )
+    ) {
+      return NextResponse.json({ error: "Update request not found" }, { status: 404 });
     }
 
     // Delete the request

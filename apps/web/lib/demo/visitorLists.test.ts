@@ -21,10 +21,39 @@ const ROUTES: Record<string, string> = {
   "app/api/patient/care-team/route.ts": "hiddenFromDemoViewer(",
 };
 
+/**
+ * Routes that act on one person, request, place or look by id: on a demo another visitor's own
+ * account answers like a missing record (lib/demo/visitorTargets.ts). The count is how many
+ * times the file must call it (once per handler that takes an id).
+ */
+const BY_ID: Record<string, [call: string, times: number]> = {
+  "app/api/admin/POST/approve-users/route.ts": ["namesAnotherVisitor(session.userId, userIds)", 1],
+  "app/api/admin/POST/re-approve-users/route.ts": ["namesAnotherVisitor(session.userId, userIds)", 1],
+  "app/api/admin/POST/deny-users/route.ts": ["namesAnotherVisitor(session.userId, userIds)", 1],
+  "app/api/admin/POST/assign-mission-members/route.ts": ["namesAnotherVisitor(session.userId, userIds)", 1],
+  "app/api/admin/POST/review-mission-request/route.ts": ["isAnotherVisitorsAccount(session.userId, missionRequest.userId)", 1],
+  "app/api/admin/profile-update-requests/[requestId]/route.ts": ["await isAnotherVisitors", 2],
+  "app/api/admin/get-medical-license/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
+  "app/api/user/[id]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 2],
+  "app/api/user-profile-logs/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
+  "app/api/calls/user/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
+  "app/api/notifications/unread-count/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
+  "app/api/messages/unread-count/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
+  "app/api/patient/care-team/route.ts": ["isAnotherVisitorsAccount(session.userId, ", 3],
+  "app/api/admin/GET/user-notifications/route.ts": ["demoVisitorRowFilter(userNotifications.userId, session.userId)", 1],
+};
+
 describe("lists of people on a demo", () => {
   test("each listing route applies the rule", () => {
     for (const [file, call] of Object.entries(ROUTES)) {
       expect(`${file}: ${readFileSync(join(WEB, file), "utf8").includes(call)}`).toBe(`${file}: true`);
+    }
+  });
+
+  test("each route that takes an id answers another visitor's like a missing one", () => {
+    for (const [file, [call, times]] of Object.entries(BY_ID)) {
+      const found = readFileSync(join(WEB, file), "utf8").split(call).length - 1;
+      expect(`${file}: ${found}`).toBe(`${file}: ${times}`);
     }
   });
 

@@ -55,3 +55,11 @@ export function notAnotherVisitorsRow(
 ): SQL {
   return sql`${userIdColumn} not in (${otherVisitorsCopies(viewerId)})`;
 }
+
+/** The opposite of notAnotherVisitorsRow: rows whose user is another visitor's copy. */
+export function anotherVisitorsRow(
+  userIdColumn: AnyColumn,
+  viewerId: string | null | undefined,
+): SQL {
+  return sql`${userIdColumn} in (${otherVisitorsCopies(viewerId)})`;
+}

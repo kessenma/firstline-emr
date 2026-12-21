@@ -257,6 +257,47 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(forSeeded).toContain(amira);
   });
 
+  test("by id, another visitor's account, request or look answers like a missing one", async () => {
+    const targets = await import("./visitorTargets");
+    const omar = seedId("users", "omar");
+    const [stranger] = await q<{ id: string }>(
+      `select u.id from users u join demo_visitors v on v.id = u.demo_visitor_id
+        where v.key_hash is distinct from $1 limit 1`,
+      [hashVisitorKey(adminKey)],
+    );
+    expect(stranger).toBeTruthy();
+
+    // Accounts: other visitors' copies are refused, a bulk request with one of them too.
+    expect(await targets.isAnotherVisitorsAccount(adminCopy, stranger.id)).toBe(true);
+    expect(await targets.namesAnotherVisitor(adminCopy, [omar, stranger.id])).toBe(true);
+    // The visitor's own accounts (both roles) and seeded staff, templates included, stay reachable.
+    expect(await targets.namesAnotherVisitor(adminCopy, [adminCopy, doctorCopy, omar, amira, sara])).toBe(false);
+    // Someone who isn't a visitor (the reviewer, seeded staff) reaches no copy.
+    expect(await targets.isAnotherVisitorsAccount(omar, adminCopy)).toBe(true);
+    expect(await targets.isAnotherVisitorsAccount(omar, amira)).toBe(false);
+
+    // Rows found through their user: a profile update request.
+    const request = async (userId: string) =>
+      (
+        await q<{ id: string }>(
+          `insert into user_profile_update_requests (user_id, field_name, requested_value, user_email, user_name)
+           values ($1, 'accountType', '"Doctor"', 'x@demo.firstline.local', 'X') returning id`,
+          [userId],
+        )
+      )[0].id;
+    const rowOf = (id: string) =>
+      targets.isAnotherVisitorsRow(
+        adminCopy,
+        schema.userProfileUpdateRequests,
+        schema.userProfileUpdateRequests.id,
+        schema.userProfileUpdateRequests.userId,
+        id,
+      );
+    expect(await rowOf(await request(stranger.id))).toBe(true);
+    expect(await rowOf(await request(doctorCopy))).toBe(false);
+    expect(await rowOf(await request(omar))).toBe(false);
+  });
+
   test("a signed-in request moves the copy's last use forward", async () => {
     await pool.query(
       "update demo_visitors set last_seen_at = now() - interval '23 hours' where id = (select demo_visitor_id from users where id = $1)",

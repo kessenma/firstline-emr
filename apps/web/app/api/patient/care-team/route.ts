@@ -28,6 +28,7 @@ import {
   PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { careTeamChangeRefusal } from "@/lib/patient/careTeamChanges";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -97,6 +98,9 @@ export async function GET(request: NextRequest) {
   }
 }
 
+const CARE_TEAM_ROW_NOT_FOUND = () =>
+  NextResponse.json({ error: "Care team record not found" }, { status: 404 });
+
 /**
  * The active-or-removed row `id` with its patient, or a 404 answer. A body that
  * names another patient than the row's own is answered the same way.
@@ -146,6 +150,10 @@ export async function POST(request: NextRequest) {
     }
     if (!(await loadChartFacts(patientId))) {
       return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+    }
+    // A demo answers another visitor's own account like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, userId)) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     const refusal = careTeamChangeRefusal(session, await loadCareTeamLeadIds(patientId), {
       kind: "add",
@@ -340,6 +348,8 @@ export async function PATCH(request: NextRequest) {
     // Own row, the patient's lead, or an admin (lib/patient/careTeamChanges.ts).
     const found = await loadRowFor(id, body.patientId);
     if ("response" in found) return found.response;
+    // A demo answers another visitor's place like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, found.row.userId)) return CARE_TEAM_ROW_NOT_FOUND();
     const refusal = careTeamChangeRefusal(
       session,
       await loadCareTeamLeadIds(found.row.patientId),
@@ -436,6 +446,8 @@ export async function DELETE(request: NextRequest) {
     // Own row, the patient's lead, or an admin (lib/patient/careTeamChanges.ts).
     const found = await loadRowFor(id, undefined);
     if ("response" in found) return found.response;
+    // A demo answers another visitor's place like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, found.row.userId)) return CARE_TEAM_ROW_NOT_FOUND();
     const refusal = careTeamChangeRefusal(
       session,
       await loadCareTeamLeadIds(found.row.patientId),

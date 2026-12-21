@@ -22,6 +22,7 @@ import {
   gatedChangesIn,
   supersededRequestUpdate,
 } from "@/lib/profile/adminGatedChanges";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 interface UpdateUserData {
   firstName?: string;
@@ -100,7 +101,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       // The phone re-reads its rights (admin flag included) from this answer.
       with: { admin: { columns: { userId: true } } },
     });
-    if (!existingUser) {
+    // A demo answers another visitor's own account like a missing one.
+    if (!existingUser || (!isOwnProfile && (await isAnotherVisitorsAccount(session.userId, userId)))) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
@@ -180,7 +182,8 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
     });
-    if (!existingUser) {
+    // A demo answers another visitor's own account like a missing one.
+    if (!existingUser || (!isOwnProfile && (await isAnotherVisitorsAccount(session.userId, userId)))) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
