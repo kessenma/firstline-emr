@@ -1,5 +1,6 @@
 // app/api/telegram-thread/[telegramChatId]/send-text/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import {
@@ -30,6 +31,9 @@ export async function POST(
 
     const params = await props.params;
     const { telegramChatId } = params;
+
+    const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+    if (threadDenied) return threadDenied;
     // Replying counts as having read the thread.
     void clearPatientMessageNotice(telegramChatId, session.userId);
 

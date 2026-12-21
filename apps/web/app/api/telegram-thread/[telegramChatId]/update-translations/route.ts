@@ -1,6 +1,7 @@
 // apps/web/app/api/telegram-thread/[telegramChatId]/update-translations/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import { db } from "@/db";
@@ -37,6 +38,9 @@ export async function PATCH(
 
   const params = await props.params;
   const { telegramChatId } = params;
+
+  const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+  if (threadDenied) return threadDenied;
 
   console.log(
     "[update-translations] PATCH request for chat ID:",

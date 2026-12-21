@@ -1,5 +1,6 @@
 // app/api/telegram-thread/[telegramChatId]/get-unread-count/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { validateTelegramChatId } from "@/lib/validation";
 import { getUnreadCount } from "@/lib/telegram-db-helpers";
@@ -20,6 +21,9 @@ export async function GET(
 
     const params = await props.params;
     const { telegramChatId } = params;
+
+    const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+    if (threadDenied) return threadDenied;
 
     console.log(
       "[GET /api/telegram-thread/:telegramChatId/get-unread-count] Called for chat ID:",

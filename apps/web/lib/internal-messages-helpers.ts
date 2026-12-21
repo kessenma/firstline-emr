@@ -1,4 +1,5 @@
 // lib/internal-messages-helpers.ts
+import { NextResponse } from "next/server";
 import { db } from "@/db";
 import {
   internalMessageThreads,
@@ -230,9 +231,24 @@ export async function getInternalThreadById(
     return null;
   }
 
-  // Check junction table for active membership
+  if (!(await isActiveInternalParticipant(threadId, userId))) {
+    return null;
+  }
+
+  return thread;
+}
+
+/**
+ * Whether `userId` is in the thread now: an active row in the junction table
+ * (left_at IS NULL). The thread's JSON `participants` keeps people who left,
+ * so it is not the membership test.
+ */
+export async function isActiveInternalParticipant(
+  threadId: string,
+  userId: string,
+): Promise<boolean> {
   const [membership] = await db
-    .select()
+    .select({ id: internalMessageThreadParticipants.id })
     .from(internalMessageThreadParticipants)
     .where(
       and(
@@ -242,12 +258,28 @@ export async function getInternalThreadById(
       ),
     )
     .limit(1);
+  return !!membership;
+}
 
-  if (!membership) {
-    return null;
+export const NOT_IN_THREAD_MESSAGE = "You're not a member of this conversation.";
+
+/** 404 for a thread that doesn't exist, 403 for one the session isn't in now, else null. */
+export async function denyUnlessInternalMember(
+  session: { userId: string },
+  threadId: string,
+): Promise<NextResponse | null> {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID.test(threadId)) {
+    return NextResponse.json({ error: "Thread not found" }, { status: 404 });
   }
-
-  return thread;
+  const [thread] = await db
+    .select({ id: internalMessageThreads.id })
+    .from(internalMessageThreads)
+    .where(eq(internalMessageThreads.id, threadId))
+    .limit(1);
+  if (!thread) return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+  if (await isActiveInternalParticipant(threadId, session.userId)) return null;
+  return NextResponse.json({ error: NOT_IN_THREAD_MESSAGE }, { status: 403 });
 }
 
 /**
@@ -769,6 +801,7 @@ export async function addParticipantsToThread(
   threadId: string,
   newParticipantIds: string[],
   requestingUserId: string,
+  options: { requesterIsAdmin?: boolean } = {},
 ): Promise<{ success: boolean; thread: InternalMessageThread }> {
   // Get the existing thread
   const [thread] = await db
@@ -781,8 +814,10 @@ export async function addParticipantsToThread(
     throw new Error("Thread not found");
   }
 
-  // Verify requesting user is a participant
-  const isParticipant = thread.participants?.includes(requestingUserId) || false;
+  // Verify requesting user is in the thread now (not someone who left)
+  // (admins adding mission members from the admin pages may not be in it).
+  const isParticipant =
+    !!options.requesterIsAdmin || (await isActiveInternalParticipant(threadId, requestingUserId));
   if (!isParticipant) {
     throw new Error("Unauthorized: Not a participant in this thread");
   }

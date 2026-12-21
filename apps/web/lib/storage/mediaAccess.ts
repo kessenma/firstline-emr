@@ -196,6 +196,22 @@ export type ChartFacts = PatientAccessFacts;
  */
 export { canOpenChart };
 
+/** What the Telegram chat rule needs (MediaAccessLookups.telegramChat). */
+export type TelegramChatFacts = NonNullable<Awaited<ReturnType<MediaAccessLookups["telegramChat"]>>>;
+
+/**
+ * Who may read a patient's Telegram conversation and its files, and write
+ * into it: its participants; anyone who may open the linked patient's chart;
+ * and, for a chat not linked to a patient yet, any signed-in staff member.
+ * The thread routes (lib/telegram/threadAccess.ts) and the media routes use
+ * this one rule.
+ */
+export function canOpenTelegramChat(viewer: MediaViewer, chat: TelegramChatFacts): boolean {
+  if (!chat.patientId) return true;
+  if (chat.participantIds.includes(viewer.userId)) return true;
+  return canOpenChart(viewer, chat.patient ?? PATIENT_WITHOUT_TEAM);
+}
+
 /** Whether `viewer` may open the stored file `key`. */
 export async function canViewMedia(
   viewer: MediaViewer,
@@ -217,11 +233,7 @@ export async function canViewMedia(
     }
     case "telegram": {
       const chat = await lookups.telegramChat(owner.chatId);
-      if (!chat) return false;
-      // A chat not linked to a patient yet: any signed-in staff member.
-      if (!chat.patientId) return true;
-      if (chat.participantIds.includes(viewer.userId)) return true;
-      return canOpenChart(viewer, chat.patient ?? PATIENT_WITHOUT_TEAM);
+      return !!chat && canOpenTelegramChat(viewer, chat);
     }
     case "user":
       return (await lookups.userExists(owner.userId)) && self(owner.userId);

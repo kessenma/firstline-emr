@@ -27,8 +27,6 @@ const allowed: Record<string, string> = {
   // A first filter for the UI: it only picks a redirect. The admin page
   // (requireAdmin) and every /api/admin route check the database themselves.
   "proxy.ts": "redirect only",
-  // The sender label in a stored file's name, not a permission.
-  "app/api/telegram-thread/[telegramChatId]/upload-audio/route.ts": "file name label",
 };
 
 function serverFiles(): string[] {

@@ -2,8 +2,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { storageService } from "@/lib/storage";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
@@ -56,8 +56,8 @@ export async function POST(
     }
 
     // Validate session authentication
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
+    const session = await verifySessionFromRequest(req);
+    if (!session) {
       console.warn("[upload-audio] Unauthorized - No session");
       return NextResponse.json(
         { error: "Unauthorized access. Please log in." },
@@ -65,7 +65,8 @@ export async function POST(
       );
     }
 
-    console.log("[upload-audio] User authenticated:", session.user.id);
+    const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+    if (threadDenied) return threadDenied;
 
     // Parse form data
     const formData = await req.formData();
@@ -90,7 +91,7 @@ export async function POST(
     );
 
     // Build sender info from session
-    const { firstName, lastName, accountType } = session.user;
+    const { firstName, lastName, accountType } = session;
     const senderInfo =
       `${accountType || "User"}-${firstName || "Unknown"}-${lastName || "User"}`
         .trim()

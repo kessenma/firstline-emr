@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
             mission.groupChatThreadId,
             userIds,
             session.userId,
+            { requesterIsAdmin: true },
           );
         }
       } catch (err) {

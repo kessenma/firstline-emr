@@ -1,6 +1,7 @@
 // apps/web/app/api/internal-messages/[id]/upload-audio/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessInternalMember } from "@/lib/internal-messages-helpers";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
@@ -55,6 +56,10 @@ export async function POST(req: NextRequest) {
         { status: 401 },
       );
     }
+
+    // Only people in the conversation now add files to it.
+    const notMember = await denyUnlessInternalMember(session, threadId);
+    if (notMember) return notMember;
 
     // Parse form data
     const formData = await req.formData();
