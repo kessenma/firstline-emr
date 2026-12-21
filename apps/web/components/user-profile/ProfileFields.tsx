@@ -13,15 +13,27 @@ import ReadOnlyField from "@/components/form/ReadOnlyField"
 import type { UserProfileFormValues } from "./UserProfileViewModel"
 import { ProfileField } from "./ProfileField"
 import { useFormContext } from "react-hook-form"
+import { STORED_ACCOUNT_TYPES } from "@firstline/shared/user"
 
 interface ProfileFieldsProps {
     profile: UserProfileFormValues
     isEditing: boolean
     isAdmin: boolean
     register: any
+    /** Only admins pick the account type here; others see it read-only (edge audit Phase 6). */
+    canEditAccountType?: boolean
+    /** Shown under the account type (the "Request a change" button for non-admins). */
+    accountTypeExtra?: React.ReactNode
 }
 
-export function ProfileFields({ profile, isEditing, isAdmin, register }: ProfileFieldsProps) {
+export function ProfileFields({
+    profile,
+    isEditing,
+    isAdmin,
+    register,
+    canEditAccountType = true,
+    accountTypeExtra,
+}: ProfileFieldsProps) {
     const { formState: { errors } } = useFormContext<UserProfileFormValues>()
     const [isHovered, setIsHovered] = useState(false)
     const formatTooltipMessage = (email: string) => {
@@ -48,12 +60,13 @@ export function ProfileFields({ profile, isEditing, isAdmin, register }: Profile
                 email={profile.email || undefined}
                 error={errors.lastName}
             />
+            <div>
             <div className="flex items-center">
-                {isEditing ? (
+                {isEditing && canEditAccountType ? (
                     <SingleChoiceFormField
                         fieldName="accountType"
                         fieldLabel="Account Type"
-                        choices={["Doctor", "Triage" /*,"Evac"*/]}
+                        choices={[...STORED_ACCOUNT_TYPES]}
                     />
                 ) : (
                     <ProfileField label="Account Type" value={profile.accountType} isEditing={false} email={profile.email || undefined} />
@@ -65,6 +78,8 @@ export function ProfileFields({ profile, isEditing, isAdmin, register }: Profile
                         </Tooltip>
                     </div>
                 )}
+            </div>
+            {accountTypeExtra}
             </div>
 
             <div className="md:col-span-2">

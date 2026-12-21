@@ -6,7 +6,7 @@ import type { Session } from "next-auth";
 import type { UseFormReturn } from "react-hook-form";
 import type { UserProfileFormValues } from "./types";
 import { useToast } from "@/components/hooks/useToast";
-import { profilePatchBody } from "./profilePatch";
+import { profileSaveBody } from "./profilePatch";
 
 export function useProfileActions(
   setIsEditing: (value: boolean) => void,
@@ -56,12 +56,17 @@ export function useProfileActions(
 
         // Only what the person changed (ST-21): the whole form carried the account type it
         // loaded, so a switch made elsewhere meanwhile was switched back by any edit.
-        const payload = profilePatchBody(profile, {
-          ...data,
-          doctorSpecialty: formSpecialties,
-          languages: formLanguages,
-          countries: formCountries,
-        });
+        // Account type and specialties only for admins: others use "Request a change".
+        const payload = profileSaveBody(
+          profile,
+          {
+            ...data,
+            doctorSpecialty: formSpecialties,
+            languages: formLanguages,
+            countries: formCountries,
+          },
+          session?.user?.isAdmin === true,
+        );
         if (Object.keys(payload).length === 0) {
           setToast({ title: "No changes", description: "Nothing to save.", variant: "default" });
           return;

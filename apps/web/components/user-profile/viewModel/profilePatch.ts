@@ -7,6 +7,8 @@
 // session object whenever the tab regains focus, which re-ran the load and reset the form under
 // the person's typing. Same rule as the phone's utils/profileSync.ts.
 
+import { withoutGatedFields } from "@firstline/shared/user";
+
 /** Profile fields the forms can change (body keys of PATCH /api/user/{id}). */
 export const PROFILE_PATCH_FIELDS = [
   "firstName",
@@ -43,6 +45,20 @@ export function profilePatchBody(
     if (!sameValue(loaded[field], edited[field])) body[field] = edited[field];
   }
   return body;
+}
+
+/**
+ * What the own-profile form sends: the changed fields, without account type and specialties
+ * unless the person is an admin (edge audit Phase 6: others request those, and the server
+ * refuses the whole save when a non-admin's body changes one).
+ */
+export function profileSaveBody(
+  loaded: ProfileLike,
+  edited: ProfileLike,
+  viewerIsAdmin: boolean,
+): Partial<Record<ProfilePatchField, unknown>> {
+  const body = profilePatchBody(loaded, edited);
+  return viewerIsAdmin ? body : withoutGatedFields(body);
 }
 
 /**

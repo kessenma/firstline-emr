@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mayResetForm, profileLoadKey, profilePatchBody } from "./profilePatch";
+import { mayResetForm, profileLoadKey, profilePatchBody, profileSaveBody } from "./profilePatch";
 
 const loaded = {
   firstName: "Made",
@@ -30,6 +30,23 @@ describe("profilePatchBody (ST-21)", () => {
 
   test("ignores fields the forms don't change (id, email, image)", () => {
     expect(profilePatchBody({ ...loaded, email: "a" } as never, { ...loaded, email: "b" } as never)).toEqual({});
+  });
+});
+
+describe("profileSaveBody (Phase 6: account type and specialties need an admin)", () => {
+  const edited = { ...loaded, firstName: "Nora", accountType: "Triage", doctorSpecialty: ["Spine", "Foot & Ankle"] };
+
+  test("a non-admin's save never carries account type or specialties", () => {
+    expect(profileSaveBody(loaded, edited, false)).toEqual({ firstName: "Nora" });
+    expect(profileSaveBody(loaded, { ...loaded, accountType: "Triage" }, false)).toEqual({});
+  });
+
+  test("an admin's save does", () => {
+    expect(profileSaveBody(loaded, edited, true)).toEqual({
+      firstName: "Nora",
+      accountType: "Triage",
+      doctorSpecialty: ["Spine", "Foot & Ankle"],
+    });
   });
 });
 
