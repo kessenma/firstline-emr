@@ -153,3 +153,67 @@ export function profileLogChangeNote(change: ProfileLogChange): string | null {
   }
   return null;
 }
+
+// ─── Forms ──────────────────────────────────────────────────────────────────
+
+/** The profile PATCH body without the fields only an admin changes. */
+export function withoutGatedFields<T extends Record<string, unknown>>(body: T): Partial<T> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (!(ADMIN_GATED_PROFILE_FIELDS as readonly string[]).includes(key)) out[key] = value;
+  }
+  return out as Partial<T>;
+}
+
+// The request sheet (phone) and dialog (web).
+
+export type GatedChoice = string | string[];
+
+/** What the sheet starts with: the value already asked for, else the current one. */
+export function initialChoice(
+  field: AdminGatedProfileField,
+  current: unknown,
+  pending: ProfileRequestSummary | null | undefined,
+): GatedChoice {
+  const from = pending ? pending.requestedValue : current;
+  if (field === 'doctorSpecialty') {
+    if (Array.isArray(from)) return from.filter((s): s is string => typeof s === 'string');
+    return typeof from === 'string' && from ? [from] : [];
+  }
+  return typeof from === 'string' ? from : '';
+}
+
+/** Tick or untick a specialty; at most MAX_DOCTOR_SPECIALTIES stay ticked. */
+export function toggleSpecialty(list: string[], specialty: string): string[] {
+  if (list.includes(specialty)) return list.filter(s => s !== specialty);
+  if (list.length >= MAX_DOCTOR_SPECIALTIES) return list;
+  return [...list, specialty];
+}
+
+/**
+ * May the sheet send this choice? Not when it is what the profile already has, nor when it is
+ * exactly what is already waiting for an admin. `hint` says why not.
+ */
+export function choiceState(
+  field: AdminGatedProfileField,
+  current: unknown,
+  pending: ProfileRequestSummary | null | undefined,
+  choice: GatedChoice,
+): { canSend: boolean; hint: string | null } {
+  if (field === 'accountType' && !choice) {
+    return { canSend: false, hint: 'Choose an account type.' };
+  }
+  if (sameGatedValue(field, current, choice)) {
+    return { canSend: false, hint: 'That is what your profile has now.' };
+  }
+  if (pending && sameGatedValue(field, pending.requestedValue, choice)) {
+    return { canSend: false, hint: 'This is already waiting for an admin.' };
+  }
+  return { canSend: true, hint: null };
+}
+
+/** The line under a field while a request waits: "Requested: Triage. Waiting for an admin." */
+export function pendingLine(pending: ProfileRequestSummary | null | undefined): string | null {
+  if (!pending) return null;
+  return `Requested: ${describeGatedValue(pending.requestedValue)}. Waiting for an admin.`;
+}
