@@ -269,6 +269,14 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
     expect(parseDemoInfo({ roles: [], notice: '   ' })).toEqual({ roles: [], notice: DEMO_NOTICE });
   });
 
+  it('keeps the entry line when the server sends one, and adds none when it does not', () => {
+    const note = 'Your demo account is yours alone.';
+    expect(parseDemoInfo({ ...demo, entryNote: `  ${note} ` })).toEqual({ ...demo, entryNote: note });
+    expect(parseDemoInfo(demo)).toEqual(demo);
+    expect(parseDemoInfo({ ...demo, entryNote: '   ' })).toEqual(demo);
+    expect(parseDemoInfo({ ...demo, entryNote: 42 })).toEqual(demo);
+  });
+
   it('survives the per-server cache, and so does "not a demo"', () => {
     const cached = (profile: unknown) =>
       parseCachedOrgProfile(JSON.stringify({ profile, logoFile: null, logoHash: null, fetchedAt: 1 }));

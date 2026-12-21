@@ -21,6 +21,7 @@ import { useCallDirectoryOwner } from './useCallDirectoryOwner';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
+import { isOtherDemoVisitor } from '@firstline/shared/demo';
 
 interface UserRow {
   id: string;
@@ -142,9 +143,14 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
       : 'none';
 
   const pool = synced.length ? synced : apiUsers;
+  // A demo leaves other visitors' own accounts out (docs/features/demo-per-visitor.md);
+  // everywhere else nothing is left out.
   const users = useMemo(
-    () => pool.filter(u => matches(u, query.trim())),
-    [pool, query],
+    () =>
+      pool.filter(
+        u => !isOtherDemoVisitor(u, currentUserId) && matches(u, query.trim()),
+      ),
+    [pool, query, currentUserId],
   );
 
   return { users, loading: psLoading || apiLoading, source };

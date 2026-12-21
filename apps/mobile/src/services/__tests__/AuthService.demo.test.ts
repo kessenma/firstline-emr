@@ -18,6 +18,18 @@ jest.mock('../PushNotificationService', () => ({
   pushNotificationService: { reset: jest.fn() },
 }));
 
+// The visitor id the phone keeps per demo server (docs/features/demo-per-visitor.md).
+jest.mock('../demoVisitor', () => {
+  const kept: Record<string, string> = {};
+  return {
+    __kept: kept,
+    demoVisitorId: jest.fn((base: string) => kept[base] ?? null),
+    keepDemoVisitorId: jest.fn((base: string, value: unknown) => {
+      if (typeof value === 'string') kept[base] = value;
+    }),
+  };
+});
+
 import { AuthService } from '../AuthService';
 import { TokenStorage } from '../TokenStorage';
 import { storageUtils } from '../../utils/storage';
@@ -92,6 +104,31 @@ describe('AuthService.demoSession', () => {
     expect(JSON.parse(init.body)).toEqual({});
     expect(init.headers.Authorization).toBeUndefined();
     expect(service.getCurrentUser()).toEqual(user);
+  });
+
+  it('sends the visitor id kept for this server, and keeps the one the server answers with', async () => {
+    const kept = jest.requireMock('../demoVisitor').__kept as Record<string, string>;
+    for (const k of Object.keys(kept)) delete kept[k];
+
+    // First entry: no id yet; the server makes one.
+    let fetchMock = answer(200, { ...signedIn, visitor: 'v'.repeat(22) });
+    await service.demoSession();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({});
+    expect(kept[BASE]).toBe('v'.repeat(22));
+
+    // Next entry: the same id goes along, with the role.
+    fetchMock = answer(200, { ...signedIn, visitor: 'v'.repeat(22) });
+    await service.demoSession('doctor');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      role: 'doctor',
+      visitor: 'v'.repeat(22),
+    });
+
+    // A refused entry keeps nothing new.
+    answer(503, { error: 'The demo is busy. Try again in a few minutes.', visitor: 'w'.repeat(22) });
+    await service.demoSession();
+    expect(kept[BASE]).toBe('v'.repeat(22));
+    for (const k of Object.keys(kept)) delete kept[k];
   });
 
   it('sends the role when one is asked for', async () => {

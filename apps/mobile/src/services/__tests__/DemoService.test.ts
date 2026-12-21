@@ -21,6 +21,12 @@ jest.mock('../demoMedia', () => ({
   }),
 }));
 
+jest.mock('../demoVisitor', () => ({
+  letDemoVisitorGo: jest.fn(async (server: string) => {
+    mockSteps.push(`let the demo account go on ${server}`);
+  }),
+}));
+
 import { leaveDemo } from '../DemoService';
 import { clearDemoMedia } from '../demoMedia';
 import { clearLocalData } from '../LocalDataGuard';
@@ -53,6 +59,7 @@ describe('leaveDemo', () => {
 
     expect(mockSteps).toEqual([
       'clear demo photos and voice notes',
+      'let the demo account go on https://demo.example.org',
       'forget https://demo.example.org',
       'first screen',
       'sign out',
@@ -84,10 +91,20 @@ describe('leaveDemo', () => {
     expect(clearLocalData).toHaveBeenCalledTimes(1);
     expect(mockSteps).toEqual([
       'clear demo photos and voice notes',
+      'let the demo account go on https://demo.example.org',
       'forget https://demo.example.org',
       'first screen',
       'clear local data',
     ]);
+  });
+
+  it("lets the visitor's own demo account go before anything else is forgotten", async () => {
+    await leaveDemo(async () => {});
+    const { letDemoVisitorGo } = jest.requireMock('../demoVisitor');
+    expect(letDemoVisitorGo).toHaveBeenCalledWith('https://demo.example.org');
+    expect(mockSteps.indexOf('let the demo account go on https://demo.example.org')).toBeLessThan(
+      mockSteps.indexOf('forget https://demo.example.org'),
+    );
   });
 
   it('does not throw when clearing fails', async () => {

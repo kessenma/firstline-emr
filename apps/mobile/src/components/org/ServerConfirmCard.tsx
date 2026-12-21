@@ -25,6 +25,8 @@ interface ServerConfirmCardProps {
    * "check that this is your organization's address" line.
    */
   demoNotice?: string | null;
+  /** On a demo: what entering gives a visitor and when it is cleared (`demo.entryNote`). */
+  demoEntryNote?: string | null;
   continueLabel?: string;
   changeLabel?: string;
   busy?: boolean;
@@ -36,6 +38,7 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
   server,
   warning,
   demoNotice,
+  demoEntryNote,
   continueLabel = 'Continue',
   changeLabel = 'Change',
   busy = false,
@@ -81,6 +84,14 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
           Check that this is your organization's address before you sign in.
         </Text>
       )}
+      {demoNotice && demoEntryNote ? (
+        <Text
+          style={[styles.demoEntryNote, { color: colors.textSecondary }]}
+          testID="demo-entry-note"
+        >
+          {demoEntryNote}
+        </Text>
+      ) : null}
 
       {warning ? (
         <View style={[styles.warning, { borderColor: colors.warning }]}>
@@ -139,6 +150,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: borderRadius.md,
     padding: spacing.md,
+    marginTop: spacing.sm,
+    alignSelf: 'stretch',
+  },
+  demoEntryNote: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.35),
+    textAlign: 'center',
     marginTop: spacing.sm,
     alignSelf: 'stretch',
   },

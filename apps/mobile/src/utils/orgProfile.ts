@@ -175,9 +175,12 @@ export function parseDemoInfo(v: unknown): DemoInfo | undefined {
   const o = v as Record<string, unknown>;
   const roles = o.roles;
   if (!Array.isArray(roles)) return undefined;
+  const entryNote = str(o.entryNote)?.trim();
   return {
     roles: DEMO_ROLES.filter((role) => roles.includes(role)),
     notice: str(o.notice)?.trim() || DEMO_NOTICE,
+    // What entering gives a visitor and when it is cleared; older servers don't send it.
+    ...(entryNote ? { entryNote } : {}),
   };
 }
 

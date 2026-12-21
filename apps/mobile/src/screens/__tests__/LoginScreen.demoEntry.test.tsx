@@ -5,9 +5,16 @@ import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockRoles: string[] | null;
+let mockEntryNote: string | undefined;
 jest.mock('../../hooks/useOrgProfile', () => ({
   useOrgProfile: () => {
-    const demo = mockRoles ? { roles: mockRoles, notice: 'Demo. Made-up patients.' } : null;
+    const demo = mockRoles
+      ? {
+          roles: mockRoles,
+          notice: 'Demo. Made-up patients.',
+          ...(mockEntryNote ? { entryNote: mockEntryNote } : {}),
+        }
+      : null;
     return { profile: null, displayName: 'Example Clinic', isNamed: true, logoUri: null, isDemo: demo !== null, demo };
   },
 }));
@@ -74,6 +81,7 @@ describe('the sign-in screen on a demo server', () => {
   const realFetch = globalThis.fetch;
   beforeEach(() => {
     mockRoles = ['admin', 'doctor'];
+    mockEntryNote = undefined;
     mockDemoSession.mockReset();
     mockLogin.mockClear();
     jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -136,6 +144,21 @@ describe('the sign-in screen on a demo server', () => {
     await waitFor(() => expect(view.onLoginSuccess).toHaveBeenCalledWith(admin));
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     expect(mockDemoSession.mock.calls[0]).toEqual([]);
+  });
+
+  it("the server's line on what a visitor gets sits under the notice, above the entries", async () => {
+    mockEntryNote = 'Your demo account is yours alone and is cleared after a day without use.';
+    const view = await open();
+    const texts = view.root
+      .findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string')
+      .map((n) => n.props.children);
+    expect(texts.indexOf(mockEntryNote)).toBeGreaterThan(texts.indexOf('Demo. Made-up patients.'));
+    expect(texts.indexOf(mockEntryNote)).toBeLessThan(texts.indexOf('Enter the demo'));
+  });
+
+  it('an older server sends no entry line: nothing is shown for it', async () => {
+    const view = await open();
+    expect(view.queryByTestId('demo-entry-note')).toBeNull();
   });
 
   it('a demo without the doctor role shows no second button', async () => {

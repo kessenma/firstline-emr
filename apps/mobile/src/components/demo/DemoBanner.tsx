@@ -30,7 +30,7 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({ notice }) => {
   const confirmLeave = () => {
     Alert.alert(
       'Leave the demo?',
-      "You'll be signed out, and the demo's data is removed from this phone.",
+      "You'll be signed out, your demo account is cleared, and the demo's data is removed from this phone.",
       [
         { text: 'Stay', style: 'cancel' },
         {

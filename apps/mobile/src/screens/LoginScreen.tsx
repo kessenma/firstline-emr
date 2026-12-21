@@ -678,6 +678,12 @@ export default function LoginScreen({
           ) : showDemoPanel ? (
             <View style={styles.form}>
               <Text style={styles.demoNotice}>{org.demo?.notice}</Text>
+              {/* What entering gives a visitor and when it is cleared, as the server words it. */}
+              {org.demo?.entryNote ? (
+                <Text style={styles.demoEntryNote} testID="demo-entry-note">
+                  {org.demo.entryNote}
+                </Text>
+              ) : null}
 
               {demoError ? (
                 <Text style={styles.demoError} accessibilityLiveRegion="polite">
@@ -1043,6 +1049,14 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: 'rgba(255,255,255,0.85)',
     textAlign: 'center',
+    marginBottom: 20,
+  },
+  demoEntryNote: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.7)',
+    textAlign: 'center',
+    marginTop: -8,
     marginBottom: 20,
   },
   demoButton: {
