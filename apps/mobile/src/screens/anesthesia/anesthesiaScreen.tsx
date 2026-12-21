@@ -1,7 +1,9 @@
 // apps/mobile/src/screens/anesthesia/anesthesiaScreen.tsx
 // What the anesthesia record's screens share: the app's tab bar stays hidden under this
 // screen's own key (as the patient chart does), a clock that ticks once a second for the
-// timers, and the frame with the Beta line that every screen of the record carries.
+// timers, and the frame with the Beta line that every screen of the record carries. Beside
+// the Beta line the frame offers the Stanford Emergency Manual (plan D19), so it is one tap
+// away on every tab of a case and from inside an open form.
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +13,7 @@ import { useTabBarVisibility } from '../../contexts/TabBarVisibilityContext';
 import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
 import { FEATURE_OFF_SCREEN } from '../../utils/anesthesia/feature';
 import { spacing, typography } from '../../utils/theme';
+import { EmergencyManualEntry } from '../../components/patient-chart/anesthesia/EmergencyManualEntry';
 import { BetaLine, BigButton } from '../../components/patient-chart/anesthesia/parts';
 
 /** Hides the tab bar while the screen is focused, under a key of its own. */
@@ -36,9 +39,9 @@ export function useNow(intervalMs = 1000): number {
 }
 
 /**
- * The frame of a screen of the record: safe area, the Beta line, then the screen. With the
- * feature off it draws only a sentence and a way back, and its children (and so their queries)
- * are never mounted. `children` is a function for that reason: a screen left open when an admin
+ * The frame of a screen of the record: safe area, the Beta line with the way in to the
+ * emergency manual beside it, then the screen. With the feature off it draws only a sentence
+ * and a way back (no manual either), and its children (and so their queries) are never mounted. `children` is a function for that reason: a screen left open when an admin
  * switches the feature off stops reading the record at once.
  */
 export const AnesthesiaScreen: React.FC<{ children: () => React.ReactNode; onBack: () => void }> = ({ children, onBack }) => {
@@ -48,7 +51,10 @@ export const AnesthesiaScreen: React.FC<{ children: () => React.ReactNode; onBac
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right', 'bottom']}>
       {enabled ? (
         <>
-          <BetaLine />
+          <View style={[styles.top, { backgroundColor: colors.surfaceTertiary, borderBottomColor: colors.borderDark }]}>
+            <BetaLine style={styles.beta} />
+            <EmergencyManualEntry />
+          </View>
           {children()}
         </>
       ) : (
@@ -64,6 +70,18 @@ export const AnesthesiaScreen: React.FC<{ children: () => React.ReactNode; onBac
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+  // The Beta line keeps its place at the very top; the manual's button stands beside it.
+  top: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    borderBottomWidth: 1,
+  },
+  // The row draws the line under both; the Beta line keeps its own colours and words.
+  beta: {
+    flex: 1,
+    justifyContent: 'center',
+    borderBottomWidth: 0,
   },
   off: {
     flex: 1,

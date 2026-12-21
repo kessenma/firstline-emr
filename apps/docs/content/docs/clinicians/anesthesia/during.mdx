@@ -1,6 +1,6 @@
 ---
 title: During surgery, on the phone (beta)
-description: Start a case in the iPhone app and chart rounds, doses, fluids and steps, correct an entry, hand over charting, and keep charting without a connection.
+description: Start a case in the iPhone app and chart rounds, doses, fluids and steps, correct an entry, hand over charting, open the emergency manual, and keep charting without a connection.
 ---
 
 <BetaNote />
@@ -9,12 +9,13 @@ A case is charted in the iPhone app, one tap at a time, with or without a connec
 
 ## Start a case
 
-On a patient's chart, the **Anesthesia record** bar has **Start a case** and **Cases**.
+On a patient's chart, the **Anesthesia record** bar has **Start a case**, **Cases** and
+**Emergency manual**.
 
 <Shots>
-  <Shot id="anesduring-01-chart-bar" where="ios-sim" alt="A patient chart in the iPhone app with the Anesthesia record bar, its Beta badge, and the buttons Start a case and Cases (1)">
-    iOS app in the simulator, local stack, anesthesia record on, signed in as a doctor. A made-up
-    patient's chart, top of the Info tab, with the Anesthesia record bar.
+  <Shot id="anesduring-01-chart-bar" where="ios-sim" alt="A patient chart in the iPhone app with the Anesthesia record bar: its Beta badge, the Emergency manual button, and the buttons Start a case and Cases (1)">
+    iOS app in the simulator, local demo, entered as a doctor. A made-up patient's chart, top of
+    the Info tab, with the Anesthesia record bar.
   </Shot>
   <Shot id="anesduring-02-start-form" where="ios-sim" alt="The Start a case form: the operation, the three ways a case is staffed, the people, technique, template and monitors">
     Same app. Start a case on a made-up patient, nothing chosen yet, scrolled so Operation, How is
@@ -50,6 +51,29 @@ On a patient's chart, the **Anesthesia record** bar has **Start a case** and **C
   WHO credit line.
 
 The **Page** tab shows the record in the paper form's layout, as a view only.
+
+## Emergency manual
+
+**Emergency manual** opens the Stanford Emergency Manual in the app, without a connection. The
+button is at the top of every screen of the record, beside the Beta line, so it is one tap away
+on every tab of a case and from inside an open form. It is also on the chart's **Anesthesia
+record** bar.
+
+<Shot id="anesduring-08-emergency-manual" where="ios-sim" alt="The Stanford Emergency Manual open in the iPhone app: the X that closes it, Contents, the credit naming Stanford, the edition and the licence, and the manual's cover page">
+  Same app, Emergency manual tapped: the manual on its cover (page 1) with the credit above it.
+  Show the cover only: its licence allows no other page of the manual in these docs, so the
+  strip of the next page under the cover is painted over in the picture.
+</Shot>
+
+- It is Stanford's own PDF, unchanged. Find your way with its contents page and its own links;
+  **Contents** goes back to page 1. Pinch to zoom.
+- The **X** closes it and you are back where you were. An open form keeps what you typed.
+  While the case stays open, the manual reopens on the page you left.
+- Opening it charts nothing, and nothing in the record opens it for you: no reading leads to a
+  page.
+- The manual is not part of the record and was not written or reviewed by Firstline. The copy
+  in the app can be older than the one on Stanford's site. Whose it is, its edition and its
+  licence: [Sources and credits](/about/sources-and-credits/#stanford-emergency-manual).
 
 ## Correct an entry
 

@@ -6,9 +6,10 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!(\\.pnpm|react-native|@react-native|@react-native-community)/)',
   ],
-  // The preset turns bundled images into a stub; sounds are not in its list. The demo's
-  // sample voice note (src/assets/demo) is the app's first bundled sound.
+  // The preset turns bundled images into a stub; sounds and documents are not in its list.
+  // The demo's sample voice note (src/assets/demo) is the app's first bundled sound, the
+  // Stanford Emergency Manual (src/assets/stanford-emergency-manual) its first bundled PDF.
   transform: {
-    '^.+\\.(m4a)$': require.resolve('react-native/jest/assetFileTransformer.js'),
+    '^.+\\.(m4a|pdf)$': require.resolve('react-native/jest/assetFileTransformer.js'),
   },
 };
