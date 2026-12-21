@@ -246,6 +246,10 @@ export function StaffBotAdminView() {
             onChange={detailLevel => vm.save({ detailLevel })}
           />
           <Text style={[styles.help, muted]}>{LEVEL_TEXT[s.detailLevel].help}</Text>
+          <Text style={[styles.help, muted]}>
+            This is for Telegram only. Phone push about a patient has its own setting in the web
+            admin, under Privacy Settings.
+          </Text>
           <View style={[styles.example, { backgroundColor: colors.surfaceSecondary }]}>
             <Text style={[styles.help, muted]}>Example:</Text>
             <Text style={text}>
