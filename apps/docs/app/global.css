@@ -84,3 +84,32 @@ html > body[data-scroll-locked] {
 #nd-page .prose {
   line-height: 1.75;
 }
+
+/*
+ * Illustrations (components/illustration.tsx, drawn by illustrations/build.mjs).
+ * The SVGs only use these variables, so the docs theme toggle recolours them. Values from the
+ * teal palette; paper is the page background so outlines can sit over each other.
+ */
+.fl-figure .fl-ill {
+  --fl-ink: #236261; /* teal-700 */
+  --fl-accent: #359d98; /* teal-500 */
+  --fl-faint: #bcd5d2;
+  --fl-tint: #d5ebe8;
+  --fl-warm: #e07a45;
+  --fl-paper: var(--color-fd-background);
+}
+
+.dark .fl-figure .fl-ill {
+  --fl-ink: #abe4dd; /* teal-200 */
+  --fl-accent: #4db4ad; /* teal-400 */
+  --fl-faint: #2b4a49;
+  --fl-tint: #1d4645;
+  --fl-warm: #ffa270;
+}
+
+.fl-figure-art svg,
+.fl-figure-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
