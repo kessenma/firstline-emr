@@ -24,6 +24,7 @@ import { useThemeColors } from '../contexts/ThemeContext';
 import { pushNotificationService } from '../services/PushNotificationService';
 import { apnsDiagnostics } from '../services/APNsDiagnostics';
 import { getApiUrl } from '../config';
+import { storageUtils } from '../utils/storage';
 import { spacing, borderRadius, typography, shadows } from '../utils/theme';
 import {
   Dialog,
@@ -253,8 +254,11 @@ export const DeviceRegistration: React.FC = () => {
       // Check APNs/Gorush configuration status
       debugLog.push('Checking backend APNs configuration...');
       try {
+        // An admin route: it answers the signed-in admin's session only.
+        const token = storageUtils.getToken();
         const configCheckResponse = await fetch(
           getApiUrl('/admin/notifications/validate-apns'),
+          token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
         );
         if (configCheckResponse.ok) {
           const configData = await configCheckResponse.json();
@@ -284,7 +288,9 @@ export const DeviceRegistration: React.FC = () => {
           }
         } else {
           debugLog.push(
-            `⚠️ Could not check backend config: ${configCheckResponse.status}`,
+            configCheckResponse.status === 401 || configCheckResponse.status === 403
+              ? `ℹ️ Backend config check needs an admin session (${configCheckResponse.status})`
+              : `⚠️ Could not check backend config: ${configCheckResponse.status}`,
           );
         }
       } catch (configError) {
