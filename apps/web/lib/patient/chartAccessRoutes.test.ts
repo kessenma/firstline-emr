@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import * as conn from "@/db/connection";
+import { sharedDbStandIn } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
 
 const dialect = new PgDialect();
@@ -193,31 +193,12 @@ const fakeDb = {
 };
 
 // Patients and other tables are read through the real schema objects, so only
-// the db handle and the session are replaced. bun's mock.module lasts for the
-// whole test run, so the db stand-ins hand over to the real module once this
-// file is done (afterAll): later DB suites in the same run use the real pool.
-const realConn = { db: conn.db, pool: conn.pool, getPool: conn.getPool, testConnection: conn.testConnection };
-let useFakes = true;
-const fakePool = { query: async () => ({ rows: [] }), end: async () => {} };
-
-function switched<T extends object>(fake: object, real: () => T): T {
-  return new Proxy({} as T, {
-    get(_t, prop) {
-      const target = (useFakes ? fake : real()) as Record<string | symbol, unknown>;
-      const v = target[prop];
-      return typeof v === "function" ? (v as Function).bind(target) : v;
-    },
-  });
-}
-
-const dbSwitch = switched(fakeDb, () => realConn.db);
-const poolSwitch = switched(fakePool, () => realConn.pool);
-const connStandIn = {
-  db: dbSwitch,
-  pool: poolSwitch,
-  getPool: () => (useFakes ? fakePool : realConn.getPool()),
-  testConnection: async () => (useFakes ? true : realConn.testConnection()),
-};
+// the db handle and the session are replaced. The db stand-in is the one every
+// route test shares (lib/testing/routeDb.ts); it hands over to the real module
+// once this file is done (afterAll): later DB suites in the same run use the
+// real pool.
+const dbStandIn = sharedDbStandIn(fakeDb);
+const connStandIn = dbStandIn.connStandIn;
 mock.module("@/db", () => ({ ...schemaModule, ...connStandIn }));
 mock.module("@/db/connection", () => connStandIn);
 // A fixed session; other test files run the real session checks, so the
@@ -324,7 +305,7 @@ afterAll(() => {
   console.log = realConsole.log;
   console.warn = realConsole.warn;
   console.error = realConsole.error;
-  useFakes = false;
+  dbStandIn.handOver();
   dal.handOver();
 });
 
