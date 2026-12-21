@@ -10,8 +10,7 @@
 import { useState, useCallback } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
-import { getApiUrl } from '../config';
-import { getStoredToken } from '../utils/storage';
+import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
 import { storage } from '../utils/mmkv';
 import {
@@ -59,24 +58,10 @@ export function useCallTranscriptionMode(): UseCallTranscriptionModeReturn {
       setLocalOverride(value);
       storage.set(CALL_TRANSCRIPTION_MODE_KEY, value);
 
-      try {
-        const token = await getStoredToken();
-        if (!token || !userId) return;
-
-        await fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ settings: { callTranscriptionMode: value } }),
-        });
-      } catch (err) {
-        console.warn(
-          '[CallTranscriptionMode] Failed to persist preference:',
-          err,
-        );
-      }
+      // This phone reads its own copy first, so it keeps the choice either way (turning
+      // transcription off works offline too).
+      const outcome = await patchUserSettings(userId, { callTranscriptionMode: value });
+      alertIfSettingNotSaved(outcome, true);
     },
     [userId],
   );

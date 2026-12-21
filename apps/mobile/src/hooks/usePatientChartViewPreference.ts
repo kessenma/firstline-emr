@@ -5,8 +5,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
-import { getApiUrl } from '../config';
-import { getStoredToken } from '../utils/storage';
+import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
 import { storage } from '../utils/mmkv';
 import type { PatientChartViewMode } from '@firstline/shared/user';
@@ -83,22 +82,10 @@ export function usePatientChartViewPreference(): UsePatientChartViewPreferenceRe
       storage.set(MMKV_DIRTY_KEY, true);
       setChartViewState(mode);
 
-      // 2. Persist to server via API
-      try {
-        const token = await getStoredToken();
-        if (!token || !userId) return;
-
-        await fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ settings: { patientChartView: mode } }),
-        });
-      } catch (err) {
-        console.warn('[PatientChartView] Failed to persist view preference:', err);
-      }
+      // 2. Persist to server via API. Not saved: this phone keeps the choice (the dirty flag
+      // keeps the synced row from overriding it) and says the account didn't get it.
+      const outcome = await patchUserSettings(userId, { patientChartView: mode });
+      alertIfSettingNotSaved(outcome, true);
     },
     [userId],
   );

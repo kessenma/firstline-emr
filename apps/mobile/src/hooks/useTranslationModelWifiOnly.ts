@@ -4,8 +4,7 @@
 import { useState, useCallback } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
-import { getApiUrl } from '../config';
-import { getStoredToken } from '../utils/storage';
+import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
 import { storage } from '../utils/mmkv';
 
@@ -51,21 +50,9 @@ export function useTranslationModelWifiOnly(): UseTranslationModelWifiOnlyReturn
       setLocalOverride(value);
       storage.set(TRANSLATION_MODEL_WIFI_ONLY_KEY, value ? 'true' : 'false');
 
-      try {
-        const token = await getStoredToken();
-        if (!token || !userId) return;
-
-        await fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ settings: { translationModelWifiOnly: value } }),
-        });
-      } catch (err) {
-        console.warn('[TranslationModelWifiOnly] Failed to persist preference:', err);
-      }
+      // This phone reads its own copy first, so it keeps the choice either way.
+      const outcome = await patchUserSettings(userId, { translationModelWifiOnly: value });
+      alertIfSettingNotSaved(outcome, true);
     },
     [userId],
   );
