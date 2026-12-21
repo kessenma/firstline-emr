@@ -22,12 +22,6 @@ export async function GET(request: NextRequest) {
     // Retrieve account type and user ID from the user object
     const { userId, accountType } = session;
 
-    console.log(
-      "[Debug] Fetching unassigned specialty patients for user:",
-      userId,
-      "accountType:",
-      accountType,
-    );
 
     // Support field selection and pagination via query params
     const { searchParams } = new URL(request.url);
@@ -38,14 +32,6 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get("cursor"); // ISO timestamp of last patient's createdAt
     const limit = parseInt(searchParams.get("limit") || "20", 10);
 
-    console.log(
-      "[Debug] Field selection mode:",
-      fields,
-      "Cursor:",
-      cursor,
-      "Limit:",
-      limit,
-    );
 
     // Build query - filter for patients with specialties but no doctors assigned
     // AND not discharged (status !== 'Post-Op / Discharged')
@@ -168,12 +154,6 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(patients.createdAt))
       .limit(limit + 1);
 
-    console.log(
-      "[Debug] Unassigned specialty patients fetched from DB:",
-      unassignedPatients.length,
-      "with field mode:",
-      fields,
-    );
 
     // Check if there are more results
     const hasMore = unassignedPatients.length > limit;

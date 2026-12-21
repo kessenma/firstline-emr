@@ -94,7 +94,6 @@ export async function GET(
       .where(eq(notes.patientId, id))
       .orderBy(desc(notes.date));
 
-    console.log("[Debug] Found", patientNotes.length, "notes for patient", id);
 
     return NextResponse.json({
       notes: patientNotes,
@@ -131,7 +130,6 @@ export async function POST(
     const createdBy = createdNoteAuthor(body, session.userId);
     const { id } = await params;
 
-    console.log("[Debug] Creating note for patient:", id);
 
     // Validate UUID format
     if (!UUID_REGEX.test(id)) {
@@ -196,7 +194,6 @@ export async function POST(
       contentSnapshot: content || null,
     });
 
-    console.log("[Debug] Note created successfully:", newNote[0].id);
 
     return NextResponse.json(newNote[0], { status: 201 });
   } catch (error) {
@@ -235,7 +232,6 @@ export async function PATCH(
     const lastEditedById = body.lastEditorId || body.lastEditedById;
     const lastEditedByName = body.lastEditorName || body.lastEditedByName;
 
-    console.log("[Debug] Updating note for patient:", id, "noteId:", noteId);
 
     // Validate patient UUID format
     if (!UUID_REGEX.test(id)) {
@@ -291,10 +287,6 @@ export async function PATCH(
           );
         }
         const link = await noteEncounter(id, encounterId, noteType, content);
-        console.log(
-          "[Debug] Note not found, creating new note instead:",
-          noteId,
-        );
         const newNote = await db
           .insert(notes)
           .values({
@@ -326,7 +318,6 @@ export async function PATCH(
           contentSnapshot: content || null,
         });
 
-        console.log("[Debug] Note created successfully:", newNote[0].id);
         return NextResponse.json(newNote[0], { status: 201 });
       }
 
@@ -386,7 +377,6 @@ export async function PATCH(
         });
       }
 
-      console.log("[Debug] Note updated successfully:", updatedNote[0].id);
 
       // Return updated patient with notes
       const patientWithNotes = await db
@@ -398,7 +388,6 @@ export async function PATCH(
       return NextResponse.json(patientWithNotes[0], { status: 200 });
     } else {
       // No noteId provided, create new note
-      console.log("[Debug] No noteId provided, creating new note");
       const link = await noteEncounter(id, encounterId, noteType, content);
       const newNote = await db
         .insert(notes)
@@ -430,7 +419,6 @@ export async function PATCH(
         contentSnapshot: content || null,
       });
 
-      console.log("[Debug] Note created successfully:", newNote[0].id);
       return NextResponse.json(newNote[0], { status: 201 });
     }
   } catch (error) {
@@ -456,7 +444,6 @@ export async function DELETE(
     const { id } = await params;
     const { noteId } = await request.json();
 
-    console.log("[Debug] Deleting note for patient:", id, "noteId:", noteId);
 
     // Validate patient UUID format
     if (!UUID_REGEX.test(id)) {
@@ -495,7 +482,6 @@ export async function DELETE(
     // the FHIR API (deletion records, OpenEMR plan Phase 7)
     const found = await deleteNoteRecorded(id, noteId);
 
-    console.log("[Debug] Note deleted:", noteId, found ? "(found)" : "(already gone)");
 
     return NextResponse.json({ success: true, noteId }, { status: 200 });
   } catch (error) {

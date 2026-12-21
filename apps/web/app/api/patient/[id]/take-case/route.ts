@@ -59,7 +59,6 @@ export async function POST(
 
     const isLead = isLeadRole(role);
 
-    console.log("[Debug] User joining care team for patient:", patientId, "role:", role, "isLead:", isLead);
 
     // Get the user information
     const userId = session.userId;
@@ -81,7 +80,6 @@ export async function POST(
         return NextResponse.json({ error: "Patient not found" }, { status: 404 });
       }
 
-      console.log("[Debug] Patient status updated to Peri-Op / In Surgery:", updatedPatient[0].id);
     } else {
       // Verify patient exists without modifying it
       updatedPatient = await db
@@ -94,7 +92,6 @@ export async function POST(
         return NextResponse.json({ error: "Patient not found" }, { status: 404 });
       }
 
-      console.log("[Debug] Non-lead role, patient record unchanged:", updatedPatient[0].id);
     }
 
     // Insert or update care team record
@@ -137,13 +134,12 @@ export async function POST(
           });
       }
 
-      console.log("[Debug] Care team record upserted for user:", userId, "role:", role);
 
       // Sync care team JSON to patient record
       await syncCareTeamToPatient(patientId);
     } catch (careTeamError) {
       // Log but don't fail the operation
-      console.error("[Debug] Care team upsert failed (non-fatal):", careTeamError);
+      console.error("[take-case] Care team upsert failed (non-fatal):", careTeamError);
     }
 
     // Sync user to patient's telegram thread (all roles, not just lead)

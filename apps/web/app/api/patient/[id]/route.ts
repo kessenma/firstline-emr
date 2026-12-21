@@ -46,10 +46,6 @@ export async function GET(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log(
-      "[Debug] Received request to fetch patient with ID:",
-      patientId,
-    );
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -133,7 +129,6 @@ export async function GET(
       .limit(1);
 
     if (!patient || patient.length === 0) {
-      console.log("[Debug] No patient found with the provided ID.");
       return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
     }
 
@@ -176,7 +171,6 @@ export async function PATCH(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log("[Debug] PATCH request received for patient:", patientId);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -187,10 +181,6 @@ export async function PATCH(
     }
 
     const requestData = await request.json();
-    console.log(
-      "[Debug] Request payload:",
-      JSON.stringify(requestData, null, 2),
-    );
 
     // Dashboard row edits (priority, status, specialty, dashboard note) are
     // open to every staff member, as the list shows those fields to all of
@@ -217,9 +207,6 @@ export async function PATCH(
     const { rxOrderId, updatedRxOrder, ...patientUpdateData } = requestData;
 
     if (rxOrderId && updatedRxOrder) {
-      console.log("[Debug] RX order update detected.");
-      console.log("[Debug] RX Order ID:", rxOrderId);
-      console.log("[Debug] Updated RX Order Data:", updatedRxOrder);
 
       // **Validation for RX Order**
       if (!updatedRxOrder.rxDispenserName && !updatedRxOrder.RxDispenserName) {
@@ -252,7 +239,6 @@ export async function PATCH(
         );
       }
 
-      console.log("[Debug] Found RX order:", existingRxOrder[0].id);
 
       // **Step 2: Prepare the update fields**
       const updateFields: any = {
@@ -287,9 +273,6 @@ export async function PATCH(
 
       // **Step 3: Clear QR codes if submitted**
       if (updatedRxOrder.submitted) {
-        console.log(
-          "[Debug] RX order has been submitted. Removing Pharmacy QR Code and URL.",
-        );
         updateFields.pharmacyQrCode = null;
         updateFields.pharmacyQrUrl = null;
       }
@@ -301,7 +284,6 @@ export async function PATCH(
         .where(eq(rxOrders.id, existingRxOrder[0].id))
         .returning();
 
-      console.log("[Debug] RX order updated successfully:", updated[0].id);
 
       // Fetch updated patient with all details
       const updatedPatient = await db
@@ -364,9 +346,6 @@ export async function PATCH(
         { status: 200 },
       );
     } else {
-      console.log(
-        "[Debug] General patient update detected. Updating patient fields.",
-      );
 
       // Check if patient exists
       const existingPatient = await db
@@ -467,10 +446,6 @@ export async function PATCH(
         updateData.hasSpecialtyWithoutDoctors = false;
       }
 
-      console.log(
-        "[Debug] Fields to update:",
-        JSON.stringify(updateData, null, 2),
-      );
 
       // The six history fields from older clients become list rows (new lines only); the
       // columns are rewritten from the rows, never from the request text.
@@ -496,10 +471,6 @@ export async function PATCH(
           .returning();
       });
 
-      console.log(
-        "[Debug] Patient updated successfully:",
-        updatedPatient[0].id,
-      );
 
       // Editing a patient records you on their care team (Triage/Coordinator
       // only). Non-fatal — the update above is already committed.

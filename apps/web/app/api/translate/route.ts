@@ -117,21 +117,21 @@ async function callTranslationService(
 
     if (!response.ok) {
       const errorText = await response.text();
+      // The service's answer can quote the text sent; log its length only.
       console.error(`❌ [${requestId}] Translation service error:`, {
         status: response.status,
         statusText: response.statusText,
-        error: errorText,
+        errorLength: errorText.length,
       });
       throw new Error(
-        `Translation service error: ${response.status} ${response.statusText} - ${errorText}`,
+        `Translation service error: ${response.status} ${response.statusText}`,
       );
     }
 
     const data = await response.json();
-    console.log(`✅ [${requestId}] Translation successful`);
-    console.log(`📤 [${requestId}] Original: ${text.substring(0, 100)}...`);
+    // Lengths only: message text stays out of the logs.
     console.log(
-      `📥 [${requestId}] Translated: ${data.translatedText?.substring(0, 100)}...`,
+      `✅ [${requestId}] Translation successful (${text.length} → ${String(data.translatedText ?? "").length} characters)`,
     );
 
     return data.translatedText;

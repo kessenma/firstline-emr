@@ -16,3 +16,13 @@ describe("patient delete logs", () => {
     expect(offending).toEqual([]);
   });
 });
+
+describe("patient route logs", () => {
+  test("no [Debug] lines (they printed patient ids, payloads and update bodies)", () => {
+    const { Glob } = require("bun") as typeof import("bun");
+    const offenders = [...new Glob("app/api/patient/**/route.ts").scanSync({ cwd: webRoot })].filter((rel) =>
+      readFileSync(join(webRoot, rel), "utf8").includes("[Debug]"),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
