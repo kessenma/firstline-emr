@@ -322,8 +322,13 @@ They are fixed in their own branches after Kyle says go.
   SharedComponents before and after; types 0 errors at every commit. Pixel against the demo
   (release build): an older build's session survived the update and a relaunch, sign-out with
   and without removing data. Android now also finds the local database when clearing it.
-- 2026-12-21: Phase 6 follow-ups on `feat/profile-requests-followups` (8 commits + this note, on
-  top of main): people remove their own specialties without an admin (Triage keeps them),
+- 2026-12-21: user docs updated for the merged phases on `docs/edge-audit-updates` (apps/docs
+  only): account type requests and the profile log, denying accounts, care team and prescribing
+  rules, 2FA add and remove, push detail level, phone sign-out and session messages, offline
+  photos and refused changes, the phone admin tab, and the self-hosting notes (sync rules,
+  `powersync` publication, migration 0082). Docs build, code-refs and internal links clean.
+- 2026-12-21: Phase 6 follow-ups on `feat/profile-requests-followups` (8 commits + this note and the
+  user docs, on top of main): people remove their own specialties without an admin (Triage keeps them),
   withdraw their open request, and an admin's direct change closes the open request for that
   field (stored as approved/denied with a fixed note, no migration); the profile log is
   readable on the phone Profile and the web profile (collapsed, cursor pages, own log or any

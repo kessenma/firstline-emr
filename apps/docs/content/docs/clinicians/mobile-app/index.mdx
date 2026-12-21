@@ -50,8 +50,8 @@ After the first sync:
 - adding patients (with drafts), notes and Telegram link codes
 - translation and dictation, once their models are downloaded
 
-Changes are kept on the phone and upload when you're back online. Chat messages sent offline show
-**Saved locally**.
+Changes are kept on the phone and upload when you're back online, photos included (the chart's
+**Media** tab says how many wait). Chat messages sent offline show **Saved locally**.
 </Tab>
 <Tab value="Needs a connection">
 - signing in and admin actions
@@ -64,10 +64,11 @@ Changes are kept on the phone and upload when you're back online. Chat messages 
 </Tabs>
 
 <Callout type="warn" title="Not reliable offline yet">
-  - **Messages** written offline may not be sent. Send important ones online and check they went.
-  - **Photos** added offline aren't uploaded later.
-  - Some offline changes can fail to upload without a clear error. After a long time offline,
-    check anything important in the web app.
+  - **Messages** written offline wait on the phone and go out when you're back online. If the
+    server refuses one, a banner in the chat offers **Discard**. Check important ones went.
+  - If the server refuses an offline change, **Data Sync** lists it with the server's reason, and
+    the server's version comes back to the phone. After a long time offline, check anything
+    important in the web app.
   - **Reset Local Data** (in **Data Sync**) deletes changes that haven't uploaded yet.
 </Callout>
 
@@ -87,6 +88,28 @@ icon in **Profile**: **Data Sync** shows pending changes, and **Reconnect** whil
     Data encrypted on device, the local data counts and Reconnect.
   </Shot>
 </Shots>
+
+## Your profile
+
+Edit your details in **Profile**. Account type and specialties show **Request a change**: an admin
+approves or declines it (admins change them directly). On every edit form, **Save** and **Cancel**
+stay above the tab bar and the keyboard.
+
+## Signing out
+
+**Profile** → **Logout** asks how:
+
+- **Sign out** keeps the patient data on the phone, so you can work offline when you sign in again.
+- **Sign out and remove data** deletes it; use it if someone else will use the phone. If some
+  changes haven't uploaded yet, it offers to send them first; discarding them needs a second
+  confirmation.
+
+Once more than one account has used the phone, the app suggests removing the data. Either way, the
+phone stops getting your pushes.
+
+If the server ends your session, **Signed out** says why: the session ended, your password changed
+or you signed out on all devices, your account is no longer approved, or the account no longer
+exists on this server.
 
 ## More on the app
 

@@ -29,6 +29,16 @@ People waiting for approval; admins are notified of each new sign-up.
 - **Deny**: they can't sign in and aren't told. They move to **Denied Doctors & Triage**.
 - Firstline doesn't verify licenses with the issuing body or track expiry dates.
 
+Denying an account, here or under **Existing Doctors & Triage**, also:
+
+- signs it out of every browser and phone at once, and removes its phones from push;
+- takes it off its care teams (the care-team history stays) and out of patient and staff
+  conversations, and disconnects the staff Telegram bot;
+- adds a line to its profile log naming you and the patients whose care teams it left.
+
+**Re-Approve** lets the person sign in again but doesn't put them back on those care teams or
+conversations.
+
 ## Create an account
 
 **Create New Doctor, Triage, or Evac User** makes an already-approved account for staff you've vetted.
@@ -48,8 +58,8 @@ Every approved account, with **Search by email**.
 
 | Button | What it does |
 | --- | --- |
-| **−** (minus) | Moves the person to **Denied Doctors & Triage** at once, with no confirmation. They lose access on their next request. |
-| Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded as an admin change. |
+| **−** (minus) | Denies the account at once, with no confirmation (see [what denying does](#new-signups)). It moves to **Denied Doctors & Triage**. |
+| Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded in their profile log as an admin change. |
 | Globe (**Assign Mission**) | Adds them to a mission. |
 | Document (**View Medical License**) | Doctors only. |
 
@@ -68,9 +78,14 @@ Accounts you denied or moved out. Tick rows and click **Re-Approve Selected** to
 
 ## Profile Update Requests
 
-Staff request specialty or account-type changes from their profile. Each request shows the
-**Current Value** and **Requested Value**: click the green tick or red cross, add optional **Review
-Notes**, and confirm. Approving changes the profile immediately; either way the person is notified.
+Only admins change an account type or specialties directly. Everyone else selects **Request a
+change** on their profile, and the request lands here with the **Current Value** and **Requested
+Value**. Click the green tick or red cross, add optional **Review Notes**, and confirm. Approving
+changes the profile immediately; either way the person is notified. A person has at most one open
+request per field: asking again replaces the value they asked for.
+
+Every change, direct or by request, and every decision with your note goes in the person's profile
+log. Open it with the history button on a request's row.
 
 <Shot id="users-03-profile-request" where="web" alt="A pending specialty change request with the approve dialog open">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Profile Update Requests.

@@ -23,6 +23,10 @@ Every staff member has one of two account types: **Doctor** or **Triage**. Some 
 
 Both use the web app and the iPhone app.
 
+Admins change a person's account type and specialties directly. Anyone else asks with **Request a
+change** on their profile, and an admin approves or declines it. Each change is kept in the
+person's profile log.
+
 Specialties today are orthopedic:
 
 <RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
@@ -31,7 +35,8 @@ Specialties today are orthopedic:
 
 Admin is an extra flag on a Doctor or Triage account, not a separate account type. Admins see the
 [admin dashboard](/admin/), where they approve accounts, run missions, send announcements and look
-after backups and system tools. Admins see the whole system, so keep their number small.
+after backups and system tools. Only admins can delete a patient for good (see [Danger
+zone](/admin/danger-zone/)). Admins see the whole system, so keep their number small.
 
 ## Care teams
 
@@ -46,6 +51,9 @@ Care team roles:
 Doctors choose Surgeon (Lead), Assistant or Consulting when they join, so the chart shows who has
 worked on the case. A doctor can ask the current lead to hand over the lead role. Two leads on one
 patient show up for admins under **Care Team Conflicts**.
+
+Anyone can join a care team, or change or leave their own place on it. Adding someone else, or
+changing or removing someone else's place, is for the patient's lead or an admin.
 
 ## New accounts need approval
 
@@ -75,8 +83,9 @@ An admin reviews it (including doctors' licenses) under **New Signups** and appr
 
 - The **first account** created on a new server becomes the first admin automatically.
 - Accounts that admins create for staff start out approved.
-- Denying an account or removing admin rights takes effect the next time that person's app
-  contacts the server.
+- Denying an account signs it out everywhere at once and takes it off its care teams and
+  conversations (see [Users and approvals](/admin/users/#new-signups)). Removing admin rights takes
+  effect the next time that person's app contacts the server.
 - Staff can sign in with a passkey (Face ID or Touch ID) and can add an authenticator app for
   two-factor sign-in.
 

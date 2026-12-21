@@ -36,7 +36,7 @@ up. The iPhone app's admin dashboard has the same card, with **Share**.
 | --- | --- |
 | **Send notices to Telegram** | Off: nothing goes to Telegram and staff can't connect. |
 | **Who gets what** | **Telegram only**; **Apple push, Telegram as backup** (people with the iPhone app get Apple push, everyone else Telegram); **Both** |
-| **How much a notice says** | **Minimal** (default): only that something happened. **Standard**: what kind, and which colleague. **Full**: the same text as an Apple push, which can include patient names |
+| **How much a notice says** | **Minimal** (default): only that something happened. **Standard**: what kind, and which colleague. **Full**: the whole notification text, which can include patient names and messages |
 | **During someone's quiet hours** | **Don't send** (default) or **Send without sound** |
 | **Tell people about calls** | Off by default. Telegram can't ring, but when a colleague calls, the bot can say who is calling, and changes the message to "Missed call" or "Answered call" afterwards. With **Apple push, Telegram as backup**, only people the app can't ring get it |
 | **Remove notices once read** | Off by default. When someone reads a notice in the app, the bot deletes the Telegram copy, within about a minute. Telegram only allows this for 48 hours |
@@ -45,6 +45,9 @@ up. The iPhone app's admin dashboard has the same card, with **Share**.
 
 The page shows an example message for the chosen detail level. Telegram keeps messages on its
 servers, so think carefully before choosing **Full**.
+
+Apple push about a patient follows this setting too: below **Full** it names no patient and quotes
+no message, and says "Open Firstline to see it."
 
 Announcements follow the same detail level: at **Minimal** staff see "New announcement from your
 admin team" and open the app to read it.

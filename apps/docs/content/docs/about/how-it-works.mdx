@@ -89,7 +89,9 @@ connection.
 - **Encryption:** the database on the phone is encrypted with SQLCipher. Its key is kept in the iOS
   Keychain on that device only.
 - **Changes made offline** are queued on the phone and sent through the web API when it's back
-  online (<Source path="apps/mobile/src/services/powersync/" />).
+  online (<Source path="apps/mobile/src/services/powersync/" />). A change the server refuses
+  leaves the queue and is listed in the app's **Data Sync** sheet with the server's reason; one
+  that fails for a while (no answer, a server error) is sent again.
 - **Wi-Fi only:** staff can limit sync to Wi-Fi in the app's settings.
 - **The web app has no offline mode.** It needs a connection.
 

@@ -49,9 +49,16 @@ give its `powersync` service the domain `https://sync.emr.example.org:6061` in C
 variables listed at the top of that file, and set `PUBLIC_POWERSYNC_URL` on the web app. PostgreSQL
 must already run with `wal_level=logical`. With `POWERSYNC_SETUP_DATABASE_URL` set, the service
 prepares the same database pieces as in the quick install on every start. Without it you set them up
-yourself: a replication role, the publication and
+yourself: a replication role, a publication named `powersync` (PowerSync reads no other name) and
 <Source path="apps/powersync-server/custom-functions/user-functions.sql" />
 (<Source path="scripts/configure-postgresql-for-powersync.sh" /> helps).
+
+To check the publication, or create it if it's missing:
+
+```sql
+SELECT pubname FROM pg_publication;
+CREATE PUBLICATION powersync FOR ALL TABLES;
+```
 
 ## What's in the repository
 
