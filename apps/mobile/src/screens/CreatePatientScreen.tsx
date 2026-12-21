@@ -5,8 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   ActivityIndicator,
   Alert,
 } from 'react-native';
@@ -21,6 +19,8 @@ import { spacing, borderRadius, typography } from '../utils/theme';
 import { SinglePatientForm } from '../components/create-patient/SinglePatientForm';
 import { BulkPatientUpload } from '../components/create-patient/BulkPatientUpload';
 import { TABLES } from '@/db';
+import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
+import { useBottomChromeInset } from '../hooks/useBottomChrome';
 
 interface DraftRow {
   id: string;
@@ -42,6 +42,16 @@ export default function CreatePatientScreen() {
   const [editingDraftId, setEditingDraftId] = useState<string | undefined>(undefined);
 
   const userId = user?._id || user?.id || '';
+
+  // A pushed form: the tab bar would only take room from the fields and the footer.
+  const { hideTabBar, showTabBar } = useTabBarVisibility();
+  useFocusEffect(
+    useCallback(() => {
+      hideTabBar('create-patient');
+      return () => showTabBar('create-patient');
+    }, [hideTabBar, showTabBar]),
+  );
+  const bottomInset = useBottomChromeInset();
 
   const loadDrafts = useCallback(async () => {
     if (!service || !isInitialized || !userId) return;
@@ -150,47 +160,51 @@ export default function CreatePatientScreen() {
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
           <ArrowLeft size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Create Patient</Text>
         <View style={styles.backButton} />
       </View>
 
-      {/* Scrollable content: tabs (sticky) + form */}
-      <KeyboardAvoidingView
-        style={styles.flex1}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      {/* Tabs, fixed above the form */}
+      <View style={[styles.tabsContainer, { borderBottomColor: colors.border, backgroundColor: colors.background }]}>
+        <Tabs
+          value={mode}
+          onValueChange={handleTabChange}
+          variant="pills"
+        >
+          <TabsList>
+            <TabsTrigger value="single" label="Single Patient" />
+            <TabsTrigger value="bulk" label="Bulk Upload" />
+            <TabsTrigger value="drafts" label={`Drafts${drafts.length > 0 ? ` (${drafts.length})` : ''}`} />
+          </TabsList>
+        </Tabs>
+      </View>
+
+      {/* The single form brings its own layout (FormLayout): Create Patient in a footer above
+          the keyboard. The other tabs are plain lists. */}
+      {mode === 'single' ? (
+        <SinglePatientForm
+          key={editingDraftId || 'new'}
+          onSuccess={handleSuccess}
+          onCancel={() => navigation.goBack()}
+          draftId={editingDraftId}
+        />
+      ) : (
         <ScrollView
-          stickyHeaderIndices={[0]}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+          style={styles.flex1}
+          contentContainerStyle={{ paddingBottom: bottomInset + spacing.xl }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          {/* Tabs — sticky at top of scroll */}
-          <View style={[styles.tabsContainer, { borderBottomColor: colors.border, backgroundColor: colors.background }]}>
-            <Tabs
-              value={mode}
-              onValueChange={handleTabChange}
-              variant="pills"
-            >
-              <TabsList>
-                <TabsTrigger value="single" label="Single Patient" />
-                <TabsTrigger value="bulk" label="Bulk Upload" />
-                <TabsTrigger value="drafts" label={`Drafts${drafts.length > 0 ? ` (${drafts.length})` : ''}`} />
-              </TabsList>
-            </Tabs>
-          </View>
-
-          {/* Form content */}
-          {mode === 'single' ? (
-            <SinglePatientForm
-              key={editingDraftId || 'new'}
-              onSuccess={handleSuccess}
-              draftId={editingDraftId}
-            />
-          ) : mode === 'bulk' ? (
+          {mode === 'bulk' ? (
             <BulkPatientUpload onSuccess={handleSuccess} />
           ) : (
             <View style={styles.draftsContainer}>
@@ -216,7 +230,7 @@ export default function CreatePatientScreen() {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      )}
     </View>
   );
 }
@@ -232,9 +246,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
   },
+  // 48 pt: Android's minimum tap target (UI-16).
   backButton: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
