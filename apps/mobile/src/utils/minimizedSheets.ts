@@ -17,7 +17,7 @@ export interface MinimizedSheetsStore {
 export function createMinimizedSheetsStore(): MinimizedSheetsStore {
   const ids = new Set<string>();
   const listeners = new Set<Listener>();
-  const notify = () => listeners.forEach((l) => l());
+  const notify = () => listeners.forEach(l => l());
   return {
     set(id, minimized) {
       const had = ids.has(id);

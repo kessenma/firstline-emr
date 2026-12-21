@@ -179,7 +179,8 @@ export default function CreatePatientScreen() {
           onValueChange={handleTabChange}
           variant="pills"
         >
-          <TabsList>
+          {/* A horizontal scroll view grows in a column unless told not to. */}
+          <TabsList style={styles.tabsList}>
             <TabsTrigger value="single" label="Single Patient" />
             <TabsTrigger value="bulk" label="Bulk Upload" />
             <TabsTrigger value="drafts" label={`Drafts${drafts.length > 0 ? ` (${drafts.length})` : ''}`} />
@@ -259,7 +260,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
   },
+  tabsList: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
   tabsContainer: {
+    flexShrink: 0,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: 'center',

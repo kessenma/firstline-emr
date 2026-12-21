@@ -3,18 +3,29 @@
 // the keyboard (FormLayout, the anesthesia record's KeyboardForm). The arithmetic on the answers
 // is in utils/keyboard.ts.
 import { useEffect, useState } from 'react';
-import { Dimensions, Keyboard, LayoutAnimation, Platform, type KeyboardEvent } from 'react-native';
+import {
+  Dimensions,
+  Keyboard,
+  LayoutAnimation,
+  Platform,
+  type KeyboardEvent,
+} from 'react-native';
 
 /** Name of the button a form shows while the keyboard is up (a number pad has no key to hide it). */
 export const HIDE_KEYBOARD_LABEL = 'Hide keyboard';
 
 /** What a view answers when asked where it is in the window. */
 interface Measurable {
-  measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+  measureInWindow: (
+    callback: (x: number, y: number, width: number, height: number) => void,
+  ) => void;
 }
 
 /** A view's top edge and height in window coordinates; false when `target` can't be measured. */
-export function measureInWindow(target: unknown, done: (frame: { y: number; height: number }) => void): boolean {
+export function measureInWindow(
+  target: unknown,
+  done: (frame: { y: number; height: number }) => void,
+): boolean {
   const view = target as Partial<Measurable> | null | undefined;
   if (!view || typeof view.measureInWindow !== 'function') return false;
   view.measureInWindow((_x, y, _w, height) => done({ y, height }));
@@ -23,7 +34,16 @@ export function measureInWindow(target: unknown, done: (frame: { y: number; heig
 
 /** What a view answers when asked where it is from the top of the app's own root view. */
 interface MeasurableFromRoot {
-  measure: (callback: (x: number, y: number, width: number, height: number, pageX: number, pageY: number) => void) => void;
+  measure: (
+    callback: (
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      pageX: number,
+      pageY: number,
+    ) => void,
+  ) => void;
 }
 
 /**
@@ -44,7 +64,9 @@ export function measureOnScreen(
   if (os !== 'android') return measureInWindow(target, done);
   const view = target as Partial<MeasurableFromRoot> | null | undefined;
   if (!view || typeof view.measure !== 'function') return false;
-  view.measure((_x, _y, _w, height, _pageX, pageY) => done({ y: pageY, height }));
+  view.measure((_x, _y, _w, height, _pageX, pageY) =>
+    done({ y: pageY, height }),
+  );
   return true;
 }
 
@@ -57,12 +79,16 @@ export function useKeyboardTop(): number | null {
   useEffect(() => {
     const moved = (e: KeyboardEvent) => {
       const y = e?.endCoordinates?.screenY;
-      const shown = typeof y === 'number' && y < Dimensions.get('window').height;
+      const shown =
+        typeof y === 'number' && y < Dimensions.get('window').height;
       if (Platform.OS === 'ios' && e?.duration) {
         // Move with the keyboard instead of jumping ahead of it.
         LayoutAnimation.configureNext({
           duration: Math.max(e.duration, 10),
-          update: { duration: Math.max(e.duration, 10), type: LayoutAnimation.Types[e.easing] ?? 'keyboard' },
+          update: {
+            duration: Math.max(e.duration, 10),
+            type: LayoutAnimation.Types[e.easing] ?? 'keyboard',
+          },
         });
       }
       setTop(shown ? y : null);
@@ -70,9 +96,15 @@ export function useKeyboardTop(): number | null {
     const hidden = () => setTop(null);
     const subscriptions =
       Platform.OS === 'ios'
-        ? [Keyboard.addListener('keyboardWillChangeFrame', moved), Keyboard.addListener('keyboardDidHide', hidden)]
-        : [Keyboard.addListener('keyboardDidShow', moved), Keyboard.addListener('keyboardDidHide', hidden)];
-    return () => subscriptions.forEach((s) => s?.remove?.());
+        ? [
+            Keyboard.addListener('keyboardWillChangeFrame', moved),
+            Keyboard.addListener('keyboardDidHide', hidden),
+          ]
+        : [
+            Keyboard.addListener('keyboardDidShow', moved),
+            Keyboard.addListener('keyboardDidHide', hidden),
+          ];
+    return () => subscriptions.forEach(s => s?.remove?.());
   }, []);
   return top;
 }

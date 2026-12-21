@@ -4,35 +4,90 @@ import { createMinimizedSheetsStore } from '../minimizedSheets';
 
 describe('formBottomPad', () => {
   it('rests above the bottom chrome while the keyboard is down', () => {
-    expect(formBottomPad({ keyboardShown: false, keyboardOverlap: 0, restingInset: 92 })).toBe(92);
+    expect(
+      formBottomPad({
+        keyboardShown: false,
+        keyboardOverlap: 0,
+        restingInset: 92,
+      }),
+    ).toBe(92);
     // An overlap left over from the last keyboard never counts while it is down.
-    expect(formBottomPad({ keyboardShown: false, keyboardOverlap: 300, restingInset: 34 })).toBe(34);
+    expect(
+      formBottomPad({
+        keyboardShown: false,
+        keyboardOverlap: 300,
+        restingInset: 34,
+      }),
+    ).toBe(34);
   });
 
   it('rides on the keyboard while it is up: the chrome is under the keyboard then', () => {
-    expect(formBottomPad({ keyboardShown: true, keyboardOverlap: 310, restingInset: 92 })).toBe(310);
+    expect(
+      formBottomPad({
+        keyboardShown: true,
+        keyboardOverlap: 310,
+        restingInset: 92,
+      }),
+    ).toBe(310);
   });
 
   it('adds nothing where the system already made the room (measured overlap 0)', () => {
-    expect(formBottomPad({ keyboardShown: true, keyboardOverlap: 0, restingInset: 92, os: 'ios' })).toBe(0);
+    expect(
+      formBottomPad({
+        keyboardShown: true,
+        keyboardOverlap: 0,
+        restingInset: 92,
+        os: 'ios',
+      }),
+    ).toBe(0);
   });
 
   it('in an iPhone sheet leaves the room to the sheet, which lifts its content itself', () => {
     expect(
-      formBottomPad({ keyboardShown: true, keyboardOverlap: 336, restingInset: 34, inSheet: true, os: 'ios' }),
+      formBottomPad({
+        keyboardShown: true,
+        keyboardOverlap: 336,
+        restingInset: 34,
+        inSheet: true,
+        os: 'ios',
+      }),
     ).toBe(0);
   });
 
   it('in an Android sheet makes the room itself (edge to edge: nothing is resized)', () => {
     expect(
-      formBottomPad({ keyboardShown: true, keyboardOverlap: 290, restingInset: 24, inSheet: true, os: 'android' }),
+      formBottomPad({
+        keyboardShown: true,
+        keyboardOverlap: 290,
+        restingInset: 24,
+        inSheet: true,
+        os: 'android',
+      }),
     ).toBe(290);
   });
 
   it('never goes negative or fractional', () => {
-    expect(formBottomPad({ keyboardShown: false, keyboardOverlap: 0, restingInset: -4 })).toBe(0);
-    expect(formBottomPad({ keyboardShown: true, keyboardOverlap: 12.6, restingInset: 0 })).toBe(13);
-    expect(formBottomPad({ keyboardShown: true, keyboardOverlap: NaN, restingInset: 0 })).toBe(0);
+    expect(
+      formBottomPad({
+        keyboardShown: false,
+        keyboardOverlap: 0,
+        restingInset: -4,
+      }),
+    ).toBe(0);
+    expect(
+      formBottomPad({
+        keyboardShown: true,
+        keyboardOverlap: 12.6,
+        restingInset: 0,
+      }),
+    ).toBe(13);
+    expect(
+      formBottomPad({
+        keyboardShown: true,
+        keyboardOverlap: NaN,
+        restingInset: 0,
+      }),
+    ).toBe(0);
   });
 });
 

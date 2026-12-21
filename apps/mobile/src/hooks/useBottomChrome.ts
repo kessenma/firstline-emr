@@ -11,7 +11,11 @@ import { minimizedSheets } from '../utils/minimizedSheets';
 
 /** True while some bottom sheet is folded down to its pill above the tab bar. */
 export function useSheetMinimized(): boolean {
-  return useSyncExternalStore(minimizedSheets.subscribe, minimizedSheets.any, minimizedSheets.any);
+  return useSyncExternalStore(
+    minimizedSheets.subscribe,
+    minimizedSheets.any,
+    minimizedSheets.any,
+  );
 }
 
 export function useBottomChromeInset(): number {

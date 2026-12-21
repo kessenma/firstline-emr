@@ -6,7 +6,13 @@
 // - an error shows in the footer, next to the button that was tapped;
 // - taps reach the buttons with the keyboard up.
 import React from 'react';
-import { Keyboard, ScrollView, StyleSheet, Text, type KeyboardEvent } from 'react-native';
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  Text,
+  type KeyboardEvent,
+} from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { lightColors } from '../../../utils/colors';
@@ -24,9 +30,15 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 let mockTabBarVisible = true;
 jest.mock('../../../contexts/TabBarVisibilityContext', () => ({
-  useTabBarVisibility: () => ({ isTabBarVisible: mockTabBarVisible, hideTabBar: jest.fn(), showTabBar: jest.fn() }),
+  useTabBarVisibility: () => ({
+    isTabBarVisible: mockTabBarVisible,
+    hideTabBar: jest.fn(),
+    showTabBar: jest.fn(),
+  }),
 }));
-jest.mock('../../../hooks/useDeviceType', () => ({ useDeviceType: () => ({ isTablet: false }) }));
+jest.mock('../../../hooks/useDeviceType', () => ({
+  useDeviceType: () => ({ isTablet: false }),
+}));
 jest.mock('../../BottomSheet', () => ({ useInsideBottomSheet: () => false }));
 jest.mock('@gorhom/bottom-sheet', () => {
   const { ScrollView: Scroll } = require('react-native');
@@ -39,7 +51,11 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: { View }, useAnimatedStyle: (fn: () => object) => fn() };
+  return {
+    __esModule: true,
+    default: { View },
+    useAnimatedStyle: (fn: () => object) => fn(),
+  };
 });
 
 /** Every component and view above a node, nearest first. */
@@ -48,24 +64,51 @@ function above(node: ReactTestInstance): ReactTestInstance[] {
   for (let p = node.parent; p; p = p.parent) out.push(p);
   return out;
 }
-const inScrollingBody = (node: ReactTestInstance) => above(node).some((p) => p.type === ScrollView);
+const inScrollingBody = (node: ReactTestInstance) =>
+  above(node).some(p => p.type === ScrollView);
 const floats = (node: ReactTestInstance) =>
-  [node, ...above(node)].some((p) => (StyleSheet.flatten(p.props.style) as { position?: string } | undefined)?.position === 'absolute');
+  [node, ...above(node)].some(
+    p =>
+      (StyleSheet.flatten(p.props.style) as { position?: string } | undefined)
+        ?.position === 'absolute',
+  );
 
 /** The empty view under the footer that keeps it clear of the chrome or the keyboard. */
 function padUnderFooter(view: ReturnType<typeof render>): number {
-  return (StyleSheet.flatten(view.getByTestId('form-bottom-pad').props.style) as { height: number }).height;
+  return (
+    StyleSheet.flatten(view.getByTestId('form-bottom-pad').props.style) as {
+      height: number;
+    }
+  ).height;
 }
 
-function keyboard(event: 'keyboardDidShow' | 'keyboardDidHide', screenY?: number) {
-  const calls = (Keyboard.addListener as jest.Mock).mock.calls.filter(([name]) => name === event);
-  const e = { endCoordinates: { screenY, height: 0, screenX: 0, width: 0 } } as unknown as KeyboardEvent;
+function keyboard(
+  event: 'keyboardDidShow' | 'keyboardDidHide',
+  screenY?: number,
+) {
+  const calls = (Keyboard.addListener as jest.Mock).mock.calls.filter(
+    ([name]) => name === event,
+  );
+  const e = {
+    endCoordinates: { screenY, height: 0, screenX: 0, width: 0 },
+  } as unknown as KeyboardEvent;
   act(() => calls.forEach(([, fn]) => fn(e)));
 }
 
-const form = (props: Partial<React.ComponentProps<typeof FormLayout>> = {}, onSave = jest.fn(), onCancel = jest.fn()) => (
+const form = (
+  props: Partial<React.ComponentProps<typeof FormLayout>> = {},
+  onSave = jest.fn(),
+  onCancel = jest.fn(),
+) => (
   <FormLayout
-    footer={<FormFooter onCancel={onCancel} onSubmit={onSave} submitTestID="save" cancelTestID="cancel" />}
+    footer={
+      <FormFooter
+        onCancel={onCancel}
+        onSubmit={onSave}
+        submitTestID="save"
+        cancelTestID="cancel"
+      />
+    }
     {...props}
   >
     <Text testID="field">A field</Text>
@@ -121,7 +164,10 @@ describe('FormLayout', () => {
       jest
         .spyOn(require('../keyboard'), 'measureOnScreen')
         .mockImplementation((...args: unknown[]) => {
-          (args[1] as (f: { y: number; height: number }) => void)({ y: 0, height: 900 });
+          (args[1] as (f: { y: number; height: number }) => void)({
+            y: 0,
+            height: 900,
+          });
           return true;
         });
       keyboard('keyboardDidShow', 600);
@@ -149,18 +195,36 @@ describe('FormFooter', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onCancel).toHaveBeenCalledTimes(1);
 
-    const busy = render(<FormFooter onSubmit={onSave} submitting submitTestID="busy-save" />);
+    const busy = render(
+      <FormFooter onSubmit={onSave} submitting submitTestID="busy-save" />,
+    );
     fireEvent.press(busy.getByTestId('busy-save'));
-    const off = render(<FormFooter onSubmit={onSave} submitDisabled submitTestID="off-save" />);
+    const off = render(
+      <FormFooter onSubmit={onSave} submitDisabled submitTestID="off-save" />,
+    );
     fireEvent.press(off.getByTestId('off-save'));
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it('labels Save with what it does and keeps both buttons 48 pt tall', () => {
-    const view = render(<FormFooter onCancel={jest.fn()} onSubmit={jest.fn()} submitLabel="Create Patient" submitTestID="s" cancelTestID="c" />);
+    const view = render(
+      <FormFooter
+        onCancel={jest.fn()}
+        onSubmit={jest.fn()}
+        submitLabel="Create Patient"
+        submitTestID="s"
+        cancelTestID="c"
+      />,
+    );
     expect(view.getByLabelText('Create Patient')).toBeTruthy();
     for (const id of ['s', 'c']) {
-      expect((StyleSheet.flatten(view.getByTestId(id).props.style) as { height: number }).height).toBeGreaterThanOrEqual(48);
+      expect(
+        (
+          StyleSheet.flatten(view.getByTestId(id).props.style) as {
+            height: number;
+          }
+        ).height,
+      ).toBeGreaterThanOrEqual(48);
     }
   });
 });

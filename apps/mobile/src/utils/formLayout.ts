@@ -23,7 +23,13 @@ export function formBottomPad(input: {
   inSheet?: boolean;
   os?: string;
 }): number {
-  const { keyboardShown, keyboardOverlap, restingInset, inSheet = false, os } = input;
+  const {
+    keyboardShown,
+    keyboardOverlap,
+    restingInset,
+    inSheet = false,
+    os,
+  } = input;
   if (!keyboardShown) return clean(restingInset);
   if (inSheet && os === 'ios') return 0;
   return clean(keyboardOverlap);
@@ -36,7 +42,10 @@ export function formBottomPad(input: {
  * `position` is the sheet's top edge from the top of its container, `highestPosition` that edge
  * at the highest snap point.
  */
-export function sheetHiddenBelow(position: number, highestPosition = 0): number {
+export function sheetHiddenBelow(
+  position: number,
+  highestPosition = 0,
+): number {
   'worklet';
   const hidden = position - highestPosition;
   return Number.isFinite(hidden) && hidden > 0 ? hidden : 0;

@@ -49,7 +49,12 @@ import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { keyboardOverlap, revealOffset } from '../../utils/keyboard';
 import { formBottomPad, sheetHiddenBelow } from '../../utils/formLayout';
-import { HIDE_KEYBOARD_LABEL, measureInWindow, measureOnScreen, useKeyboardTop } from './keyboard';
+import {
+  HIDE_KEYBOARD_LABEL,
+  measureInWindow,
+  measureOnScreen,
+  useKeyboardTop,
+} from './keyboard';
 
 export { HIDE_KEYBOARD_LABEL };
 
@@ -75,7 +80,10 @@ export interface FormLayoutProps {
    */
   bottomInset?: number;
   /** Passed on to the scrolling body (refreshControl, stickyHeaderIndices, onScroll, ...). */
-  scrollProps?: Omit<ScrollViewProps, 'children' | 'contentContainerStyle' | 'style' | 'ref'>;
+  scrollProps?: Omit<
+    ScrollViewProps,
+    'children' | 'contentContainerStyle' | 'style' | 'ref'
+  >;
   /** testID of the scrolling body; the footer is `${testID}-footer`. */
   testID?: string;
 }
@@ -116,7 +124,9 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
       setOverlap(0);
       return;
     }
-    measureOnScreen(frameRef.current, (frame) => setOverlap(keyboardOverlap(frame, keyboardTop)));
+    measureOnScreen(frameRef.current, frame =>
+      setOverlap(keyboardOverlap(frame, keyboardTop)),
+    );
   }, [keyboardTop]);
   useEffect(() => {
     place();
@@ -130,10 +140,11 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
   const reveal = useCallback(() => {
     const input = TextInput.State.currentlyFocusedInput?.();
     if (!input) return;
-    measureInWindow(bodyRef.current, (view) => {
-      measureInWindow(input, (field) => {
+    measureInWindow(bodyRef.current, view => {
+      measureInWindow(input, field => {
         const next = revealOffset({ view, field, offset: offset.current });
-        if (next !== null) scroll.current?.scrollTo?.({ y: next, animated: true });
+        if (next !== null)
+          scroll.current?.scrollTo?.({ y: next, animated: true });
       });
     });
   }, [scroll]);
@@ -160,11 +171,18 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
     inSheet,
     os: Platform.OS,
   });
-  const Body: React.ComponentType<any> = inSheet ? BottomSheetScrollView : ScrollView;
+  const Body: React.ComponentType<any> = inSheet
+    ? BottomSheetScrollView
+    : ScrollView;
   const background = inSheet ? colors.surface : colors.background;
 
   return (
-    <View ref={frameRef} style={[styles.frame, style]} onLayout={place} collapsable={false}>
+    <View
+      ref={frameRef}
+      style={[styles.frame, style]}
+      onLayout={place}
+      collapsable={false}
+    >
       {header}
       <View ref={bodyRef} style={styles.body} collapsable={false}>
         <Body
@@ -184,13 +202,20 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
       </View>
       {footer || error || shown ? (
         <View
-          style={[styles.footer, { borderTopColor: colors.border, backgroundColor: background }, footerStyle]}
+          style={[
+            styles.footer,
+            { borderTopColor: colors.border, backgroundColor: background },
+            footerStyle,
+          ]}
           testID={testID ? `${testID}-footer` : 'form-footer'}
         >
           {error ? (
             <Text
               // The darker red on light grounds: plain error red is under 4.5:1 there.
-              style={[styles.error, { color: isDark ? colors.error : colors.errorDark }]}
+              style={[
+                styles.error,
+                { color: isDark ? colors.error : colors.errorDark },
+              ]}
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
               testID="form-error"
@@ -214,7 +239,10 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
           </View>
         </View>
       ) : null}
-      <View style={{ height: pad, backgroundColor: background }} testID="form-bottom-pad" />
+      <View
+        style={{ height: pad, backgroundColor: background }}
+        testID="form-bottom-pad"
+      />
       {inSheet && !shown ? <SheetFollower color={background} /> : null}
     </View>
   );
@@ -251,7 +279,7 @@ export interface FormFooterProps {
   submitDisabled?: boolean;
   /** Icon before the submit label, drawn in the label's colour. */
   submitIcon?: (color: string) => React.ReactNode;
-  /** A short line next to the buttons ("Draft saved"). */
+  /** A short line above the buttons ("Draft saved", why Save is grey). */
   status?: React.ReactNode;
   submitTestID?: string;
   cancelTestID?: string;
@@ -273,46 +301,57 @@ export const FormFooter: React.FC<FormFooterProps> = ({
   const colors = useThemeColors();
   const disabled = submitDisabled || submitting;
   const labelColor = buttonLabelColor(colors, disabled);
+  // The status line sits above the buttons, so the buttons keep their width when the keyboard's
+  // Hide button joins the row.
   return (
-    <View style={styles.buttons}>
+    <View style={styles.footerColumn}>
       {status ? <View style={styles.status}>{status}</View> : null}
-      {onCancel ? (
+      <View style={styles.buttons}>
+        {onCancel ? (
+          <Button
+            variant="outline"
+            size="lg"
+            onPress={onCancel}
+            disabled={submitting}
+            style={styles.flexButton}
+            testID={cancelTestID}
+            textStyle={styles.cancelText}
+          >
+            {cancelLabel}
+          </Button>
+        ) : null}
         <Button
-          variant="outline"
+          variant="default"
           size="lg"
-          onPress={onCancel}
-          disabled={submitting}
-          style={status ? styles.fixedButton : styles.flexButton}
-          testID={cancelTestID}
+          onPress={onSubmit}
+          disabled={disabled}
+          style={styles.flexButton}
+          testID={submitTestID}
+          accessibilityLabel={submitLabel}
         >
-          {cancelLabel}
+          {submitting ? (
+            <ActivityIndicator size="small" color={labelColor} />
+          ) : (
+            <View style={styles.submitContent}>
+              {submitIcon?.(labelColor)}
+              <Text
+                style={[styles.submitText, { color: labelColor }]}
+                numberOfLines={1}
+              >
+                {submitLabel}
+              </Text>
+            </View>
+          )}
         </Button>
-      ) : null}
-      <Button
-        variant="default"
-        size="lg"
-        onPress={onSubmit}
-        disabled={disabled}
-        style={status ? styles.fixedButton : styles.flexButton}
-        testID={submitTestID}
-        accessibilityLabel={submitLabel}
-      >
-        {submitting ? (
-          <ActivityIndicator size="small" color={labelColor} />
-        ) : (
-          <View style={styles.submitContent}>
-            {submitIcon?.(labelColor)}
-            <Text style={[styles.submitText, { color: labelColor }]} numberOfLines={1}>
-              {submitLabel}
-            </Text>
-          </View>
-        )}
-      </Button>
+      </View>
     </View>
   );
 };
 
-function buttonLabelColor(colors: ReturnType<typeof useThemeColors>, disabled: boolean): string {
+function buttonLabelColor(
+  colors: ReturnType<typeof useThemeColors>,
+  disabled: boolean,
+): string {
   return buttonContentColor('default', colors, disabled);
 }
 
@@ -355,14 +394,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  footerColumn: {
+    gap: spacing.xs,
+  },
   status: {
-    flex: 1,
+    minHeight: 0,
   },
   flexButton: {
     flex: 1,
-  },
-  fixedButton: {
-    minWidth: 112,
   },
   submitContent: {
     flexDirection: 'row',
@@ -370,6 +409,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   submitText: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  cancelText: {
     fontSize: typography.fontSize.md,
     fontWeight: typography.fontWeight.semibold,
   },
