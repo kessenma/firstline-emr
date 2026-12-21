@@ -347,7 +347,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       syncNetworkController.stop();
 
-      // Tokens first, so nothing sends another request as this person.
+      // Push first, while the session token still exists: the server stops sending this
+      // person's notices to this phone. Bounded; an offline sign-out goes on without it.
+      try {
+        await pushNotificationService.unregisterDeviceToken();
+      } catch (error) {
+        console.warn('[AuthContext] Removing this device from push failed:', error);
+      }
+
+      // Tokens next, so nothing sends another request as this person.
       try {
         await authService.logout();
       } catch (error) {

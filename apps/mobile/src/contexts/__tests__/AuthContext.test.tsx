@@ -69,7 +69,10 @@ jest.mock('../../services/TokenStorage', () => ({
   TokenStorage: { setUser: jest.fn(), clearAll: jest.fn(), load: jest.fn(async () => {}) },
 }));
 jest.mock('../../services/PushNotificationService', () => ({
-  pushNotificationService: { initialize: jest.fn(async () => {}) },
+  pushNotificationService: {
+    initialize: jest.fn(async () => {}),
+    unregisterDeviceToken: jest.fn(async () => true),
+  },
 }));
 jest.mock('../../services/sessionRights', () => ({ fetchServerUser: jest.fn() }));
 
@@ -77,6 +80,7 @@ const { __service: powerSync } = jest.requireMock('../../services/powersync/Powe
 const { authService } = jest.requireMock('../../services/AuthService');
 const { TokenStorage } = jest.requireMock('../../services/TokenStorage');
 const { fetchServerUser } = jest.requireMock('../../services/sessionRights');
+const { pushNotificationService } = jest.requireMock('../../services/PushNotificationService');
 const { syncNetworkController } = jest.requireMock(
   '../../services/powersync/SyncNetworkController',
 );
@@ -230,6 +234,34 @@ describe('sign-out', () => {
     expect(result.current.user).toBeNull();
     expect(signedOut).toHaveBeenCalledTimes(1);
     unsubscribe();
+  });
+
+  it('removes this phone from push before the tokens are cleared, and keeps the data', async () => {
+    const order: string[] = [];
+    pushNotificationService.unregisterDeviceToken.mockImplementationOnce(async () => {
+      order.push('push');
+      return true;
+    });
+    authService.logout.mockImplementationOnce(async () => {
+      order.push('tokens');
+    });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout();
+    });
+    expect(order).toEqual(['push', 'tokens']);
+  });
+
+  it('signs out even when push removal fails', async () => {
+    pushNotificationService.unregisterDeviceToken.mockRejectedValueOnce(new Error('offline'));
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout();
+    });
+    expect(authService.logout).toHaveBeenCalledTimes(1);
+    expect(result.current.user).toBeNull();
   });
 
   it('reads the stored tokens before restoring the session', async () => {
