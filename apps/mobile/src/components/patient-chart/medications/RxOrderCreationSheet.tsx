@@ -7,11 +7,10 @@ import {
   TextInput,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { Plus, Trash2, UserCheck } from 'lucide-react-native';
-import { BottomSheet, BottomSheetScrollView, BottomSheetKeyboardSpacer } from '../../BottomSheet';
-import { Button, buttonContentColor } from '../../ui/Button';
+import { BottomSheet } from '../../BottomSheet';
+import { FormFooter, FormLayout } from '../../form/FormLayout';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
 import { useRxOrderForm } from './useRxOrderForm';
@@ -41,9 +40,6 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
     if (success) onClose();
   }, [vm, onClose]);
 
-  // The Button draws the disabled look; the label takes its content color.
-  const submitDisabled = !vm.isFormComplete || vm.isLoading;
-  const submitColor = buttonContentColor('default', colors, submitDisabled);
 
   return (
     <BottomSheet
@@ -74,10 +70,19 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
           </Text>
         </View>
 
-        <BottomSheetScrollView
-          style={styles.scrollView}
+        {/* The shared form layout: the submit button stays in the footer above the keyboard
+            while the list of items grows (UI-10). */}
+        <FormLayout
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
+          footer={
+            <FormFooter
+              onSubmit={() => void handleSubmit()}
+              submitLabel="Create RX Prescription"
+              submitting={vm.isLoading}
+              submitDisabled={!vm.isFormComplete}
+              submitTestID="rx-submit"
+            />
+          }
         >
           <VisitPickerField encounters={encounters} value={vm.rxVisitId} onChange={vm.setRxVisit} />
           {/* Prescriptions */}
@@ -88,7 +93,12 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                   Prescription {index + 1}
                 </Text>
                 {vm.form.prescriptions.length > 1 && (
-                  <TouchableOpacity onPress={() => vm.removePrescription(index)}>
+                  <TouchableOpacity
+                    onPress={() => vm.removePrescription(index)}
+                    hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove item ${index + 1}`}
+                  >
                     <Trash2 size={18} color={colors.error} />
                   </TouchableOpacity>
                 )}
@@ -144,26 +154,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
             </Text>
           </TouchableOpacity>
 
-          {/* Submit Button */}
-          <View style={styles.actionRow}>
-            <Button
-              variant="default"
-              onPress={handleSubmit}
-              style={styles.submitButton}
-              disabled={submitDisabled}
-              size="sm"
-            >
-              {vm.isLoading ? (
-                <ActivityIndicator size={16} color={submitColor} />
-              ) : (
-                <Text style={[styles.submitButtonText, { color: submitColor }]}>
-                  Create RX Prescription
-                </Text>
-              )}
-            </Button>
-          </View>
-          <BottomSheetKeyboardSpacer />
-        </BottomSheetScrollView>
+        </FormLayout>
       </View>
     </BottomSheet>
   );
@@ -187,9 +178,6 @@ const styles = StyleSheet.create({
   infoText: {
     fontSize: 12,
     fontWeight: '500',
-  },
-  scrollView: {
-    flex: 1,
   },
   scrollContent: {
     paddingHorizontal: spacing.md,
@@ -242,15 +230,5 @@ const styles = StyleSheet.create({
   addPrescriptionText: {
     fontSize: 14,
     fontWeight: '500',
-  },
-  actionRow: {
-    marginTop: spacing.sm,
-  },
-  submitButton: {
-    width: '100%',
-  },
-  submitButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
 });
