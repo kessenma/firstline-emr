@@ -103,8 +103,8 @@ export async function notifyPatientMessage(event: PatientMessageEvent): Promise<
 
     await deliverExternal({
       userIds: recipients,
-      // Apple push carries the name and preview, like other patient notices.
-      // Telegram shows them only at the "full" detail level.
+      // Name and preview reach Apple push and Telegram only at the "full"
+      // detail level (pushNoticeContent / renderStaffBotNotice, default minimal).
       title: name ?? "New patient message",
       body: patientMessagePreview(event.type, event.text),
       data: { type: "patient_message", patientId: event.patientId ?? undefined },
