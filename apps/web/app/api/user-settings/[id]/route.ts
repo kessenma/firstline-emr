@@ -172,17 +172,18 @@ export async function PATCH(
       .where(eq(userSettings.userId, userId))
       .limit(1);
 
-    // doctorSpecialty / countries / languages are owned by `users`. Route any
-    // incoming values there, and keep a local copy so every response below
-    // still reports the effective value.
+    // countries / languages are owned by `users`. Route any incoming values
+    // there, and keep a local copy so every response below still reports the
+    // effective value. Specialties are NOT written here: an admin changes them
+    // (PATCH /api/user/{id}) or approves a request, with a profile log entry
+    // (edge audit Phase 6). A doctorSpecialty in the body is ignored.
     let effectiveUser: any = { ...user };
     const writeUserFields = async (incoming: {
-      doctorSpecialty?: unknown;
       countries?: unknown;
       languages?: unknown;
     }) => {
       const patch: Record<string, string[]> = {};
-      for (const key of ["doctorSpecialty", "countries", "languages"] as const) {
+      for (const key of ["countries", "languages"] as const) {
         if (Array.isArray(incoming[key])) {
           patch[key] = incoming[key] as string[];
         }
@@ -219,14 +220,13 @@ export async function PATCH(
         name: _owned1,
         email: _owned2,
         accountType: _owned3,
-        doctorSpecialty: incomingSpecialty,
+        doctorSpecialty: _gated,
         countries: incomingCountries,
         languages: incomingLanguages,
         ...settingsToUpdate
       } = body.settings;
 
       await writeUserFields({
-        doctorSpecialty: incomingSpecialty,
         countries: incomingCountries,
         languages: incomingLanguages,
       });
@@ -299,7 +299,6 @@ export async function PATCH(
     };
 
     await writeUserFields({
-      doctorSpecialty: body.doctorSpecialty,
       countries: body.countries,
       languages: body.languages,
     });

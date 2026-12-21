@@ -1,0 +1,468 @@
+// Account type and specialty changes (edge audit Phase 6): an admin changes them directly,
+// anyone else sends a request an admin approves or declines, and every change and decision is
+// written to the person's profile log in the same transaction as the change.
+//
+// Routes: PATCH /api/user/[id], POST/GET /api/profile-update-requests,
+// PATCH /api/admin/profile-update-requests/[requestId]. Real session checks (Bearer tokens),
+// a fake database that answers by table name and rolls a transaction back when it throws.
+import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import { getTableName } from "drizzle-orm";
+import { ADMIN_APPROVAL_REQUIRED } from "@firstline/shared/user";
+import { accountTypeEnum } from "@/db/schema/users";
+import { DB_ACCOUNT_TYPES } from "@/lib/profile/adminGatedChanges";
+
+process.env.JWT_SECRET = "test-jwt-secret-for-gated-profile-changes-0123";
+process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-gated-profile-changes";
+
+const NOOR = "aaaaaaaa-1111-4111-8111-111111111111"; // doctor, not an admin
+const SAMI = "bbbbbbbb-2222-4222-8222-222222222222"; // triage, not an admin
+const ADMIN = "dddddddd-4444-4444-8444-444444444444";
+
+type Row = Record<string, any>;
+type Key = "users" | "requests" | "logs";
+interface Op {
+  op: "insert" | "update";
+  table: Key | string;
+  tx: number | null;
+}
+
+const state = {
+  users: [] as Row[],
+  requests: [] as Row[],
+  logs: [] as Row[],
+  ops: [] as Op[],
+  failInsertInto: null as Key | null,
+  notified: [] as string[],
+};
+
+const TABLES: Record<string, Key> = {
+  users: "users",
+  user_profile_update_requests: "requests",
+  user_profile_logs: "logs",
+};
+const keyOf = (table: unknown): Key => {
+  const name = getTableName(table as never);
+  const key = TABLES[name];
+  if (!key) throw new Error(`fake db: no table ${name}`);
+  return key;
+};
+
+// The bound values of a drizzle condition (eq/and), without walking into columns or tables.
+function boundValues(where: unknown): unknown[] {
+  const out: unknown[] = [];
+  const seen = new WeakSet<object>();
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 12 || v === null || typeof v !== "object") return;
+    if (seen.has(v as object)) return;
+    seen.add(v as object);
+    if ((v as object).constructor?.name === "Param") {
+      out.push((v as { value: unknown }).value);
+      return;
+    }
+    if ("columnType" in (v as object) || Symbol.for("drizzle:Name") in (v as object)) return;
+    for (const k of Object.keys(v as object)) walk((v as Record<string, unknown>)[k], depth + 1);
+  };
+  walk(where, 0);
+  return out;
+}
+const matches = (row: Row, where: unknown) => {
+  const values = Object.values(row);
+  return boundValues(where).every((b) => values.includes(b));
+};
+const copy = (row: Row | undefined) => (row ? structuredClone(row) : undefined);
+
+let txCounter = 0;
+let currentTx: number | null = null;
+
+const thenable = <T>(value: T) => ({
+  then: (res: (v: undefined) => unknown, rej?: (e: unknown) => unknown) =>
+    Promise.resolve(undefined).then(res, rej),
+  returning: async () => value,
+});
+
+function api() {
+  const query = (key: Key) => ({
+    findFirst: async (args: { where?: unknown } = {}) =>
+      copy(state[key].find((r) => matches(r, args.where))),
+    findMany: async (args: { where?: unknown } = {}) =>
+      state[key].filter((r) => matches(r, args.where)).map((r) => copy(r)!),
+  });
+  return {
+    query: { users: query("users"), userProfileUpdateRequests: query("requests"), userProfileLogs: query("logs") },
+    insert: (table: unknown) => ({
+      values: (values: Row) => {
+        const key = keyOf(table);
+        state.ops.push({ op: "insert", table: key, tx: currentTx });
+        if (state.failInsertInto === key) throw new Error(`fake db: insert into ${key} failed`);
+        const row: Row = { id: randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...values };
+        if (key === "requests") row.requestedAt ??= new Date();
+        if (key === "logs") row.changedAt ??= new Date();
+        state[key].push(row);
+        return thenable([copy(row)]);
+      },
+    }),
+    update: (table: unknown) => ({
+      set: (values: Row) => ({
+        where: (where: unknown) => {
+          const key = keyOf(table);
+          state.ops.push({ op: "update", table: key, tx: currentTx });
+          const hits = state[key].filter((r) => matches(r, where));
+          for (const r of hits) Object.assign(r, values);
+          return thenable(hits.map((r) => copy(r)!));
+        },
+      }),
+    }),
+  };
+}
+
+const fakeDb = {
+  ...api(),
+  transaction: async <T>(fn: (tx: ReturnType<typeof api>) => Promise<T>): Promise<T> => {
+    const snapshot = structuredClone({ users: state.users, requests: state.requests, logs: state.logs });
+    currentTx = ++txCounter;
+    try {
+      return await fn(api());
+    } catch (error) {
+      state.users = snapshot.users;
+      state.requests = snapshot.requests;
+      state.logs = snapshot.logs;
+      throw error;
+    } finally {
+      currentTx = null;
+    }
+  },
+};
+
+mock.module("@/db", () => ({ pool: {}, db: fakeDb }));
+mock.module("@/db/connection", () => ({ pool: {}, db: fakeDb }));
+mock.module("server-only", () => ({}));
+mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+mock.module("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
+mock.module("next-auth/next", () => ({ getServerSession: async () => null }));
+mock.module("next-auth", () => ({ getServerSession: async () => null }));
+mock.module("@/lib/auth", () => ({ authOptions: {} }));
+// Only the two request routes import it.
+mock.module("@/lib/notifications/profileUpdateNotifications", () => ({
+  notifyAdminsOfProfileUpdateRequest: async (p: { requestId: string }) => {
+    state.notified.push(`admins:${p.requestId}`);
+  },
+  notifyUserOfProfileUpdateResponse: async (p: { requestId: string; status: string }) => {
+    state.notified.push(`user:${p.requestId}:${p.status}`);
+  },
+  markProfileUpdateNotificationAsRead: async () => {},
+  getUnreadProfileUpdateNotifications: async () => [],
+}));
+
+function person(id: string, accountType: string, admin: boolean, extra: Row = {}): Row {
+  return {
+    id,
+    email: `${id.slice(0, 4)}@example.test`,
+    firstName: id === ADMIN ? "Ada" : id === NOOR ? "Noor" : "Sami",
+    lastName: "Test",
+    accountType,
+    doctorSpecialty: accountType === "Doctor" ? ["Spine"] : [],
+    languages: ["English"],
+    countries: ["Jordan"],
+    gender: "Female",
+    dob: null,
+    authorized: true,
+    tokenVersion: 3,
+    admin: admin ? { userId: id } : null,
+    ...extra,
+  };
+}
+
+let patchUser: (id: string, body: unknown, as: string) => Promise<Response>;
+let createRequest: (body: unknown, as: string | null) => Promise<Response>;
+let listMine: (as: string, status?: string) => Promise<Response>;
+let review: (requestId: string, body: unknown, as: string) => Promise<Response>;
+
+beforeAll(async () => {
+  const { NextRequest } = await import("next/server");
+  const { signSessionToken } = await import("@/lib/sessionToken");
+  const bearer = (id: string) => signSessionToken({ id, email: `${id}@example.test` }, 3);
+  const headers = (as: string | null) => ({
+    "content-type": "application/json",
+    ...(as ? { authorization: `Bearer ${bearer(as)}` } : {}),
+  });
+  const userRoute = await import("../user/[id]/route");
+  const requestsRoute = await import("./route");
+  const reviewRoute = await import("../admin/profile-update-requests/[requestId]/route");
+  patchUser = (id, body, as) =>
+    userRoute.PATCH(
+      new NextRequest(`http://localhost/api/user/${id}`, { method: "PATCH", headers: headers(as), body: JSON.stringify(body) }),
+    );
+  createRequest = (body, as) =>
+    requestsRoute.POST(
+      new NextRequest("http://localhost/api/profile-update-requests", {
+        method: "POST",
+        headers: headers(as),
+        body: JSON.stringify(body),
+      }),
+    );
+  listMine = (as, status) =>
+    requestsRoute.GET(
+      new NextRequest(`http://localhost/api/profile-update-requests${status ? `?status=${status}` : ""}`, {
+        headers: headers(as),
+      }),
+    );
+  review = (requestId, body, as) =>
+    reviewRoute.PATCH(
+      new NextRequest(`http://localhost/api/admin/profile-update-requests/${requestId}`, {
+        method: "PATCH",
+        headers: headers(as),
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ requestId }) },
+    );
+});
+
+beforeEach(() => {
+  state.users = [person(NOOR, "Doctor", false), person(SAMI, "Triage", false), person(ADMIN, "Doctor", true)];
+  state.requests = [];
+  state.logs = [];
+  state.ops = [];
+  state.failInsertInto = null;
+  state.notified = [];
+});
+
+const user = (id: string) => state.users.find((u) => u.id === id)!;
+
+describe("server validation uses the database's values", () => {
+  test("account types are the Postgres enum's", () => {
+    expect([...DB_ACCOUNT_TYPES]).toEqual([...accountTypeEnum.enumValues]);
+  });
+});
+
+describe("PATCH /api/user/[id]", () => {
+  test("a non-admin can't change their own account type: 403, nothing written", async () => {
+    const res = await patchUser(NOOR, { accountType: "Triage", firstName: "N" }, NOOR);
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe(ADMIN_APPROVAL_REQUIRED);
+    expect(body.fields).toEqual(["accountType"]);
+    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).firstName).toBe("Noor");
+    expect(state.ops).toEqual([]);
+  });
+
+  test("nor add or remove a specialty", async () => {
+    const add = await patchUser(NOOR, { doctorSpecialty: ["Spine", "Foot & Ankle"] }, NOOR);
+    expect(add.status).toBe(403);
+    expect((await add.json()).fields).toEqual(["doctorSpecialty"]);
+    const remove = await patchUser(NOOR, { removeSpecialty: "Spine" }, NOOR);
+    expect(remove.status).toBe(403);
+    expect(user(NOOR).doctorSpecialty).toEqual(["Spine"]);
+    expect(state.ops).toEqual([]);
+  });
+
+  test("sending the values already stored is not a change (whole-form clients keep working)", async () => {
+    const res = await patchUser(
+      NOOR,
+      { accountType: "Doctor", doctorSpecialty: ["Spine"], removeSpecialty: "Cardiology", firstName: "Nora" },
+      NOOR,
+    );
+    expect(res.status).toBe(200);
+    expect(user(NOOR).firstName).toBe("Nora");
+    expect(state.logs).toHaveLength(1);
+    expect(state.logs[0].changes).toEqual([{ field: "firstName", oldValue: "Noor", newValue: "Nora" }]);
+    expect(state.logs[0].isAdminAction).toBe(false);
+  });
+
+  test("an admin changes someone's account type and specialties, logged in the same transaction", async () => {
+    const res = await patchUser(SAMI, { accountType: "Doctor", doctorSpecialty: ["Foot & Ankle"] }, ADMIN);
+    expect(res.status).toBe(200);
+    expect(user(SAMI).accountType).toBe("Doctor");
+    expect(user(SAMI).doctorSpecialty).toEqual(["Foot & Ankle"]);
+    expect(state.logs).toHaveLength(1);
+    expect(state.logs[0]).toMatchObject({ userId: SAMI, changedBy: ADMIN, isAdminAction: true });
+    expect(state.logs[0].changes).toEqual([
+      { field: "accountType", oldValue: "Triage", newValue: "Doctor" },
+      { field: "doctorSpecialty", oldValue: [], newValue: ["Foot & Ankle"] },
+    ]);
+    const tx = state.ops.map((o) => o.tx);
+    expect(tx[0]).not.toBeNull();
+    expect(new Set(tx).size).toBe(1);
+    expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:users", "insert:logs"]);
+  });
+
+  test("an admin's change of their own account type is logged as an admin action", async () => {
+    const res = await patchUser(ADMIN, { accountType: "Triage" }, ADMIN);
+    expect(res.status).toBe(200);
+    expect(state.logs[0].isAdminAction).toBe(true);
+  });
+
+  test("if the log can't be written, the change isn't either", async () => {
+    state.failInsertInto = "logs";
+    const res = await patchUser(SAMI, { accountType: "Doctor" }, ADMIN);
+    expect(res.status).toBe(500);
+    expect(user(SAMI).accountType).toBe("Triage");
+  });
+
+  test("values the database can't store are refused with 400", async () => {
+    for (const accountType of ["Coordinator", "Admin", "Evac", ""]) {
+      const res = await patchUser(SAMI, { accountType }, ADMIN);
+      expect(res.status).toBe(400);
+    }
+    expect((await patchUser(NOOR, { doctorSpecialty: ["Cardiology"] }, ADMIN)).status).toBe(400);
+    expect(
+      (await patchUser(NOOR, { doctorSpecialty: ["Spine", "Foot & Ankle", "Orthopedic Trauma"] }, ADMIN)).status,
+    ).toBe(400);
+    expect((await patchUser(NOOR, { gender: "Other" }, NOOR)).status).toBe(400);
+    expect(state.ops).toEqual([]);
+    expect(user(SAMI).accountType).toBe("Triage");
+  });
+});
+
+describe("POST /api/profile-update-requests", () => {
+  test("a non-admin asks; the current value is read from the database", async () => {
+    const res = await createRequest({ fieldName: "accountType", requestedValue: "Triage", currentValue: "Lies" }, NOOR);
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.replaced).toBe(false);
+    expect(state.requests).toHaveLength(1);
+    expect(state.requests[0]).toMatchObject({
+      userId: NOOR,
+      fieldName: "accountType",
+      currentValue: "Doctor",
+      requestedValue: "Triage",
+      status: "pending",
+    });
+    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(state.notified).toEqual([`admins:${body.request.id}`]);
+  });
+
+  test("a second request for the same field replaces the open one", async () => {
+    await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Foot & Ankle"] }, NOOR);
+    const res = await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Spine", "Foot & Ankle"] }, NOOR);
+    expect(res.status).toBe(200);
+    expect((await res.json()).replaced).toBe(true);
+    expect(state.requests).toHaveLength(1);
+    expect(state.requests[0].requestedValue).toEqual(["Spine", "Foot & Ankle"]);
+    // Another field is its own request.
+    await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, NOOR);
+    expect(state.requests).toHaveLength(2);
+  });
+
+  test("a reviewed request doesn't block a new one", async () => {
+    await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, NOOR);
+    state.requests[0].status = "denied";
+    const res = await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, NOOR);
+    expect(res.status).toBe(201);
+    expect(state.requests).toHaveLength(2);
+  });
+
+  test("validation: field, value, nothing to change, signed in", async () => {
+    expect((await createRequest({ fieldName: "firstName", requestedValue: "X" }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "accountType", requestedValue: "Coordinator" }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Cardiology"] }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "accountType", requestedValue: "Doctor" }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Spine"] }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "accountType" }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, null)).status).toBe(401);
+    expect(state.requests).toEqual([]);
+  });
+
+  test("GET lists only the caller's own requests", async () => {
+    await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, NOOR);
+    await createRequest({ fieldName: "accountType", requestedValue: "Doctor" }, SAMI);
+    const res = await listMine(NOOR, "pending");
+    expect(res.status).toBe(200);
+    const { requests } = await res.json();
+    expect(requests.map((r: Row) => r.userId)).toEqual([NOOR]);
+  });
+});
+
+describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
+  async function openRequest(as: string, fieldName: string, requestedValue: unknown) {
+    const res = await createRequest({ fieldName, requestedValue }, as);
+    expect(res.status).toBe(201);
+    state.ops = [];
+    state.notified = [];
+    return (await res.json()).request.id as string;
+  }
+
+  test("approve applies the change, closes the request and logs it, in one transaction", async () => {
+    const id = await openRequest(NOOR, "accountType", "Triage");
+    const res = await review(id, { action: "approve", reviewNotes: " ok " }, ADMIN);
+    expect(res.status).toBe(200);
+    expect(user(NOOR).accountType).toBe("Triage");
+    expect(state.requests[0]).toMatchObject({ status: "approved", reviewedBy: ADMIN, reviewNotes: "ok" });
+    expect(state.logs).toHaveLength(1);
+    expect(state.logs[0]).toMatchObject({ userId: NOOR, changedBy: ADMIN, isAdminAction: true });
+    expect(state.logs[0].changes).toEqual([
+      { field: "accountType", oldValue: "Doctor", newValue: "Triage", requestId: id, decision: "approved", reviewNotes: "ok" },
+    ]);
+    expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:requests", "update:users", "insert:logs"]);
+    expect(new Set(state.ops.map((o) => o.tx)).size).toBe(1);
+    expect(state.ops[0].tx).not.toBeNull();
+    expect(state.notified).toEqual([`user:${id}:approved`]);
+  });
+
+  test("the log's old value is the person's value at approval time", async () => {
+    const id = await openRequest(NOOR, "doctorSpecialty", ["Foot & Ankle"]);
+    user(NOOR).doctorSpecialty = ["Orthopedic Trauma"]; // changed by an admin meanwhile
+    await review(id, { action: "approve" }, ADMIN);
+    expect(user(NOOR).doctorSpecialty).toEqual(["Foot & Ankle"]);
+    expect(state.logs[0].changes[0]).toMatchObject({ oldValue: ["Orthopedic Trauma"], newValue: ["Foot & Ankle"] });
+  });
+
+  test("decline leaves the profile as it was and logs the decision", async () => {
+    const id = await openRequest(NOOR, "doctorSpecialty", ["Foot & Ankle"]);
+    const res = await review(id, { action: "deny", reviewNotes: "Licence first" }, ADMIN);
+    expect(res.status).toBe(200);
+    expect(user(NOOR).doctorSpecialty).toEqual(["Spine"]);
+    expect(state.requests[0].status).toBe("denied");
+    expect(state.logs[0].changes).toEqual([
+      {
+        field: "doctorSpecialty",
+        oldValue: ["Spine"],
+        newValue: ["Spine"],
+        requestId: id,
+        decision: "denied",
+        requestedValue: ["Foot & Ankle"],
+        reviewNotes: "Licence first",
+      },
+    ]);
+    expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:requests", "insert:logs"]);
+    expect(new Set(state.ops.map((o) => o.tx)).size).toBe(1);
+  });
+
+  test("if the log can't be written, nothing changes and the request stays open", async () => {
+    const id = await openRequest(NOOR, "accountType", "Triage");
+    state.failInsertInto = "logs";
+    const res = await review(id, { action: "approve" }, ADMIN);
+    expect(res.status).toBe(500);
+    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(state.requests[0].status).toBe("pending");
+    expect(state.logs).toEqual([]);
+  });
+
+  test("a reviewed request can't be reviewed again", async () => {
+    const id = await openRequest(NOOR, "accountType", "Triage");
+    expect((await review(id, { action: "deny" }, ADMIN)).status).toBe(200);
+    expect((await review(id, { action: "approve" }, ADMIN)).status).toBe(409);
+    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(state.logs).toHaveLength(1);
+  });
+
+  test("a stored value the database can't hold is not applied (422, stays open)", async () => {
+    const id = await openRequest(NOOR, "accountType", "Triage");
+    state.requests[0].requestedValue = "Evac"; // written before values were checked
+    const res = await review(id, { action: "approve" }, ADMIN);
+    expect(res.status).toBe(422);
+    expect(state.requests[0].status).toBe("pending");
+    expect(user(NOOR).accountType).toBe("Doctor");
+    expect((await review(id, { action: "deny" }, ADMIN)).status).toBe(200);
+  });
+
+  test("only admins review; the action must be approve or deny", async () => {
+    const id = await openRequest(NOOR, "accountType", "Triage");
+    expect((await review(id, { action: "approve" }, SAMI)).status).toBe(401);
+    expect((await review(id, { action: "approve" }, NOOR)).status).toBe(401);
+    expect((await review(id, { action: "maybe" }, ADMIN)).status).toBe(400);
+    expect(state.requests[0].status).toBe("pending");
+    expect(user(NOOR).accountType).toBe("Doctor");
+  });
+});
