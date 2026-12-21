@@ -10,6 +10,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { endChartLook } from "@/lib/patient/chartLooks";
 import { requestSource } from "@/lib/patient/chartAccessRecord";
+import { chartAccessGrants } from "@/db/schema";
+import { isAnotherVisitorsRow } from "@/lib/demo/visitorTargets";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,6 +25,18 @@ export async function POST(request: NextRequest) {
   if (!lookId) return NextResponse.json({ error: "Which look?" }, { status: 400 });
 
   try {
+    // A demo answers a look of another visitor's own account like a missing one.
+    if (
+      await isAnotherVisitorsRow(
+        session.userId,
+        chartAccessGrants,
+        chartAccessGrants.id,
+        chartAccessGrants.userId,
+        lookId,
+      )
+    ) {
+      return NextResponse.json({ error: "No such look" }, { status: 404 });
+    }
     const result = await endChartLook(session, lookId, body?.reason, requestSource(request));
     if (result.kind === "missing") return NextResponse.json({ error: "No such look" }, { status: 404 });
     if (result.kind === "already-ended") {

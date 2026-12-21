@@ -41,6 +41,9 @@ const BY_ID: Record<string, [call: string, times: number]> = {
   "app/api/messages/unread-count/[userId]/route.ts": ["isAnotherVisitorsAccount(session.userId, userId)", 1],
   "app/api/patient/care-team/route.ts": ["isAnotherVisitorsAccount(session.userId, ", 3],
   "app/api/admin/GET/user-notifications/route.ts": ["demoVisitorRowFilter(userNotifications.userId, session.userId)", 1],
+  "app/api/admin/POST/end-chart-look/route.ts": ["isAnotherVisitorsRow(", 1],
+  "app/api/admin/GET/chart-access/route.ts": ["demoVisitorRowFilter(chartAccessLog.userId, session.userId)", 1],
+  "app/api/admin/GET/chart-looks/route.ts": ["demoVisitorRowFilter(chartAccessGrants.userId, session.userId)", 1],
 };
 
 describe("lists of people on a demo", () => {

@@ -30,6 +30,11 @@ export interface ChartAccessFilters {
   from: Date | null;
   to: Date | null;
   action: ChartAccessAction | null;
+  /**
+   * Rows the reader may see, set by the route, never by the query string. A demo leaves other
+   * visitors' own accounts out (lib/demo/visitorTargets.ts); elsewhere it is unset.
+   */
+  visible?: SQL;
 }
 
 function dateParam(value: string | null): Date | null {
@@ -74,6 +79,7 @@ function whereOf(f: ChartAccessFilters): SQL | undefined {
   if (f.from) conditions.push(gte(chartAccessLog.occurredAt, f.from));
   if (f.to) conditions.push(lte(chartAccessLog.occurredAt, f.to));
   if (f.action) conditions.push(eq(chartAccessLog.action, f.action));
+  if (f.visible) conditions.push(f.visible);
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 
@@ -164,8 +170,10 @@ export async function readChartAccessForExport(
   return (rows as RawRow[]).map(toRecordRow);
 }
 
-/** The people who appear in the record, for the person filter. */
-export async function chartAccessPeople(): Promise<{ id: string; name: string | null; email: string | null }[]> {
+/** The people who appear in the record, for the person filter (`visible` as in the filters). */
+export async function chartAccessPeople(
+  visible?: SQL,
+): Promise<{ id: string; name: string | null; email: string | null }[]> {
   const rows = await db
     .selectDistinct({
       id: chartAccessLog.userId,
@@ -175,6 +183,7 @@ export async function chartAccessPeople(): Promise<{ id: string; name: string | 
     })
     .from(chartAccessLog)
     .leftJoin(users, eq(users.id, chartAccessLog.userId))
+    .where(visible)
     .limit(1000);
   return rows
     .map((r) => ({

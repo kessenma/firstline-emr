@@ -25,6 +25,8 @@ import {
   chartAccessRetentionDays,
   purgeExpiredChartAccessSoon,
 } from "@/lib/patient/chartAccessRecord";
+import { chartAccessLog } from "@/db/schema";
+import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
@@ -34,7 +36,9 @@ export async function GET(request: NextRequest) {
   try {
     await purgeExpiredChartAccessSoon();
     const params = request.nextUrl.searchParams;
-    const filters = parseChartAccessFilters(params);
+    // A demo shows each visitor the seeded staff's entries and their own, not other visitors'.
+    const visible = await demoVisitorRowFilter(chartAccessLog.userId, session.userId);
+    const filters = { ...parseChartAccessFilters(params), visible };
 
     if (params.get("format") === "csv") {
       const rows = await readChartAccessForExport(filters);
@@ -59,7 +63,7 @@ export async function GET(request: NextRequest) {
     const [{ rows, total }, retentionDays, people] = await Promise.all([
       readChartAccessPage(filters, page, limit),
       chartAccessRetentionDays(),
-      params.get("people") === "1" ? chartAccessPeople() : Promise.resolve(undefined),
+      params.get("people") === "1" ? chartAccessPeople(visible) : Promise.resolve(undefined),
     ]);
     return NextResponse.json(
       { rows, total, page, limit, retentionDays, ...(people ? { people } : {}) },

@@ -298,6 +298,73 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(await rowOf(await request(omar))).toBe(false);
   });
 
+  test("the chart access record and the 24-hour looks show seeded staff and the visitor's own", async () => {
+    const targets = await import("./visitorTargets");
+    const query = await import("@/lib/patient/chartAccessQuery");
+    const looks = await import("@/lib/patient/chartLooks");
+    const omar = seedId("users", "omar");
+    const [stranger] = await q<{ id: string }>(
+      `select u.id from users u join demo_visitors v on v.id = u.demo_visitor_id
+        where v.key_hash is distinct from $1 limit 1`,
+      [hashVisitorKey(adminKey)],
+    );
+    const [patient] = await q<{ id: string }>("select id from patients order by id limit 1");
+    for (const userId of [stranger.id, doctorCopy, omar]) {
+      await pool.query(
+        `insert into chart_access_log (user_id, patient_id, action, source, occurred_at)
+         values ($1, $2, 'open', 'web', now())`,
+        [userId, patient.id],
+      );
+      await pool.query(
+        `insert into chart_access_grants (user_id, patient_id, reason, expires_at)
+         values ($1, $2, 'test', now() + interval '1 hour')`,
+        [userId, patient.id],
+      );
+    }
+
+    const visible = await targets.demoVisitorRowFilter(schema.chartAccessLog.userId, adminCopy);
+    expect(visible).toBeTruthy();
+    const all = query.parseChartAccessFilters(new URLSearchParams());
+    const page = await query.readChartAccessPage({ ...all, visible }, 1, 200);
+    const people = page.rows.map((r) => r.user.id);
+    expect(people).toContain(doctorCopy);
+    expect(people).toContain(omar);
+    expect(people).not.toContain(stranger.id);
+    expect(page.total).toBe(page.rows.length);
+    const exported = await query.readChartAccessForExport({ ...all, visible });
+    expect(exported.map((r) => r.user.id)).not.toContain(stranger.id);
+    // Asking for the other visitor by id finds nothing.
+    const byId = query.parseChartAccessFilters(new URLSearchParams({ userId: stranger.id }));
+    expect((await query.readChartAccessPage({ ...byId, visible }, 1, 50)).total).toBe(0);
+    const names = (await query.chartAccessPeople(visible)).map((p) => p.id);
+    expect(names).toContain(omar);
+    expect(names).not.toContain(stranger.id);
+    // Without the filter (any server that isn't a demo) every entry is there.
+    expect((await query.readChartAccessPage(all, 1, 200)).rows.map((r) => r.user.id)).toContain(stranger.id);
+
+    const lookFilter = await targets.demoVisitorRowFilter(schema.chartAccessGrants.userId, adminCopy);
+    const running = (await looks.activeLooksForAdmin(new Date(), lookFilter)).map((l) => l.user.id);
+    expect(running).toContain(doctorCopy);
+    expect(running).toContain(omar);
+    expect(running).not.toContain(stranger.id);
+    // Ending another visitor's look by id is refused like a missing one.
+    const [strangersLook] = await q<{ id: string }>(
+      "select id from chart_access_grants where user_id = $1",
+      [stranger.id],
+    );
+    const lookOf = (id: string) =>
+      targets.isAnotherVisitorsRow(
+        adminCopy,
+        schema.chartAccessGrants,
+        schema.chartAccessGrants.id,
+        schema.chartAccessGrants.userId,
+        id,
+      );
+    expect(await lookOf(strangersLook.id)).toBe(true);
+    const [omarsLook] = await q<{ id: string }>("select id from chart_access_grants where user_id = $1", [omar]);
+    expect(await lookOf(omarsLook.id)).toBe(false);
+  });
+
   test("a signed-in request moves the copy's last use forward", async () => {
     await pool.query(
       "update demo_visitors set last_seen_at = now() - interval '23 hours' where id = (select demo_visitor_id from users where id = $1)",

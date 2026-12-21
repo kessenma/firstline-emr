@@ -9,14 +9,18 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { activeLooksForAdmin } from "@/lib/patient/chartLooks";
+import { chartAccessGrants } from "@/db/schema";
+import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!session.isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   try {
+    // A demo shows each visitor the seeded staff's looks and their own, not other visitors'.
+    const visible = await demoVisitorRowFilter(chartAccessGrants.userId, session.userId);
     return NextResponse.json(
-      { looks: await activeLooksForAdmin() },
+      { looks: await activeLooksForAdmin(new Date(), visible) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

@@ -4,7 +4,7 @@
 // the signed-in person's own running looks, the admin's list, and ending one early. Each start
 // and early end is also written to the record of chart access (chartAccessRecord.ts).
 
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { chartAccessGrants, patients, users } from "@/db/schema";
@@ -122,8 +122,14 @@ export interface AdminLookRow extends ChartLook {
   patient: { id: string; displayName: string };
 }
 
-/** Every look running now, newest first (the admin's list). */
-export async function activeLooksForAdmin(now: Date = new Date()): Promise<AdminLookRow[]> {
+/**
+ * Every look running now, newest first (the admin's list). `visible` narrows it to the looks
+ * the reader may see (a demo leaves other visitors' own accounts out).
+ */
+export async function activeLooksForAdmin(
+  now: Date = new Date(),
+  visible?: SQL,
+): Promise<AdminLookRow[]> {
   const holder = alias(users, "holder");
   const rows = await db
     .select({
@@ -138,7 +144,7 @@ export async function activeLooksForAdmin(now: Date = new Date()): Promise<Admin
     .from(chartAccessGrants)
     .leftJoin(holder, eq(holder.id, chartAccessGrants.userId))
     .leftJoin(patients, eq(patients.id, chartAccessGrants.patientId))
-    .where(and(isNull(chartAccessGrants.revokedAt), gt(chartAccessGrants.expiresAt, now)))
+    .where(and(isNull(chartAccessGrants.revokedAt), gt(chartAccessGrants.expiresAt, now), visible))
     .orderBy(desc(chartAccessGrants.grantedAt))
     .limit(500);
   return rows.map((r) => ({
