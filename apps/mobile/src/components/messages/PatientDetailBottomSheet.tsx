@@ -116,8 +116,9 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
         ? parseJsonArray(patientRow.specialties)
         : card?.specialties ?? null,
       careTeam: patientRow ? parseJsonArray(patientRow.care_team) : null,
+      id: patientId,
     } as any);
-  }, [patientRow, card, checkChartAccess]);
+  }, [patientRow, card, checkChartAccess, patientId]);
   const canOpenChart = access?.allowed === true;
   // Allergies are rows in patient_list_items (clinical_lists bucket); removed rows never sync.
   const allergyQuery = usePowerSyncQuery<any>(

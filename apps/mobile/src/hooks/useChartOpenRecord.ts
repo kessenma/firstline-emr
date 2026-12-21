@@ -4,10 +4,12 @@
 //   opened (queued while offline).
 // - useChartOpenQueueDrain(enabled): send queued opens when the phone is online, and every
 //   minute while some wait. Mounted once, in MainNavigator.
+// - useChartLookRefresh(userId, isDoctor): the person's running 24-hour looks. Same place.
 
 import { useEffect, useRef, useState } from 'react';
 import { usePowerSync, useSyncConnection } from './powersync';
 import { drainQueuedChartOpens, recordChartOpenNow } from '../services/chartOpenRecord';
+import { refreshChartLooks, useChartLookStore } from '../stores/useChartLookStore';
 
 const RETRY_EVERY_MS = 60_000;
 
@@ -47,4 +49,30 @@ export function useChartOpenQueueDrain(enabled: boolean): void {
       })
       .catch((err) => console.warn('[ChartOpen] drain failed:', err instanceof Error ? err.message : err));
   }, [enabled, isConnected, isInitialized, service, tick]);
+}
+
+/**
+ * Keep the person's running 24-hour looks known (stores/useChartLookStore.ts): fetched when
+ * the phone is online and again every ten minutes. Only doctors are ever refused a chart.
+ */
+export function useChartLookRefresh(userId: string | null | undefined, isDoctor: boolean): void {
+  const { isConnected } = useSyncConnection();
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!userId || !isDoctor || !isConnected) return;
+    const timer = setInterval(() => setTick((t) => t + 1), 10 * 60_000);
+    return () => clearInterval(timer);
+  }, [userId, isDoctor, isConnected]);
+
+  useEffect(() => {
+    if (!userId) return;
+    if (useChartLookStore.getState().owner !== userId) {
+      useChartLookStore.getState().setLooks(userId, []);
+    }
+    if (!isDoctor || !isConnected) return;
+    refreshChartLooks(userId).catch((err) =>
+      console.warn('[ChartLook] refresh failed:', err instanceof Error ? err.message : err),
+    );
+  }, [userId, isDoctor, isConnected, tick]);
 }

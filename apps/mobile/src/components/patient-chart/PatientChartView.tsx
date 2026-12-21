@@ -10,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChartLookBanner } from './ChartLookBanner';
 import {
   User,
   FileText,
@@ -272,6 +273,8 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         </View>
         <View style={styles.headerButton} />
       </View>
+      {/* A chart opened through a 24-hour look says so while the look lasts. */}
+      {patientInfo?.id ? <ChartLookBanner patientId={patientInfo.id} /> : null}
 
       {/* Anesthesia record (Beta): renders nothing unless the organization switched it on. */}
       {patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
