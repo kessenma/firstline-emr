@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { checkPatientAccess } from "@/lib/clinical/access";
 import { buildExportPayload } from "@/lib/export/chartPdf";
 import { loadChartPdfRows } from "@/lib/export/loadChartPdf";
+import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 
 export async function GET(
   request: NextRequest,
@@ -28,6 +29,13 @@ export async function GET(
     if (!rows) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
+
+    await recordChartAccess({
+      userId: access.session.userId,
+      patientId,
+      action: "export",
+      source: requestSource(request),
+    });
 
     // Anonymous leaves out names, contact details, staff and message text.
     return NextResponse.json(buildExportPayload(rows, mode), { status: 200 });

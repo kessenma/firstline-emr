@@ -1,6 +1,7 @@
 // apps/web/components/patient-dashboard/ChatThreadModal.tsx
 "use client";
 
+import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { ChatThreadView } from "@/components/messages/ChatThreadView";
 import type { PatientWithMessages } from "./types/patient-table-types";
@@ -13,21 +14,54 @@ interface ChatThreadModalProps {
   language?: string;
 }
 
+type ChatState =
+  | { kind: "loading" }
+  | { kind: "ready"; chatId: string }
+  | { kind: "refused"; message: string };
+
+/**
+ * The patient's Telegram chat over the dashboard. The list carries no chat
+ * ids (the chat belongs to the chart), so the modal reads it from the chart:
+ * GET /api/patient/{id} applies the chart rule.
+ */
 export function ChatThreadModal({
   isOpen,
   onClose,
   patient,
   language,
 }: ChatThreadModalProps) {
-  console.log("🔍 ChatThreadModal received patient:", {
-    id: patient?.id,
-    firstName: patient?.firstName,
-    lastName: patient?.lastName,
-    telegramChatId: patient?.telegramChatId,
-    isOpen,
-  });
+  const [state, setState] = useState<ChatState>({ kind: "loading" });
+  const patientId = patient?.id;
 
-  if (!patient?.telegramChatId) {
+  useEffect(() => {
+    if (!isOpen || !patientId) return;
+    let cancelled = false;
+    setState({ kind: "loading" });
+    fetch(`/api/patient/${encodeURIComponent(patientId)}`, { credentials: "same-origin" })
+      .then(async (res) => {
+        const body = await res.json().catch(() => null);
+        if (cancelled) return;
+        const chatId = res.ok ? body?.patient?.telegramChatId : null;
+        if (typeof chatId === "string" && chatId) {
+          setState({ kind: "ready", chatId });
+        } else if (res.status === 403) {
+          setState({
+            kind: "refused",
+            message: "Open the chart first: this chat belongs to a chart you can't see yet.",
+          });
+        } else {
+          setState({ kind: "refused", message: "This patient has no Telegram chat." });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setState({ kind: "refused", message: "Could not load the chat." });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, patientId]);
+
+  if (!patient?.hasTelegram) {
     return null;
   }
 
@@ -42,16 +76,22 @@ export function ChatThreadModal({
       noPadding={true}
       contentClassName="!p-0 !overflow-hidden !flex-1"
     >
-      <ChatThreadView
-        id={patient.telegramChatId}
-        language={language}
-        patientDetails={{
-          firstName: patient.firstName || "",
-          lastName: patient.lastName || "",
-          id: String(patient.id),
-        }}
-        isEmbedded={true}
-      />
+      {state.kind === "ready" ? (
+        <ChatThreadView
+          id={state.chatId}
+          language={language}
+          patientDetails={{
+            firstName: patient.firstName || "",
+            lastName: patient.lastName || "",
+            id: String(patient.id),
+          }}
+          isEmbedded={true}
+        />
+      ) : (
+        <p className="p-6 text-sm text-muted-foreground">
+          {state.kind === "loading" ? "Loading the chat…" : state.message}
+        </p>
+      )}
     </Modal>
   );
 }

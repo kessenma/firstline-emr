@@ -35,6 +35,7 @@ export * from "./organization";
 export * from "./staffBot";
 export * from "./adminSetupChecklist";
 export * from "./dataExchange";
+export * from "./chartAccess";
 export * from "./patientListItems";
 export * from "./encounters";
 export * from "./demoState";

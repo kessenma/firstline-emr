@@ -62,6 +62,8 @@ export interface PatientAccessFacts {
   careTeam: ChartAccessCareTeamMember[] | null;
   /** Active rows in patient_care_team. */
   careTeamUserIds: string[];
+  /** Users with a 24-hour look at this chart running now. */
+  lookUserIds?: string[];
 }
 
 export interface MediaAccessLookups {

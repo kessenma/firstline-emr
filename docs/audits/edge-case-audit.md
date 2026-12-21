@@ -347,3 +347,13 @@ They are fixed in their own branches after Kyle says go.
   chart view and Wi-Fi-only per person, the sign-out sheet shows the app's storage next to the
   phone's, and offline photos end with one summary toast. Web tests 2612 → 2622, shared 597 → 601, phone jest 1371 →
   1404 (failing suites App and SharedComponents before and after); types unchanged.
+- 2026-12-21: who sees which chart, on `feat/chart-access-model` (8 commits + this note, from
+  main): patient lists (web routes, dashboard, search, phone search) carry the shared list
+  fields only; a record of chart access (web and phone opens, exports, 24-hour looks with their
+  reasons) with an admin view, CSV export and retention; doctors see their care team and
+  specialty charts, anyone else's for 24 hours with a reason, and admins can end a look early.
+  web 2612 → 2662 pass, 0 fail; jest 1371 → 1388 passed, failing suites App and
+  SharedComponents before and after; shared 597 → 606; types 0 errors (web: the known
+  `migrate-license-keys` one); migrations 0084 and 0085 (after
+  0083 of `feat/admin-device-settings`). Sync scoping on the phone is not in
+  this branch: `docs/features/chart-access-sync.md`.

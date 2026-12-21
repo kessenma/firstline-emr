@@ -319,7 +319,7 @@ describe("noticing a change", () => {
     for (const route of POSTS_THAT_ONLY_READ) {
       const source = readFileSync(join(webRoot, "app", route, "route.ts"), "utf8");
       // It reads itself, or through the one read helper checked below.
-      expect(`${route}: ${source.includes(".select(") || source.includes("getUnreadCount(")}`).toBe(
+      expect(`${route}: ${source.includes(".select(") || source.includes("getBatchUnreadCounts(")}`).toBe(
         `${route}: true`,
       );
       for (const write of [".insert(", ".update(", ".delete(", ".execute(", ".transaction("]) {
@@ -337,16 +337,16 @@ describe("noticing a change", () => {
           : `${route}: `,
       );
     }
-    // The one helper used: getUnreadCount is a single select.
+    // The one helper used: getBatchUnreadCounts is a single select.
     const batch = readFileSync(
       join(webRoot, "app/api/telegram/unread-messages/batch/route.ts"),
       "utf8",
     );
     expect(batch.match(/import \{([^}]+)\} from "@\/lib\/telegram-db-helpers"/)?.[1].trim()).toBe(
-      "getUnreadCount",
+      "getBatchUnreadCounts",
     );
     const helper = readFileSync(join(webRoot, "lib/telegram-db-helpers.ts"), "utf8");
-    const start = helper.indexOf("export async function getUnreadCount");
+    const start = helper.indexOf("export async function getBatchUnreadCounts");
     const body = helper.slice(start, helper.indexOf("\nexport ", start + 1));
     expect(start).toBeGreaterThan(0);
     expect(body).toContain(".select(");

@@ -66,6 +66,9 @@ export const organizationProfile = pgTable(
     blockScreenshots: boolean("block_screenshots").default(true).notNull(),
     // The patient's care-team lead may delete the patient as well as admins (default off).
     leadsDeletePatients: boolean("leads_delete_patients").default(false).notNull(),
+    // How long the chart access record is kept, in days (null: six years,
+    // DEFAULT_CHART_ACCESS_RETENTION_DAYS in @firstline/shared/care-team).
+    chartAccessRetentionDays: integer("chart_access_retention_days"),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

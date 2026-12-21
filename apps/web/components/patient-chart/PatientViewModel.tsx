@@ -23,6 +23,7 @@ import { CircleLoader } from 'react-spinners';
 import { CareTeamSection } from './care-team/CareTeamSection';
 import { CareTeamModal } from './care-team/CareTeamModal';
 import { RequestChartAccessModal } from './care-team/RequestChartAccessModal';
+import { ChartLookBanner } from './care-team/ChartLookBanner';
 import { joinPromptFor } from './care-team/joinPrompt';
 import { useSession } from 'next-auth/react';
 import { evaluateChartAccess } from '@firstline/shared/care-team';
@@ -66,6 +67,7 @@ const PatientDashboardContent: React.FC = () => {
         isExpanded,
         toggleExpand,
         chartAccessDenied,
+        chartLookEndsAt,
     } = usePatientDashboard();
     const { focus: visitFocus } = useVisits();
     // The anesthesia record is a beta feature: without it the chart has no such section.
@@ -530,6 +532,8 @@ const PatientDashboardContent: React.FC = () => {
             specialties: patientViewModel?.patient?.specialties,
             careTeam: patientViewModel?.patient?.careTeam as any,
         },
+        // The server opened this chart through the person's 24-hour look.
+        hasChartLook: !!chartLookEndsAt,
     });
     // The server applies the same rule and answers 403 for a chart this user
     // can't open (no chart data comes back then), so that case shows the
@@ -557,7 +561,9 @@ const PatientDashboardContent: React.FC = () => {
                     message={prompt.message}
                     onGranted={() => {
                         joinedRef.current = true;
-                        fetchPatientData?.();
+                        // Reload: the chart's blocks fetched while refused and
+                        // would keep their "not found" until reloaded.
+                        window.location.reload();
                     }}
                 />
             </div>
@@ -566,6 +572,9 @@ const PatientDashboardContent: React.FC = () => {
 
     return (
         <div ref={printRef} className="container mx-auto px-4 py-8 overflow-hidden pt-24">
+            {chartLookEndsAt && !isExporting && (
+                <ChartLookBanner endsAt={chartLookEndsAt} onJoin={() => setIsCareTeamModalOpen(true)} />
+            )}
             {/* Left out while the export view is up: react-to-print copies this element, and
                 print:hidden alone didn't keep the buttons out of every browser's PDF. */}
             {!isExporting && (

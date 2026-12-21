@@ -84,7 +84,39 @@ export interface Patient {
   rxOrders?: import('@firstline/shared/patient').RxOrderBase[];
 }
 
-export interface PatientWithMessages extends Patient {
+/**
+ * A patient as the dashboard list shows it: the shared list fields
+ * (PATIENT_LIST_FIELDS in @firstline/shared/patient-dashboard) only. Contact
+ * details, date of birth and the clinical record are read in the chart.
+ */
+export type PatientListItem = Pick<
+  Patient,
+  | 'id'
+  | 'firstName'
+  | 'lastName'
+  | 'status'
+  | 'priority'
+  | 'hospital'
+  | 'specialties'
+  | 'missionId'
+  | 'careTeam'
+  | 'dashboardNotes'
+  | 'chiefComplaint'
+  | 'triagedBy'
+  | 'coordinator_id'
+  | 'city'
+  | 'country'
+  | 'language'
+  | 'genderPreference'
+  | 'createdAt'
+  | 'updatedAt'
+> & {
+  /** Whether the patient has a Telegram chat (the chat opens with the chart). */
+  hasTelegram: boolean;
+  hasSpecialtyWithoutDoctors?: boolean;
+};
+
+export interface PatientWithMessages extends PatientListItem {
   unreadMessages: number;
 }
 

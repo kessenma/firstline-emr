@@ -118,7 +118,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
       console.warn('[PatientCardMessage] access lookup failed, using card payload', err);
     }
 
-    const access = checkChartAccess({ specialties, careTeam } as any);
+    const access = checkChartAccess({ specialties, careTeam, id: patientId } as any);
     if (!access.allowed) {
       setBlockedAccess({ patientId, message: access.message });
       return;

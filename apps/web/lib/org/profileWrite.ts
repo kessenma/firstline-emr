@@ -34,6 +34,7 @@ export type OrgProfilePatch = Partial<{
   pushDetailLevel: PushDetailLevel;
   blockScreenshots: boolean;
   leadsDeletePatients: boolean;
+  chartAccessRetentionDays: number | null;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */

@@ -55,6 +55,7 @@ export type AdminSectionId =
   | 'staff-bot'
   | 'medical-orders'
   | 'care-team-conflicts'
+  | 'chart-access-record'
   | 'telegram-bot-settings'
   | 'organization-profile'
   | 'privacy-settings'
@@ -99,6 +100,7 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // Clinical Operations
   { id: 'medical-orders', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
   { id: 'care-team-conflicts', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
+  { id: 'chart-access-record', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
 
   // Patient Intake
   { id: 'telegram-bot-settings', title: 'Telegram Bot Settings', subtitle: 'Patient intake configuration', category: 'patientIntake' },

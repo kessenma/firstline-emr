@@ -61,6 +61,7 @@ const POST_BASELINE_FILES = [
   "add_patient_realtime_trigger.sql",
   "add_telegram_realtime_trigger.sql",
   "2025_12_19_01_add_composite_indexes.sql",
+  "chart_access_log_append_only.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

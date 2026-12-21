@@ -23,9 +23,10 @@ import {
   loadCareTeamLeadIds,
   denySpecialtyChange,
   denyUnlessChartAccess,
-  denyWithJoinPrompt,
+  checkWithJoinPrompt,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 
 // UUID validation regex
@@ -59,8 +60,11 @@ export async function GET(
 
     // The chart rule (lib/patient/chartAccess.ts). A chart the user can't
     // open answers 403 with the join prompt's text.
-    const denied = await denyWithJoinPrompt(session, patientId);
-    if (denied) return denied;
+    // On success the check says how the chart opened: the reply carries it so a
+    // chart opened through a 24-hour look can say so (and until when).
+    const gate = await checkWithJoinPrompt(session, patientId);
+    if ("denied" in gate) return gate.denied;
+    const access = gate.allowed;
 
     // Fetch patient with coordinator details
     const patient = await db
@@ -147,7 +151,19 @@ export async function GET(
       .from(patientMedia)
       .where(eq(patientMedia.patientId, patientId));
 
-    return NextResponse.json({ patient: { ...patient[0], photos } });
+    // The record of chart access (lib/patient/chartAccessRecord.ts); a failed
+    // write doesn't stop the chart from opening.
+    await recordChartAccess({
+      userId: session.userId,
+      patientId,
+      action: "open",
+      source: requestSource(request),
+    });
+
+    return NextResponse.json({
+      patient: { ...patient[0], photos },
+      chartAccess: { allowed: true, reason: access.reason, lookEndsAt: access.lookEndsAt ?? null },
+    });
   } catch (error) {
     console.error("[Error] Error fetching patient:", error);
     return NextResponse.json(
@@ -592,6 +608,12 @@ export async function DELETE(
 
     await deletePatientRecorded(id);
     console.info("[patient-delete] patient", id, "deleted by", session.userId);
+    await recordChartAccess({
+      userId: session.userId,
+      patientId: id,
+      action: "delete",
+      source: requestSource(request),
+    });
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,
