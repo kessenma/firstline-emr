@@ -322,3 +322,8 @@ They are fixed in their own branches after Kyle says go.
   SharedComponents before and after; types 0 errors at every commit. Pixel against the demo
   (release build): an older build's session survived the update and a relaunch, sign-out with
   and without removing data. Android now also finds the local database when clearing it.
+- 2026-12-21: user docs updated for the merged phases on `docs/edge-audit-updates` (apps/docs
+  only): account type requests and the profile log, denying accounts, care team and prescribing
+  rules, 2FA add and remove, push detail level, phone sign-out and session messages, offline
+  photos and refused changes, the phone admin tab, and the self-hosting notes (sync rules,
+  `powersync` publication, migration 0082). Docs build, code-refs and internal links clean.
