@@ -85,7 +85,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
         }
 
         console.log('🔐 Registering new passkey for:', email);
-        await register(email, user.id);
+        await register(email, { userId: user.id });
 
         console.log('✅ Passkey registered successfully');
         Alert.alert('Success', 'Passkey added successfully!');

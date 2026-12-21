@@ -6,7 +6,7 @@ import React, { useState, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Smartphone, Fingerprint, Loader2, Check } from "lucide-react";
-import { usePasskey } from "@/hooks/usePasskey";
+import { PASSKEY_REGISTRATION_STORAGE_KEY, usePasskey } from "@/hooks/usePasskey";
 import Image from "next/image";
 
 export default function Setup2FAPage() {
@@ -89,8 +89,13 @@ export default function Setup2FAPage() {
     if (!email) return;
     setPasskeyLoading(true);
     try {
-      const result = await registerPasskey(email);
+      // Signed in (setup checklist): the session cookie proves the account.
+      // Sent here by sign-in: the token sign-in stored after the password.
+      const registrationToken =
+        sessionStorage.getItem(PASSKEY_REGISTRATION_STORAGE_KEY) ?? undefined;
+      const result = await registerPasskey(email, { registrationToken });
       if (result?.verified) {
+        sessionStorage.removeItem(PASSKEY_REGISTRATION_STORAGE_KEY);
         setPasskeyRegistered(true);
       }
     } catch {

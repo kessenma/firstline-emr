@@ -27,7 +27,7 @@ import { BareResourceFetcher } from 'react-native-executorch-bare-resource-fetch
 import { DatabaseProvider } from './src/contexts/DatabaseContext';
 import { ThemeProvider } from './src/contexts/ThemeContext';
 import { AdminProvider } from './src/contexts/AdminContext';
-import { AuthProvider } from './src/contexts/AuthContext';
+import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { TabBarVisibilityProvider } from './src/contexts/TabBarVisibilityContext';
 import { DownloadProgressProvider } from './src/contexts/DownloadProgressContext';
 import { TranscriptionJobsProvider } from './src/contexts/TranscriptionJobsContext';
@@ -35,9 +35,9 @@ import { BottomSheetManagerProvider } from './src/contexts/BottomSheetManagerCon
 import { PowerSyncProvider } from './src/hooks/powersync/usePowerSync';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { LoadingScreen } from './src/components/ui/LoadingScreen';
-import { MainNavigator, SessionUser } from './src/navigation/MainNavigator';
-import { authService } from './src/services/AuthService';
-import { getBaseUrl, getApiUrl, getActiveBaseUrl, isServerChosen } from './src/config';
+import { MainNavigator } from './src/navigation/MainNavigator';
+import type { SessionUser } from './src/types/session';
+import { getActiveBaseUrl, isServerChosen } from './src/config';
 import LoginScreen from './src/screens/LoginScreen';
 import ServerChoiceScreen, { type DemoStart } from './src/screens/ServerChoiceScreen';
 import { AppLinkHost } from './src/components/AppLinkHost';
@@ -45,7 +45,6 @@ import { sessionEvents } from './src/services/sessionEvents';
 import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
-import { pushNotificationService } from './src/services/PushNotificationService';
 import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
@@ -53,6 +52,7 @@ import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt'
 import { DemoFrame } from './src/components/demo/DemoFrame';
 import { installDemoUploadGuard } from './src/services/demoUploads';
 import { installDemoMediaCleanup } from './src/services/demoMedia';
+import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -123,6 +123,10 @@ installDemoUploadGuard();
 // on sign-out and on leaving the demo.
 installDemoMediaCleanup();
 
+// The call directory's cache belongs to the person signed in: emptied on sign-out and when
+// the local data is cleared for someone else.
+installCallDirectoryCleanup();
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -157,284 +161,9 @@ export default function App() {
     initGoLinks();
   }, []);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
-  // "Your organization's address" (ServerChoiceScreen) comes before the sign-in form until
-  // a server is chosen, and again on "Change" or a firstline://connect link.
-  const [serverChosen, setServerChosen] = useState(() => isServerChosen());
-  const [serverChoice, setServerChoice] = useState<{
-    open: boolean;
-    initialServer: string | null;
-    key: number;
-  }>({ open: false, initialServer: null, key: 0 });
-  // Set by a demo server's confirm card: go straight in, or open the sign-in form
-  // (docs/features/demo-mode-contract.md, section 6). Null for every other server.
-  const [demoStart, setDemoStart] = useState<DemoStart | null>(null);
-  const [isRestoringSession, setIsRestoringSession] = useState(true);
-  const [initError, setInitError] = useState<Error | null>(null);
-  const [isNavigatorReady, setIsNavigatorReady] = useState(false);
-  const [_authScreen, setAuthScreen] = useState<'login' | 'signup'>('login');
-  // Keep signup mounted during exit animation so it can slide back down
-  const [signupMounted, setSignupMounted] = useState(false);
-  const signupTranslateY = useSharedValue(Dimensions.get('window').height);
-
-  const signupAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: signupTranslateY.value }],
-  }));
-
-  const handleNavigateToSignup = useCallback(() => {
-    setSignupMounted(true);
-    setAuthScreen('signup');
-    signupTranslateY.value = Dimensions.get('window').height;
-    signupTranslateY.value = withTiming(0, {
-      duration: 400,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [signupTranslateY]);
-
-  const handleBackToLogin = useCallback(() => {
-    const screenH = Dimensions.get('window').height;
-    signupTranslateY.value = withTiming(screenH, {
-      duration: 350,
-      easing: Easing.in(Easing.cubic),
-    }, () => {
-      runOnJS(setAuthScreen)('login');
-      runOnJS(setSignupMounted)(false);
-    });
-  }, [signupTranslateY]);
-
-  // WaitingRoom slide-up overlay (same pattern as signup)
-  const [waitingRoomOverlay, setWaitingRoomOverlay] = useState(false);
-  const waitingRoomTranslateY = useSharedValue(Dimensions.get('window').height);
-
-  const waitingRoomAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: waitingRoomTranslateY.value }],
-  }));
-
-  const finalizeWaitingRoom = useCallback(() => {
-    setIsAuthenticated(true);
-    setInitError(null);
-    setWaitingRoomOverlay(false);
-    setSignupMounted(false);
-  }, []);
-
-  // Restore session on app launch
-  const restoreSession = useCallback(async () => {
-    console.log('🚀 App starting - checking for saved session...');
-    console.log('🌐 Current API URL:', getApiUrl());
-    console.log('🌐 Current Base URL:', getBaseUrl());
-    setInitError(null);
-    setIsRestoringSession(true);
-
-    // Add safety check for auth service
-    if (!authService || !authService.setBaseUrl) {
-      console.error('❌ AuthService not properly initialized');
-      setInitError(new Error('Authentication service not available'));
-      setIsRestoringSession(false);
-      return;
-    }
-
-    // Set the base URL for auth service
-    authService.setBaseUrl(getBaseUrl());
-
-    try {
-      const result = await authService.restoreSession();
-
-      if (result.success && result.user) {
-        console.log('✅ Session restored successfully:', result.user.email);
-
-        // Validate user object has required properties
-        if (!result.user.id || !result.user.email) {
-          console.error('❌ Invalid user object received:', result.user);
-          throw new Error('Invalid user data');
-        }
-
-        setCurrentUser(result.user);
-        setIsAuthenticated(true);
-
-        // Initialize push notifications for authenticated user with longer delay
-        setTimeout(() => {
-          if (pushNotificationService && pushNotificationService.initialize) {
-            pushNotificationService.initialize().catch(error => {
-              console.error('Failed to initialize push notifications:', error);
-            });
-          }
-        }, 3000); // Further increased delay to ensure app is fully loaded
-      } else {
-        console.log('ℹ️ No valid session to restore:', result.error);
-      }
-    } catch (error) {
-      console.error('❌ Error during session restoration:', error);
-      setInitError(error as Error);
-    } finally {
-      setIsRestoringSession(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    // Add a small delay before starting session restoration
-    const initTimer = setTimeout(() => {
-      restoreSession();
-    }, 100);
-
-    return () => clearTimeout(initTimer);
-  }, [restoreSession]);
-
-  // Delay navigator readiness to avoid race conditions
-  useEffect(() => {
-    if (isAuthenticated && currentUser && !isRestoringSession) {
-      // Validate current user before setting navigator ready
-      if (!currentUser.id || !currentUser.email) {
-        console.error('❌ [App] Invalid currentUser state:', currentUser);
-        setInitError(new Error('Invalid user session'));
-        return;
-      }
-
-      const timer = setTimeout(() => {
-        console.log('📱 [App] Setting navigator ready after delay');
-        setIsNavigatorReady(true);
-      }, 800); // Increased delay for better stability
-
-      return () => clearTimeout(timer);
-    }
-  }, [isAuthenticated, currentUser, isRestoringSession]);
-
-  const handleLoginSuccess = (user: SessionUser) => {
-    console.log('User logged in:', user);
-
-    if (user.authorized === false) {
-      // Unauthorized: slide WaitingRoom up over the current screen
-      setCurrentUser(user);
-      setWaitingRoomOverlay(true);
-      waitingRoomTranslateY.value = Dimensions.get('window').height;
-      waitingRoomTranslateY.value = withTiming(0, {
-        duration: 400,
-        easing: Easing.out(Easing.cubic),
-      }, () => {
-        runOnJS(finalizeWaitingRoom)();
-      });
-      return;
-    }
-
-    setCurrentUser(user);
-    setIsAuthenticated(true);
-    setInitError(null);
-    // Used up: a later sign-out shows the sign-in screen without entering again.
-    setDemoStart(null);
-
-    // Delay navigator readiness for new login
-    setTimeout(() => {
-      setIsNavigatorReady(true);
-    }, 500);
-  };
-
-  const openServerChoice = useCallback((initialServer: string | null = null) => {
-    setSignupMounted(false);
-    setAuthScreen('login');
-    setDemoStart(null);
-    setServerChoice((prev) => ({ open: true, initialServer, key: prev.key + 1 }));
-  }, []);
-
-  const handleServerChosen = useCallback((start?: DemoStart) => {
-    setDemoStart(start ?? null);
-    setServerChosen(true);
-    setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
-  }, []);
-
-  const closeServerChoice = useCallback(() => {
-    setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
-  }, []);
-
-  const handleLogout = async () => {
-    console.log('🔓 Logging out...');
-    setIsNavigatorReady(false);
-    try {
-      await authService.logout();
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-    setCurrentUser(null);
-    setIsAuthenticated(false);
-    setInitError(null);
-    setAuthScreen('login');
-    setSignupMounted(false);
-    setWaitingRoomOverlay(false);
-  };
-
-  // A sign-out from anywhere (Settings → Server, a connect link, the profile screen) returns
-  // here to the sign-in form.
-  const handleLogoutRef = useRef(handleLogout);
-  handleLogoutRef.current = handleLogout;
-  useEffect(
-    () =>
-      sessionEvents.onSignedOut(() => {
-        void handleLogoutRef.current();
-      }),
-    [],
-  );
-
   // The local database was cleared for another organization or person: drop cached
   // server answers too, so nothing from the previous one shows after the next sign-in.
   useEffect(() => sessionEvents.onLocalDataCleared(() => queryClient.clear()), []);
-
-  // "Leave the demo" forgot its server: back to "Your organization's address".
-  useEffect(
-    () =>
-      sessionEvents.onServerForgotten(() => {
-        setDemoStart(null);
-        setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
-        setServerChosen(isServerChosen());
-      }),
-    [],
-  );
-
-  // Handle when user gets approved (called from WaitingRoom)
-  const handleApprovalGranted = useCallback(() => {
-    console.log('✅ [App] User approved! Updating state...');
-    if (currentUser) {
-      // Update the user's authorized status
-      setCurrentUser({ ...currentUser, authorized: true });
-    }
-    // The MainNavigator will now render since authorized is true
-  }, [currentUser]);
-
-  // Determine if the app is still loading (session restore or navigator init)
-  const isAppLoading = isRestoringSession || (isAuthenticated && currentUser && !isNavigatorReady);
-  const loadingMessage = isRestoringSession ? 'Restoring session...' : 'Preparing workspace...';
-
-  // Show error screen if initialization failed
-  if (initError) {
-    return (
-      <ErrorBoundary>
-        <GestureHandlerRootView style={[styles.container, { backgroundColor: rootBg }]}>
-          <SafeAreaProvider>
-            <View style={[styles.errorContainer, { backgroundColor: rootBg }]}>
-              <Text style={styles.errorIcon}>⚠️</Text>
-              <Text style={styles.errorTitle}>Initialization Error</Text>
-              <Text style={styles.errorMessage}>
-                {initError.message || 'Failed to initialize the app'}
-              </Text>
-              <TouchableOpacity
-                style={styles.retryButton}
-                onPress={restoreSession}
-              >
-                <Text style={styles.retryButtonText}>Try Again</Text>
-              </TouchableOpacity>
-            </View>
-          </SafeAreaProvider>
-        </GestureHandlerRootView>
-      </ErrorBoundary>
-    );
-  }
-
-  console.log(
-    '📱 [App] Rendering, authenticated:',
-    isAuthenticated,
-    'user:',
-    currentUser?.email,
-    'navigatorReady:',
-    isNavigatorReady,
-  );
 
   return (
     <ErrorBoundary
@@ -470,169 +199,7 @@ export default function App() {
                           <BottomSheetManagerProvider>
                           <BottomSheetModalProvider>
                           <ThemedStatusBar />
-                          {(() => {
-                        try {
-                          // Check if user is authenticated but not yet approved
-                          if (
-                            isAuthenticated &&
-                            currentUser &&
-                            currentUser.authorized === false
-                          ) {
-                            console.log(
-                              '📱 [App] Rendering WaitingRoomScreen for unapproved user:',
-                              currentUser.email,
-                            );
-                            return (
-                              <DemoFrame>
-                                <WaitingRoomScreen
-                                  user={currentUser}
-                                  onLogout={handleLogout}
-                                  onApproved={handleApprovalGranted}
-                                />
-                              </DemoFrame>
-                            );
-                          }
-
-                          if (
-                            isAuthenticated &&
-                            currentUser &&
-                            isNavigatorReady
-                          ) {
-                            console.log(
-                              '📱 [App] Rendering MainNavigator for:',
-                              currentUser.email,
-                            );
-                            console.log(
-                              '📱 [App] About to render <MainNavigator> with user.id:',
-                              currentUser.id,
-                            );
-
-                            // Final validation before rendering
-                            if (!MainNavigator) {
-                              throw new Error(
-                                'MainNavigator component not available',
-                              );
-                            }
-
-                            // DemoFrame adds the demo banner on a demo server and
-                            // nothing anywhere else.
-                            const nav = (
-                              <DemoFrame>
-                                <MainNavigator
-                                  user={currentUser}
-                                  onLogout={handleLogout}
-                                />
-                              </DemoFrame>
-                            );
-                            console.log(
-                              '📱 [App] MainNavigator element created',
-                            );
-                            return nav;
-                          } else if (!isAuthenticated && (!serverChosen || serverChoice.open)) {
-                            return (
-                              <ServerChoiceScreen
-                                key={`server-choice-${serverChoice.key}`}
-                                initialServer={serverChoice.initialServer}
-                                onChosen={handleServerChosen}
-                                onCancel={serverChosen ? closeServerChoice : undefined}
-                              />
-                            );
-                          } else if (!isAuthenticated) {
-                            console.log('📱 [App] Rendering LoginScreen');
-
-                            if (!LoginScreen) {
-                              throw new Error(
-                                'LoginScreen component not available',
-                              );
-                            }
-
-                            return (
-                              <View style={StyleSheet.absoluteFill}>
-                                <LoginScreen
-                                  // A new server means a fresh form for it.
-                                  key={getActiveBaseUrl()}
-                                  onLoginSuccess={handleLoginSuccess}
-                                  onNavigateToSignup={handleNavigateToSignup}
-                                  onChangeServer={() => openServerChoice()}
-                                  demoStart={demoStart}
-                                />
-                                {signupMounted && (
-                                  <Animated.View style={[StyleSheet.absoluteFill, signupAnimatedStyle]}>
-                                    <SignupScreen
-                                      onSignupComplete={handleLoginSuccess}
-                                      onBackToLogin={handleBackToLogin}
-                                    />
-                                  </Animated.View>
-                                )}
-                                {waitingRoomOverlay && currentUser && (
-                                  <Animated.View style={[StyleSheet.absoluteFill, waitingRoomAnimatedStyle]}>
-                                    <WaitingRoomScreen
-                                      user={currentUser}
-                                      onLogout={handleLogout}
-                                      onApproved={handleApprovalGranted}
-                                    />
-                                  </Animated.View>
-                                )}
-                              </View>
-                            );
-                          } else {
-                            // This shouldn't happen but just in case
-                            console.log(
-                              '📱 [App] In unexpected state, showing loading',
-                            );
-                            return <LoadingScreen visible={true} message="Loading..." />;
-                          }
-                        } catch (renderError) {
-                          console.error(
-                            '❌ [App] Error during render:',
-                            renderError,
-                          );
-                          return (
-                            <View style={[styles.errorContainer, { backgroundColor: rootBg }]}>
-                              <Text style={styles.errorIcon}>⚠️</Text>
-                              <Text style={styles.errorTitle}>
-                                Render Error
-                              </Text>
-                              <Text style={styles.errorMessage}>
-                                {renderError instanceof Error
-                                  ? renderError.message
-                                  : 'Failed to render navigation'}
-                              </Text>
-                              <TouchableOpacity
-                                style={styles.retryButton}
-                                onPress={() => {
-                                  setIsNavigatorReady(false);
-                                  setTimeout(
-                                    () => setIsNavigatorReady(true),
-                                    500,
-                                  );
-                                }}
-                              >
-                                <Text style={styles.retryButtonText}>
-                                  Try Again
-                                </Text>
-                              </TouchableOpacity>
-                            </View>
-                          );
-                        }
-                          })()}
-                          <LoadingScreen
-                            visible={!!isAppLoading}
-                            message={loadingMessage}
-                          />
-                          <AppLinkHost
-                            ready={!isRestoringSession}
-                            signedIn={isAuthenticated}
-                            onConnectWhileSignedOut={openServerChoice}
-                          />
-                          <StaffAgreementPrompt
-                            userId={
-                              isAuthenticated && !isAppLoading
-                                ? currentUser?.id
-                                : null
-                            }
-                            onSignOut={handleLogout}
-                          />
+                          <SessionGate rootBg={rootBg} />
                           </BottomSheetModalProvider>
                           </BottomSheetManagerProvider>
                         </TabBarVisibilityProvider>
@@ -648,6 +215,281 @@ export default function App() {
         </GestureHandlerRootView>
       </QueryClientProvider>
     </ErrorBoundary>
+  );
+}
+
+/**
+ * Which screen the person sees: server choice, sign-in, waiting room or the signed-in tabs.
+ * The signed-in user comes from AuthContext (its one owner); this keeps only screen state.
+ */
+function SessionGate({ rootBg }: { rootBg: string }) {
+  const { user, isRestoring, logout, markApproved } = useAuth();
+
+  // The signed-in screens are shown. Set once a restored session is read, or when the
+  // sign-in screen has finished its exit animation; cleared on sign-out.
+  const [entered, setEntered] = useState(false);
+  // "Your organization's address" (ServerChoiceScreen) comes before the sign-in form until
+  // a server is chosen, and again on "Change" or a firstline://connect link.
+  const [serverChosen, setServerChosen] = useState(() => isServerChosen());
+  const [serverChoice, setServerChoice] = useState<{
+    open: boolean;
+    initialServer: string | null;
+    key: number;
+  }>({ open: false, initialServer: null, key: 0 });
+  // Set by a demo server's confirm card: go straight in, or open the sign-in form
+  // (docs/features/demo-mode-contract.md, section 6). Null for every other server.
+  const [demoStart, setDemoStart] = useState<DemoStart | null>(null);
+  const [isNavigatorReady, setIsNavigatorReady] = useState(false);
+  const [_authScreen, setAuthScreen] = useState<'login' | 'signup'>('login');
+  // Keep signup mounted during exit animation so it can slide back down
+  const [signupMounted, setSignupMounted] = useState(false);
+  const signupTranslateY = useSharedValue(Dimensions.get('window').height);
+
+  const signupAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: signupTranslateY.value }],
+  }));
+
+  const signedIn = entered && !!user;
+  const userId = user?.id;
+
+  // Launch: once the stored session is read, a restored user goes straight in.
+  const restoreSettledRef = useRef(false);
+  useEffect(() => {
+    if (isRestoring || restoreSettledRef.current) return;
+    restoreSettledRef.current = true;
+    if (user) setEntered(true);
+  }, [isRestoring, user]);
+
+  const handleNavigateToSignup = useCallback(() => {
+    setSignupMounted(true);
+    setAuthScreen('signup');
+    signupTranslateY.value = Dimensions.get('window').height;
+    signupTranslateY.value = withTiming(0, {
+      duration: 400,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [signupTranslateY]);
+
+  const handleBackToLogin = useCallback(() => {
+    const screenH = Dimensions.get('window').height;
+    signupTranslateY.value = withTiming(screenH, {
+      duration: 350,
+      easing: Easing.in(Easing.cubic),
+    }, () => {
+      runOnJS(setAuthScreen)('login');
+      runOnJS(setSignupMounted)(false);
+    });
+  }, [signupTranslateY]);
+
+  // WaitingRoom slide-up overlay (same pattern as signup)
+  const [waitingRoomOverlay, setWaitingRoomOverlay] = useState(false);
+  const waitingRoomTranslateY = useSharedValue(Dimensions.get('window').height);
+
+  const waitingRoomAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: waitingRoomTranslateY.value }],
+  }));
+
+  const finalizeWaitingRoom = useCallback(() => {
+    setEntered(true);
+    setWaitingRoomOverlay(false);
+    setSignupMounted(false);
+  }, []);
+
+  // Delay navigator readiness to avoid race conditions; not ready while signed out.
+  useEffect(() => {
+    if (!signedIn) {
+      setIsNavigatorReady(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      console.log('📱 [App] Setting navigator ready after delay');
+      setIsNavigatorReady(true);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [signedIn, userId]);
+
+  // LoginScreen / SignupScreen have handed the user to AuthContext (useAuth().login) and
+  // played their exit animation: show the waiting room or the signed-in screens.
+  const handleLoginSuccess = useCallback(
+    (signedInUser: SessionUser) => {
+      if (signedInUser.authorized === false) {
+        // Unauthorized: slide WaitingRoom up over the current screen
+        setWaitingRoomOverlay(true);
+        waitingRoomTranslateY.value = Dimensions.get('window').height;
+        waitingRoomTranslateY.value = withTiming(0, {
+          duration: 400,
+          easing: Easing.out(Easing.cubic),
+        }, () => {
+          runOnJS(finalizeWaitingRoom)();
+        });
+        return;
+      }
+
+      setEntered(true);
+      // Used up: a later sign-out shows the sign-in screen without entering again.
+      setDemoStart(null);
+    },
+    [finalizeWaitingRoom, waitingRoomTranslateY],
+  );
+
+  const openServerChoice = useCallback((initialServer: string | null = null) => {
+    setSignupMounted(false);
+    setAuthScreen('login');
+    setDemoStart(null);
+    setServerChoice((prev) => ({ open: true, initialServer, key: prev.key + 1 }));
+  }, []);
+
+  const handleServerChosen = useCallback((start?: DemoStart) => {
+    setDemoStart(start ?? null);
+    setServerChosen(true);
+    setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
+  }, []);
+
+  const closeServerChoice = useCallback(() => {
+    setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
+  }, []);
+
+  // Every sign-out goes through AuthContext.logout (Profile, the agreement prompt, the
+  // waiting room, Settings → Server, a connect link, leaving the demo, the server ending
+  // the session). It emits this; here only the screen state goes back to sign-in.
+  useEffect(
+    () =>
+      sessionEvents.onSignedOut(() => {
+        console.log('🔓 [App] Signed out: back to the sign-in screen');
+        setIsNavigatorReady(false);
+        setEntered(false);
+        setAuthScreen('login');
+        setSignupMounted(false);
+        setWaitingRoomOverlay(false);
+      }),
+    [],
+  );
+
+  // "Leave the demo" forgot its server: back to "Your organization's address".
+  useEffect(
+    () =>
+      sessionEvents.onServerForgotten(() => {
+        setDemoStart(null);
+        setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
+        setServerChosen(isServerChosen());
+      }),
+    [],
+  );
+
+  // Determine if the app is still loading (session restore or navigator init)
+  const isAppLoading = isRestoring || (signedIn && !isNavigatorReady);
+  const loadingMessage = isRestoring ? 'Restoring session...' : 'Preparing workspace...';
+
+  console.log(
+    '📱 [App] Rendering, signed in:',
+    signedIn,
+    'user:',
+    user?.email,
+    'navigatorReady:',
+    isNavigatorReady,
+  );
+
+  const screen = (() => {
+    try {
+      // Signed in but not yet approved
+      if (signedIn && user.authorized === false) {
+        console.log('📱 [App] Rendering WaitingRoomScreen for unapproved user:', user.email);
+        return (
+          <DemoFrame>
+            <WaitingRoomScreen user={user} onLogout={logout} onApproved={markApproved} />
+          </DemoFrame>
+        );
+      }
+
+      if (signedIn && isNavigatorReady) {
+        console.log('📱 [App] Rendering MainNavigator for:', user.email);
+        // DemoFrame adds the demo banner on a demo server and nothing anywhere else.
+        return (
+          <DemoFrame>
+            <MainNavigator />
+          </DemoFrame>
+        );
+      }
+
+      if (!signedIn && (!serverChosen || serverChoice.open)) {
+        return (
+          <ServerChoiceScreen
+            key={`server-choice-${serverChoice.key}`}
+            initialServer={serverChoice.initialServer}
+            onChosen={handleServerChosen}
+            onCancel={serverChosen ? closeServerChoice : undefined}
+          />
+        );
+      }
+
+      if (!signedIn) {
+        console.log('📱 [App] Rendering LoginScreen');
+        return (
+          <View style={StyleSheet.absoluteFill}>
+            <LoginScreen
+              // A new server means a fresh form for it.
+              key={getActiveBaseUrl()}
+              onLoginSuccess={handleLoginSuccess}
+              onNavigateToSignup={handleNavigateToSignup}
+              onChangeServer={() => openServerChoice()}
+              demoStart={demoStart}
+            />
+            {signupMounted && (
+              <Animated.View style={[StyleSheet.absoluteFill, signupAnimatedStyle]}>
+                <SignupScreen
+                  onSignupComplete={handleLoginSuccess}
+                  onBackToLogin={handleBackToLogin}
+                />
+              </Animated.View>
+            )}
+            {waitingRoomOverlay && user && (
+              <Animated.View style={[StyleSheet.absoluteFill, waitingRoomAnimatedStyle]}>
+                <WaitingRoomScreen user={user} onLogout={logout} onApproved={markApproved} />
+              </Animated.View>
+            )}
+          </View>
+        );
+      }
+
+      // Signed in, navigator still getting ready: the loading screen covers this.
+      return <LoadingScreen visible={true} message="Loading..." />;
+    } catch (renderError) {
+      console.error('❌ [App] Error during render:', renderError);
+      return (
+        <View style={[styles.errorContainer, { backgroundColor: rootBg }]}>
+          <Text style={styles.errorIcon}>⚠️</Text>
+          <Text style={styles.errorTitle}>Render Error</Text>
+          <Text style={styles.errorMessage}>
+            {renderError instanceof Error ? renderError.message : 'Failed to render navigation'}
+          </Text>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={() => {
+              setIsNavigatorReady(false);
+              setTimeout(() => setIsNavigatorReady(true), 500);
+            }}
+          >
+            <Text style={styles.retryButtonText}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+  })();
+
+  return (
+    <>
+      {screen}
+      <LoadingScreen visible={isAppLoading} message={loadingMessage} />
+      <AppLinkHost
+        ready={!isRestoring}
+        signedIn={signedIn}
+        onConnectWhileSignedOut={openServerChoice}
+      />
+      <StaffAgreementPrompt
+        userId={signedIn && !isAppLoading ? user.id : null}
+        onSignOut={logout}
+      />
+    </>
   );
 }
 

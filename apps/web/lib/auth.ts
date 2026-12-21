@@ -19,6 +19,7 @@ import { storageService } from "@/lib/storage";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import { signPasskeyRegistrationToken } from "@/lib/passkeyRegistration";
 import { signSessionToken } from "@/lib/sessionToken";
 import { currentWebSessionRights } from "@/lib/webSessions";
 
@@ -218,7 +219,14 @@ export const authOptions: NextAuthOptions = {
             );
           }
           if (step.kind === "setup-required") {
-            throw new Error("2FA_SETUP_REQUIRED");
+            // The password was right: the setup page may add this account's
+            // first passkey with this token (lib/passkeyRegistration.ts).
+            const registrationToken = signPasskeyRegistrationToken(user.id, JWT_SECRET);
+            throw new Error(
+              registrationToken
+                ? `2FA_SETUP_REQUIRED:${registrationToken}`
+                : "2FA_SETUP_REQUIRED",
+            );
           }
         }
 

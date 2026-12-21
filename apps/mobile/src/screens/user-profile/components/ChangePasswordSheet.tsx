@@ -12,7 +12,6 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
-import { storageUtils } from '../../../utils/storage';
 import { requestPasswordChange } from '../../../utils/changePassword';
 import { NEW_PASSWORD_RULE, changePasswordFormProblem } from '@firstline/shared/user';
 
@@ -26,8 +25,6 @@ const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 /** Keep this phone signed in with the session token the change returned. */
 function keepThisPhoneSignedIn(authToken: string) {
   TokenStorage.setAuthToken(authToken);
-  const stored = storageUtils.getUser();
-  if (stored) storageUtils.setUser({ ...stored, token: authToken });
 }
 
 export const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({ visible, onClose }) => {

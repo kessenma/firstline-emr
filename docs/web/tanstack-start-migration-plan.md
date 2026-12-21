@@ -537,7 +537,6 @@ export const Route = createFileRoute('/api/patient')({
 - [ ] `app/api/patient/notes/route.ts`
 
 **User Management:**
-- [ ] `app/api/user/route.ts`
 - [ ] `app/api/user-settings/route.ts`
 - [ ] `app/api/profile-update-requests/route.ts`
 

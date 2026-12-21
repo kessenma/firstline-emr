@@ -27,6 +27,16 @@ import { ORTHOPEDIC_VOCABULARY } from '../components/patient-chart/notes/voice-d
 import { useNoteMutations } from '../hooks/useNotes';
 import { useDownloadProgress } from './DownloadProgressContext';
 import { pushNotificationService } from '../services/PushNotificationService';
+import { sessionEvents } from '../services/sessionEvents';
+import { getActiveBaseUrl } from '../config';
+import { useAuth } from './AuthContext';
+import { usePowerSyncReady } from '../hooks/powersync/usePowerSync';
+import {
+  jobBelongsTo,
+  jobsForSession,
+  stampJob,
+  type JobSession,
+} from '../utils/transcriptionJobScope';
 import type { PatientCallNoteContent } from '../types/notes';
 import {
   deleteJob,
@@ -86,19 +96,48 @@ export const TranscriptionJobsProvider: React.FC<{
   const { createNote } = useNoteMutations();
   const download = useDownloadProgress();
 
+  // Jobs run, show and notify only for the person who recorded them, on that server, once
+  // their local database is open (edge audit ST-7). Signed out: kept, but idle.
+  const { user } = useAuth();
+  const databaseReady = usePowerSyncReady();
+  const sessionUserId = user && user.authorized !== false ? user.id : null;
+  const session = useMemo<JobSession | null>(
+    () => (sessionUserId ? { userId: sessionUserId, server: getActiveBaseUrl() } : null),
+    [sessionUserId],
+  );
+  const sessionRef = useRef<JobSession | null>(session);
+  sessionRef.current = session;
+
   // Guards against two runners racing the same job — the launch sweep and a
   // fresh enqueue can otherwise collide.
   const runningRef = useRef<Set<string>>(new Set());
 
   const refresh = useCallback(() => {
     setJobs(
-      listJobs().map(job => ({ ...job, progress: 0 })),
+      jobsForSession(listJobs(), sessionRef.current).map(job => ({ ...job, progress: 0 })),
     );
   }, []);
 
   useEffect(() => {
     refresh();
-  }, [refresh]);
+  }, [refresh, session]);
+
+  // The local database was cleared for another person or organization: the jobs (and
+  // their recordings on this phone) belonged to the previous one. The backup copy in
+  // object storage can't be removed here: that needs the previous person's session.
+  useEffect(
+    () =>
+      sessionEvents.onLocalDataCleared(() => {
+        for (const job of listJobs()) {
+          if (CallTranscription.isModuleAvailable()) {
+            void CallTranscription.discardRecording(job.sessionId).catch(() => {});
+          }
+          deleteJob(job.jobId);
+        }
+        refresh();
+      }),
+    [refresh],
+  );
 
   // ---- Running a job ----
 
@@ -224,8 +263,11 @@ export const TranscriptionJobsProvider: React.FC<{
   // foreground, which is what actually completes most interrupted jobs.
   const sweep = useCallback(() => {
     if (!CallTranscription.isModuleAvailable()) return;
+    if (!databaseReady) return;
+    const current = sessionRef.current;
+    if (!current) return;
 
-    for (const job of resumableJobs()) {
+    for (const job of jobsForSession(resumableJobs(), current)) {
       if (job.status === 'done') {
         // Note was written but cleanup never ran.
         void (async () => {
@@ -238,8 +280,9 @@ export const TranscriptionJobsProvider: React.FC<{
       }
       void runJob(job);
     }
-  }, [runJob, refresh]);
+  }, [runJob, refresh, databaseReady]);
 
+  // On sign-in (session), once the database is open, and on every foreground.
   useEffect(() => {
     sweep();
 
@@ -248,17 +291,18 @@ export const TranscriptionJobsProvider: React.FC<{
     };
     const sub = AppState.addEventListener('change', handleAppState);
     return () => sub.remove();
-  }, [sweep]);
+  }, [sweep, session]);
 
   // ---- Public API ----
 
   const enqueue = useCallback(
     (job: TranscriptionJob) => {
+      const stamped = stampJob(job, sessionRef.current);
       // Persist BEFORE running: if the process dies mid-run, the sweep finds
       // the job and its audio rather than losing both.
-      saveJob(job);
+      saveJob(stamped);
       refresh();
-      void runJob(job);
+      void runJob(stamped);
     },
     [runJob, refresh],
   );
@@ -266,7 +310,7 @@ export const TranscriptionJobsProvider: React.FC<{
   const retry = useCallback(
     (jobId: string) => {
       const job = readJob(jobId);
-      if (job) void runJob(job);
+      if (job && jobBelongsTo(job, sessionRef.current)) void runJob(job);
     },
     [runJob],
   );
@@ -274,7 +318,8 @@ export const TranscriptionJobsProvider: React.FC<{
   const dismiss = useCallback(
     (jobId: string) => {
       const job = readJob(jobId);
-      if (job) void CallTranscription.discardRecording(job.sessionId);
+      if (!job || !jobBelongsTo(job, sessionRef.current)) return;
+      void CallTranscription.discardRecording(job.sessionId);
       deleteJob(jobId);
       refresh();
     },

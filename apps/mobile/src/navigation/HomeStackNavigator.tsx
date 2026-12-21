@@ -10,16 +10,10 @@ export type HomeStackParamList = {
 
 const Stack = createStackNavigator<HomeStackParamList>();
 
-interface HomeStackNavigatorProps {
-  onLogout: () => void;
-}
-
-export function HomeStackNavigator({ onLogout }: HomeStackNavigatorProps) {
+export function HomeStackNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="HomeMain">
-        {() => <HomeScreen onLogout={onLogout} />}
-      </Stack.Screen>
+      <Stack.Screen name="HomeMain" component={HomeScreen} />
       <Stack.Screen
         name="CreatePatient"
         component={CreatePatientScreen}

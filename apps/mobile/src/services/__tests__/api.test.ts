@@ -3,7 +3,7 @@
 let mockServer = 'https://clinic.example';
 jest.mock('../../config', () => ({ getBaseUrl: () => mockServer }));
 jest.mock('../TokenStorage', () => ({ TokenStorage: { getAuthToken: () => 'test-token' } }));
-jest.mock('../../utils/storage', () => ({ storageUtils: { clearAuth: jest.fn() } }));
+jest.mock('../sessionEvents', () => ({ sessionEvents: { emitUnauthorized: jest.fn() } }));
 
 import { apiClient } from '../api';
 import { webRouteExists } from '../../testing/webRoutes';

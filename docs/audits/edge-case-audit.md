@@ -1,7 +1,7 @@
 # Edge case audit: phone and web (Dec 2026)
 
-Status: audit done, Phase 1 fixed on this branch, Phases 2-5 open. Branch: `audit/edge-cases`
-(from `main` at `dfcda70f`). Not merged.
+Status: audit done (written on `audit/edge-cases`, from `main` at `dfcda70f`), Phase 1 merged,
+Phase 2 fixed on `fix/phone-session-state` (not merged), Phases 3-5 open.
 
 What was looked at: state that goes stale between screens, buttons out of reach, form layout,
 client calls to routes that don't exist, database and sync drift, and who can see what.
@@ -59,21 +59,31 @@ picks them up.
 | Remaining phases | One phase at a time, in order |
 | Demo visitors sharing accounts | Each visitor gets their own experience (a per-visitor pseudo user, e.g. by session); planned as its own package |
 
-## Phase 2: sign-in and sign-out state (phone)
+## Phase 2: sign-in and sign-out state (phone) (done on `fix/phone-session-state`, not merged)
 
-| ID | Sev | Finding | Where |
+| ID | Sev | Finding | Fix |
 | --- | --- | --- | --- |
-| ST-5 | P1 | Approved while in the waiting room: Home stays "Loading…", nothing syncs until relaunch | `LoginScreen.tsx:200-206`, `App.tsx` |
-| ST-6 | P1 | "Sign out" on the agreement prompt and in the waiting room skips `AuthContext.logout` | `App.tsx:348-362, 489, 634` |
-| ST-10 | P2 | Three copies of the user (App, AuthContext, Profile); tab colour stays on the old role after a switch | `App.tsx:161,252,319`, `MainNavigator.tsx:235` |
-| ST-11 | P2 | Home, Messages and Profile remount when App re-renders (new `onLogout` each render) | `MainNavigator.tsx` |
-| ST-14 | P2 | "Signed in" decided from two token keys | `App.tsx`, `AuthContext.tsx` |
-| ST-15 | P2 | Sign out and in again opens a second database on the same file | `PowerSyncService.ts` |
-| ST-22 | P3 | `AdminContext` reads the user once at launch | `AdminContext.tsx` |
+| ST-5 | P1 | Approved while in the waiting room: Home stays "Loading…", nothing syncs until relaunch | Every sign-in (pending too) goes to `AuthContext.login`; approval calls `markApproved` (stores it, starts sync, reads rights) |
+| ST-6 | P1 | "Sign out" on the agreement prompt and in the waiting room skips `AuthContext.logout` | Every sign-out is `AuthContext.logout` (clears tokens, closes the database, emits `onSignedOut`); App.tsx only follows |
+| ST-10 | P2 | Three copies of the user (App, AuthContext, Profile); tab colour stays on the old role after a switch (seen on the Pixel) | App.tsx keeps no user: `SessionGate` and `MainNavigator` read `useAuth()`; profile and photo saves go through `updateUser` |
+| ST-11 | P2 | Home, Messages and Profile remount when App re-renders (new `onLogout` each render; seen on the Pixel: a theme change dropped a Profile edit) | Tab screens are module-level components; `onLogout` props removed |
+| ST-14 | P2 | "Signed in" decided from two token keys | Only TokenStorage's `auth_token` (expiry checked); the old `authToken` key is no longer read and is removed at launch |
+| ST-15 | P2 | Sign out and in again opens a second database on the same file | `PowerSyncService.closeForSignOut`; `initialize` closes a handle left open |
+| ST-22 | P3 | `AdminContext` reads the user once at launch | Follows `useAuth().user`; admin session only for the user who started it (`utils/adminSession.ts`) |
 
-Plus a few items from the private register.
-Objective: one source of truth for the signed-in user (AuthContext), one sign-out path.
-Done when: each row has a test or a Pixel check, tab colour follows a switch.
+The private-register items for this phase are fixed on the same branch (see the private copy).
+`GET /api/user/{id}` now answers `isAdmin` too.
+
+- [x] Tests: `sessionUser.test.ts`, `transcriptionJobScope.test.ts`, `adminSession.test.ts`,
+  `AuthContext.test.tsx`, `TranscriptionJobsContext.test.tsx`, `AdminContext.test.tsx` (was
+  failing, passes now), `useCallDirectoryStore.test.ts`, `PowerSyncService.signOut.test.ts`
+- [x] Pixel: account type switch on the old build left the tab tint on the old role; on the fix
+  it follows both ways (Doctor ↔ Triage) without relaunch
+- [x] Pixel: Profile → Logout, then Enter the demo again in the same run: one database opened
+  (no second handle, no busy errors), patients load
+- [x] Pixel: Profile edit survives a dark/light switch on the fix; the old build dropped it
+- [ ] Waiting room approval and the agreement prompt's Sign out can't be reached on the demo:
+  covered by `AuthContext.test.tsx` only
 
 ## Phase 3: buttons in reach, sticky form footers (phone)
 
@@ -168,3 +178,5 @@ They are fixed in their own branches after Kyle says go.
 ## Changelog
 
 - 2026-12-20: audit written; Phase 1 fixed (6 commits), checked on the Pixel, merged to main.
+- 2026-12-20: Phase 2 fixed on `fix/phone-session-state` (7 commits + this note), checked on the
+  Pixel against the demo; jest 1063 passed, 3 known failing suites (AdminContext now passes).

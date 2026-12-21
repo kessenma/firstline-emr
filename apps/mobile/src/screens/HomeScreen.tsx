@@ -28,10 +28,6 @@ import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
 import { androidStatusBarInset } from '../utils/statusBarInset';
 
-interface HomeScreenProps {
-  onLogout?: () => void;
-}
-
 interface QuickAction {
   icon: any;
   title: string;
@@ -43,7 +39,7 @@ interface QuickAction {
   color: string;
 }
 
-export default function HomeScreen({ onLogout: _onLogout }: HomeScreenProps) {
+export default function HomeScreen() {
   const navigation = useNavigation();
   const { user, startDataSync } = useAuth();
   const { isTablet } = useDeviceType();

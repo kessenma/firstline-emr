@@ -13,7 +13,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { DirectoryUser } from '@firstline/shared/calls';
 import { usePowerSyncQuery } from '../../hooks/powersync';
-import { useCallDirectoryStore } from '../../stores/useCallDirectoryStore';
+import {
+  selectContactsFallback,
+  useCallDirectoryStore,
+} from '../../stores/useCallDirectoryStore';
+import { useCallDirectoryOwner } from './useCallDirectoryOwner';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
@@ -94,14 +98,16 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
 
   // Survives closing the sheet, so reopening while the bucket is still
   // unsynced doesn't re-run the request behind a spinner.
-  const apiUsers = useCallDirectoryStore(s => s.contactsFallback);
+  // Held for one person on one server only (another one starts from nothing).
+  const owner = useCallDirectoryOwner();
+  const apiUsers = useCallDirectoryStore(selectContactsFallback(owner));
   const setApiUsers = useCallDirectoryStore(s => s.setContactsFallback);
   const isFallbackStale = useCallDirectoryStore(s => s.isContactsStale);
   const [apiLoading, setApiLoading] = useState(false);
 
   useEffect(() => {
-    if (!needsFallback) return;
-    if (apiUsers.length > 0 && !isFallbackStale()) return;
+    if (!needsFallback || !owner) return;
+    if (apiUsers.length > 0 && !isFallbackStale(owner)) return;
     let cancelled = false;
 
     (async () => {
@@ -113,7 +119,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
         });
         if (!res.ok) throw new Error('directory fetch failed');
         const data = await res.json();
-        if (!cancelled) setApiUsers(data.users ?? []);
+        if (!cancelled) setApiUsers(data.users ?? [], owner);
       } catch (err) {
         // Leave any previously cached list in place — a failed refresh should
         // not empty a working directory.
@@ -128,7 +134,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
     };
     // Store selectors are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needsFallback]);
+  }, [needsFallback, owner]);
 
   const source: StaffDirectoryResult['source'] = synced.length
     ? 'powersync'

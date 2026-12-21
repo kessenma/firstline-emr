@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { useAuth } from '../../../contexts/AuthContext';
 import { profilePhotoDeleteRequest } from '../../../utils/profilePhoto';
 import { assertUploadAllowed } from '../../../services/demoUploads';
 import type { PhotoUploadResult } from '../types';
@@ -22,6 +23,8 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The signed-in user's one copy (AuthContext): Home and the header show the new photo.
+  const { user, updateUser } = useAuth();
 
   const uploadPhoto = useCallback(
     async (imageUri: string, fileName?: string): Promise<PhotoUploadResult> => {
@@ -36,7 +39,6 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
           throw new Error('No authentication token found');
         }
 
-        const user = TokenStorage.getUser();
         if (!user?.id) {
           throw new Error('User not found');
         }
@@ -81,15 +83,9 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
         const data = await response.json();
         console.log('✅ Profile photo uploaded successfully');
 
-        // Update local user data with new image URL
-        if (data.imageUrl) {
-          const storedUser = TokenStorage.getUser();
-          if (storedUser) {
-            TokenStorage.setUser({
-              ...storedUser,
-              image: data.imageUrl,
-            });
-          }
+        // Update the signed-in user with the new image URL
+        if (data.imageUrl && user) {
+          await updateUser({ ...user, image: data.imageUrl });
         }
 
         Alert.alert('Success', 'Profile photo updated successfully!');
@@ -105,7 +101,7 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
         setIsUploading(false);
       }
     },
-    []
+    [user, updateUser]
   );
 
   const deletePhoto = useCallback(async (): Promise<boolean> => {
@@ -132,13 +128,9 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
 
       console.log('✅ Profile photo deleted successfully');
 
-      // Update local user data
-      const storedUser = TokenStorage.getUser();
-      if (storedUser) {
-        TokenStorage.setUser({
-          ...storedUser,
-          image: undefined,
-        });
+      // Update the signed-in user
+      if (user) {
+        await updateUser({ ...user, image: undefined });
       }
 
       Alert.alert('Success', 'Profile photo deleted successfully');
@@ -153,7 +145,7 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
     } finally {
       setIsDeleting(false);
     }
-  }, []);
+  }, [user, updateUser]);
 
   const clearError = useCallback(() => {
     setError(null);

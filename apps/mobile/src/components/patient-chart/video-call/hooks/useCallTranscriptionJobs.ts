@@ -45,6 +45,10 @@ export interface TranscriptionJob {
   uploaded?: boolean;
   /** Set once the note exists, so a retry cannot create a duplicate. */
   noteId?: string;
+  /** Signed-in user and server when the job was queued: it runs only for that session
+   *  (utils/transcriptionJobScope). Missing on jobs queued by older builds. */
+  ownerUserId?: string;
+  server?: string;
 }
 
 function keyFor(jobId: string): string {

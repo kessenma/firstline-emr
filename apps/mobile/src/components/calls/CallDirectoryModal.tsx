@@ -37,7 +37,12 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { useStaffDirectory } from './useStaffDirectory';
-import { useCallDirectoryStore } from '../../stores/useCallDirectoryStore';
+import {
+  selectRecents,
+  selectRecentsFetchedAt,
+  useCallDirectoryStore,
+} from '../../stores/useCallDirectoryStore';
+import { useCallDirectoryOwner } from './useCallDirectoryOwner';
 import { AccountTypeIcon, accountTypeLabel } from './accountTypeIcon';
 
 type DirectoryTab = 'recents' | 'contacts';
@@ -151,10 +156,12 @@ function RecentsTab({
   placingUserId?: string | null;
 }) {
   const colors = useThemeColors();
-  const calls = useCallDirectoryStore(s => s.recents);
+  // The cache belongs to one person on one server: another one starts from nothing.
+  const owner = useCallDirectoryOwner();
+  const calls = useCallDirectoryStore(selectRecents(owner));
   const setRecents = useCallDirectoryStore(s => s.setRecents);
   const isStale = useCallDirectoryStore(s => s.isRecentsStale);
-  const fetchedAt = useCallDirectoryStore(s => s.recentsFetchedAt);
+  const fetchedAt = useCallDirectoryStore(selectRecentsFetchedAt(owner));
 
   // Never loaded on this device. Distinct from "loaded and empty", which is
   // what let the old spinner run forever.
@@ -163,8 +170,8 @@ function RecentsTab({
   const [error, setError] = useState<CallsUnavailable | null>(null);
 
   useEffect(() => {
-    if (!active) return;
-    if (!isStale()) return; // cached data is fresh — don't touch the network
+    if (!active || !owner) return;
+    if (!isStale(owner)) return; // cached data is fresh — don't touch the network
     let cancelled = false;
 
     (async () => {
@@ -180,7 +187,7 @@ function RecentsTab({
         if (res.status === 404) throw new Error('not-deployed');
         if (!res.ok) throw new Error('request-failed');
         const data = await res.json();
-        if (!cancelled) setRecents(data.calls ?? []);
+        if (!cancelled) setRecents(data.calls ?? [], owner);
       } catch (err) {
         if (cancelled) return;
         const notDeployed =
@@ -197,7 +204,7 @@ function RecentsTab({
     };
     // isStale/setRecents are stable zustand selectors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [active, owner]);
 
   // Spinner only when there is genuinely nothing to show. A refresh over
   // existing rows happens silently.

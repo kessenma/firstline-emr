@@ -14,7 +14,7 @@ import { Card } from "../ui/card";
 import { motion } from "framer-motion";
 import { useToast } from "@/components/hooks/useToast";
 import { Eye, EyeOff, Fingerprint, KeyRound, ShieldCheck, ArrowLeft } from "lucide-react";
-import { usePasskey } from "@/hooks/usePasskey";
+import { PASSKEY_REGISTRATION_STORAGE_KEY, usePasskey } from "@/hooks/usePasskey";
 import Link from "next/link";
 import type { TwoFactorMethod } from "@firstline/shared/2fa";
 import { TelegramApproval } from "./TelegramApproval";
@@ -167,7 +167,12 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
           return;
         }
 
-        if (errorMsg === "2FA_SETUP_REQUIRED") {
+        if (errorMsg === "2FA_SETUP_REQUIRED" || errorMsg.startsWith("2FA_SETUP_REQUIRED:")) {
+          // Lets the setup page add this account's first passkey.
+          const registrationToken = errorMsg.split(":")[1];
+          if (registrationToken) {
+            sessionStorage.setItem(PASSKEY_REGISTRATION_STORAGE_KEY, registrationToken);
+          }
           setToast({
             title: "2FA Setup Required",
             description: "Please set up two-factor authentication to continue.",

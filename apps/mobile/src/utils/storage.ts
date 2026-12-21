@@ -3,84 +3,44 @@ import { storage } from './mmkv';
 export { storage };
 
 /**
- * Get the stored authentication token
+ * The one key the API session token lives under (TokenStorage writes it, with its expiry
+ * check on read). "Signed in" is decided from this key alone.
+ */
+const AUTH_TOKEN_KEY = 'auth_token';
+
+/**
+ * Older builds also kept a token under `authToken`: sometimes the API token, sometimes the
+ * sync token. Nothing reads it any more; it is removed at launch and on sign-out.
+ */
+export const LEGACY_TOKEN_KEY = 'authToken';
+
+const TOKEN_FIELDS = ['token', 'authToken', 'powerSyncToken'];
+
+function withoutTokenFields(user: any): any {
+  if (!user || typeof user !== 'object') return user;
+  const copy = { ...user };
+  for (const field of TOKEN_FIELDS) delete copy[field];
+  return copy;
+}
+
+/**
+ * Get the stored authentication token (for API calls)
  */
 export async function getStoredToken(): Promise<string | null> {
   try {
-    // Try the new key first (from TokenStorage), fall back to legacy key
-    const token = storage.getString('auth_token') || storage.getString('authToken');
-    return token || null;
+    return storage.getString(AUTH_TOKEN_KEY) || null;
   } catch (error) {
     console.error('[Storage] Error getting token:', error);
     return null;
   }
 }
 
-/**
- * Store the authentication token
- */
-export async function setStoredToken(token: string): Promise<void> {
+/** Remove the old `authToken` key (see LEGACY_TOKEN_KEY). */
+export function forgetLegacyToken(): void {
   try {
-    storage.set('authToken', token);
-    console.log('[Storage] Token stored successfully');
+    storage.remove(LEGACY_TOKEN_KEY);
   } catch (error) {
-    console.error('[Storage] Error setting token:', error);
-    throw error;
-  }
-}
-
-/**
- * Remove the authentication token
- */
-export async function removeStoredToken(): Promise<void> {
-  try {
-    storage.remove('authToken');
-    console.log('[Storage] Token removed successfully');
-  } catch (error) {
-    console.error('[Storage] Error removing token:', error);
-  }
-}
-
-/**
- * Get the stored user data
- */
-export async function getStoredUser(): Promise<any | null> {
-  try {
-    const userJson = storage.getString('user');
-    return userJson ? JSON.parse(userJson) : null;
-  } catch (error) {
-    console.error('[Storage] Error getting user:', error);
-    return null;
-  }
-}
-
-/**
- * Store user data (also stores token separately)
- */
-export async function setStoredUser(user: any): Promise<void> {
-  try {
-    storage.set('user', JSON.stringify(user));
-
-    if (user.token) {
-      await setStoredToken(user.token);
-    }
-
-    console.log('[Storage] User stored successfully');
-  } catch (error) {
-    console.error('[Storage] Error setting user:', error);
-    throw error;
-  }
-}
-
-/**
- * Remove stored user data
- */
-export async function removeStoredUser(): Promise<void> {
-  try {
-    storage.remove('user');
-    console.log('[Storage] User removed successfully');
-  } catch (error) {
-    console.error('[Storage] Error removing user:', error);
+    console.error('[Storage] Error removing the old token key:', error);
   }
 }
 
@@ -97,23 +57,20 @@ export const storageUtils = {
       return null;
     }
   },
+  /** Stores the user without any token on it (tokens live in TokenStorage). */
   setUser: (user: any) => {
-    storage.set('user', JSON.stringify(user));
-    if (user.token) {
-      storage.set('authToken', user.token);
-    }
+    storage.set('user', JSON.stringify(withoutTokenFields(user)));
   },
   clearUser: () => {
     storage.remove('user');
-    storage.remove('authToken');
+    storage.remove(LEGACY_TOKEN_KEY);
   },
   clearAuth: () => {
     storage.remove('user');
-    storage.remove('authToken');
+    storage.remove(LEGACY_TOKEN_KEY);
   },
   getToken: () => {
-    // Try the new key first (from TokenStorage), fall back to legacy key
-    return storage.getString('auth_token') || storage.getString('authToken') || null;
+    return storage.getString(AUTH_TOKEN_KEY) || null;
   },
   get: (key: string) => {
     try {

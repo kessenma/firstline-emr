@@ -26,6 +26,30 @@ interface UpdateUserData {
   googleImage?: string;
 }
 
+/** What GET returns: the profile the web and phone profile screens show. */
+const PROFILE_COLUMNS = {
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  accountType: true,
+  doctorSpecialty: true,
+  languages: true,
+  countries: true,
+  missions: true,
+  gender: true,
+  dob: true,
+  image: true,
+  medicalLicense: true,
+  medicalLicenses: true,
+  authorized: true,
+  approvalDate: true,
+  accountConfirmed: true,
+  twoFactorStatus: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const userId = request.nextUrl.pathname.split("/").pop();
 
@@ -48,14 +72,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
+    // Profile fields only: reset codes, links and tokens stay on the server.
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
+      columns: PROFILE_COLUMNS,
+      // The phone re-reads its rights (admin flag included) from this answer.
+      with: { admin: { columns: { userId: true } } },
     });
     if (!existingUser) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const { password, ...safeUser } = existingUser as any;
+    const safeUser: Record<string, unknown> & { image?: string | null } = {};
+    for (const key of Object.keys(PROFILE_COLUMNS)) {
+      safeUser[key] = (existingUser as Record<string, unknown>)[key] ?? null;
+    }
+    safeUser.isAdmin = !!(existingUser as { admin?: unknown }).admin;
 
     // Sign image URL if it's a storage path
     if (
@@ -73,7 +105,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       }
     }
 
-    return NextResponse.json({ ...safeUser });
+    return NextResponse.json(safeUser);
   } catch (error) {
     console.error("Error fetching user:", error);
     return NextResponse.json(
