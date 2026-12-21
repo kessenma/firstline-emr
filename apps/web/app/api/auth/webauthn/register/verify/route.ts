@@ -10,11 +10,11 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import {
   OWN_ACCOUNT_ONLY,
   passkeyRegistrationSecret,
-  readPasskeyRegistrationToken,
   readRegistrationChallenge,
   registrationAccess,
   SIGN_IN_TO_ADD_PASSKEY,
 } from "@/lib/passkeyRegistration";
+import { readSecondStepSetupToken } from "@/lib/secondStepSetup";
 import {
   REGISTRATION_COOKIE,
   activePasskeysOf,
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       const access = await registrationAccess({
         targetUserId: existingUser.id,
         sessionUserId: session?.userId ?? null,
-        tokenUserId: readPasskeyRegistrationToken(registrationToken, secret),
+        tokenUserId: readSecondStepSetupToken(registrationToken, secret),
         hasActivePasskey: async (id) => (await activePasskeysOf(id)).length > 0,
       });
       if (access.kind === "refused") {

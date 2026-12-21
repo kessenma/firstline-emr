@@ -35,8 +35,11 @@ interface RegisterResult {
   message?: string;
 }
 
-/** Where sign-in keeps the token that lets /auth/setup-2fa add a passkey. */
-export const PASSKEY_REGISTRATION_STORAGE_KEY = "firstline-passkey-registration";
+/**
+ * Where sign-in keeps the second-step setup token that lets /auth/setup-2fa
+ * add the account's first authenticator and passkey (lib/secondStepSetup.ts).
+ */
+export const SECOND_STEP_SETUP_STORAGE_KEY = "firstline-passkey-registration";
 
 interface RegisterOptions {
   /** The account's own id (signed-in profile, or the account just created). */

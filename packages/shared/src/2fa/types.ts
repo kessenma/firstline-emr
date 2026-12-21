@@ -53,10 +53,24 @@ export interface TotpSetupResponse {
   setupToken: string; // JWT containing encrypted secret for stateless signup flow
 }
 
+/**
+ * POST /api/auth/totp/setup. An existing account needs its own session (web
+ * cookie or Bearer token) or `registrationToken`; an email without an account
+ * (signup) needs neither.
+ */
+export interface TotpSetupRequest {
+  /** Signup: the new account's email. Signed in: may be left out. */
+  email?: string;
+  /** The second-step setup token from signup or a password sign-in. */
+  registrationToken?: string;
+}
+
 export interface TotpVerifySetupRequest {
   code: string;
-  setupToken?: string; // For signup flow
-  userId?: string; // For authenticated user flow
+  setupToken?: string; // From /api/auth/totp/setup; names the account
+  /** Same rule as TotpSetupRequest: needed without a session. */
+  registrationToken?: string;
+  userId?: string; // Older profile clients; only for the signed-in account
 }
 
 export interface TotpVerifySetupResponse {
