@@ -145,6 +145,8 @@ export const PasswordResetView: React.FC = () => {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
     >

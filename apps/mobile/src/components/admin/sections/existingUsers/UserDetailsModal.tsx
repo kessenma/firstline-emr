@@ -117,7 +117,12 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
               </View>
 
               {/* Content */}
-              <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                style={styles.content}
+                showsVerticalScrollIndicator={false}
+              >
                 {/* Avatar */}
                 <View style={styles.avatarContainer}>
                   <View style={[styles.avatar, { backgroundColor: colors.primary + '20' }]}>

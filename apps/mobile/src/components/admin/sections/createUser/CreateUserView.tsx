@@ -514,7 +514,12 @@ export const CreateUserView: React.FC = () => {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+    >
       {/* Progress Indicator */}
       <View style={styles.progressContainer}>
         <View style={styles.progressSteps}>

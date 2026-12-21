@@ -87,6 +87,8 @@ export default function BackupView() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={
         <RefreshControl refreshing={isLoadingBackups} onRefresh={fetchBackups} />

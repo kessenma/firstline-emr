@@ -853,7 +853,11 @@ export function MissionsView() {
                   <Text style={[styles.outlineButtonText, { color: colors.primary }]}>Add Member</Text>
                 </TouchableOpacity>
               </View>
-              <ScrollView style={styles.modalBody}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                style={styles.modalBody}
+              >
                 {vm.selectedMissionMembers.length === 0 ? (
                   <EmptyState title="No members" message="Add members to this mission." />
                 ) : (

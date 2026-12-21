@@ -72,6 +72,7 @@ import { isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
+import { useKeyboardOverlap } from '../form/keyboard';
 
 // Section configurations
 interface SectionConfig {
@@ -234,6 +235,13 @@ export default function AdminDashboardView({
   initialOpenSection = null,
 }: AdminDashboardViewProps) {
   const colors = useThemeColors();
+  // The keyboard's overlap with the dashboard: the list ends above it (UI-12).
+  const keyboardFrameRef = useRef<View>(null);
+  const {
+    shown: keyboardShown,
+    overlap: keyboardOverlapHeight,
+    place: placeForKeyboard,
+  } = useKeyboardOverlap(keyboardFrameRef);
   const isDemo = useIsDemo();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
@@ -607,7 +615,12 @@ export default function AdminDashboardView({
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      ref={keyboardFrameRef}
+      style={[styles.container, { backgroundColor: colors.background }]}
+      onLayout={placeForKeyboard}
+      collapsable={false}
+    >
       {/* Header */}
       <AdminDashboardHeader
         searchTerm={searchTerm}
@@ -640,6 +653,10 @@ export default function AdminDashboardView({
         renderItem={renderSectionItem}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.scrollContent}
+        // With the keyboard up the first tap on Create / Reset / Save acts instead of only
+        // closing the keyboard, and a drag closes it (UI-12).
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -654,6 +671,8 @@ export default function AdminDashboardView({
         updateCellsBatchingPeriod={50}
         windowSize={10}
       />
+      {/* The list ends above the keyboard, so a section's lower fields can scroll into sight. */}
+      <View style={{ height: keyboardShown ? keyboardOverlapHeight : 0 }} />
 
       {/* Help Modal */}
       {renderHelpModal()}
