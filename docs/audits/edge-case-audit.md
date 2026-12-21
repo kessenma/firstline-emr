@@ -325,8 +325,8 @@ They are fixed in their own branches after Kyle says go.
 - 2026-12-21: follow-up on `feat/admin-device-settings`: an admin Privacy Settings section
   (web) holds the push detail level (own setting now, the staff bot's level stays for
   Telegram; migration 0083 copies a standard/full bot level over), screenshot blocking on
-  phones (default on; iOS gets a secure-layer module and a cover while recording) and "care
-  team leads may delete patients" (default off). Phones keep chart view and Wi-Fi-only per
-  person, the sign-out sheet shows the app's storage next to the phone's, and offline photos
-  end with one summary toast. Web tests 2612 → 2622, shared 597 → 601, phone jest 1371 →
+  phones (default on; iOS can't refuse screenshots, it covers those screens while the screen
+  is recorded or shared) and "care team leads may delete patients" (default off). Phones keep
+  chart view and Wi-Fi-only per person, the sign-out sheet shows the app's storage next to the
+  phone's, and offline photos end with one summary toast. Web tests 2612 → 2622, shared 597 → 601, phone jest 1371 →
   1404 (failing suites App and SharedComponents before and after); types unchanged.
