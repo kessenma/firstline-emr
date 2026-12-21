@@ -8,6 +8,8 @@ import {
   DEMO_DOCTOR_ENTRY_LABEL,
   DEMO_DOCTOR_ENTRY_NOTE,
   DEMO_DOCTOR_ROLE,
+  DEMO_ENTRY_LABEL,
+  demoEntryOnOpen,
   offersDoctorEntry,
 } from '../../../utils/demoEntry';
 import { DemoDoctorEntry } from '../DemoDoctorEntry';
@@ -45,6 +47,36 @@ describe('offersDoctorEntry', () => {
 
   it('the role it sends is the one word the server knows', () => {
     expect(DEMO_DOCTOR_ROLE).toBe('doctor');
+  });
+});
+
+describe('demoEntryOnOpen: what the sign-in screen does, coming from the confirm card', () => {
+  const both = { roles: ['admin', 'doctor'] as const };
+  const adminOnly = { roles: ['admin'] as const };
+
+  it('the main button enters with no role, whatever the server offers', () => {
+    expect(demoEntryOnOpen('enter', { roles: [...both.roles] })).toEqual({});
+    expect(demoEntryOnOpen('enter', { roles: [...adminOnly.roles] })).toEqual({});
+    expect(demoEntryOnOpen('enter', null)).toEqual({});
+  });
+
+  it('"Enter as a doctor" enters as the doctor where the server offers the role', () => {
+    expect(demoEntryOnOpen('doctor', { roles: [...both.roles] })).toEqual({ role: 'doctor' });
+  });
+
+  it('and enters nothing where it does not: never the admin in the doctor\'s place', () => {
+    expect(demoEntryOnOpen('doctor', { roles: [...adminOnly.roles] })).toBeNull();
+    expect(demoEntryOnOpen('doctor', null)).toBeNull();
+  });
+
+  it('the sign-in form, or no start at all, enters nothing', () => {
+    expect(demoEntryOnOpen('account', { roles: [...both.roles] })).toBeNull();
+    expect(demoEntryOnOpen(null, { roles: [...both.roles] })).toBeNull();
+    expect(demoEntryOnOpen(undefined, { roles: [...both.roles] })).toBeNull();
+  });
+
+  it('the first entry is worded the same in both places', () => {
+    expect(DEMO_ENTRY_LABEL).toBe('Enter the demo');
   });
 });
 

@@ -1,6 +1,7 @@
 // The sign-in screen on a demo server: "Enter the demo" comes in as the server's default (no
 // role is sent, as before), and "Enter as a doctor" sends the one word `doctor`, only on a
-// server whose profile lists that role. Coming from the confirm card still enters as the default.
+// server whose profile lists that role. Coming from the confirm card: its main button still
+// enters with no role, and its "Enter as a doctor" (the start value 'doctor') enters as the doctor.
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -137,6 +138,51 @@ describe('the sign-in screen on a demo server', () => {
     await waitFor(() => expect(view.onLoginSuccess).toHaveBeenCalledWith(admin));
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     expect(mockDemoSession.mock.calls[0]).toEqual([]);
+  });
+
+  it('from the confirm card\'s "Enter as a doctor": enters at once, asking for the role doctor', async () => {
+    mockDemoSession.mockResolvedValue({ success: true, user: doctor });
+    const view = await open({ demoStart: 'doctor' });
+    await waitFor(() => expect(view.onLoginSuccess).toHaveBeenCalledWith(doctor));
+    expect(mockDemoSession).toHaveBeenCalledTimes(1);
+    // The one word, and nothing else, says who.
+    expect(mockDemoSession.mock.calls[0]).toEqual(['doctor']);
+    expect(mockLogin).toHaveBeenCalledWith(doctor);
+  });
+
+  it('asked for the doctor on a server that does not offer one: nobody is let in as the admin instead', async () => {
+    mockRoles = ['admin'];
+    const view = await open({ demoStart: 'doctor' });
+    expect(mockDemoSession).not.toHaveBeenCalled();
+    expect(view.onLoginSuccess).not.toHaveBeenCalled();
+    // The panel is there to choose from.
+    expect(view.getByText('Enter the demo')).toBeTruthy();
+    expect(view.queryByText('Enter as a doctor')).toBeNull();
+  });
+
+  it('a refused entry from the card leaves the panel with both buttons, and does not try again', async () => {
+    mockDemoSession.mockResolvedValue({ success: false, reason: 'refused', error: 'That role is not offered in the demo' });
+    const view = await open({ demoStart: 'doctor' });
+    await waitFor(() => expect(view.getByText('That role is not offered in the demo')).toBeTruthy());
+    expect(mockDemoSession).toHaveBeenCalledTimes(1);
+    expect(view.getByText('Enter the demo')).toBeTruthy();
+    expect(view.getByText('Enter as a doctor')).toBeTruthy();
+    view.rerender(<LoginScreen onLoginSuccess={view.onLoginSuccess} demoStart="doctor" />);
+    await act(async () => {});
+    expect(mockDemoSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Sign in with an account instead" on the card opens the form and enters nothing', async () => {
+    const view = await open({ demoStart: 'account' });
+    expect(mockDemoSession).not.toHaveBeenCalled();
+    expect(view.queryByText('Enter the demo')).toBeNull();
+    expect(view.getByText('Back to the demo')).toBeTruthy();
+  });
+
+  it('a server that is not a demo ignores the start value', async () => {
+    mockRoles = null;
+    await open({ demoStart: 'doctor' });
+    expect(mockDemoSession).not.toHaveBeenCalled();
   });
 
   it('a demo without the doctor role shows no second button', async () => {

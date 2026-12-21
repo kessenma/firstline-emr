@@ -28,15 +28,19 @@ import { DEMO_SERVER_URL, getRecentServers, isServerChosen } from '../config';
 import { hostLabel } from '../utils/serverAddress';
 import { demoInfoOf } from '../utils/orgProfile';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
+import {
+  DEMO_DOCTOR_ENTRY_LABEL,
+  DEMO_DOCTOR_ENTRY_NOTE,
+  DEMO_ENTRY_LABEL,
+  offersDoctorEntry,
+  type DemoStart,
+} from '../utils/demoEntry';
 import { palette, brandColors } from '../utils/colors';
 import { useAppVersion } from '../hooks/useAppVersion';
 
-/**
- * What comes after choosing a demo server: 'enter' goes straight in, 'account' shows the
- * sign-in form (for someone who has an account on the demo server). Undefined for every
- * other server.
- */
-export type DemoStart = 'enter' | 'account';
+// What comes after choosing a demo server ('enter', 'doctor' or 'account') is DemoStart in
+// utils/demoEntry.ts; it is passed on from here as before.
+export type { DemoStart };
 
 interface ServerChoiceScreenProps {
   /** A server was chosen: show the sign-in form (or enter the demo, see DemoStart). */
@@ -54,6 +58,8 @@ export default function ServerChoiceScreen({
 }: ServerChoiceScreenProps) {
   const [address, setAddress] = useState(initialServer ? hostLabel(initialServer) : '');
   const [switching, setSwitching] = useState(false);
+  // True while the switch that runs was started by "Enter as a doctor": its button spins.
+  const [switchingAsDoctor, setSwitchingAsDoctor] = useState(false);
   // "Try the demo" was tapped: only a server that says it is a demo will do.
   const [viaDemoLink, setViaDemoLink] = useState(false);
   const { state, check, reset } = useServerCheck();
@@ -82,6 +88,9 @@ export default function ServerChoiceScreen({
   const demoUnavailable =
     viaDemoLink && (state.status === 'problem' || (state.status === 'usable' && !checkedDemo));
   const confirming = state.status === 'usable' && !demoUnavailable;
+  // A demo whose server lists the role `doctor`: the card offers both entries, worded as on
+  // the sign-in screen's demo panel. Every other server: the card as it always was.
+  const doctorOffered = offersDoctorEntry(checkedDemo);
 
   const submit = (value: string = address) => {
     if (checking) return;
@@ -102,13 +111,17 @@ export default function ServerChoiceScreen({
   };
 
   const handleContinue = async (demoStart?: DemoStart) => {
-    if (state.status !== 'usable') return;
+    if (state.status !== 'usable' || switching) return;
+    // The doctor is asked for only where the card offered it.
+    const start: DemoStart = demoStart === 'doctor' && !doctorOffered ? 'enter' : demoStart ?? 'enter';
     setSwitching(true);
+    setSwitchingAsDoctor(start === 'doctor');
     try {
       const switched = await switchToServer(state.server);
-      if (switched) onChosen(checkedDemo ? (demoStart ?? 'enter') : undefined);
+      if (switched) onChosen(checkedDemo ? start : undefined);
     } finally {
       setSwitching(false);
+      setSwitchingAsDoctor(false);
     }
   };
 
@@ -128,9 +141,21 @@ export default function ServerChoiceScreen({
               <ServerConfirmCard
                 server={state.server}
                 demoNotice={checkedDemo?.notice}
+                // Beside a second entry "Continue" would not say which one it is.
+                continueLabel={doctorOffered ? DEMO_ENTRY_LABEL : undefined}
                 busy={switching}
                 onContinue={() => handleContinue()}
                 onChange={backToAddress}
+                secondEntry={
+                  doctorOffered
+                    ? {
+                        label: DEMO_DOCTOR_ENTRY_LABEL,
+                        note: DEMO_DOCTOR_ENTRY_NOTE,
+                        onPress: () => handleContinue('doctor'),
+                        busy: switchingAsDoctor,
+                      }
+                    : null
+                }
               />
               {checkedDemo && (
                 <TouchableOpacity

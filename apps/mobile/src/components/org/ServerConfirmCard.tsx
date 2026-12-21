@@ -30,6 +30,20 @@ interface ServerConfirmCardProps {
   busy?: boolean;
   onContinue: () => void;
   onChange: () => void;
+  /**
+   * A second way in, under the main button: an outline button with one line saying what it is
+   * (a demo's "Enter as a doctor"). Absent: the card has its two buttons, as always.
+   */
+  secondEntry?: ServerConfirmSecondEntry | null;
+}
+
+export interface ServerConfirmSecondEntry {
+  label: string;
+  /** One plain line under the button. */
+  note: string;
+  onPress: () => void;
+  /** True while this entry is the one running: its button shows the spinner, not the main one. */
+  busy?: boolean;
 }
 
 export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
@@ -41,6 +55,7 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
   busy = false,
   onContinue,
   onChange,
+  secondEntry,
 }) => {
   const colors = useThemeColors();
   const profile = server.kind === 'firstline' ? server.profile : null;
@@ -48,6 +63,9 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
     profile?.logoUrls ? resolveServerUrl(server.baseUrl, profile.logoUrls[APP_LOGO_SIZE]) : null;
   const name = checkedServerName(server);
   const insecure = /^http:/i.test(server.baseUrl);
+  // While something runs every button is off; the spinner shows on the one that was tapped.
+  const disabled = busy || !!secondEntry?.busy;
+  const mainBusy = busy && !secondEntry?.busy;
 
   return (
     <View
@@ -89,16 +107,38 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
         </View>
       ) : null}
 
-      <Button variant="teal" size="lg" onPress={onContinue} disabled={busy} style={styles.button}>
-        {busy ? (
+      <Button variant="teal" size="lg" onPress={onContinue} disabled={disabled} style={styles.button}>
+        {mainBusy ? (
           <ActivityIndicator color={buttonContentColor('teal', colors, true)} />
         ) : (
-          <Text style={[styles.continueText, { color: buttonContentColor('teal', colors, false) }]}>
+          <Text style={[styles.continueText, { color: buttonContentColor('teal', colors, disabled) }]}>
             {continueLabel}
           </Text>
         )}
       </Button>
-      <Button variant="ghost" onPress={onChange} disabled={busy} style={styles.button}>
+      {secondEntry ? (
+        <View style={styles.second} testID="server-confirm-second-entry">
+          <Button
+            variant="tealOutline"
+            size="lg"
+            onPress={secondEntry.onPress}
+            disabled={disabled}
+            style={styles.secondButton}
+          >
+            {secondEntry.busy ? (
+              <ActivityIndicator color={buttonContentColor('tealOutline', colors, true)} />
+            ) : (
+              <Text
+                style={[styles.continueText, { color: buttonContentColor('tealOutline', colors, disabled) }]}
+              >
+                {secondEntry.label}
+              </Text>
+            )}
+          </Button>
+          <Text style={[styles.secondNote, { color: colors.textSecondary }]}>{secondEntry.note}</Text>
+        </View>
+      ) : null}
+      <Button variant="ghost" onPress={onChange} disabled={disabled} style={styles.button}>
         <Text style={[styles.changeText, { color: colors.textSecondary }]}>{changeLabel}</Text>
       </Button>
     </View>
@@ -159,6 +199,19 @@ const styles = StyleSheet.create({
   button: {
     alignSelf: 'stretch',
     marginTop: spacing.xs,
+  },
+  second: {
+    alignSelf: 'stretch',
+    marginTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  secondButton: {
+    alignSelf: 'stretch',
+  },
+  secondNote: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.35),
+    textAlign: 'center',
   },
   continueText: {
     color: '#fff',

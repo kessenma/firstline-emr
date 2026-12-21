@@ -41,9 +41,8 @@ import { hostLabel, isFirstlineCloud } from '../utils/serverAddress';
 import { TelegramApprovalPanel } from '../components/auth/TelegramApprovalPanel';
 import { firstTwoFactorMethod } from '../utils/telegramApproval';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
-import { DEMO_DOCTOR_ROLE } from '../utils/demoEntry';
+import { DEMO_DOCTOR_ROLE, DEMO_ENTRY_LABEL, demoEntryOnOpen, type DemoStart } from '../utils/demoEntry';
 import { DemoDoctorEntry } from '../components/demo/DemoDoctorEntry';
-import type { DemoStart } from './ServerChoiceScreen';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -51,8 +50,9 @@ interface LoginScreenProps {
   /** Back to "Your organization's address" (ServerChoiceScreen). */
   onChangeServer?: () => void;
   /**
-   * Coming straight from a demo server's confirm card: 'enter' goes in at once, 'account'
-   * opens the sign-in form. Ignored unless the server says it is a demo.
+   * Coming straight from a demo server's confirm card: 'enter' goes in at once with no role,
+   * 'doctor' goes in at once as the doctor, 'account' opens the sign-in form. Ignored unless
+   * the server says it is a demo.
    */
   demoStart?: DemoStart | null;
 }
@@ -304,12 +304,15 @@ export default function LoginScreen({
     }
   };
 
-  // From the demo's confirm card: go straight in, no second tap.
-  const enterOnOpenRef = useRef(demoStart === 'enter');
+  // From the demo's confirm card: go straight in, no second tap. As the doctor only when the
+  // card's "Enter as a doctor" was tapped and this server offers the role (demoEntryOnOpen).
+  const startOnOpenRef = useRef(demoStart);
   useEffect(() => {
-    if (!enterOnOpenRef.current || !isDemo) return;
-    enterOnOpenRef.current = false;
-    void handleEnterDemo();
+    if (!isDemo) return;
+    const entry = demoEntryOnOpen(startOnOpenRef.current, org.demo);
+    startOnOpenRef.current = null;
+    if (!entry) return;
+    void handleEnterDemo(entry.role === DEMO_DOCTOR_ROLE ? DEMO_DOCTOR_ROLE : undefined);
     // Once, when the screen opens knowing it is a demo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDemo]);
@@ -695,7 +698,7 @@ export default function LoginScreen({
                   <ActivityIndicator color={tealContent(true)} />
                 ) : (
                   <View style={styles.buttonContent}>
-                    <Text style={[styles.buttonText, { color: tealContent(false) }]}>Enter the demo</Text>
+                    <Text style={[styles.buttonText, { color: tealContent(false) }]}>{DEMO_ENTRY_LABEL}</Text>
                   </View>
                 )}
               </Button>
