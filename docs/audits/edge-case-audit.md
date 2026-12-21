@@ -85,7 +85,7 @@ The private-register items for this phase are fixed on the same branch (see the 
 - [ ] Waiting room approval and the agreement prompt's Sign out can't be reached on the demo:
   covered by `AuthContext.test.tsx` only
 
-## Phase 3: buttons in reach, sticky form footers (phone)
+## Phase 3: buttons in reach, sticky form footers (phone) (done on `fix/form-layout`, not merged)
 
 Root cause (UI-18): no shared bottom inset. The tab bar floats over screens (50 pt + safe area),
 the Data Preferences pill adds ~56 pt, and Android draws edge to edge. Build one helper (start
@@ -114,6 +114,34 @@ is open), never at the end of a long scroll. Kyle's decision: build ONE shared f
 (scroll body + sticky footer + keyboard handling, from `KeyboardForm` and `utils/tabBarLayout.ts`)
 and move every edit form onto it, Profile first, so the UX is the same everywhere. Full list of screens and a Pixel check list:
 private copy of the layout pass (ask the lead).
+
+The shared pieces: `components/form/FormLayout.tsx` (`FormLayout` + `FormFooter`: scrolling body,
+footer above the tab bar / safe area / keyboard, Hide keyboard button, status and error line
+next to the buttons, works in a sheet via `rawContent`), `components/form/keyboard.ts`
+(`useKeyboardOverlap`, measured in the keyboard's own coordinates), `SheetFollower`,
+`hooks/useBottomChrome.ts` (`useBottomChromeInset`: tab bar, Data Preferences pill, safe area).
+Pure math with tests: `utils/formLayout.ts`, `utils/tabBarLayout.ts`, `utils/minimizedSheets.ts`.
+
+- [x] UI-18 one bottom inset (tab bar 58 pt pinned to NavigationBar by a test, pill height,
+  BottomSheet no longer assumes 50)
+- [x] UI-1 follow-up, UI-4, UI-8, UI-10, UI-11, UI-15: Profile, Patient Info, Create Patient,
+  note / RX / med order, vitals / list item and Data Preferences on `FormLayout`
+- [x] UI-9 signup on `FormLayout` (header from the safe area, step bar as the footer)
+- [x] UI-14 Missions create/edit on `FormLayout`; Cancel prescription, backup passphrase and
+  user details modals lift by the measured keyboard overlap
+- [x] UI-12 admin list and 15 section scroll views take the first tap with the keyboard up;
+  the list ends above the keyboard
+- [x] UI-2 the last core `SafeAreaView` tab screen (Admin) pads by `androidStatusBarInset`
+  (Notifications and Profile cherry-picked from main's fix)
+- [x] UI-3, UI-13 chart Messages and the staff thread composer: measured overlap instead of
+  a KeyboardAvoidingView with a guessed offset
+- [x] UI-5 media sheet FAB and chart Messages in a sheet clear the home indicator / nav bar
+- [x] UI-6, UI-7 dashboard list and Home FAB take `useBottomChromeInset`
+- [x] UI-16/17 note card actions, thread / chart messages headers, Profile header, search
+  clear, mission image badge, patient card actions (48 dp on Android)
+- [ ] Left: `PatientSearchModal` still uses a KeyboardAvoidingView with a fixed offset (UI-13);
+  ChangePassword / Feedback / TOTP / ForgotPassword sheets are short and not on `FormLayout`
+  yet; iPhone not checked on a device (Pixel only)
 
 ## Phase 4: calls that go nowhere or hide failures (done on `fix/broken-api-calls`, not merged)
 
@@ -198,3 +226,13 @@ They are fixed in their own branches after Kyle says go.
   the web admin. The demo server runs main, so the web fixes and the translation session
   checks were not seen on the phone; translation, signup licences and the Telegram queue
   were covered by tests only.
+- 2026-12-20: Phase 3 fixed on `fix/form-layout` (20 commits + this note, on top of
+  `fix/broken-api-calls`): one shared form layout, every edit form listed above moved onto it.
+  jest 1212 → 1237 passed, failing suites App and SharedComponents before and after; types 0
+  errors at every commit. Pixel against the demo (JS-only builds, before/after): Profile,
+  Create Patient, Patient Info, a SOAP note, Add medicine and Edit temperature keep Save /
+  Cancel above the tab bar and above the keyboard, the last field scrolls clear of the footer,
+  and Cancel / Hide keyboard work on the first tap with the keyboard up. Nothing typed or
+  changed on the demo (Profile's Save was tapped with its values unchanged). Found on the
+  Pixel and fixed: Create Patient's tabs filled the screen, and a sheet
+  that opens with a field focused (Add medicine) left its footer under the keyboard.
