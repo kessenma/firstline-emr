@@ -10,14 +10,13 @@ import {
   ScrollView,
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Modal,
   FlatList,
   Alert,
   TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardOverlap } from '../../../components/form/keyboard';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -53,6 +52,13 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
 }) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // The keyboard's overlap with the thread (composer above it); see the frame below.
+  const keyboardFrameRef = useRef<View>(null);
+  const {
+    shown: keyboardShown,
+    overlap: keyboardOverlapHeight,
+    place: placeForKeyboard,
+  } = useKeyboardOverlap(keyboardFrameRef);
   const { service: psService } = usePowerSync();
   const scrollViewRef = useRef<ScrollView>(null);
   const [patientSearchVisible, setPatientSearchVisible] = useState(false);
@@ -409,11 +415,10 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
           { backgroundColor: colors.background },
         ]}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-        >
+        {/* The composer stays above the keyboard: the keyboard's overlap with this view is
+            measured (UI-13). A KeyboardAvoidingView with offset 0 left it ~50 pt under the
+            keyboard below the demo banner, which pushes this screen down. */}
+        <View ref={keyboardFrameRef} style={styles.flex} onLayout={placeForKeyboard} collapsable={false}>
           <SafeAreaView
             style={[
               styles.container,
@@ -786,7 +791,8 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
               </SafeAreaView>
             </Modal>
           </SafeAreaView>
-        </KeyboardAvoidingView>
+          <View style={{ height: keyboardShown ? keyboardOverlapHeight : 0 }} />
+        </View>
       </Animated.View>
     </GestureDetector>
   );

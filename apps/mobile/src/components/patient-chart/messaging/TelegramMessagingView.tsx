@@ -1,11 +1,10 @@
 // apps/mobile/src/components/patient-chart/messaging/TelegramMessagingView.tsx
 // Main view component for Telegram messaging — with offline state support
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
-  KeyboardAvoidingView,
   Platform,
   Text,
   TouchableOpacity,
@@ -20,6 +19,11 @@ import { MessageList } from './components/MessageList';
 import { TelegramMessageInput } from './components/TelegramMessageInput';
 import { TranslationModelMiniSheet } from './components/TranslationModelMiniSheet';
 import type { TelegramMessagesViewModel } from './utils/telegramTypes';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useInsideBottomSheet } from '../../BottomSheet';
+import { useKeyboardOverlap } from '../../form/keyboard';
+import { SheetFollower } from '../../form/SheetFollower';
+import { formBottomPad } from '../../../utils/formLayout';
 
 interface TelegramMessagingViewProps extends TelegramMessagesViewModel {
   patientName: string;
@@ -86,15 +90,23 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   const colors = useThemeColors();
   const { notifyOfflineSave } = useOfflineSaveNotification();
   const [refreshing, setRefreshing] = useState(false);
-  // Where this view starts on the screen. KeyboardAvoidingView works out the overlap from
-  // its own height, so it needs to be told how far down the screen it begins.
+  // The composer stays above the keyboard (UI-3, UI-13): the keyboard's overlap with this view
+  // is measured in the keyboard's own coordinates, the way the form layout does it. The old
+  // KeyboardAvoidingView took its offset from a guess on Android (0: the composer stayed ~80 dp
+  // under the keyboard) and from a measurement that went stale when the sheet around it moved.
   const frameRef = useRef<View>(null);
-  const [topInWindow, setTopInWindow] = useState(90);
-  const measureTop = useCallback(() => {
-    frameRef.current?.measureInWindow((_x, y) => {
-      if (Number.isFinite(y) && y >= 0) setTopInWindow(y);
-    });
-  }, []);
+  const { shown: keyboardShown, overlap, place } = useKeyboardOverlap(frameRef);
+  const inSheet = useInsideBottomSheet();
+  const insets = useSafeAreaInsets();
+  // In the chart the view ends above the chart's bottom bar; in a sheet it reaches the screen's
+  // edge, where the home indicator / navigation bar is (UI-5).
+  const bottomPad = formBottomPad({
+    keyboardShown,
+    keyboardOverlap: overlap,
+    restingInset: inSheet ? insets.bottom : 0,
+    inSheet,
+    os: Platform.OS,
+  });
   const [showModelSheet, setShowModelSheet] = useState(false);
 
   const [isTranslatingForSend, setIsTranslatingForSend] = useState(false);
@@ -245,12 +257,8 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   }
 
   return (
-    <View ref={frameRef} style={styles.frame} onLayout={measureTop} collapsable={false}>
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? topInWindow : 0}
-    >
+    <View ref={frameRef} style={styles.frame} onLayout={place} collapsable={false}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <TelegramHeader
         patientName={patientName}
@@ -356,7 +364,9 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
         visible={showModelSheet}
         onClose={() => setShowModelSheet(false)}
       />
-    </KeyboardAvoidingView>
+    </View>
+    <View style={{ height: bottomPad, backgroundColor: colors.background }} />
+    {inSheet && !keyboardShown ? <SheetFollower color={colors.background} /> : null}
     </View>
   );
 };
