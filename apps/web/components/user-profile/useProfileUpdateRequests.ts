@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import type { ProfileUpdateRequest } from '@firstline/shared/admin';
+import { profileRequestPath } from '@firstline/shared/user';
 
 export type { ProfileUpdateRequest };
 
@@ -102,6 +103,38 @@ export function useProfileUpdateRequests(options: { enabled?: boolean } = {}) {
     [createRequestMutation]
   );
 
+  // Take back an open request (PATCH /api/profile-update-requests/{id} { action: "withdraw" }).
+  const withdrawMutation = useMutation({
+    mutationFn: async (requestId: string) => {
+      const res = await fetch(`/api${profileRequestPath(requestId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'withdraw' }),
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Could not withdraw the request. Try again.');
+      }
+      return res.json();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['profileUpdateRequests'] });
+    },
+  });
+
+  const withdrawRequest = useCallback(
+    async (requestId: string): Promise<{ success: boolean; error?: string }> => {
+      try {
+        await withdrawMutation.mutateAsync(requestId);
+        return { success: true };
+      } catch (error: any) {
+        return { success: false, error: error.message };
+      }
+    },
+    [withdrawMutation]
+  );
+
   return {
     requests,
     isLoading,
@@ -111,5 +144,7 @@ export function useProfileUpdateRequests(options: { enabled?: boolean } = {}) {
     hasPendingRequest,
     createRequest,
     isCreating: createRequestMutation.isPending,
+    withdrawRequest,
+    isWithdrawing: withdrawMutation.isPending,
   };
 }

@@ -38,3 +38,8 @@ export function useUserProfile() {
     return context
 }
 
+/** Same, or undefined outside a provider (the profile view also renders in the admin area). */
+export function useOptionalUserProfile() {
+    return useContext(UserProfileContext)
+}
+

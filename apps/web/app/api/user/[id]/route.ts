@@ -4,15 +4,23 @@ import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
-import { users, userProfileLogs, userSettings } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { users, userProfileLogs, userProfileUpdateRequests, userSettings } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
-import { ADMIN_APPROVAL_REQUIRED, SESSION_END_CODES } from "@firstline/shared/user";
+import {
+  ADMIN_APPROVAL_REQUIRED,
+  SESSION_END_CODES,
+  sameGatedValue,
+  type ProfileLogChange,
+} from "@firstline/shared/user";
 import {
   checkGender,
   checkStoredValue,
+  closedLogChange,
+  gatedChangesAllowed,
   gatedChangesIn,
+  supersededRequestUpdate,
 } from "@/lib/profile/adminGatedChanges";
 
 interface UpdateUserData {
@@ -177,13 +185,14 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
 
     // Account type and specialties: an admin changes them; anyone else sends a request
-    // (POST /api/profile-update-requests) that an admin approves. Nothing is written when a
-    // non-admin's body asks for one, so the other fields don't half-save either.
+    // (POST /api/profile-update-requests) that an admin approves. The one exception: a person
+    // may remove their own specialties. Nothing is written when a non-admin's body asks for
+    // anything else, so the other fields don't half-save either.
     const gated = gatedChangesIn(
       { accountType, doctorSpecialty, removeSpecialty },
       existingUser,
     );
-    if (gated.length > 0 && !isAdmin) {
+    if (gated.length > 0 && !gatedChangesAllowed(gated, { isAdmin, isOwnProfile })) {
       return NextResponse.json(
         {
           error:
@@ -299,16 +308,74 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
 
     if (changes.length > 0) {
+      // An admin's direct change of a field closes that person's open request for it.
+      const admin =
+        isAdmin && gated.length > 0
+          ? await db.query.users.findFirst({
+              where: eq(users.id, session.userId),
+              columns: { email: true, firstName: true, lastName: true },
+            })
+          : null;
+
       await db.transaction(async (tx) => {
         await tx
           .update(users)
           .set({ ...newValues, updatedAt: new Date() })
           .where(eq(users.id, userId as string));
 
+        const closings: ProfileLogChange[] = [];
+        if (isAdmin) {
+          for (const change of gated) {
+            const value = gatedValues[change.field];
+            const open = await tx
+              .select({
+                id: userProfileUpdateRequests.id,
+                requestedValue: userProfileUpdateRequests.requestedValue,
+              })
+              .from(userProfileUpdateRequests)
+              .where(
+                and(
+                  eq(userProfileUpdateRequests.userId, userId as string),
+                  eq(userProfileUpdateRequests.fieldName, change.field),
+                  eq(userProfileUpdateRequests.status, "pending"),
+                ),
+              );
+            for (const request of open) {
+              const closed = await tx
+                .update(userProfileUpdateRequests)
+                .set(
+                  supersededRequestUpdate({
+                    adminId: session.userId,
+                    admin,
+                    // Approved when the admin set what was asked for, else declined.
+                    gotWhatWasAsked: sameGatedValue(change.field, request.requestedValue, value),
+                  }),
+                )
+                .where(
+                  and(
+                    eq(userProfileUpdateRequests.id, request.id),
+                    eq(userProfileUpdateRequests.status, "pending"),
+                  ),
+                )
+                .returning({ id: userProfileUpdateRequests.id });
+              if (Array.isArray(closed) && closed.length === 0) continue;
+              closings.push(
+                closedLogChange({
+                  field: change.field,
+                  value,
+                  requestedValue: request.requestedValue,
+                  requestId: request.id,
+                  decision: "superseded",
+                }),
+              );
+            }
+          }
+        }
+
         await tx.insert(userProfileLogs).values({
           userId: userId as string,
           changedBy: session.userId, // Use the authenticated user's ID
-          changes,
+          changes: [...changes, ...closings],
           // An admin's change of account type or specialties counts as an admin action even
           // on their own profile: only admins can make it.
           isAdminAction: isAdmin && (!isOwnProfile || gated.length > 0),

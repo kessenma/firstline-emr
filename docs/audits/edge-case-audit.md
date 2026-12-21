@@ -327,3 +327,15 @@ They are fixed in their own branches after Kyle says go.
   rules, 2FA add and remove, push detail level, phone sign-out and session messages, offline
   photos and refused changes, the phone admin tab, and the self-hosting notes (sync rules,
   `powersync` publication, migration 0082). Docs build, code-refs and internal links clean.
+- 2026-12-21: Phase 6 follow-ups on `feat/profile-requests-followups` (8 commits + this note and the
+  user docs, on top of main): people remove their own specialties without an admin (Triage keeps them),
+  withdraw their open request, and an admin's direct change closes the open request for that
+  field (stored as approved/denied with a fixed note, no migration); the profile log is
+  readable on the phone Profile and the web profile (collapsed, cursor pages, own log or any
+  log for an admin); approving a denied account again within 7 days puts back the care teams
+  and conversations the denial removed, and every deny confirmation says so. web 2612 → 2647
+  pass, 0 fail; jest 1371 → 1388 passed, failing suites App and SharedComponents before and
+  after; shared 597 → 613; types 0 errors (web: the known `migrate-license-keys` one). Routes
+  checked end to end on a scratch Postgres; web pages on a local dev server; Pixel (release
+  build) against a local demo server: withdraw, remove a specialty and the paged history. The
+  phone admin's request list and deny dialogs read from sync, which that stack lacks: tests only.

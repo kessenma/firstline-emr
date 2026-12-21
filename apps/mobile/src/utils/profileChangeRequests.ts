@@ -10,7 +10,9 @@ import {
   ADMIN_APPROVAL_REQUIRED,
   ADMIN_GATED_PROFILE_FIELDS,
   PROFILE_UPDATE_REQUESTS_PATH,
+  describeGatedValue,
   pendingRequestFor,
+  profileRequestPath,
   type AdminGatedProfileField,
   type ProfileRequestSummary,
 } from '@firstline/shared/user';
@@ -129,4 +131,93 @@ export function profileSaveRefusal(status: number, body: any, fallback: string):
   }
   if (typeof body?.error === 'string' && body.error) return body.error;
   return fallback;
+}
+
+export type SimpleResult = { ok: true; message: string } | { ok: false; message: string };
+
+/** Take back an open request (PATCH /api/profile-update-requests/{id} { action: 'withdraw' }). */
+export async function withdrawChangeRequest(
+  apiBase: string,
+  authToken: string,
+  requestId: string,
+  deps: RequestDeps = {},
+): Promise<SimpleResult> {
+  const doFetch = deps.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await doFetch(`${apiBase.replace(/\/+$/, '')}${profileRequestPath(requestId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify({ action: 'withdraw' }),
+    });
+  } catch {
+    return { ok: false, message: NO_CONNECTION };
+  }
+  const body = await readJson(res);
+  if (res.ok) return { ok: true, message: 'Request withdrawn.' };
+  // Servers from before this change have no such route (an HTML 404 / 405, no JSON error).
+  if ((res.status === 404 || res.status === 405) && !body?.error) {
+    return { ok: false, message: "This server can't withdraw requests yet. Ask an admin to decline it." };
+  }
+  return { ok: false, message: body?.error || 'Could not withdraw the request. Try again.' };
+}
+
+export type RemoveSpecialtyResult =
+  | { ok: true; doctorSpecialty: string[]; message: string }
+  | { ok: false; message: string };
+
+/**
+ * Remove one of your own specialties (no admin needed: PATCH /api/user/{id} { removeSpecialty }).
+ * Adding one back needs a request.
+ */
+export async function removeOwnSpecialty(
+  apiBase: string,
+  authToken: string,
+  userId: string,
+  specialty: string,
+  deps: RequestDeps = {},
+): Promise<RemoveSpecialtyResult> {
+  const doFetch = deps.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await doFetch(`${apiBase.replace(/\/+$/, '')}/user/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify({ removeSpecialty: specialty }),
+    });
+  } catch {
+    return { ok: false, message: NO_CONNECTION };
+  }
+  const body = await readJson(res);
+  if (!res.ok) {
+    if (res.status === 403 && body?.code === ADMIN_APPROVAL_REQUIRED) {
+      return { ok: false, message: 'This server still asks an admin for every specialty change. Use "Request a change".' };
+    }
+    return { ok: false, message: body?.error || 'Could not remove the specialty. Try again.' };
+  }
+  const list = Array.isArray(body?.doctorSpecialty)
+    ? body.doctorSpecialty.filter((s: unknown): s is string => typeof s === 'string')
+    : [];
+  return { ok: true, doctorSpecialty: list, message: `${specialty} removed.` };
+}
+
+/** The confirmation before withdrawing an open request. */
+export function withdrawPrompt(
+  pending: ProfileRequestSummary | null | undefined,
+): { title: string; message: string } {
+  const asked = pending ? describeGatedValue(pending.requestedValue) : null;
+  return {
+    title: 'Withdraw this request?',
+    message: asked
+      ? `You asked for: ${asked}. An admin won't see it any more; you can send a new one later.`
+      : "An admin won't see it any more; you can send a new one later.",
+  };
+}
+
+/** The confirmation before removing a specialty. */
+export function removeSpecialtyPrompt(specialty: string): { title: string; message: string } {
+  return {
+    title: `Remove ${specialty}?`,
+    message: 'Adding it back later needs an admin to approve it.',
+  };
 }

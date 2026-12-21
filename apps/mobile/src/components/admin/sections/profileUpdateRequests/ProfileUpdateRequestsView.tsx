@@ -2,6 +2,8 @@
 // View for managing profile update requests
 
 import React, { useState } from 'react';
+// Withdrawn and superseded requests are stored as denied/approved with a fixed note.
+import { REQUEST_OUTCOME_LABELS, requestOutcome } from '@firstline/shared/user';
 import {
   View,
   Text,
@@ -162,7 +164,7 @@ export default function ProfileUpdateRequestsView() {
           </Text>
           <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
             <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
-              {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+              {REQUEST_OUTCOME_LABELS[requestOutcome(item)]}
             </Text>
           </View>
         </View>
@@ -388,7 +390,7 @@ export default function ProfileUpdateRequestsView() {
                 </Text>
                 <View style={[styles.statusBadgeLarge, { backgroundColor: getStatusColor(selectedRequest.status) + '20' }]}>
                   <Text style={[styles.statusTextLarge, { color: getStatusColor(selectedRequest.status) }]}>
-                    {selectedRequest.status.charAt(0).toUpperCase() + selectedRequest.status.slice(1)}
+                    {REQUEST_OUTCOME_LABELS[requestOutcome(selectedRequest)]}
                   </Text>
                 </View>
                 {selectedRequest.reviewedAt && (

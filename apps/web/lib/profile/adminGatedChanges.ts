@@ -10,7 +10,10 @@
 // lists (DB-10): a value outside them used to reach the database and fail there with a 500.
 
 import {
+  REQUEST_SUPERSEDED_NOTE,
+  REQUEST_WITHDRAWN_NOTE,
   checkGatedValue,
+  isSpecialtyRemovalOnly,
   sameGatedValue,
   type AdminGatedProfileField,
   type GatedValueCheck,
@@ -101,6 +104,87 @@ export function declinedLogChange(params: {
     decision: "denied",
     requestedValue: params.requestedValue,
     ...(params.reviewNotes ? { reviewNotes: params.reviewNotes } : {}),
+  };
+}
+
+/**
+ * The log entry for a request that closed without a decision: withdrawn by its sender, or
+ * superseded by an admin's direct change of the field. `value` is what the field holds now.
+ */
+export function closedLogChange(params: {
+  field: AdminGatedProfileField;
+  value: unknown;
+  requestedValue: unknown;
+  requestId: string;
+  decision: "withdrawn" | "superseded";
+}): ProfileLogChange {
+  return {
+    field: params.field,
+    oldValue: params.value ?? null,
+    newValue: params.value ?? null,
+    requestId: params.requestId,
+    decision: params.decision,
+    requestedValue: params.requestedValue,
+  };
+}
+
+/**
+ * May this person make these gated changes without an admin? Only an admin may, except that
+ * anyone may remove their own specialties (Kyle: adding one, and any account type change,
+ * still needs a request). An account type change never touches specialties.
+ */
+export function gatedChangesAllowed(
+  changes: GatedChange[],
+  who: { isAdmin: boolean; isOwnProfile: boolean },
+): boolean {
+  if (who.isAdmin) return true;
+  if (!who.isOwnProfile) return false;
+  return changes.every(
+    (c) => c.field === "doctorSpecialty" && isSpecialtyRemovalOnly(c.oldValue, c.requested),
+  );
+}
+
+/**
+ * The request row's update when an admin's direct change closes it (the database has no
+ * "superseded" status: REQUEST_SUPERSEDED_NOTE marks it; requestOutcome reads it back).
+ */
+export function supersededRequestUpdate(params: {
+  adminId: string;
+  admin: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
+  gotWhatWasAsked: boolean;
+  now?: Date;
+}) {
+  const now = params.now ?? new Date();
+  return {
+    status: (params.gotWhatWasAsked ? "approved" : "denied") as "approved" | "denied",
+    reviewedBy: params.adminId,
+    reviewedByEmail: params.admin?.email ?? null,
+    reviewedByName: params.admin
+      ? `${params.admin.firstName ?? ""} ${params.admin.lastName ?? ""}`.trim()
+      : null,
+    reviewedAt: now,
+    reviewNotes: REQUEST_SUPERSEDED_NOTE,
+    updatedAt: now,
+  };
+}
+
+/** The request row's update when its sender withdraws it (status denied + the fixed note). */
+export function withdrawnRequestUpdate(params: {
+  userId: string;
+  user: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
+  now?: Date;
+}) {
+  const now = params.now ?? new Date();
+  return {
+    status: "denied" as const,
+    reviewedBy: params.userId,
+    reviewedByEmail: params.user?.email ?? null,
+    reviewedByName: params.user
+      ? `${params.user.firstName ?? ""} ${params.user.lastName ?? ""}`.trim()
+      : null,
+    reviewedAt: now,
+    reviewNotes: REQUEST_WITHDRAWN_NOTE,
+    updatedAt: now,
   };
 }
 

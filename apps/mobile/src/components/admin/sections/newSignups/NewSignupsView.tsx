@@ -23,6 +23,7 @@ import {
 } from '../../shared';
 import type { NewSignupUser } from '../../../../viewModels/admin/useNewSignupsViewModel';
 import { FlashList } from '@shopify/flash-list';
+import { denyConfirmMessage } from '../../../../utils/admin/denyConfirm';
 
 export default function NewSignupsView() {
   const colors = useThemeColors();
@@ -91,7 +92,7 @@ export default function NewSignupsView() {
     setConfirmDialog({
       visible: true,
       title: 'Confirm Denial',
-      message: `Deny ${user.firstName} ${user.lastName}? They will need to re-register.`,
+      message: denyConfirmMessage({ name: `${user.firstName} ${user.lastName}` }),
       variant: 'danger',
       confirmLabel: 'Deny',
       onConfirm: async () => {
@@ -133,7 +134,7 @@ export default function NewSignupsView() {
     setConfirmDialog({
       visible: true,
       title: 'Confirm Denial',
-      message: `Are you sure you want to deny ${selectedUserIds.length} user${selectedUserIds.length > 1 ? 's' : ''}?`,
+      message: denyConfirmMessage({ count: selectedUserIds.length }),
       variant: 'danger',
       confirmLabel: `Deny (${selectedUserIds.length})`,
       onConfirm: async () => {

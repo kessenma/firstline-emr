@@ -12,9 +12,9 @@
 //   empties the sync buckets chosen by membership;
 // - its Telegram staff-bot link is dropped.
 //
-// One user_profile_logs row per account records who denied it, and the
-// patients whose care teams it left (so an admin can put it back after a
-// mistaken denial).
+// One user_profile_logs row per account records who denied it and exactly what was removed
+// (care-team rows, patient-conversation rows and lists, staff-conversation rows), so approving
+// it again within DENIAL_RESTORE_DAYS puts them back (lib/account/approveAccounts.ts).
 
 import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -33,6 +33,24 @@ import { disconnectStaffBot } from "@/lib/staff-bot/linking";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What a denial removed, kept on its log entry (the "authorized" change's `removed`). */
+export interface DenialRemoved {
+  /** The denial's moment: also users.denial_date, care_team.removed_at and staff left_at. */
+  at: string;
+  careTeamRows: Array<{ id: string; patientId: string; isLead: boolean }>;
+  /** telegram_thread_participants rows (deleted). */
+  patientThreadRows: Array<{ threadId: string; joinedAt: string | null }>;
+  /** telegram_threads whose participants array listed the account. */
+  patientThreadsListedIn: string[];
+  /** internal_message_thread_participants rows (left_at set). */
+  staffThreadRows: Array<{ id: string; threadId: string }>;
+}
+
+function asRows<T>(value: T[]): T[] {
+  // The route tests' recording database answers writes with whatever they set up.
+  return Array.isArray(value) ? value : [];
+}
 
 export interface DenyResult {
   denied: string[];
@@ -68,19 +86,33 @@ export async function denyAccounts(userIds: unknown[], deniedBy: string): Promis
       .update(patientCareTeam)
       .set({ removedAt: now, updatedAt: now })
       .where(and(inArray(patientCareTeam.userId, ids), isNull(patientCareTeam.removedAt)))
-      .returning({ patientId: patientCareTeam.patientId, userId: patientCareTeam.userId });
+      .returning({
+        id: patientCareTeam.id,
+        patientId: patientCareTeam.patientId,
+        userId: patientCareTeam.userId,
+        isLead: patientCareTeam.isLead,
+      });
 
-    await tx
+    const patientThreads = await tx
       .delete(telegramThreadParticipants)
-      .where(inArray(telegramThreadParticipants.userId, ids));
+      .where(inArray(telegramThreadParticipants.userId, ids))
+      .returning({
+        threadId: telegramThreadParticipants.threadId,
+        userId: telegramThreadParticipants.userId,
+        joinedAt: telegramThreadParticipants.joinedAt,
+      });
+    // Threads that listed the account in their participants array (with or without a row).
+    const listedIn = new Map<string, string[]>();
     for (const id of ids) {
-      await tx
+      const listed = await tx
         .update(telegramThreads)
         .set({ participants: sql`array_remove(${telegramThreads.participants}, ${id})` })
-        .where(sql`${id} = ANY(${telegramThreads.participants})`);
+        .where(sql`${id} = ANY(${telegramThreads.participants})`)
+        .returning({ id: telegramThreads.id });
+      listedIn.set(id, asRows(listed).map((t) => t.id));
     }
 
-    await tx
+    const staffThreads = await tx
       .update(internalMessageThreadParticipants)
       .set({ leftAt: now })
       .where(
@@ -88,23 +120,58 @@ export async function denyAccounts(userIds: unknown[], deniedBy: string): Promis
           inArray(internalMessageThreadParticipants.userId, ids),
           isNull(internalMessageThreadParticipants.leftAt),
         ),
-      );
+      )
+      .returning({
+        id: internalMessageThreadParticipants.id,
+        threadId: internalMessageThreadParticipants.threadId,
+        userId: internalMessageThreadParticipants.userId,
+      });
 
-    const rows = Array.isArray(teams) ? teams : [];
+    const rows = asRows(teams);
+    const patientRows = asRows(patientThreads);
+    const staffRows = asRows(staffThreads);
+    // Exactly what was removed, so approving the account again within DENIAL_RESTORE_DAYS
+    // puts it back (lib/account/approveAccounts.ts).
     await tx.insert(userProfileLogs).values(
-      ids.map((id) => ({
-        userId: id,
-        changedBy: deniedBy,
-        isAdminAction: true,
-        changes: [
-          { field: "authorized", oldValue: wasAuthorized.get(id) ?? null, newValue: false },
-          {
-            field: "careTeams",
-            oldValue: rows.filter((r) => r.userId === id).map((r) => r.patientId),
-            newValue: [],
-          },
-        ],
-      })),
+      ids.map((id) => {
+        const mine = rows.filter((r) => r.userId === id);
+        const myPatientRows = patientRows.filter((r) => r.userId === id);
+        const myListed = listedIn.get(id) ?? [];
+        const myStaffRows = staffRows.filter((r) => r.userId === id);
+        const removed: DenialRemoved = {
+          at: now.toISOString(),
+          careTeamRows: mine.map((r) => ({ id: r.id, patientId: r.patientId, isLead: r.isLead })),
+          patientThreadRows: myPatientRows.map((r) => ({
+            threadId: r.threadId,
+            joinedAt: r.joinedAt ? new Date(r.joinedAt).toISOString() : null,
+          })),
+          patientThreadsListedIn: myListed,
+          staffThreadRows: myStaffRows.map((r) => ({ id: r.id, threadId: r.threadId })),
+        };
+        return {
+          userId: id,
+          changedBy: deniedBy,
+          isAdminAction: true,
+          changes: [
+            { field: "authorized", oldValue: wasAuthorized.get(id) ?? null, newValue: false, removed },
+            {
+              field: "careTeams",
+              oldValue: mine.map((r) => r.patientId),
+              newValue: [],
+            },
+            {
+              field: "patientConversations",
+              oldValue: [...new Set([...myPatientRows.map((r) => r.threadId), ...myListed])],
+              newValue: [],
+            },
+            {
+              field: "staffConversations",
+              oldValue: myStaffRows.map((r) => r.threadId),
+              newValue: [],
+            },
+          ],
+        };
+      }),
     );
     return rows;
   });
