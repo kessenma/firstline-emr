@@ -56,6 +56,7 @@ jest.mock('../../hooks/useTranslationModelWifiOnly', () => ({
 }));
 jest.mock('../../services/LocalDataGuard', () => ({
   ensureLocalDataBelongsTo: jest.fn(async () => true),
+  clearLocalData: jest.fn(async () => {}),
 }));
 jest.mock('../../services/AuthService', () => ({
   authService: {
@@ -81,6 +82,7 @@ const { authService } = jest.requireMock('../../services/AuthService');
 const { TokenStorage } = jest.requireMock('../../services/TokenStorage');
 const { fetchServerUser } = jest.requireMock('../../services/sessionRights');
 const { pushNotificationService } = jest.requireMock('../../services/PushNotificationService');
+const { clearLocalData } = jest.requireMock('../../services/LocalDataGuard');
 const { syncNetworkController } = jest.requireMock(
   '../../services/powersync/SyncNetworkController',
 );
@@ -251,6 +253,7 @@ describe('sign-out', () => {
       await result.current.logout();
     });
     expect(order).toEqual(['push', 'tokens']);
+    expect(clearLocalData).not.toHaveBeenCalled();
   });
 
   it('signs out even when push removal fails', async () => {
@@ -261,6 +264,23 @@ describe('sign-out', () => {
       await result.current.logout();
     });
     expect(authService.logout).toHaveBeenCalledTimes(1);
+    expect(result.current.user).toBeNull();
+  });
+
+  it('removes the local data after closing the database when asked to', async () => {
+    const order: string[] = [];
+    powerSync.closeForSignOut.mockImplementationOnce(async () => {
+      order.push('close');
+    });
+    clearLocalData.mockImplementationOnce(async () => {
+      order.push('clear');
+    });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout({ removeLocalData: true });
+    });
+    expect(order).toEqual(['close', 'clear']);
     expect(result.current.user).toBeNull();
   });
 

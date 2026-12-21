@@ -53,6 +53,7 @@ import { DemoFrame } from './src/components/demo/DemoFrame';
 import { installDemoUploadGuard } from './src/services/demoUploads';
 import { installDemoMediaCleanup } from './src/services/demoMedia';
 import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
+import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -126,6 +127,9 @@ installDemoMediaCleanup();
 // The call directory's cache belongs to the person signed in: emptied on sign-out and when
 // the local data is cleared for someone else.
 installCallDirectoryCleanup();
+
+// Media and messages held in memory: emptied on sign-out and when the local data is cleared.
+installMemoryCacheCleanup();
 
 const queryClient = new QueryClient({
   defaultOptions: {

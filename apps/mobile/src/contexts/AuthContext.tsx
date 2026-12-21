@@ -26,7 +26,7 @@ import {
 } from '../utils/dataOnboarding';
 import { storage } from '../utils/mmkv';
 import { TRANSLATION_MODEL_WIFI_ONLY_KEY } from '../hooks/useTranslationModelWifiOnly';
-import { ensureLocalDataBelongsTo } from '../services/LocalDataGuard';
+import { clearLocalData, ensureLocalDataBelongsTo } from '../services/LocalDataGuard';
 import { sessionEvents } from '../services/sessionEvents';
 import { authService } from '../services/AuthService';
 import { TokenStorage } from '../services/TokenStorage';
@@ -54,6 +54,11 @@ interface StartDataSyncOptions {
   translationModelWifiOnly?: boolean;
 }
 
+export interface SignOutOptions {
+  /** Also delete this phone's local database (patient data). */
+  removeLocalData?: boolean;
+}
+
 interface AuthContextType {
   /** Someone is signed in (pending accounts in the waiting room too). */
   isAuthenticated: boolean;
@@ -68,8 +73,11 @@ interface AuthContextType {
   login: (user: SessionUser) => Promise<void>;
   /** The waiting room saw the account approved: start the full session without relaunch. */
   markApproved: () => Promise<void>;
-  /** The one sign-out. Emits sessionEvents.onSignedOut, which App.tsx follows. */
-  logout: () => Promise<void>;
+  /**
+   * The one sign-out. Emits sessionEvents.onSignedOut, which App.tsx follows. With
+   * `removeLocalData` the local database is deleted too (askSignOut settles unsent changes).
+   */
+  logout: (options?: SignOutOptions) => Promise<void>;
   updateUser: (user: SessionUser) => Promise<void>;
   /** Re-read isAdmin, accountType, doctorSpecialty and authorized from the server. */
   refreshRights: () => Promise<void>;
@@ -340,7 +348,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [applyUser, maybeStartSync],
   );
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (options?: SignOutOptions) => {
     if (signingOutRef.current) return;
     signingOutRef.current = true;
     console.log('[AuthContext] Signing out...');
@@ -375,6 +383,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           '[AuthContext] Closing the local database failed (non-blocking):',
           error instanceof Error ? error.message : error,
         );
+      }
+
+      // Chosen on the sign-out question: delete the local database (patient data and
+      // anything unsent, which the question settled first) and forget whose it was.
+      if (options?.removeLocalData) {
+        try {
+          await clearLocalData();
+          console.log('[AuthContext] Removed the local data from this phone');
+        } catch (error) {
+          console.error('[AuthContext] Removing the local data failed:', error);
+        }
       }
       console.log('[AuthContext] Signed out');
     } finally {

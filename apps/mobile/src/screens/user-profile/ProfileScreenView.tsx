@@ -81,6 +81,7 @@ import { Button } from '../../components/ui/Button';
 import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestSheet';
 import { pendingLine } from '../../utils/profileChangeRequests';
 import type { AdminGatedProfileField } from '@firstline/shared/user';
+import { askSignOut } from '../../services/LocalDataGuard';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -186,26 +187,18 @@ export default function ProfileScreenView() {
 
   // Define handleLogout BEFORE the conditional returns so it's always available
   const handleLogout = async () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            console.log('🚪 Logging out...');
-            // The one sign-out: App.tsx follows it (sessionEvents.onSignedOut).
-            await logout();
-          } catch (err) {
-            console.error('❌ Logout error:', err);
-            Alert.alert('Error', 'Failed to logout. Please try again.');
-          }
-        },
-      },
-    ]);
+    // Sign out, keeping or removing this phone's patient data (LocalDataGuard asks, and
+    // settles unsent changes first when the data goes).
+    const answer = await askSignOut();
+    if (!answer) return;
+    try {
+      console.log('🚪 Logging out...', answer.removeLocalData ? '(removing local data)' : '');
+      // The one sign-out: App.tsx follows it (sessionEvents.onSignedOut).
+      await logout(answer);
+    } catch (err) {
+      console.error('❌ Logout error:', err);
+      Alert.alert('Error', 'Failed to logout. Please try again.');
+    }
   };
 
   // Handle language selection

@@ -2,6 +2,7 @@
 import { Platform, Settings } from 'react-native';
 import { storage } from '../utils/storage';
 import { normalizeServerAddress } from '../utils/serverAddress';
+import { accountEntry, countAccounts, parseAccounts, withAccount } from '../utils/signOutData';
 import {
   addRecentServer,
   parseRecentServers,
@@ -63,6 +64,9 @@ const SERVER_SERVICES_PREFIX = '@fajr_emr:serverServices:';
 // which server and person the local database's data belongs to (D3),
 const LOCAL_DATA_SERVER_KEY = '@fajr_emr:localDataServer';
 const LAST_USER_BY_SERVER_KEY = '@fajr_emr:lastUserByServer';
+// Every account (server + user id) that signed in on this phone: the sign-out question
+// suggests removing patient data once there was more than one.
+const ACCOUNTS_ON_PHONE_KEY = '@fajr_emr:accountsOnPhone';
 // and whether the one-time upgrade for older installs has run.
 const ORG_SIGN_IN_UPGRADE_KEY = '@fajr_emr:orgSignInUpgradeDone';
 
@@ -374,6 +378,19 @@ export const recordLocalDataOwner = (baseUrl: string, userId: string): void => {
   lastUserByServer[base] = userId;
   storage.set(LAST_USER_BY_SERVER_KEY, JSON.stringify(lastUserByServer));
   storage.set(LOCAL_DATA_SERVER_KEY, base);
+  const accounts = parseAccounts(storage.getString(ACCOUNTS_ON_PHONE_KEY));
+  storage.set(ACCOUNTS_ON_PHONE_KEY, JSON.stringify(withAccount(accounts, accountEntry(base, userId))));
+};
+
+/** How many accounts have signed in on this phone (as far as it knows). */
+export const countAccountsOnPhone = (): number => {
+  let recorded: string[] = [];
+  try {
+    recorded = parseAccounts(storage.getString(ACCOUNTS_ON_PHONE_KEY));
+  } catch {
+    recorded = [];
+  }
+  return countAccounts(recorded, getLocalDataOwner().lastUserByServer);
 };
 
 /** The local database was cleared: it belongs to no one. The per-server users stay. */
