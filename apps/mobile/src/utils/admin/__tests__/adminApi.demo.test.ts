@@ -48,13 +48,14 @@ describe('adminApi on a demo server', () => {
     expect(storageUtils.clearAuth).not.toHaveBeenCalled();
   });
 
-  it('treats an ordinary 403 as before: the body as the message', async () => {
+  it("treats an ordinary 403 as an error with the server's sentence", async () => {
     answer(403, '{"error":"Admins only"}');
 
     const error = await adminApi.getExistingUsers().catch((e: unknown) => e);
 
     expect(error).not.toBeInstanceOf(DemoBlockedError);
-    expect((error as Error).message).toBe('{"error":"Admins only"}');
+    // The server's sentence, not the raw JSON body (edge audit Phase 4).
+    expect((error as Error).message).toBe('Admins only');
     expect(storageUtils.clearAuth).not.toHaveBeenCalled();
   });
 });

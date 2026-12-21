@@ -5,6 +5,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
+import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 
 export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
@@ -33,7 +34,7 @@ interface UseExistingUsersViewModelReturn {
   moveUserToDenied: (userId: string) => Promise<void>;
   updateUser: (
     userId: string,
-    data: Partial<ExistingUserSummary>,
+    changes: AdminUserChanges,
   ) => Promise<void>;
 
   // Computed
@@ -139,11 +140,13 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     }
   }, []);
 
-  // Update user (via API - hybrid approach)
-  // TODO: Replace with adminApi.updateUser when update endpoint is added.
-  // The reactive watch will pick up the change once it syncs back.
+  // Update user: PATCH /api/user/{id} with the changed names only. Throws when the server
+  // refuses, so the screen shows the failure. The reactive watch picks up the change once it
+  // syncs back.
   const updateUser = useCallback(
-    async (_userId: string, _data: Partial<ExistingUserSummary>) => {},
+    async (userId: string, changes: AdminUserChanges) => {
+      await adminApi.updateUser(userId, changes);
+    },
     [],
   );
 
