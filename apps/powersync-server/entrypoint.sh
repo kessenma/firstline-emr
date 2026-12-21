@@ -138,7 +138,6 @@ POWERSYNC_PORT_VAL="${POWERSYNC_PORT:-6061}"
 SYNC_RULES_PATH="${POWERSYNC_SYNC_RULES_PATH:-/config/sync-rules.yaml}"
 LOG_LEVEL="${POWERSYNC_LOG_LEVEL:-info}"
 SLOT_NAME="${POWERSYNC_SLOT_NAME:-powersync_slot}"
-PUBLICATION_NAME="${POWERSYNC_PUBLICATION:-powersync_publication}"
 
 echo "Generating PowerSync configuration..."
 echo "Database: ${DB_HOST}:${DB_PORT}/${DB_NAME} (ssl: ${DB_SSL_MODE})"
@@ -155,7 +154,6 @@ replication:
       uri: ${POSTGRES_URI}
       sslmode: ${DB_SSL_MODE}
       slot_name: ${SLOT_NAME}
-      publication_name: ${PUBLICATION_NAME}
 
 # Connection settings for sync bucket storage
 storage:

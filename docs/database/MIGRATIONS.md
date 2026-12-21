@@ -100,7 +100,13 @@ This runs `db/migrate.ts`, which:
 
 If you changed a table that syncs to mobile via PowerSync, also update:
 - `apps/mobile/src/db/powerSyncSchema.ts` — add/remove columns
-- `apps/powersync-server/config/sync-rules.yaml` — if using explicit column lists (not `SELECT *`)
+- `apps/powersync-server/config/sync-rules.yaml` — if using explicit column lists (not `SELECT *`);
+  a table that several buckets send must have the same list in each (`uploadRoutes.test.ts`
+  checks it)
+
+A new table needs no publication change: PowerSync reads only the publication named
+`powersync`, created `FOR ALL TABLES` (setup-database.sh). Migrations that add tables to
+`powersync_publication` (0020 and later) only touch an old, unused publication; don't write more.
 
 ## `db:push` vs `db:migrate`
 

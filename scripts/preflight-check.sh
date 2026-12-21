@@ -148,10 +148,10 @@ fi
 # Check 7: Publication
 echo -e "${YELLOW}[7/8]${NC} Checking publication..."
 if command -v psql &> /dev/null && [ ! -z "$DATABASE_URL" ]; then
-    PUB_EXISTS=$(psql "$DATABASE_URL" -tAc "SELECT 1 FROM pg_publication WHERE pubname = 'powersync_publication';" 2>/dev/null)
+    PUB_EXISTS=$(psql "$DATABASE_URL" -tAc "SELECT 1 FROM pg_publication WHERE pubname = 'powersync';" 2>/dev/null)
 
     if [ "$PUB_EXISTS" = "1" ]; then
-        echo -e "  ${GREEN}✓${NC} Publication 'powersync_publication' exists"
+        echo -e "  ${GREEN}✓${NC} Publication 'powersync' exists"
     else
         echo -e "  ${RED}✗${NC} Publication not found"
         echo -e "  ${YELLOW}→${NC} Run: ./scripts/configure-postgresql-automated.sh"

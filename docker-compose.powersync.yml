@@ -24,7 +24,7 @@ version: "3.8"
 #   POWERSYNC_STORAGE_URL         with the  PowerSync's own working database:
 #                                 above     postgres://powersync_replication:PASSWORD@HOST:5432/powersync_storage
 #                                           Unset (and no setup): it works inside DATABASE_URL.
-#   POWERSYNC_LOG_LEVEL, POWERSYNC_PORT, POWERSYNC_PUBLICATION   optional
+#   POWERSYNC_LOG_LEVEL, POWERSYNC_PORT   optional
 #
 # A redeploy or restart carries on where replication stopped: phones keep what they have.
 # They download everything again only when sync-rules.yaml changes, or after someone drops the
@@ -51,7 +51,6 @@ services:
       POWERSYNC_PORT: ${POWERSYNC_PORT:-6061}
       POWERSYNC_LOG_LEVEL: ${POWERSYNC_LOG_LEVEL:-info}
       POWERSYNC_SLOT_NAME: ${POWERSYNC_SLOT_NAME:-powersync_slot}
-      POWERSYNC_PUBLICATION: ${POWERSYNC_PUBLICATION:-powersync_publication}
       POWERSYNC_SYNC_RULES_PATH: /config/sync-rules.yaml
 
       NODE_ENV: ${NODE_ENV:-production}
