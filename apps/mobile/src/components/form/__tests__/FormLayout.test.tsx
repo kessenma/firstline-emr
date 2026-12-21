@@ -184,6 +184,37 @@ describe('FormLayout', () => {
   });
 });
 
+describe('FormLayout mounted while the keyboard is already up', () => {
+  it('starts on the keyboard instead of waiting for it to move (a sheet re-creates its content)', () => {
+    const { Platform } = require('react-native');
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    const metrics = jest
+      .spyOn(Keyboard, 'metrics')
+      .mockReturnValue({ screenX: 0, screenY: 600, width: 400, height: 300 });
+    const nativeMeasure = jest.requireActual('react-native/jest/MockNativeMethods').default
+      .measure as jest.Mock;
+    nativeMeasure.mockImplementation(
+      (cb: (x: number, y: number, w: number, h: number, px: number, py: number) => void) =>
+        cb(0, 0, 400, 900, 0, 0),
+    );
+    try {
+      const view = render(form());
+      expect(view.getByLabelText(HIDE_KEYBOARD_LABEL)).toBeTruthy();
+      act(() => {
+        view.getByTestId('form-footer').parent?.props.onLayout?.({ nativeEvent: { layout: {} } });
+      });
+      expect(padUnderFooter(view)).toBe(300);
+    } finally {
+      Platform.OS = os;
+      visible.mockRestore();
+      metrics.mockRestore();
+      nativeMeasure.mockReset();
+    }
+  });
+});
+
 describe('FormFooter', () => {
   it('saves and cancels; a disabled or busy Save does nothing', () => {
     const onSave = jest.fn();

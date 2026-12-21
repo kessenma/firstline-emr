@@ -71,12 +71,23 @@ export function measureOnScreen(
   return true;
 }
 
+/** Where the keyboard's top edge is right now, or null while it is hidden. */
+export function currentKeyboardTop(): number | null {
+  const visible = typeof Keyboard.isVisible === 'function' ? Keyboard.isVisible() : false;
+  if (!visible) return null;
+  const y = typeof Keyboard.metrics === 'function' ? Keyboard.metrics()?.screenY : undefined;
+  return typeof y === 'number' && Number.isFinite(y) ? y : null;
+}
+
 /**
  * The top edge of the system keyboard in window coordinates, or null while it is hidden. iOS
  * says where the keyboard is going before it moves; Android says where it is once it is there.
  */
 export function useKeyboardTop(): number | null {
-  const [top, setTop] = useState<number | null>(null);
+  // A view mounted while the keyboard is already up (a sheet's content that the sheet re-creates
+  // as it settles, seen on the Pixel) hears no event until the keyboard moves again: start from
+  // where the keyboard is now.
+  const [top, setTop] = useState<number | null>(currentKeyboardTop);
   useEffect(() => {
     const moved = (e: KeyboardEvent) => {
       const y = e?.endCoordinates?.screenY;
@@ -113,6 +124,9 @@ export function useKeyboardTop(): number | null {
 /** How long a sheet takes to settle after the keyboard moves it (it extends to full height). */
 export const SETTLE_MS = 350;
 
+/** When to measure again after the keyboard moves (ms). */
+const SETTLE_TIMES = [SETTLE_MS, 2 * SETTLE_MS, 4 * SETTLE_MS];
+
 /**
  * How much of the view in `frameRef` the keyboard covers, measured in the keyboard's own
  * coordinates, again after layouts and once a sheet has settled. Give the measured view a fixed
@@ -137,8 +151,11 @@ export function useKeyboardOverlap(frameRef: RefObject<unknown>): {
   useEffect(() => {
     place();
     if (keyboardTop === null) return undefined;
-    const timer = setTimeout(place, SETTLE_MS);
-    return () => clearTimeout(timer);
+    // Again while a sheet settles: one that opens with a field already focused is still being
+    // laid out and moved (on the UI thread, which fires no layout event) when the keyboard
+    // arrives, and the first answers are too small (seen on the Pixel: footer under the keyboard).
+    const timers = SETTLE_TIMES.map(ms => setTimeout(place, ms));
+    return () => timers.forEach(clearTimeout);
   }, [place, keyboardTop]);
   return { keyboardTop, shown: keyboardTop !== null, overlap, place };
 }
