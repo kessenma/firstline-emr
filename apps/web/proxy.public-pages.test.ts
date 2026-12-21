@@ -22,6 +22,9 @@ describe("public pages, signed out", () => {
     "/oidc/login",
     // Opened from the phone in the system browser, with no web session.
     "/verify-auth",
+    // Patient portal prototype: made-up data only.
+    "/portal-prototype",
+    "/portal-prototype/messages-ar",
   ])("%s opens", async (path) => {
     expect(await signedOut(path)).toEqual({ passes: true, to: null });
   });

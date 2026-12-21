@@ -113,6 +113,8 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // patient pages and the iPhone app before sign-in. Read-only.
     "/api/org",
     "/patient-privacy",
+    // Patient portal prototype: static screens with made-up data, no API calls.
+    "/portal-prototype",
   ];
 
   // Check if the current path matches any of the public routes
