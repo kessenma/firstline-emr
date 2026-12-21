@@ -40,7 +40,10 @@ export const KEEP_TABLES = [
  * database really has.
  */
 export const WIPE_TABLES = [
-  // People and their sign-in records
+  // People and their sign-in records. users, admins and user_settings keep the rows of
+  // visitors' own accounts still in use, and demo_visitors those visitors
+  // (visitorAwareDeletes in lib/demo/visitors.ts); everything else in them goes.
+  "demo_visitors",
   "users",
   "admins",
   "user_settings",
@@ -257,6 +260,11 @@ export interface DemoStateFacts {
   lastActivityAt: Date | null;
   /** When a request that can change data last passed (null: never). */
   lastWriteAt: Date | null;
+  /**
+   * Visitors' own accounts that are due to go: left, or unused for a day
+   * (lib/demo/visitors.ts). Missing means none.
+   */
+  expiredVisitors?: number;
 }
 
 /**
@@ -264,8 +272,9 @@ export interface DemoStateFacts {
  * - seed_version  the seed in the code differs from the one in the database
  * - written       visitors changed something since the last reset
  * - stale         nothing changed, but the seeded dates are a day old
+ * - visitors      visitors' own accounts are due to go (left, or unused for a day)
  */
-export type ResetReason = "seed_version" | "written" | "stale";
+export type ResetReason = "seed_version" | "written" | "stale" | "visitors";
 
 /** Has a request that can change data passed since the last reset? */
 export function writtenSinceReset(state: DemoStateFacts): boolean {
@@ -289,6 +298,7 @@ export function resetReason(
 ): ResetReason | null {
   if (state.seedVersion !== currentSeedVersion) return "seed_version";
   if (writtenSinceReset(state)) return "written";
+  if ((state.expiredVisitors ?? 0) > 0) return "visitors";
   const resetAt = state.lastResetAt?.getTime() ?? null;
   if (resetAt === null || now.getTime() - resetAt > STALE_AFTER_MS) return "stale";
   return null;

@@ -199,6 +199,13 @@ describe("is there anything to reset", () => {
   test("a different seed version resets whatever else is true", () => {
     expect(resetReason(facts(0, null, "old"), "v1", now)).toBe("seed_version");
   });
+
+  test("visitors' own accounts due to go (left, or unused for a day): reset, so they go", () => {
+    expect(resetReason({ ...facts(1, null), expiredVisitors: 0 }, "v1", now)).toBeNull();
+    expect(resetReason({ ...facts(1, null), expiredVisitors: 3 }, "v1", now)).toBe("visitors");
+    // A visitor's change still counts first: the reason is only a label.
+    expect(resetReason({ ...facts(2, 1), expiredVisitors: 3 }, "v1", now)).toBe("written");
+  });
 });
 
 describe("reset on entry", () => {

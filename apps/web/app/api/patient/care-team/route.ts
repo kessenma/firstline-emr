@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { isOtherDemoVisitor } from "@firstline/shared/demo";
 import { db } from "@/db";
 import {
   patientCareTeam,
@@ -79,7 +80,13 @@ export async function GET(request: NextRequest) {
         patientCareTeam.assignedAt,
       );
 
-    return NextResponse.json({ careTeam });
+    // A demo shows each visitor the seeded clinic and themselves, not other visitors' own
+    // accounts on a shared patient's team (docs/features/demo-per-visitor.md).
+    return NextResponse.json({
+      careTeam: careTeam.filter(
+        (m) => !isOtherDemoVisitor({ userId: m.userId, email: m.userEmail }, session.userId),
+      ),
+    });
   } catch (error) {
     console.error("[care-team GET] Error:", error);
     return NextResponse.json(

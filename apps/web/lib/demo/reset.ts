@@ -10,7 +10,9 @@
 //              switch set by mistake).
 //   reset      marker present: one transaction that empties the wiped tables
 //              (resetPlan.ts), seeds again with the same ids and updates the
-//              marker. If anything fails the old data stays.
+//              marker. If anything fails the old data stays. Visitors' own
+//              accounts used in the last day are kept and linked again; every
+//              other copy goes (lib/demo/visitors.ts).
 //
 // Both hold a transaction-level advisory lock, so a second call at the same
 // moment does nothing and says so.
@@ -47,13 +49,22 @@ import {
   type ResetReason,
 } from "./resetPlan";
 import { SEED_VERSION, seedDemo, type SeedTx } from "./seed";
+import {
+  addressKey,
+  countExpiredVisitors,
+  relinkLiveVisitors,
+  visitorAwareDeletes,
+} from "./visitors";
 
 /** pg_try_advisory_xact_lock key: one number for "the demo reset". */
 const RESET_LOCK_KEY = 4_151_126;
 
 export type DemoResetResult =
-  /** The data is back at the seed. `bootstrapped`: this call made the server a demo. */
-  | { outcome: "reset"; bootstrapped: boolean }
+  /**
+   * The data is back at the seed. `bootstrapped`: this call made the server a demo.
+   * `visitorsKept`: visitors' own accounts still in use, linked again.
+   */
+  | { outcome: "reset"; bootstrapped: boolean; visitorsKept?: number }
   /** Another reset is running right now. */
   | { outcome: "locked" }
   /** resetDemo only: the data is the seed and fresh enough. Nothing was written. */
@@ -67,7 +78,10 @@ export type DemoResetResult =
 
 const rowsOf = <T>(result: unknown): T[] => (result as { rows: T[] }).rows;
 
-async function readState(tx: Pick<SeedTx, "select">): Promise<DemoStateFacts | null> {
+async function readState(
+  tx: Pick<SeedTx, "select" | "execute">,
+  now: Date,
+): Promise<DemoStateFacts | null> {
   const [row] = await tx.select().from(demoState).limit(1);
   return row
     ? {
@@ -75,6 +89,7 @@ async function readState(tx: Pick<SeedTx, "select">): Promise<DemoStateFacts | n
         lastResetAt: row.lastResetAt,
         lastActivityAt: row.lastActivityAt,
         lastWriteAt: row.lastWriteAt,
+        expiredVisitors: await countExpiredVisitors(tx as SeedTx, now),
       }
     : null;
 }
@@ -101,7 +116,7 @@ async function foreignKeys(tx: SeedTx): Promise<ForeignKeyEdge[]> {
   return rowsOf<ForeignKeyEdge>(result);
 }
 
-async function wipe(tx: SeedTx): Promise<void> {
+async function wipe(tx: SeedTx, now: Date): Promise<void> {
   const edges = await foreignKeys(tx);
   // A table the reset leaves (listed in KEEP_TABLES, or one the code doesn't
   // know at all) must not point at a table it empties: the DELETE would fail,
@@ -123,9 +138,10 @@ async function wipe(tx: SeedTx): Promise<void> {
   // The chart access record refuses deletes unless the transaction says so
   // (lib/patient/chartAccessRecord.ts); a reset empties it like every other table.
   await tx.execute(sql`select set_config('firstline.chart_access_purge', 'on', true)`);
+  const partial = visitorAwareDeletes(now);
   for (const table of planWipeOrder(WIPE_TABLES, edges)) {
     // Names come from the constant list above, never from a request.
-    await tx.execute(sql.raw(`delete from "${table}"`));
+    await tx.execute(partial[table] ?? sql.raw(`delete from "${table}"`));
   }
 }
 
@@ -162,7 +178,7 @@ async function runLocked(
     );
     if (rowsOf<{ locked: boolean }>(lock)[0]?.locked !== true) return { outcome: "locked" };
 
-    const state = await readState(tx);
+    const state = await readState(tx, now);
     if (!state) {
       const occupied = await tablesWithRows(tx);
       if (occupied.length > 0) {
@@ -182,13 +198,14 @@ async function runLocked(
     }
 
     if (due(state) === null) return { outcome: skipped };
-    await wipe(tx);
+    await wipe(tx, now);
     await seed(tx);
+    const visitorsKept = await relinkLiveVisitors(tx, now);
     await tx
       .update(demoState)
       .set({ seedVersion: SEED_VERSION, lastResetAt: now })
       .where(sql`${demoState.id} = 1`);
-    return { outcome: "reset", bootstrapped: false };
+    return { outcome: "reset", bootstrapped: false, visitorsKept };
   });
   if (result.outcome === "reset") afterReset();
   return result;
@@ -202,7 +219,17 @@ async function runLocked(
  */
 export async function resetDemo(now: Date = new Date()): Promise<DemoResetResult> {
   if (!demoEnvOn()) return { outcome: "not_demo" };
-  return runLocked((state) => resetReason(state, SEED_VERSION, now), now, "clean");
+  const result = await runLocked((state) => resetReason(state, SEED_VERSION, now), now, "clean");
+  // The scheduled call runs at 03:00 UTC: start the new day's key for hashing addresses now,
+  // so yesterday's is gone even when nobody enters (lib/demo/visitors.ts).
+  if (result.outcome === "reset" || result.outcome === "clean") {
+    try {
+      await addressKey(db, now);
+    } catch (error) {
+      console.error("[demo] could not replace the address key:", error);
+    }
+  }
+  return result;
 }
 
 /**
@@ -214,7 +241,7 @@ export async function resetDemo(now: Date = new Date()): Promise<DemoResetResult
 export async function resetDemoIfDue(now: Date = new Date()): Promise<DemoResetResult> {
   if (!(await isDemo())) return { outcome: "not_demo" };
   // Looked at first without the lock, so an ordinary entry opens no transaction.
-  const state = await readState(db);
+  const state = await readState(db, now);
   if (!state) return { outcome: "not_demo" };
   if (entryResetReason(state, SEED_VERSION, now) === null) return { outcome: "not_due" };
   return runLocked((fresh) => entryResetReason(fresh, SEED_VERSION, now), now, "not_due");

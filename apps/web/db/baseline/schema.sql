@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0085_chart_looks
+-- covers-journal-through: 0086_demo_visitors
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -117,6 +117,7 @@ CREATE TABLE "users" (
 	"two_factor_grace_deadline" timestamp with time zone,
 	"token_version" integer DEFAULT 0 NOT NULL,
 	"web_session_version" integer DEFAULT 0 NOT NULL,
+	"demo_visitor_id" uuid,
 	"last_login" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -1502,7 +1503,19 @@ CREATE TABLE "demo_state" (
 	"last_write_at" timestamp with time zone,
 	"entries_today" integer DEFAULT 0 NOT NULL,
 	"entries_day" date,
+	"ip_key" varchar(64),
+	"ip_key_day" date,
 	CONSTRAINT "demo_state_single_row" CHECK ("demo_state"."id" = 1)
+);
+
+CREATE TABLE "demo_visitors" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"key_hash" varchar(64),
+	"role" varchar(16) NOT NULL,
+	"ip_hash" varchar(32),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"left_at" timestamp with time zone
 );
 
 CREATE TABLE "anesthesia_assessments" (
@@ -1996,6 +2009,7 @@ CREATE INDEX "users_email_idx" ON "users" USING btree ("email");
 CREATE INDEX "users_account_type_idx" ON "users" USING btree ("account_type");
 CREATE INDEX "users_authorized_idx" ON "users" USING btree ("authorized");
 CREATE INDEX "users_authorized_approval_date_idx" ON "users" USING btree ("authorized","approval_date");
+CREATE INDEX "users_demo_visitor_id_idx" ON "users" USING btree ("demo_visitor_id");
 CREATE INDEX "admins_user_id_idx" ON "admins" USING btree ("user_id");
 CREATE INDEX "admins_email_idx" ON "admins" USING btree ("email");
 CREATE INDEX "admin_notifications_sender_id_idx" ON "admin_notifications" USING btree ("sender_id");
@@ -2221,6 +2235,9 @@ CREATE INDEX "patient_observations_updated_at_idx" ON "patient_observations" USI
 CREATE UNIQUE INDEX "rx_order_items_order_position_idx" ON "rx_order_items" USING btree ("rx_order_id","position");
 CREATE INDEX "rx_order_items_patient_idx" ON "rx_order_items" USING btree ("patient_id");
 CREATE INDEX "rx_order_items_updated_at_idx" ON "rx_order_items" USING btree ("updated_at");
+CREATE UNIQUE INDEX "demo_visitors_key_role_idx" ON "demo_visitors" USING btree ("key_hash","role") WHERE "demo_visitors"."key_hash" is not null;
+CREATE INDEX "demo_visitors_ip_created_idx" ON "demo_visitors" USING btree ("ip_hash","created_at");
+CREATE INDEX "demo_visitors_last_seen_idx" ON "demo_visitors" USING btree ("last_seen_at");
 CREATE INDEX "anesthesia_assessments_patient_happened_idx" ON "anesthesia_assessments" USING btree ("patient_id","happened_at");
 CREATE INDEX "anesthesia_assessments_case_idx" ON "anesthesia_assessments" USING btree ("case_id");
 CREATE UNIQUE INDEX "anesthesia_assessments_replaces_idx" ON "anesthesia_assessments" USING btree ("replaces") WHERE "anesthesia_assessments"."replaces" IS NOT NULL;

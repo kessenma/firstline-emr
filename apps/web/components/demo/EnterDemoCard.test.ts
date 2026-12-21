@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DEMO_NOTICE, type DemoRole } from "@firstline/shared/demo";
+import { DEMO_ENTRY_NOTE, DEMO_NOTICE, type DemoRole } from "@firstline/shared/demo";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
 import { DEMO_ROLES } from "@/lib/demo/info";
@@ -53,6 +53,24 @@ describe("the entry card", () => {
 
   test("a role this card has no button for adds none", () => {
     expect(buttons(render(demoWith(["admin", "triage"])))).toEqual(["Enter the demo"]);
+  });
+
+  test("the server's line on what a visitor gets and when it is cleared, when it sends one", () => {
+    const withNote: PublicOrgProfile = {
+      ...DEFAULT_ORG_PROFILE,
+      demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: DEMO_ENTRY_NOTE },
+    };
+    const html = render(withNote);
+    expect(html).toContain("data-demo-entry-note");
+    expect(html).toContain("cleared after a day without use");
+    expect(html).toContain("The patients are shared with other visitors and reset every night.");
+    // An older server sends none: no empty line.
+    expect(render(demoWith([...DEMO_ROLES]))).not.toContain("data-demo-entry-note");
+  });
+
+  test("the entry line is short and says plainly what is shared", () => {
+    expect(DEMO_ENTRY_NOTE.length).toBeLessThanOrEqual(160);
+    expect(DEMO_ENTRY_NOTE).toMatch(/shared/);
   });
 
   test("the doctor's line is one short sentence pair, in plain words", () => {

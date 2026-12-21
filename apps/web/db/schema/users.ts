@@ -97,6 +97,11 @@ export const users = pgTable(
     // sessions (password change). See lib/webSessions.ts.
     webSessionVersion: integer("web_session_version").default(0).notNull(),
 
+    // Demo servers only: set on a visitor's own copy of a seeded account
+    // (demo_visitors.id, lib/demo/visitors.ts). Null on every other account, and
+    // on every account of an organization's server.
+    demoVisitorId: uuid("demo_visitor_id"),
+
     // Timestamps
     lastLogin: timestamp("last_login", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -108,6 +113,7 @@ export const users = pgTable(
     authorizedIdx: index("users_authorized_idx").on(table.authorized),
     // Composite index for optimized sorting of authorized users
     authorizedApprovalDateIdx: index("users_authorized_approval_date_idx").on(table.authorized, table.approvalDate),
+    demoVisitorIdx: index("users_demo_visitor_id_idx").on(table.demoVisitorId),
   }),
 );
 

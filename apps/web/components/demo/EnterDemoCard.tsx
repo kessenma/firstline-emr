@@ -77,6 +77,12 @@ export function EnterDemoCard({ onEntering }: { onEntering?: () => void }) {
           No account needed. You come in as an admin of a made-up clinic and can open
           everything.
         </p>
+        {/* What the visitor gets and when it is cleared, as the server words it. */}
+        {demo.entryNote && (
+          <p className="text-xs text-muted-foreground" data-demo-entry-note>
+            {demo.entryNote}
+          </p>
+        )}
         <Button
           type="button"
           onClick={() => enter(defaultRole)}

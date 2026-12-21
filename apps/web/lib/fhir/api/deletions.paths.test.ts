@@ -34,6 +34,9 @@ const ALLOWED: Record<string, string> = {
   "lib/backup/restoreService.ts": "a restore, not a deletion: `_since` before it returns everything (RD10)",
   "lib/backup/testing/restoreInMemory.ts":
     "the frozen in-memory restore the streaming restore is compared with in tests (not used by the app)",
+  "lib/demo/visitors.ts":
+    "a demo server's reset: visitors' own accounts go with the rest of the made-up data (reset.ts " +
+    "empties every table the same way), and a demo blocks every way to switch the FHIR API on",
 };
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -63,6 +66,8 @@ describe("hard deletes of served rows (RD18)", () => {
   test("the allowed files (except restore) use the deletion records", () => {
     for (const f of Object.keys(ALLOWED)) {
       if (f.endsWith("restoreService.ts") || f.endsWith("restoreInMemory.ts") || f.endsWith("deletions.ts")) continue;
+      // The demo reset: a demo has no FHIR API to report deletions to (reason above).
+      if (f === "lib/demo/visitors.ts") continue;
       expect(readFileSync(join(WEB, f), "utf8")).toMatch(/recordPatientDeletions|recordFromSnapshot/);
     }
   });

@@ -41,6 +41,11 @@ export const demoState = pgTable(
     // Visitors who entered on `entriesDay` (UTC). The only count kept.
     entriesToday: integer("entries_today").default(0).notNull(),
     entriesDay: date("entries_day"),
+    // The key visitor addresses are hashed with for the entry limits
+    // (lib/demo/visitors.ts), and the demo day it belongs to. A new key every
+    // day at 03:00 UTC, so a hash can't be linked to one from another day.
+    ipKey: varchar("ip_key", { length: 64 }),
+    ipKeyDay: date("ip_key_day"),
   },
   (table) => [check("demo_state_single_row", sql`${table.id} = 1`)],
 );

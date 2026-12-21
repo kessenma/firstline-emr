@@ -12,10 +12,48 @@ export interface DemoInfo {
   roles: DemoRole[];
   /** One line for the banner. The server words it; clients show it as is. */
   notice: string;
+  /**
+   * One line for the demo's entry (web card, phone sign-in panel and confirm card): what a
+   * visitor gets and when it is cleared. Worded by the server; clients show it as is. Older
+   * servers don't send it: show nothing then.
+   */
+  entryNote?: string;
 }
 
 export const DEMO_NOTICE =
   "Demo. Made-up patients. Resets every night. Don't enter real data.";
+
+/**
+ * What entering gives a visitor today: an account of their own, patients shared with other
+ * visitors (docs/features/demo-per-visitor.md).
+ */
+export const DEMO_ENTRY_NOTE =
+  "Your demo account is yours alone and is cleared after a day without use. " +
+  "The patients are shared with other visitors and reset every night.";
+
+/**
+ * The e-mail domain of a visitor's own demo account. Never a real address. Clients use it to
+ * leave other visitors' accounts out of staff lists and care teams.
+ */
+export const DEMO_VISITOR_EMAIL_DOMAIN = "visitor.demo.firstline.local";
+
+/** True for the account of a demo visitor (any visitor, the viewer included). */
+export function isDemoVisitorEmail(email: string | null | undefined): boolean {
+  return typeof email === "string" && email.toLowerCase().endsWith(`@${DEMO_VISITOR_EMAIL_DOMAIN}`);
+}
+
+/**
+ * Should a list shown to `viewerId` leave this person out? Yes for another visitor's own demo
+ * account; the viewer's own account and every seeded or real account stay.
+ */
+export function isOtherDemoVisitor(
+  person: { id?: string | null; userId?: string | null; email?: string | null },
+  viewerId: string | null | undefined,
+): boolean {
+  if (!isDemoVisitorEmail(person.email)) return false;
+  const id = person.userId ?? person.id ?? null;
+  return !viewerId || id !== viewerId;
+}
 
 export const DEMO_BLOCKED_CODE = "demo_blocked";
 export const DEMO_BLOCKED_MESSAGE = "Not available in the demo";

@@ -75,7 +75,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
 
   test("the first reset switches the record on and writes the one sample case", async () => {
     await markWritten();
-    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false });
+    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false, visitorsKept: 0 });
 
     expect(await flags()).toEqual([...BETA_FEATURES_ON_IN_DEMO].sort().map((key) => ({ key, enabled: true })));
     expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(true);
@@ -176,7 +176,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(false);
 
     await markWritten();
-    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false });
+    expect(await reset.resetDemo()).toEqual({ outcome: "reset", bootstrapped: false, visitorsKept: 0 });
 
     // The visitor's rows went.
     expect(await db.select().from(schema.surgicalCases).where(eq(schema.surgicalCases.id, caseId))).toHaveLength(0);
