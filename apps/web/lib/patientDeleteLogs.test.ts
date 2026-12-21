@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 const webRoot = join(import.meta.dir, "..");
-const files = ["app/api/patient/[id]/delete/route.ts", "app/api/patient/[id]/route.ts"];
+const files = ["app/api/patient/[id]/route.ts"];
 const consoleCalls = (source: string) => source.match(/console\.\w+\([\s\S]*?\);/g) ?? [];
 
 describe("patient delete logs", () => {

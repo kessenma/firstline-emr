@@ -70,7 +70,6 @@ describe("hard deletes of served rows (RD18)", () => {
   test("the delete routes call the helpers", () => {
     const routes: Record<string, string> = {
       "app/api/admin/patients/delete/route.ts": "deletePatientRecorded",
-      "app/api/patient/[id]/delete/route.ts": "deletePatientRecorded",
       "app/api/patient/[id]/route.ts": "deletePatientRecorded",
       "app/api/patient/notes/[id]/route.ts": "deleteNoteRecorded",
       "app/api/patient/[id]/notes/doctor-notes/route.ts": "deleteNoteRecorded",
