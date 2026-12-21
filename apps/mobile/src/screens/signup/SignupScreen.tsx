@@ -36,6 +36,7 @@ import { OrgLogo } from '../../components/org/OrgLogo';
 import { useStaffDocuments } from '../../hooks/useStaffDocuments';
 import { loadStaffDocuments, rememberAgreed } from '../../services/OrgLegalService';
 import { buildSignupAgreements, toAgreementPlatform } from '../../utils/staffAgreements';
+import { licenseUploadFailureAlert } from '../../utils/signupLicenses';
 
 interface SignupScreenProps {
   onSignupComplete: (user: any) => void;
@@ -176,9 +177,11 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
         formData.medicalLicenses.length > 0
       ) {
         console.log('[Signup] Uploading medical licenses...');
+        const failedLicenses: string[] = [];
         for (const license of formData.medicalLicenses) {
+          let uploaded = false;
           try {
-            await authService.uploadLicense(
+            uploaded = await authService.uploadLicense(
               { uri: license.uri, name: license.name, type: license.type },
               formData.firstName,
               formData.lastName,
@@ -187,8 +190,17 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
             );
           } catch (uploadErr) {
             console.error('[Signup] License upload failed for', license.specialty, uploadErr);
-            // Continue even if individual uploads fail
           }
+          // Carry on with the others; say which ones didn't arrive before going on.
+          if (!uploaded) failedLicenses.push(license.specialty);
+        }
+        const licenseAlert = licenseUploadFailureAlert(failedLicenses);
+        if (licenseAlert) {
+          await new Promise<void>(resolve =>
+            Alert.alert(licenseAlert[0], licenseAlert[1], [{ text: 'OK', onPress: () => resolve() }], {
+              cancelable: false,
+            }),
+          );
         }
       }
 
