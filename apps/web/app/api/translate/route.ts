@@ -1,5 +1,6 @@
 // apps/web/app/api/translate/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
 import murmurHash3 from "murmurhash3js";
 
 // Translation service URL (internal Docker network)
@@ -159,6 +160,12 @@ async function callTranslationService(
 }
 
 export async function POST(req: Request) {
+  // Translation runs on the organization's translation service: staff only.
+  const session = await verifySessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const requestId = Math.random().toString(36).substring(7);
   const startTime = Date.now();
 

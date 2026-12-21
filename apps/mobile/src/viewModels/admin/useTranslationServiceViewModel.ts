@@ -3,6 +3,18 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { getBaseUrl } from '../../config';
+import { storageUtils } from '../../utils/storage';
+import { readFailure } from '../../utils/apiFailure';
+
+// The translation routes answer staff only (cache stats and clear: admins), so every call
+// carries the session.
+function authHeaders(): Record<string, string> {
+  const token = storageUtils.getToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 interface ModelStatus {
   ctranslate2_loaded: boolean;
@@ -105,13 +117,11 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
       const baseUrl = getBaseUrl();
       const response = await fetch(`${baseUrl}/api/translation/health`, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: authHeaders(),
       });
 
       if (!response.ok) {
-        throw new Error(`Health check failed: ${response.status} ${response.statusText}`);
+        throw new Error(await readFailure(response, 'Health check failed'));
       }
 
       const data = await response.json();
@@ -139,13 +149,11 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
       const baseUrl = getBaseUrl();
       const response = await fetch(`${baseUrl}/api/translation/cache/stats`, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: authHeaders(),
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch cache stats: ${response.status}`);
+        throw new Error(await readFailure(response, 'Failed to fetch cache stats'));
       }
 
       const data = await response.json();
@@ -162,13 +170,12 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
       const baseUrl = getBaseUrl();
       const response = await fetch(`${baseUrl}/api/translation/cache/clear`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: authHeaders(),
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to clear cache: ${response.status}`);
+        // A demo server's refusal reads as its own words (demoBlocked via readFailure).
+        throw new Error(await readFailure(response, 'Failed to clear cache'));
       }
 
       // Refresh cache stats after clearing
@@ -203,9 +210,7 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
         const baseUrl = getBaseUrl();
         const response = await fetch(`${baseUrl}/api/translate`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: authHeaders(),
           body: JSON.stringify({
             text: textToTranslate,
             targetLang: targetLang,
@@ -215,7 +220,7 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
         const duration = Date.now() - startTime;
 
         if (!response.ok) {
-          throw new Error(`Translation failed: ${response.status} ${response.statusText}`);
+          throw new Error(await readFailure(response, 'Translation failed'));
         }
 
         const data = await response.json();
