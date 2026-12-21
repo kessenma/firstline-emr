@@ -73,6 +73,8 @@ import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { FormFooter, FormLayout } from '../../components/form/FormLayout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { demoUploadNotice } from '../../services/demoUploads';
 
 export default function ProfileScreenView() {
@@ -81,6 +83,10 @@ export default function ProfileScreenView() {
   const isDemo = useIsDemo();
   const { downloads, isAnyDownloading, totalProgress, downloadCount } = useDownloadProgress();
   const styles = createStyles(theme);
+  const insets = useSafeAreaInsets();
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // title sits under the status bar. 0 on iPhone.
+  const statusBarInset = androidStatusBarInset(Platform.OS, insets.top);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Sheet visibility states
@@ -217,7 +223,7 @@ export default function ProfileScreenView() {
   // Loading state
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>Profile</Text>
@@ -249,7 +255,7 @@ export default function ProfileScreenView() {
   // Error state (nothing loaded). A failed save keeps the form and shows an alert instead.
   if (error && !profile) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>Profile</Text>
@@ -463,7 +469,7 @@ export default function ProfileScreenView() {
   const hasProfileImage = !!formData.image;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
