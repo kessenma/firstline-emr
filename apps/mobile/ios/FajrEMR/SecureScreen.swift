@@ -4,17 +4,14 @@
 //
 //  Screen protection while a chart, anesthesia record, message thread or the media viewer is
 //  open (JS: src/services/secureScreen.ts; the organisation can switch it off in the admin
-//  Privacy Settings). iOS has no flag that refuses a screenshot, so this does the closest:
+//  Privacy Settings). Android refuses screenshots there (SecureScreenModule.kt, FLAG_SECURE).
 //
-//  - The app's window is drawn inside the content layer of a secure text field. iOS leaves
-//    secure text out of screenshots, screen recordings and mirrored screens, and that applies
-//    to everything drawn inside that layer. Turning the field's isSecureTextEntry on and off
-//    switches the protection; the window is moved into the field's layer once, the first time
-//    a protected screen opens. If iOS changes that layer's structure, the move is skipped and
-//    only the cover below remains.
-//  - While the screen is being recorded or mirrored, a plain cover goes over the app.
-//
-//  Android's counterpart is SecureScreenModule.kt (FLAG_SECURE).
+//  iOS has no way for an app to refuse a screenshot. What it can see is the screen being
+//  recorded, mirrored or shared (UIScreen.isCaptured): then a plain cover goes over the app
+//  while a protected screen is open, and leaves when the recording stops or the screen closes.
+//  (Drawing the window inside a secure text field's layer would keep it out of screenshots,
+//  but on the iOS 27 simulator it hid the screen from VoiceOver, let taps fall through to the
+//  home screen and crashed in accessibility code, so it is not used.)
 //
 
 import Foundation
@@ -26,8 +23,6 @@ class SecureScreen: NSObject {
   @objc static func requiresMainQueueSetup() -> Bool { false }
 
   private var enabled = false
-  private var secureField: UITextField?
-  private weak var protectedWindow: UIWindow?
   private var cover: UIView?
   private var captureObserver: NSObjectProtocol?
 
@@ -37,18 +32,11 @@ class SecureScreen: NSObject {
 
   @objc func setSecure(_ on: Bool) {
     DispatchQueue.main.async { [weak self] in
-      self?.apply(on)
+      guard let self else { return }
+      self.enabled = on
+      self.observeCaptureIfNeeded()
+      self.updateCover()
     }
-  }
-
-  // MARK: - Applying
-
-  private func apply(_ on: Bool) {
-    enabled = on
-    if on { attachIfNeeded() }
-    secureField?.isSecureTextEntry = on
-    observeCaptureIfNeeded()
-    updateCover()
   }
 
   /// The window React Native draws into.
@@ -59,43 +47,6 @@ class SecureScreen: NSObject {
       .flatMap { $0.windows }
       .first { $0.isKeyWindow }
   }
-
-  /// Move the window's layer into a secure text field's content layer (once per window).
-  private func attachIfNeeded() {
-    guard let window = appWindow() else { return }
-    if protectedWindow === window, secureField != nil { return }
-    guard let host = window.layer.superlayer else { return }
-
-    let field = UITextField()
-    field.isSecureTextEntry = false
-    field.isUserInteractionEnabled = false
-    field.isAccessibilityElement = false
-    field.translatesAutoresizingMaskIntoConstraints = false
-    window.addSubview(field)
-    NSLayoutConstraint.activate([
-      field.centerXAnchor.constraint(equalTo: window.centerXAnchor),
-      field.centerYAnchor.constraint(equalTo: window.centerYAnchor),
-    ])
-
-    // The secure content layer: the last sublayer from iOS 17 on, the first before.
-    let canvas: CALayer?
-    if #available(iOS 17.0, *) {
-      canvas = field.layer.sublayers?.last
-    } else {
-      canvas = field.layer.sublayers?.first
-    }
-    guard let canvas else {
-      field.removeFromSuperview()
-      NSLog("[SecureScreen] secure layer not found; only the recording cover applies")
-      return
-    }
-    host.addSublayer(field.layer)
-    canvas.addSublayer(window.layer)
-    secureField = field
-    protectedWindow = window
-  }
-
-  // MARK: - Recording and mirroring
 
   private func observeCaptureIfNeeded() {
     guard captureObserver == nil else { return }
@@ -110,8 +61,7 @@ class SecureScreen: NSObject {
 
   private func updateCover() {
     guard let window = appWindow() else { return }
-    let captured = window.screen.isCaptured
-    if enabled && captured {
+    if enabled && window.screen.isCaptured {
       showCover(on: window)
     } else {
       cover?.removeFromSuperview()
@@ -127,6 +77,7 @@ class SecureScreen: NSObject {
     let view = UIView(frame: window.bounds)
     view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.backgroundColor = .systemBackground
+    view.accessibilityViewIsModal = true
 
     let label = UILabel()
     label.text = "Patient screens are hidden while the screen is recorded or shared."

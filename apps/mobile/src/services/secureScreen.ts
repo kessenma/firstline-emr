@@ -9,9 +9,8 @@
 // The native half is a SecureScreen module in each app:
 // - Android (SecureScreenModule.kt): FLAG_SECURE, so no screenshots or screen recording and
 //   a blank card in recents.
-// - iOS (SecureScreen.swift): iOS can't refuse a screenshot. The app's window is drawn
-//   inside a secure text field's layer, which iOS leaves out of screenshots and recordings,
-//   and a cover goes over the app while the screen is recorded or mirrored.
+// - iOS (SecureScreen.swift): iOS can't refuse a screenshot; a cover goes over the app while
+//   the screen is recorded, mirrored or shared.
 
 import { NativeModules, Platform } from 'react-native';
 

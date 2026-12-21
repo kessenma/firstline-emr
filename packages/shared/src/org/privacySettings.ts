@@ -68,9 +68,8 @@ export const BLOCK_SCREENSHOTS_TEXT = {
   label: "Block screenshots of patient screens",
   help:
     "Charts, anesthesia records, message threads and the photo viewer. Android phones refuse " +
-    "screenshots and screen recording there. iPhones can't refuse a screenshot: the app hides " +
-    "those screens from screenshots where iOS allows it and covers them while the screen is " +
-    "recorded or shared.",
+    "screenshots and screen recording there. iPhones can't refuse a screenshot: the app covers " +
+    "those screens while the screen is recorded or shared.",
 } as const;
 
 export const LEADS_DELETE_TEXT = {
