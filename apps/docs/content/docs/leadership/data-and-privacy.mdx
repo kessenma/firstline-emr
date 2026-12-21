@@ -25,7 +25,7 @@ outside services listed below, such as Telegram and Apple.
 | Goes to | What | When |
 | --- | --- | --- |
 | **Telegram** | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, if you use the Telegram bot |
-| **Apple push notifications** | The text of staff notifications, which can include a patient's name | When staff use the iPhone app |
+| **Apple push notifications** | Staff notifications. Ones about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full** | When staff use the iPhone app |
 | **Telegram (staff bot)** | Short notices to staff who connect Telegram. By default only that something happened, with no names; an admin can choose more detail, up to the full notification text | If you turn on the [staff Telegram bot](/admin/staff-bot/) |
 | **Apple speech recognition** | Voice dictation for notes, on iPhones that can't recognize speech on the phone itself | When staff dictate notes |
 | **Email provider** (Resend) | Staff account emails, such as sign-up and password reset | If your IT person sets up email |
@@ -52,9 +52,14 @@ no built-in analytics, advertising or crash-reporting services.
 ## On staff phones
 
 - The app's data is in an **encrypted database**. The key stays in the phone's secure storage and
-  works only on that phone, while it is unlocked.
+  works only on that phone, while it is unlocked. Sign-in tokens are kept there too (the iPhone
+  Keychain, Android's Keystore).
 - **Every patient syncs to every staff phone** today, with their notes and prescriptions, not only
   a person's own patients, so the app works offline. Admins' phones also hold staff accounts and messages.
+- The app switcher shows a cover instead of the screen. On Android (built from the repository, not
+  yet published), chart, message and media screens can't be screenshotted.
+- Signing out can also remove the phone's patient data (see [Signing
+  out](/clinicians/mobile-app/#signing-out)). Denying an account signs it out of every phone.
 - Ask staff to use a passcode and to tell an admin straight away if a phone is lost.
 
 ## Consent during video calls
