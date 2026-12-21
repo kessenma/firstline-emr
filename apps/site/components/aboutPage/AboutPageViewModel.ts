@@ -65,9 +65,9 @@ export function useAboutPageViewModel() {
       icon: History,
     },
     {
-      id: "capability-hipaa",
-      label: "HIPAA Compliant",
-      description: "Secure data handling with end-to-end encryption and role-based controls",
+      id: "capability-self-hosted",
+      label: "Self-Hosted",
+      description: "Records stay on a server your organization runs",
       icon: Shield,
     },
   ];
