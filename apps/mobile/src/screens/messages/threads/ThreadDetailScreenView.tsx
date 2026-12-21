@@ -38,6 +38,7 @@ import { PatientSearchModal } from '../../../components/messages/PatientSearchMo
 import { useThreadDetailViewModel } from './useThreadDetailViewModel';
 import { usePowerSync } from '../../../hooks/powersync';
 import { TABLES } from '../../../db';
+import { useSecureScreen } from '../../../hooks/useSecureScreen';
 
 interface ThreadDetailScreenViewProps {
   thread: Thread;
@@ -50,6 +51,8 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
   currentUserId,
   onBack,
 }) => {
+  // Android: no screenshots or recents picture of a message thread (services/secureScreen.ts).
+  useSecureScreen();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   // The keyboard's overlap with the thread (composer above it); see the frame below.

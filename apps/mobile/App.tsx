@@ -54,6 +54,7 @@ import { installDemoUploadGuard } from './src/services/demoUploads';
 import { installDemoMediaCleanup } from './src/services/demoMedia';
 import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
 import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
+import { PrivacyCover } from './src/components/PrivacyCover';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -216,6 +217,8 @@ export default function App() {
               </ToastProvider>
             </ThemeProvider>
           </SafeAreaProvider>
+          {/* Last, over everything: the app switcher shows this instead of a chart. */}
+          <PrivacyCover />
         </GestureHandlerRootView>
       </QueryClientProvider>
     </ErrorBoundary>

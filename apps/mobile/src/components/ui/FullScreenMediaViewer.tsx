@@ -64,6 +64,8 @@ import {
   isDisplayableOnDevice,
   resolveItemMediaType,
 } from '../../utils/mediaDisplayability';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
+import { PrivacyCover } from '../PrivacyCover';
 
 /**
  * A media item plus the optional metadata the viewer can act on: `fileName` and
@@ -134,6 +136,8 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isZoomed, setIsZoomed] = useState(false);
   const [footerOpen, setFooterOpen] = useState(true);
+  // Android: no screenshots of the media while the viewer is open (services/secureScreen.ts).
+  useSecureScreen(visible);
 
   // Reopening at a different item must not keep the previous position.
   useEffect(() => {
@@ -331,6 +335,8 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
             )}
           </View>
         </ViewerErrorBoundary>
+        {/* The modal is its own window: it carries its own app-switcher cover. */}
+        <PrivacyCover />
       </GestureHandlerRootView>
     </Modal>
   );
