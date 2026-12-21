@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { noteDemoActivity } from "@/lib/demo/activity";
+import type { SessionEndReason } from "@firstline/shared/user";
 
 /**
  * User session information
@@ -119,6 +120,37 @@ export async function verifySessionFromRequest(
   // (lib/demo/activity.ts). Without DEMO_MODE this returns at once.
   if (current) noteDemoActivity();
   return current;
+}
+
+/**
+ * Why `verifySessionFromRequest` gave no session, for a 401 the phone can explain.
+ * Call it only after that returned null. It reads the presented session (cookie or
+ * Bearer token) and that session's own account, never an id from the URL or body:
+ * - "expired": no session, or a token that is invalid or expired,
+ * - "removed": the account the session belongs to no longer exists,
+ * - "not_approved": the account isn't approved (pending or denied),
+ * - "signed_out_elsewhere": the Bearer token's version is old (password changed,
+ *   denial, signed out on all devices),
+ * - null: none of these (the session would be accepted).
+ */
+export async function sessionEndReason(
+  request: Request,
+): Promise<SessionEndReason | null> {
+  const session = await readSessionFromRequest(request);
+  if (!session) return "expired";
+  const user = await readAccount(session.userId);
+  if (!user) return "removed";
+  if (!user.authorized) return "not_approved";
+  if (
+    session.bearerTokenVersion !== undefined &&
+    !tokenVersionIsCurrent(
+      { tokenVersion: session.bearerTokenVersion },
+      user.tokenVersion,
+    )
+  ) {
+    return "signed_out_elsewhere";
+  }
+  return null;
 }
 
 /** A session read from the request, before the account is checked. */

@@ -154,16 +154,16 @@ export function usePowerSyncConnection(): {
       setIsConnected(service.isConnected());
     };
 
-    // Listen for connection changes
-    service.addEventListener('onConnected', handleStatusChange);
-    service.addEventListener('onDisconnected', handleStatusChange);
+    // Listen for connection changes (each instance its own registration, ST-17)
+    const offConnected = service.addEventListener('onConnected', handleStatusChange);
+    const offDisconnected = service.addEventListener('onDisconnected', handleStatusChange);
 
     // Initial status
     setIsConnected(service.isConnected());
 
     return () => {
-      service.removeEventListener('onConnected');
-      service.removeEventListener('onDisconnected');
+      offConnected();
+      offDisconnected();
     };
   }, [service]);
 

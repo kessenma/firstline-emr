@@ -43,7 +43,6 @@ function mapRowToPatient(row: any): Patient {
     phone,
     email: row.email,
     telegramChatId: row.telegram_chat_id,
-    telegramAccessHash: row.telegram_access_hash,
     bmi: row.bmi,
     occupation: row.occupation,
     chiefComplaint: row.chief_complaint,

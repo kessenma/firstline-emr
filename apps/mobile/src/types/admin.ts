@@ -137,19 +137,3 @@ export interface ImageStorageStatsResponse {
   stats: import('@firstline/shared/admin').StorageStats;
 }
 
-export interface DeleteImageRequest {
-  imageId: string;
-  key: string;
-}
-
-export interface BulkDeleteImagesRequest {
-  imageIds: string[];
-  keys: string[];
-}
-
-export interface DeleteImageResponse {
-  success: boolean;
-  message: string;
-  deletedCount?: number;
-}
-

@@ -112,7 +112,7 @@ export function useThreadDetailViewModel({
     if (participantIds.length === 0 || !service) return;
     const placeholders = participantIds.map(() => '?').join(',');
     service.query<any>(
-      `SELECT id, first_name, last_name, email, account_type, image, google_image
+      `SELECT id, first_name, last_name, email, account_type, image
        FROM ${TABLES.USERS}
        WHERE id IN (${placeholders})`,
       participantIds,
@@ -261,7 +261,7 @@ export function useThreadDetailViewModel({
         lastName: p.last_name,
         email: p.email,
         accountType: p.account_type,
-        image: p.image || p.google_image,
+        image: p.image,
       }),
     );
 

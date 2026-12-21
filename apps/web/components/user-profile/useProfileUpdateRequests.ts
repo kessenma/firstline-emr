@@ -10,13 +10,19 @@ export type { ProfileUpdateRequest };
 
 interface CreateRequestParams {
   fieldName: 'doctorSpecialty' | 'accountType';
-  currentValue: any;
+  /** Ignored by the server (it reads the current value itself); kept for older callers. */
+  currentValue?: any;
   requestedValue: any;
 }
 
-export function useProfileUpdateRequests() {
+/**
+ * The signed-in person's account type / specialty requests (edge audit Phase 6).
+ * `enabled: false` for admins, who change those fields directly.
+ */
+export function useProfileUpdateRequests(options: { enabled?: boolean } = {}) {
   const { data: session } = useSession();
-  const token = (session?.user as any)?.token;
+  // Signed in with the session cookie (web sessions carry no Bearer token).
+  const userId = session?.user?.id;
   const queryClient = useQueryClient();
 
   // Fetch user's profile update requests
@@ -29,9 +35,7 @@ export function useProfileUpdateRequests() {
     queryKey: ['profileUpdateRequests', session?.user?.id],
     queryFn: async () => {
       const res = await fetch('/api/profile-update-requests', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: 'same-origin',
       });
       if (!res.ok) {
         const errorData = await res.json();
@@ -39,7 +43,7 @@ export function useProfileUpdateRequests() {
       }
       return res.json();
     },
-    enabled: !!token,
+    enabled: !!userId && options.enabled !== false,
   });
 
   const requests: ProfileUpdateRequest[] = requestsData?.requests || [];
@@ -69,13 +73,12 @@ export function useProfileUpdateRequests() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(params),
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to create profile update request');
       }
 

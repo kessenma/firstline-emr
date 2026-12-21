@@ -77,6 +77,8 @@ export function VerifyAuthMigrationView() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.container}
       refreshControl={

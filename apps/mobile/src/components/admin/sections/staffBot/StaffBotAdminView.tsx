@@ -139,6 +139,8 @@ export function StaffBotAdminView() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={vm.isRefreshing} onRefresh={vm.refresh} />}
     >

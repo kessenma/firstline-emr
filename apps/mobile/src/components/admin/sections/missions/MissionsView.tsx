@@ -12,8 +12,6 @@ import {
   Alert,
   StyleSheet,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import {
   Plus,
@@ -53,6 +51,8 @@ import {
   type MissionHospital,
 } from '../../../../viewModels/admin/useMissionsManagementViewModel';
 import { formatDob } from '@firstline/shared/patient-utils';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FormFooter, FormLayout } from '../../../form/FormLayout';
 
 const MISSION_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
 
@@ -60,6 +60,7 @@ const MISSION_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'nume
 
 export function MissionsView() {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const vm = useMissionsManagementViewModel();
 
   // Modal visibility
@@ -572,13 +573,26 @@ export function MissionsView() {
 
       {/* ─── Create Mission Modal ──────────────────────────────────────── */}
       <Modal visible={showCreate} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowCreate(false)}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Create Mission</Text>
               <TouchableOpacity onPress={() => setShowCreate(false)}><X size={24} color={colors.text} /></TouchableOpacity>
             </View>
-            <ScrollView style={styles.modalBody} keyboardShouldPersistTaps="handled">
+            {/* The shared form layout (UI-14): Create Mission stays in the footer above the keyboard
+                and the safe area instead of at the end of the scroll. */}
+            <FormLayout
+              contentContainerStyle={styles.modalBodyContent}
+              bottomInset={insets.bottom}
+              footer={
+                <FormFooter
+                  onCancel={() => setShowCreate(false)}
+                  onSubmit={handleCreate}
+                  submitLabel="Create Mission"
+                  submitting={vm.isMutating}
+                  submitDisabled={!createForm.name || !createForm.country}
+                />
+              }
+            >
               <FormField label="Name *" colors={colors}>
                 <TextInput
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
@@ -655,32 +669,32 @@ export function MissionsView() {
 
               <UrlsEditor urls={createUrls} setUrls={setCreateUrls} colors={colors} />
 
-              <TouchableOpacity
-                style={[
-                  styles.submitButton,
-                  { backgroundColor: (!createForm.name || !createForm.country || vm.isMutating) ? colors.textSecondary : colors.primary },
-                ]}
-                disabled={!createForm.name || !createForm.country || vm.isMutating}
-                onPress={handleCreate}
-              >
-                {vm.isMutating
-                  ? <ActivityIndicator size="small" color={colors.textInverse} />
-                  : <Text style={[styles.submitButtonText, { color: colors.textInverse }]}>Create Mission</Text>}
-              </TouchableOpacity>
-            </ScrollView>
+            </FormLayout>
           </View>
-        </KeyboardAvoidingView>
       </Modal>
 
       {/* ─── Edit Mission Modal ────────────────────────────────────────── */}
       <Modal visible={showEdit} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowEdit(false)}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Edit Mission</Text>
               <TouchableOpacity onPress={() => setShowEdit(false)}><X size={24} color={colors.text} /></TouchableOpacity>
             </View>
-            <ScrollView style={styles.modalBody} keyboardShouldPersistTaps="handled">
+            {/* The shared form layout (UI-14): Save Changes stays in the footer above the keyboard
+                and the safe area instead of at the end of the scroll. */}
+            <FormLayout
+              contentContainerStyle={styles.modalBodyContent}
+              bottomInset={insets.bottom}
+              footer={
+                <FormFooter
+                  onCancel={() => setShowEdit(false)}
+                  onSubmit={handleEditClick}
+                  submitLabel="Save Changes"
+                  submitting={vm.isMutating}
+                  
+                />
+              }
+            >
               <FormField label="Name" colors={colors}>
                 <TextInput
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
@@ -806,18 +820,8 @@ export function MissionsView() {
                 </View>
               </FormField>
 
-              <TouchableOpacity
-                style={[styles.submitButton, { backgroundColor: vm.isMutating ? colors.textSecondary : colors.primary }]}
-                disabled={vm.isMutating}
-                onPress={handleEditClick}
-              >
-                {vm.isMutating
-                  ? <ActivityIndicator size="small" color={colors.textInverse} />
-                  : <Text style={[styles.submitButtonText, { color: colors.textInverse }]}>Save Changes</Text>}
-              </TouchableOpacity>
-            </ScrollView>
+            </FormLayout>
           </View>
-        </KeyboardAvoidingView>
       </Modal>
 
       {/* ─── Members Modal (list + add modes — single modal for iOS) ────── */}
@@ -853,7 +857,11 @@ export function MissionsView() {
                   <Text style={[styles.outlineButtonText, { color: colors.primary }]}>Add Member</Text>
                 </TouchableOpacity>
               </View>
-              <ScrollView style={styles.modalBody}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                style={styles.modalBody}
+              >
                 {vm.selectedMissionMembers.length === 0 ? (
                   <EmptyState title="No members" message="Add members to this mission." />
                 ) : (
@@ -1207,6 +1215,10 @@ function HospitalSection({
                         <TouchableOpacity
                           style={[styles.hospitalImageDeleteBtn, { backgroundColor: colors.error }]}
                           onPress={() => onDeleteImage?.(i, imgIdx)}
+                          // A 16 pt badge: 44 pt of touch room around it (UI-16).
+                          hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+                          accessibilityRole="button"
+                          accessibilityLabel="Remove image"
                         >
                           <X size={10} color={colors.textInverse} />
                         </TouchableOpacity>
@@ -1434,6 +1446,9 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     flex: 1,
+    padding: spacing.base,
+  },
+  modalBodyContent: {
     padding: spacing.base,
   },
 

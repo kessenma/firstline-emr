@@ -203,43 +203,10 @@ export function usePatientMutations(
         [statusMutation, sortedAndFilteredRows],
     )
 
-    const handleDoctorNoteSave = useCallback(
-        async (patientId: string, noteContent: string, publish: boolean) => {
-            try {
-                const response = await axios.patch(`/api/patient/${patientId}/doctor-note`, {
-                    note: noteContent,
-                    isDraft: !publish, // if not publishing, then it's a draft
-                })
-                if (response.status === 200) {
-                    setToast({
-                        title: publish ? "Note Published" : "Draft Saved",
-                        description: publish ? "Doctor note published successfully." : "Doctor note saved as draft successfully.",
-                        variant: "success",
-                    })
-                } else {
-                    setToast({
-                        title: "Error",
-                        description: "Failed to update doctor note.",
-                        variant: "error",
-                    })
-                }
-            } catch (error) {
-                console.error("Error saving doctor note:", error)
-                setToast({
-                    title: "Error",
-                    description: "An error occurred while saving the doctor note.",
-                    variant: "destructive",
-                })
-            }
-        },
-        [setToast],
-    )
-
     return {
         handleSpecialtyChange, // Only export the simple specialty change function
         handleStatusChange,
         handleTakeCase,
         handleArchive,
-        handleDoctorNoteSave,
     }
 }

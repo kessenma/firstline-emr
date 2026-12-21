@@ -288,6 +288,7 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/auth/forgot-password/get-security-questions", "block", WHY.password),
   read("/api/auth/forgot-password/validate-code", "block", WHY.password),
   write("/api/user/change-password", "block", WHY.password),
+  write("/api/auth/totp", "block", WHY.secondFactor),
   write("/api/auth/totp/setup", "block", WHY.secondFactor),
   write("/api/auth/totp/verify-setup", "block", WHY.secondFactor),
   write("/api/auth/webauthn/register/options", "block", WHY.secondFactor),

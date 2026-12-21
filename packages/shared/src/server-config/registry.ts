@@ -305,7 +305,6 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_SITE_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address used by a few links.", fallback: "NEXTAUTH_URL (some older links use firstline.care)." },
   { name: "APP_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "iPhone app link on the 'Use the app' page." },
   { name: "PLAY_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "Android app link on the 'Use the app' page." },
-  { name: "NEXT_PUBLIC_WEBSOCKET_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, buildTime: true, services: W, description: "Live message updates address.", fallback: "Polling." },
   { name: "NEXT_PUBLIC_NEXTAUTH_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Address used in patient intake links.", fallback: "The browser's address." },
 
   // deploy alerts

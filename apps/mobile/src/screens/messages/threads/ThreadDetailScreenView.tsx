@@ -10,14 +10,13 @@ import {
   ScrollView,
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Modal,
   FlatList,
   Alert,
   TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardOverlap } from '../../../components/form/keyboard';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -39,6 +38,7 @@ import { PatientSearchModal } from '../../../components/messages/PatientSearchMo
 import { useThreadDetailViewModel } from './useThreadDetailViewModel';
 import { usePowerSync } from '../../../hooks/powersync';
 import { TABLES } from '../../../db';
+import { useSecureScreen } from '../../../hooks/useSecureScreen';
 
 interface ThreadDetailScreenViewProps {
   thread: Thread;
@@ -51,8 +51,17 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
   currentUserId,
   onBack,
 }) => {
+  // Android: no screenshots or recents picture of a message thread (services/secureScreen.ts).
+  useSecureScreen();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // The keyboard's overlap with the thread (composer above it); see the frame below.
+  const keyboardFrameRef = useRef<View>(null);
+  const {
+    shown: keyboardShown,
+    overlap: keyboardOverlapHeight,
+    place: placeForKeyboard,
+  } = useKeyboardOverlap(keyboardFrameRef);
   const { service: psService } = usePowerSync();
   const scrollViewRef = useRef<ScrollView>(null);
   const [patientSearchVisible, setPatientSearchVisible] = useState(false);
@@ -121,7 +130,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
         : '';
 
       const results = await psService.query<any>(
-        `SELECT id, first_name, last_name, email, account_type, image, google_image
+        `SELECT id, first_name, last_name, email, account_type, image
          FROM ${TABLES.USERS}
          WHERE (first_name LIKE ? OR last_name LIKE ? OR email LIKE ?
                 OR (first_name || ' ' || last_name) LIKE ?)
@@ -409,11 +418,10 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
           { backgroundColor: colors.background },
         ]}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-        >
+        {/* The composer stays above the keyboard: the keyboard's overlap with this view is
+            measured (UI-13). A KeyboardAvoidingView with offset 0 left it ~50 pt under the
+            keyboard below the demo banner, which pushes this screen down. */}
+        <View ref={keyboardFrameRef} style={styles.flex} onLayout={placeForKeyboard} collapsable={false}>
           <SafeAreaView
             style={[
               styles.container,
@@ -503,7 +511,9 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                       setStaffSearchResults([]);
                       setAddParticipantModalVisible(true);
                     }}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    // 32 pt buttons 4 pt apart: the touch areas meet in the gap, not over a
+                    // neighbour (UI-16).
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 2 }}
                   >
                     <UserPlus size={16} color={colors.primary} />
                   </TouchableOpacity>
@@ -511,7 +521,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                 <TouchableOpacity
                   style={[styles.headerIconButton, { backgroundColor: colors.secondary }]}
                   onPress={() => setParticipantsModalVisible(true)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 8, bottom: 8, left: 2, right: 8 }}
                 >
                   <Users size={16} color={colors.textSecondary} />
                 </TouchableOpacity>
@@ -750,7 +760,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                       <Avatar
                         size={40}
                         user={{
-                          image: item.image || item.google_image,
+                          image: item.image,
                           firstName: item.first_name,
                           lastName: item.last_name,
                         }}
@@ -786,7 +796,8 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
               </SafeAreaView>
             </Modal>
           </SafeAreaView>
-        </KeyboardAvoidingView>
+          <View style={{ height: keyboardShown ? keyboardOverlapHeight : 0 }} />
+        </View>
       </Animated.View>
     </GestureDetector>
   );

@@ -112,6 +112,7 @@ export async function POST(request: NextRequest) {
               mission.groupChatThreadId,
               [missionRequest.userId],
               session.userId,
+              { requesterIsAdmin: true },
             );
           } catch (err) {
             console.error("Failed to add user to mission group chat:", err);

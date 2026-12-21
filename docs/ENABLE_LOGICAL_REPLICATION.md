@@ -256,7 +256,7 @@ This will:
 - ✅ Create/verify `powersync` user with REPLICATION privilege
 - ✅ Grant SELECT permissions
 - ✅ Create replication slot `powersync_slot`
-- ✅ Create publication `powersync_publication`
+- ✅ Create publication `powersync`
 - ✅ Install custom functions for sync rules
 
 ---
@@ -362,7 +362,7 @@ psql "$DATABASE_URL" -c "
 
 # Create publication
 psql "$DATABASE_URL" -c "
-  CREATE PUBLICATION powersync_publication FOR ALL TABLES;
+  CREATE PUBLICATION powersync FOR ALL TABLES;
 "
 
 # Grant privileges
@@ -427,7 +427,7 @@ If you need to revert to `replica` mode:
 2. Restart PostgreSQL
 3. Drop replication slots and publications:
    ```bash
-   psql "$DATABASE_URL" -c "DROP PUBLICATION IF EXISTS powersync_publication;"
+   psql "$DATABASE_URL" -c "DROP PUBLICATION IF EXISTS powersync;"
    psql "$DATABASE_URL" -c "SELECT pg_drop_replication_slot('powersync_slot');"
    ```
 

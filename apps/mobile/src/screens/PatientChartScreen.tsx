@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { PatientChartProvider } from '../components/patient-chart/PatientChartContext';
 import { PatientChartView } from '../components/patient-chart/PatientChartView';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 
 type RootStackParamList = {
   PatientChart: { patientId: string; initialTab?: string; returnTo?: string };
@@ -20,6 +21,8 @@ type PatientChartScreenRouteProp = RouteProp<
 >;
 
 export default function PatientChartScreen() {
+  // Android: no screenshots or recents picture of a chart (services/secureScreen.ts).
+  useSecureScreen();
   const navigation = useNavigation();
   const navigationAny = navigation as any;
   const route = useRoute<PatientChartScreenRouteProp>();

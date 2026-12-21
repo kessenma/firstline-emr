@@ -116,7 +116,6 @@ describe('the sign-in screen on a demo server', () => {
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     expect(mockDemoSession).toHaveBeenCalledWith('doctor');
     await waitFor(() => expect(view.onLoginSuccess).toHaveBeenCalledWith(doctor));
-    // The session takes the account the server answered with.
     expect(mockLogin).toHaveBeenCalledWith(doctor);
   });
 

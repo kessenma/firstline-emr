@@ -1,25 +1,36 @@
 // app/api/profile-update-requests/route.ts
+//
+// A person's requests to change their own account type or specialties (edge audit Phase 6):
+// only an admin changes those directly, everyone else asks here and an admin approves or
+// declines (PATCH /api/admin/profile-update-requests/{id}).
+//
+// One open request per person and field: a second request for the same field replaces the
+// open one's value (answer 200, `replaced: true`) instead of piling up requests an admin would
+// have to decline one by one. Values are checked against what the database stores, and the
+// current value is read from the database, never taken from the client.
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { db } from "@/db";
 import { userProfileUpdateRequests, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { notifyAdminsOfProfileUpdateRequest } from "@/lib/notifications/profileUpdateNotifications";
+import { verifySessionFromRequest } from "@/lib/dal";
+import { isAdminGatedField, sameGatedValue } from "@firstline/shared/user";
+import { checkStoredValue } from "@/lib/profile/adminGatedChanges";
 
-// POST - Create a new profile update request
+// POST - Create (or replace) the open request for a field
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    // Cookie (web) or Bearer token (phone)
+    const session = await verifySessionFromRequest(request);
 
-    if (!session?.user?.id) {
+    if (!session?.userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { fieldName, requestedValue, currentValue } = body;
+    const body = await request.json().catch(() => null);
+    const fieldName = body?.fieldName;
+    const requestedValue = body?.requestedValue;
 
-    // Validate required fields
     if (!fieldName || requestedValue === undefined) {
       return NextResponse.json(
         { error: "Missing required fields: fieldName and requestedValue" },
@@ -27,9 +38,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate fieldName is an admin-approval field
-    const validFields = ["doctorSpecialty", "accountType"];
-    if (!validFields.includes(fieldName)) {
+    if (!isAdminGatedField(fieldName)) {
       return NextResponse.json(
         {
           error:
@@ -39,70 +48,102 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get user details
+    const checked = checkStoredValue(fieldName, requestedValue);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: 400 });
+    }
+
     const user = await db.query.users.findFirst({
-      where: eq(users.id, session.user.id),
+      where: eq(users.id, session.userId),
     });
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check if there's already a pending request for this field
+    const currentValue =
+      fieldName === "accountType" ? user.accountType : (user.doctorSpecialty ?? []);
+
+    if (sameGatedValue(fieldName, currentValue, checked.value)) {
+      return NextResponse.json(
+        { error: "That is already on your profile: nothing to request." },
+        { status: 400 },
+      );
+    }
+
     const existingPendingRequest =
       await db.query.userProfileUpdateRequests.findFirst({
         where: and(
-          eq(userProfileUpdateRequests.userId, session.user.id),
-          eq(userProfileUpdateRequests.fieldName, fieldName as any),
+          eq(userProfileUpdateRequests.userId, session.userId),
+          eq(userProfileUpdateRequests.fieldName, fieldName),
           eq(userProfileUpdateRequests.status, "pending"),
         ),
       });
 
+    const now = new Date();
+    let saved: typeof userProfileUpdateRequests.$inferSelect | undefined;
     if (existingPendingRequest) {
-      return NextResponse.json(
-        {
-          error:
-            "You already have a pending request for this field. Please wait for admin review.",
-        },
-        { status: 409 },
-      );
+      [saved] = await db
+        .update(userProfileUpdateRequests)
+        .set({
+          currentValue,
+          requestedValue: checked.value,
+          requestedAt: now,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(userProfileUpdateRequests.id, existingPendingRequest.id),
+            eq(userProfileUpdateRequests.status, "pending"),
+          ),
+        )
+        .returning();
+      if (!saved) {
+        // Reviewed between the read and the write.
+        return NextResponse.json(
+          { error: "Your earlier request was just reviewed. Reload and try again." },
+          { status: 409 },
+        );
+      }
+    } else {
+      [saved] = await db
+        .insert(userProfileUpdateRequests)
+        .values({
+          userId: session.userId,
+          fieldName,
+          currentValue,
+          requestedValue: checked.value,
+          status: "pending",
+          userEmail: user.email,
+          userName: `${user.firstName} ${user.lastName}`,
+        })
+        .returning();
     }
 
-    // Create the update request
-    const [newRequest] = await db
-      .insert(userProfileUpdateRequests)
-      .values({
-        userId: session.user.id,
-        fieldName: fieldName as any,
-        currentValue: currentValue,
-        requestedValue: requestedValue,
-        status: "pending",
-        userEmail: user.email,
-        userName: `${user.firstName} ${user.lastName}`,
-      })
-      .returning();
-
-    // Notify admins of the new profile update request
     try {
       await notifyAdminsOfProfileUpdateRequest({
-        userId: session.user.id,
+        userId: session.userId,
         userEmail: user.email,
         userName: `${user.firstName} ${user.lastName}`,
-        fieldName: fieldName,
-        requestedValue: requestedValue,
-        requestId: newRequest.id,
+        fieldName,
+        requestedValue: checked.value,
+        requestId: saved.id,
       });
     } catch (notificationError) {
       console.error("Error sending admin notification:", notificationError);
       // Don't fail the request if notification fails
     }
 
+    const replaced = !!existingPendingRequest;
     return NextResponse.json(
       {
-        message: "Profile update request created successfully",
-        request: newRequest,
+        message: replaced
+          ? "Your open request was updated"
+          : "Profile update request created successfully",
+        request: saved,
+        replaced,
       },
-      { status: 201 },
+      { status: replaced ? 200 : 201 },
     );
   } catch (error) {
     console.error("Error creating profile update request:", error);
@@ -113,29 +154,23 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET - Get user's profile update requests
+// GET - The signed-in person's own requests
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await verifySessionFromRequest(request);
 
-    if (!session?.user?.id) {
+    if (!session?.userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
 
-    let whereConditions: any = eq(
-      userProfileUpdateRequests.userId,
-      session.user.id,
-    );
-
-    if (status && ["pending", "approved", "denied"].includes(status)) {
-      whereConditions = and(
-        whereConditions,
-        eq(userProfileUpdateRequests.status, status as any),
-      );
-    }
+    const mine = eq(userProfileUpdateRequests.userId, session.userId);
+    const whereConditions =
+      status === "pending" || status === "approved" || status === "denied"
+        ? and(mine, eq(userProfileUpdateRequests.status, status))
+        : mine;
 
     const requests = await db.query.userProfileUpdateRequests.findMany({
       where: whereConditions,

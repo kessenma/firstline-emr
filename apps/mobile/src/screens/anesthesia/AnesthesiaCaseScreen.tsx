@@ -74,6 +74,7 @@ import {
   type StepKind,
 } from '@firstline/shared/anesthesia';
 import { AnesthesiaScreen, useHideTabBar, useNow } from './anesthesiaScreen';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
 
 type View_ = 'watcher' | 'now' | 'page' | 'after' | 'summary';
 
@@ -491,6 +492,8 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
 };
 
 export default function AnesthesiaCaseScreen() {
+  // Android: no screenshots or recents picture of a chart (services/secureScreen.ts).
+  useSecureScreen();
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const route = useRoute<RouteProp<PatientStackParamList, 'AnesthesiaCase'>>();
   const { caseId } = route.params;

@@ -57,7 +57,6 @@ export async function GET(request: NextRequest) {
         (rawPayload: string) => {
           try {
             const payload = JSON.parse(rawPayload);
-            console.log("[patient-realtime] Sending update:", payload);
             sendEvent(payload, "patient-update");
           } catch (error) {
             console.error(

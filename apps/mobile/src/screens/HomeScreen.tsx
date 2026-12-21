@@ -27,6 +27,7 @@ import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardin
 import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
 import { androidStatusBarInset } from '../utils/statusBarInset';
+import { useBottomChromeInset } from '../hooks/useBottomChrome';
 
 interface QuickAction {
   icon: any;
@@ -70,6 +71,9 @@ export default function HomeScreen() {
   // Android draws edge to edge and SafeAreaView is a plain View there: without this the
   // greeting sits under the status bar. 0 on iPhone.
   const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
+  // The FAB and the last rows stay above the tab bar and a minimized sheet's pill (UI-7): a
+  // fixed 80 pt let the bar cover the FAB's lower edge on Android.
+  const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
 
   // Early return if no user (shouldn't happen but good for safety)
   if (!user) {
@@ -163,7 +167,7 @@ export default function HomeScreen() {
     >
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={{ paddingBottom: bottomChrome + FAB_GAP + FAB_SIZE + FAB_GAP }}
         showsVerticalScrollIndicator={false}
       >
         {/* Welcome Header */}
@@ -304,9 +308,11 @@ export default function HomeScreen() {
 
       {/* Create Patient FAB */}
       <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.primary }]}
+        style={[styles.fab, { backgroundColor: colors.primary, bottom: bottomChrome + FAB_GAP }]}
         onPress={() => (navigation as any).navigate('CreatePatient')}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Create patient"
       >
         <Plus size={24} color={colors.textInverse} />
       </TouchableOpacity>
@@ -327,16 +333,16 @@ export default function HomeScreen() {
   );
 }
 
+/** The Create Patient button and its gap above the bottom chrome. */
+const FAB_SIZE = 56;
+const FAB_GAP = 16;
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
   container: {
     flex: 1,
-  },
-  contentContainer: {
-    // Clear the FAB so the footer stays readable
-    paddingBottom: 100,
   },
   header: {
     padding: 20,
@@ -439,9 +445,8 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 20,
-    bottom: 80,
-    width: 56,
-    height: 56,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
     borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',

@@ -231,6 +231,10 @@ export default function StaffBotAdminView() {
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground">{LEVEL_TEXT[s.detailLevel].help}</p>
+          <p className="text-sm text-muted-foreground">
+            Apple push about a patient follows this setting too: below Full it names no
+            patient and quotes no message.
+          </p>
           <div className="rounded-md bg-muted px-3 py-2 text-sm">
             <span className="text-muted-foreground">Example: </span>
             <span className="whitespace-pre-line">

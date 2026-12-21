@@ -9,7 +9,15 @@ import {
   profilePatchBody,
   userAfterProfileSave,
 } from '../../utils/profileSync';
-import type { ProfileFormValuesBase } from '@firstline/shared/user';
+import {
+  fetchPendingRequests,
+  profileSaveRefusal,
+  sendChangeRequest,
+  withoutGatedFields,
+  type PendingRequests,
+  type SendRequestResult,
+} from '../../utils/profileChangeRequests';
+import type { AdminGatedProfileField, ProfileFormValuesBase } from '@firstline/shared/user';
 
 export interface ProfileFormValues extends ProfileFormValuesBase {
   city?: string;
@@ -48,6 +56,16 @@ export interface UseProfileViewModelReturn {
   // Country management
   addCountry: (country: string) => void;
   removeCountry: (country: string) => void;
+
+  // Account type and specialties (edge audit Phase 6): admins edit them in the form; everyone
+  // else asks an admin with a change request.
+  isAdmin: boolean;
+  /** Open requests by field; empty for admins or when they couldn't be read. */
+  pendingRequests: PendingRequests;
+  submitChangeRequest: (
+    field: AdminGatedProfileField,
+    value: string | string[],
+  ) => Promise<SendRequestResult>;
 }
 
 export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
@@ -61,6 +79,8 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
 
   // Fetch profile data
   const { user: authUser, updateUser } = useAuth();
+  const isAdmin = authUser?.isAdmin === true;
+  const [pendingRequests, setPendingRequests] = useState<PendingRequests>({});
   const hasProfileRef = useRef(false);
   const isEditingRef = useRef(false);
   isEditingRef.current = isEditing;
@@ -120,10 +140,26 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     }
   }, [userId]);
 
+  // Open change requests (non-admins only). Left as they were when they can't be read.
+  const loadPendingRequests = useCallback(async () => {
+    if (isAdmin) {
+      setPendingRequests({});
+      return;
+    }
+    const token = TokenStorage.getAuthToken();
+    if (!token) return;
+    const pending = await fetchPendingRequests(getApiUrl(), token);
+    if (pending) setPendingRequests(pending);
+  }, [isAdmin]);
+
   // Initial load
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
+
+  useEffect(() => {
+    void loadPendingRequests();
+  }, [loadPendingRequests, userId]);
 
   // The account type can change outside this screen (Settings -> Switch Account Type). The
   // screen stays mounted in its tab, so follow the signed-in user instead of showing the type
@@ -151,10 +187,12 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active' && !isEditingRef.current) {
         void fetchProfile({ quiet: true });
+        // An admin may have approved or declined a request meanwhile.
+        void loadPendingRequests();
       }
     });
     return () => sub.remove();
-  }, [fetchProfile]);
+  }, [fetchProfile, loadPendingRequests]);
 
   // Update form data field
   const updateFormData = useCallback(
@@ -186,7 +224,10 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
 
       console.log('💾 Saving profile changes...');
 
-      const changes = profilePatchBody(profile, formData);
+      // Account type and specialties are an admin's to change: a non-admin's form can't edit
+      // them, and they are never sent from it (the server would refuse the whole save).
+      const edited = profilePatchBody(profile, formData);
+      const changes = isAdmin ? edited : withoutGatedFields(edited);
       if (Object.keys(changes).length === 0) {
         setIsEditing(false);
         return;
@@ -208,7 +249,19 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
       if (!response.ok) {
         const errorText = await response.text();
         console.error('❌ Failed to save profile:', response.status, errorText);
-        throw new Error(`Failed to save profile: ${response.statusText}`);
+        let refusal: unknown = null;
+        try {
+          refusal = JSON.parse(errorText);
+        } catch {
+          refusal = null;
+        }
+        throw new Error(
+          profileSaveRefusal(
+            response.status,
+            refusal,
+            `Failed to save profile: ${response.statusText || response.status}`,
+          ),
+        );
       }
 
       const updatedProfile = await response.json();
@@ -237,7 +290,30 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     } finally {
       setIsSaving(false);
     }
-  }, [formData, profile, userId, authUser, updateUser]);
+  }, [formData, profile, userId, authUser, updateUser, isAdmin]);
+
+  const submitChangeRequest = useCallback(
+    async (field: AdminGatedProfileField, value: string | string[]): Promise<SendRequestResult> => {
+      const token = TokenStorage.getAuthToken();
+      if (!token) {
+        return { ok: false, message: 'Your session has ended. Sign in again, then try once more.' };
+      }
+      const result = await sendChangeRequest(getApiUrl(), token, field, value);
+      if (result.ok) {
+        setPendingRequests(prev => ({
+          ...prev,
+          [field]: result.request ?? {
+            id: 'sent',
+            fieldName: field,
+            requestedValue: value,
+            status: 'pending',
+          },
+        }));
+      }
+      return result;
+    },
+    [],
+  );
 
   // Cancel editing
   const handleCancel = useCallback(() => {
@@ -362,5 +438,9 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     // Country management
     addCountry,
     removeCountry,
+
+    isAdmin,
+    pendingRequests,
+    submitChangeRequest,
   };
 }

@@ -1,24 +1,29 @@
 // apps/web/app/api/user/[id]/route.ts
 import { type NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
 import { users, userProfileLogs, userSettings } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
+import { ADMIN_APPROVAL_REQUIRED, SESSION_END_CODES } from "@firstline/shared/user";
+import {
+  checkGender,
+  checkStoredValue,
+  gatedChangesIn,
+} from "@/lib/profile/adminGatedChanges";
 
 interface UpdateUserData {
   firstName?: string;
   lastName?: string;
-  gender?: "Male" | "Female";
+  gender?: "Male" | "Female" | null;
   dob?: string;
   countries?: string[];
   languages?: string[];
-  doctorSpecialty?: DoctorSpecialtyList[];
-  accountType?: "Doctor" | "Triage" | "Evac";
+  doctorSpecialty?: string[];
+  accountType?: string;
   removeSpecialty?: string;
   userLanguage?: string;
   googleId?: string;
@@ -58,7 +63,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const session = await verifySessionFromRequest(request);
 
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // The phone asks this route whether its session still holds: say why it doesn't,
+    // from the presented session's own account (never the id in the URL).
+    const reason = await sessionEndReason(request);
+    return NextResponse.json(
+      reason
+        ? { error: "Unauthorized", code: SESSION_END_CODES[reason] }
+        : { error: "Unauthorized" },
+      { status: 401 },
+    );
   }
 
   const isOwnProfile = session.userId === userId;
@@ -163,6 +176,33 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    // Account type and specialties: an admin changes them; anyone else sends a request
+    // (POST /api/profile-update-requests) that an admin approves. Nothing is written when a
+    // non-admin's body asks for one, so the other fields don't half-save either.
+    const gated = gatedChangesIn(
+      { accountType, doctorSpecialty, removeSpecialty },
+      existingUser,
+    );
+    if (gated.length > 0 && !isAdmin) {
+      return NextResponse.json(
+        {
+          error:
+            "Account type and specialties are changed by an admin. Send a change request instead.",
+          code: ADMIN_APPROVAL_REQUIRED,
+          fields: gated.map((g) => g.field),
+        },
+        { status: 403 },
+      );
+    }
+    const gatedValues: Partial<Record<"accountType" | "doctorSpecialty", unknown>> = {};
+    for (const change of gated) {
+      const checked = checkStoredValue(change.field, change.requested);
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.message }, { status: 400 });
+      }
+      gatedValues[change.field] = checked.value;
+    }
+
     const changes: Array<{ field: string; oldValue: any; newValue: any }> = [];
 
     const newValues: Partial<typeof users.$inferInsert> = {};
@@ -184,12 +224,18 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       newValues.lastName = lastName;
     }
     if (gender !== undefined && gender !== existingUser.gender) {
-      changes.push({
-        field: "gender",
-        oldValue: existingUser.gender,
-        newValue: gender,
-      });
-      newValues.gender = gender;
+      const checked = checkGender(gender);
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.message }, { status: 400 });
+      }
+      if (checked.value !== existingUser.gender) {
+        changes.push({
+          field: "gender",
+          oldValue: existingUser.gender,
+          newValue: checked.value,
+        });
+        newValues.gender = checked.value as "Male" | "Female" | null;
+      }
     }
     if (dob !== undefined) {
       const newDate = dob ? new Date(dob) : null;
@@ -239,43 +285,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         newValues.languages = updated as any;
       }
     }
-    if (doctorSpecialty !== undefined) {
-      const filteredSpecialties = doctorSpecialty.filter((s) =>
-        Object.values(DoctorSpecialtyList).includes(s),
-      );
-      const oldSpecialties = existingUser.doctorSpecialty || [];
-      if (
-        JSON.stringify(filteredSpecialties) !== JSON.stringify(oldSpecialties)
-      ) {
-        changes.push({
-          field: "doctorSpecialty",
-          oldValue: oldSpecialties,
-          newValue: filteredSpecialties,
-        });
-        newValues.doctorSpecialty = filteredSpecialties as any;
-      }
-    }
-    if (removeSpecialty) {
-      const oldSpecialties = existingUser.doctorSpecialty || [];
-      const newSpecialties = oldSpecialties.filter(
-        (s) => s !== removeSpecialty,
-      );
-      if (JSON.stringify(newSpecialties) !== JSON.stringify(oldSpecialties)) {
-        changes.push({
-          field: "doctorSpecialty",
-          oldValue: oldSpecialties,
-          newValue: newSpecialties,
-        });
-        newValues.doctorSpecialty = newSpecialties as any;
-      }
-    }
-    if (accountType !== undefined && accountType !== existingUser.accountType) {
+    for (const change of gated) {
       changes.push({
-        field: "accountType",
-        oldValue: existingUser.accountType,
-        newValue: accountType,
+        field: change.field,
+        oldValue: change.oldValue,
+        newValue: gatedValues[change.field],
       });
-      newValues.accountType = accountType as any;
+      if (change.field === "accountType") {
+        newValues.accountType = gatedValues.accountType as "Doctor" | "Triage";
+      } else {
+        newValues.doctorSpecialty = gatedValues.doctorSpecialty as string[];
+      }
     }
 
     if (changes.length > 0) {
@@ -289,7 +309,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
           userId: userId as string,
           changedBy: session.userId, // Use the authenticated user's ID
           changes,
-          isAdminAction: isAdmin && !isOwnProfile,
+          // An admin's change of account type or specialties counts as an admin action even
+          // on their own profile: only admins can make it.
+          isAdminAction: isAdmin && (!isOwnProfile || gated.length > 0),
         });
 
         // No settings mirror to maintain: accountType, countries and languages

@@ -25,7 +25,11 @@ export function AnalyticsView() {
   } = useAnalyticsViewModel();
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       {/* Header Section */}
       <Card style={styles.section}>
         <CardContent>

@@ -10,8 +10,6 @@ import { useSelection } from '../../hooks/useSelection';
 
 export interface NewSignupUser extends ExistingUserSummary {
   // Additional fields specific to new signups
-  city?: string;
-  medicalLicense?: string;
   createdAt?: string;
 }
 
@@ -65,10 +63,8 @@ interface PendingUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number | null;
 }
@@ -92,10 +88,8 @@ function mapRowToNewSignupUser(row: PendingUserRow): NewSignupUser {
     lastName: row.last_name,
     email: row.email,
     accountType: row.account_type as 'doctor' | 'triage' | 'coordinator',
-    city: row.city ?? undefined,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
-    medicalLicense: row.medical_license ?? undefined,
     createdAt: row.created_at,
     authorized: row.authorized === 1,
   };

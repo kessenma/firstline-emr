@@ -8,7 +8,7 @@ import { sendWelcomeEmail } from "@/utils/emails/user-signup";
 import { notifyAdminsOfNewSignup } from "@/lib/notification-helpers";
 import { recordStaffAgreements } from "@/lib/org/legal";
 import bcrypt from "bcryptjs";
-import { signPasskeyRegistrationToken } from "@/lib/passkeyRegistration";
+import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 
 export async function POST(request: Request) {
   try {
@@ -265,9 +265,11 @@ export async function POST(request: Request) {
       console.log("👑 First user - Admin privileges granted automatically");
     }
 
-    // Lets the signup form add the new account's first passkey right away
-    // (10 minutes, only while the account has none; lib/passkeyRegistration.ts).
-    const passkeyRegistrationToken = signPasskeyRegistrationToken(result.id);
+    // Lets the signup form add the new account's first passkey or
+    // authenticator right away (10 minutes, only while the account has none of
+    // that kind; lib/secondStepSetup.ts). The field name is kept for released
+    // apps.
+    const passkeyRegistrationToken = signSecondStepSetupToken(result.id);
 
     return NextResponse.json(
       {

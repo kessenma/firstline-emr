@@ -141,7 +141,6 @@ export function useDashboardViewModel(
     handleStatusChange,
     handleTakeCase,
     handleArchive,
-    handleDoctorNoteSave,
   } = usePatientMutations(
     session,
     setLoadingStates,
@@ -160,7 +159,6 @@ export function useDashboardViewModel(
     handleStatusChange,
     handleTakeCase,
     handleArchive,
-    handleDoctorNoteSave,
     updatePatient,
     message: state.message,
     showArchived,

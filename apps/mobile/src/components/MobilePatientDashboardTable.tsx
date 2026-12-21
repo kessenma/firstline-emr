@@ -42,6 +42,8 @@ interface MobilePatientDashboardTableProps {
   renderActions?: (patient: PatientWithMessages) => React.ReactNode;
   activePatientId?: string | null;
   isLoading?: boolean;
+  /** Room under the last card for the bottom chrome (tab bar, a minimized sheet's pill). */
+  bottomInset?: number;
 }
 
 const ICON_COLOR = palette.orange[700];
@@ -57,6 +59,7 @@ export const MobilePatientDashboardTable: React.FC<
   renderActions,
   activePatientId,
   isLoading = false,
+  bottomInset = 0,
 }) => {
   const colors = useThemeColors();
   // At the accessibility text sizes the badges no longer fit beside the name: next to it they
@@ -358,7 +361,11 @@ export const MobilePatientDashboardTable: React.FC<
       keyExtractor={item => item.id}
       renderItem={renderItem}
       ListEmptyComponent={renderEmptyState}
-      contentContainerStyle={styles.contentContainer}
+      // The last card's actions stay above the tab bar (UI-6).
+      contentContainerStyle={{ ...styles.contentContainer, paddingBottom: bottomInset + spacing.lg }}
+      // After a search, the first tap on a card acts instead of only closing the keyboard.
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       // FlashList v2 keeps visible content in place across data changes by default
       // (chat-style). In this filtered list that left a large empty gap above the

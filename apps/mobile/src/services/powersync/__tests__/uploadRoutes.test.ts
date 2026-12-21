@@ -12,16 +12,19 @@ import { groupChangesByTable, UPLOAD_ROUTES, uploadRouteFor } from '../uploadRou
 jest.mock('@powersync/react-native', () => {
   class Table {
     options: { localOnly?: boolean };
-    constructor(_columns: Record<string, string>, options: { localOnly?: boolean } = {}) {
+    columnNames: string[];
+    constructor(columns: Record<string, string>, options: { localOnly?: boolean } = {}) {
       this.options = options;
+      this.columnNames = Object.keys(columns);
     }
   }
   class Schema {
-    tables: { name: string; localOnly: boolean }[];
+    tables: { name: string; localOnly: boolean; columns: string[] }[];
     constructor(tables: Record<string, Table>) {
       this.tables = Object.entries(tables).map(([name, t]) => ({
         name,
         localOnly: t.options.localOnly === true,
+        columns: t.columnNames,
       }));
     }
   }
@@ -43,42 +46,61 @@ const KNOWN_WITHOUT_SYNC_RULE = ['notification_recipients', 'notifications'];
  * queries are left out: they choose buckets and fill no table.
  */
 function syncRuleClientTables(yaml: string): string[] {
-  const entries: string[] = [];
+  const names = new Set<string>();
+  for (const { table } of syncRuleDataQueries(yaml)) names.add(table);
+  return [...names].sort();
+}
+
+/**
+ * Every data query: its bucket, the client table it fills and its column list ('*' for
+ * SELECT *), lower-cased and sorted.
+ */
+function syncRuleDataQueries(yaml: string): { bucket: string; table: string; columns: string[] }[] {
+  const entries: { bucket: string; sql: string }[] = [];
+  let bucket = '';
   let section: 'parameters' | 'data' | null = null;
   let current: string[] | null = null;
   const close = () => {
-    if (current && section === 'data') entries.push(current.join(' '));
+    if (current && section === 'data') entries.push({ bucket, sql: current.join(' ') });
     current = null;
   };
   for (const raw of yaml.split('\n')) {
     const line = raw.replace(/\s+#.*$/, '');
     if (line.trim() === '' || line.trim().startsWith('#')) continue;
     const item = /^\s*-\s+(.*)$/.exec(line);
-    const key = /^\s*([A-Za-z_]+):\s*(.*)$/.exec(line);
+    const key = /^(\s*)([A-Za-z_]+):\s*(.*)$/.exec(line);
     if (item) {
       close();
       current = [item[1]];
     } else if (key) {
       close();
-      section = key[1] === 'parameters' || key[1] === 'data' ? key[1] : null;
+      if (key[1].length === 2) bucket = key[2];
+      section = key[2] === 'parameters' || key[2] === 'data' ? key[2] : null;
     } else if (current) {
       current.push(line.trim());
     }
   }
   close();
 
-  const names = new Set<string>();
-  for (const sql of entries) {
+  return entries.map(({ bucket: b, sql }) => {
     const m = /\bFROM\s+([\w.]+)(?:\s+AS\s+(\w+))?/i.exec(sql);
     if (!m) throw new Error(`no FROM in sync rule: ${sql.slice(0, 80)}`);
-    names.add(m[2] ?? m[1].split('.').pop()!);
-  }
-  return [...names].sort();
+    const select = /^\s*SELECT\s+([\s\S]*?)\s+FROM\s/i.exec(sql);
+    const columns = (select?.[1] ?? '')
+      .split(',')
+      .map(c => c.trim().toLowerCase())
+      .filter(Boolean)
+      .sort();
+    return { bucket: b, table: m[2] ?? m[1].split('.').pop()!, columns };
+  });
 }
 
 const schemaTables = powerSyncSchema.tables;
 const syncedTables = schemaTables.filter(t => !t.localOnly).map(t => t.name).sort();
 const localOnlyTables = schemaTables.filter(t => t.localOnly).map(t => t.name).sort();
+/** Column names of a schema table (the stand-in above keeps them as strings). */
+const declaredColumns = (table: string): string[] =>
+  ((schemaTables.find(t => t.name === table) as unknown as { columns?: string[] })?.columns ?? []);
 
 describe('upload registry (F9)', () => {
   it('reads the schema', () => {
@@ -184,6 +206,74 @@ describe('sync rules vs schema', () => {
       console.info(`Synced tables with no sync rule (known): ${withoutRule.join(', ')}`);
     }
     expect(withoutRule.filter(t => !KNOWN_WITHOUT_SYNC_RULE.includes(t))).toEqual([]);
+  });
+});
+
+describe('sync rules: columns (DB-3, DB-9)', () => {
+  const queries = syncRuleDataQueries(fs.readFileSync(SYNC_RULES, 'utf8'));
+
+  it('reads the buckets and their column lists', () => {
+    const userData = queries.find(q => q.bucket === 'user_data' && q.table === 'users');
+    expect(userData?.columns).toContain('approval_date');
+    expect(new Set(queries.map(q => q.bucket))).toEqual(
+      new Set(['user_data', 'user_care_team', 'global', 'reference_data', 'medication_orders',
+        'user_internal_messaging', 'user_telegram_messaging', 'staff_directory', 'chart_media',
+        'clinical_lists', 'anesthesia_record']),
+    );
+    expect(queries.some(q => q.bucket === 'reference_data' && q.table === 'notes')).toBe(true);
+  });
+
+  // A row several buckets send is not merged on the phone: the copy with the newest
+  // operation wins whole, so a bucket with fewer columns blanks the others' columns.
+  it('sends the same columns for a table in every bucket that sends it', () => {
+    const byTable = new Map<string, Map<string, string>>();
+    for (const q of queries) {
+      const lists = byTable.get(q.table) ?? new Map<string, string>();
+      lists.set(q.bucket, q.columns.join(','));
+      byTable.set(q.table, lists);
+    }
+    const differing: Record<string, Record<string, string>> = {};
+    for (const [table, lists] of byTable) {
+      if (new Set(lists.values()).size > 1) differing[table] = Object.fromEntries(lists);
+    }
+    expect(differing).toEqual({});
+  });
+
+  it('every listed column is one the phone declares', () => {
+    const missing: string[] = [];
+    for (const q of queries) {
+      if (q.columns.includes('*')) continue;
+      const declared = declaredColumns(q.table);
+      for (const c of q.columns) {
+        if (c !== 'id' && !declared.includes(c)) missing.push(`${q.bucket}.${q.table}.${c}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  // DB-8: a phone column no rule sends is always empty; code reading it reads nothing.
+  it('the phone declares no users / patients column the rules do not send', () => {
+    for (const table of ['users', 'patients', 'patient_media']) {
+      const sent = new Set(queries.filter(q => q.table === table).flatMap(q => q.columns));
+      expect(declaredColumns(table).filter(c => !sent.has(c))).toEqual([]);
+    }
+  });
+
+  it('sends patients by name, without the Telegram access hash or the old history columns', () => {
+    const patientQueries = queries.filter(q => q.table === 'patients');
+    expect(patientQueries.length).toBeGreaterThan(0);
+    for (const q of patientQueries) {
+      expect(q.columns).not.toContain('*');
+      for (const c of ['telegram_access_hash', 'pmhx', 'pshx', 'famhx', 'allergies', 'current_meds', 'prev_meds']) {
+        expect(q.columns).not.toContain(c);
+      }
+    }
+    const declared = declaredColumns('patients');
+    expect(declared).not.toContain('telegram_access_hash');
+  });
+
+  it('sends chart photos to every approved user, not only admins', () => {
+    expect(queries.filter(q => q.table === 'patient_media').map(q => q.bucket)).toEqual(['chart_media']);
   });
 });
 

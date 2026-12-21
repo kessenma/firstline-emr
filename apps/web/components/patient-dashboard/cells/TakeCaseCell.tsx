@@ -18,6 +18,8 @@ import type { PatientWithMessages } from "../viewModel/types"
 import { useQueryClient } from "@tanstack/react-query"
 import { getRolesForAccountType, ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
 import { ROLE_BADGE_TAILWIND } from "@/lib/care-team-tailwind"
+import { updatePatient } from "@/lib/api"
+import { useToast } from "@/components/hooks/useToast"
 
 interface TakeCaseCellProps {
     status: string
@@ -44,6 +46,7 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                                                           }) => {
     const [modalOpen, setModalOpen] = useState(false)
     const queryClient = useQueryClient()
+    const { setToast } = useToast()
     const form = useForm({
         defaultValues: {
             specialty: "",
@@ -56,27 +59,23 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
         ? getInitials(leadSurgeon.firstName, leadSurgeon.lastName)
         : ""
 
+    // Refer: the per-patient route, which applies the specialty and chart rules and the
+    // clearance check. A refusal is shown and the dialog stays open.
     const handleReferSubmit = async (data: { specialty: string }) => {
-        setModalOpen(false)
-
         try {
-            await fetch("/api/patient/", {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    id: rows[index]["id"],
-                    status: "Pre-Op / Cleared",
-                    specialty: data.specialty,
-                }),
+            await updatePatient(String(rows[index]["id"]), {
+                status: "Pre-Op / Cleared",
+                specialties: [data.specialty],
             })
-
-            // Invalidate queries to refresh data
+            setModalOpen(false)
             queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
             queryClient.invalidateQueries({ queryKey: ["patients", "archived"] })
         } catch (error) {
-            console.log(error)
+            setToast({
+                title: "Couldn't refer the patient",
+                description: error instanceof Error ? error.message : "Please try again.",
+                variant: "destructive",
+            })
         }
     }
 

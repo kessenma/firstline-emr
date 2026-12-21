@@ -13,6 +13,8 @@ interface DoctorSpecialtiesProps {
     handleSpecialtyChange: (index: number, value: DoctorSpecialtyList) => void
     handleRemoveSpecialty: (index: number) => void
     handleAddSpecialty: () => void
+    /** Shown under the list (the "Request a change" button for non-admins). */
+    footer?: React.ReactNode
 }
 
 export function DoctorSpecialties({
@@ -21,6 +23,7 @@ export function DoctorSpecialties({
                                       handleSpecialtyChange,
                                       handleRemoveSpecialty,
                                       handleAddSpecialty,
+                                      footer,
                                   }: DoctorSpecialtiesProps) {
     return (
         <div className="mt-4">
@@ -66,6 +69,10 @@ export function DoctorSpecialties({
                     <span>Add Specialty</span>
                 </Button>
             )}
+            {!isEditing && specialties.length === 0 && (
+                <p className="mt-2 text-sm text-muted-foreground">None</p>
+            )}
+            {footer}
         </div>
     )
 }

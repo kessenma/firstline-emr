@@ -32,6 +32,13 @@ const inflightDownloads = new Map<string, Promise<string | null>>();
 const failureCache = new Map<string, number>();
 const FAILURE_COOLDOWN_MS = 60_000; // Retry failed downloads after 1 minute
 
+/** Drop the in-memory copies (sign-out, local data cleared; see memoryCacheCleanup). */
+export function clearMediaMemoryCache(): void {
+  memoryCache.clear();
+  inflightDownloads.clear();
+  failureCache.clear();
+}
+
 // ── Private helpers ──
 
 /** Convert a Blob to a base64 data URI using FileReader (Hermes-safe) */

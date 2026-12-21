@@ -107,6 +107,8 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
           {/* Content */}
           <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             style={styles.modalScroll}
             contentContainerStyle={styles.modalScrollContent}
           >

@@ -16,6 +16,9 @@ import { apnsDiagnostics } from './APNsDiagnostics';
 import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
 
+/** Sign-out waits at most this long for the server to drop this device from push. */
+const UNREGISTER_TIMEOUT_MS = 5000;
+
 // Navigation ref for handling notification taps
 let navigationRef: any = null;
 
@@ -504,28 +507,38 @@ class PushNotificationService {
     }
   }
 
-  async unregisterDeviceToken() {
+  /**
+   * Sign-out (a server switch signs out too): ask the server to stop sending this
+   * account's notices to this phone. Must run while the session token still exists, so
+   * AuthContext calls it before clearing tokens. Bounded, so an offline sign-out isn't held
+   * up; never throws. True when the server confirmed.
+   */
+  async unregisterDeviceToken(): Promise<boolean> {
+    // A demo server registers no device (sendTokenToBackend), so there is nothing to remove.
+    if (orgProfileStore.isDemo()) return false;
+    const authToken = TokenStorage.getAuthToken();
+    if (!authToken) return false;
+    const deviceToken = TokenStorage.getDeviceToken();
+    // Only iOS registers devices today (the APNs token and the VoIP token); elsewhere
+    // there is something to remove only if a token was stored.
+    if (Platform.OS !== 'ios' && !deviceToken) return false;
     try {
-      // Get current token for precise deletion
-      const token = await TokenStorage.getDeviceToken();
-
-      // Unregister from backend
+      // By device id: removes every row of this account on this phone (APNs and VoIP).
+      const deviceId = await DeviceInfo.getUniqueId();
       await axios.delete(`${getApiUrl()}/user/device-token`, {
-        data: {
-          platform: Platform.OS,
-          token: token || undefined,
-        },
-        headers: {
-          Authorization: `Bearer ${TokenStorage.getAuthToken()}`,
-        },
+        data: deviceId ? { deviceId } : { platform: Platform.OS, token: deviceToken || undefined },
+        headers: { Authorization: `Bearer ${authToken}` },
+        timeout: UNREGISTER_TIMEOUT_MS,
       });
-      console.log('✅ Device token removed from backend');
-
-      // Clear local storage
+      console.log('✅ Device removed from push on the server');
       TokenStorage.clearDeviceToken();
-      console.log('🗑️ Device token unregistered locally');
+      return true;
     } catch (error) {
-      console.error('❌ Failed to unregister device token:', error);
+      console.warn(
+        '⚠️ Could not remove the device from push (offline?):',
+        axios.isAxiosError(error) ? error.response?.status ?? error.code : error,
+      );
+      return false;
     }
   }
 

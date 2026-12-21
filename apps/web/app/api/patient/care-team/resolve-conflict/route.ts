@@ -14,6 +14,7 @@ import { users } from "@/db/schema/users";
 import { eq, and, isNull } from "drizzle-orm";
 import { notificationService } from "@/lib/NotificationService";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
+import { managesCareTeam, SETTLE_LEAD_REFUSED } from "@/lib/patient/careTeamChanges";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -74,6 +75,11 @@ export async function POST(request: NextRequest) {
           isNull(patientCareTeam.removedAt),
         ),
       );
+
+    // Admins and the patient's leads settle it (lib/patient/careTeamChanges.ts).
+    if (!managesCareTeam(session, activeLeads.map((l) => l.userId))) {
+      return NextResponse.json({ error: SETTLE_LEAD_REFUSED }, { status: 403 });
+    }
 
     // Set winner as lead, all others as not lead
     for (const member of activeLeads) {

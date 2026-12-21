@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 const webRoot = join(import.meta.dir, "..");
-const files = ["app/api/patient/[id]/delete/route.ts", "app/api/patient/[id]/route.ts"];
+const files = ["app/api/patient/[id]/route.ts"];
 const consoleCalls = (source: string) => source.match(/console\.\w+\([\s\S]*?\);/g) ?? [];
 
 describe("patient delete logs", () => {
@@ -14,5 +14,15 @@ describe("patient delete logs", () => {
       /firstName|lastName|telegramChatId|chatId/.test(call),
     );
     expect(offending).toEqual([]);
+  });
+});
+
+describe("patient route logs", () => {
+  test("no [Debug] lines (they printed patient ids, payloads and update bodies)", () => {
+    const { Glob } = require("bun") as typeof import("bun");
+    const offenders = [...new Glob("app/api/patient/**/route.ts").scanSync({ cwd: webRoot })].filter((rel) =>
+      readFileSync(join(webRoot, rel), "utf8").includes("[Debug]"),
+    );
+    expect(offenders).toEqual([]);
   });
 });

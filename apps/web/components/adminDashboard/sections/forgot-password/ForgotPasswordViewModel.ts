@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/ForgotPasswordViewModel.tsx
 
 import { useSession, signOut } from 'next-auth/react';
+import { clearCallDirectoryCache } from '@/stores/useCallDirectoryStore';
 import { useState, useCallback } from 'react';
 import { useToast } from '@/components/hooks/useToast';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
@@ -139,6 +140,7 @@ export function useForgotPasswordViewModel() {
     });
 
     const handleLogout = async () => {
+        clearCallDirectoryCache();
         await signOut({ callbackUrl: '/login' });
     };
 

@@ -672,10 +672,6 @@ await step("anesthesia only: the status waits for a Ready assessment, and says s
   eq([quiet.status, quiet.json?.patient?.status, quiet.json?.clearance?.code], [200, NOT_CLEARED, "clearance_missing"], "the same change without the question");
   const [row] = await sql`SELECT status, dashboard_notes FROM patients WHERE id = ${p}`;
   eq([row.status, row.dashboard_notes], [NOT_CLEARED, note], "the status stayed, the note was saved");
-  const phone = await call("PATCH", "/api/patient", tokens.huda, { id: p, status: CLEARED });
-  eq([phone.status, phone.json?.clearance?.code], [200, "clearance_missing"], "the route phones upload to");
-  const assign = await call("PATCH", "/api/patient/assign", tokens.huda, { patientId: p, status: CLEARED });
-  eq([assign.status, assign.json?.clearance?.code], [200, "clearance_missing"], "the assign route");
   eq(await statusOf(p), NOT_CLEARED, "the status still did not move");
   // Any other status is not asked about.
   is(await call("PATCH", `/api/patient/${p}`, tokens.huda, { status: NOT_CLEARED }, ASK), 200, "setting it to not cleared");

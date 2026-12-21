@@ -323,6 +323,8 @@ export const MedOrdersView: React.FC = () => {
 
       {/* Orders List */}
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         style={styles.scrollView}
         contentContainerStyle={styles.scrollViewContent}
         refreshControl={

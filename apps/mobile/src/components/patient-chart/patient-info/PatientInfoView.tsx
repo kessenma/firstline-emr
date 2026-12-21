@@ -8,13 +8,17 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   Alert,
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
-import { Edit3, Save, X } from 'lucide-react-native';
+import { Edit3, Save } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FormFooter, FormLayout } from '../../form/FormLayout';
+import { useInsideBottomSheet } from '../../BottomSheet';
+import { useSheetMinimized } from '../../../hooks/useBottomChrome';
+import { chartBottomBarHeight, minimizedSheetHeight } from '../../../utils/tabBarLayout';
 import { usePatientChart } from '../PatientChartContext';
 import { useMissions } from '../../../hooks/useMissions';
 import { TextInputField } from '../../form/TextInputField';
@@ -25,6 +29,7 @@ import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../../utils/textScale';
 import { getApiUrl } from '../../../config';
+import { patientInfoPatchBody, type PatientInfoForm } from '../../../utils/patientInfoPatch';
 import { dobDisplay } from '../../../utils/dobDisplay';
 
 // Countries and languages lists for dropdowns
@@ -47,19 +52,7 @@ import {
   type TypedKind,
 } from '../../../utils/typedMeasures';
 
-interface EditableFields {
-  bmi: string;
-  email: string;
-  country: string;
-  city: string;
-  language: string;
-  occupation: string;
-  drinkCount: string;
-  smokeCount: string;
-  otherDrugs: string;
-  missionId: string;
-  hospital: string;
-}
+type EditableFields = PatientInfoForm;
 
 interface PatientInfoViewProps {
   /**
@@ -85,6 +78,14 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     fetchPatientData,
   } = usePatientChart();
   const { missions } = useMissions();
+  // In the chart the view already ends above the chart's bottom bar; only a minimized sheet's
+  // pill reaches higher. In the dashboard sheet the form layout follows the sheet itself.
+  const insets = useSafeAreaInsets();
+  const inSheet = useInsideBottomSheet();
+  const sheetMinimized = useSheetMinimized();
+  const chartInset = sheetMinimized
+    ? Math.max(0, minimizedSheetHeight(insets.bottom) - chartBottomBarHeight(insets.bottom))
+    : 0;
 
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -111,6 +112,8 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     missionId: '',
     hospital: '',
   });
+  // The values the form started from: Save sends only what differs from them (ST-12)
+  const [startValues, setStartValues] = useState<EditableFields | null>(null);
 
   const updateField = useCallback(
     (field: keyof EditableFields, value: string) => {
@@ -120,8 +123,8 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
   );
 
   const startEditing = useCallback(() => {
-    // Populate form with current values
-    setFormValues({
+    // Populate form with current values; the same copy is what Save compares against
+    const start: EditableFields = {
       bmi: expandedDetails?.bmi || '',
       email: patientInfo?.email || '',
       country: patientInfo?.country || '',
@@ -133,7 +136,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       otherDrugs: expandedDetails?.otherDrugs || '',
       missionId: patientInfo?.missionId || '',
       hospital: patientInfo?.hospital || '',
-    });
+    };
+    setStartValues(start);
+    setFormValues(start);
     setMeasureEntries({
       height: typedMeasureEntry('height', patientInfo?.heightValue, patientInfo?.heightUnit, unitSystem),
       weight: typedMeasureEntry('weight', patientInfo?.weightValue, patientInfo?.weightUnit, unitSystem),
@@ -163,6 +168,16 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       return;
     }
 
+    // Only the fields the person changed (ST-12): a colleague's edit made while this form was
+    // open stays. Only a changed height or weight is sent too, value and unit together.
+    const body = { ...patientInfoPatchBody(startValues ?? formValues, formValues), ...measures.patch };
+    if (Object.keys(body).length === 0) {
+      setIsEditing(false);
+      return;
+    }
+    // Field names only, never values
+    console.log(`[PatientInfo] Saving: ${Object.keys(body).join(', ')}`);
+
     setIsSaving(true);
     try {
       const token = TokenStorage.getAuthToken();
@@ -176,20 +191,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({
-            bmi: formValues.bmi || undefined,
-            email: formValues.email || undefined,
-            country: formValues.country || undefined,
-            city: formValues.city || undefined,
-            language: formValues.language || undefined,
-            occupation: formValues.occupation || undefined,
-            drinkCount: formValues.drinkCount || undefined,
-            smokeCount: formValues.smokeCount || undefined,
-            otherDrugs: formValues.otherDrugs || undefined,
-            missionId: formValues.missionId || null,
-            hospital: formValues.hospital || null,
-            ...measures.patch,
-          }),
+          body: JSON.stringify(body),
         },
       );
 
@@ -211,7 +213,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     } finally {
       setIsSaving(false);
     }
-  }, [patientInfo, formValues, measureEntries, fetchPatientData]);
+  }, [patientInfo, formValues, startValues, measureEntries, fetchPatientData]);
 
   // Build mission options for dropdown
   const missionOptions: SelectOption[] = missions.map((m) => ({
@@ -267,11 +269,25 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
   const dobDisplayText = dobDisplay(patientInfo.dob);
 
+  // Save / Cancel sit in the shared form footer while editing (UI-4): weight and height are near
+  // the end of this long view, and Save used to be back at the top.
   const content = (
-    <ScrollView
-      style={styles.container}
+    <FormLayout
       contentContainerStyle={styles.contentContainer}
-      keyboardShouldPersistTaps="handled"
+      bottomInset={inSheet ? undefined : chartInset}
+      testID="patient-info-scroll"
+      footer={
+        isEditing ? (
+          <FormFooter
+            onCancel={cancelEditing}
+            onSubmit={() => void saveChanges()}
+            submitting={isSaving}
+            submitIcon={(color) => <Save size={18} color={color} />}
+            cancelTestID="patient-info-cancel"
+            submitTestID="patient-info-save"
+          />
+        ) : undefined
+      }
     >
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
@@ -282,40 +298,12 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
         >
           Demographics
         </Text>
-        {isEditing ? (
-          <View style={styles.editActions}>
-            <TouchableOpacity
-              onPress={cancelEditing}
-              style={[styles.actionButton, { borderColor: colors.border }]}
-              disabled={isSaving}
-            >
-              <X size={18} color={colors.textSecondary} />
-              <Text
-                style={[styles.actionButtonText, { color: colors.textSecondary }]}
-                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-              >
-                Cancel
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={saveChanges}
-              style={[styles.actionButton, styles.saveButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-              disabled={isSaving}
-            >
-              {isSaving ? (
-                <ActivityIndicator size="small" color={colors.textInverse} />
-              ) : (
-                <>
-                  <Save size={18} color={colors.textInverse} />
-                  <Text style={[styles.saveButtonText, { color: colors.textInverse }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>Save</Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-        ) : (
+        {isEditing ? null : (
           <TouchableOpacity
             onPress={startEditing}
             style={[styles.actionButton, { borderColor: colors.border }]}
+            accessibilityRole="button"
+            testID="patient-info-edit"
           >
             <Edit3 size={18} color={colors.primary} />
             <Text
@@ -568,7 +556,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
           </>
         )}
       </View>
-    </ScrollView>
+    </FormLayout>
   );
 
   // The add/edit sheet is a sibling of the block (it renders through a Portal); both read the
@@ -587,13 +575,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   contentContainer: {
     padding: spacing.md,
-    // The collapsed Data Preferences sheet and the tab bar cover about 140 pt at the bottom.
-    paddingBottom: 160,
+    paddingBottom: spacing.xl,
   },
   loadingContainer: {
     flex: 1,
@@ -630,12 +614,8 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.bold,
   },
-  editActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
   actionButton: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
@@ -648,11 +628,6 @@ const styles = StyleSheet.create({
   actionButtonText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
-  },
-  saveButton: {},
-  saveButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
   },
   card: {
     borderRadius: borderRadius.lg,

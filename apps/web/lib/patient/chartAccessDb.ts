@@ -52,6 +52,22 @@ export async function loadChartFacts(patientId: string): Promise<ChartFactsWithN
   };
 }
 
+/** Users who lead the patient's care team now (active rows with is_lead). */
+export async function loadCareTeamLeadIds(patientId: string): Promise<string[]> {
+  if (!UUID.test(patientId)) return [];
+  const rows = await db
+    .select({ userId: patientCareTeam.userId })
+    .from(patientCareTeam)
+    .where(
+      and(
+        eq(patientCareTeam.patientId, patientId),
+        eq(patientCareTeam.isLead, true),
+        isNull(patientCareTeam.removedAt),
+      ),
+    );
+  return rows.map((r) => r.userId);
+}
+
 function viewerOf(session: UserSession) {
   return {
     userId: session.userId,

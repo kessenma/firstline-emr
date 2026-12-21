@@ -1,129 +1,155 @@
 // apps/web/app/api/auth/totp/verify-setup/route.ts
-// Verifies a TOTP code during initial setup (signup or profile)
+// Checks the first code of a new authenticator app (signup, the setup page
+// after sign-in, the profile) and stores it for an existing account.
+//
+// Body: `{ code, setupToken, registrationToken? }`. The account comes from the
+// signed setup token (/api/auth/totp/setup), never from the body. Storing it
+// needs that account's own session (web cookie or Bearer token) or the
+// second-step setup token while the account has no authenticator
+// (lib/authenticatorSetup.ts). An email without an account (signup) gets the
+// checked secret back for the signup request; nothing is stored here.
 import { NextRequest, NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { verifyTotpCodeWithRawSecret, verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
-import { totpCredentials, users } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
-import jwt from "jsonwebtoken";
+import { totpCredentials, userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
-
-const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
+import { readSecondStepSetupToken, secondStepSetupSecret } from "@/lib/secondStepSetup";
+import {
+  accountIdForEmail,
+  authenticatorSetupAccess,
+  hasActiveAuthenticator,
+  readAuthenticatorSetupToken,
+} from "@/lib/authenticatorSetup";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { code, setupToken, userId } = body as {
-      code: string;
-      setupToken?: string;
-      userId?: string;
+    const body = await request.json().catch(() => ({}));
+    const { code, setupToken, registrationToken, userId } = (body ?? {}) as {
+      code?: unknown;
+      setupToken?: unknown;
+      registrationToken?: unknown;
+      userId?: unknown;
     };
 
-    if (!code || code.length !== 6) {
+    if (typeof code !== "string" || code.length !== 6) {
       return NextResponse.json(
         { error: "A 6-digit code is required" },
         { status: 400 },
       );
     }
 
-    // Signup flow: verify using setupToken
+    const secret = secondStepSetupSecret();
+
     if (setupToken) {
-      let decoded: any;
-      try {
-        decoded = jwt.verify(setupToken, JWT_SECRET, { algorithms: ["HS256"] });
-      } catch {
+      const claims = readAuthenticatorSetupToken(setupToken, secret);
+      if (!claims) {
         return NextResponse.json(
           { error: "Setup token expired. Please start TOTP setup again." },
           { status: 400 },
         );
       }
 
-      if (decoded.purpose !== "totp_setup") {
-        return NextResponse.json(
-          { error: "Invalid setup token" },
-          { status: 400 },
-        );
-      }
-
-      // Verify the code against the raw secret from the token
-      const isValid = verifyTotpCodeWithRawSecret(decoded.rawSecret, code);
-      if (!isValid) {
+      // Check the code against the secret before anything is stored
+      if (!verifyTotpCodeWithRawSecret(claims.rawSecret, code)) {
         return NextResponse.json(
           { error: "Invalid code. Please try again." },
           { status: 400 },
         );
       }
 
-      // If user already exists (profile setup flow), persist to DB immediately
-      if (decoded.email) {
-        const existingUser = await db.query.users.findFirst({
-          where: eq(users.email, decoded.email),
+      // The account fixed when setup started. Tokens from before it was
+      // carried name only an email: the account holding it, if any.
+      let targetUserId = claims.userId;
+      if (targetUserId) {
+        const account = await db.query.users.findFirst({
+          where: eq(users.id, targetUserId),
+          columns: { id: true },
         });
-
-        if (existingUser) {
-          // Replacing an authenticator the account already uses needs that
-          // account to be signed in. First-time setup (signup, the setup page
-          // after sign-in asks for one, the profile when none is set) works
-          // as before.
-          const current = await db.query.totpCredentials.findFirst({
-            where: and(
-              eq(totpCredentials.userId, existingUser.id),
-              eq(totpCredentials.isActive, true),
-              eq(totpCredentials.isVerified, true),
-            ),
-          });
-          if (current) {
-            const session = await verifySessionFromRequest(request, {
-              allowPending: true,
-            });
-            if (session?.userId !== existingUser.id) {
-              return NextResponse.json(
-                {
-                  error:
-                    "This account already has an authenticator. Sign in to change it.",
-                },
-                { status: 403 },
-              );
-            }
-          }
-
-          // Deactivate any existing TOTP credentials for this user
-          await db
-            .update(totpCredentials)
-            .set({ isActive: false, updatedAt: new Date() })
-            .where(eq(totpCredentials.userId, existingUser.id));
-
-          // Insert new verified credential
-          await db.insert(totpCredentials).values({
-            userId: existingUser.id,
-            encryptedSecret: decoded.encryptedSecret,
-            encryptionIv: decoded.encryptionIv,
-            encryptionTag: decoded.encryptionTag,
-            isActive: true,
-            isVerified: true,
-          });
-
-          return NextResponse.json({ verified: true });
+        if (!account) {
+          return NextResponse.json({ error: "User not found" }, { status: 404 });
         }
+      } else if (claims.email) {
+        targetUserId = await accountIdForEmail(claims.email);
       }
 
-      // Signup flow: user doesn't exist yet, return data for caching until account creation
-      return NextResponse.json({
-        verified: true,
-        totpCredentialData: {
-          encryptedSecret: decoded.encryptedSecret,
-          encryptionIv: decoded.encryptionIv,
-          encryptionTag: decoded.encryptionTag,
-        },
+      if (!targetUserId) {
+        // Signup: the account doesn't exist yet. The form sends this with the
+        // signup request, which stores it with the new account.
+        return NextResponse.json({
+          verified: true,
+          totpCredentialData: {
+            encryptedSecret: claims.encryptedSecret,
+            encryptionIv: claims.encryptionIv,
+            encryptionTag: claims.encryptionTag,
+          },
+        });
+      }
+
+      const session = await verifySessionFromRequest(request, { allowPending: true });
+      const access = await authenticatorSetupAccess({
+        targetUserId,
+        sessionUserId: session?.userId ?? null,
+        tokenUserId: readSecondStepSetupToken(registrationToken, secret),
+        hasActiveAuthenticator,
       });
+      if (access.kind === "refused") {
+        return NextResponse.json({ error: access.error }, { status: access.status });
+      }
+      if (access.kind !== "account") {
+        return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+
+      const replaced = await hasActiveAuthenticator(access.userId);
+
+      // One authenticator per account: the new one replaces any earlier one
+      await db
+        .update(totpCredentials)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(eq(totpCredentials.userId, access.userId));
+
+      await db.insert(totpCredentials).values({
+        userId: access.userId,
+        encryptedSecret: claims.encryptedSecret,
+        encryptionIv: claims.encryptionIv,
+        encryptionTag: claims.encryptionTag,
+        isActive: true,
+        isVerified: true,
+      });
+
+      await db.insert(userProfileLogs).values({
+        userId: access.userId,
+        changedBy: access.userId,
+        changes: [
+          {
+            field: "authenticator",
+            oldValue: replaced ? "set up" : null,
+            newValue: replaced ? "replaced" : "set up",
+          },
+        ],
+        isAdminAction: false,
+      });
+
+      return NextResponse.json({ verified: true });
     }
 
-    // Authenticated user flow: verify and store in DB
+    // Older profile clients: confirm a stored, not yet verified authenticator.
+    // Only for the signed-in account itself.
     if (userId) {
-      // Find the user's pending (unverified) TOTP credential
+      const session = await verifySessionFromRequest(request, { allowPending: true });
+      if (!session) {
+        return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+      if (session.userId !== userId) {
+        return NextResponse.json(
+          { error: "You can only set up an authenticator app for your own account." },
+          { status: 403 },
+        );
+      }
+
       const pending = await db.query.totpCredentials.findFirst({
         where: and(
-          eq(totpCredentials.userId, userId),
+          eq(totpCredentials.userId, session.userId),
           eq(totpCredentials.isActive, true),
           eq(totpCredentials.isVerified, false),
         ),
@@ -150,7 +176,6 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Mark as verified
       await db
         .update(totpCredentials)
         .set({ isVerified: true, updatedAt: new Date() })

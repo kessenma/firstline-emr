@@ -98,27 +98,31 @@ export const CreateUserView: React.FC = () => {
   };
 
   const confirmCreateUser = async () => {
-    const success = await createUser();
+    const result = await createUser();
     setShowConfirmDialog(false);
-    
-    if (success) {
-      Alert.alert(
-        'Success',
-        `User ${formData.firstName} ${formData.lastName} has been created and confirmation email sent to ${formData.email}`,
-        [
-          {
-            text: 'Create Another',
-            onPress: () => {
-              resetForm();
-              setCurrentStep('account');
-            },
-          },
-          { text: 'Done' },
-        ]
-      );
-    } else {
-      Alert.alert('Error', error || 'Failed to create user');
+
+    if (!result.ok) {
+      Alert.alert("Couldn't create the account", result.message);
+      return;
     }
+    const name = `${formData.firstName} ${formData.lastName}`;
+    Alert.alert(
+      result.emailSent ? 'Account created' : 'Account created, email not sent',
+      result.emailSent
+        ? `${name} has been created and a setup email was sent to ${formData.email}.`
+        : `${name} has been created, but the setup email to ${formData.email} could not be sent. ` +
+            'Send it again from Existing Users on the web admin.',
+      [
+        {
+          text: 'Create Another',
+          onPress: () => {
+            resetForm();
+            setCurrentStep('account');
+          },
+        },
+        { text: 'Done' },
+      ],
+    );
   };
 
   const renderAccountTypeSelection = () => (
@@ -510,7 +514,12 @@ export const CreateUserView: React.FC = () => {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+    >
       {/* Progress Indicator */}
       <View style={styles.progressContainer}>
         <View style={styles.progressSteps}>

@@ -7,12 +7,15 @@ import {
   StatusBar,
   TouchableOpacity,
   Text,
+  Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { Database } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import AdminDashboardView from '../../components/admin/AdminDashboardView';
 import type { AdminStackParamList } from '../../navigation/AdminStackNavigator';
+import { androidStatusBarInset } from '../../utils/statusBarInset';
 
 /**
  * AdminDashboardScreen
@@ -30,10 +33,13 @@ export default function AdminDashboardScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<AdminStackParamList, 'AdminDashboard'>>();
   const initialSection = route.params?.initialSection ?? null;
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // header and search sit under the status bar. 0 on iPhone and under the demo banner.
+  const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, { backgroundColor: colors.background, paddingTop: statusBarInset }]}
     >
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 

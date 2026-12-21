@@ -3,12 +3,8 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { disconnectStaffBot } from "@/lib/staff-bot/linking";
-import { nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { denyAccounts } from "@/lib/account/denyAccounts";
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,21 +27,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Update users to denied status (authorized = false, set denialDate)
-    await db
-      .update(users)
-      .set({
-        authorized: false,
-        // Ends the account's phone sessions, also if it is approved again later.
-        tokenVersion: nextTokenVersion(),
-        denialDate: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(inArray(users.id, userIds));
-
-    // A denied account keeps no Telegram connection. Nothing more is sent to
-    // it (the notifications server also checks the account at send time).
-    await disconnectStaffBot(userIds);
+    // Not approved any more; phone and web sessions, push devices, care teams,
+    // conversations and the staff-bot link end with it (lib/account/denyAccounts.ts).
+    await denyAccounts(userIds, session.userId);
 
     return NextResponse.json(
       { message: "Users moved to denied status successfully" },

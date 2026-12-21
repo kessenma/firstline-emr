@@ -6,14 +6,14 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, typography } from '../../utils/theme';
 import { TextInputField } from '../form/TextInputField';
 import { TextAreaField } from '../form/TextAreaField';
 import { SingleSelectField, SelectOption } from '../form/SelectField';
 import { DatePickerField } from '../form/DatePickerField';
 import { PhoneInputField } from '../form/PhoneInputField';
 import { RadioCardField } from '../form/RadioCardField';
-import { Button, buttonContentColor } from '../ui/Button';
+import { FormFooter, FormLayout } from '../form/FormLayout';
 import { useMissions } from '../../hooks/useMissions';
 import { CountriesList } from '../../data/countries';
 import { LanguagesList } from '../../data/languages';
@@ -27,6 +27,9 @@ import { ENTRY_MAX_LENGTH, MAX_ENTRIES } from '../../utils/patientFormListItems'
 import { KIND_COPY } from '@firstline/shared/clinical';
 import { ListEntriesField } from './ListEntriesField';
 import { SendHorizonal, Save } from 'lucide-react-native';
+
+/** Why Create Patient is greyed out, shown next to it. */
+export const CREATE_PATIENT_NEEDS = 'First and last name are required';
 
 // --- Isolated auto-save indicator (owns its own state to avoid re-rendering the form tree) ---
 interface AutoSaveIndicatorProps {
@@ -84,7 +87,7 @@ const AutoSaveIndicator: React.FC<AutoSaveIndicatorProps> = React.memo(({
           <ActivityIndicator size="small" color={colors.textSecondary} />
         </>
       ) : (
-        <Text style={[styles.autoSaveText, { color: colors.success }]}>Saved</Text>
+        <Text style={[styles.autoSaveText, { color: colors.success }]}>Draft saved</Text>
       )}
     </View>
   );
@@ -94,10 +97,15 @@ AutoSaveIndicator.displayName = 'AutoSaveIndicator';
 // --- Main form component ---
 interface SinglePatientFormProps {
   onSuccess: () => void;
+  /** Leaves the form; what was typed stays as a draft. */
+  onCancel?: () => void;
   draftId?: string;
 }
 
-export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps) {
+// The form sits in the shared FormLayout: Create Patient (and Cancel) stay in the footer above
+// the keyboard instead of after ~15 fields, and what stops it (a missing name, a refusal) shows
+// next to the button. The draft-saved line sits there too, so it no longer shifts the fields.
+export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatientFormProps) {
   const colors = useThemeColors();
   const { missions } = useMissions();
   const vm = usePatientDraftViewModel();
@@ -167,34 +175,42 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
     { label: 'No', value: 'no' },
   ];
 
-  // The Button draws the disabled look; the icon and label take its content color.
-  const createDisabled = !vm.isValid || vm.publishing;
-  const createColor = createDisabled
-    ? buttonContentColor('default', colors, true)
-    : colors.textInverse;
-
-  return (
-    <View style={styles.content}>
-      {/* Auto-save indicator */}
+  const error = vm.error ? (vm.error instanceof Error ? vm.error.message : String(vm.error)) : null;
+  const status = (
+    <View style={styles.statusColumn}>
       <AutoSaveIndicator
         hasContent={vm.hasContent}
         saveDraftRef={saveDraftRef}
         autoSaveTimerRef={autoSaveTimerRef}
         formDeps={formDeps}
       />
+      {!vm.isValid ? (
+        <Text style={[styles.needsText, { color: colors.textSecondary }]} testID="create-patient-needs">
+          {CREATE_PATIENT_NEEDS}
+        </Text>
+      ) : null}
+    </View>
+  );
 
-      {vm.error && (
-        <View
-          style={[
-            styles.errorBanner,
-            { backgroundColor: colors.error + '15', borderColor: colors.error },
-          ]}
-        >
-          <Text style={[styles.errorText, { color: colors.error }]}>
-            {vm.error instanceof Error ? vm.error.message : String(vm.error)}
-          </Text>
-        </View>
-      )}
+  return (
+    <FormLayout
+      contentContainerStyle={styles.content}
+      error={error}
+      testID="create-patient-form"
+      footer={
+        <FormFooter
+          onCancel={onCancel}
+          onSubmit={handlePublish}
+          submitLabel="Create Patient"
+          submitting={vm.publishing}
+          submitDisabled={!vm.isValid}
+          submitIcon={(color) => <SendHorizonal size={18} color={color} />}
+          status={status}
+          submitTestID="create-patient-submit"
+          cancelTestID="create-patient-cancel"
+        />
+      }
+    >
 
       <TextInputField
         label="First Name"
@@ -395,27 +411,7 @@ export function SinglePatientForm({ onSuccess, draftId }: SinglePatientFormProps
         value={vm.form.specialty}
         onChange={(v) => vm.updateField('specialty', v)}
       />
-
-      <View style={styles.submitContainer}>
-        <Button
-          onPress={handlePublish}
-          disabled={createDisabled}
-          // Enabled: the theme's primary fill. Disabled: the Button's own disabled look.
-          style={[styles.submitButton, !createDisabled && { backgroundColor: colors.primary }]}
-        >
-          {vm.publishing ? (
-            <ActivityIndicator color={createColor} size="small" />
-          ) : (
-            <View style={styles.submitContent}>
-              <SendHorizonal size={18} color={createColor} />
-              <Text style={[styles.submitText, { color: createColor }]}>Create Patient</Text>
-            </View>
-          )}
-        </Button>
-      </View>
-
-      <View style={{ height: 40 }} />
-    </View>
+    </FormLayout>
   );
 }
 
@@ -423,6 +419,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
+    paddingBottom: spacing.lg,
     gap: spacing.md,
   },
   sectionTitle: {
@@ -430,42 +427,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: spacing.sm,
   },
-  errorBanner: {
-    padding: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
+  statusColumn: {
+    gap: 2,
   },
-  errorText: {
+  needsText: {
     fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
   },
   autoSaveRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 6,
-    height: 20,
+    minHeight: 20,
   },
   autoSaveText: {
     fontSize: 12,
     fontWeight: '500',
-  },
-  submitContainer: {
-    paddingTop: spacing.md,
-    alignItems: 'center',
-  },
-  submitButton: {
-    borderRadius: 24,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm,
-  },
-  submitContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  submitText: {
-    // color set inline via colors.textInverse
-    fontSize: typography.fontSize.base,
-    fontWeight: '600',
   },
 });

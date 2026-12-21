@@ -4,17 +4,16 @@
 import { useState, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Smartphone, Plus, Trash2, AlertCircle, Loader2, Check, ShieldCheck, ExternalLink } from "lucide-react"
-import { AlertDialog } from "@/components/ui/alert-dialog"
 import { CopyButton } from "@/components/ui/CopyButton"
 import Image from "next/image"
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_MANUAL_SETUP_STEPS } from "@firstline/shared/2fa"
 
 interface TotpManagementProps {
     userEmail: string
-    userId?: string
 }
 
-export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
+// Every call here acts on the signed-in account (session cookie).
+export function TotpManagement({ userEmail }: TotpManagementProps) {
     const [hasTotp, setHasTotp] = useState<boolean | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -28,9 +27,12 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
     const [setupLoading, setSetupLoading] = useState(false)
     const [setupError, setSetupError] = useState<string | null>(null)
 
-    // Delete state
+    // Remove state: confirmed with a current code or the password
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
+    const [removeWith, setRemoveWith] = useState<"code" | "password">("code")
+    const [removeValue, setRemoveValue] = useState("")
+    const [removeError, setRemoveError] = useState<string | null>(null)
 
     // Test state
     const [isTesting, setIsTesting] = useState(false)
@@ -41,15 +43,19 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
     // Check current TOTP status
     const checkStatus = useCallback(async () => {
         try {
-            const res = await fetch(`/api/auth/2fa/status?email=${encodeURIComponent(userEmail)}`)
+            const res = await fetch("/api/auth/2fa/status")
             const data = await res.json()
+            if (!res.ok) {
+                setError(data.error || "Failed to load TOTP status")
+                return
+            }
             setHasTotp(data.hasTotp ?? false)
         } catch {
             setError("Failed to load TOTP status")
         } finally {
             setIsLoading(false)
         }
-    }, [userEmail])
+    }, [])
 
     useEffect(() => {
         checkStatus()
@@ -94,11 +100,7 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
             const res = await fetch("/api/auth/totp/verify-setup", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    code: totpCode,
-                    setupToken,
-                    ...(userId && { userId }),
-                }),
+                body: JSON.stringify({ code: totpCode, setupToken }),
             })
 
             const data = await res.json()
@@ -108,8 +110,6 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
                 return
             }
 
-            // If we have userId, the server stored it. If not (setupToken flow), we need to store it.
-            // For profile management, userId should be available via session.
             setHasTotp(true)
             setIsSettingUp(false)
             setQrCodeDataUrl(null)
@@ -133,9 +133,14 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
             const res = await fetch("/api/auth/totp/test", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: userEmail, code: testCode }),
+                body: JSON.stringify({ code: testCode }),
             })
             const data = await res.json()
+            if (!res.ok) {
+                setError(data.error || "Failed to test the code")
+                setTestResult(null)
+                return
+            }
             setTestResult(data.valid ? "success" : "fail")
         } catch {
             setTestResult("fail")
@@ -144,16 +149,33 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
         }
     }
 
-    // Delete TOTP (would need a new API endpoint)
+    const closeRemove = () => {
+        setShowDeleteConfirm(false)
+        setRemoveValue("")
+        setRemoveError(null)
+    }
+
+    // Remove the authenticator on the server (DELETE /api/auth/totp)
     const handleDelete = async () => {
+        if (!removeValue) return
         setIsDeleting(true)
+        setRemoveError(null)
         try {
-            // TODO: Add DELETE /api/auth/totp endpoint
-            // For now, we'll just show the UI structure
-            setShowDeleteConfirm(false)
+            const res = await fetch("/api/auth/totp", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(removeWith === "code" ? { code: removeValue } : { password: removeValue }),
+            })
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok || !data.removed) {
+                setRemoveError(data.error || "Failed to remove authenticator")
+                return
+            }
+            closeRemove()
             setHasTotp(false)
+            setIsTesting(false)
         } catch {
-            setError("Failed to remove authenticator")
+            setRemoveError("Network error. Please try again.")
         } finally {
             setIsDeleting(false)
         }
@@ -263,7 +285,7 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
                     <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => setShowDeleteConfirm(true)}
+                        onClick={() => { setShowDeleteConfirm(true); setRemoveWith("code"); setRemoveValue(""); setRemoveError(null) }}
                         disabled={isDeleting}
                         className="text-muted-foreground hover:text-destructive"
                     >
@@ -271,8 +293,69 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
                     </Button>
                 </div>
 
+                {showDeleteConfirm && (
+                    <div className="p-4 bg-muted/30 rounded-lg border border-border space-y-3">
+                        <div>
+                            <p className="font-medium text-sm text-foreground">Remove Authenticator?</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                You&apos;ll need to set it up again to use codes for sign-in. Make sure you have
+                                another 2FA method (like a passkey) first.{" "}
+                                {removeWith === "code"
+                                    ? "Enter a code from your authenticator app to confirm."
+                                    : "Enter your password to confirm."}
+                            </p>
+                        </div>
+                        {removeWith === "code" ? (
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                maxLength={6}
+                                placeholder="000000"
+                                aria-label="Code from your authenticator app"
+                                value={removeValue}
+                                onChange={(e) => { setRemoveValue(e.target.value.replace(/\D/g, "").slice(0, 6)); setRemoveError(null) }}
+                                onKeyDown={(e) => { if (e.key === "Enter" && removeValue.length === 6) handleDelete() }}
+                                className="block w-full px-3 py-2 rounded-md border border-border bg-background text-foreground text-center text-2xl tracking-[0.5em] font-mono placeholder:text-muted-foreground placeholder:tracking-[0.5em] placeholder:text-lg focus:outline-hidden focus:ring-ring"
+                            />
+                        ) : (
+                            <input
+                                type="password"
+                                autoComplete="current-password"
+                                placeholder="Password"
+                                aria-label="Your password"
+                                value={removeValue}
+                                onChange={(e) => { setRemoveValue(e.target.value); setRemoveError(null) }}
+                                onKeyDown={(e) => { if (e.key === "Enter" && removeValue) handleDelete() }}
+                                className="block w-full px-3 py-2 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring sm:text-sm"
+                            />
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => { setRemoveWith(removeWith === "code" ? "password" : "code"); setRemoveValue(""); setRemoveError(null) }}
+                            className="text-xs text-primary hover:underline"
+                        >
+                            {removeWith === "code" ? "Use your password instead" : "Use a code instead"}
+                        </button>
+                        {removeError && <p className="text-sm text-destructive">{removeError}</p>}
+                        <div className="flex gap-2">
+                            <Button variant="outline" onClick={closeRemove} className="flex-1">
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="destructive"
+                                onClick={handleDelete}
+                                disabled={isDeleting || (removeWith === "code" ? removeValue.length !== 6 : !removeValue)}
+                                className="flex-1"
+                            >
+                                {isDeleting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Removing...</> : "Remove"}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
                 {/* Test Authenticator */}
-                {!isTesting ? (
+                {showDeleteConfirm ? null : !isTesting ? (
                     <Button
                         variant="outline"
                         size="sm"
@@ -368,15 +451,6 @@ export function TotpManagement({ userEmail, userId }: TotpManagementProps) {
                     </div>
                 </div>
             )}
-
-            <AlertDialog
-                isOpen={showDeleteConfirm}
-                onClose={() => setShowDeleteConfirm(false)}
-                title="Remove Authenticator?"
-                description="This will remove your authenticator app. You'll need to set it up again to use TOTP codes for sign-in. Make sure you have another 2FA method (like a passkey) before removing this."
-                actionLabel="Remove"
-                onAction={handleDelete}
-            />
         </div>
     )
 }

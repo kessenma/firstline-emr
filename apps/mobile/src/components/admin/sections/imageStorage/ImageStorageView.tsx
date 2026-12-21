@@ -12,15 +12,12 @@ import {
   Image,
   Modal,
   ActivityIndicator,
-  Alert,
   Dimensions,
   ScrollView,
 } from 'react-native';
 import {
   Image as ImageIcon,
-  Trash2,
   CheckSquare,
-  Square,
   HardDrive,
   File,
   Calendar,
@@ -66,30 +63,19 @@ export function ImageStorageView() {
   const {
     images,
     stats,
-    selectedImages,
     totalCount,
     isLoading,
     isRefreshing,
-    isDeleting,
-    isBulkDeleting,
     isLoadingMore,
     error,
     sortBy,
     sortOrder,
     refreshData,
     loadMore,
-    deleteImage,
-    bulkDeleteImages,
-    toggleImageSelection,
-    selectAllImages,
-    clearSelection,
     setSortBy,
     toggleSortOrder,
     clearError,
     hasImages,
-    hasSelection,
-    selectedCount,
-    isAllSelected,
     formattedStorageUsed,
     formattedTotalSize,
     storageUsagePercentage,
@@ -135,31 +121,9 @@ export function ImageStorageView() {
     [images],
   );
 
-  // Handle delete with confirmation
-  const handleDelete = (image: StorageImage) => {
-    Alert.alert(
-      'Delete Image',
-      `Are you sure you want to delete "${image.fileName}"? This action cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => deleteImage(image.id, image.key),
-        },
-      ],
-    );
-  };
-
   // Handle image preview
-  const handleImagePress = (image: StorageImage, index: number) => {
-    if (hasSelection) {
-      // If in selection mode, toggle selection
-      toggleImageSelection(image.id);
-    } else {
-      // Otherwise, preview image
-      setPreviewIndex(index);
-    }
+  const handleImagePress = (index: number) => {
+    setPreviewIndex(index);
   };
 
   // Loading state
@@ -285,50 +249,11 @@ export function ImageStorageView() {
 
       {/* Toolbar */}
       <View style={[styles.toolbar, { backgroundColor: colors.surface }]}>
-        <View style={styles.toolbarLeft}>
-          <TouchableOpacity
-            style={styles.toolbarButton}
-            onPress={isAllSelected ? clearSelection : selectAllImages}
-            disabled={!hasImages}
-          >
-            {isAllSelected ? (
-              <CheckSquare size={20} color={colors.primary} />
-            ) : (
-              <Square size={20} color={colors.text} />
-            )}
-            <Text style={[styles.toolbarButtonText, { color: colors.text }]}>
-              {hasSelection ? `${selectedCount} selected` : 'Select All'}
-            </Text>
-          </TouchableOpacity>
-
-          {hasSelection && (
-            <TouchableOpacity
-              style={[
-                styles.deleteButton,
-                { backgroundColor: colors.error + '15' },
-                isBulkDeleting && styles.deleteButtonDisabled,
-              ]}
-              onPress={bulkDeleteImages}
-              disabled={isBulkDeleting}
-            >
-              {isBulkDeleting ? (
-                <ActivityIndicator size="small" color={colors.error} />
-              ) : (
-                <>
-                  <Trash2 size={18} color={colors.error} />
-                  <Text
-                    style={[
-                      styles.deleteButtonText,
-                      { color: colors.error },
-                    ]}
-                  >
-                    Delete
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
+        {/* No route deletes stored files yet (edge audit API-6): say so instead of a
+            button that can only fail. */}
+        <Text style={[styles.browseOnlyText, { color: colors.textSecondary }]}>
+          Browse only. Deleting stored files isn't available yet.
+        </Text>
 
         <TouchableOpacity
           style={styles.sortButton}
@@ -357,12 +282,8 @@ export function ImageStorageView() {
           renderItem={({ item, index }) => (
             <ImageGridItem
               image={item}
-              isSelected={selectedImages.has(item.id)}
-              onPress={() => handleImagePress(item, index)}
-              onLongPress={() => toggleImageSelection(item.id)}
-              onDelete={() => handleDelete(item)}
+              onPress={() => handleImagePress(index)}
               colors={colors}
-              isDeleting={isDeleting}
             />
           )}
           refreshControl={
@@ -414,13 +335,7 @@ export function ImageStorageView() {
           const image = images[index];
           if (!image) return null;
           return (
-            <StoragePreviewDetails
-              image={image}
-              onDelete={() => {
-                setPreviewIndex(null);
-                handleDelete(image);
-              }}
-            />
+            <StoragePreviewDetails image={image} />
           );
         }}
       />
@@ -673,21 +588,11 @@ function StorageConsoleCard({
 // Image Grid Item Component
 interface ImageGridItemProps {
   image: StorageImage;
-  isSelected: boolean;
   onPress: () => void;
-  onLongPress: () => void;
-  onDelete: () => void;
   colors: any;
-  isDeleting: boolean;
 }
 
-function ImageGridItem({
-  image,
-  isSelected,
-  onPress,
-  onLongPress,
-  colors,
-}: ImageGridItemProps) {
+function ImageGridItem({ image, onPress, colors }: ImageGridItemProps) {
   const mediaType = resolveMediaType({
     mimeType: image.mimeType,
     fileName: image.fileName,
@@ -733,11 +638,8 @@ function ImageGridItem({
       style={[
         styles.gridItem,
         { backgroundColor: colors.surface },
-        isSelected && styles.gridItemSelected,
-        isSelected && { borderColor: colors.primary },
       ]}
       onPress={onPress}
-      onLongPress={onLongPress}
       activeOpacity={0.7}
     >
       {showImage ? (
@@ -761,15 +663,6 @@ function ImageGridItem({
         // than the blank square a failed <Image> leaves behind.
         <View style={styles.gridIconFallback}>
           <MediaTypeIcon type={mediaType} color={colors.textSecondary} />
-        </View>
-      )}
-      {isSelected && (
-        <View style={styles.selectionOverlay}>
-          <View
-            style={[styles.selectionBadge, { backgroundColor: colors.primary }]}
-          >
-            <CheckSquare size={20} color={colors.textInverse} />
-          </View>
         </View>
       )}
       <View style={styles.gridItemFooter}>
@@ -805,10 +698,9 @@ function MediaTypeIcon({
 // backdrop, so it uses fixed light-on-dark colors rather than theme colors.
 interface StoragePreviewDetailsProps {
   image: StorageImage;
-  onDelete: () => void;
 }
 
-function StoragePreviewDetails({ image, onDelete }: StoragePreviewDetailsProps) {
+function StoragePreviewDetails({ image }: StoragePreviewDetailsProps) {
   const rows: Array<{ icon: React.ComponentType<any>; label: string; value: string }> = [
     { icon: File, label: 'File Size', value: formatBytes(image.fileSize) },
     {
@@ -843,10 +735,6 @@ function StoragePreviewDetails({ image, onDelete }: StoragePreviewDetailsProps) 
         {image.key}
       </Text>
 
-      <TouchableOpacity style={styles.previewDeleteButton} onPress={onDelete}>
-        <Trash2 size={18} color="#fff" />
-        <Text style={styles.previewDeleteText}>Delete Image</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -993,37 +881,12 @@ const styles = StyleSheet.create({
     padding: spacing.base,
     marginTop: spacing.sm,
   },
-  toolbarLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  toolbarButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  toolbarButtonText: {
+  browseOnlyText: {
+    flex: 1,
     fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    marginRight: spacing.sm,
   },
-  deleteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-  },
-  deleteButtonDisabled: {
-    opacity: 0.6,
-  },
-  deleteButtonColor: {},
-  deleteButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  deleteButtonTextColor: {},
   sortButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1045,22 +908,9 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     overflow: 'hidden',
   },
-  gridItemSelected: {
-    borderWidth: 2,
-  },
   gridImage: {
     width: '100%',
     height: IMAGE_SIZE,
-  },
-  selectionOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  selectionBadge: {
-    padding: spacing.xs,
-    borderRadius: borderRadius.full,
   },
   gridItemFooter: {
     padding: spacing.xs,
@@ -1129,21 +979,6 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xs,
     color: 'rgba(255,255,255,0.5)',
     marginTop: spacing.sm,
-  },
-  previewDeleteButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    marginTop: spacing.md,
-    borderRadius: borderRadius.md,
-    backgroundColor: 'rgba(239, 68, 68, 0.35)',
-  },
-  previewDeleteText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-    color: '#fff',
   },
   progressDanger: {},
   progressWarning: {},

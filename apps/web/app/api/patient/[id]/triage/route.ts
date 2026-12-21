@@ -38,7 +38,6 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     const pathParts = request.nextUrl.pathname.split("/");
     const id = pathParts[pathParts.length - 2]; // Get the ID from /api/patient/[id]/triage
 
-    console.log("[Debug] Triage request for patient ID:", id);
 
     if (!id) {
       return NextResponse.json(
@@ -58,7 +57,6 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     const body = (await request.json()) as TriageRequestBody;
     const { specialty, specialties, hospital, triagedBy } = body;
 
-    console.log("[Debug] Triage data:", { specialty, specialties, hospital, triagedBy });
 
     // Check if patient exists
     const existingPatient = await db
@@ -108,7 +106,6 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       updateData.triagedBy = triagedBy;
     }
 
-    console.log("[Debug] Updating patient with data:", updateData);
 
     // Perform update
     const updatedPatient = await db
@@ -117,10 +114,6 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       .where(eq(patients.id, id))
       .returning();
 
-    console.log(
-      "[Debug] Patient specialty updated successfully:",
-      updatedPatient[0].id,
-    );
 
     // Assigning a specialty is the defining triage action — record it.
     await recordPatientEditor({

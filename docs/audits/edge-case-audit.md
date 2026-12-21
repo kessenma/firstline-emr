@@ -85,7 +85,7 @@ The private-register items for this phase are fixed on the same branch (see the 
 - [ ] Waiting room approval and the agreement prompt's Sign out can't be reached on the demo:
   covered by `AuthContext.test.tsx` only
 
-## Phase 3: buttons in reach, sticky form footers (phone)
+## Phase 3: buttons in reach, sticky form footers (phone) (done on `fix/form-layout`, not merged)
 
 Root cause (UI-18): no shared bottom inset. The tab bar floats over screens (50 pt + safe area),
 the Data Preferences pill adds ~56 pt, and Android draws edge to edge. Build one helper (start
@@ -115,53 +115,148 @@ is open), never at the end of a long scroll. Kyle's decision: build ONE shared f
 and move every edit form onto it, Profile first, so the UX is the same everywhere. Full list of screens and a Pixel check list:
 private copy of the layout pass (ask the lead).
 
-## Phase 4: calls that go nowhere or hide failures
+The shared pieces: `components/form/FormLayout.tsx` (`FormLayout` + `FormFooter`: scrolling body,
+footer above the tab bar / safe area / keyboard, Hide keyboard button, status and error line
+next to the buttons, works in a sheet via `rawContent`), `components/form/keyboard.ts`
+(`useKeyboardOverlap`, measured in the keyboard's own coordinates), `SheetFollower`,
+`hooks/useBottomChrome.ts` (`useBottomChromeInset`: tab bar, Data Preferences pill, safe area).
+Pure math with tests: `utils/formLayout.ts`, `utils/tabBarLayout.ts`, `utils/minimizedSheets.ts`.
 
-| ID | Sev | Finding | Where |
+- [x] UI-18 one bottom inset (tab bar 58 pt pinned to NavigationBar by a test, pill height,
+  BottomSheet no longer assumes 50)
+- [x] UI-1 follow-up, UI-4, UI-8, UI-10, UI-11, UI-15: Profile, Patient Info, Create Patient,
+  note / RX / med order, vitals / list item and Data Preferences on `FormLayout`
+- [x] UI-9 signup on `FormLayout` (header from the safe area, step bar as the footer)
+- [x] UI-14 Missions create/edit on `FormLayout`; Cancel prescription, backup passphrase and
+  user details modals lift by the measured keyboard overlap
+- [x] UI-12 admin list and 15 section scroll views take the first tap with the keyboard up;
+  the list ends above the keyboard
+- [x] UI-2 the last core `SafeAreaView` tab screen (Admin) pads by `androidStatusBarInset`
+  (Notifications and Profile cherry-picked from main's fix)
+- [x] UI-3, UI-13 chart Messages and the staff thread composer: measured overlap instead of
+  a KeyboardAvoidingView with a guessed offset
+- [x] UI-5 media sheet FAB and chart Messages in a sheet clear the home indicator / nav bar
+- [x] UI-6, UI-7 dashboard list and Home FAB take `useBottomChromeInset`
+- [x] UI-16/17 note card actions, thread / chart messages headers, Profile header, search
+  clear, mission image badge, patient card actions (48 dp on Android)
+- [ ] Left: `PatientSearchModal` still uses a KeyboardAvoidingView with a fixed offset (UI-13);
+  ChangePassword / Feedback / TOTP / ForgotPassword sheets are short and not on `FormLayout`
+  yet; iPhone not checked on a device (Pixel only)
+
+## Phase 4: calls that go nowhere or hide failures (done on `fix/broken-api-calls`, not merged)
+
+| ID | Sev | Finding | Fix |
 | --- | --- | --- | --- |
-| API-3 | P1 | Phone admin "Edit user" says saved, sends nothing | `useExistingUsersViewModel.ts:145` |
-| API-4 | P1 | Phone "Create New User" posts to a missing route | `useUserCreationViewModel.ts:198` (use `/api/admin/POST/create-user`) |
-| API-6 | P2 | Phone media storage delete / bulk delete: missing routes | admin image storage |
-| API-7 | P2 | Phone Telegram bot settings: all 4 calls 404 | admin patient intake |
-| API-8 | P2 | Web chart Telegram chat stops updating after one SSE error | web chat hook |
-| API-9 | P2 | Web toast "mark read": missing route | web notifications |
-| API-10 | P2 | Web sync queue single "Retry": missing route | web admin |
-| API-11 | P2 | Web users "Export CSV": missing route | web admin |
-| API-13 | P2 | Web "Refer" uses the collection PATCH; refusals invisible | web chart |
-| API-14 | P2 | Phone preference toggles drop write failures | user-settings hooks |
-| API-15 | P2 | Doctor signup: licence upload failures swallowed | signup |
-| API-18 | P2 | Phone Telegram queue: one refused item blocks the rest | `useTelegramMessagesViewModel.ts` |
-| API-12, 19-22 | P3 | Dead callers, a 401 that doesn't clear the token, a debug call without a token | various |
-| API-23 | P3 | The route-scan test passes while 8 phone calls miss routes: widen it | `src/config/__tests__/apiUrls.test.ts` |
+| API-3 | P1 | Phone admin "Edit user" says saved, sends nothing | `PATCH /api/user/{id}` with the changed names (`adminApi.updateUser`, `utils/adminUserEdit.ts`); refusals shown, form stays open; email read-only (the route never changes it) |
+| API-4 | P1 | Phone "Create New User" posts to a missing route | Posts to `/api/admin/POST/create-user`; says when the setup email didn't go out |
+| API-6 | P2 | Phone media storage delete / bulk delete: missing routes | Hidden: "Browse only. Deleting stored files isn't available yet." (needs a server route with demo rules and an audit entry) |
+| API-7 | P2 | Phone Telegram bot settings: all 4 calls 404 | Section rebuilt as "Telegram Intake Messages" on `/api/admin/{GET,POST}/patient-intake`, like the web |
+| API-8 | P2 | Web chart Telegram chat stops updating after one SSE error | Polls the thread's own route every 15 s, retries the live stream after a minute; polling service removed |
+| API-9 | P2 | Web toast "mark read": missing route | `PATCH /api/notifications/{id}`; failure shown |
+| API-10 | P2 | Web sync queue single "Retry": missing route | Button removed (queued changes live on the phones; no route retries one item) |
+| API-11 | P2 | Web users "Export CSV": missing route | Reads `/api/admin/GET/existing-users` (`lib/admin/existingUsersCsv.ts`) |
+| API-12 | P3 | Phone "Clear Test Data": missing route | Section says to use the web admin's Clear Test Data; old view model removed |
+| API-13 | P2 | Web "Refer" uses the collection PATCH; refusals invisible | `updatePatient` (per-patient route, clearance check); refusal in a toast |
+| API-14 | P2 | Phone preference toggles drop write failures | `utils/userSettingsSave.ts`: "Changed on this phone only" (chart view, translation model, call transcription) or old value back with "Setting not changed" (notifications, Wi-Fi only sync) |
+| API-15 | P2 | Doctor signup: licence upload failures swallowed | Signup names the licences that didn't upload and where to add them |
+| API-18 | P2 | Phone Telegram queue: one refused item blocks the rest | `utils/telegramQueueDrain.ts`: refused items marked and skipped, banner with Discard |
+| API-19, 20 | P3 | Dead web callers of missing routes | Removed (`/complete-signup`, MessagesPolling, MessageThreadView(Model), NotificationBell, `handleDoctorNoteSave`) |
+| API-21 | P3 | apiClient 401 doesn't clear the token | Already fixed in Phase 2 (401 → `sessionEvents.onUnauthorized`) |
+| API-22 | P3 | APNs debug call without a token | Sends the session |
+| API-23 | P3 | Route-scan test passes while 8 phone calls miss routes | `@firstline/shared/api-scan`: phone `apiUrls.test.ts` and web `app/api/clientRoutes.test.ts` read every literal, check routes and stated methods; on `origin/main` they list the 8 phone and 10 web misses |
+| ST-13 | P2 | Web call directory cache shared by everyone on the browser | Cache carries an owner (user id), emptied on sign-out (phone side was done in Phase 2) |
 
-Plus a few items from the private register.
+Plus a private-register item (see the private copy). API-2 and API-17 are another branch's.
 
-## Phase 5: data and sync correctness
+- [x] Tests: `apiFailure`, `adminUserEdit`, `patientIntakeMessages`, `userSettingsSave`,
+  `signupLicenses`, `telegramQueueDrain`, `adminApi` (was failing, passes now), `apiUrls`
+  (widened), web `translation/sessionChecks`, `existingUsersCsv`, `useCallDirectoryStore`,
+  `clientRoutes`, shared `api-scan`
+- [x] Pixel (JS-only build against the demo, admin role): see the changelog line
 
-| ID | Sev | Finding | Where |
+## Phase 5: data and sync correctness (done on `fix/data-sync`, not merged)
+
+| ID | Sev | Finding | Fix |
 | --- | --- | --- | --- |
-| DB-1 | P1 | Notes written on the phone reach the server with no author (`authorId` vs `authorID`) | notes PATCH route `:220/289/327`, phone `apiPayload.ts` |
-| ST-8 | P1 | After one upload the chart shows only that photo until reopened | media gallery hooks |
-| ST-9 | P1 | Offline patient photos are queued but nothing uploads them | `useMediaUpload.ts:83-94` |
-| DB-3 | P2 | Same row in several buckets with different columns: admins lose `unit_system` and user fields | `sync-rules.yaml` |
-| DB-4 | P2 | Publication name setting has no effect (PowerSync reads `powersync` only) | `setup-database.sh`, docs |
-| DB-5 | P2 | Unused views pin every column of `patients`/`notes`: a future DROP/ALTER fails at deploy | `user-functions.sql` |
-| DB-6 | P2 | A refused phone upload is dropped when another table in the batch succeeds | `PowerSyncService.ts` |
-| ST-12 | P2 | Patient Info edit sends every field (overwrites a colleague's change) | `PatientInfoView.tsx:122-193` |
-| ST-19/21 | P2/P3 | Web profile forms reset on tab focus, and send a stale account type | web profile view model |
-| ST-16-18 | P3 | Query hook keeps old rows on param change; single-slot listeners; preferences in several places | hooks, services |
-| DB-7-13 | P3 | Fresh-install path, unused phone columns, enum width, journal hygiene, indexes | see private copy |
+| DB-1 | P1 | Notes written on the phone reach the server with no author (`authorId` vs `authorID`) | Route reads both, falls back to the sender for a new note (`lib/notes/noteAuthor.ts`); phone also sends `authorID` |
+| ST-8 | P1 | After one upload the chart shows only that photo until reopened | Uploaded photos listed next to the synced ones, dropped when their row arrives (`utils/chartPhotos.ts`) |
+| ST-9 | P1 | Offline patient photos are queued but nothing uploads them | Copied into the app folder, drained by `usePatientPhotoQueueDrain` (own `offline_queue` rows only, `utils/patientPhotoQueue.ts`); refusals kept with Discard in the Images tab |
+| DB-6 | P2 | A refused phone upload is dropped when another table in the batch succeeds | No answer / 401 / 408 / 429 keep the batch; 5xx retried 15 min; other refusals listed in the sync sheet (`uploadRefusals.ts`); an edit of an unknown note gets 409 and the phone sends the whole note (DB-12) |
+| ST-12 | P2 | Patient Info edit sends every field (overwrites a colleague's change) | Sends only changed fields, emptied ones as null (`utils/patientInfoPatch.ts`) |
+| DB-3 | P2 | Same row in several buckets with different columns: admins lose `unit_system` and user fields | One column list per table in every bucket; `uploadRoutes.test.ts` compares them and checks them against the phone schema |
+| DB-9 | P3 | `SELECT *` sends patient columns phones don't use | `patients` listed by name; history columns and one server-only column no longer sent |
+| — | P2 | Only admins synced `patient_media`: other users lost a photo once the chart closed | New bucket `chart_media` (every approved user) |
+| DB-5 | P2 | Unused views pin every column of `patients`/`notes`: a future DROP/ALTER fails at deploy | Migration `0082_drop_unused_sync_views`; `user-functions.sql` no longer creates them |
+| DB-4 | P2 | Publication name setting has no effect (PowerSync reads `powersync` only) | Setup and configure scripts create/check `powersync`; the setting is gone from config and docs |
+| ST-19/21 | P2/P3 | Web profile forms reset on tab focus, and send a stale account type | Load keyed on the user id, never resets while editing; Save sends changed fields only (`profilePatch.ts`) |
+| ST-16 | P3 | Query hook keeps old rows on param change / sign-out | Rows cleared when the query changes, is off or the database closes |
+| ST-17 | P3 | Single-slot service listeners | Any number per event (`utils/listenerRegistry.ts`); `addEventListener` returns its own remover |
+| ST-18 | P3 | Server info cached until relaunch (one of three preference items) | Five-minute cache, asked again on foreground |
+| DB-8 | P3 | Phone `users` columns nothing fills | Removed with their readers; test: phone declares no `users`/`patients`/`patient_media` column the rules don't send |
 
 Checked clean: fresh baseline vs upgraded database identical (except `uuid-ossp`), no schema
 drift from drizzle-kit, `seed-demo` runs.
 
-## Phase 6: account type and specialty changes need an admin
+- [x] Tests: `noteAuthor`, `apiPayload`, `uploadOutcome`, `PowerSyncService.upload`, `chartPhotos`,
+  `patientPhotoQueue`, `useMediaUpload`, `patientInfoPatch`, `uploadRoutes` (column checks),
+  `profilePatch`, `usePowerSyncQuery`, `listenerRegistry`, `StaffBotService.serverInfo`
+- [x] Migration 0082 on a scratch Postgres: with the old views a column drop on `patients` fails,
+  after 0082 it goes through; fresh install = upgrade; drizzle-kit check clean
+- [x] Sync rules on a local PowerSync stack (`scripts/openemr-test/powersync`): every bucket's
+  copy of a `users` row has the same columns; a non-admin doctor gets `patient_media`
+- [x] Web (local dev server): a profile edit survives a tab-focus session refresh (the old code
+  reset it), and Save sent `{"firstName": …}` only, leaving an account type changed meanwhile
+- [x] Pixel (JS-only build against the demo): see the changelog line
+- [ ] Left (P3): DB-7 (CI job for the upgrade-path catalog diff), DB-10 (shared account-type and
+  gender lists wider than Postgres; overlaps Phase 6), DB-11 (move non-journal SQL to
+  `db/migrations/manual/`), ST-18 (chart-view and Wi-Fi-only caches not per user, Wi-Fi-only
+  override never cleared), DB-8 rest (`admin_notifications` title/audience flags,
+  `notifications` tables without a rule). Also seen: 30 phone schema tables declare an `id`
+  column, which the PowerSync SDK warns about at every start ("custom id columns are not
+  supported").
+
+Deploy: no app update is needed. After the sync-rule change PowerSync reprocesses the rules,
+and phones download the changed buckets again on their next sync, without signing out:
+`reference_data` (every patient and note), `global`, `user_data`, `staff_directory`, plus the
+new `chart_media` once. An app from before this branch ignores columns it doesn't declare and
+keeps an empty `telegram_access_hash` column. Migration 0082 drops views only (no data).
+
+## Phase 6: account type and specialty changes need an admin (done on `feat/profile-change-requests`, not merged)
 
 Kyle's decision: admins change a person's account type and specialties directly; everyone else
 sends a request that an admin approves (the `profile-update-requests` flow and
 `lib/profileUpdateHelpers.ts` already exist and list both fields). Each change, approved or
 direct, is written to that user's profile log. Phone: the Settings switcher stays admin-only;
 the Profile form's type/specialty pickers become "Request a change" for non-admins. Web: same.
+
+| Where | Before | Now |
+| --- | --- | --- |
+| `PATCH /api/user/{id}` | Saved account type and specialties from any profile form | Only an admin: others get 403 `ADMIN_APPROVAL_REQUIRED`, nothing written (a value equal to the stored one is not a change). Values checked against the Postgres enums, gender too (400, was a 500). An admin's change is logged as an admin action, own profile included |
+| `PATCH /api/user-settings/{id}` | Also saved specialties (no log entry) | Ignores specialties |
+| `POST /api/profile-update-requests` | Cookie only (the phone couldn't use it), value unchecked, current value from the client, 409 on a second request | Cookie or Bearer, value checked, current value from the database, one open request per person and field: a new one replaces the open one's value (200 `replaced`) |
+| `PATCH /api/admin/profile-update-requests/{id}` | Status, change and log in one transaction, decline not logged, value unchecked | Approve and decline both logged in the same transaction as the change (a decline keeps old = new and names the value asked for); 409 if reviewed meanwhile, 422 if the stored value can't be stored (left open to decline) |
+| Phone Profile | Specialties editable by everyone | Non-admins: account type and specialties read-only with "Request a change" (sheet on the shared FormLayout) and "Requested: … Waiting for an admin."; a save never sends the two fields. Admins unchanged |
+| Web profile | Account type and specialties editable by everyone | Same as the phone (dialog); admins keep the pickers |
+| Web admin requests | Never loaded (waited for a Bearer token web sessions don't have) | Loads, approve/decline work, counts cover every status, a profile log per row and in the review dialog |
+| Profile log views (web) | Field / old / new only | Plain field names and "Request approved" / "Request declined (asked for: …)" with the admin's note |
+
+Shared rules: `@firstline/shared/user` `profileChanges.ts` (stored account types = the Postgres
+enum, a web test compares them; DB-10 for the server's checks). The phone admin area already had
+a requests list with approve/decline (`components/admin/sections/profileUpdateRequests`): wired,
+unchanged. The phone has no profile log view.
+
+- [x] Tests: `profileChangeRequests.test.ts` (routes: refuse, allow, request, replace, approve,
+  decline, log in the same transaction with rollback, validation), `profilePatch.test.ts`,
+  `components/user-profile/profileChangeRequests.test.ts`, shared `profileChanges.test.ts`,
+  phone `utils/__tests__/profileChangeRequests.test.ts`, `useProfileViewModel.requests.test.ts`
+- [x] Real Postgres (scratch, baseline + seed): the routes end to end as a triage user and an
+  admin; web pages on a local dev server (non-admin profile and request dialog, admin approve and
+  decline, profile log with the decision)
+- [x] Pixel (JS-only build against the demo, which runs main): non-admin read-only fields with
+  "Request a change", both sheets, admin pickers, phone admin requests list; nothing sent
+  reached the demo (main refuses the phone's token on the request route)
+- [ ] Left: no migration, so two requests sent at the same instant can both stay open (no
+  partial unique index); an admin's direct change leaves an open request for that field open
 
 ## Phase 7: a demo of one's own
 
@@ -180,3 +275,50 @@ They are fixed in their own branches after Kyle says go.
 - 2026-12-20: audit written; Phase 1 fixed (6 commits), checked on the Pixel, merged to main.
 - 2026-12-20: Phase 2 fixed on `fix/phone-session-state` (7 commits + this note), checked on the
   Pixel against the demo; jest 1063 passed, 3 known failing suites (AdminContext now passes).
+- 2026-12-20: Phase 4 fixed on `fix/broken-api-calls` (18 commits + this note): web 2501 pass,
+  0 fail; jest 1200 passed, failing suites App, SharedComponents and LoginScreen.demoEntry
+  (the last one fails on `origin/main` too; adminApi passes now). Pixel against the demo:
+  admin user edit saved and showed "Saved" (name put back afterwards), intake messages saved
+  and put back, media storage shows browse only with no delete, Clear Test Data points to
+  the web admin. The demo server runs main, so the web fixes and the translation session
+  checks were not seen on the phone; translation, signup licences and the Telegram queue
+  were covered by tests only.
+- 2026-12-20: Phase 3 fixed on `fix/form-layout` (20 commits + this note, on top of
+  `fix/broken-api-calls`): one shared form layout, every edit form listed above moved onto it.
+  jest 1212 → 1237 passed, failing suites App and SharedComponents before and after; types 0
+  errors at every commit. Pixel against the demo (JS-only builds, before/after): Profile,
+  Create Patient, Patient Info, a SOAP note, Add medicine and Edit temperature keep Save /
+  Cancel above the tab bar and above the keyboard, the last field scrolls clear of the footer,
+  and Cancel / Hide keyboard work on the first tap with the keyboard up. Nothing typed or
+  changed on the demo (Profile's Save was tapped with its values unchanged). Found on the
+  Pixel and fixed: Create Patient's tabs filled the screen, and a sheet
+  that opens with a field focused (Add medicine) left its footer under the keyboard.
+- 2026-12-21: Phase 5 fixed on `fix/data-sync` (13 commits + this note, on top of
+  `fix/form-layout`): web 2532 → 2545 pass, 0 fail; jest 1237 → 1302 passed, failing suites
+  App and SharedComponents before and after; shared 584; types 0 errors at every commit; one
+  migration (0082, views only). Pixel against the demo (JS-only build): Patient Info Save with
+  nothing changed sent nothing; changing City logged `Saving: city` only and the server had it
+  (put back to its old value the same way); staff thread participants and the call
+  directory's contacts load with the slimmer `users` table. The demo runs main and blocks
+  uploads, so the photo fixes, the sync rules and the web changes were checked by tests and on
+  a local stack / dev server instead.
+- 2026-12-21: Phase 6 done on `feat/profile-change-requests` (8 commits + this note, on top of
+  `fix/data-sync`): web 2545 → 2570 pass, 0 fail; jest 1302 → 1318 passed, failing suites App
+  and SharedComponents before and after; shared 584 → 591; types 0 errors (web: the known
+  `migrate-license-keys` one) at every commit; no migration. Routes checked end to end on a
+  scratch Postgres and the web pages on a local dev server. Pixel against the demo (JS-only
+  build): a demo doctor sees account type and specialties read-only with "Request a change",
+  the sheets fit above the tab bar (title shortened after the first look), the demo admin keeps
+  the pickers. The demo runs main, so sending a request there is refused (the sheet says so)
+  and the pending state, approval and the log were checked locally only.
+- 2026-12-21: Phase 8 part 1: route checks, on `fix/route-access` (9 commits + this note, on top
+  of `feat/profile-change-requests`): web 2570 → 2606 pass, 0 fail; jest 1318 passed, failing
+  suites App and SharedComponents before and after; shared 591 → 594; types 0 errors (web: the
+  known `migrate-license-keys` one); no migration. Checked by route tests (no database).
+- 2026-12-21: phone changes on `fix/phone-protections` (5 commits + this note, on top of
+  `feat/profile-change-requests`): sign-in tokens move to the Keychain / Keystore (no
+  sign-out on update), sign-out stops push to the phone and can remove its patient data, and
+  the app shows a cover in the app switcher. jest 1318 → 1365 passed, failing suites App and
+  SharedComponents before and after; types 0 errors at every commit. Pixel against the demo
+  (release build): an older build's session survived the update and a relaunch, sign-out with
+  and without removing data. Android now also finds the local database when clearing it.

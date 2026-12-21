@@ -29,6 +29,8 @@ interface ButtonProps {
   disabled?: boolean;
   asChild?: boolean;
   onPress?: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
 }
 
 const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean) => {
@@ -243,6 +245,8 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
         onPress={disabled ? undefined : onPress}
         disabled={disabled}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
         {...props}
       >
         {variant === 'submit' && (

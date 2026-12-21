@@ -9,7 +9,6 @@ replication:
       uri: postgresql://{{PG_USER}}:{{PG_PASSWORD}}@{{PG_HOST}}:{{PG_PORT}}/{{DB}}
       sslmode: disable
       slot_name: powersync_slot
-      publication_name: powersync_publication
 
 # Bucket storage in its own database on the same Postgres.
 storage:

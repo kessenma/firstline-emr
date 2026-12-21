@@ -126,6 +126,7 @@ import { goToPatientChart } from '../../../utils/navigateToPatientChart';
 import { useSyncStatus } from '../../../hooks/powersync';
 import { useSyncDataSummary, type SyncDataCounts } from '../../../hooks/powersync/useSyncDataSummary';
 import { PowerSyncService } from '../../../services/powersync/PowerSyncService';
+import { useUploadRefusals } from '../../../hooks/useUploadRefusals';
 import { gatherSyncDiagnostics, type SyncDiagnosticSnapshot } from '../../../utils/gatherSyncDiagnostics';
 
 interface SyncStatusSheetProps {
@@ -240,6 +241,8 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
 
   // Pending changes count — poll every 5s while sheet is visible (Phase 5.1)
   const [pendingCount, setPendingCount] = useState(0);
+  // Changes the server refused for good (DB-6)
+  const { summary: refusalText, dismiss: dismissRefusals } = useUploadRefusals();
 
   useEffect(() => {
     if (!visible) return;
@@ -463,6 +466,24 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
             <Text style={[styles.pendingText, { color: colors.text }]}>
               {pendingCount} change{pendingCount !== 1 ? 's' : ''} pending upload
             </Text>
+          </View>
+        )}
+
+        {/* Changes the server refused: they left the queue, the server's version is back */}
+        {refusalText && (
+          <View
+            style={[styles.pendingBanner, { backgroundColor: colors.error + '12', borderColor: colors.error + '40' }]}
+            accessibilityRole="alert"
+          >
+            <Text style={[styles.pendingText, { color: colors.text }]}>{refusalText}</Text>
+            <TouchableOpacity
+              onPress={dismissRefusals}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
+            >
+              <Text style={[styles.pendingText, { color: colors.error, marginTop: spacing.sm }]}>Dismiss</Text>
+            </TouchableOpacity>
           </View>
         )}
 

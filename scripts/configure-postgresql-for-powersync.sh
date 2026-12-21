@@ -194,20 +194,20 @@ echo ""
 echo -e "${YELLOW}Step 5: Checking publication...${NC}"
 
 echo "Checking pg_publication..."
-PUB_EXISTS=$(psql "$DATABASE_URL" -tAc "SELECT 1 FROM pg_publication WHERE pubname = 'powersync_publication';" 2>&1)
+PUB_EXISTS=$(psql "$DATABASE_URL" -tAc "SELECT 1 FROM pg_publication WHERE pubname = 'powersync';" 2>&1)
 
 if [ "$PUB_EXISTS" = "1" ]; then
-    echo -e "${GREEN}✓ Publication 'powersync_publication' already exists${NC}"
+    echo -e "${GREEN}✓ Publication 'powersync' already exists${NC}"
 
     # Show publication details
-    psql "$DATABASE_URL" -c "SELECT pubname, puballtables FROM pg_publication WHERE pubname = 'powersync_publication';"
+    psql "$DATABASE_URL" -c "SELECT pubname, puballtables FROM pg_publication WHERE pubname = 'powersync';"
 else
-    echo "Creating publication 'powersync_publication'..."
+    echo "Creating publication 'powersync'..."
 
-    psql "$DATABASE_URL" -c "CREATE PUBLICATION powersync_publication FOR ALL TABLES;" 2>&1
+    psql "$DATABASE_URL" -c "CREATE PUBLICATION powersync FOR ALL TABLES;" 2>&1
 
     if [ $? -eq 0 ]; then
-        echo -e "${GREEN}✓ Created publication 'powersync_publication'${NC}"
+        echo -e "${GREEN}✓ Created publication 'powersync'${NC}"
     else
         echo -e "${RED}✗ Failed to create publication${NC}"
         echo "This may require table owner or superuser privileges"

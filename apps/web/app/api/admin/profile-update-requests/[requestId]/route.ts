@@ -6,9 +6,15 @@ import {
   users,
   userProfileLogs,
 } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { notifyUserOfProfileUpdateResponse } from "@/lib/notifications/profileUpdateNotifications";
 import { verifySessionFromRequest } from "@/lib/dal";
+import {
+  approvedLogChange,
+  checkStoredValue,
+  declinedLogChange,
+  RequestAlreadyReviewed,
+} from "@/lib/profile/adminGatedChanges";
 
 export const dynamic = "force-dynamic";
 
@@ -40,9 +46,6 @@ export async function PATCH(
     // Get the request
     const updateRequest = await db.query.userProfileUpdateRequests.findFirst({
       where: eq(userProfileUpdateRequests.id, params.requestId),
-      with: {
-        user: true,
-      },
     });
 
     if (!updateRequest) {
@@ -73,50 +76,99 @@ export async function PATCH(
     }
 
     const newStatus = action === "approve" ? "approved" : "denied";
+    const fieldName = updateRequest.fieldName;
+    const notes: string | null =
+      typeof reviewNotes === "string" && reviewNotes.trim() ? reviewNotes.trim() : null;
 
-    // Start transaction
-    await db.transaction(async (tx) => {
-      // Update the request status
-      await tx
-        .update(userProfileUpdateRequests)
-        .set({
-          status: newStatus,
-          reviewedBy: session.userId,
-          reviewedByEmail: adminUser.email,
-          reviewedByName: `${adminUser.firstName} ${adminUser.lastName}`,
-          reviewedAt: new Date(),
-          reviewNotes: reviewNotes || null,
-          updatedAt: new Date(),
-        })
-        .where(eq(userProfileUpdateRequests.id, params.requestId));
+    // An old request can hold a value the database can't store (an account type that isn't
+    // one): refuse to apply it and leave it open, so the admin can decline it instead.
+    let approvedValue: string | string[] | null = null;
+    if (action === "approve") {
+      const checked = checkStoredValue(fieldName, updateRequest.requestedValue);
+      if (!checked.ok) {
+        return NextResponse.json(
+          { error: `This request can't be applied: ${checked.message}. Decline it instead.` },
+          { status: 422 },
+        );
+      }
+      approvedValue = checked.value;
+    }
 
-      // If approved, update the user's profile
-      if (action === "approve") {
-        const fieldName = updateRequest.fieldName;
-        const requestedValue = updateRequest.requestedValue;
-
-        // Update the user's field
-        await tx
-          .update(users)
+    // One transaction: the request's status, the profile change and the profile log entry are
+    // all written or none is. The status update only matches a request that is still pending,
+    // so two admins reviewing at once can't both apply it.
+    try {
+      await db.transaction(async (tx) => {
+        const reviewed = await tx
+          .update(userProfileUpdateRequests)
           .set({
-            [fieldName]: requestedValue,
+            status: newStatus,
+            reviewedBy: session.userId,
+            reviewedByEmail: adminUser.email,
+            reviewedByName: `${adminUser.firstName} ${adminUser.lastName}`,
+            reviewedAt: new Date(),
+            reviewNotes: notes,
             updatedAt: new Date(),
           })
-          .where(eq(users.id, updateRequest.userId));
+          .where(
+            and(
+              eq(userProfileUpdateRequests.id, params.requestId),
+              eq(userProfileUpdateRequests.status, "pending"),
+            ),
+          )
+          .returning({ id: userProfileUpdateRequests.id });
+        if (reviewed.length === 0) throw new RequestAlreadyReviewed();
 
-        // Create a profile log entry
+        // The value the person has now (it may differ from the one stored with the request).
+        const person = await tx.query.users.findFirst({
+          where: eq(users.id, updateRequest.userId),
+          columns: { accountType: true, doctorSpecialty: true },
+        });
+        const currentValue =
+          fieldName === "accountType"
+            ? (person?.accountType ?? null)
+            : (person?.doctorSpecialty ?? []);
+
+        if (action === "approve") {
+          await tx
+            .update(users)
+            .set(
+              fieldName === "accountType"
+                ? { accountType: approvedValue as "Doctor" | "Triage", updatedAt: new Date() }
+                : { doctorSpecialty: approvedValue as string[], updatedAt: new Date() },
+            )
+            .where(eq(users.id, updateRequest.userId));
+        }
+
         await tx.insert(userProfileLogs).values({
           userId: updateRequest.userId,
           changedBy: session.userId,
-          changes: [{
-            field: fieldName,
-            oldValue: updateRequest.currentValue,
-            newValue: requestedValue,
-          }],
+          changes: [
+            action === "approve"
+              ? approvedLogChange({
+                  field: fieldName,
+                  oldValue: currentValue,
+                  newValue: approvedValue,
+                  requestId: params.requestId,
+                  reviewNotes: notes,
+                })
+              : declinedLogChange({
+                  field: fieldName,
+                  currentValue,
+                  requestedValue: updateRequest.requestedValue,
+                  requestId: params.requestId,
+                  reviewNotes: notes,
+                }),
+          ],
           isAdminAction: true,
         });
+      });
+    } catch (txError) {
+      if (txError instanceof RequestAlreadyReviewed) {
+        return NextResponse.json({ error: txError.message }, { status: 409 });
       }
-    });
+      throw txError;
+    }
 
     // Notify the user of the approval/denial
     try {
@@ -136,7 +188,7 @@ export async function PATCH(
 
     return NextResponse.json(
       {
-        message: `Profile update request ${action}d successfully`,
+        message: action === "approve" ? "Request approved" : "Request declined",
         status: newStatus,
       },
       { status: 200 },

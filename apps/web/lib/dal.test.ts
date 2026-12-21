@@ -287,4 +287,14 @@ describe("web sessions: rights come from the database, not the session cookie", 
     expect(await dal.verifySession({ noRedirect: true })).toBeNull();
     expect(await redirectOf(() => dal.verifySession())).toBe("redirect:/auth/login");
   });
+
+  test("why a session ended: a cookie for a denied account is not_approved; a good one none", async () => {
+    const dal = await import("./dal");
+    signInWithCookie(false);
+    expect(await dal.sessionEndReason(plain("/api/user/x"))).toBeNull();
+    account.authorized = false;
+    expect(await dal.sessionEndReason(plain("/api/user/x"))).toBe("not_approved");
+    webSession = null;
+    expect(await dal.sessionEndReason(plain("/api/user/x"))).toBe("expired");
+  });
 });

@@ -11,6 +11,7 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import {
   Merge,
@@ -650,7 +651,8 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
-    height: 44,
+    // 44 pt (iOS) / 48 dp (Material) minimum tap height (UI-17).
+    height: Platform.OS === 'android' ? 48 : 44,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: borderRadius.md,

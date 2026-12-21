@@ -20,7 +20,6 @@ services:
       POWERSYNC_PORT: 6061
       POWERSYNC_LOG_LEVEL: debug
       POWERSYNC_SLOT_NAME: powersync_slot_local
-      POWERSYNC_PUBLICATION: powersync_publication
       POWERSYNC_SYNC_RULES_PATH: /config/sync-rules.yaml
 
       # Environment

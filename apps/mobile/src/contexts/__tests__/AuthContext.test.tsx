@@ -56,6 +56,7 @@ jest.mock('../../hooks/useTranslationModelWifiOnly', () => ({
 }));
 jest.mock('../../services/LocalDataGuard', () => ({
   ensureLocalDataBelongsTo: jest.fn(async () => true),
+  clearLocalData: jest.fn(async () => {}),
 }));
 jest.mock('../../services/AuthService', () => ({
   authService: {
@@ -66,10 +67,13 @@ jest.mock('../../services/AuthService', () => ({
   },
 }));
 jest.mock('../../services/TokenStorage', () => ({
-  TokenStorage: { setUser: jest.fn(), clearAll: jest.fn() },
+  TokenStorage: { setUser: jest.fn(), clearAll: jest.fn(), load: jest.fn(async () => {}) },
 }));
 jest.mock('../../services/PushNotificationService', () => ({
-  pushNotificationService: { initialize: jest.fn(async () => {}) },
+  pushNotificationService: {
+    initialize: jest.fn(async () => {}),
+    unregisterDeviceToken: jest.fn(async () => true),
+  },
 }));
 jest.mock('../../services/sessionRights', () => ({ fetchServerUser: jest.fn() }));
 
@@ -77,6 +81,8 @@ const { __service: powerSync } = jest.requireMock('../../services/powersync/Powe
 const { authService } = jest.requireMock('../../services/AuthService');
 const { TokenStorage } = jest.requireMock('../../services/TokenStorage');
 const { fetchServerUser } = jest.requireMock('../../services/sessionRights');
+const { pushNotificationService } = jest.requireMock('../../services/PushNotificationService');
+const { clearLocalData } = jest.requireMock('../../services/LocalDataGuard');
 const { syncNetworkController } = jest.requireMock(
   '../../services/powersync/SyncNetworkController',
 );
@@ -232,6 +238,65 @@ describe('sign-out', () => {
     unsubscribe();
   });
 
+  it('removes this phone from push before the tokens are cleared, and keeps the data', async () => {
+    const order: string[] = [];
+    pushNotificationService.unregisterDeviceToken.mockImplementationOnce(async () => {
+      order.push('push');
+      return true;
+    });
+    authService.logout.mockImplementationOnce(async () => {
+      order.push('tokens');
+    });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout();
+    });
+    expect(order).toEqual(['push', 'tokens']);
+    expect(clearLocalData).not.toHaveBeenCalled();
+  });
+
+  it('signs out even when push removal fails', async () => {
+    pushNotificationService.unregisterDeviceToken.mockRejectedValueOnce(new Error('offline'));
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout();
+    });
+    expect(authService.logout).toHaveBeenCalledTimes(1);
+    expect(result.current.user).toBeNull();
+  });
+
+  it('removes the local data after closing the database when asked to', async () => {
+    const order: string[] = [];
+    powerSync.closeForSignOut.mockImplementationOnce(async () => {
+      order.push('close');
+    });
+    clearLocalData.mockImplementationOnce(async () => {
+      order.push('clear');
+    });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout({ removeLocalData: true });
+    });
+    expect(order).toEqual(['close', 'clear']);
+    expect(result.current.user).toBeNull();
+  });
+
+  it('reads the stored tokens before restoring the session', async () => {
+    const order: string[] = [];
+    TokenStorage.load.mockImplementationOnce(async () => {
+      order.push('load');
+    });
+    authService.restoreSession.mockImplementationOnce(async () => {
+      order.push('restore');
+      return { success: false, error: 'No stored session' };
+    });
+    await renderAuth();
+    expect(order).toEqual(['load', 'restore']);
+  });
+
   it('does not start a sync that was scheduled before signing out', async () => {
     hasCompletedDataOnboarding.mockReturnValue(true);
     const { result } = await renderAuth();
@@ -281,8 +346,42 @@ describe('rights from the server', () => {
     await waitFor(() => expect(result.current.user).toBeNull());
     expect(authService.logout).toHaveBeenCalledTimes(1);
     expect(signedOut).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).toHaveBeenCalledWith('Signed out', expect.any(String));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'Your session has ended. Sign in again to continue.',
+    );
     unsubscribe();
+  });
+
+  it('says why when the server names the reason', async () => {
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 401,
+      body: { error: 'Unauthorized', code: 'SIGNED_OUT_ELSEWHERE' },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'You were signed out because your password changed or you signed out on all devices. ' +
+        'Sign in again to continue.',
+    );
+  });
+
+  it('says the account is no longer approved when the server answers authorized: false', async () => {
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 200,
+      body: { id: approved.id, authorized: false },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'Your account is no longer approved. Ask an admin if you think this is a mistake.',
+    );
   });
 
   it('keeps the user when the server cannot be reached', async () => {

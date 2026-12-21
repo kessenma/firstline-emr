@@ -2,8 +2,8 @@
 import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import {
   validateTelegramChatId,
   validateRequiredFields,
@@ -26,8 +26,8 @@ export async function POST(
 ) {
   try {
     // Check authentication
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
+    const session = await verifySessionFromRequest(request);
+    if (!session) {
       return NextResponse.json(
         { error: "Unauthorized access. Please log in." },
         { status: 401 },
@@ -36,8 +36,11 @@ export async function POST(
 
     const params = await props.params;
     const { telegramChatId } = params;
+
+    const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+    if (threadDenied) return threadDenied;
     // Replying counts as having read the thread.
-    if (session.user.id) void clearPatientMessageNotice(telegramChatId, session.user.id);
+    void clearPatientMessageNotice(telegramChatId, session.userId);
 
     console.log(
       "[POST /api/telegram-thread/:telegramChatId/send-audio] Called for chat ID:",
@@ -81,7 +84,7 @@ export async function POST(
     }
 
     // Get sender name from session
-    const { firstName, lastName, id } = session.user as any;
+    const { firstName, lastName, userId: id } = session;
     const senderName =
       `${firstName || ""} ${lastName || ""}`.trim() || "Unknown Sender";
     const senderId = id || null;

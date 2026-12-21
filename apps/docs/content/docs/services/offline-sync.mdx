@@ -34,8 +34,8 @@ On every start the `powersync` service prepares PostgreSQL itself
 
 - a role that may only read the app's tables and replicate (`powersync_replication`, with its own
   generated password),
-- the publication PowerSync reads (`powersync_publication`) and the `powersync_views` schema used by
-  the sync rules,
+- the publication PowerSync reads (`powersync`, FOR ALL TABLES: PowerSync reads only that name)
+  and the `powersync_views` schema,
 - a separate database for PowerSync's own working data (`powersync_storage`).
 
 PostgreSQL in the quick install always runs with `wal_level=logical`, which costs nothing while sync
@@ -63,8 +63,8 @@ yourself: a replication role, the publication and
 | Admin view | **System Tools → PowerSync Service** (health, replication, queues, client issues) |
 
 The start script reads only these variables: `DATABASE_URL`, `JWT_SECRET` (must match the web app's),
-`POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME`,
-`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
+`POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME` and
+`POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
 itself also `POWERSYNC_SETUP_DATABASE_URL`, `POWERSYNC_STORAGE_URL` and `PUBLIC_POWERSYNC_URL` (in the
 quick install sync stays off while it's empty). Other variables in `.env.powersync.example` aren't
 used.

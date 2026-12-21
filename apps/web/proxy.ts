@@ -87,7 +87,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     "/call",
     "/new-patient/telegram",
     "/telegram-patient",
-    "/api/patient/validate-telegram-access",
     "/api/patient/telegram-intake",
     "/api/telegram-intake-form",
     "/api/patient/new/telegram",

@@ -5,6 +5,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
+import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 
 export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
@@ -33,7 +34,7 @@ interface UseExistingUsersViewModelReturn {
   moveUserToDenied: (userId: string) => Promise<void>;
   updateUser: (
     userId: string,
-    data: Partial<ExistingUserSummary>,
+    changes: AdminUserChanges,
   ) => Promise<void>;
 
   // Computed
@@ -55,10 +56,8 @@ interface AuthorizedUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number | null;
   approval_date: string | null;
@@ -67,8 +66,6 @@ interface AuthorizedUserRow {
 // Extra columns kept for the details modal even though they are not part of
 // the shared AdminUserSummary type.
 type ExistingUserRecord = ExistingUserSummary & {
-  city?: string;
-  medicalLicense?: string;
   createdAt?: string;
 };
 
@@ -91,10 +88,8 @@ function mapRowToExistingUser(row: AuthorizedUserRow): ExistingUserRecord {
     lastName: row.last_name,
     email: row.email,
     accountType: row.account_type as 'Doctor' | 'Triage',
-    city: row.city ?? undefined,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
-    medicalLicense: row.medical_license ?? undefined,
     createdAt: row.created_at,
     authorized: row.authorized === 1,
     approvalDate: row.approval_date ?? undefined,
@@ -139,11 +134,13 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     }
   }, []);
 
-  // Update user (via API - hybrid approach)
-  // TODO: Replace with adminApi.updateUser when update endpoint is added.
-  // The reactive watch will pick up the change once it syncs back.
+  // Update user: PATCH /api/user/{id} with the changed names only. Throws when the server
+  // refuses, so the screen shows the failure. The reactive watch picks up the change once it
+  // syncs back.
   const updateUser = useCallback(
-    async (_userId: string, _data: Partial<ExistingUserSummary>) => {},
+    async (userId: string, changes: AdminUserChanges) => {
+      await adminApi.updateUser(userId, changes);
+    },
     [],
   );
 

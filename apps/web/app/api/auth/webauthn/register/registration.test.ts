@@ -138,8 +138,8 @@ beforeAll(async () => {
   verify = (req) => v.POST(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
   bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 0);
-  const { signPasskeyRegistrationToken } = await import("@/lib/passkeyRegistration");
-  registrationTokenFor = (id) => signPasskeyRegistrationToken(id)!;
+  const { signSecondStepSetupToken } = await import("@/lib/secondStepSetup");
+  registrationTokenFor = (id) => signSecondStepSetupToken(id)!;
 });
 
 afterAll(() => {

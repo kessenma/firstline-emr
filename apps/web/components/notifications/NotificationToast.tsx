@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/hooks/useToast";
 import { Bell } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -22,6 +23,7 @@ interface Notification {
 
 export function NotificationToast() {
   const { data: session } = useSession();
+  const { setToast } = useToast();
   const userId = session?.user?.id;
   const [latestNotification, setLatestNotification] =
     useState<Notification | null>(null);
@@ -98,12 +100,18 @@ export function NotificationToast() {
 
   const handleToastClick = () => {
     if (latestNotification) {
-      // Mark as read
+      // Mark as read (PATCH /api/notifications/{id}); say so when it didn't work, since the
+      // notification then stays unread in the list.
       axios
-        .patch(`/api/notifications/mark-read/${latestNotification._id}`)
-        .catch((error) =>
-          console.error("Error marking notification as read:", error),
-        );
+        .patch(`/api/notifications/${encodeURIComponent(latestNotification._id)}`)
+        .catch((error) => {
+          console.error("Error marking notification as read:", error);
+          setToast({
+            title: "Couldn't mark the notification as read",
+            description: "It stays unread in Notifications.",
+            variant: "destructive",
+          });
+        });
 
       // Navigate to patient page or notifications page
       if (latestNotification.patientId) {

@@ -6,6 +6,7 @@ import type { Session } from "next-auth";
 import type { UseFormReturn } from "react-hook-form";
 import type { UserProfileFormValues } from "./types";
 import { useToast } from "@/components/hooks/useToast";
+import { profileSaveBody } from "./profilePatch";
 
 export function useProfileActions(
   setIsEditing: (value: boolean) => void,
@@ -53,15 +54,24 @@ export function useProfileActions(
         console.log("Current specialties in state:", specialties);
         console.log("Specialties from form data:", formSpecialties);
 
-        const payload = {
-          ...data,
-          doctorSpecialty: formSpecialties,
-          languages: formLanguages,
-          countries: formCountries,
-          specialties: formSpecialties,
-        };
-        console.log("Sending PATCH request to:", `/api/user/${profile.id}`);
-        console.log("Request payload:", payload);
+        // Only what the person changed (ST-21): the whole form carried the account type it
+        // loaded, so a switch made elsewhere meanwhile was switched back by any edit.
+        // Account type and specialties only for admins: others use "Request a change".
+        const payload = profileSaveBody(
+          profile,
+          {
+            ...data,
+            doctorSpecialty: formSpecialties,
+            languages: formLanguages,
+            countries: formCountries,
+          },
+          session?.user?.isAdmin === true,
+        );
+        if (Object.keys(payload).length === 0) {
+          setToast({ title: "No changes", description: "Nothing to save.", variant: "default" });
+          return;
+        }
+        console.log("Sending PATCH request to:", `/api/user/${profile.id}`, "fields:", Object.keys(payload));
 
         const response = await fetch(`/api/user/${profile.id}`, {
           method: "PATCH",
@@ -75,7 +85,8 @@ export function useProfileActions(
           const updatedProfile = await response.json();
           // console.log("Updated profile from API:", updatedProfile)
 
-          setProfile(updatedProfile);
+          // The reply is laid over the loaded copy (it may not carry every field).
+          setProfile({ ...profile, ...updatedProfile });
           setSpecialties(updatedProfile.doctorSpecialty || []);
           setLanguages(updatedProfile.languages || []);
           setCountries(updatedProfile.countries || []);

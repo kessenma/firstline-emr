@@ -23,12 +23,6 @@ export async function GET(request: NextRequest) {
     // Retrieve account type and user ID from the user object
     const { userId, accountType } = session;
 
-    console.log(
-      "[Debug] Fetching archived patients for user:",
-      userId,
-      "accountType:",
-      accountType,
-    );
 
     // Support field selection and pagination via query params
     const { searchParams } = new URL(request.url);
@@ -39,14 +33,6 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get("cursor"); // ISO timestamp of last patient's createdAt
     const limit = parseInt(searchParams.get("limit") || "20", 10);
 
-    console.log(
-      "[Debug] Field selection mode:",
-      fields,
-      "Cursor:",
-      cursor,
-      "Limit:",
-      limit,
-    );
 
     // Build query based on account type
     const whereConditions =
@@ -166,12 +152,6 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(patients.createdAt))
       .limit(limit + 1);
 
-    console.log(
-      "[Debug] Archived patients fetched from DB:",
-      archivedPatients.length,
-      "with field mode:",
-      fields,
-    );
 
     // Check if there are more results
     const hasMore = archivedPatients.length > limit;

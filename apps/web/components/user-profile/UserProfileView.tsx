@@ -30,6 +30,10 @@ import { MyFeedbackList } from "./MyFeedbackList"
 import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions"
+import { useSession } from "next-auth/react"
+import { pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
+import { useProfileUpdateRequests } from "./useProfileUpdateRequests"
+import { ProfileChangeRequestDialog } from "./ProfileChangeRequestDialog"
 
 interface UserProfileViewProps {
     isAdmin?: boolean
@@ -48,6 +52,12 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     const [passwordChanged, setPasswordChanged] = useState<string | null>(null)
     const [isNotificationsExpanded, setIsNotificationsExpanded] = useState(false)
     const specialties = vm.methods.watch("doctorSpecialty") || []
+    // Account type and specialties (edge audit Phase 6): an admin edits them (here, or on
+    // someone's profile from the admin area); anyone else asks with "Request a change".
+    const { data: session } = useSession()
+    const canEditGated = isAdmin || session?.user?.isAdmin === true
+    const changeRequests = useProfileUpdateRequests({ enabled: !canEditGated })
+    const [requestField, setRequestField] = useState<AdminGatedProfileField | null>(null)
     const profileMissions = (vm.profile as any)?.missions as string[] | null | undefined
 
     interface MissionData {
@@ -120,6 +130,22 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         window.location.reload();
     }
 
+    const requestRow = (field: AdminGatedProfileField) => {
+        const waiting = pendingLine(pendingRequestFor(changeRequests.requests, field))
+        return (
+            <div className="mt-2 flex flex-col items-start gap-1">
+                {waiting && (
+                    <p className="text-sm text-amber-700 dark:text-amber-300" data-testid={`pending-${field}`}>
+                        {waiting}
+                    </p>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={() => setRequestField(field)}>
+                    Request a change
+                </Button>
+            </div>
+        )
+    }
+
     const handleAddSpecialty = () => {
         if (specialties.length < 2) {
             vm.methods.setValue("doctorSpecialty", [...specialties, DoctorSpecialtyList.HAND])
@@ -181,12 +207,15 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 isEditing={vm.isEditing}
                                 isAdmin={isAdmin}
                                 register={vm.methods.register}
+                                canEditAccountType={canEditGated}
+                                accountTypeExtra={canEditGated ? null : requestRow("accountType")}
                             />
 
                             {vm.profile.accountType === "Doctor" && (
                             <DoctorSpecialties
-                                specialties={specialties}
-                                isEditing={vm.isEditing}
+                                specialties={canEditGated ? specialties : (vm.profile.doctorSpecialty ?? []) as DoctorSpecialtyList[]}
+                                isEditing={vm.isEditing && canEditGated}
+                                footer={canEditGated ? null : requestRow("doctorSpecialty")}
                                 handleSpecialtyChange={vm.handleSpecialtyChange}
                                 handleRemoveSpecialty={handleRemoveSpecialty}
                                 handleAddSpecialty={handleAddSpecialty}
@@ -639,6 +668,20 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                 />
             )}
         </FormProvider>
+
+        {!canEditGated && (
+            <ProfileChangeRequestDialog
+                field={requestField}
+                onClose={() => setRequestField(null)}
+                currentValue={
+                    requestField === "doctorSpecialty"
+                        ? vm.profile.doctorSpecialty ?? []
+                        : vm.profile.accountType
+                }
+                pending={requestField ? pendingRequestFor(changeRequests.requests, requestField) : null}
+                onSubmit={(field, value) => changeRequests.createRequest({ fieldName: field, requestedValue: value })}
+            />
+        )}
 
         {!isAdmin && (
             <div className="mx-auto w-full max-w-3xl mt-6">

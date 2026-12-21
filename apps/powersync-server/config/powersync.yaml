@@ -12,7 +12,6 @@ replication:
       sslmode: disable
       # Replication slot settings
       slot_name: powersync_slot
-      publication_name: powersync_publication
 
 # Connection settings for sync bucket storage
 storage:

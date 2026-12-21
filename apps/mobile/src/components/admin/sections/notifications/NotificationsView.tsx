@@ -124,6 +124,8 @@ export function NotificationsView() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={
         <RefreshControl

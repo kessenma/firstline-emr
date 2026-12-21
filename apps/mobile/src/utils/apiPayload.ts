@@ -30,5 +30,10 @@ export function toApiPayload(table: string, data: any): any {
         ? decodeJsonText(value)
         : value;
   }
+  // The doctor-notes route reads the author as `authorID` (the web's name); servers before
+  // the fix read nothing else, so a phone note reached them without an author.
+  if (table === 'notes' && 'author_id' in data) {
+    converted.authorID = data.author_id;
+  }
   return converted;
 }

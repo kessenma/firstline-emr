@@ -14,8 +14,11 @@ import {
   Mail,
   Calendar,
   ArrowRight,
-  FileText
+  FileText,
+  History,
 } from 'lucide-react';
+import { UserProfileLogViewer } from '@/components/user-profile/UserProfileLogViewer';
+import { UserProfileProvider } from '@/components/user-profile/UserProfileContext';
 import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
@@ -66,6 +69,8 @@ export default function ProfileUpdateRequestsView() {
   const [reviewNotes, setReviewNotes] = useState('');
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [reviewAction, setReviewAction] = useState<'approve' | 'deny' | null>(null);
+  // The person's profile log (every account type / specialty change and decision), per row.
+  const [historyFor, setHistoryFor] = useState<ProfileUpdateRequest | null>(null);
 
   const openReviewDialog = (request: ProfileUpdateRequest, action: 'approve' | 'deny') => {
     setSelectedRequest(request);
@@ -154,6 +159,15 @@ export default function ProfileUpdateRequestsView() {
       header: 'Actions',
       render: (_: any, request: ProfileUpdateRequest) => (
         <div className="flex space-x-2">
+          <Button
+            onClick={() => setHistoryFor(request)}
+            variant="outline"
+            size="sm"
+            title="Profile log"
+            aria-label={`Profile log of ${request.userName}`}
+          >
+            <History className="w-4 h-4" />
+          </Button>
           {request.status === 'pending' && (
             <>
               <Button
@@ -300,7 +314,7 @@ export default function ProfileUpdateRequestsView() {
 
       {/* Review Dialog */}
       <Dialog open={isReviewDialogOpen} onOpenChange={closeReviewDialog}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {reviewAction === 'approve' ? (
@@ -358,6 +372,11 @@ export default function ProfileUpdateRequestsView() {
                   </div>
                 </div>
               </div>
+
+              {/* What changed on this profile before */}
+              <UserProfileProvider>
+                <UserProfileLogViewer userId={selectedRequest.userId} />
+              </UserProfileProvider>
 
               {/* Review Notes */}
               <div className="space-y-2">
@@ -417,6 +436,26 @@ export default function ProfileUpdateRequestsView() {
               {isProcessing ? 'Processing...' : `Confirm ${reviewAction === 'approve' ? 'Approval' : 'Denial'}`}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Profile log */}
+      <Dialog open={historyFor !== null} onOpenChange={(open) => !open && setHistoryFor(null)}>
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Profile log: {historyFor?.userName}
+            </DialogTitle>
+            <DialogDescription>
+              Every change to this person's profile, including approved and declined requests.
+            </DialogDescription>
+          </DialogHeader>
+          {historyFor && (
+            <UserProfileProvider>
+              <UserProfileLogViewer userId={historyFor.userId} defaultOpen />
+            </UserProfileProvider>
+          )}
         </DialogContent>
       </Dialog>
     </div>

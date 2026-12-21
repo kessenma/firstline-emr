@@ -1,5 +1,6 @@
 // apps/mobile/src/viewModels/admin/useImageStorageViewModel.ts
-// ViewModel for Image Storage section - handles image list, storage stats, and delete operations
+// ViewModel for Image Storage section - image list and storage stats. Browse only: the server
+// has no route that deletes stored files (edge audit API-6), so the section offers no delete.
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Alert, Linking } from 'react-native';
@@ -16,7 +17,6 @@ interface UseImageStorageViewModelResult {
   // Data
   images: StorageImage[];
   stats: StorageStats | null;
-  selectedImages: Set<string>;
 
   // Pagination
   currentPage: number;
@@ -26,8 +26,6 @@ interface UseImageStorageViewModelResult {
   // Loading states
   isLoading: boolean;
   isRefreshing: boolean;
-  isDeleting: boolean;
-  isBulkDeleting: boolean;
   isLoadingMore: boolean;
 
   // Error state
@@ -56,11 +54,6 @@ interface UseImageStorageViewModelResult {
   fetchStats: () => Promise<void>;
   refreshData: () => Promise<void>;
   loadMore: () => Promise<void>;
-  deleteImage: (imageId: string, key: string) => Promise<void>;
-  bulkDeleteImages: () => Promise<void>;
-  toggleImageSelection: (imageId: string) => void;
-  selectAllImages: () => void;
-  clearSelection: () => void;
   setSortBy: (sortBy: 'uploadedAt' | 'fileName' | 'fileSize') => void;
   toggleSortOrder: () => void;
   clearError: () => void;
@@ -69,9 +62,6 @@ interface UseImageStorageViewModelResult {
 
   // Computed values
   hasImages: boolean;
-  hasSelection: boolean;
-  selectedCount: number;
-  isAllSelected: boolean;
   formattedStorageUsed: string;
   formattedTotalSize: string;
   /** Null when no quota is configured — render counts instead of a bar. */
@@ -84,14 +74,11 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
   // State
   const [images, setImages] = useState<StorageImage[]>([]);
   const [stats, setStats] = useState<StorageStats | null>(null);
-  const [selectedImages, setSelectedImages] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortByState] = useState<
@@ -174,127 +161,6 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
     }
   }, [currentPage, totalPages, isLoadingMore, fetchImages]);
 
-  // Delete single image
-  const deleteImage = useCallback(
-    async (imageId: string, key: string) => {
-      try {
-        setIsDeleting(true);
-
-        await adminApi.deleteImage({ imageId, key });
-
-        // Remove image from local state
-        setImages(prev => prev.filter(img => img.id !== imageId));
-        setTotalCount(prev => prev - 1);
-
-        // Clear selection if deleted image was selected
-        setSelectedImages(prev => {
-          const newSelection = new Set(prev);
-          newSelection.delete(imageId);
-          return newSelection;
-        });
-
-        // Refresh stats
-        await fetchStats();
-
-        Alert.alert('Success', 'Image deleted successfully');
-      } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : 'Failed to delete image';
-        console.error('Error deleting image:', err);
-        Alert.alert('Error', errorMessage);
-      } finally {
-        setIsDeleting(false);
-      }
-    },
-    [fetchStats],
-  );
-
-  // Bulk delete images
-  const bulkDeleteImages = useCallback(async () => {
-    if (selectedImages.size === 0) {
-      Alert.alert('No Selection', 'Please select images to delete');
-      return;
-    }
-
-    // Confirm bulk delete
-    Alert.alert(
-      'Confirm Bulk Delete',
-      `Are you sure you want to delete ${selectedImages.size} image(s)? This action cannot be undone.`,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setIsBulkDeleting(true);
-
-              // Get keys for selected images
-              const selectedImagesList = images.filter(img =>
-                selectedImages.has(img.id),
-              );
-              const imageIds = selectedImagesList.map(img => img.id);
-              const keys = selectedImagesList.map(img => img.key);
-
-              await adminApi.bulkDeleteImages({ imageIds, keys });
-
-              // Remove deleted images from local state
-              setImages(prev =>
-                prev.filter(img => !selectedImages.has(img.id)),
-              );
-              setTotalCount(prev => prev - selectedImages.size);
-
-              // Clear selection
-              setSelectedImages(new Set());
-
-              // Refresh stats
-              await fetchStats();
-
-              Alert.alert(
-                'Success',
-                `Successfully deleted ${imageIds.length} image(s)`,
-              );
-            } catch (err) {
-              const errorMessage =
-                err instanceof Error ? err.message : 'Failed to delete images';
-              console.error('Error deleting images:', err);
-              Alert.alert('Error', errorMessage);
-            } finally {
-              setIsBulkDeleting(false);
-            }
-          },
-        },
-      ],
-    );
-  }, [selectedImages, images, fetchStats]);
-
-  // Toggle image selection
-  const toggleImageSelection = useCallback((imageId: string) => {
-    setSelectedImages(prev => {
-      const newSelection = new Set(prev);
-      if (newSelection.has(imageId)) {
-        newSelection.delete(imageId);
-      } else {
-        newSelection.add(imageId);
-      }
-      return newSelection;
-    });
-  }, []);
-
-  // Select all images
-  const selectAllImages = useCallback(() => {
-    const allImageIds = new Set(images.map(img => img.id));
-    setSelectedImages(allImageIds);
-  }, [images]);
-
-  // Clear selection
-  const clearSelection = useCallback(() => {
-    setSelectedImages(new Set());
-  }, []);
-
   // Set sort by
   const setSortBy = useCallback(
     (newSortBy: 'uploadedAt' | 'fileName' | 'fileSize') => {
@@ -357,15 +223,6 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
   // Computed: Has images
   const hasImages = images.length > 0;
 
-  // Computed: Has selection
-  const hasSelection = selectedImages.size > 0;
-
-  // Computed: Selected count
-  const selectedCount = selectedImages.size;
-
-  // Computed: Is all selected
-  const isAllSelected = hasImages && selectedImages.size === images.length;
-
   // Computed: Formatted storage used
   const formattedStorageUsed = stats ? formatBytes(stats.usedSpace) : '0 B';
 
@@ -397,13 +254,11 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
   const setCategory = useCallback((id: StorageCategoryId | null) => {
     setCategoryState(id);
     setGroupState(null);
-    setSelectedImages(new Set());
   }, []);
 
   const setGroup = useCallback((g: StorageCategoryGroup | null) => {
     setGroupState(g);
     setCategoryState(null);
-    setSelectedImages(new Set());
   }, []);
 
   // Initial fetch on mount, and again whenever sort or category changes.
@@ -417,7 +272,6 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
     // Data
     images,
     stats,
-    selectedImages,
 
     // Pagination
     currentPage,
@@ -427,8 +281,6 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
     // Loading states
     isLoading,
     isRefreshing,
-    isDeleting,
-    isBulkDeleting,
     isLoadingMore,
 
     // Error state
@@ -454,11 +306,6 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
     fetchStats,
     refreshData,
     loadMore,
-    deleteImage,
-    bulkDeleteImages,
-    toggleImageSelection,
-    selectAllImages,
-    clearSelection,
     setSortBy,
     toggleSortOrder,
     clearError,
@@ -467,9 +314,6 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
 
     // Computed values
     hasImages,
-    hasSelection,
-    selectedCount,
-    isAllSelected,
     formattedStorageUsed,
     formattedTotalSize,
     storageUsagePercentage,

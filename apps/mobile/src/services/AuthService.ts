@@ -402,6 +402,8 @@ export class AuthService {
       // Clear all authentication data from secure storage
       try {
         TokenStorage.clearAll();
+        // The tokens leave the Keychain/Keystore before sign-out goes on.
+        await TokenStorage.flush();
         console.log('✅ All authentication data cleared from secure storage');
       } catch (storageError) {
         console.error('❌ Failed to clear secure storage:', storageError);

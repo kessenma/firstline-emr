@@ -6,7 +6,7 @@ import React from 'react';
 import { Alert, BackHandler, Text, type AlertButton } from 'react-native';
 import { fireEvent, render, renderHook } from '@testing-library/react-native';
 import { lightColors } from '../../../../utils/colors';
-import { keyboardOverlap } from '../../../../utils/anesthesia/keyboard';
+import { keyboardOverlap } from '../../../../utils/keyboard';
 import { measureOnScreen } from '../KeyboardForm';
 import {
   LEAVE_FORM_LEAVE,

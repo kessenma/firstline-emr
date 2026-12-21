@@ -4,6 +4,8 @@
 // what a usable stored user is, that tokens never ride on it, and how a fresh answer
 // from the server (GET /api/user/{id}) changes the rights the phone acts on.
 
+import { sessionEndReasonFromCode, type SessionEndReason } from '@firstline/shared/user';
+
 /** How often, at most, the rights are re-read when the app comes to the foreground. */
 export const RIGHTS_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -45,10 +47,19 @@ export function shouldRefreshRights(
 /** The server's answer to GET /api/user/{id}; null when it couldn't be reached. */
 export type ServerUserReply = { status: number; body: unknown } | null;
 
+/** Why the server ended the session; 'unknown' when its answer didn't say. */
+export type SignOutReason = SessionEndReason | 'unknown';
+
 export type RightsDecision<T> =
   | { kind: 'keep' }
   | { kind: 'update'; user: T }
-  | { kind: 'signOut' };
+  | { kind: 'signOut'; reason: SignOutReason };
+
+/** The reason a 401 body names (`code`, see @firstline/shared/user SESSION_END_CODES). */
+function reasonFrom401(body: unknown): SignOutReason {
+  if (!body || typeof body !== 'object') return 'unknown';
+  return sessionEndReasonFromCode((body as { code?: unknown }).code) ?? 'unknown';
+}
 
 function sameList(a: string[] | undefined, b: string[] | undefined): boolean {
   const left = a ?? [];
@@ -59,7 +70,8 @@ function sameList(a: string[] | undefined, b: string[] | undefined): boolean {
 /**
  * What to do with the signed-in user after asking the server for it.
  * - 401 (token refused, account removed, denied or no longer approved) or an answer
- *   saying `authorized: false`: sign out.
+ *   saying `authorized: false`: sign out, with the reason the 401's `code` gives
+ *   ('not_approved' for `authorized: false`, 'unknown' when the server didn't say).
  * - 200 for this user: take isAdmin, accountType, doctorSpecialty and authorized from it
  *   ("update" only when one of them changed). A field the server didn't send stays.
  * - Anything else (offline, server error, another user's row): keep what the phone has.
@@ -69,14 +81,14 @@ export function decideRightsRefresh<T extends SessionRights>(
   reply: ServerUserReply,
 ): RightsDecision<T> {
   if (!reply) return { kind: 'keep' };
-  if (reply.status === 401) return { kind: 'signOut' };
+  if (reply.status === 401) return { kind: 'signOut', reason: reasonFrom401(reply.body) };
   if (reply.status !== 200 || !reply.body || typeof reply.body !== 'object') {
     return { kind: 'keep' };
   }
 
   const body = reply.body as Record<string, unknown>;
   if (body.id !== undefined && body.id !== current.id) return { kind: 'keep' };
-  if (body.authorized === false) return { kind: 'signOut' };
+  if (body.authorized === false) return { kind: 'signOut', reason: 'not_approved' };
 
   const next: T = { ...current };
   if (typeof body.isAdmin === 'boolean') next.isAdmin = body.isAdmin;

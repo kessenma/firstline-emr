@@ -31,7 +31,19 @@ import {
   Search,
 } from "lucide-react";
 import { cn } from "@/utils/classNames";
-import { useCallDirectoryStore } from "@/stores/useCallDirectoryStore";
+import { useSession } from "next-auth/react";
+import {
+  selectContacts,
+  selectRecents,
+  selectRecentsFetchedAt,
+  useCallDirectoryStore,
+} from "@/stores/useCallDirectoryStore";
+
+/** Whose call directory cache to read: the signed-in user (edge audit ST-13). */
+function useDirectoryOwner(): string | null {
+  const { data: session } = useSession();
+  return (session?.user as { id?: string } | undefined)?.id ?? null;
+}
 import { AccountTypeIcon, accountTypeLabel } from "./accountTypeIcon";
 import {
   type CallRecent,
@@ -120,10 +132,11 @@ function RecentsTab({
   onSelect: (user: DirectoryUser) => void;
   placingUserId?: string | null;
 }) {
-  const calls = useCallDirectoryStore((s) => s.recents);
+  const owner = useDirectoryOwner();
+  const calls = useCallDirectoryStore(selectRecents(owner));
   const setRecents = useCallDirectoryStore((s) => s.setRecents);
   const isStale = useCallDirectoryStore((s) => s.isRecentsStale);
-  const fetchedAt = useCallDirectoryStore((s) => s.recentsFetchedAt);
+  const fetchedAt = useCallDirectoryStore(selectRecentsFetchedAt(owner));
 
   // "Never loaded" is distinct from "loaded and empty" — conflating the two is
   // what made the skeleton render forever.
@@ -132,8 +145,8 @@ function RecentsTab({
   const [error, setError] = useState<CallsUnavailable | null>(null);
 
   useEffect(() => {
-    if (!active) return;
-    if (!isStale()) return; // cached data is fresh — skip the network
+    if (!active || !owner) return;
+    if (!isStale(owner)) return; // this person's cached data is fresh — skip the network
     let cancelled = false;
 
     (async () => {
@@ -147,7 +160,7 @@ function RecentsTab({
         if (res.status === 404) throw new Error("not-deployed");
         if (!res.ok) throw new Error("request-failed");
         const data = await res.json();
-        if (!cancelled) setRecents(data.calls ?? []);
+        if (!cancelled) setRecents(data.calls ?? [], owner);
       } catch (err) {
         if (cancelled) return;
         console.warn("Recent calls unavailable:", err);
@@ -166,7 +179,7 @@ function RecentsTab({
     };
     // isStale/setRecents are stable zustand selectors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [active, owner]);
 
   // Skeleton only when there is nothing to show; a refresh over existing rows
   // is silent.
@@ -292,7 +305,8 @@ function ContactsTab({
   // Only the unfiltered first page is cached. Search results are
   // query-dependent and paged, so caching them would mean a cache key per
   // query for data that changes as people are authorized — not worth it.
-  const cachedContacts = useCallDirectoryStore((s) => s.contacts);
+  const owner = useDirectoryOwner();
+  const cachedContacts = useCallDirectoryStore(selectContacts(owner));
   const setCachedContacts = useCallDirectoryStore((s) => s.setContacts);
   const isContactsStale = useCallDirectoryStore((s) => s.isContactsStale);
 
@@ -327,7 +341,7 @@ function ContactsTab({
           offset > 0 ? [...(prev ?? []), ...data.users] : data.users,
         );
         // Seed the cache from the unfiltered first page only.
-        if (!q && offset === 0) setCachedContacts(data.users ?? []);
+        if (!q && offset === 0 && owner) setCachedContacts(data.users ?? [], owner);
         setNextOffset(data.nextOffset ?? null);
       } catch (err) {
         if (seq !== requestSeq.current) return;
@@ -342,7 +356,7 @@ function ContactsTab({
         if (seq === requestSeq.current) setIsLoadingMore(false);
       }
     },
-    [setCachedContacts],
+    [setCachedContacts, owner],
   );
 
   useEffect(() => {
@@ -353,7 +367,7 @@ function ContactsTab({
     // skeleton on reopen.
     if (!debounced && cachedContacts.length > 0) {
       setUsers(cachedContacts);
-      if (!isContactsStale()) return;
+      if (!isContactsStale(owner)) return;
       void load("", 0);
       return;
     }

@@ -11,6 +11,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { denyUnlessCallAccess } from "@/lib/video-call-access";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
@@ -33,6 +34,10 @@ export async function GET(
     if (!sessionId || !UUID_REGEX.test(sessionId)) {
       return NextResponse.json({ error: "Invalid session id" }, { status: 400 });
     }
+
+    // The call's chart rule (lib/video-call-access.ts).
+    const callDenied = await denyUnlessCallAccess(session, sessionId);
+    if (callDenied) return callDenied;
 
     const callSession = await db.query.videoCallSessions.findFirst({
       where: eq(videoCallSessions.id, sessionId),

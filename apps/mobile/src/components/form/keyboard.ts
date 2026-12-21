@@ -1,0 +1,161 @@
+// apps/mobile/src/components/form/keyboard.ts
+// Where the system keyboard and a view are on the screen, for forms that keep their footer above
+// the keyboard (FormLayout, the anesthesia record's KeyboardForm). The arithmetic on the answers
+// is in utils/keyboard.ts.
+import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { keyboardOverlap } from '../../utils/keyboard';
+import {
+  Dimensions,
+  Keyboard,
+  LayoutAnimation,
+  Platform,
+  type KeyboardEvent,
+} from 'react-native';
+
+/** Name of the button a form shows while the keyboard is up (a number pad has no key to hide it). */
+export const HIDE_KEYBOARD_LABEL = 'Hide keyboard';
+
+/** What a view answers when asked where it is in the window. */
+interface Measurable {
+  measureInWindow: (
+    callback: (x: number, y: number, width: number, height: number) => void,
+  ) => void;
+}
+
+/** A view's top edge and height in window coordinates; false when `target` can't be measured. */
+export function measureInWindow(
+  target: unknown,
+  done: (frame: { y: number; height: number }) => void,
+): boolean {
+  const view = target as Partial<Measurable> | null | undefined;
+  if (!view || typeof view.measureInWindow !== 'function') return false;
+  view.measureInWindow((_x, y, _w, height) => done({ y, height }));
+  return true;
+}
+
+/** What a view answers when asked where it is from the top of the app's own root view. */
+interface MeasurableFromRoot {
+  measure: (
+    callback: (
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      pageX: number,
+      pageY: number,
+    ) => void,
+  ) => void;
+}
+
+/**
+ * Where a view is on the screen, in the coordinates the keyboard reports its top edge in.
+ *
+ * On iPhone that is what `measureInWindow` answers. On Android it is not: there `measureInWindow`
+ * counts from the top of the visible area, which starts under the status bar, while the keyboard
+ * reports its place from the top of the screen. The two differ by the height of the status bar,
+ * and a form placed with that answer leaves its Save button that far under the keyboard. The app
+ * draws edge to edge on Android, so its root view starts at the top of the screen and `measure`
+ * (which counts from the root view) gives the screen position.
+ */
+export function measureOnScreen(
+  target: unknown,
+  done: (frame: { y: number; height: number }) => void,
+  os: string = Platform.OS,
+): boolean {
+  if (os !== 'android') return measureInWindow(target, done);
+  const view = target as Partial<MeasurableFromRoot> | null | undefined;
+  if (!view || typeof view.measure !== 'function') return false;
+  view.measure((_x, _y, _w, height, _pageX, pageY) =>
+    done({ y: pageY, height }),
+  );
+  return true;
+}
+
+/** Where the keyboard's top edge is right now, or null while it is hidden. */
+export function currentKeyboardTop(): number | null {
+  const visible = typeof Keyboard.isVisible === 'function' ? Keyboard.isVisible() : false;
+  if (!visible) return null;
+  const y = typeof Keyboard.metrics === 'function' ? Keyboard.metrics()?.screenY : undefined;
+  return typeof y === 'number' && Number.isFinite(y) ? y : null;
+}
+
+/**
+ * The top edge of the system keyboard in window coordinates, or null while it is hidden. iOS
+ * says where the keyboard is going before it moves; Android says where it is once it is there.
+ */
+export function useKeyboardTop(): number | null {
+  // A view mounted while the keyboard is already up (a sheet's content that the sheet re-creates
+  // as it settles, seen on the Pixel) hears no event until the keyboard moves again: start from
+  // where the keyboard is now.
+  const [top, setTop] = useState<number | null>(currentKeyboardTop);
+  useEffect(() => {
+    const moved = (e: KeyboardEvent) => {
+      const y = e?.endCoordinates?.screenY;
+      const shown =
+        typeof y === 'number' && y < Dimensions.get('window').height;
+      if (Platform.OS === 'ios' && e?.duration) {
+        // Move with the keyboard instead of jumping ahead of it.
+        LayoutAnimation.configureNext({
+          duration: Math.max(e.duration, 10),
+          update: {
+            duration: Math.max(e.duration, 10),
+            type: LayoutAnimation.Types[e.easing] ?? 'keyboard',
+          },
+        });
+      }
+      setTop(shown ? y : null);
+    };
+    const hidden = () => setTop(null);
+    const subscriptions =
+      Platform.OS === 'ios'
+        ? [
+            Keyboard.addListener('keyboardWillChangeFrame', moved),
+            Keyboard.addListener('keyboardDidHide', hidden),
+          ]
+        : [
+            Keyboard.addListener('keyboardDidShow', moved),
+            Keyboard.addListener('keyboardDidHide', hidden),
+          ];
+    return () => subscriptions.forEach(s => s?.remove?.());
+  }, []);
+  return top;
+}
+
+/** How long a sheet takes to settle after the keyboard moves it (it extends to full height). */
+export const SETTLE_MS = 350;
+
+/** When to measure again after the keyboard moves (ms). */
+const SETTLE_TIMES = [SETTLE_MS, 2 * SETTLE_MS, 4 * SETTLE_MS];
+
+/**
+ * How much of the view in `frameRef` the keyboard covers, measured in the keyboard's own
+ * coordinates, again after layouts and once a sheet has settled. Give the measured view a fixed
+ * size (flex: 1) and put the room below it inside: then measuring again gives the same answer.
+ * `place` measures now (pass it as the view's onLayout).
+ */
+export function useKeyboardOverlap(frameRef: RefObject<unknown>): {
+  keyboardTop: number | null;
+  shown: boolean;
+  overlap: number;
+  place: () => void;
+} {
+  const keyboardTop = useKeyboardTop();
+  const [overlap, setOverlap] = useState(0);
+  const place = useCallback(() => {
+    if (keyboardTop === null) {
+      setOverlap(0);
+      return;
+    }
+    measureOnScreen(frameRef.current, frame => setOverlap(keyboardOverlap(frame, keyboardTop)));
+  }, [keyboardTop, frameRef]);
+  useEffect(() => {
+    place();
+    if (keyboardTop === null) return undefined;
+    // Again while a sheet settles: one that opens with a field already focused is still being
+    // laid out and moved (on the UI thread, which fires no layout event) when the keyboard
+    // arrives, and the first answers are too small (seen on the Pixel: footer under the keyboard).
+    const timers = SETTLE_TIMES.map(ms => setTimeout(place, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [place, keyboardTop]);
+  return { keyboardTop, shown: keyboardTop !== null, overlap, place };
+}

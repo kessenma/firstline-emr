@@ -575,6 +575,13 @@
       "when": 1797742872071,
       "tag": "0081_surgery_clearance",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797825503980,
+      "tag": "0082_drop_unused_sync_views",
+      "breakpoints": true
     }
   ]
 }

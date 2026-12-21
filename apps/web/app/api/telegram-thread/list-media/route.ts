@@ -1,5 +1,6 @@
 // app/api/telegram-thread/list-media/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { telegramThreads, type TelegramMessage } from "@/db/schema";
@@ -44,6 +45,9 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
+
+    const threadDenied = await denyUnlessThreadAccess(session, chatId);
+    if (threadDenied) return threadDenied;
 
     // Validate chat ID
     const validation = validateTelegramChatId(chatId);

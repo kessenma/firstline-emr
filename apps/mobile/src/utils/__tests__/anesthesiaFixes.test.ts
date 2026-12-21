@@ -14,7 +14,7 @@ import {
 } from '@firstline/shared/anesthesia';
 import { anesCase, at, dose, event, reading, record } from '@firstline/shared/anesthesia/testing';
 import { dosesCounted, replacedDose } from '../anesthesia/doseForm';
-import { REVEAL_MARGIN, fieldWithButton, keyboardOverlap, revealOffset } from '../anesthesia/keyboard';
+import { REVEAL_MARGIN, fieldWithButton, keyboardOverlap, revealOffset } from '../keyboard';
 import { BUILT_IN_LISTS, drugMarksFromRows, resolveLists } from '../anesthesia/lists';
 import { runningNow } from '../anesthesia/running';
 

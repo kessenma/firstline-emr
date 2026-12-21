@@ -12,6 +12,7 @@
 // descriptors drop straight into either.
 
 import { MESSAGING_CHANNELS, type MessagingChannel } from '../messaging/channels';
+import { PRESCRIBING_REFUSED_MESSAGE } from './prescribing';
 
 /** The variants both platforms' toast components implement. */
 export type PrescriptionToastVariant = 'success' | 'destructive';
@@ -34,7 +35,23 @@ export type PrescriptionSendFailureReason =
   | 'no-channel'
   | 'no-thread'
   | 'missing-link'
+  | 'not-allowed'
   | 'unknown';
+
+const SERVER_SEND_REASONS: readonly PrescriptionSendFailureReason[] = [
+  'no-channel',
+  'no-thread',
+  'missing-link',
+  'not-allowed',
+];
+
+/** The failure reason in a refused send's answer body (`reason`), else 'unknown'. */
+export function prescriptionSendFailureFrom(body: unknown): PrescriptionSendFailureReason {
+  const reason = (body as { reason?: unknown } | null | undefined)?.reason;
+  return SERVER_SEND_REASONS.includes(reason as PrescriptionSendFailureReason)
+    ? (reason as PrescriptionSendFailureReason)
+    : 'unknown';
+}
 
 /** One line, for an inline warning under the button. */
 export function describePrescriptionSendFailure(
@@ -49,6 +66,8 @@ export function describePrescriptionSendFailure(
       return 'No conversation exists with this patient yet, so there is nowhere to send the link.';
     case 'missing-link':
       return 'This prescription has no patient link. Re-create it, then send again.';
+    case 'not-allowed':
+      return PRESCRIBING_REFUSED_MESSAGE;
     case 'unknown':
       return 'Could not send the prescription. Please try again.';
     default:

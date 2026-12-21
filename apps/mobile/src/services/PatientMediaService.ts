@@ -4,6 +4,7 @@
 import { getApiUrl } from '../config';
 import { getStoredToken } from '../utils/storage';
 import { assertUploadAllowed } from './demoUploads';
+import { readFailure } from '../utils/apiFailure';
 import {
   getSignedUrl as mediaGetSignedUrl,
   fetchMedia,
@@ -33,6 +34,59 @@ export async function downloadAndCachePatientPhoto(
   return fetchMedia(filePath, service);
 }
 
+/** The answer to one photo upload, with the status a queue needs to decide retry vs refused. */
+export type PhotoSendResult =
+  | { ok: true; filePath: string; signedUrl: string; mediaId?: string }
+  | { ok: false; status: number; message: string };
+
+/**
+ * Send a patient photo (POST /api/patient/{id}/upload-photo). `status` 0 = no answer.
+ * On a demo server the file is not sent: throws DemoBlockedError.
+ */
+export async function sendPatientPhoto(
+  patientId: string,
+  fileUri: string,
+  fileName?: string,
+): Promise<PhotoSendResult> {
+  assertUploadAllowed();
+  const token = await getStoredToken();
+  if (!token) return { ok: false, status: 401, message: 'Not signed in' };
+
+  const name = fileName || `photo_${Date.now()}.jpg`;
+  const mimeType = name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
+
+  const formData = new FormData();
+  formData.append('file', {
+    uri: fileUri,
+    type: mimeType,
+    name,
+  } as any);
+
+  let response: Response;
+  try {
+    response = await fetch(getApiUrl(`/patient/${patientId}/upload-photo`), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
+  } catch {
+    return { ok: false, status: 0, message: 'No connection to the server' };
+  }
+
+  if (!response.ok) {
+    console.error('[PatientMedia] Upload failed:', response.status);
+    return { ok: false, status: response.status, message: await readFailure(response, 'Upload failed') };
+  }
+
+  const data = await response.json();
+  return {
+    ok: true,
+    filePath: data.filePath,
+    signedUrl: data.signedUrl,
+    mediaId: typeof data.mediaId === 'string' ? data.mediaId : undefined,
+  };
+}
+
 /**
  * Upload a patient photo via the API.
  * Returns { filePath, signedUrl } on success.
@@ -42,44 +96,14 @@ export async function uploadPatientPhoto(
   patientId: string,
   fileUri: string,
   fileName?: string,
-): Promise<{ filePath: string; signedUrl: string } | null> {
+): Promise<{ filePath: string; signedUrl: string; mediaId?: string } | null> {
   if (!patientId || !fileUri) return null;
   assertUploadAllowed();
 
   try {
-    const token = await getStoredToken();
-    if (!token) return null;
-
-    const name = fileName || `photo_${Date.now()}.jpg`;
-    const mimeType = name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
-
-    const formData = new FormData();
-    formData.append('file', {
-      uri: fileUri,
-      type: mimeType,
-      name,
-    } as any);
-
-    const response = await fetch(
-      getApiUrl(`/patient/${patientId}/upload-photo`),
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      },
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('[PatientMedia] Upload failed:', response.status, errorText);
-      return null;
-    }
-
-    const data = await response.json();
-    return {
-      filePath: data.filePath,
-      signedUrl: data.signedUrl,
-    };
+    const result = await sendPatientPhoto(patientId, fileUri, fileName);
+    if (!result.ok) return null;
+    return { filePath: result.filePath, signedUrl: result.signedUrl, mediaId: result.mediaId };
   } catch (err) {
     console.error('[PatientMedia] Upload error:', err);
     return null;

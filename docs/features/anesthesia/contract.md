@@ -650,7 +650,7 @@ whether the hand mark is offered now.
 ### Setting the status
 
 The routes that store a patient's status ask before a patient who is not cleared becomes
-"Pre-Op / Cleared": `PATCH /api/patient/{id}`, `PATCH /api/patient`, `PATCH /api/patient/assign`,
+"Pre-Op / Cleared": `PATCH /api/patient/{id}`,
 and for a new patient `POST /api/patient` and `POST /api/patient/drafts/publish`. Any other
 status change, and a move back to cleared from a later status, is not asked about.
 

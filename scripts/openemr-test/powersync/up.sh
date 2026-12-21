@@ -179,8 +179,8 @@ fi
 psql_admin "$DB" <<'SQL'
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'powersync_publication') THEN
-    CREATE PUBLICATION powersync_publication FOR ALL TABLES;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'powersync') THEN
+    CREATE PUBLICATION powersync FOR ALL TABLES;
   END IF;
 END
 $$;

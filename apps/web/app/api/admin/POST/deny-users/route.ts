@@ -7,8 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { and, inArray, isNull } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { disconnectStaffBot } from "@/lib/staff-bot/linking";
-import { nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { denyAccounts } from "@/lib/account/denyAccounts";
 import { isDemo } from "@/lib/demo/config";
 import { demoBlocked } from "@/lib/demo/http";
 
@@ -45,21 +44,9 @@ export async function POST(request: NextRequest) {
       if (waiting.length !== wanted.size) return demoBlocked();
     }
 
-    // Update users to set authorized to false and add denialDate
-    const result = await db
-      .update(users)
-      .set({
-        authorized: false,
-        // Ends the account's phone sessions, also if it is approved again later.
-        tokenVersion: nextTokenVersion(),
-        denialDate: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(inArray(users.id, userIds));
-
-    // A denied account keeps no Telegram connection. Nothing more is sent to
-    // it (the notifications server also checks the account at send time).
-    await disconnectStaffBot(userIds);
+    // Not approved any more; phone and web sessions, push devices, care teams,
+    // conversations and the staff-bot link end with it (lib/account/denyAccounts.ts).
+    await denyAccounts(userIds, session.userId);
 
     return NextResponse.json({
       message: "Users denied successfully",

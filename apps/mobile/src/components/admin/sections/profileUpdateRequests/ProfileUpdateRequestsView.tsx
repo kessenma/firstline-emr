@@ -332,7 +332,11 @@ export default function ProfileUpdateRequestsView() {
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.modalBody}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              style={styles.modalBody}
+            >
               {/* User Info */}
               <View style={styles.detailSection}>
                 <Text style={[styles.detailSectionTitle, { color: colors.text }]}>

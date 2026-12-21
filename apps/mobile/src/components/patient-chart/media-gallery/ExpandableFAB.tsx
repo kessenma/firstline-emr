@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/media-gallery/ExpandableFAB.tsx
 // Expandable floating action button: Plus icon expands to Camera, Gallery, Document options
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useContext } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Plus, Camera, Images, File, ImagePlus } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useInsideBottomSheet } from '../../insideBottomSheet';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 
 interface ExpandableFABProps {
@@ -55,6 +57,11 @@ export const ExpandableFAB: React.FC<ExpandableFABProps> = ({
   disabled = false,
 }) => {
   const colors = useThemeColors();
+  // In the full-height Media sheet the FAB would sit on the home indicator / navigation bar;
+  // in the chart the view already ends above the chart's own bar.
+  // (Read from the context: 0 where no provider is mounted, as in some tests.)
+  const insets = useContext(SafeAreaInsetsContext);
+  const bottomInset = useInsideBottomSheet() ? insets?.bottom ?? 0 : 0;
   const progress = useSharedValue(0);
 
   const isOpen = () => progress.value > 0.5;
@@ -109,7 +116,8 @@ export const ExpandableFAB: React.FC<ExpandableFABProps> = ({
       </Animated.View>
 
       {/* Option labels + main FAB */}
-      <View style={styles.anchor} pointerEvents="box-none">
+      {/* UI-5 */}
+      <View style={[styles.anchor, { bottom: spacing.lg + bottomInset }]} pointerEvents="box-none">
         {options.map(({ label, icon: Icon, onPress, style }) => (
           <Animated.View key={label} style={[styles.optionRow, style]} pointerEvents="box-none">
             <Pressable
