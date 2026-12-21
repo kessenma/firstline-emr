@@ -3,7 +3,7 @@
 
 // apps/web/components/adminDashboard/sections/userProfileAdminViewModel.ts
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import { useForm } from "react-hook-form"
 import {
     type UserProfileFormValues,
@@ -15,6 +15,7 @@ import { useSession } from "next-auth/react"
 import { useToast } from "@/components/hooks/useToast"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import { useProfileMedicalLicense } from "@/components/user-profile/viewModel/useProfileMedicalLicense"
+import { mayResetForm, profilePatchBody } from "@/components/user-profile/viewModel/profilePatch"
 
 export function useUserProfileAdminViewModel(userId?: string): UserProfileViewModel {
     const { data: session, status: sessionStatus } = useSession()
@@ -25,6 +26,8 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
     const [profile, setProfile] = useState<UserProfileFormValues | null>(null)
     const [isLoading, setIsLoading] = useState(false)
     const [isEditing, setIsEditing] = useState(false)
+    const isEditingRef = useRef(isEditing)
+    isEditingRef.current = isEditing
     const [isCopied, setIsCopied] = useState(false)
     const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
     const [specialties, setSpecialties] = useState<string[]>([])
@@ -36,12 +39,16 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
         }
     }, [profile?.languages])
 
+    // Keyed on the signed-in user's id and token, not the session object: next-auth hands out
+    // a new session on every tab focus, which reloaded this and reset the form (ST-19).
+    const sessionUserId = session?.user?.id
+    const sessionToken = session?.user?.token
     const fetchProfile = useCallback(async () => {
         if (sessionStatus === "loading") {
              return;
         }
 
-        if (userId && session?.user) {
+        if (userId && sessionUserId) {
             setIsLoading(true)
             setStatus("loading")
             try {
@@ -53,8 +60,8 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
                 }
 
                 // Add authorization token if available
-                if (session.user.token) {
-                    headers["Authorization"] = `Bearer ${session.user.token}`
+                if (sessionToken) {
+                    headers["Authorization"] = `Bearer ${sessionToken}`
                 }
 
                 const res = await fetch(endpoint, { headers })
@@ -63,10 +70,14 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
                     throw new Error("Failed to fetch user")
                 }
                 const data = await res.json()
-                setProfile(data)
-                setSpecialties(data.doctorSpecialty || [])
-                setLanguages(data.languages || [])
-                methods.reset(data)
+                // While editing, the loaded copy is what Save compares against: leave both
+                // it and the form alone (ST-19).
+                if (mayResetForm(isEditingRef.current)) {
+                    setProfile(data)
+                    setSpecialties(data.doctorSpecialty || [])
+                    setLanguages(data.languages || [])
+                    methods.reset(data)
+                }
                 setStatus("success")
             } catch (error) {
                 console.error("Error fetching user:", error)
@@ -77,12 +88,12 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
         } else {
             setStatus("error")
         }
-    }, [userId, session?.user, methods, sessionStatus])
+    }, [userId, sessionUserId, sessionToken, methods, sessionStatus])
 
     // Add useEffect to call fetchProfile when component mounts or userId/session changes
     useEffect(() => {
         fetchProfile()
-    }, [fetchProfile, userId, session?.user?.token])
+    }, [fetchProfile])
 
     const handleEdit = useCallback(() => setIsEditing(true), [])
 
@@ -116,24 +127,33 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
                     headers["Authorization"] = `Bearer ${session.user.token}`
                 }
 
+                // Only what the admin changed (ST-21): the whole form carried every value it
+                // loaded, so a change made elsewhere meanwhile was written back.
+                const body = profilePatchBody(profile ?? {}, {
+                    ...data,
+                    doctorSpecialty: specialties,
+                    languages: data.languages || [], // Get languages from form data instead of state
+                })
+                if (Object.keys(body).length === 0) {
+                    setIsEditing(false)
+                    setIsLoading(false)
+                    return
+                }
                 const response = await fetch(endpoint, {
                     method: "PATCH",
                     headers,
-                    body: JSON.stringify({
-                        ...data,
-                        doctorSpecialty: specialties,
-                        languages: data.languages || [], // Get languages from form data instead of state
-                    }),
+                    body: JSON.stringify(body),
                 })
 
                 if (response.ok) {
                     const updatedProfile = await response.json()
-                    console.log("Updated user data:", updatedProfile)
+                    console.log("Updated user fields:", Object.keys(body))
 
-                    setProfile(updatedProfile)
+                    const merged = { ...(profile ?? {}), ...updatedProfile }
+                    setProfile(merged)
                     setSpecialties(updatedProfile.doctorSpecialty || [])
                     setLanguages(updatedProfile.languages || [])
-                    methods.reset(updatedProfile)
+                    methods.reset(merged)
 
                     setToast({
                         title: "Success",
@@ -158,7 +178,7 @@ export function useUserProfileAdminViewModel(userId?: string): UserProfileViewMo
             }
             setIsLoading(false)
         },
-        [session?.user, setToast, methods, specialties],
+        [session?.user, setToast, methods, specialties, profile],
     )
 
     const copyToClipboard = useCallback(() => {
