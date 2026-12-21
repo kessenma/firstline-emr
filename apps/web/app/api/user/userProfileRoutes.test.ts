@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import jwt from "jsonwebtoken";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-user-profile-route-0123456";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-user-profile-route";
@@ -165,5 +166,62 @@ describe("GET /api/user/[id]", () => {
   test("another staff member is refused, and no session is 401", async () => {
     expect((await getProfile(NOOR, bearerFor(SAMI))).status).toBe(403);
     expect((await getProfile(NOOR)).status).toBe(401);
+  });
+});
+
+describe("GET /api/user/[id]: a refused session says why (code)", () => {
+  const refusal = async (res: Response) => {
+    expect(res.status).toBe(401);
+    return res.json();
+  };
+  const user = (id: string) => state.users.find((u) => u.id === id)!;
+
+  test("no token, a made-up token or an expired one: SESSION_EXPIRED", async () => {
+    expect(await refusal(await getProfile(NOOR))).toEqual({
+      error: "Unauthorized",
+      code: "SESSION_EXPIRED",
+    });
+    expect((await refusal(await getProfile(NOOR, "not-a-token"))).code).toBe("SESSION_EXPIRED");
+    const expired = jwt.sign(
+      { id: NOOR, email: "noor@example.test", purpose: "api_session", tv: 3 },
+      process.env.JWT_SECRET as string,
+      { algorithm: "HS256", expiresIn: -60 },
+    );
+    expect((await refusal(await getProfile(NOOR, expired))).code).toBe("SESSION_EXPIRED");
+  });
+
+  test("the token's account was deleted: ACCOUNT_REMOVED", async () => {
+    const token = bearerFor(NOOR);
+    state.users = state.users.filter((u) => u.id !== NOOR);
+    expect(await refusal(await getProfile(NOOR, token))).toEqual({
+      error: "Unauthorized",
+      code: "ACCOUNT_REMOVED",
+    });
+  });
+
+  test("the account is no longer approved (pending or denied): ACCOUNT_NOT_APPROVED", async () => {
+    const token = bearerFor(NOOR);
+    (user(NOOR) as { authorized: boolean | null }).authorized = false;
+    expect((await refusal(await getProfile(NOOR, token))).code).toBe("ACCOUNT_NOT_APPROVED");
+    (user(NOOR) as { authorized: boolean | null }).authorized = null;
+    expect((await refusal(await getProfile(NOOR, token))).code).toBe("ACCOUNT_NOT_APPROVED");
+  });
+
+  test("the token version was raised (password change, sign out everywhere): SIGNED_OUT_ELSEWHERE", async () => {
+    const token = bearerFor(NOOR);
+    user(NOOR).tokenVersion = 4;
+    expect((await refusal(await getProfile(NOOR, token))).code).toBe("SIGNED_OUT_ELSEWHERE");
+  });
+
+  test("the code describes the token's own account, never the one in the address", async () => {
+    // Sami's stale token asking about Noor, whose account is gone: Sami's reason.
+    const samiToken = bearerFor(SAMI);
+    user(SAMI).tokenVersion = 4;
+    state.users = state.users.filter((u) => u.id !== NOOR);
+    expect((await refusal(await getProfile(NOOR, samiToken))).code).toBe("SIGNED_OUT_ELSEWHERE");
+    // Without a usable token nothing is said about the account in the address.
+    expect((await refusal(await getProfile(NOOR))).code).toBe("SESSION_EXPIRED");
+    // A good session asking about a removed account is not a session problem.
+    expect((await getProfile(NOOR, bearerFor(ADMIN))).status).toBe(404);
   });
 });

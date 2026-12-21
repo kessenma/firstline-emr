@@ -31,6 +31,7 @@ export function dalStandIn(currentSession: () => unknown) {
     verifySession: forward("verifySession", async () => currentSession()),
     requireAdmin: forward("requireAdmin", async () => currentSession()),
     requireAccountType: forward("requireAccountType", async () => currentSession()),
+    sessionEndReason: forward("sessionEndReason", async () => (currentSession() ? null : "expired")),
     hasAccountType: (...args: unknown[]) => {
       if (handedOver && real) return real.hasAccountType(...args);
       throw new Error("hasAccountType is not part of this stand-in");

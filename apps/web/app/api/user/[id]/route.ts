@@ -1,6 +1,6 @@
 // apps/web/app/api/user/[id]/route.ts
 import { type NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
@@ -8,7 +8,7 @@ import { users, userProfileLogs, userSettings } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
-import { ADMIN_APPROVAL_REQUIRED } from "@firstline/shared/user";
+import { ADMIN_APPROVAL_REQUIRED, SESSION_END_CODES } from "@firstline/shared/user";
 import {
   checkGender,
   checkStoredValue,
@@ -63,7 +63,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const session = await verifySessionFromRequest(request);
 
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // The phone asks this route whether its session still holds: say why it doesn't,
+    // from the presented session's own account (never the id in the URL).
+    const reason = await sessionEndReason(request);
+    return NextResponse.json(
+      reason
+        ? { error: "Unauthorized", code: SESSION_END_CODES[reason] }
+        : { error: "Unauthorized" },
+      { status: 401 },
+    );
   }
 
   const isOwnProfile = session.userId === userId;
