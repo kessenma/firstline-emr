@@ -2,6 +2,8 @@
 import { storageUtils } from '../../utils/storage';
 import { getApiUrl } from '../../config';
 import { DemoBlockedError, demoBlockedMessage } from '../demoBlocked';
+import { failureMessage } from '../apiFailure';
+import type { AdminUserChanges } from '../adminUserEdit';
 import {
   buildQueryParams,
   validatePagination,
@@ -63,15 +65,28 @@ class AdminApiClient {
       },
     });
     if (!response.ok) {
-      const text = await response.text();
+      const text = await response.text().catch(() => '');
       // A demo server's "not allowed": its plain text, not the raw JSON body.
       const demoMessage = demoBlockedMessage(response.status, text);
       if (demoMessage) throw new DemoBlockedError(demoMessage);
-      throw new Error(
-        text || `Request failed: ${response.status} ${response.statusText}`,
-      );
+      // The server's own sentence when it sent one; never a raw body (a 404 is an HTML page).
+      throw new Error(failureMessage(response.status, text, 'Request failed'));
     }
     return response.json();
+  }
+
+  /**
+   * Change another person's profile as the admin: PATCH /api/user/{id}, which writes the
+   * change to that person's profile log. Send only the fields that changed.
+   */
+  async updateUser(
+    userId: string,
+    changes: AdminUserChanges,
+  ): Promise<AdminUserChanges & { id: string }> {
+    return this.request(`/user/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    });
   }
 
   async getExistingAdmins(): Promise<AdminListResponse> {

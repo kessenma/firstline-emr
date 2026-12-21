@@ -27,6 +27,7 @@ import {
   ConfirmDialog,
 } from '../../shared';
 import type { ExistingUserSummary } from '../../../../types/admin';
+import type { AdminUserChanges } from '../../../../utils/adminUserEdit';
 import { UserDetailsModal } from './UserDetailsModal';
 import { Card, CardContent, Input } from '../../../ui';
 
@@ -84,18 +85,22 @@ export const ExistingUsersView: React.FC = () => {
     }
   };
 
-  const handleUpdateUser = async (
-    userId: string,
-    data: Partial<ExistingUserSummary>,
-  ) => {
+  // Throws after the alert, so the form stays open with the admin's edits.
+  const handleUpdateUser = async (userId: string, changes: AdminUserChanges) => {
     try {
-      await updateUser(userId, data);
-      setShowDetailsModal(false);
-      setSelectedUser(null);
-      Alert.alert('Success', 'User updated successfully');
-    } catch {
-      Alert.alert('Error', 'Failed to update user. Please try again.');
+      await updateUser(userId, changes);
+    } catch (err) {
+      Alert.alert(
+        ...failedActionAlert(
+          err,
+          `Couldn't save: ${err instanceof Error ? err.message : 'please try again.'}`,
+        ),
+      );
+      throw err;
     }
+    setShowDetailsModal(false);
+    setSelectedUser(null);
+    Alert.alert('Saved', 'The change shows in the list once it has synced.');
   };
 
   const renderFilterTab = (

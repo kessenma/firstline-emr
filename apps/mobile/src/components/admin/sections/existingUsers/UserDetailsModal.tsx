@@ -17,12 +17,13 @@ import { X, Save, User, Mail, MapPin, Calendar, Briefcase } from 'lucide-react-n
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius, shadows } from '../../../../utils/theme';
 import type { ExistingUserSummary } from '../../../../types/admin';
+import { adminUserEdit, type AdminUserChanges } from '../../../../utils/adminUserEdit';
 
 interface UserDetailsModalProps {
   visible: boolean;
   user: ExistingUserSummary;
   onClose: () => void;
-  onSave: (userId: string, data: Partial<ExistingUserSummary>) => Promise<void>;
+  onSave: (userId: string, changes: AdminUserChanges) => Promise<void>;
 }
 
 export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
@@ -38,36 +39,33 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   // Form state
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
-  const [email, setEmail] = useState(user.email);
   const [accountType, setAccountType] = useState(user.accountType);
 
   // Reset form when user changes
   useEffect(() => {
     setFirstName(user.firstName);
     setLastName(user.lastName);
-    setEmail(user.email);
     setAccountType(user.accountType);
     setIsEditing(false);
   }, [user]);
 
   const handleSave = async () => {
-    // Validate
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      Alert.alert('Validation Error', 'Please fill in all required fields');
+    const edit = adminUserEdit(user, { firstName, lastName });
+    if (edit.kind === 'invalid') {
+      Alert.alert('Validation Error', edit.message);
+      return;
+    }
+    if (edit.kind === 'unchanged') {
+      setIsEditing(false);
       return;
     }
 
     try {
       setIsSaving(true);
-      await onSave(user.id, {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        accountType,
-      });
+      await onSave(user.id, edit.changes);
       setIsEditing(false);
     } catch {
-      // Error handled by parent
+      // The parent showed the failure; the form keeps the edits.
     } finally {
       setIsSaving(false);
     }
@@ -77,7 +75,6 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
     // Reset form
     setFirstName(user.firstName);
     setLastName(user.lastName);
-    setEmail(user.email);
     setAccountType(user.accountType);
     setIsEditing(false);
   };
@@ -181,7 +178,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                   {/* Email */}
                   <View style={styles.field}>
                     <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      Email *
+                      Email
                     </Text>
                     <View style={styles.fieldWithIcon}>
                       <Mail size={16} color={colors.textSecondary} />
@@ -194,15 +191,17 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                             borderColor: colors.border,
                           },
                         ]}
-                        value={email}
-                        onChangeText={setEmail}
-                        editable={isEditing}
-                        placeholder="Enter email"
-                        placeholderTextColor={colors.textSecondary}
+                        value={user.email}
+                        editable={false}
                         keyboardType="email-address"
                         autoCapitalize="none"
                       />
                     </View>
+                    {isEditing && (
+                      <Text style={[styles.fieldNote, { color: colors.textSecondary }]}>
+                        The email address can't be changed here.
+                      </Text>
+                    )}
                   </View>
 
                   {/* Account Type */}
@@ -409,6 +408,11 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
     marginBottom: spacing.xs,
+  },
+  fieldNote: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    marginTop: spacing.xs,
   },
   input: {
     paddingHorizontal: spacing.md,

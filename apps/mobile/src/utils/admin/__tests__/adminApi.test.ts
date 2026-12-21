@@ -1,10 +1,5 @@
 // apps/mobile/src/utils/admin/__tests__/adminApi.test.ts
 import { adminApi } from '../adminApi';
-declare const jest: any;
-declare const describe: any;
-declare const it: any;
-declare const expect: any;
-declare const beforeEach: any;
 
 jest.mock('../../../utils/storage', () => ({
   storageUtils: {
@@ -12,49 +7,70 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
+function answer(status: number, body: unknown) {
+  const text = typeof body === 'string' ? body : JSON.stringify(body);
+  return jest.fn().mockResolvedValue({
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: '',
+    json: async () => JSON.parse(text),
+    text: async () => text,
+  });
+}
+
+const lastCall = () => (globalThis.fetch as jest.Mock).mock.calls[0];
+
 describe('adminApi', () => {
   beforeEach(() => {
-    jest.resetAllMocks();
+    jest.clearAllMocks();
   });
 
   it('adds Authorization header when token is present', async () => {
-    const mockResponse = { admins: [] };
-    (globalThis as any).fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => mockResponse,
-      status: 200,
-      statusText: 'OK',
-    });
+    (globalThis as any).fetch = answer(200, { admins: [] });
 
     const result = await adminApi.getExistingAdmins();
     expect(result.admins).toEqual([]);
-    const calledArgs = (globalThis.fetch as any).mock.calls[0];
-    const headers = calledArgs[1].headers as Record<string, string>;
+    const headers = lastCall()[1].headers as Record<string, string>;
     expect(headers.Authorization).toBe('Bearer test-token');
   });
 
   it('builds query params for searchAdmins', async () => {
-    const mockResponse = { admins: [] };
-    (globalThis as any).fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => mockResponse,
-      status: 200,
-      statusText: 'OK',
-    });
+    (globalThis as any).fetch = answer(200, { admins: [] });
 
     await adminApi.searchAdmins('john@example.com');
-    const url = (globalThis.fetch as any).mock.calls[0][0] as string;
-    expect(url).toContain('/api/admin/GET/admin-mgmt-search?search=john%40example.com');
+    expect(lastCall()[0]).toContain('/api/admin/GET/admin-mgmt-search?search=john%40example.com');
   });
 
-  it('throws on non-ok response', async () => {
-    (globalThis as any).fetch = jest.fn().mockResolvedValue({
-      ok: false,
-      text: async () => 'Unauthorized',
-      status: 401,
-      statusText: 'Unauthorized',
-    });
+  it("throws the server's sentence on a refusal", async () => {
+    (globalThis as any).fetch = answer(403, { message: 'Unauthorized access' });
+    await expect(adminApi.getExistingAdmins()).rejects.toThrow('Unauthorized access');
+  });
 
-    await expect(adminApi.getExistingAdmins()).rejects.toThrow('Unauthorized');
+  it('never throws a raw HTML page', async () => {
+    (globalThis as any).fetch = answer(404, '<!DOCTYPE html><html><body>404</body></html>');
+    await expect(adminApi.getExistingAdmins()).rejects.toThrow('Request failed (404)');
+  });
+
+  it("throws the demo's own words for a demo refusal", async () => {
+    (globalThis as any).fetch = answer(403, {
+      error: 'Not available in the demo',
+      demo: true,
+      code: 'demo_blocked',
+    });
+    await expect(adminApi.getExistingAdmins()).rejects.toMatchObject({
+      name: 'DemoBlockedError',
+      message: 'Not available in the demo',
+    });
+  });
+
+  it('saves an edited user with PATCH /api/user/{id}, changed fields only', async () => {
+    (globalThis as any).fetch = answer(200, { id: 'u 1', firstName: 'Sarah' });
+
+    await adminApi.updateUser('u 1', { firstName: 'Sarah' });
+    const [url, init] = lastCall();
+    expect(url).toMatch(/\/api\/user\/u%201$/);
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual({ firstName: 'Sarah' });
+    expect(init.headers.Authorization).toBe('Bearer test-token');
   });
 });
