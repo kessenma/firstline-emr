@@ -3,6 +3,7 @@
 
 import { Dispatch, SetStateAction, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { clearCallDirectoryCache } from "@/stores/useCallDirectoryStore";
 import {
   LogOut,
   Settings,
@@ -286,6 +287,8 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
               size="sm"
               className="w-full justify-start text-sm"
               onClick={async () => {
+                // This browser's call directory cache is the signed-in person's: empty it first.
+                clearCallDirectoryCache();
                 await signOut({ callbackUrl: "/auth/login" });
               }}
             >
