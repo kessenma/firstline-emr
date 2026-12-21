@@ -1,8 +1,16 @@
-// Every URL the phone builds on getApiUrl() must not repeat /api (its base already ends in /api,
-// so '/api/x' requests /api/api/x, 404) and must name a route the web server has.
+// Every API path the phone names must exist on the web server, with the method the phone
+// uses, and paths built on getApiUrl() must not repeat /api (its base already ends in /api,
+// so '/api/x' requests /api/api/x, 404).
+//
+// The wide scan (@firstline/shared/api-scan) reads every string and template literal: paths
+// holding /api/ (`${getBaseUrl()}/api/x`, apiClient.post('/api/x')) and paths starting with
+// one of the server's top-level API folders (getApiUrl('/x'), adminApi.request('/admin/...'),
+// request('POST', '/staff-bot/x')). It fails for a call to a route that doesn't exist and
+// for a method the code names that the route doesn't export (edge audit API-23).
 import * as fs from 'fs';
 import * as path from 'path';
-import { webRouteExists } from '../../testing/webRoutes';
+import { scanApiCalls, type ApiCall } from '@firstline/shared/api-scan';
+import { webApiTopFolders, webRouteExists, webRouteTable } from '../../testing/webRoutes';
 
 const SRC = path.resolve(__dirname, '../..');
 
@@ -44,17 +52,37 @@ function findApiUrlUses(file: string, text: string): ApiUrlUse[] {
   return uses;
 }
 
-const uses = sourceFiles(SRC).flatMap((f) => findApiUrlUses(f, fs.readFileSync(f, 'utf8')));
+const files = sourceFiles(SRC).map((f) => ({ file: path.relative(SRC, f), text: fs.readFileSync(f, 'utf8') }));
+const uses = files.flatMap(({ file, text }) => findApiUrlUses(path.join(SRC, file), text));
 
-// Files whose calls name routes the server doesn't have, left as they are on purpose (none).
-const KNOWN_GAPS: string[] = [];
+const routes = webRouteTable();
+const topFolders = webApiTopFolders(routes);
+const calls: (ApiCall & { file: string })[] = files.flatMap(({ file, text }) =>
+  scanApiCalls(text, routes, { relativeTopFolders: topFolders }).map((c) => ({ ...c, file })),
+);
 
-describe('URLs built on getApiUrl()', () => {
-  it('finds the phone API calls (sanity check of the scanner)', () => {
+// Literals the scan reads as API paths that aren't calls. Each needs its reason; an entry
+// that no longer matches anything fails the last test, so the list can't go stale.
+const NOT_CALLS: { file: string; path: string; why: string }[] = [
+  { file: 'components/notification-sheets/AdminNotificationSheet.tsx', path: '/api/admin', why: "a notification's web page link (/admin...)" },
+  { file: 'utils/setupChecklist.ts', path: '/api/admin', why: "the server's web admin page, opened in the browser" },
+  { file: 'services/powersync/uploadRoutes.ts', path: '/api/anesthesia; the phone reads the synced rows', why: 'a sentence explaining a read-only table' },
+  { file: 'services/powersync/uploadRoutes.ts', path: '/api/user', why: 'the users upload base path; the row id is appended' },
+];
+
+const isNotCall = (c: { file: string; path: string }) =>
+  NOT_CALLS.some((n) => n.file === c.file && n.path === c.path);
+const describeCall = (c: ApiCall & { file: string }) =>
+  `${c.file}:${c.line} ${c.method} ${c.path}${c.routes.length ? ` (route has ${c.routes.flatMap((r) => r.methods).join('/')})` : ''}`;
+
+describe('phone API calls', () => {
+  it('finds the phone API calls (sanity check of the scanners)', () => {
     expect(uses.length).toBeGreaterThan(20);
+    expect(calls.length).toBeGreaterThan(200);
+    expect(topFolders).toEqual(expect.arrayContaining(['admin', 'patient', 'user', 'telegram-thread']));
   });
 
-  it('never repeat /api', () => {
+  it('never repeat /api on getApiUrl()', () => {
     const doubled = uses.filter((u) => /^\/api(\/|$)/.test(u.path));
     expect(doubled.map((u) => `${u.file}:${u.line} ${u.path}`)).toEqual([]);
   });
@@ -66,24 +94,21 @@ describe('URLs built on getApiUrl()', () => {
     expect(missing.map((u) => `${u.file}:${u.line} ${u.path}`)).toEqual([]);
   });
 
-  it('every other URL names a route the web server has, apart from the known gaps', () => {
-    const missing = uses.filter(
-      (u) =>
-        !u.path.startsWith('[param]') && // path built entirely at run time
-        !KNOWN_GAPS.some((gap) => u.file.endsWith(gap)) &&
-        !webRouteExists(`/api${u.path}`),
-    );
-    expect(missing.map((u) => `${u.file}:${u.line} ${u.path}`)).toEqual([]);
+  it('every call names a route the web server has', () => {
+    const missing = calls.filter((c) => c.routes.length === 0 && !isNotCall(c));
+    expect(missing.map(describeCall)).toEqual([]);
   });
 
-  it('known gaps are still gaps (remove an entry once its calls are fixed)', () => {
-    for (const gap of KNOWN_GAPS) {
-      const inFile = uses.filter((u) => u.file.endsWith(gap));
-      expect(inFile.some((u) => !webRouteExists(`/api${u.path}`))).toBe(true);
-    }
+  it('every call that names its method uses one the route exports', () => {
+    expect(calls.filter((c) => c.wrongMethod).map(describeCall)).toEqual([]);
   });
 
-  it('scanner reads all three forms', () => {
+  it('every NOT_CALLS entry still matches a literal (remove the ones that do not)', () => {
+    const stale = NOT_CALLS.filter((n) => !calls.some((c) => c.file === n.file && c.path === n.path));
+    expect(stale).toEqual([]);
+  });
+
+  it('getApiUrl scanner reads all three forms', () => {
     const text = [
       "fetch(getApiUrl('/api/a'))",
       'fetch(`${getApiUrl()}/b/${id}`)',
@@ -94,6 +119,20 @@ describe('URLs built on getApiUrl()', () => {
       '/api/a',
       '/b/[param]',
       '/api/c',
+    ]);
+  });
+
+  it('the wide scan catches the forms the getApiUrl scanner missed', () => {
+    const text = [
+      "await fetch(`${getBaseUrl()}/api/admin-signup/create-user`, { method: 'POST' });",
+      "return this.request('/admin/POST/image-storage/delete', { method: 'POST' });",
+      "await apiClient.post('/api/user-profile-logs', entry);",
+    ].join('\n');
+    const found = scanApiCalls(text, routes, { relativeTopFolders: topFolders });
+    expect(found.map((c) => [c.path, c.routes.length === 0, c.wrongMethod])).toEqual([
+      ['/api/admin-signup/create-user', true, false],
+      ['/api/admin/POST/image-storage/delete', true, false],
+      ['/api/user-profile-logs', false, true],
     ]);
   });
 });

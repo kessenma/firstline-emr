@@ -37,7 +37,8 @@
     "./demo": "./src/demo/index.ts",
     "./beta-features": "./src/beta-features/index.ts",
     "./anesthesia": "./src/anesthesia/index.ts",
-    "./anesthesia/testing": "./src/anesthesia/testing/index.ts"
+    "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
+    "./api-scan": "./src/api-scan/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0"
