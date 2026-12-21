@@ -40,8 +40,11 @@ bucket_definitions:
       # bucket below, not from here.
       - SELECT id as user_id FROM users WHERE id = request.user_id()
     data:
-      # Current user's profile (including authorized status)
-      - SELECT id, first_name, last_name, email, account_type, missions, authorized, approval_date, created_at, updated_at
+      # Current user's profile (including authorized status). The same columns as the
+      # users rows of `global` and `staff_directory`: a row several buckets send keeps
+      # only the copy with the newest operation, whole, so differing lists lose columns.
+      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+               image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
         WHERE id = bucket.user_id
 
@@ -117,21 +120,11 @@ bucket_definitions:
       - SELECT 'global' as global_id FROM admins WHERE user_id = request.user_id()
 
     data:
-      # All users (both pending and existing) - sync to 'users' table
-      - SELECT
-        id,
-        first_name,
-        last_name,
-        email,
-        account_type,
-        missions,
-        countries,
-        doctor_specialty,
-        medical_license,
-        created_at,
-        authorized,
-        approval_date,
-        denial_date
+      # All users (both pending and existing) - sync to 'users' table. Same columns as
+      # user_data and staff_directory (see user_data). medical_license isn't synced: no
+      # phone screen shows it.
+      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+               image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
         WHERE bucket.global_id = 'global'
 
@@ -146,30 +139,18 @@ bucket_definitions:
         FROM admins
         WHERE bucket.global_id = 'global'
 
-      # User settings (for admin to see user preferences).
+      # User settings (for admin to see user preferences). The same columns as
+      # user_data's user_settings (an admin's own row is in both; see user_data).
       # languages / countries / doctor_specialty are NOT here — migration 0045
       # dropped them from user_settings and made `users` the single source.
-      - SELECT
-        id,
-        user_id,
-        media_cache_enabled,
-        media_cache_wifi_only,
-        data_sync_wifi_only,
-        translation_model_wifi_only,
-        voice_sensitivity,
-        call_transcription_mode,
-        patient_chart_view,
-        push_notifications_enabled,
-        notify_internal_messages,
-        notify_patient_messages,
-        notify_patient_actions,
-        notify_calls,
-        quiet_hours_enabled,
-        quiet_hours_start,
-        quiet_hours_end,
-        quiet_hours_timezone,
-        created_at,
-        updated_at
+      - SELECT id, user_id,
+          media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
+          voice_sensitivity, call_transcription_mode,
+          patient_chart_view, unit_system,
+          push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
+          notify_calls,
+          quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
+          created_at, updated_at
         FROM user_settings
         WHERE bucket.global_id = 'global'
 
@@ -227,10 +208,17 @@ bucket_definitions:
         FROM missions
         WHERE bucket.global_id = 'global'
 
-      # All patients - full data for admin dashboard and patient chart (offline)
-      # IMPORTANT: Must use direct table reference (not view) to ensure
-      # 'patients' is included in PostgreSQL replication publication
-      - SELECT *
+      # All patients - full data for admin dashboard and patient chart (offline).
+      # The same column list as reference_data's patients (see there).
+      - SELECT id, first_name, last_name, mrn, phone, email, telegram_chat_id,
+               bmi, height_value, height_unit, weight_value, weight_unit, dob, gender,
+               country, city, language, occupation, chief_complaint, diagnosis,
+               diagnosis_cat, icd10, hospital, priority, specialties, status, baseline_ambu,
+               smoke_count, drink_count, other_drugs, coordinator_id, triaged_by, care_team,
+               is_patient, patient_relation, gender_preference, previously_registered,
+               scheduled_vid_chat, surgery_date, mission_id, dashboard_notes,
+               has_submitted_info, has_specialty_without_doctors, created_by_id,
+               created_at, updated_at
         FROM patients
         WHERE bucket.global_id = 'global'
 
@@ -246,12 +234,8 @@ bucket_definitions:
         WHERE bucket.global_id = 'global'
 
       # med_orders, rx_orders and rx_order_items are not here: admins get them
-      # from medication_orders, like every approved user.
-
-      # Patient media (photos, PDFs, etc.)
-      - SELECT *
-        FROM patient_media
-        WHERE bucket.global_id = 'global'
+      # from medication_orders, like every approved user. patient_media likewise
+      # comes from chart_media.
 
       # Internal message threads (staff-to-staff) — exclude messages JSON blob
       - SELECT id, title, participants, unread_count, status, last_activity,
@@ -300,8 +284,9 @@ bucket_definitions:
         FROM patient_care_team
         WHERE bucket.global_id = 'global'
 
-      # All care team conflicts
-      - SELECT *
+      # All care team conflicts (the same columns as user_care_team's)
+      - SELECT id, patient_id, conflicting_user_ids, status, resolved_by,
+               resolved_at, resolution_notes, created_at
         FROM care_team_conflicts
         WHERE bucket.global_id = 'global'
 
@@ -355,7 +340,20 @@ bucket_definitions:
 
       # All patients — synced to every user's local database
       # Visibility rules enforced in-app (triage sees all, doctors see assigned only)
-      - SELECT *
+      #
+      # Columns are listed (the same list as global's patients, and the phone's schema):
+      # not the Telegram access hash (server-side Telegram calls only; phones never use it,
+      # like invite_token below), not the six history columns (pmhx, pshx, famhx,
+      # allergies, current_meds, prev_meds: those are list rows now, clinical_lists).
+      - SELECT id, first_name, last_name, mrn, phone, email, telegram_chat_id,
+               bmi, height_value, height_unit, weight_value, weight_unit, dob, gender,
+               country, city, language, occupation, chief_complaint, diagnosis,
+               diagnosis_cat, icd10, hospital, priority, specialties, status, baseline_ambu,
+               smoke_count, drink_count, other_drugs, coordinator_id, triaged_by, care_team,
+               is_patient, patient_relation, gender_preference, previously_registered,
+               scheduled_vid_chat, surgery_date, mission_id, dashboard_notes,
+               has_submitted_info, has_specialty_without_doctors, created_by_id,
+               created_at, updated_at
         FROM patients
         WHERE bucket.ref_id = 'ref'
 
@@ -494,8 +492,9 @@ bucket_definitions:
   #
   # Non-admins otherwise only ever see their own `users` row (from user_data),
   # so without this the Contacts tab is empty offline. Admins already receive
-  # every user via the `global` bucket; the overlap is harmless — PowerSync
-  # merges rows by table+id across buckets.
+  # every user via the `global` bucket. A row sent by several buckets is NOT merged:
+  # the phone keeps the copy with the newest operation, whole, so every bucket that
+  # sends `users` lists the same columns (a test in uploadRoutes.test.ts checks it).
   #
   # `authorized = true`, never `IS NOT FALSE`: the column is nullable and NULL
   # rows exist for users who have never been reviewed. They must not be callable.
@@ -513,12 +512,29 @@ bucket_definitions:
         WHERE id = request.user_id() AND authorized = true
     data:
       # No google_image — `users` has only `image`; the Google avatar was never
-      # a column here.
-      - SELECT id, first_name, last_name, email, account_type,
-               doctor_specialty, image, missions,
-               authorized, created_at, updated_at
+      # a column here. The same columns as user_data and global (see user_data).
+      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+               image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
         WHERE bucket.dir_id = 'staff' AND authorized = true
+
+  # Patient photos and documents (patient_media: the storage path, not the file), for the
+  # chart's Images tab. Every approved user, the same audience and rule as reference_data,
+  # the way every patient and note goes to them; the file itself is fetched through the
+  # API, which checks access to the chart. Admins get these rows here too.
+  #
+  # A NEW bucket rather than rows on reference_data, so adding it downloads only these rows.
+  # Before it, only admins (through global) had them: everyone else saw a photo they
+  # uploaded until the chart was closed, then never again.
+  chart_media:
+    parameters:
+      # One shared bucket, for approved users only
+      - SELECT 'media' as media_id FROM users
+        WHERE id = request.user_id() AND authorized = true
+    data:
+      - SELECT id, patient_id, url, content_type, source, video_call_session_id, uploaded_at
+        FROM patient_media
+        WHERE bucket.media_id = 'media'
 
   # Clinical lists — problems, surgeries, family history, allergies, medicines as rows
   # (patient_list_items, OpenEMR compatibility Phase 1/5, D13).

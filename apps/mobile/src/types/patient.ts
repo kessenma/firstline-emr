@@ -31,7 +31,6 @@ export interface Patient {
   };
   email?: string;
   telegramChatId?: string;
-  telegramAccessHash?: string;
   bmi?: string;
   city?: string;
   country?: string;

@@ -55,7 +55,6 @@ const patients = new Table(
     phone: column.text, // JSON object as text
     email: column.text,
     telegram_chat_id: column.text,
-    telegram_access_hash: column.text,
     bmi: column.text,
     dob: column.text, // ISO timestamp
     gender: column.text, // 'Male' | 'Female' | 'Other' | 'Prefer Not to Say'
