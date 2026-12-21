@@ -1,11 +1,15 @@
-// Authenticator setup routes with a stand-in database (/api/auth/totp/setup +
-// verify-setup).
+// Authenticator routes with a stand-in database: setup (/api/auth/totp/setup +
+// verify-setup), the status and test answers, and removal (DELETE
+// /api/auth/totp).
 //
 // - An existing account gets an authenticator only from its own session (web
 //   cookie or Bearer token) or with the second-step setup token while it has
 //   none; the account comes from the signed setup token, never from the body.
 // - An email without an account (signup) still gets the checked secret back,
 //   and nothing is stored.
+// - Status and test answer only for the signed-in account.
+// - Removal needs the session plus a current code or the password, and keeps
+//   the last second step when the server requires one.
 import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -147,6 +151,9 @@ mock.module("@/lib/auth", () => ({ authOptions: {} }));
 type Handler = (req: Request) => Promise<Response>;
 let setup: Handler;
 let verifySetup: Handler;
+let status: Handler;
+let testCode: Handler;
+let remove: Handler;
 let bearerFor: (userId: string) => string;
 let setupTokenFor: (userId: string) => string;
 let encrypt: (raw: string) => { encrypted: string; iv: string; tag: string };
@@ -157,8 +164,14 @@ beforeAll(async () => {
   const { NextRequest } = await import("next/server");
   const s = await import("./setup/route");
   const v = await import("./verify-setup/route");
+  const t = await import("./test/route");
+  const d = await import("./route");
+  const st = await import("../2fa/status/route");
   setup = (req) => s.POST(new NextRequest(req));
   verifySetup = (req) => v.POST(new NextRequest(req));
+  testCode = (req) => t.POST(new NextRequest(req));
+  remove = (req) => d.DELETE(new NextRequest(req));
+  status = (req) => st.GET(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
   bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 0);
   const { signSecondStepSetupToken } = await import("@/lib/secondStepSetup");
@@ -409,5 +422,131 @@ describe("authenticator setup during signup (email without an account)", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).totpCredentialData).toBeDefined();
     expect(state.totp).toEqual([]);
+  });
+});
+
+describe("second-step status", () => {
+  test("anonymous callers get no per-email answer", async () => {
+    giveAuthenticator(RAMI);
+    const res = await status(request("GET", "/api/auth/2fa/status?email=rami%40example.test"));
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body.hasTotp).toBeUndefined();
+    expect(body.hasPasskey).toBeUndefined();
+  });
+
+  test("answers for the signed-in account, whatever email is asked about", async () => {
+    giveAuthenticator(RAMI);
+    const own = await status(request("GET", "/api/auth/2fa/status", undefined, bearerFor(LINA)));
+    expect(own.status).toBe(200);
+    expect((await own.json()).hasTotp).toBe(false);
+
+    const asked = await status(
+      request("GET", "/api/auth/2fa/status?email=rami%40example.test", undefined, bearerFor(LINA)),
+    );
+    expect((await asked.json()).hasTotp).toBe(false);
+
+    const rami = await status(request("GET", "/api/auth/2fa/status", undefined, bearerFor(RAMI)));
+    expect(await rami.json()).toMatchObject({ hasTotp: true, hasPasskey: false });
+  });
+});
+
+describe("test authenticator", () => {
+  test("needs the session and checks only that account's authenticator", async () => {
+    const raw = giveAuthenticator(RAMI);
+    const anonymous = await testCode(
+      request("POST", "/api/auth/totp/test", { email: "rami@example.test", code: codeFor(raw) }),
+    );
+    expect(anonymous.status).toBe(401);
+
+    const lina = await testCode(
+      request("POST", "/api/auth/totp/test", { email: "rami@example.test", code: codeFor(raw) }, bearerFor(LINA)),
+    );
+    expect(lina.status).toBe(400); // Lina has none; Rami's is never consulted
+
+    const rami = await testCode(request("POST", "/api/auth/totp/test", { code: codeFor(raw) }, bearerFor(RAMI)));
+    expect(await rami.json()).toEqual({ valid: true });
+  });
+});
+
+describe("removing the authenticator", () => {
+  const del = (body: unknown, bearer?: string) => remove(request("DELETE", "/api/auth/totp", body, bearer));
+
+  test("needs a session (401)", async () => {
+    const raw = giveAuthenticator(RAMI);
+    const res = await del({ code: codeFor(raw) });
+    expect(res.status).toBe(401);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+  });
+
+  test("needs a code or the password (400)", async () => {
+    giveAuthenticator(RAMI);
+    const res = await del({}, bearerFor(RAMI));
+    expect(res.status).toBe(400);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+  });
+
+  test("a wrong code or password keeps it", async () => {
+    const raw = giveAuthenticator(RAMI);
+    expect((await del({ code: wrongCodeFor(raw) }, bearerFor(RAMI))).status).toBe(400);
+    expect((await del({ password: "not the password" }, bearerFor(RAMI))).status).toBe(400);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+    expect(state.logs).toEqual([]);
+  });
+
+  test("wrong codes stop after the sign-in limit", async () => {
+    const raw = giveAuthenticator(RAMI);
+    for (let i = 0; i < 5; i++) await del({ code: wrongCodeFor(raw) }, bearerFor(RAMI));
+    const res = await del({ code: codeFor(raw) }, bearerFor(RAMI));
+    expect(res.status).toBe(429);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+  });
+
+  test("session plus a current code removes it and logs the change", async () => {
+    const raw = giveAuthenticator(RAMI);
+    state.users[0].twoFactorStatus = "active";
+    const res = await del({ code: codeFor(raw) }, bearerFor(RAMI));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ removed: true });
+    expect(activeTotpOf(RAMI)).toBeUndefined();
+    expect(state.users[0].twoFactorStatus).toBeNull();
+    expect(state.logs).toHaveLength(1);
+    expect(state.logs[0]).toMatchObject({ userId: RAMI, changedBy: RAMI });
+  });
+
+  test("session plus the password removes it", async () => {
+    giveAuthenticator(RAMI);
+    webSessionUser = RAMI;
+    const res = await del({ password: "correct horse battery" });
+    expect(res.status).toBe(200);
+    expect(activeTotpOf(RAMI)).toBeUndefined();
+  });
+
+  test("only the signed-in account's own authenticator", async () => {
+    const raw = giveAuthenticator(RAMI);
+    const res = await del({ code: codeFor(raw) }, bearerFor(LINA));
+    expect(res.status).toBe(404);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+  });
+
+  test("keeps the last second step when the server requires one", async () => {
+    process.env.REQUIRE_2FA_LOGIN = "true";
+    process.env.SKIP_2FA_IN_DEV = "false";
+    const raw = giveAuthenticator(RAMI);
+    const refused = await del({ code: codeFor(raw) }, bearerFor(RAMI));
+    expect(refused.status).toBe(409);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+
+    // With a passkey left it may go
+    state.passkeys.push({ userId: RAMI, isActive: true });
+    const res = await del({ code: codeFor(raw) }, bearerFor(RAMI));
+    expect(res.status).toBe(200);
+    expect(activeTotpOf(RAMI)).toBeUndefined();
+  });
+
+  test("the demo blocks removal like the other second-step changes", async () => {
+    const { demoDecision } = await import("@/lib/demo/policy");
+    expect(demoDecision("DELETE", "/api/auth/totp")).toBe("block");
+    expect(demoDecision("POST", "/api/auth/totp/verify-setup")).toBe("block");
   });
 });

@@ -73,6 +73,17 @@ export interface TotpVerifySetupRequest {
   userId?: string; // Older profile clients; only for the signed-in account
 }
 
+/** DELETE /api/auth/totp (signed in): a current code or the password. */
+export interface TotpRemoveRequest {
+  code?: string;
+  password?: string;
+}
+
+export interface TotpRemoveResponse {
+  removed?: boolean;
+  error?: string;
+}
+
 export interface TotpVerifySetupResponse {
   verified: boolean;
   totpCredentialData?: {

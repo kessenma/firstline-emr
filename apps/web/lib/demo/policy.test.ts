@@ -273,6 +273,7 @@ describe("demoDecision", () => {
     expect(demoDecision("POST", "/api/auth/signup")).toBe("block");
     expect(demoDecision("POST", "/api/auth/forgot-password/reset-password")).toBe("block");
     expect(demoDecision("POST", "/api/auth/totp/setup")).toBe("block");
+    expect(demoDecision("DELETE", "/api/auth/totp")).toBe("block");
     expect(demoDecision("POST", "/api/auth/webauthn/register/verify")).toBe("block");
     expect(demoDecision("DELETE", "/api/auth/webauthn/passkeys/abc")).toBe("block");
     expect(demoDecision("GET", "/api/auth/webauthn/passkeys")).toBe("allow");

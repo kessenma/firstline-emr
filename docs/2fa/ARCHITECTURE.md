@@ -91,6 +91,26 @@ The 2FA setup during signup:
 7. Client stores credential data in signup context
 8. On account creation, credential data is sent with signup payload and stored in DB
 
+The setup token names the account it is for (none for a new email). Steps 1 and 5 store nothing
+for an email without an account; for an existing account they need that account's own session
+(web cookie or phone Bearer token) or the second-step setup token below.
+
+## Adding or Removing an Authenticator on an Existing Account
+
+- **Setup** (`/api/auth/totp/setup` + `/verify-setup`): the account comes from the session or the
+  signed setup token, never from the request body. Without a session, the client sends
+  `registrationToken`: the second-step setup token from the signup reply
+  (`passkeyRegistrationToken`) or from sign-in (`2FA_SETUP_REQUIRED:<token>`). It lasts 10 minutes
+  and counts only while the account has no authenticator (passkeys: no passkey), so it adds one
+  at most (`lib/secondStepSetup.ts`, `lib/authenticatorSetup.ts`).
+- **Status** (`GET /api/auth/2fa/status`) and **test** (`POST /api/auth/totp/test`) answer only
+  for the signed-in account. Sign-in learns the methods from the password step.
+- **Removal** (`DELETE /api/auth/totp`, body `{ code }` or `{ password }`): signed in only, with a
+  current code or the password (wrong tries count towards the sign-in code limit and the password
+  change limit). When `REQUIRE_2FA_LOGIN` is on, the last second step stays: the account must keep
+  a passkey or Telegram sign-in approval (`lib/authenticatorRemoval.ts`). Each change is written
+  to `user_profile_logs` (field `authenticator`). The demo blocks setup and removal.
+
 ## Database Schema
 
 ### `totp_credentials` table
