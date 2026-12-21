@@ -508,7 +508,9 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                       setStaffSearchResults([]);
                       setAddParticipantModalVisible(true);
                     }}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    // 32 pt buttons 4 pt apart: the touch areas meet in the gap, not over a
+                    // neighbour (UI-16).
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 2 }}
                   >
                     <UserPlus size={16} color={colors.primary} />
                   </TouchableOpacity>
@@ -516,7 +518,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                 <TouchableOpacity
                   style={[styles.headerIconButton, { backgroundColor: colors.secondary }]}
                   onPress={() => setParticipantsModalVisible(true)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 8, bottom: 8, left: 2, right: 8 }}
                 >
                   <Users size={16} color={colors.textSecondary} />
                 </TouchableOpacity>

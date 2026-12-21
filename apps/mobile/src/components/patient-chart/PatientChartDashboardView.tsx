@@ -360,6 +360,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
                         <View style={styles.noteActions}>
                           <TouchableOpacity
                             style={[styles.noteActionBtn, { backgroundColor: colors.surfaceSecondary }]}
+                            hitSlop={NOTE_ACTION_SLOP}
                             onPress={() => handleEditNote(note)}
                           >
                             <Edit2 size={12} color={colors.primary} />
@@ -367,6 +368,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
                           {note.draft && (
                             <TouchableOpacity
                               style={[styles.noteActionBtn, { backgroundColor: colors.surfaceSecondary }]}
+                            hitSlop={NOTE_ACTION_SLOP}
                               onPress={() => handlePublishNote(note.id)}
                             >
                               <Send size={12} color={colors.success} />
@@ -374,6 +376,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
                           )}
                           <TouchableOpacity
                             style={[styles.noteActionBtn, { backgroundColor: colors.surfaceSecondary }]}
+                            hitSlop={NOTE_ACTION_SLOP}
                             onPress={() => handleDeleteNote(note.id)}
                           >
                             <Trash2 size={12} color={colors.error} />
@@ -560,6 +563,9 @@ function getPriorityColor(priority: string): string {
   return '#6b7280';
 }
 
+/** Edit / Publish / Delete on a note card: 32 pt, 8 pt apart, 40 × 48 pt to touch (UI-16). */
+const NOTE_ACTION_SLOP = { top: 8, bottom: 8, left: 4, right: 4 };
+
 const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
@@ -667,11 +673,11 @@ const styles = StyleSheet.create({
   },
   noteActions: {
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing.sm,
   },
   noteActionBtn: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
     borderRadius: borderRadius.sm,
     justifyContent: 'center',
     alignItems: 'center',

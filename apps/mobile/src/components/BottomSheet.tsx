@@ -1,7 +1,7 @@
 // apps/mobile/src/components/BottomSheet.tsx
 // Reusable bottom sheet/drawer component powered by @gorhom/bottom-sheet
 
-import React, { useRef, useEffect, useMemo, useCallback, useContext, useState, useImperativeHandle, forwardRef, useId } from 'react';
+import React, { useRef, useEffect, useMemo, useCallback, useState, useImperativeHandle, forwardRef, useId } from 'react';
 import {
   View,
   StyleSheet,
@@ -38,13 +38,13 @@ import { spacing, borderRadius, typography } from '../utils/theme';
 import { sheetHidesTabBar } from '../utils/sheetTabBar';
 import { TAB_BAR_CHROME, minimizedSheetHeight } from '../utils/tabBarLayout';
 import { minimizedSheets } from '../utils/minimizedSheets';
+import { InsideBottomSheetContext, useInsideBottomSheet } from './insideBottomSheet';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
-// Context so child form components auto-detect they're inside a bottom sheet
-// and switch from TextInput → BottomSheetTextInput for proper gesture handling.
-const InsideBottomSheetContext = React.createContext(false);
-export const useInsideBottomSheet = () => useContext(InsideBottomSheetContext);
+// Child form components detect they're inside a bottom sheet (insideBottomSheet.ts) and switch
+// from TextInput → BottomSheetTextInput for proper gesture handling.
+export { useInsideBottomSheet };
 
 // Self-contained keyboard height hook for rawContent consumers that manage their own
 // scroll views. Tracks keyboard height independently — no state inside BottomSheet
