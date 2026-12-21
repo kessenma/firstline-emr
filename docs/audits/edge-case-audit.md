@@ -315,3 +315,10 @@ They are fixed in their own branches after Kyle says go.
   of `feat/profile-change-requests`): web 2570 → 2606 pass, 0 fail; jest 1318 passed, failing
   suites App and SharedComponents before and after; shared 591 → 594; types 0 errors (web: the
   known `migrate-license-keys` one); no migration. Checked by route tests (no database).
+- 2026-12-21: phone changes on `fix/phone-protections` (5 commits + this note, on top of
+  `feat/profile-change-requests`): sign-in tokens move to the Keychain / Keystore (no
+  sign-out on update), sign-out stops push to the phone and can remove its patient data, and
+  the app shows a cover in the app switcher. jest 1318 → 1365 passed, failing suites App and
+  SharedComponents before and after; types 0 errors at every commit. Pixel against the demo
+  (release build): an older build's session survived the update and a relaunch, sign-out with
+  and without removing data. Android now also finds the local database when clearing it.
