@@ -36,6 +36,8 @@ import { useBottomSheetManager } from '../contexts/BottomSheetManagerContext';
 import { useWindowInsets } from './demo/windowInsets';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { sheetHidesTabBar } from '../utils/sheetTabBar';
+import { TAB_BAR_CHROME, minimizedSheetHeight } from '../utils/tabBarLayout';
+import { minimizedSheets } from '../utils/minimizedSheets';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
@@ -67,10 +69,9 @@ export function BottomSheetKeyboardSpacer(): React.ReactElement | null {
   return <View style={{ height: kbHeight }} />;
 }
 
-// Tab bar: paddingTop(6) + button(44) + paddingBottom(max(bottom,12))
-const TAB_BAR_CHROME = 50;
-// Height of the minimized pill visible above the tab bar
-const MINI_BAR_HEIGHT = 56;
+// Tab bar and the minimized pill above it: one source with the screens' bottom room
+// (utils/tabBarLayout.ts). The bar was taken as 50 pt here while it is 58, which tucked the
+// pill's lower 8 pt under the bar.
 
 export interface BottomSheetHandle {
   /** Snap to a specific index: 0=minimized, 1=normal, 2=full-screen */
@@ -193,6 +194,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+      minimizedSheets.set(tabBarKey, false);
       if (closeTimer.current) {
         clearTimeout(closeTimer.current);
         closeTimer.current = null;
@@ -215,7 +217,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
   }, [visible, sheetId, registerSheet, unregisterSheet, onClose]);
 
   const tabBarHeight = TAB_BAR_CHROME + Math.max(insets.bottom, 12);
-  const miniSnapPoint = tabBarHeight + MINI_BAR_HEIGHT;
+  const miniSnapPoint = minimizedSheetHeight(insets.bottom);
 
   // Three snap points: minimized pill, normal, full-screen.
   // Scroll conflicts are avoided by setting enableContentPanningGesture={false}
@@ -310,6 +312,8 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     if (!isMounted.current) return;
     console.log(`📋 [BottomSheet] onChange idx=${index} (title="${title}", locked=${locked})`);
     setCurrentIndex(index);
+    // Folded down to the pill: screens keep their buttons above it (hooks/useBottomChrome.ts).
+    minimizedSheets.set(tabBarKey, index === 0);
     onIndexChange?.(index);
     // Hide tab bar when expanded to full-screen (or whenever open, for sheets that ask),
     // restore when leaving
@@ -332,6 +336,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
     if (!isMounted.current) return;
     setLocked(false);
     setCurrentIndex(-1);
+    minimizedSheets.set(tabBarKey, false);
     if (didHideTabBar.current) {
       showTabBar(tabBarKey);
       didHideTabBar.current = false;

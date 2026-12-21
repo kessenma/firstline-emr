@@ -1,10 +1,15 @@
 // apps/mobile/src/utils/tabBarLayout.ts
-// Space the phone's bottom tab bar takes. The bar (components/NavigationBar.tsx) floats over the
-// screens (position absolute), so a screen's last rows and any fixed footer must leave room for
-// it: 6 pt above the buttons + 44 pt buttons, then the safe-area bottom (at least 12 pt).
+// Space the phone's bottom chrome takes. The tab bar (components/NavigationBar.tsx) floats over
+// the screens (position absolute), so a screen's last rows, its floating buttons and any fixed
+// footer must leave room for it: 6 pt above the buttons, 4 pt around them, 44 pt buttons, then
+// the safe-area bottom (at least 12 pt). A bottom sheet folded down to its pill (the Data
+// Preferences sheet until Continue) sits on top of the bar and covers another 56 pt.
 
-/** The tab bar without its bottom padding (matches BottomSheet's TAB_BAR_CHROME). */
-export const TAB_BAR_CHROME = 50;
+/** The tab bar without its bottom padding: paddingTop 6 + paddingVertical 4 × 2 + 44 pt buttons. */
+export const TAB_BAR_CHROME = 58;
+
+/** The strip a minimized bottom sheet shows above the tab bar (BottomSheet's pill). */
+export const MINI_SHEET_BAR_HEIGHT = 56;
 
 /**
  * Height of the bottom tab bar for a safe-area bottom inset. On a tablet the tabs are a side
@@ -13,4 +18,25 @@ export const TAB_BAR_CHROME = 50;
 export function bottomTabBarHeight(insetBottom: number, isTablet = false): number {
   const bottom = Math.max(insetBottom, 12);
   return isTablet ? bottom : TAB_BAR_CHROME + bottom;
+}
+
+/** Where BottomSheet puts its minimized pill's top edge, from the bottom of the screen. */
+export function minimizedSheetHeight(insetBottom: number): number {
+  return TAB_BAR_CHROME + Math.max(insetBottom, 12) + MINI_SHEET_BAR_HEIGHT;
+}
+
+/**
+ * How much of the bottom of a screen its chrome covers: the tab bar while it shows (only the
+ * safe area while a screen holds it hidden), and a minimized sheet's pill, which BottomSheet
+ * always places above where the bar is, whether the bar shows or not.
+ */
+export function bottomChromeInset(input: {
+  insetBottom: number;
+  tabBarVisible: boolean;
+  isTablet?: boolean;
+  sheetMinimized?: boolean;
+}): number {
+  const { insetBottom, tabBarVisible, isTablet = false, sheetMinimized = false } = input;
+  const bar = tabBarVisible ? bottomTabBarHeight(insetBottom, isTablet) : Math.max(insetBottom, 0);
+  return sheetMinimized ? Math.max(bar, minimizedSheetHeight(insetBottom)) : bar;
 }
