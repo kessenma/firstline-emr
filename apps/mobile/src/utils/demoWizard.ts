@@ -106,10 +106,10 @@ const COUNT_WORDS: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three' };
 
 /**
  * How many questions the phone asks: admin rights, and triage or clinician. The plan's third
- * ("Do you want a short Start here first?") is not asked: the phone's "Start here" page exists
- * for one kind of account only (a clinician, while the anesthesia record is on), so "Yes"
- * could open nothing for a triage account. The steps for every kind come with phase B6's phone
- * run, and the question with them.
+ * ("Do you want a short Start here first?") is not asked yet: the phone's "Start here" page
+ * exists for one kind of account only (a clinician, while the anesthesia record is on), so
+ * "Yes" could open nothing for a triage account. The steps for every kind come with phase B6's
+ * phone run, and the question with them. The web asks three since its own B6.
  */
 export const WIZARD_QUESTIONS = 2;
 
