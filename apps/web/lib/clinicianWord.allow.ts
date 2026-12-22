@@ -74,11 +74,8 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
   { file: "apps/web/components/messages/InternalMessagesView.tsx", text: "All Triage and Doctors", kind: "stored", why: "Compared with the stored title to tell a system group; never shown." },
   { file: "packages/shared/src/messaging/groupChatTitles.ts", text: "All Doctors", kind: "stored", why: "The stored title, as the key of the display map." },
   { file: "packages/shared/src/messaging/groupChatTitles.ts", text: "All Triage and Doctors", kind: "stored", why: "The stored title, as the key of the display map." },
-  { file: "apps/web/app/api/patient/care-team/route.ts", text: "Resolved automatically when a doctor yielded lead.", kind: "stored", why: "A note written on the conflict record; old and new records keep the same wording." },
   { file: "apps/web/lib/admin/existingUsersCsv.ts", text: "Doctor Specialty", kind: "stored", why: "A column heading of the exported staff list (CSV); export values do not change." },
   { file: "apps/web/components/patient-chart/export/ExportPatientChartView.tsx", text: "Doctor", kind: "stored", why: "A row label of the exported chart, which may leave the organization; export values do not change." },
-  { file: "apps/web/lib/fhir/notes/renderText.ts", text: "Languages: doctor ${}, patient ${}", kind: "stored", why: "Text of a note as exported to another system (FHIR)." },
-  { file: "apps/web/lib/fhir/notes/renderText.ts", text: "Doctor", kind: "stored", why: "The speaker's name in an exported call transcript (FHIR)." },
 
   // ── It names values a request may send ───────────────────────────────────────────────
   { file: "apps/web/app/api/video-call/[sessionId]/upload-audio/route.ts", text: "speaker must be doctor or patient", kind: "request", why: "Names the two values the request field accepts." },
