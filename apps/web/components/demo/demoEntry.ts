@@ -57,6 +57,8 @@ export const WIZARD_TEXT = {
     "Use the admin dashboard: users, missions, statistics, organization and privacy settings, beta features.",
   ],
   infoDemo: "In the demo some admin actions are switched off. The app says so when you meet one.",
+  /** The sheet's close button, for a screen reader (the plan draws no word for it). */
+  close: "Close",
 
   // S2.
   kindTitle: "Triage or clinician?",

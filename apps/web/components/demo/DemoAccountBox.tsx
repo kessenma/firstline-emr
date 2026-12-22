@@ -18,6 +18,15 @@ import { useDemo } from "./useDemo";
 import { setOwnAdminRights } from "./demoCalls";
 import { ACCOUNT_BOX_TEXT as T, ownAccountWords, showsAccountBox } from "./demoEntry";
 
+const SWITCH = '[data-demo-account-box] [role="switch"]';
+
+/** Put the focus on an element once it is on the page (tried for a second). */
+function focusWhenDrawn(selector: string, triesLeft = 20): void {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (found?.isConnected && document.activeElement !== found) found.focus();
+  if (document.activeElement !== found && triesLeft > 0) window.setTimeout(() => focusWhenDrawn(selector, triesLeft - 1), 50);
+}
+
 export function DemoAccountBox() {
   const demo = useDemo();
   const { data: session, update } = useSession();
@@ -35,10 +44,14 @@ export function DemoAccountBox() {
     lock.current = true;
     setBusy(true);
     setProblem(null);
+    const fromKeyboard = document.activeElement?.matches(SWITCH) === true;
     const result = await setOwnAdminRights(wanted);
     if (result.ok) {
       // Only asks for the re-read: the rights come from the database, not from this call.
       await update();
+      // While the session is read again the profile page draws itself anew, this box with
+      // it. Someone who pressed the switch with the keyboard gets their place back.
+      if (fromKeyboard) focusWhenDrawn(SWITCH);
     } else {
       setProblem(result.error);
     }
@@ -66,7 +79,9 @@ export function DemoAccountBox() {
         <Switch
           id={`${id}-switch`}
           checked={on}
-          disabled={busy}
+          // Not disabled while it works: a disabled switch drops the keyboard's focus. A second
+          // press before the answer is ignored (the lock above).
+          aria-busy={busy}
           onCheckedChange={switchRights}
           aria-labelledby={`${id}-label`}
           aria-describedby={`${id}-note`}
@@ -77,8 +92,10 @@ export function DemoAccountBox() {
             {T.rights}
           </label>
           {busy && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-          <span id={`${id}-note`} className="text-muted-foreground">
+          <span className="text-muted-foreground" aria-hidden="true">
             {" · "}
+          </span>
+          <span id={`${id}-note`} className="text-muted-foreground">
             {T.rightsNote}
           </span>
         </p>

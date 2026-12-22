@@ -235,6 +235,8 @@ describe("question 2, triage or clinician (S2)", () => {
       "Mental health Beta",
     ]);
     expect(checked(asked)).toBe(1);
+    // A word of its own in the markup too, not glued to the field's name.
+    expect(asked).toMatch(/>Anesthesia <span[^>]*data-demo-beta="true">Beta<\/span>/);
     expect(text(asked)).toContain("Beta: no practitioner of this field has reviewed it yet.");
     expect(buttons(asked)).toEqual(["Back", "Enter the demo (off)"]);
     // The specialties are asked only under the field that has them.
@@ -271,7 +273,12 @@ describe("the fast path", () => {
     expect(tags(html, "option")).toHaveLength(1 + 8);
     expect(buttons(html)).toEqual(["Enter the demo (off)", "Ask me step by step"]);
     const beta = wizard({ screen: "fast", answers: { adminRights: true, label: "Clinician", role: null, specialty: null } }, WITH_BETA);
-    expect(text(beta)).toContain("Anesthesia (Beta) Mental health (Beta)");
+    // In the server's order: Orthopedics with its names first, then the two fields without.
+    expect([...beta.matchAll(/<optgroup label="([^"]+)">|<option value="\d+">([^<]+)<\/option>/g)].map((m) => m[1] ?? m[2]).filter((name) => !TODAY.kinds[1].specialties!.includes(name.replace(/&amp;/g, "&")))).toEqual([
+      "Orthopedics",
+      "Anesthesia (Beta)",
+      "Mental health (Beta)",
+    ]);
     expect(text(beta)).toContain("Beta: no practitioner of this field has reviewed it yet.");
     expect(buttons(beta)).toEqual(["Enter the demo (off)", "Ask me step by step"]);
   });

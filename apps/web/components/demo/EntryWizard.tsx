@@ -17,10 +17,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { signIn } from "next-auth/react";
 import type { DemoEntryInfo, DemoInfo, DemoVisitorAnswer } from "@firstline/shared/demo";
-import { Info, Loader2 } from "lucide-react";
+import { Info, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { askVisitor, startFresh } from "./demoCalls";
 import {
   DEMO_LANDING_PATH,
@@ -74,6 +75,9 @@ export interface WizardInitial {
 }
 
 const HISTORY_KEY = "flDemoScreen";
+/** Which life of the page an entry belongs to: after a reload the answers are gone, so an
+ *  entry from before it shows the first screen, not a question without its answers. */
+const HISTORY_RUN = "flDemoRun";
 
 function browserStorage(): Storage | null {
   try {
@@ -107,6 +111,9 @@ export function EntryWizard({
   const lock = useRef(false);
   const knownRef = useRef<boolean>(!!initial?.known);
   const heading = useRef<HTMLHeadingElement>(null);
+  const infoOpener = useRef<HTMLButtonElement | null>(null);
+  const run = useRef("");
+  if (run.current === "") run.current = Math.random().toString(36).slice(2);
   // Set when the visitor moved to another screen, so its heading takes the focus (and a screen
   // reader reads the new question). Not on the first paint: the page keeps its own focus.
   const moved = useRef(false);
@@ -134,7 +141,8 @@ export function EntryWizard({
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
       if (lock.current) return;
-      const wanted = (event.state as Record<string, unknown> | null)?.[HISTORY_KEY];
+      const state = event.state as Record<string, unknown> | null;
+      const wanted = state?.[HISTORY_RUN] === run.current ? state?.[HISTORY_KEY] : null;
       moved.current = true;
       setProblem(null);
       setScreen((now) => {
@@ -155,7 +163,7 @@ export function EntryWizard({
   }, [screen]);
 
   const goTo = useCallback((next: WizardScreen) => {
-    window.history.pushState({ [HISTORY_KEY]: next }, "");
+    window.history.pushState({ [HISTORY_KEY]: next, [HISTORY_RUN]: run.current }, "");
     moved.current = true;
     setProblem(null);
     setScreen(next);
@@ -248,7 +256,10 @@ export function EntryWizard({
   const infoButton = (
     <button
       type="button"
-      onClick={() => setInfoOpen(true)}
+      onClick={(event) => {
+        infoOpener.current = event.currentTarget;
+        setInfoOpen(true);
+      }}
       aria-label={T.infoTitle}
       aria-haspopup="dialog"
       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
@@ -396,6 +407,7 @@ export function EntryWizard({
           // One field: said, not asked.
           <p className="text-sm text-foreground" data-demo-one-field>
             <span className="font-semibold">{T.field}</span> · {group.kinds[0].field}
+            {group.kinds[0].beta && " "}
             {group.kinds[0].beta && <BetaMark />}
           </p>
         )}
@@ -422,7 +434,6 @@ export function EntryWizard({
             {T.comeInAs} <strong>{comeInAs}</strong>.
           </p>
         )}
-        {problemLine}
         <div className="flex gap-2">
           <Button type="button" variant="outline" className="flex-1" onClick={goBack} disabled={working}>
             {T.back}
@@ -431,6 +442,7 @@ export function EntryWizard({
             {enterLabel("enter", T.enter)}
           </Button>
         </div>
+        {problemLine}
       </form>
     );
   } else if (screen === "fast") {
@@ -440,19 +452,22 @@ export function EntryWizard({
     };
     const choices = fieldChoices(entry, answers.label);
     const picked = fieldChoiceIndex(choices, answers);
-    const unders = choices ? [...new Set(choices.map((c) => c.under).filter((u): u is string => !!u))] : [];
+    const listed: Array<{ under: string | null; at: number[] }> = [];
+    (choices ?? []).forEach((choice, at) => {
+      const last = listed[listed.length - 1];
+      if (choice.under !== null && last?.under === choice.under) last.at.push(at);
+      else listed.push({ under: choice.under, at: [at] });
+    });
     body = (
       <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
         {title(T.fastTitle)}
         {sameAsLastTime}
         <fieldset className="flex flex-wrap items-center gap-2" disabled={working}>
           <legend className="sr-only">{T.fastRights}</legend>
-          <span className="flex items-center gap-1 text-sm font-medium text-foreground" aria-hidden="true">
-            {T.fastRights}
-          </span>
-          {infoButton}
-          <span className="text-sm text-foreground" aria-hidden="true">
-            :
+          <span className="flex items-center text-sm font-medium text-foreground">
+            <span aria-hidden="true">{T.fastRights}</span>
+            {infoButton}
+            <span aria-hidden="true">:</span>
           </span>
           <Segment name={`${name}-fast-rights`} checked={answers.adminRights === true} onPick={() => change(pickRights(answers, true))} text={T.fastWith} />
           <Segment name={`${name}-fast-rights`} checked={answers.adminRights === false} onPick={() => change(pickRights(answers, false))} text={T.fastWithout} />
@@ -473,10 +488,10 @@ export function EntryWizard({
           ))}
         </fieldset>
         {choices && (
-          <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground" data-demo-field-list>
+          <label className="flex flex-col gap-1 text-sm font-medium text-foreground sm:flex-row sm:items-center sm:gap-2" data-demo-field-list>
             {T.fastField}
             <select
-              className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:flex-1"
               value={picked < 0 ? "" : String(picked)}
               disabled={working}
               onChange={(event) => change(pickFieldChoice(answers, choices[Number(event.target.value)]))}
@@ -484,20 +499,30 @@ export function EntryWizard({
               <option value="" disabled>
                 {T.fastChoose}
               </option>
-              {choices.map((choice, at) => (choice.under ? null : <option key={at} value={at}>{choice.text}</option>))}
-              {unders.map((under) => (
-                <optgroup key={under} label={under}>
-                  {choices.map((choice, at) => (choice.under === under ? <option key={at} value={at}>{choice.text}</option> : null))}
-                </optgroup>
-              ))}
+              {/* In the server's order: a field with names is a group of them, a field without is one line. */}
+              {listed.map((item) =>
+                item.under === null ? (
+                  <option key={item.at[0]} value={item.at[0]}>
+                    {choices[item.at[0]].text}
+                  </option>
+                ) : (
+                  <optgroup key={item.under} label={item.under}>
+                    {item.at.map((at) => (
+                      <option key={at} value={at}>
+                        {choices[at].text}
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
+              )}
             </select>
           </label>
         )}
         {betaNote(!!choices && !!group?.kinds.some((k) => k.beta))}
-        {problemLine}
         <Button type="submit" className="w-full" disabled={!canEnter(entry, answers) || working} data-demo-enter>
           {enterLabel("enter", T.enter)}
         </Button>
+        {problemLine}
         <LinkButton onClick={() => goTo("rights")} disabled={working} text={T.stepByStep} />
       </form>
     );
@@ -517,25 +542,49 @@ export function EntryWizard({
         <Button type="button" className="w-full" disabled={working} onClick={() => goTo("rights")} data-demo-start>
           {T.start}
         </Button>
-        <LinkButton onClick={() => goTo("fast")} disabled={working} text={T.fast} />
         {problemLine}
+        <LinkButton onClick={() => goTo("fast")} disabled={working} text={T.fast} />
       </div>
     );
   }
 
   return (
-    <Card className="mb-8 w-full border border-border bg-card text-card-foreground shadow-md" data-demo-wizard={screen}>
+    // Narrow screens: the card starts under the page's fixed logo and menu, which it would
+    // otherwise cover (the sign-in page lifts this card above them).
+    <Card
+      className="mb-8 mt-16 w-full border bg-card text-card-foreground shadow-md md:mt-0"
+      borderColor="border-border"
+      data-demo-wizard={screen}
+    >
       <div className="p-6">{body}</div>
       <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
-        <DialogContent size="md" aria-describedby={undefined} data-demo-info-sheet>
-          <DialogTitle className="pr-8 leading-snug">{T.infoTitle}</DialogTitle>
-          <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-foreground">
-            {T.infoPoints.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm text-muted-foreground">{T.infoDemo}</p>
-        </DialogContent>
+        {/* Put together here, not with DialogContent: the sign-in page lifts this card above
+            the page (z 60), and the ready-made overlay (z 50) would open under it. */}
+        <DialogPortal>
+          <DialogOverlay className="z-[70]" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            // Closing puts the focus back on the (i) that opened the sheet.
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              infoOpener.current?.focus();
+            }}
+            className="fixed left-1/2 top-1/2 z-[70] max-h-[90vh] w-[90%] max-w-[500px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-background p-6 text-foreground shadow-sm"
+            data-demo-info-sheet
+          >
+            <DialogTitle className="pr-8 leading-snug">{T.infoTitle}</DialogTitle>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-foreground">
+              {T.infoPoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-muted-foreground">{T.infoDemo}</p>
+            <DialogClose className="absolute right-4 top-4 rounded-sm p-1 opacity-70 hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+              <X className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">{T.close}</span>
+            </DialogClose>
+          </DialogPrimitive.Content>
+        </DialogPortal>
       </Dialog>
     </Card>
   );
@@ -544,7 +593,7 @@ export function EntryWizard({
 /** "Beta" as a word beside a field's name. */
 function BetaMark() {
   return (
-    <span className="ml-2 inline-block rounded border border-border px-1.5 text-xs font-medium text-muted-foreground" data-demo-beta>
+    <span className="ml-1 inline-block rounded border border-border px-1.5 text-xs font-medium text-muted-foreground" data-demo-beta>
       {T.beta}
     </span>
   );
@@ -588,6 +637,7 @@ function Option({
       <span className="flex min-w-0 flex-col gap-0.5">
         <span id={`${id}-title`} className={compact ? "text-foreground" : "font-semibold text-foreground"}>
           {title}
+          {beta && " "}
           {beta && <BetaMark />}
         </span>
         {note && (
