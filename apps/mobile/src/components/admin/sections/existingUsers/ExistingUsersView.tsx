@@ -31,6 +31,7 @@ import type { AdminUserChanges } from '../../../../utils/adminUserEdit';
 import { UserDetailsModal } from './UserDetailsModal';
 import { Card, CardContent, Input } from '../../../ui';
 import { denyConfirmMessage } from '../../../../utils/admin/denyConfirm';
+import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 export const ExistingUsersView: React.FC = () => {
   const colors = useThemeColors();
@@ -207,8 +208,8 @@ export const ExistingUsersView: React.FC = () => {
       {/* Filter Tabs */}
       <View style={styles.filterContainer}>
         {renderFilterTab('All', 'All', doctorCount + triageCount)}
-        {renderFilterTab('Doctor', 'Clinicians', doctorCount)}
-        {renderFilterTab('Triage', 'Triage', triageCount)}
+        {renderFilterTab(CLINICIAN, 'Clinicians', doctorCount)}
+        {renderFilterTab(TRIAGE, 'Triage', triageCount)}
       </View>
 
       {/* User List */}

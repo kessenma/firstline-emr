@@ -4,7 +4,13 @@
 // what a usable stored user is, that tokens never ride on it, and how a fresh answer
 // from the server (GET /api/user/{id}) changes the rights the phone acts on.
 
-import { sessionEndReasonFromCode, type SessionEndReason } from '@firstline/shared/user';
+import {
+  EVAC,
+  isKnownAccountType,
+  sessionEndReasonFromCode,
+  UNKNOWN_ACCOUNT_TYPE,
+  type SessionEndReason,
+} from '@firstline/shared/user';
 
 /** How often, at most, the rights are re-read when the app comes to the foreground. */
 export const RIGHTS_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
@@ -19,7 +25,30 @@ export interface SessionRights {
 }
 
 const TOKEN_FIELDS = ['token', 'authToken', 'powerSyncToken'] as const;
-const ACCOUNT_TYPES = ['Doctor', 'Triage', 'Evac'];
+
+/**
+ * The account type the phone keeps for what a server sent. A word for a clinician or for
+ * triage (the helpers of @firstline/shared/user decide, under the word stored today or after
+ * the rename) and `Evac` are kept as sent. Any other word is kept as `Unknown`, which is also
+ * what the server's session says for a stored word it does not know: an account of a type
+ * this app does not know has no clinician right and opens no chart (plan
+ * docs/features/specialties-and-demo-entry, D23). It is never dropped in favour of the type
+ * the phone held before.
+ */
+export function keptAccountType(sent: string): string {
+  return isKnownAccountType(sent) || sent === EVAC ? sent : UNKNOWN_ACCOUNT_TYPE;
+}
+
+/**
+ * The account type the shared rules are asked with for the signed-in account. The session's
+ * own, and `Unknown` when it has none (missing, empty, not a text): the shared chart rule
+ * opens every chart for "no account type given", which is meant for a server-side caller
+ * that always has one, so the phone never passes that on.
+ */
+export function accountTypeForRules(user: { accountType?: unknown } | null | undefined): string {
+  const type = user?.accountType;
+  return typeof type === 'string' && type.trim() !== '' ? type : UNKNOWN_ACCOUNT_TYPE;
+}
 
 /** The user as kept in memory and storage: tokens live in TokenStorage only. */
 export function withoutTokens<T extends object>(user: T): T {
@@ -92,8 +121,8 @@ export function decideRightsRefresh<T extends SessionRights>(
 
   const next: T = { ...current };
   if (typeof body.isAdmin === 'boolean') next.isAdmin = body.isAdmin;
-  if (typeof body.accountType === 'string' && ACCOUNT_TYPES.includes(body.accountType)) {
-    next.accountType = body.accountType;
+  if (typeof body.accountType === 'string' && body.accountType.trim() !== '') {
+    next.accountType = keptAccountType(body.accountType);
   }
   if (Array.isArray(body.doctorSpecialty)) {
     next.doctorSpecialty = body.doctorSpecialty.filter(

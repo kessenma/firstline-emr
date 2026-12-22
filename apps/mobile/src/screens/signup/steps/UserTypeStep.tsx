@@ -7,13 +7,14 @@ import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
 import { RoleIcon } from '../../../components/ui/RoleIcon';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { CLINICIAN, TRIAGE, isClinician, type StoredAccountType } from '@firstline/shared/user';
 
-type SignupRole = 'Doctor' | 'Triage';
+type SignupRole = StoredAccountType;
 
 // `accountType` is the stored value, which sign-up sends; the card shows its word.
 const ROLE_OPTIONS: { accountType: SignupRole; description: string }[] = [
-  { accountType: 'Doctor', description: 'Consulting physician or surgeon' },
-  { accountType: 'Triage', description: 'Patient triage and coordination' },
+  { accountType: CLINICIAN, description: 'Consulting physician or surgeon' },
+  { accountType: TRIAGE, description: 'Patient triage and coordination' },
 ];
 
 export const UserTypeStep: React.FC = () => {
@@ -73,7 +74,7 @@ export const UserTypeStep: React.FC = () => {
         })}
       </View>
 
-      {formData.accountType === 'Doctor' && (
+      {isClinician(formData.accountType) && (
         <Animated.View
           entering={FadeIn.duration(400)}
           exiting={FadeOut.duration(200)}
