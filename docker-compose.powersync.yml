@@ -27,6 +27,9 @@ version: "3.8"
 #   POWERSYNC_LOG_LEVEL, POWERSYNC_PORT   optional
 #   POWERSYNC_MAX_BUCKETS         optional  charts one doctor's phone may hold (default 5000)
 #
+# Optional: `sh /compact.sh` in the powersync container compacts the sync storage (apps/powersync-server/
+# compact.sh; the public demo runs it as a Coolify scheduled task at 03:20 UTC, after its reset).
+#
 # A redeploy or restart carries on where replication stopped: phones keep what they have.
 # They download everything again only when sync-rules.yaml changes, or after someone drops the
 # replication slot or the storage database (see docs/features/demo-mode-sync-steps.md).

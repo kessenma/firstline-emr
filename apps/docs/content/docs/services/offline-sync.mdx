@@ -111,6 +111,25 @@ doctor's phone stops syncing with an error. Nothing else needs setting.
   or PowerSync's working data is removed.
 - The on-device database is encrypted, with its key kept in the iPhone's Keychain.
 
+## Optional: compact the sync storage
+
+PowerSync keeps every change it has sent, so what a **new** phone downloads grows a little each time
+synced rows are rewritten or deleted. Compacting folds those old changes together; phones already in
+sync notice nothing. A clinic's server rarely needs it. Our public demo, which rewrites its made-up
+patients every night, runs it nightly at 03:20 UTC, after its reset.
+
+The sync image carries a script for it
+(<Source path="apps/powersync-server/compact.sh" />). It logs what is stored before and after,
+and a second run at the same time does nothing. To run it once, or from the host's cron:
+
+```bash
+docker compose exec -T powersync sh /compact.sh
+```
+
+On Coolify, add a scheduled task to the sync resource instead: container `powersync`, command
+`sh /compact.sh`, frequency `20 3 * * *` (or any quiet hour). Its runs and their output show under
+the task.
+
 ## Related
 
 - [The iPhone app with your server](/self-hosting/mobile-app/)
