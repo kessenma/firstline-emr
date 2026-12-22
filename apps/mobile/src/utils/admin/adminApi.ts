@@ -41,6 +41,7 @@ import type {
   StorageCategoryId,
   StorageCategoryGroup,
 } from '@firstline/shared/admin';
+import { isClinician, isTriage } from '@firstline/shared/user';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -285,10 +286,10 @@ class AdminApiClient {
 
     // Count users by account type
     const doctorCount = existingUsers.users.filter(
-      u => u.accountType === 'Doctor',
+      u => isClinician(u.accountType),
     ).length;
     const triageCount = existingUsers.users.filter(
-      u => u.accountType === 'Triage',
+      u => isTriage(u.accountType),
     ).length;
 
     const userCounts: UserCountStatistics = {

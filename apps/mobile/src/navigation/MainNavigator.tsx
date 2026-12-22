@@ -41,6 +41,7 @@ import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotifica
 import { IncomingCallHost } from '../components/calls/IncomingCallHost';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useAuth } from '../contexts/AuthContext';
+import { isClinician } from '@firstline/shared/user';
 
 const Tab = createBottomTabNavigator();
 
@@ -83,7 +84,7 @@ export const MainNavigator: React.FC = () => {
   // Chart opens recorded while offline (record of chart access).
   useChartOpenQueueDrain(!!user);
   // The person's running 24-hour looks at charts outside their care team.
-  useChartLookRefresh(user?.id ? String(user.id) : null, user?.accountType === 'Doctor' && !user?.isAdmin);
+  useChartLookRefresh(user?.id ? String(user.id) : null, isClinician(user?.accountType) && !user?.isAdmin);
 
   // Delay initialization to avoid race conditions
   useEffect(() => {

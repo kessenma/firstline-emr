@@ -4,6 +4,7 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useProfileViewModel } from '../useProfileViewModel';
+import { CLINICIAN } from '@firstline/shared/user';
 
 jest.mock('../../../config', () => ({
   getApiUrl: (path = '') => `https://demo.example.org/api${path}`,
@@ -15,7 +16,7 @@ jest.mock('../../../services/TokenStorage', () => ({
 
 jest.mock('../../../contexts/AuthContext', () => {
   const auth = {
-    user: { id: 'u1', accountType: 'Doctor', isAdmin: false } as Record<string, unknown>,
+    user: { id: 'u1', accountType: require('@firstline/shared/user').CLINICIAN, isAdmin: false } as Record<string, unknown>,
     updateUser: jest.fn(async () => undefined),
   };
   return { __auth: auth, useAuth: () => auth };
@@ -30,7 +31,7 @@ const PROFILE = {
   id: 'u1',
   firstName: 'Noor',
   lastName: 'Test',
-  accountType: 'Doctor',
+  accountType: CLINICIAN,
   doctorSpecialty: ['Spine'],
   languages: ['English'],
   countries: ['Jordan'],
@@ -55,7 +56,7 @@ beforeEach(() => {
   calls = [];
   pendingRows = [];
   withdrawReply = json(200, { message: 'Request withdrawn', outcome: 'withdrawn' });
-  auth.user = { id: 'u1', accountType: 'Doctor', isAdmin: false };
+  auth.user = { id: 'u1', accountType: CLINICIAN, isAdmin: false };
   auth.updateUser.mockClear();
   (global as any).fetch = jest.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init });
@@ -122,7 +123,7 @@ describe('useProfileViewModel: account type and specialties', () => {
   });
 
   it('an admin\'s save sends them', async () => {
-    auth.user = { id: 'u1', accountType: 'Doctor', isAdmin: true };
+    auth.user = { id: 'u1', accountType: CLINICIAN, isAdmin: true };
     const { result } = renderHook(() => useProfileViewModel('u1'));
     await waitFor(() => expect(result.current.formData).not.toBeNull());
     act(() => result.current.setIsEditing(true));

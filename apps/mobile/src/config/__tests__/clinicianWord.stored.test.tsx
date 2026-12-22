@@ -1,9 +1,14 @@
-// What the phone stores, sends, compares and names is `Doctor`, as before the word "Clinician"
-// came to its screens (plan docs/features/specialties-and-demo-entry, D9 and phase W2; the
-// shared half is packages/shared/src/patient/accountTypeWords.test.ts, the web's
-// apps/web/lib/clinicianWord.stored.test.ts). "Clinician" is a word people read: it is never a
-// value. These tests fail if the word reaches a comparison, a query, a request, the local
-// schema, the sync rules or a screen's name.
+// What the phone stores, sends and names is the stored account word, as before the word
+// "Clinician" came to its screens (plan docs/features/specialties-and-demo-entry, D9 and phase
+// W2; the shared half is packages/shared/src/patient/accountTypeWords.test.ts, the web's
+// apps/web/lib/clinicianWord.stored.test.ts). The word people read is never written as a
+// value: these tests fail if it reaches a comparison, a query, a request, the local schema,
+// the sync rules or a screen's name.
+//
+// The stored word itself is taken from the constant CLINICIAN (@firstline/shared/user) since
+// phase G7: it is `Doctor` until the cutover renames it, and nothing here spells it. What the
+// phone sends is held in accountWords.sent.test.tsx; that no file spells a stored word, in
+// accountWords.guard.test.ts.
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
@@ -20,10 +25,14 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));
 
 import { accountTypeWord } from '@firstline/shared/patient';
-import { STORED_ACCOUNT_TYPES } from '@firstline/shared/user';
+import { CLINICIAN, CLINICIAN_WORDS, STORED_ACCOUNT_TYPES, TRIAGE } from '@firstline/shared/user';
 import { GROUP_CHAT_TITLE_WORDS, groupChatTitleWord } from '@firstline/shared/messaging';
 import { UserTypeStep } from '../../screens/signup/steps/UserTypeStep';
 import { DEMO_DOCTOR_ENTRY_LABEL, DEMO_DOCTOR_ROLE } from '../../utils/demoEntry';
+import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
+
+/** The word a clinician is stored under until the cutover, from the helper. */
+const WORD_OF_TODAY = CLINICIAN_WORDS[0];
 
 const MOBILE = path.join(__dirname, '..', '..', '..');
 const ROOT = path.join(MOBILE, '..', '..');
@@ -47,11 +56,11 @@ describe('stored and sent values stay as they were', () => {
   it('sign-up shows the word and sends the stored value', () => {
     const view = render(<UserTypeStep />);
     expect(view.getByText('Clinician')).toBeTruthy();
-    expect(view.queryByText('Doctor')).toBeNull();
+    expect(view.queryByText(WORD_OF_TODAY)).toBeNull();
     fireEvent.press(view.getByText('Clinician'));
-    expect(mockUpdateFormData).toHaveBeenLastCalledWith({ accountType: 'Doctor' });
+    expect(mockUpdateFormData).toHaveBeenLastCalledWith({ accountType: CLINICIAN });
     fireEvent.press(view.getByText('Triage'));
-    expect(mockUpdateFormData).toHaveBeenLastCalledWith({ accountType: 'Triage' });
+    expect(mockUpdateFormData).toHaveBeenLastCalledWith({ accountType: TRIAGE });
   });
 
   it('the demo entry says clinician and asks the server for the role `doctor`', () => {
@@ -60,7 +69,7 @@ describe('stored and sent values stay as they were', () => {
   });
 
   it('a profile request offers the stored account types; only their words differ', () => {
-    expect([...STORED_ACCOUNT_TYPES]).toEqual(['Doctor', 'Triage']);
+    expect([...STORED_ACCOUNT_TYPES]).toEqual([CLINICIAN, TRIAGE]);
     expect(STORED_ACCOUNT_TYPES.map((type) => accountTypeWord(type))).toEqual(['Clinician', 'Triage']);
     // The sheet marks and sends `type`, and prints its word.
     const sheet = read('screens/user-profile/components/ProfileChangeRequestSheet.tsx');
@@ -94,10 +103,19 @@ describe('stored and sent values stay as they were', () => {
     expect(hits).toEqual([]);
   });
 
-  it('the local queries still ask for the stored value', () => {
-    expect(read('hooks/useAvailableSpecialties.ts')).toContain("account_type = 'Doctor'");
-    const asked = FILES.filter((f) => /account_?[tT]ype\s*={1,3}\s*'Doctor'/.test(f.source)).length;
-    expect(asked).toBeGreaterThan(10);
+  it('the local queries ask for the stored words, through the one module that builds them', () => {
+    expect(read('hooks/useAvailableSpecialties.ts')).toContain('WHERE ${accountIsClinicianSql()} AND authorized = 1');
+    const counts = read('viewModels/admin/useStatisticsViewModel.ts');
+    expect(counts).toContain('AND ${accountIsClinicianSql()}');
+    expect(counts).toContain('AND ${accountIsTriageSql()}');
+    // What they ask: the word of today is among the clinician's words, the read word is not
+    // made one by being read, and triage keeps its word.
+    expect(accountIsClinicianSql()).toContain(`'${CLINICIAN}'`);
+    expect(accountIsClinicianSql()).toContain(`'${WORD_OF_TODAY}'`);
+    expect(accountIsTriageSql()).toBe(`account_type = '${TRIAGE}'`);
+    // And code that decides from a row asks the shared helper: many files do.
+    const asking = FILES.filter((f) => /\bisClinician\(/.test(f.source)).length;
+    expect(asking).toBeGreaterThan(15);
   });
 
   it('the system group chats are told by their stored titles, and shown by their words', () => {
@@ -113,7 +131,7 @@ describe('stored and sent values stay as they were', () => {
 
   it("the admin's staff filter keeps its key and changes its label", () => {
     expect(read('components/admin/sections/existingUsers/ExistingUsersView.tsx')).toContain(
-      "renderFilterTab('Doctor', 'Clinicians', doctorCount)",
+      "renderFilterTab(CLINICIAN, 'Clinicians', doctorCount)",
     );
   });
 

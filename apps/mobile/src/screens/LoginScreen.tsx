@@ -44,6 +44,7 @@ import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { DEMO_DOCTOR_ROLE } from '../utils/demoEntry';
 import { DemoDoctorEntry } from '../components/demo/DemoDoctorEntry';
 import type { DemoStart } from './ServerChoiceScreen';
+import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -109,6 +110,8 @@ export default function LoginScreen({
   const [demoEnteringAsDoctor, setDemoEnteringAsDoctor] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
   const showDemoPanel = isDemo && demoView === 'panel';
+  // The server's data shape number is lower than this app's: say so, and try no sign-in.
+  const serverBehind = dataShapeStanding(org.profile) === 'server_behind';
 
   // The server may have changed (Settings → Server signs out to here): show its
   // organization, fetching again unless that was done moments ago.
@@ -217,6 +220,7 @@ export default function LoginScreen({
   };
 
   const handleLogin = async () => {
+    if (serverBehind) return;
     // Validation
     if (!email.trim() || !password.trim()) {
       if (toastFunction) {
@@ -258,6 +262,8 @@ export default function LoginScreen({
       if (response.success && response.user) {
         console.log('✅ Login successful:', response.user.email);
         await finishSignIn(response.user);
+      } else if (response.appTooOld) {
+        // The full screen says it (App.tsx): no message here.
       } else {
         if (toastFunction) {
           toastFunction({ title: response.error || 'Invalid credentials', variant: 'destructive' });
@@ -282,17 +288,17 @@ export default function LoginScreen({
    * as its default, the admin; "Enter as a clinician" names the one other role it offers.
    */
   const handleEnterDemo = async (role?: typeof DEMO_DOCTOR_ROLE) => {
-    if (demoEntering) return;
+    if (demoEntering || serverBehind) return;
     setDemoEntering(true);
     setDemoEnteringAsDoctor(role === DEMO_DOCTOR_ROLE);
     setDemoError(null);
     try {
       // Pinned on mount too; set again so an entry on mount can't use the launch-time server.
       authService.setBaseUrl(BASE_URL);
-      const response = role ? await authService.demoSession(role) : await authService.demoSession();
+      const response = await authService.demoSession(role, org.profile);
       if (response.success && response.user) {
         await finishSignIn(response.user);
-      } else {
+      } else if (!response.appTooOld) {
         setDemoError(response.error || DEMO_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
@@ -315,6 +321,7 @@ export default function LoginScreen({
   }, [isDemo]);
 
   const handlePasskeyLogin = async () => {
+    if (serverBehind) return;
     // Email is optional - if not provided, uses discoverable credentials mode
     // which lets the OS show all passkeys registered for this site
     const emailValue = email.trim() || undefined;
@@ -352,7 +359,7 @@ export default function LoginScreen({
         }, 1000);
 
         playExitAnimation(response.user);
-      } else {
+      } else if (!response.appTooOld) {
         if (toastFunction) {
           toastFunction({ title: response.error || 'Passkey authentication failed', variant: 'destructive' });
         }
@@ -378,12 +385,10 @@ export default function LoginScreen({
   // Returns false (with a toast) when the server refuses.
   const completeTwoFactor = async (proof: { totpCode?: string; passkeyToken?: string }): Promise<boolean> => {
     if (!twoFAState) return false;
-    const res = await fetch(`${BASE_URL}/api/auth/mobile-login/verify-2fa`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: twoFAState.loginToken, ...proof }),
-    });
-    const data = await res.json();
+    authService.setBaseUrl(BASE_URL);
+    const { data, appTooOld: tooOld } = await authService.verifyTwoFactor(twoFAState.loginToken, proof);
+    // The full screen says it (App.tsx): no message here.
+    if (tooOld) return false;
     if (!data.success) {
       if (toastFunction) {
         toastFunction({ title: data.error || 'Invalid code', variant: 'destructive' });
@@ -499,6 +504,11 @@ export default function LoginScreen({
                 ) : null}
               </Text>
             </View>
+            {serverBehind ? (
+              <Text style={styles.serverBehind} accessibilityRole="alert" testID="server-not-updated">
+                {SERVER_NOT_UPDATED_MESSAGE}
+              </Text>
+            ) : null}
           </View>
 
           {/* Network Status */}
@@ -617,12 +627,13 @@ export default function LoginScreen({
                     try {
                       const result = await passkeyAuthenticate(twoFAState.email);
                       if (result.verified && result.token) {
-                        const res = await fetch(`${BASE_URL}/api/auth/mobile-login/verify-2fa`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ loginToken: twoFAState.loginToken, passkeyToken: result.token }),
-                        });
-                        const data = await res.json();
+                        authService.setBaseUrl(BASE_URL);
+                        const { data, appTooOld: tooOld } = await authService.verifyTwoFactor(
+                          twoFAState.loginToken,
+                          { passkeyToken: result.token },
+                        );
+                        // The full screen says it (App.tsx): no message here.
+                        if (tooOld) return;
                         if (data.success && data.user) {
                           const authToken = data.authToken || data.token;
                           if (authToken) TokenStorage.setAuthToken(authToken);
@@ -694,7 +705,7 @@ export default function LoginScreen({
               <Button
                 variant="teal"
                 onPress={() => void handleEnterDemo()}
-                disabled={demoEntering}
+                disabled={demoEntering || serverBehind}
                 style={styles.demoButton}
               >
                 {demoEntering && !demoEnteringAsDoctor ? (
@@ -710,7 +721,7 @@ export default function LoginScreen({
               <DemoDoctorEntry
                 demo={org.demo}
                 entering={demoEnteringAsDoctor}
-                disabled={demoEntering}
+                disabled={demoEntering || serverBehind}
                 onEnter={() => void handleEnterDemo(DEMO_DOCTOR_ROLE)}
               />
 
@@ -790,7 +801,7 @@ export default function LoginScreen({
               <Button
                 variant="teal"
                 onPress={handleLogin}
-                disabled={isLoading || passkeyLoading}
+                disabled={isLoading || passkeyLoading || serverBehind}
                 style={{ marginBottom: 12 }}
               >
                 {isLoading ? (
@@ -799,10 +810,12 @@ export default function LoginScreen({
                   <View style={styles.buttonContent}>
                     <KeyRound
                       size={16}
-                      color={tealContent(isLoading || passkeyLoading)}
+                      color={tealContent(isLoading || passkeyLoading || serverBehind)}
                       style={{ marginRight: 8 }}
                     />
-                    <Text style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading) }]}>
+                    <Text
+                      style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading || serverBehind) }]}
+                    >
                       Sign In
                     </Text>
                   </View>
@@ -813,7 +826,7 @@ export default function LoginScreen({
                 <Button
                   variant="tealOutline"
                   onPress={handlePasskeyLogin}
-                  disabled={isLoading || passkeyLoading}
+                  disabled={isLoading || passkeyLoading || serverBehind}
                   style={{ marginBottom: 12 }}
                   textStyle={{ color: brandColors.white }}
                 >
@@ -1067,6 +1080,14 @@ const styles = StyleSheet.create({
     color: palette.orange[300],
     textAlign: 'center',
     marginBottom: 12,
+  },
+  serverBehind: {
+    marginTop: 12,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '600',
+    color: palette.orange[300],
+    textAlign: 'center',
   },
   forgotPasswordText: {
     color: palette.teal[400],

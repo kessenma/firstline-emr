@@ -5,7 +5,10 @@ import React from 'react';
 import { Alert, AppState } from 'react-native';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '../AuthContext';
+import { CLINICIAN } from '@firstline/shared/user';
 import { sessionEvents } from '../../services/sessionEvents';
+import { appTooOld } from '../../services/appTooOld';
+import { orgProfileStore } from '../../services/OrgProfileService';
 
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -93,7 +96,7 @@ const approved = {
   email: 'doc@example.org',
   firstName: 'Dana',
   lastName: 'Haddad',
-  accountType: 'Doctor' as const,
+  accountType: CLINICIAN,
   city: '',
   countries: [],
   languages: [],
@@ -328,7 +331,7 @@ describe('rights from the server', () => {
     authService.restoreSession.mockResolvedValue({ success: true, user: approved });
     fetchServerUser.mockResolvedValue({
       status: 200,
-      body: { id: approved.id, isAdmin: false, accountType: 'Doctor', authorized: true },
+      body: { id: approved.id, isAdmin: false, accountType: CLINICIAN, authorized: true },
     });
     const { result } = await renderAuth();
 
@@ -367,6 +370,116 @@ describe('rights from the server', () => {
       'You were signed out because your password changed or you signed out on all devices. ' +
         'Sign in again to continue.',
     );
+  });
+
+  it('an app too old for the server: signed out once, no alert, and the server is remembered', async () => {
+    appTooOld.clear();
+    const signedOut = jest.fn();
+    const unsubscribe = sessionEvents.onSignedOut(signedOut);
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 401,
+      body: { error: 'This app is too old for this server. Update the app.', code: 'APP_TOO_OLD' },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(authService.logout).toHaveBeenCalledTimes(1);
+    expect(signedOut).toHaveBeenCalledTimes(1);
+    // The full screen says it (App.tsx reads this), so no alert sits on top of it.
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(appTooOld.getSnapshot()).toBe('https://org.example.org');
+    // Local data is treated as for any session the server ended: closed, not removed.
+    expect(powerSync.closeForSignOut).toHaveBeenCalledTimes(1);
+    expect(clearLocalData).not.toHaveBeenCalled();
+    // Signed out: nothing asks the server again.
+    expect(fetchServerUser).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    appTooOld.clear();
+  });
+
+  it('any other ended session leaves the "too old" screen alone', async () => {
+    appTooOld.clear();
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({ status: 401, body: { error: 'Unauthorized', code: 'SESSION_EXPIRED' } });
+    const { result } = await renderAuth();
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(appTooOld.getSnapshot()).toBeNull();
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the server's profile states a higher data shape number than the app's", () => {
+    const state = (dataShape?: number) => ({
+      serverKey: 'https://org.example.org',
+      profile: { displayName: 'Example Clinic', ...(dataShape ? { dataShape } : {}) },
+      logoUri: null,
+    });
+    let tellProfileChanged: () => void = () => {};
+    let snapshot: ReturnType<typeof state>;
+
+    beforeEach(() => {
+      snapshot = state(1);
+      jest.spyOn(orgProfileStore, 'getSnapshot').mockImplementation(() => snapshot as never);
+      jest.spyOn(orgProfileStore, 'subscribe').mockImplementation((listener: () => void) => {
+        tellProfileChanged = listener;
+        return () => {};
+      });
+    });
+
+    it('asks the server about the session once, however often the profile is read again', async () => {
+      let now = 1_000_000_000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      const { result } = await renderAuth();
+      await act(async () => {
+        await result.current.login(approved);
+      });
+      expect(fetchServerUser).not.toHaveBeenCalled();
+
+      // The same number, a profile without the number: nothing is asked.
+      await act(async () => tellProfileChanged());
+      snapshot = state();
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).not.toHaveBeenCalled();
+
+      // The server was updated while this session was open. It still answers this session
+      // (in this test), so the session stays: the profile alone ends nothing.
+      now += 60_000;
+      snapshot = state(2);
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).toHaveBeenCalledTimes(1);
+      await act(async () => tellProfileChanged());
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).toHaveBeenCalledTimes(1);
+      expect(result.current.user).not.toBeNull();
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('and the session ends when the server answers that the app is too old', async () => {
+      appTooOld.clear();
+      const { result } = await renderAuth();
+      await act(async () => {
+        await result.current.login(approved);
+      });
+      fetchServerUser.mockResolvedValue({ status: 401, body: { error: 'x', code: 'APP_TOO_OLD' } });
+      snapshot = state(2);
+      await act(async () => tellProfileChanged());
+      await waitFor(() => expect(result.current.user).toBeNull());
+      expect(fetchServerUser).toHaveBeenCalledTimes(1);
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(appTooOld.getSnapshot()).toBe('https://org.example.org');
+      appTooOld.clear();
+    });
+
+    it('a pending account is not asked (the route answers 401 to them)', async () => {
+      snapshot = state(2);
+      const { result } = await renderAuth();
+      await act(async () => {
+        await result.current.login(pending);
+      });
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).not.toHaveBeenCalled();
+    });
   });
 
   it('says the account is no longer approved when the server answers authorized: false', async () => {
@@ -454,7 +567,7 @@ describe('rights from the server', () => {
       await result.current.updateUser({ ...approved, accountType: 'Triage' });
     });
     await act(async () => {
-      answer({ status: 200, body: { id: approved.id, accountType: 'Doctor', isAdmin: true } });
+      answer({ status: 200, body: { id: approved.id, accountType: CLINICIAN, isAdmin: true } });
     });
     expect(result.current.user?.accountType).toBe('Triage');
   });

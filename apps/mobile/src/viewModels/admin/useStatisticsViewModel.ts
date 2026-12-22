@@ -20,6 +20,7 @@ import {
   userHasSpecialties,
   userSpecialtiesColumn,
 } from '../../db/specialtySql';
+import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
 
 interface UseStatisticsViewModelResult {
   // Data
@@ -63,8 +64,8 @@ const USER_COUNTS_SQL = `
   SELECT 'totalUsers' as k, COUNT(*) as cnt FROM users WHERE authorized = 1
   UNION ALL SELECT 'newSignups', COUNT(*) FROM users WHERE authorized = 0 AND (denial_date IS NULL OR denial_date = "")
   UNION ALL SELECT 'deniedUsers', COUNT(*) FROM users WHERE authorized = 0 AND denial_date IS NOT NULL AND denial_date != ""
-  UNION ALL SELECT 'doctorCount', COUNT(*) FROM users WHERE authorized = 1 AND account_type = 'Doctor'
-  UNION ALL SELECT 'triageCount', COUNT(*) FROM users WHERE authorized = 1 AND account_type = 'Triage'
+  UNION ALL SELECT 'doctorCount', COUNT(*) FROM users WHERE authorized = 1 AND ${accountIsClinicianSql()}
+  UNION ALL SELECT 'triageCount', COUNT(*) FROM users WHERE authorized = 1 AND ${accountIsTriageSql()}
   UNION ALL SELECT 'adminUsers', COUNT(*) FROM admins
 `;
 

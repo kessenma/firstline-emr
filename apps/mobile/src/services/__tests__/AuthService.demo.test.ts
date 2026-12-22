@@ -34,6 +34,7 @@ import { AuthService } from '../AuthService';
 import { TokenStorage } from '../TokenStorage';
 import { storageUtils } from '../../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../../utils/demoBlocked';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const BASE = 'https://demo.example.org';
 
@@ -42,7 +43,7 @@ const user = {
   email: 'demo.admin@example.org',
   firstName: 'Demo',
   lastName: 'Admin',
-  accountType: 'Doctor',
+  accountType: CLINICIAN,
   isAdmin: true,
   authorized: true,
 };

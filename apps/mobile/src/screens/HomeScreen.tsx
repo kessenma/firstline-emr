@@ -29,6 +29,7 @@ import { useIsDemo } from '../hooks/useOrgProfile';
 import { androidStatusBarInset } from '../utils/statusBarInset';
 import { useBottomChromeInset } from '../hooks/useBottomChrome';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { isClinician, isKnownAccountType, isTriage } from '@firstline/shared/user';
 
 interface QuickAction {
   icon: any;
@@ -115,7 +116,7 @@ export default function HomeScreen() {
 
     const roleSpecific: QuickAction[] = [];
 
-    if (user.accountType === 'Doctor' || user.accountType === 'Triage') {
+    if (isKnownAccountType(user.accountType)) {
       roleSpecific.push({
         icon: ClipboardList,
         title: 'Patient Dashboard',
@@ -149,14 +150,9 @@ export default function HomeScreen() {
   };
 
   const getRoleMessage = () => {
-    switch (user.accountType) {
-      case 'Doctor':
-        return 'Ready to care for your patients';
-      case 'Triage':
-        return 'Ready to manage incoming cases';
-      default:
-        return 'Ready to get started';
-    }
+    if (isClinician(user.accountType)) return 'Ready to care for your patients';
+    if (isTriage(user.accountType)) return 'Ready to manage incoming cases';
+    return 'Ready to get started';
   };
 
   return (

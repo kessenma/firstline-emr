@@ -24,6 +24,7 @@ import { RoleIcon } from '../../../ui/RoleIcon';
 import { useUserCreationViewModel } from '../../../../viewModels/admin/useUserCreationViewModel';
 import { LoadingState, ConfirmDialog } from '../../shared';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { STORED_ACCOUNT_TYPES, isClinician, isTriage } from '@firstline/shared/user';
 
 // Constants
 const DOCTOR_SPECIALTIES = [
@@ -132,7 +133,7 @@ export const CreateUserView: React.FC = () => {
         Select Account Type
       </Text>
 
-      {(['Doctor', 'Triage'] as const).map(type => {
+      {STORED_ACCOUNT_TYPES.map(type => {
         const role = getRoleTheme(type);
 
         return (
@@ -357,7 +358,7 @@ export const CreateUserView: React.FC = () => {
         </Text>
 
         {/* Doctor Specialty */}
-        {formData.accountType === 'Doctor' && (
+        {isClinician(formData.accountType) && (
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               Specialty * (Select at least one)
@@ -408,7 +409,7 @@ export const CreateUserView: React.FC = () => {
         )}
 
         {/* Countries (for Triage) */}
-        {formData.accountType === 'Triage' && (
+        {isTriage(formData.accountType) && (
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               Countries * (Select at least one)

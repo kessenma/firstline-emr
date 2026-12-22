@@ -34,7 +34,9 @@ import {
   patientListRowsSql,
   patientListSelectSql,
 } from '@firstline/shared/patient-dashboard';
+import { CLINICIAN, CLINICIAN_WORDS } from '@firstline/shared/user';
 import * as specialtySql from '../specialtySql';
+import * as accountTypeSql from '../accountTypeSql';
 import { sqlTextsIn } from '../../testing/specialtySqlScan';
 import { usePatient, usePatients, usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMessagePatientSearch } from '../../hooks/useMessagePatientSearch';
@@ -58,6 +60,9 @@ function openDatabase(): Db {
 }
 
 const json = (names: string[]) => JSON.stringify(names);
+
+/** The word a clinician is stored under today: the fixture's staff are today's accounts. */
+const D = CLINICIAN;
 
 // Names with every character the filter treats specially.
 const FOOT = 'Foot & Ankle';
@@ -110,18 +115,18 @@ const LIST_ONLY: Array<[id: string, specialties: string | null, status: string, 
 
 /** Staff: id, account type, authorized (1, 0 or NULL), denial date, the specialties text. */
 const STAFF: Array<[id: string, type: string, authorized: number | null, denied: string | null, specialties: string | null]> = [
-  ['me', 'Doctor', 1, null, json([FOOT])],
-  ['u01', 'Doctor', 1, null, json([FOOT])],
-  ['u02', 'Doctor', 1, null, json([FOOT, HAND])],
-  ['u03', 'Doctor', 1, null, '[]'],
-  ['u04', 'Doctor', 1, null, null],
-  ['u05', 'Doctor', 1, null, ''],
+  ['me', D, 1, null, json([FOOT])],
+  ['u01', D, 1, null, json([FOOT])],
+  ['u02', D, 1, null, json([FOOT, HAND])],
+  ['u03', D, 1, null, '[]'],
+  ['u04', D, 1, null, null],
+  ['u05', D, 1, null, ''],
   ['u06', 'Triage', 1, null, json([HAND])],
-  ['u07', 'Doctor', 0, null, json(['Spine'])],
-  ['u08', 'Doctor', null, null, json([APOSTROPHE])],
-  ['u09', 'Doctor', 0, '2026-12-01 10:00:00.000Z', json([APOSTROPHE, PERCENT])],
-  ['u10', 'Doctor', 1, null, 'Spine'], // not JSON: a bare name
-  ['u11', 'Doctor', 1, null, json([QUOTE, BACKSLASH, ACCENT])],
+  ['u07', D, 0, null, json(['Spine'])],
+  ['u08', D, null, null, json([APOSTROPHE])],
+  ['u09', D, 0, '2026-12-01 10:00:00.000Z', json([APOSTROPHE, PERCENT])],
+  ['u10', D, 1, null, 'Spine'], // not JSON: a bare name
+  ['u11', D, 1, null, json([QUOTE, BACKSLASH, ACCENT])],
   ['u12', 'Triage', 0, '2026-12-02 10:00:00.000Z', null],
 ];
 
@@ -433,7 +438,17 @@ function oldMessageSearch(term: string, filters: SearchFilters, searchLimit: num
  * The queries whose text does not depend on what the person chose: the file, the SQL as it
  * stood there, and parameters to run it with.
  */
-const OLD_FIXED: Array<{ file: string; what: string; was: string; params: unknown[][] }> = [
+const OLD_FIXED: Array<{
+  file: string;
+  what: string;
+  was: string;
+  /**
+   * The text the file builds today, where a later phase changed it on purpose. The rows are
+   * still compared with `was` on this fixture, whose staff hold today's stored words.
+   */
+  now?: string;
+  params: unknown[][];
+}> = [
   {
     file: 'viewModels/admin/useDeniedUsersViewModel.ts',
     what: "the admin's denied accounts",
@@ -486,7 +501,10 @@ const OLD_FIXED: Array<{ file: string; what: string; was: string; params: unknow
   {
     file: 'hooks/useAvailableSpecialties.ts',
     what: 'the specialties approved clinicians hold',
-    was: "SELECT doctor_specialty FROM users WHERE account_type = 'Doctor' AND authorized = 1",
+    was: `SELECT doctor_specialty FROM users WHERE account_type = '${D}' AND authorized = 1`,
+    // Phase G7: the condition comes from db/accountTypeSql.ts and accepts the word a clinician
+    // is stored under after the cutover too (accountTypeSql.rows.test.ts holds that side).
+    now: `SELECT doctor_specialty FROM users WHERE account_type IN (${CLINICIAN_WORDS.map((w) => `'${w}'`).join(', ')}) AND authorized = 1`,
     params: [[]],
   },
   {
@@ -545,7 +563,10 @@ const OLD_FIXED: Array<{ file: string; what: string; was: string; params: unknow
 const SRC = path.join(__dirname, '..', '..');
 /** The SQL a file builds now, read from its source with the module's calls filled in. */
 const sqlNow = (file: string) =>
-  sqlTextsIn(file, fs.readFileSync(path.join(SRC, file), 'utf8'), specialtySql as unknown as Record<string, unknown>);
+  sqlTextsIn(file, fs.readFileSync(path.join(SRC, file), 'utf8'), {
+    ...(specialtySql as unknown as Record<string, unknown>),
+    ...(accountTypeSql as unknown as Record<string, unknown>),
+  });
 
 /** What the hook under test asked the local database, in order. */
 function asked(): Array<{ sql: string; params: unknown[] }> {
@@ -597,9 +618,10 @@ describe('the local database of these tests', () => {
 describe('queries whose text is fixed: the same SQL, the same rows', () => {
   it.each(OLD_FIXED.map((q) => [q.what, q] as const))('%s', (_what, q) => {
     const now = sqlNow(q.file);
-    // The file still builds exactly the SQL it held.
-    expect(now).toContain(oneLine(q.was));
-    const same = now.find((sql) => sql === oneLine(q.was))!;
+    // The file still builds exactly the SQL it held (or the text a later phase gave it).
+    const text = oneLine(q.now ?? q.was);
+    expect(now).toContain(text);
+    const same = now.find((sql) => sql === text)!;
     for (const params of q.params) {
       expect(run(same, params)).toEqual(run(q.was, params));
     }

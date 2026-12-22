@@ -1,10 +1,19 @@
 import type { DemoRole } from '@firstline/shared/demo';
+import type { PublicOrgProfile } from '@firstline/shared/org';
 import { storageUtils } from '../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { demoVisitorId, keepDemoVisitorId } from './demoVisitor';
+import { appTooOld } from './appTooOld';
+import {
+  APP_TOO_OLD_SENTENCE,
+  demoEntryDataShape,
+  isAppTooOldAnswer,
+  signInDataShape,
+} from '../utils/dataShape';
 import { pushNotificationService } from './PushNotificationService';
 import type { SessionUser } from '../types/session';
+import { isClinician, isTriage } from '@firstline/shared/user';
 
 interface LoginCredentials {
   email: string;
@@ -20,6 +29,11 @@ interface LoginResponse {
   requires2FASetup?: boolean;
   loginToken?: string;
   methods?: string[];
+  /**
+   * The server answered that this app is too old for it (utils/dataShape.ts). The full
+   * screen says so (services/appTooOld.ts is told here); the caller shows no error of its own.
+   */
+  appTooOld?: boolean;
 }
 
 /** Why entering the demo failed (POST /api/demo/session). */
@@ -31,7 +45,9 @@ export type DemoSessionFailure =
   /** No answer within the time allowed, or no connection. */
   | 'network'
   /** Anything else: a role the demo doesn't offer, a server error, an unusable answer. */
-  | 'refused';
+  | 'refused'
+  /** The server's data shape number is higher than this app's. */
+  | 'app_too_old';
 
 export interface DemoSessionResponse extends LoginResponse {
   reason?: DemoSessionFailure;
@@ -86,6 +102,7 @@ export class AuthService {
           body: JSON.stringify({
             email: credentials.email.toLowerCase().trim(),
             password: credentials.password,
+            ...signInDataShape(),
           }),
           signal: controller.signal,
         });
@@ -124,6 +141,7 @@ export class AuthService {
           .json()
           .catch(() => ({ error: 'Login failed' }));
         console.log('Mobile auth error response:', errorData);
+        if (isAppTooOldAnswer(loginResponse.status, errorData)) return this.tooOld();
         throw new Error(errorData.error || 'Login failed');
       }
 
@@ -207,6 +225,7 @@ export class AuthService {
           body: JSON.stringify({
             email: email.toLowerCase().trim(),
             passkeyToken,
+            ...signInDataShape(),
           }),
           signal: controller.signal,
         });
@@ -236,6 +255,7 @@ export class AuthService {
           .json()
           .catch(() => ({ error: 'Passkey login failed' }));
         console.log('Mobile auth error response:', errorData);
+        if (isAppTooOldAnswer(loginResponse.status, errorData)) return this.tooOld();
         throw new Error(errorData.error || 'Passkey login failed');
       }
 
@@ -262,6 +282,36 @@ export class AuthService {
         error: error instanceof Error ? error.message : 'Passkey login failed',
       };
     }
+  }
+
+  /**
+   * The server said this app is too old for it: remember which server said so (App.tsx then
+   * shows the one full screen) and answer the caller without an error text of its own.
+   */
+  private tooOld(): LoginResponse {
+    appTooOld.saidBy(this.baseUrl);
+    return { success: false, appTooOld: true, error: APP_TOO_OLD_SENTENCE };
+  }
+
+  /**
+   * The second step of a two-step sign-in: POST /api/auth/mobile-login/verify-2fa with the
+   * login token and the proof (a code, or a passkey or Telegram approval token), and this
+   * app's data shape number. Returns the HTTP status and the parsed body; a "too old" answer
+   * is remembered here like in the first step.
+   */
+  async verifyTwoFactor(
+    loginToken: string,
+    proof: { totpCode?: string; passkeyToken?: string },
+  ): Promise<{ status: number; data: any; appTooOld: boolean }> {
+    const res = await fetch(`${this.baseUrl}/api/auth/mobile-login/verify-2fa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ loginToken, ...proof, ...signInDataShape() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    const tooOld = isAppTooOldAnswer(res.status, data);
+    if (tooOld) appTooOld.saidBy(this.baseUrl);
+    return { status: res.status, data, appTooOld: tooOld };
   }
 
   /**
@@ -332,39 +382,65 @@ export class AuthService {
    * The visitor id this phone keeps for the server goes along, so the visitor gets their own
    * demo account back; the id the server answers with is kept for next time
    * (docs/features/demo-per-visitor.md).
+   *
+   * This app's data shape number goes along only when the server's profile
+   * (`serverProfile`) carries the number: a demo from before the number refuses a field it
+   * does not know. A demo that answers "too old" to a request without the number knows the
+   * field, so the request goes once more with it; a second "too old" stands
+   * (utils/dataShape.ts).
    */
-  async demoSession(role?: DemoRole): Promise<DemoSessionResponse> {
+  async demoSession(
+    role?: DemoRole,
+    /** The profile of the server being entered, as the caller holds it. */
+    serverProfile?: PublicOrgProfile | null,
+  ): Promise<DemoSessionResponse> {
     const visitor = demoVisitorId(this.baseUrl);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), DEMO_SESSION_TIMEOUT_MS);
+    const stated = demoEntryDataShape(serverProfile);
 
-    let response: Response;
-    try {
-      response = await fetch(`${this.baseUrl}/api/demo/session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        // `role` is optional: the server enters as the first role it offers.
-        body: JSON.stringify({
-          ...(role ? { role } : {}),
-          ...(visitor ? { visitor } : {}),
-        }),
-        signal: controller.signal,
-      });
-    } catch (fetchError) {
-      console.warn(
-        '[Demo] Could not reach the demo:',
-        fetchError instanceof Error ? fetchError.name : 'unknown error',
-      );
-      return { success: false, reason: 'network', error: DEMO_UNREACHABLE_MESSAGE };
-    } finally {
-      clearTimeout(timeoutId);
-    }
+    const send = async (shape: { dataShape?: number }): Promise<Response | null> => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), DEMO_SESSION_TIMEOUT_MS);
+      try {
+        return await fetch(`${this.baseUrl}/api/demo/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          // `role` is optional: the server enters as the first role it offers.
+          body: JSON.stringify({
+            ...(role ? { role } : {}),
+            ...(visitor ? { visitor } : {}),
+            ...shape,
+          }),
+          signal: controller.signal,
+        });
+      } catch (fetchError) {
+        console.warn(
+          '[Demo] Could not reach the demo:',
+          fetchError instanceof Error ? fetchError.name : 'unknown error',
+        );
+        return null;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    };
+
+    let response = await send(stated);
+    if (!response) return { success: false, reason: 'network', error: DEMO_UNREACHABLE_MESSAGE };
 
     if (response.status === 404) {
       return { success: false, reason: 'not_demo', error: DEMO_UNAVAILABLE_MESSAGE };
     }
 
-    const data = await response.json().catch(() => null);
+    let data = await response.json().catch(() => null);
+    if (isAppTooOldAnswer(response.status, data) && stated.dataShape === undefined) {
+      // Said to a request that stated no number: say it, once.
+      response = await send(signInDataShape());
+      if (!response) return { success: false, reason: 'network', error: DEMO_UNREACHABLE_MESSAGE };
+      data = await response.json().catch(() => null);
+    }
+    if (isAppTooOldAnswer(response.status, data)) {
+      appTooOld.saidBy(this.baseUrl);
+      return { success: false, reason: 'app_too_old', appTooOld: true, error: APP_TOO_OLD_SENTENCE };
+    }
     const serverText =
       data && typeof data.error === 'string' && data.error.trim() ? data.error : null;
 
@@ -643,13 +719,13 @@ export class AuthService {
           firstName: data.firstName,
           lastName: data.lastName,
           dob: data.dob,
-          ...(data.accountType === 'Doctor' && {
+          ...(isClinician(data.accountType) && {
             doctorSpecialty: data.doctorSpecialty || [],
             languages: data.languages,
             countries: data.countries,
             gender: data.gender,
           }),
-          ...(data.accountType === 'Triage' && {
+          ...(isTriage(data.accountType) && {
             languages: data.languages,
             countries: data.countries,
           }),

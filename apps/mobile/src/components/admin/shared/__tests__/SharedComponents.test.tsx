@@ -10,6 +10,7 @@ import {
   UserCard,
   ConfirmDialog,
 } from '../index';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <ThemeProvider>{children}</ThemeProvider>
@@ -219,7 +220,7 @@ describe('UserCard', () => {
     firstName: 'John',
     lastName: 'Doe',
     email: 'john@example.com',
-    accountType: 'Doctor',
+    accountType: CLINICIAN,
     city: 'New York',
     countries: ['USA'],
     doctorSpecialty: ['Cardiology', 'Internal Medicine'],
