@@ -49,7 +49,7 @@ export const InviteLinkCard: React.FC<InviteLinkCardProps> = ({
 
   const handleShare = () => {
     Share.share({
-      message: `Join your video call with your doctor: ${inviteUrl}`,
+      message: `Join your video call with your clinician: ${inviteUrl}`,
     }).catch(() => {});
   };
 

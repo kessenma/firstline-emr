@@ -1,6 +1,6 @@
 // apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaChartEntry.tsx
 // The way in from a patient chart: a slim bar under the chart header with "Start a case" and
-// this patient's cases, and at the right of its title the Stanford Emergency Manual (plan D19). It renders only while the organization has the anesthesia record
+// this patient's cases. It renders only while the organization has the anesthesia record
 // switched on (the Beta feature, plan D21). With the feature off this returns null before any
 // query runs, so the chart is exactly as it was.
 import React from 'react';
@@ -11,7 +11,6 @@ import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { usePatientCaseCount } from '../../../hooks/useAnesthesiaCase';
 import { FEATURE_TITLE } from '../../../utils/anesthesia/feature';
-import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { BetaBadge, BigButton } from './parts';
 
 interface Props {
@@ -33,7 +32,6 @@ const EntryBar: React.FC<Props> = ({ patientId, onStartCase, onOpenCases }) => {
           {FEATURE_TITLE}
         </Text>
         <BetaBadge testID="anesthesia-chart-entry-beta" />
-        <EmergencyManualEntry style={styles.manual} testID="anesthesia-chart-emergency-manual" />
       </View>
       <View style={styles.buttons}>
         <BigButton label="Start a case" compact onPress={onStartCase} style={styles.button} testID="anesthesia-start-a-case" />
@@ -68,14 +66,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  // The manual's button, at the right of the title.
-  manual: {
-    marginLeft: 'auto',
-    marginRight: 0,
-    marginVertical: 0,
-  },
   title: {
-    flexShrink: 1,
     fontSize: typography.fontSize.sm,
     lineHeight: Math.round(typography.fontSize.sm * 1.25),
     fontWeight: typography.fontWeight.semibold,

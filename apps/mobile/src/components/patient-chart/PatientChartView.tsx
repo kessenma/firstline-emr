@@ -303,7 +303,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.conflictBannerTitle, { color: colors.warningDark }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              Multiple doctors claimed lead for this patient
+              Multiple clinicians claimed lead for this patient
             </Text>
             <Text
               style={[styles.conflictBannerSub, { color: colors.warningDark }]}

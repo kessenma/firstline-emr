@@ -101,12 +101,6 @@ const ID_LIST_FIELDS = new Set(['missions']);
 export interface LogLineOptions {
   /** The signed-in person: their own changes read "by you". */
   viewerId?: string | null;
-  /**
-   * Show an account type by its word ("Clinician" for the stored `Doctor`). The log itself
-   * keeps the stored values. The web passes true; the phone turns it on in its own phase,
-   * together with its other strings, and the option then goes away.
-   */
-  accountTypeWords?: boolean;
 }
 
 /** Who made an entry, as a line ends: "by you", "by Amira Haddad", "by an admin". */
@@ -125,7 +119,9 @@ export function profileLogChangeLine(
 ): string | null {
   const by = logActor(entry, options);
   const label = profileLogFieldLabel(change.field);
-  const wordsFor = options.accountTypeWords && change.field === 'accountType' ? change.field : null;
+  // An account type reads by its word ("Clinician" for the stored `Doctor`), on the web and on
+  // the phone. The log itself keeps the stored values.
+  const wordsFor = change.field === 'accountType' ? change.field : null;
   /** A logged value of this change as people read it. */
   const shown = (value: unknown) => (wordsFor ? describeGatedValue(value, wordsFor) : describeLogValue(value));
   const asked = () =>

@@ -89,6 +89,7 @@ import { ProfileLogSection } from './components/ProfileLogSection';
 import type { AdminGatedProfileField } from '@firstline/shared/user';
 import { askSignOut } from '../../services/LocalDataGuard';
 import { useSignOutSheet } from '../../components/SignOutSheet';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -509,7 +510,7 @@ export default function ProfileScreenView() {
                     isSelected && styles.pickerOptionTextSelected,
                   ]}
                 >
-                  {type}
+                  {accountTypeWord(type)}
                 </Text>
               </TouchableOpacity>
             );
@@ -518,7 +519,7 @@ export default function ProfileScreenView() {
       ) : (
         <View style={styles.fieldValueRow}>
           <RoleIcon accountType={formData.accountType} size={16} />
-          <Text style={styles.fieldValue}>{formData.accountType}</Text>
+          <Text style={styles.fieldValue}>{accountTypeWord(formData.accountType)}</Text>
         </View>
       )}
       {!isAdmin && renderRequestRow('accountType')}

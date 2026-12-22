@@ -38,6 +38,7 @@ import {
   statsSentence,
   telegramStatusLabel,
 } from '../../../../utils/staffBotAdmin';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 /** A row of choices; the selected one is filled. */
 function Choices<T extends string>({
@@ -382,7 +383,7 @@ export function StaffBotAdminView() {
               <View style={styles.flex}>
                 <Text style={text}>{p.name || p.email}</Text>
                 <Text style={[styles.help, muted]}>
-                  {p.accountType} · Apple push {p.hasPush ? 'yes' : '—'} ·{' '}
+                  {accountTypeWord(p.accountType)} · Apple push {p.hasPush ? 'yes' : '—'} ·{' '}
                   {telegramStatusLabel(p.telegram)}
                   {p.telegram?.username ? ` (@${p.telegram.username})` : ''}
                 </Text>

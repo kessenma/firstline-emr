@@ -53,6 +53,7 @@ import {
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormFooter, FormLayout } from '../../../form/FormLayout';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 const MISSION_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
 
@@ -873,7 +874,7 @@ export function MissionsView() {
                         </Text>
                         <Text style={[styles.memberEmail, { color: colors.textSecondary }]}>{member.email}</Text>
                         {member.accountType && (
-                          <Text style={[styles.memberType, { color: colors.textSecondary }]}>{member.accountType}</Text>
+                          <Text style={[styles.memberType, { color: colors.textSecondary }]}>{accountTypeWord(member.accountType)}</Text>
                         )}
                       </View>
                       <TouchableOpacity
@@ -936,7 +937,7 @@ export function MissionsView() {
                             {user.firstName} {user.lastName}
                           </Text>
                           <Text style={[styles.memberEmail, { color: colors.textSecondary }]}>
-                            {user.email}{user.accountType ? ` · ${user.accountType}` : ''}
+                            {user.email}{user.accountType ? ` · ${accountTypeWord(user.accountType)}` : ''}
                           </Text>
                         </View>
                       </TouchableOpacity>

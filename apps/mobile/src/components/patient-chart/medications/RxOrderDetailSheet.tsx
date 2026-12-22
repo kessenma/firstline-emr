@@ -174,7 +174,7 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
             <FileText size={16} color={colors.primary} />
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Prescriber</Text>
           </View>
-          <DetailRow label="Doctor" value={`Dr. ${rxOrder.prescribingDr || 'Unknown'}`} colors={colors} />
+          <DetailRow label="Clinician" value={`Dr. ${rxOrder.prescribingDr || 'Unknown'}`} colors={colors} />
           {rxOrder.doctorSpecialty ? (
             <DetailRow label="Specialty" value={rxOrder.doctorSpecialty} colors={colors} />
           ) : null}

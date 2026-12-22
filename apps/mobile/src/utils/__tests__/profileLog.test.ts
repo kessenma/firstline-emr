@@ -93,7 +93,7 @@ describe('logRows', () => {
       'u1',
     );
     expect(rows.map((r) => r.lines)).toEqual([
-      ['Account type changed from Triage to Doctor by Ada Admin'],
+      ['Account type changed from Triage to Clinician by Ada Admin'],
       ['Specialty Foot & Ankle removed by you'],
     ]);
     expect(rows[0].when).toMatch(/^2026-12-2\d \d\d:\d\d$/);

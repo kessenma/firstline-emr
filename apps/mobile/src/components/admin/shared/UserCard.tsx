@@ -18,6 +18,7 @@ import {
   borderRadius,
   shadows,
 } from '../../../utils/theme';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface UserCardProps {
   user: {
@@ -120,7 +121,7 @@ function UserCard({
                 ]}
               >
                 <Text style={[styles.badgeText, { color: colors.primary }]}>
-                  {user.accountType}
+                  {accountTypeWord(user.accountType)}
                 </Text>
               </View>
             )}

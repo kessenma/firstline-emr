@@ -45,6 +45,7 @@ import {
   MISSION_FILES_MEMBERS_ONLY,
   missionJoinRequestResult,
 } from '@firstline/shared/media';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface MissionMember {
   id: string;
@@ -523,7 +524,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
                     {member.id === user?.id ? ' (you)' : ''}
                   </Text>
                   <Text style={[styles.memberRole, { color: colors.textSecondary }]}>
-                    {member.accountType}
+                    {accountTypeWord(member.accountType)}
                     {member.doctorSpecialty?.length > 0
                       ? ` · ${member.doctorSpecialty.join(', ')}`
                       : ''}

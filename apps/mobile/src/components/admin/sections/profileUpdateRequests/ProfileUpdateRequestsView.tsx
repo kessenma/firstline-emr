@@ -194,11 +194,11 @@ export default function ProfileUpdateRequestsView() {
         </Text>
         <View style={styles.valueChange}>
           <Text style={[styles.currentValue, { color: colors.textSecondary }]} numberOfLines={1}>
-            {formatValue(item.currentValue)}
+            {formatValue(item.currentValue, item.fieldName)}
           </Text>
           <ArrowRight size={16} color={colors.textSecondary} />
           <Text style={[styles.requestedValue, { color: colors.primary }]} numberOfLines={1}>
-            {formatValue(item.requestedValue)}
+            {formatValue(item.requestedValue, item.fieldName)}
           </Text>
         </View>
       </View>
@@ -385,13 +385,13 @@ export default function ProfileUpdateRequestsView() {
                   Current Value
                 </Text>
                 <Text style={[styles.detailValue, { color: colors.text }]}>
-                  {formatValue(selectedRequest.currentValue)}
+                  {formatValue(selectedRequest.currentValue, selectedRequest.fieldName)}
                 </Text>
                 <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>
                   Requested Value
                 </Text>
                 <Text style={[styles.detailValue, { color: colors.primary }]}>
-                  {formatValue(selectedRequest.requestedValue)}
+                  {formatValue(selectedRequest.requestedValue, selectedRequest.fieldName)}
                 </Text>
               </View>
 

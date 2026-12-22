@@ -30,6 +30,7 @@ import {
   type GatedChoice,
   type SendRequestResult,
 } from '../../../utils/profileChangeRequests';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export interface ProfileChangeRequestSheetProps {
   /** The field to ask about; null = closed. */
@@ -105,11 +106,11 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
             onPress={() => setChoice(type)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={type}
+            accessibilityLabel={accountTypeWord(type)}
             testID={`request-type-${type}`}
           >
             <RoleIcon accountType={type} size={16} {...(selected ? { color: colors.textInverse } : {})} />
-            <Text style={[styles.pillText, text, selected && { color: colors.textInverse }]}>{type}</Text>
+            <Text style={[styles.pillText, text, selected && { color: colors.textInverse }]}>{accountTypeWord(type)}</Text>
           </TouchableOpacity>
         );
       })}
@@ -189,7 +190,7 @@ export const ProfileChangeRequestSheet: React.FC<ProfileChangeRequestSheetProps>
               changes once the request is approved.
             </Text>
             <Text style={[styles.now, text]}>
-              {label} now: {describeGatedValue(currentValue)}
+              {label} now: {describeGatedValue(currentValue, field)}
             </Text>
             {waiting ? (
               <Text style={[styles.small, { color: isDark ? colors.warning : colors.warningDark }]}>

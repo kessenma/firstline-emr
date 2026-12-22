@@ -55,7 +55,7 @@ const frame = (
   <AnesthesiaScreen onBack={jest.fn()}>{() => <Text testID="a-screen-of-the-record">the screen</Text>}</AnesthesiaScreen>
 );
 const chartEntry = <AnesthesiaChartEntry patientId="patient-1" onStartCase={jest.fn()} onOpenCases={jest.fn()} />;
-/** The button with a screen beside it, as the chart has it: what the manual opens over. */
+/** The button with a screen beside it, as the Info tab has it: what the manual opens over. */
 const host = (
   <>
     <EmergencyManualEntry />
@@ -86,13 +86,21 @@ describe('where the manual is offered', () => {
     expect(view.queryByTestId('anesthesia-emergency-manual')).toBeNull();
   });
 
-  it('feature on: the patient chart offers it on the Anesthesia record bar', () => {
+  it('feature on: the chart’s Anesthesia record bar, which stays in place, has no manual button (Kyle, Q42)', () => {
+    // The chart's button is the first row of the Info tab: see
+    // patient-info/__tests__/PatientInfoView.emergencyManual.test.tsx.
     const view = render(chartEntry);
     expect(view.getByText('Start a case')).toBeTruthy();
-    expect(view.getByTestId('anesthesia-chart-emergency-manual').props.accessibilityRole).toBe('button');
+    expect(view.queryByLabelText('Emergency manual')).toBeNull();
+    expect(view.queryByTestId('anesthesia-emergency-manual')).toBeNull();
+  });
+
+  it('feature on: the button is a button, closed until someone taps it', () => {
+    const view = render(host);
+    expect(view.getByTestId('anesthesia-emergency-manual').props.accessibilityRole).toBe('button');
     expect(view.getByLabelText('Emergency manual')).toBeTruthy();
     expect(view.getByText('Emergency manual')).toBeTruthy();
-    // Closed until someone taps it: no viewer, and the file is not even looked up.
+    // No viewer, and the file is not even looked up.
     expect(view.queryByTestId('emergency-manual-viewer')).toBeNull();
     expect(mockSource).not.toHaveBeenCalled();
   });
@@ -278,9 +286,9 @@ describe('the open manual', () => {
     expect(view.getByTestId('emergency-manual-unavailable')).toBeTruthy();
   });
 
-  it('opened from the chart it is the same manual', async () => {
-    const view = render(chartEntry);
-    await open(view, 'anesthesia-chart-emergency-manual');
+  it('opened from a place that names its own button, it is the same manual', async () => {
+    const view = render(<EmergencyManualEntry testID="patient-info-emergency-manual" />);
+    await open(view, 'patient-info-emergency-manual');
     expect(view.getByTestId('emergency-manual-attribution')).toBeTruthy();
     expect(mockPdf.props?.source).toEqual({ uri: 'file:///app/assets/SEM_interactive.pdf' });
   });

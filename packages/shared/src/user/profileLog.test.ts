@@ -177,7 +177,7 @@ const entry = (changes: ProfileLogEntry['changes'], extra: Partial<ProfileLogEnt
 describe('profile log lines', () => {
   test('a direct change names the admin', () => {
     expect(profileLogLines(entry([{ field: 'accountType', oldValue: 'Triage', newValue: 'Doctor' }]))).toEqual([
-      'Account type changed from Triage to Doctor by Amira Haddad',
+      'Account type changed from Triage to Clinician by Amira Haddad',
     ]);
   });
 
@@ -201,7 +201,7 @@ describe('profile log lines', () => {
       ]),
     );
     expect(lines).toEqual([
-      'Request approved by Amira Haddad: account type changed from Triage to Doctor',
+      'Request approved by Amira Haddad: account type changed from Triage to Clinician',
       'Request declined by Amira Haddad (asked for: Spine). Licence first',
       'Request withdrawn (asked for: Triage)',
       'Open request closed because of this change (asked for: Triage)',

@@ -20,6 +20,7 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius, shadows } from '../../../../utils/theme';
 import type { ExistingUserSummary } from '../../../../types/admin';
 import { adminUserEdit, type AdminUserChanges } from '../../../../utils/adminUserEdit';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface UserDetailsModalProps {
   visible: boolean;
@@ -229,7 +230,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                     <View style={[styles.badge, { backgroundColor: colors.primary + '20' }]}>
                       <Briefcase size={14} color={colors.primary} />
                       <Text style={[styles.badgeText, { color: colors.primary }]}>
-                        {accountType}
+                        {accountTypeWord(accountType)}
                       </Text>
                     </View>
                   </View>
