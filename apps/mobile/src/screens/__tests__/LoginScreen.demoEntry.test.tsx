@@ -1,5 +1,5 @@
 // The sign-in screen on a demo server: "Enter the demo" comes in as the server's default (no
-// role is sent, as before), and "Enter as a doctor" sends the one word `doctor`, only on a
+// role is sent, as before), and "Enter as a clinician" sends the one word `doctor`, only on a
 // server whose profile lists that role. Coming from the confirm card still enters as the default.
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
@@ -75,7 +75,7 @@ import LoginScreen from '../LoginScreen';
 
 const doctor = { id: 'user-doctor', email: 'doctor@demo.example.org', accountType: 'Doctor' };
 const admin = { id: 'user-admin', email: 'admin@demo.example.org', accountType: 'Triage' };
-const NOTE = 'A doctor, not an admin. Chart a made-up case in the anesthesia record.';
+const NOTE = 'A clinician, not an admin. Chart a made-up case in the anesthesia record.';
 
 describe('the sign-in screen on a demo server', () => {
   const realFetch = globalThis.fetch;
@@ -109,17 +109,17 @@ describe('the sign-in screen on a demo server', () => {
     const view = await open();
     const texts = view.root.findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string').map((n) => n.props.children);
     expect(texts.indexOf('Enter the demo')).toBeGreaterThan(-1);
-    expect(texts.indexOf('Enter as a doctor')).toBeGreaterThan(texts.indexOf('Enter the demo'));
-    expect(texts.indexOf(NOTE)).toBeGreaterThan(texts.indexOf('Enter as a doctor'));
+    expect(texts.indexOf('Enter as a clinician')).toBeGreaterThan(texts.indexOf('Enter the demo'));
+    expect(texts.indexOf(NOTE)).toBeGreaterThan(texts.indexOf('Enter as a clinician'));
     expect(texts.indexOf('Sign in with an account instead')).toBeGreaterThan(texts.indexOf(NOTE));
     expect(mockDemoSession).not.toHaveBeenCalled();
   });
 
-  it('"Enter as a doctor" asks for the role doctor and signs that account in', async () => {
+  it('"Enter as a clinician" asks for the role doctor and signs that account in', async () => {
     mockDemoSession.mockResolvedValue({ success: true, user: doctor });
     const view = await open();
     await act(async () => {
-      fireEvent.press(view.getByText('Enter as a doctor'));
+      fireEvent.press(view.getByText('Enter as a clinician'));
     });
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     expect(mockDemoSession).toHaveBeenCalledWith('doctor');
@@ -165,7 +165,7 @@ describe('the sign-in screen on a demo server', () => {
     mockRoles = ['admin'];
     const view = await open();
     expect(view.getByText('Enter the demo')).toBeTruthy();
-    expect(view.queryByText('Enter as a doctor')).toBeNull();
+    expect(view.queryByText('Enter as a clinician')).toBeNull();
     expect(view.queryByText(NOTE)).toBeNull();
   });
 
@@ -173,19 +173,19 @@ describe('the sign-in screen on a demo server', () => {
     mockRoles = null;
     const view = await open();
     expect(view.queryByText('Enter the demo')).toBeNull();
-    expect(view.queryByText('Enter as a doctor')).toBeNull();
+    expect(view.queryByText('Enter as a clinician')).toBeNull();
   });
 
   it('a refused doctor entry says why and leaves both buttons to try again', async () => {
     mockDemoSession.mockResolvedValue({ success: false, reason: 'refused', error: 'That role is not offered in the demo' });
     const view = await open();
     await act(async () => {
-      fireEvent.press(view.getByText('Enter as a doctor'));
+      fireEvent.press(view.getByText('Enter as a clinician'));
     });
     expect(view.getByText('That role is not offered in the demo')).toBeTruthy();
     expect(view.onLoginSuccess).not.toHaveBeenCalled();
     expect(view.getByText('Enter the demo')).toBeTruthy();
-    expect(view.getByText('Enter as a doctor')).toBeTruthy();
+    expect(view.getByText('Enter as a clinician')).toBeTruthy();
   });
 
   it('one entry at a time: a second tap while the first runs sends nothing', async () => {
@@ -193,15 +193,15 @@ describe('the sign-in screen on a demo server', () => {
     mockDemoSession.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const view = await open();
     await act(async () => {
-      fireEvent.press(view.getByText('Enter as a doctor'));
+      fireEvent.press(view.getByText('Enter as a clinician'));
     });
     // The doctor's button shows its spinner; the first button keeps its label and is off.
-    expect(view.queryByText('Enter as a doctor')).toBeNull();
+    expect(view.queryByText('Enter as a clinician')).toBeNull();
     fireEvent.press(view.getByText('Enter the demo'));
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     await act(async () => {
       finish({ success: false, error: 'The demo is unavailable right now. Try again later.' });
     });
-    expect(view.getByText('Enter as a doctor')).toBeTruthy();
+    expect(view.getByText('Enter as a clinician')).toBeTruthy();
   });
 });

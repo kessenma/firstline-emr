@@ -19,6 +19,7 @@ import { spacing, typography, borderRadius } from '../utils/theme';
 import { RoleIcon } from './ui/RoleIcon';
 import { offlineAccountSwitcher } from '../services/powersync/OfflineAccountSwitcherService';
 import { PowerSyncService } from '../services/powersync/PowerSyncService';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 type AccountType = 'Doctor' | 'Triage';
 
@@ -185,7 +186,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
       if (result.isOffline) {
         Alert.alert(
           'Offline Mode',
-          `Account type changed to ${newType}. Changes will sync when you're back online.`,
+          `Account type changed to ${accountTypeWord(newType)}. Changes will sync when you're back online.`,
           [{ text: 'OK' }],
         );
       } else {

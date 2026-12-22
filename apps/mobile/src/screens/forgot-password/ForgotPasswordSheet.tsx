@@ -215,7 +215,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             <Text style={[styles.label, { color: colors.text }]}>Email</Text>
             <TextInput
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
-              placeholder="doctor@example.com"
+              placeholder="name@example.com"
               placeholderTextColor={colors.textTertiary}
               value={email}
               onChangeText={(t) => { setEmail(t); setError(''); }}

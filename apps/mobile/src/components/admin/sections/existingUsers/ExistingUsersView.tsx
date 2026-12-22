@@ -207,7 +207,7 @@ export const ExistingUsersView: React.FC = () => {
       {/* Filter Tabs */}
       <View style={styles.filterContainer}>
         {renderFilterTab('All', 'All', doctorCount + triageCount)}
-        {renderFilterTab('Doctor', 'Doctors', doctorCount)}
+        {renderFilterTab('Doctor', 'Clinicians', doctorCount)}
         {renderFilterTab('Triage', 'Triage', triageCount)}
       </View>
 

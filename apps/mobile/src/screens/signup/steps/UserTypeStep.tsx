@@ -6,12 +6,14 @@ import { getRoleColor } from '@firstline/shared/theme';
 import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
 import { RoleIcon } from '../../../components/ui/RoleIcon';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 type SignupRole = 'Doctor' | 'Triage';
 
-const ROLE_OPTIONS: { type: SignupRole; description: string }[] = [
-  { type: 'Doctor', description: 'Consulting physician or surgeon' },
-  { type: 'Triage', description: 'Patient triage and coordination' },
+// `accountType` is the stored value, which sign-up sends; the card shows its word.
+const ROLE_OPTIONS: { accountType: SignupRole; description: string }[] = [
+  { accountType: 'Doctor', description: 'Consulting physician or surgeon' },
+  { accountType: 'Triage', description: 'Patient triage and coordination' },
 ];
 
 export const UserTypeStep: React.FC = () => {
@@ -27,7 +29,7 @@ export const UserTypeStep: React.FC = () => {
       <Text style={styles.subtitle}>Select the type of account you'd like to create</Text>
 
       <View style={styles.cardsRow}>
-        {ROLE_OPTIONS.map(({ type, description }) => {
+        {ROLE_OPTIONS.map(({ accountType: type, description }) => {
           const isSelected = formData.accountType === type;
           const roleColor = getRoleColor(type);
 
@@ -63,7 +65,7 @@ export const UserTypeStep: React.FC = () => {
               <Text
                 style={[styles.cardTitle, isSelected && { color: roleColor }]}
               >
-                {type}
+                {accountTypeWord(type)}
               </Text>
               <Text style={styles.cardDescription}>{description}</Text>
             </TouchableOpacity>

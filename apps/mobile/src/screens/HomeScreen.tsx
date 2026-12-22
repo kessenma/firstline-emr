@@ -28,6 +28,7 @@ import { hasCompletedDataOnboarding } from '../utils/dataOnboarding';
 import { useIsDemo } from '../hooks/useOrgProfile';
 import { androidStatusBarInset } from '../utils/statusBarInset';
 import { useBottomChromeInset } from '../hooks/useBottomChrome';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface QuickAction {
   icon: any;
@@ -203,7 +204,7 @@ export default function HomeScreen() {
           >
             <RoleIcon accountType={user.accountType} size={14} />
             <Text style={[styles.chipText, { color: colors.text }]}>
-              {user.accountType}
+              {accountTypeWord(user.accountType)}
             </Text>
           </View>
 
