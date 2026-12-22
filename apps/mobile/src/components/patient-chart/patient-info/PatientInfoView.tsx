@@ -45,6 +45,7 @@ import type { MeasureEntry } from '@firstline/shared/visits';
 import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
 import { MeasureValue } from '../../units/MeasureValue';
+import { EmergencyManualEntry } from '../anesthesia/EmergencyManualEntry';
 import {
   TYPED_ENTRY_UNITS,
   typedMeasureEntry,
@@ -289,6 +290,11 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
         ) : undefined
       }
     >
+      {/* Stanford's Emergency Manual (plan D19): one row at the top of what scrolls here, so it
+          leaves the screen with the page (Kyle, board Q42). It draws nothing unless the
+          organization has the anesthesia record switched on, and it charts nothing. */}
+      <EmergencyManualEntry style={styles.emergencyManual} testID="patient-info-emergency-manual" />
+
       {/* Header with edit toggle */}
       <View style={styles.sectionHeader}>
         <Text
@@ -598,6 +604,12 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: typography.fontSize.md,
     fontStyle: 'italic',
+  },
+  // One row, at the left; the heading under it brings its own space above.
+  emergencyManual: {
+    alignSelf: 'flex-start',
+    marginVertical: 0,
+    marginRight: 0,
   },
   sectionHeader: {
     flexDirection: 'row',
