@@ -401,6 +401,21 @@ describe('Back', () => {
   });
 });
 
+describe('telling the sign-in screen which screen is shown', () => {
+  it('says each move once, and not the first screen', async () => {
+    const onScreen = jest.fn();
+    const o = await open({ props: { onScreen } });
+    expect(onScreen).not.toHaveBeenCalled();
+    await press(o.view, 'demo-start');
+    await press(o.view, 'demo-rights-with');
+    await press(o.view, 'demo-next');
+    await press(o.view, 'demo-kind-Triage');
+    await press(o.view, 'demo-back');
+    await press(o.view, 'demo-back');
+    expect(onScreen.mock.calls.map(([screen]) => screen)).toEqual(['rights', 'kind', 'rights', 'start']);
+  });
+});
+
 describe('entering', () => {
   it('a second tap while the first runs sends nothing, and the button says what is happening', async () => {
     let finish: (outcome: DemoEnterOutcome) => void = () => {};

@@ -109,6 +109,12 @@ export interface DemoWizardProps {
   startFresh: () => Promise<void>;
   /** Where "Same as last time" is kept. */
   store: ChoiceStore | null;
+  /**
+   * The wizard moved to another of its screens (not called for the first one). The sign-in
+   * screen scrolls the new screen's start into view: on a small phone a question with its
+   * choices is taller than what is left under the logo.
+   */
+  onScreen?: (screen: WizardScreen) => void;
   initial?: WizardInitial;
 }
 
@@ -123,6 +129,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   askVisitor,
   startFresh,
   store,
+  onScreen,
   initial,
 }) => {
   const entry = demo.entry;
@@ -175,6 +182,16 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   const screen: WizardScreen = checking ? 'checking' : trailScreen(trail);
   const working = busy !== null;
   const off = working || blocked;
+
+  const shownScreen = useRef(screen);
+  useEffect(() => {
+    if (shownScreen.current === screen) return;
+    const first = shownScreen.current === 'checking';
+    shownScreen.current = screen;
+    if (!first) onScreen?.(screen);
+    // Told once per move; the caller's function may be a new one on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
 
   const goTo = useCallback((next: WizardScreen) => {
     setProblem(null);

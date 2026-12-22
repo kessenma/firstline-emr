@@ -85,6 +85,13 @@ describe('who sees the box', () => {
     expect(view.toJSON()).toBeNull();
   });
 
+  it('a demo from before the entry asked questions (no demo.entry) keeps Profile as it was', () => {
+    mockEntry = undefined;
+    expect(render(<DemoAccountBox />).toJSON()).toBeNull();
+    mockEntry = { kinds: [], guides: {} };
+    expect(render(<DemoAccountBox />).toJSON()).toBeNull();
+  });
+
   it('nobody signed in: nothing', () => {
     mockUser = null;
     expect(render(<DemoAccountBox />).toJSON()).toBeNull();

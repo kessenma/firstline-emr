@@ -49,6 +49,7 @@ import {
   entryFailureSentence,
   hasEntryChoices,
   type DemoEntryRequest,
+  type WizardScreen,
 } from '../utils/demoWizard';
 import { askDemoVisitor, demoChoiceStore } from '../services/demoWizardCalls';
 import { startDemoFresh } from '../services/DemoService';
@@ -348,6 +349,15 @@ export default function LoginScreen({
     }
   };
 
+  // A question of the wizard starts at the top of the screen, so its choices and its button
+  // are in view on a small phone too; the first screen and "Welcome back" show the logo again.
+  const scrollRef = useRef<ScrollView>(null);
+  const wizardTopRef = useRef(0);
+  const showWizardScreen = (screen: WizardScreen) => {
+    const question = screen === 'rights' || screen === 'kind' || screen === 'fast';
+    scrollRef.current?.scrollTo({ y: question ? Math.max(0, wizardTopRef.current - 16) : 0, animated: true });
+  };
+
   // From the demo's confirm card: go straight in, no second tap. Never on a demo that asks
   // its questions first.
   const enterOnOpenRef = useRef(demoStart === 'enter');
@@ -512,6 +522,7 @@ export default function LoginScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
@@ -727,7 +738,12 @@ export default function LoginScreen({
               )}
             </View>
           ) : showDemoPanel && demoWithEntry ? (
-            <View style={styles.form}>
+            <View
+              style={styles.form}
+              onLayout={(event) => {
+                wizardTopRef.current = event.nativeEvent.layout.y;
+              }}
+            >
               <DemoWizard
                 demo={demoWithEntry}
                 blocked={serverBehind}
@@ -735,6 +751,7 @@ export default function LoginScreen({
                 askVisitor={() => askDemoVisitor(BASE_URL)}
                 startFresh={() => startDemoFresh(BASE_URL)}
                 store={demoChoiceStore(BASE_URL)}
+                onScreen={showWizardScreen}
               />
 
               <TouchableOpacity

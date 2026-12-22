@@ -2,8 +2,9 @@
 //
 // "Your demo account" in Profile (docs/features/specialties-and-demo-entry, "The demo entry":
 // Profile, on a demo): what the visitor's own account is, and a switch for its admin rights.
-// Shown only on a demo and only for a visitor's own account (its made-up address says so): a
-// seeded account and every account of an organization's server never see it.
+// Shown only on a demo whose profile has `demo.entry`, and only for a visitor's own account (its
+// made-up address says so): a seeded account, every account of an organization's server and a
+// visitor of an older demo never see it.
 //
 // The switch asks the server (POST /api/demo/me), and then the phone reads its rights from
 // the server again (useAuth().refreshRights): the admin tab comes or goes with the answer,
@@ -20,7 +21,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { useOrgProfile } from '../../hooks/useOrgProfile';
 import { getBaseUrl } from '../../config';
 import { palette } from '../../utils/colors';
-import { ACCOUNT_BOX_TEXT as T, ownAccountWords, showsAccountBox } from '../../utils/demoWizard';
+import { ACCOUNT_BOX_TEXT as T, hasEntryChoices, ownAccountWords, showsAccountBox } from '../../utils/demoWizard';
 import { setOwnDemoAdminRights } from '../../services/demoWizardCalls';
 import { authService } from '../../services/AuthService';
 
@@ -34,7 +35,9 @@ export const DemoAccountBox: React.FC = () => {
   const [asked, setAsked] = useState<boolean | null>(null);
   const lock = useRef(false);
 
-  if (!user || !showsAccountBox(isDemo, user.email)) return null;
+  // A demo from before the entry asked questions has no request for this switch either: there
+  // Profile stays as it was.
+  if (!user || !showsAccountBox(isDemo, user.email) || !hasEntryChoices(demo?.entry)) return null;
   const on = asked ?? user.isAdmin === true;
 
   const switchRights = async (wanted: boolean) => {
