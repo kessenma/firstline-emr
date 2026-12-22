@@ -84,7 +84,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
     }
 
     const rows = entries
-        .map((e) => ({ id: e.id, when: formatLogTime(e.changedAt), lines: profileLogLines(e, { viewerId, accountTypeWords: true }) }))
+        .map((e) => ({ id: e.id, when: formatLogTime(e.changedAt), lines: profileLogLines(e, { viewerId }) }))
         .filter((r) => r.lines.length > 0)
 
     return (

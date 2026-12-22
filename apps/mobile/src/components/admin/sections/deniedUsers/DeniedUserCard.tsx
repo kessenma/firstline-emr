@@ -17,6 +17,7 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { RoleIcon } from '../../../ui/RoleIcon';
 import type { DeniedUser } from '../../../../viewModels/admin/useDeniedUsersViewModel';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface DeniedUserCardProps {
   user: DeniedUser;
@@ -96,7 +97,7 @@ export function DeniedUserCard({
                   { color: getRoleColor(user.accountType) },
                 ]}
               >
-                {user.accountType}
+                {accountTypeWord(user.accountType)}
               </Text>
             </View>
           </View>

@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react';
 import { useMessages } from '../../hooks/useMessages';
 import { Thread } from '../../types/messages';
 import { threadPreviewText } from '../../utils/threadPreview';
+import { groupChatTitleWord } from '@firstline/shared/messaging';
 
 export interface MessagesViewModel {
   // Data
@@ -55,7 +56,7 @@ export function useMessagesViewModel(): MessagesViewModel {
   // Get display name for a thread
   const getThreadDisplayName = useCallback((thread: Thread): string => {
     if (thread.type === 'internal') {
-      return thread.title || 'Group Chat';
+      return groupChatTitleWord(thread.title) || 'Group Chat';
     }
     return thread.participants.join(', ') || 'Patient Chat';
   }, []);

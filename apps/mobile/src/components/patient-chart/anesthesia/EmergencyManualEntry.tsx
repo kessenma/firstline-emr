@@ -1,10 +1,12 @@
 // apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx
 // The way in to the Stanford Emergency Manual (plan D19): a plain button that says
-// "Emergency manual". It sits on the patient chart, at the right of the "Anesthesia record"
-// bar's title (the bar stays in place between the chart's header and its tabs), and in Start
-// here in Settings. It is not on the record's own screens: Kyle decided (board Q38, 21 Dec
-// 2026) that it must not be fixed at the top of them. It is part of the Beta feature: with the
-// organization's switch off it draws nothing.
+// "Emergency manual". It sits on the patient chart, as the first row of what scrolls in the
+// Info tab (patient-info/PatientInfoView; in the chart's dashboard view that is the Patient
+// info sheet), and in Start here in Settings. It is fixed nowhere: not at the top of the
+// record's own screens (Kyle, board Q38, 21 Dec 2026) and not on the chart's "Anesthesia
+// record" bar, which stays in place between the chart's header and its tabs (board Q42, 22 Dec
+// 2026: "Move it into the chart's Info tab, so it scrolls away with the page"). It is part of
+// the Beta feature: with the organization's switch off it draws nothing.
 //
 // The manual opens over the screen (EmergencyManualViewer, a window of its own). The screen
 // underneath stays as it was. The page last read is remembered here for as long as this

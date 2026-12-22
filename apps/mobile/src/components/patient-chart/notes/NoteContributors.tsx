@@ -7,6 +7,7 @@ import { Users } from 'lucide-react-native';
 import { usePowerSyncQuery } from '../../../hooks/powersync';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { TABLES } from '../../../db/powerSyncSchema';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface Contributor {
   editorId: string;
@@ -60,7 +61,7 @@ export const NoteContributors: React.FC<NoteContributorsProps> = React.memo(({ n
               {c.editorName}
               {(c.editorAccountType || c.editorCareTeamRole) && (
                 <Text style={[styles.role, { color: colors.textSecondary }]}>
-                  {' '}({[c.editorAccountType, c.editorCareTeamRole].filter(Boolean).join(' / ')})
+                  {' '}({[accountTypeWord(c.editorAccountType), c.editorCareTeamRole].filter(Boolean).join(' / ')})
                 </Text>
               )}
             </Text>

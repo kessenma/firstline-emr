@@ -430,11 +430,11 @@ function formatStatisticsForExport(
   text += `Existing Users: ${userCounts.existingUsers}\n`;
   text += `Denied Users: ${userCounts.deniedUsers}\n`;
   text += `Admin Users: ${userCounts.adminUsers}\n`;
-  text += `Doctors: ${userCounts.doctorCount}\n`;
+  text += `Clinicians: ${userCounts.doctorCount}\n`;
   text += `Triage Staff: ${userCounts.triageCount}\n\n`;
 
   // Doctor Specialty Breakdown Section
-  text += '--- DOCTOR SPECIALTY BREAKDOWN ---\n';
+  text += '--- CLINICIAN SPECIALTY BREAKDOWN ---\n';
   const sortedDoctorSpecialties = [...specialtyBreakdown]
     .filter(item => item.count > 0)
     .sort((a, b) => b.count - a.count);
@@ -444,7 +444,7 @@ function formatStatisticsForExport(
       text += `${item.specialty}: ${item.count}\n`;
     });
   } else {
-    text += 'No doctor specialty data available\n';
+    text += 'No clinician specialty data available\n';
   }
   text += '\n';
 

@@ -23,6 +23,7 @@ import { spacing, typography, borderRadius, shadows } from '../../../../utils/th
 import { RoleIcon } from '../../../ui/RoleIcon';
 import { useUserCreationViewModel } from '../../../../viewModels/admin/useUserCreationViewModel';
 import { LoadingState, ConfirmDialog } from '../../shared';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 // Constants
 const DOCTOR_SPECIALTIES = [
@@ -352,7 +353,7 @@ export const CreateUserView: React.FC = () => {
     return (
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          {formData.accountType} Information
+          {accountTypeWord(formData.accountType)} Information
         </Text>
 
         {/* Doctor Specialty */}
@@ -692,7 +693,7 @@ export const CreateUserView: React.FC = () => {
       <ConfirmDialog
         visible={showConfirmDialog}
         title="Create User"
-        message={`Create user ${formData.firstName} ${formData.lastName} (${formData.email}) as ${formData.accountType}?`}
+        message={`Create user ${formData.firstName} ${formData.lastName} (${formData.email}) as ${accountTypeWord(formData.accountType)}?`}
         variant="info"
         confirmLabel="Create"
         onConfirm={confirmCreateUser}

@@ -42,7 +42,7 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             styles.input,
             (!isEmailValid || emailExists) && styles.inputError,
           ]}
-          placeholder="doctor@example.com"
+          placeholder="name@example.com"
           placeholderTextColor="rgba(255,255,255,0.3)"
           value={formData.email}
           onChangeText={(text) => updateFormData({ email: text.toLowerCase() })}

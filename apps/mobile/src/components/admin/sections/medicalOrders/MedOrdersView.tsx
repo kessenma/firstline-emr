@@ -143,7 +143,7 @@ export const MedOrdersView: React.FC = () => {
     >
       <TextInput
         style={[styles.searchInput, { color: colors.text }]}
-        placeholder="Search by patient, doctor, type..."
+        placeholder="Search by patient, clinician, type..."
         placeholderTextColor={colors.textSecondary}
         value={searchQuery}
         onChangeText={setSearchQuery}

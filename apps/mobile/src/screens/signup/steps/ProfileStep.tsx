@@ -238,7 +238,7 @@ export const ProfileStep: React.FC = () => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>
-        {isDoctor ? 'Doctor Profile' : 'Triage Profile'}
+        {isDoctor ? 'Clinician Profile' : 'Triage Profile'}
       </Text>
 
       <View style={styles.fieldGroup}>
@@ -296,7 +296,7 @@ export const ProfileStep: React.FC = () => {
         <>
           <View style={styles.fieldGroup}>
             <MultiSelectPicker
-              label="Doctor Specialty (max 2)"
+              label="Clinician Specialty (max 2)"
               placeholder="Select specialties"
               options={DoctorSpecialties}
               value={formData.doctorSpecialty}

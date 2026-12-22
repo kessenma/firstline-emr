@@ -1,6 +1,6 @@
 // apps/mobile/src/components/demo/DemoDoctorEntry.tsx
 //
-// The second way into a demo, on the sign-in screen's demo panel: "Enter as a doctor", with one
+// The second way into a demo, on the sign-in screen's demo panel: "Enter as a clinician", with one
 // line saying what that lets a visitor try. Shown only when the server's profile lists the
 // role `doctor` (utils/demoEntry.ts); on every other server it renders nothing.
 //

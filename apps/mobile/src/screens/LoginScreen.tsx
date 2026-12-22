@@ -105,7 +105,7 @@ export default function LoginScreen({
     demoStart === 'account' ? 'form' : 'panel',
   );
   const [demoEntering, setDemoEntering] = useState(false);
-  // True while the entry that runs is "Enter as a doctor": its button shows the spinner.
+  // True while the entry that runs is "Enter as a clinician": its button shows the spinner.
   const [demoEnteringAsDoctor, setDemoEnteringAsDoctor] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
   const showDemoPanel = isDemo && demoView === 'panel';
@@ -279,7 +279,7 @@ export default function LoginScreen({
   /**
    * Enter the demo (POST /api/demo/session). Its answer is a sign-in like any other and is
    * finished by finishSignIn, the same as a password sign-in. With no role the server enters
-   * as its default, the admin; "Enter as a doctor" names the one other role it offers.
+   * as its default, the admin; "Enter as a clinician" names the one other role it offers.
    */
   const handleEnterDemo = async (role?: typeof DEMO_DOCTOR_ROLE) => {
     if (demoEntering) return;
@@ -736,7 +736,7 @@ export default function LoginScreen({
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Email</Text>
                 <Input
-                  placeholder="doctor@example.com"
+                  placeholder="name@example.com"
                   value={email}
                   onChangeText={setEmail}
                   autoCapitalize="none"

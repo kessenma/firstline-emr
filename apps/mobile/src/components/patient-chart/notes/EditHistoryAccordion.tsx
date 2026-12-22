@@ -7,6 +7,7 @@ import { History, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useNoteEdits } from '../../../hooks/useNotes';
 import type { NoteEdit } from '../../../types/notes';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 const EDIT_TYPE_LABELS: Record<string, string> = {
   created: 'created',
@@ -76,7 +77,7 @@ export const EditHistoryAccordion: React.FC<{ noteId: string }> = React.memo(({ 
                   {edit.editorName || 'Unknown'}
                   {(edit.editorAccountType || edit.editorCareTeamRole) && (
                     <Text style={[styles.editEntryRole, { color: colors.textSecondary }]}>
-                      {' '}({[edit.editorAccountType, edit.editorCareTeamRole].filter(Boolean).join(' / ')})
+                      {' '}({[accountTypeWord(edit.editorAccountType), edit.editorCareTeamRole].filter(Boolean).join(' / ')})
                     </Text>
                   )}
                 </Text>

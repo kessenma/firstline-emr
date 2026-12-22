@@ -53,7 +53,7 @@ released apps (F1).
 | Who opens a chart | `evaluateChartAccess` in `packages/shared/src/care-team/chart-access.ts`; server side `apps/web/lib/patient/chartAccess.ts`, `chartAccessDb.ts` | Admins and triage: every chart. A Doctor: care team, or one of their specialties equals one of the patient's by name (`hasSpecialtyOverlap`), or a 24-hour look. Every open is recorded |
 | Changing type or specialties | `apps/web/app/api/user/[id]/route.ts`, `apps/web/lib/profile/adminGatedChanges.ts`, `packages/shared/src/user/profileChanges.ts` | Admins directly; others by request. A person may remove their own specialty |
 | The demo's entry | `apps/web/lib/demo/session.ts`, `visitors.ts`, `info.ts`; `docs/features/demo-per-visitor.md` | Roles `admin` and `doctor`; each visitor gets a copy of that role's seeded account, found again by a random id (cookie on the web, kept on the phone); one copy per id and role; cleared after 24 hours unused |
-| The emergency manual | `apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx`, mounted in `AnesthesiaChartEntry.tsx` | A button on the chart's Anesthesia record bar, for everyone who sees the bar. Phone only |
+| The emergency manual | `apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx`, mounted in `patient-info/PatientInfoView.tsx` | A button at the top of the chart's Info tab (Q42; on the chart's Anesthesia record bar until W2), for everyone who sees the bar. Phone only |
 
 ## Findings that shape the plan
 
@@ -388,7 +388,7 @@ docs.firstline.care.
 | With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
 Step 5 for anesthesia opens the manual on the phone. On the web it reads "The emergency manual is
-in the phone app: a patient's chart, Anesthesia record, Emergency manual." Nothing of the manual's
+in the phone app: a patient's chart, the Info tab, Emergency manual." Nothing of the manual's
 content is quoted, listed or indexed anywhere (its licence; see the anesthesia plan, D19).
 
 ## "Anesthesia wanted" on a patient
@@ -651,6 +651,36 @@ Removing the arrays, and renaming stored values. Their conditions are in the sec
   - show an account type through `accountTypeWord()` where a screen prints the stored value;
   - change "lead doctor" in `packages/shared/src/care-team/constants.ts`, which only the phone
     reads, and take its entry off the guard's list.
+- **Built (22 Dec, one run):**
+  - All four points above, and the phone's own strings. `profileLogLines` gives the word on
+    both sides; its option is gone.
+  - Kyle's answer to Q40 ("Change everything, including the prescription") holds on the phone:
+    there is no kind of exception for texts a patient reads. The phone's own two changed with
+    the rest (the prescription's row label, the video call link's share text).
+  - The guard is `apps/mobile/src/config/__tests__/clinicianWord.guard.test.ts`, with the
+    scanner in `apps/mobile/src/testing/clinicianWordScan.ts` (the web guard's rules, copied,
+    because jest can't load a bun test file) and its list in
+    `apps/mobile/src/testing/clinicianWord.allow.ts`: two entries, both the stored chat titles
+    the thread screen compares. It also fails for a screen that prints an account type as it
+    is stored, and for a field's placeholder that says "doctor" (the e-mail hint did).
+  - Stored values are held by `apps/mobile/src/config/__tests__/clinicianWord.stored.test.tsx`:
+    sign-up and the demo send `Doctor` and `doctor`, the word is never a value, and the local
+    schema, the sync rules and the screen names keep their names.
+  - The demo's second entry on the phone now reads **Enter as a clinician**. The web's card
+    still reads "Enter as a doctor" until B2, and the docs quote the old words (W3).
+  - Seen on the iPhone simulator (large and small, light and dark, as a clinician and as the
+    demo's admin): Home, the admin's staff list, statistics and profile requests, Profile with
+    its account type and a request, the two group chat titles and a chat's participants, the
+    care team sheet, the anesthesia record's read-only sentence, sign-up's account type step.
+    Not seen (tests only): sign-up's profile step, the admin's Create New User form, the
+    notices for a specialty nobody holds, the prescription sheet, the video call's share text.
+  - Not on the phone's side: the video call invitation the phone sends is a shared text
+    (`packages/shared/src/video-call/invite-message.ts`, "Your doctor is ready for a video
+    call.", eight languages). It is on W1's list of texts patients read and changes with the
+    web's remaining strings; until then a patient reads "clinician" in the share text and
+    "doctor" in the invitation.
+  - No other language on the phone says "doctor": the phone has no translations of its own.
+    The eight-language tables are shared code (W1's list).
 
 ### W3 · `docs/clinician-word` · docs and site (after W1)
 
@@ -931,6 +961,7 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 | --- | --- |
 | T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` **Not on `main`:** taken out of the integration branch again on 22 Dec (the merge was reverted), because `main` took migration slots 0087 and 0088 meanwhile, 0088 adds its own triggers on the same two columns, and Kyle's answer to Q41 changes where this ends. It comes back renumbered, tested beside 0088 |
 | W1 "Clinician", shared and web | Built on `feat/clinician-word`, 22 Dec: one word map, the strings on the web and in server texts, a display map for the two group chat titles, a guard test with a list of 49 exceptions. No stored value changed. Texts patients read wait for Q40. Waits for the lead's review |
+| W2 "Clinician", phone | Built on `feat/clinician-word-phone`, 22 Dec, seen on the iPhone simulator: the phone's strings, account types and group chat titles through the word maps, a guard test with two named exceptions and a test that holds the stored values. The same branch moves the Emergency manual button from the chart's bar into the Info tab (Q42). Waits for the lead's review |
 | E1 phone "Start here" with the manual | Built on `feat/phone-start-here`, 22 Dec, seen on the iPhone simulator; on `main` |
 | B1 the demo's server takes the entry choices | Built on `feat/demo-entry-choice`, 22 Dec: the three request shapes, "is this visitor known", a visitor's own admin rights, seeded staff stay as seeded. No screen changed, no migration, no sync rule. A role alone answers as before, compared on a local demo. Merged with visitors' own patients from `main` the same day: every kind of account is in its visitor's one space. Waits for the lead's review |
 | T2, W2 | Wave 2 |

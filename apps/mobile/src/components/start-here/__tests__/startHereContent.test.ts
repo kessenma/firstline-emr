@@ -87,7 +87,7 @@ describe('the anesthesia steps', () => {
     expect(step.text).toBe(`${EMERGENCY_MANUAL_LABEL}.`);
     expect(step.link).toEqual({ type: 'emergency_manual' });
     // One sentence about where it opens, and that is all the page's own text about it.
-    expect(step.where).toBe("It opens from here and from every chart's Anesthesia record bar, without a connection.");
+    expect(step.where).toBe("It opens from here and from the top of every chart's Info tab, without a connection.");
     const source = fs.readFileSync(path.join(__dirname, '..', 'startHereContent.ts'), 'utf8');
     expect(source).not.toMatch(/Stanford|SEM_interactive/);
   });
