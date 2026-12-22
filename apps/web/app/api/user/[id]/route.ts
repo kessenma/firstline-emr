@@ -29,6 +29,7 @@ import {
 } from "@/lib/profile/adminGatedChanges";
 import { demoBlocked } from "@/lib/demo/http";
 import { isAnotherVisitorsAccount, isSeededAccount } from "@/lib/demo/visitorTargets";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 interface UpdateUserData {
   firstName?: string;
@@ -69,6 +70,8 @@ const PROFILE_COLUMNS = {
   createdAt: true,
   updatedAt: true,
 } as const;
+/** The same without the specialties, which are read from their own tables. */
+const { doctorSpecialty: _specialties, ...STORED_PROFILE_COLUMNS } = PROFILE_COLUMNS;
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const userId = request.nextUrl.pathname.split("/").pop();
@@ -106,7 +109,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Profile fields only: reset codes, links and tokens stay on the server.
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
-      columns: PROFILE_COLUMNS,
+      columns: STORED_PROFILE_COLUMNS,
+      extras: personSpecialtiesExtra(),
       // The phone re-reads its rights (admin flag included) from this answer.
       with: { admin: { columns: { userId: true } } },
     });
@@ -190,6 +194,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   try {
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
+      extras: personSpecialtiesExtra(),
     });
     // A demo answers another visitor's own account like a missing one.
     if (!existingUser || (!isOwnProfile && (await isAnotherVisitorsAccount(session.userId, userId)))) {
@@ -417,6 +422,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
     const updated = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
+      extras: personSpecialtiesExtra(),
     });
     const responseData = {
       id: updated?.id,

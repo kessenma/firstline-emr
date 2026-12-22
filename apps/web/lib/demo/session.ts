@@ -42,6 +42,7 @@ import {
   markVisitorSeen,
   templateAccountId,
 } from "./visitors";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 export { parseDemoRole } from "./entryChoice";
 
@@ -78,6 +79,7 @@ function loadDemoAccount(id: string) {
   return db.query.users.findFirst({
     where: eq(users.id, id),
     with: { admin: true, settings: true },
+    extras: personSpecialtiesExtra(),
   });
 }
 

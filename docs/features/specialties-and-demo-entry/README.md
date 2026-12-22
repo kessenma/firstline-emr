@@ -1230,6 +1230,98 @@ deploy before the next one.
 - **Migration, sync rules:** none. **Auth:** the session's read in `dal.ts`: the lead reads
   it. **Phone build:** no. **Other thread's files:** `lib/patient/chartAccessDb.ts`,
   `lib/demo/visitors.ts`, `lib/admin/doctorSpecialtyCounts.ts`, the profile request routes.
+- **Built, the readers (22 Dec; the writers are the second push, G5b):**
+  - **The module:** `apps/web/lib/specialties/read.ts`. For a select list:
+    `personSpecialtyNames()`, `patientSpecialtyNames()`. For a filter:
+    `personHoldsSpecialty(name)`, `patientHoldsSpecialty(name)`. For one person or patient:
+    `specialtyNamesOfPerson()`, `specialtyNamesOfPatient()`. For queries that returned whole
+    rows: `personRowColumns()`, `patientRowColumns()`, `extras: personSpecialtiesExtra()`, and
+    `patientRowWithSpecialties()` for a row a writing statement handed back. Each is one
+    statement; a list is a sub-select per row inside it. It only reads.
+  - **Decided there, once:**
+    - A name comes out as the catalogue spells it, each name once, no blank. The tables keep
+      no spelling of their own, so a list that said `" trauma "` reads as `Trauma`; a made-up
+      name reads as its first holder wrote it. "Holds this specialty" compares with the
+      catalogue's name exactly.
+    - "No list" and "an empty list" keep their difference (null and `[]`) by one test of the
+      column, the only use of the two columns in the module. The cutover decides what both
+      become.
+  - **Where a person could see the first of these:** only for a list that is spelled
+    otherwise than the catalogue, names a specialty twice or holds a blank. The apps' pickers
+    write none of these. `bun scripts/specialty-report.ts` counts such lists ("lists that read
+    differently"); 0 means nobody sees anything. Where it is not 0:
+    - the name shown changes to the catalogue's: the patient list and search, a chart, the
+      chart export, the staff directory, a profile and the settings, participants of staff
+      messages, the admin's lists of people;
+    - a filter by the catalogue's name now finds such a person or patient (it did not), and
+      one by the old spelling no longer does: patient search, the staff directory, "who holds
+      this specialty" for notices;
+    - the statistics count them under the catalogue's name, a double once;
+    - the staff message groups "Specialty: …" are made and joined by the catalogue's name.
+  - **The answers script:** `apps/web/scripts/specialty-answers.ts --url <server> --out <file>`
+    asks 223 questions as an admin, a triage account, a clinician and a demo visitor's
+    clinician (892 answers) and writes status and body of each. On a seeded database with two
+    demo visitors, lists that are null and empty, a made-up name held by people and patients
+    and a retired specialty: the same file before and after, byte for byte, and the access
+    snapshot the same file. With six lists spelled otherwise added: 124 answers differ, 90
+    only in the spelling shown, 33 in what a filter finds or a statistic counts, 1 in a staff
+    message group; no chart moves. Local and rehearsal servers only: its file holds chart data.
+    `GET /api/internal-messages` makes a person's message groups on first use, so ask once
+    before the run that is compared.
+  - **F36:** `lib/auth.ts` keeps what the person holds in the catalogue (the account is read
+    with `extras: personSpecialtiesExtra()` at sign-in, and `lib/webSessions.ts` does the same
+    on every later use of the cookie). No answer of the server changes by it: the server
+    never read the cookie's list (`lib/dal.ts` reads the account on every request). In the
+    browser, a person who holds `Anesthesia`, `Mental health` or a made-up name now:
+    - opens from the patient list, and sees on the chart page, a patient who holds the same
+      specialty (the browser put its "ask to join" prompt over a chart the server had sent);
+    - sees the specialty on the home page and in the settings;
+    - has it as the specialty a new medication order or prescription is written under (a
+      prescription is refused without one, so such a person could not write one on the web).
+    The six screens that read the session's list are named in
+    `apps/web/lib/specialties/webSession.test.ts`. The session's type still says the
+    compiled list; the pickers (T3) change it.
+  - **A write, then a read, in one request:** `PATCH /api/patient/[id]`, its triage form,
+    `POST /api/patient`, publishing a draft, taking a case, the intake form, and
+    `PATCH /api/user/[id]` answer with the names read from the rows after the writing
+    statement. A row handed back by `returning()` still holds the list as written (the
+    database copies it into the rows after that), hence `patientRowWithSpecialties()`.
+  - **Whole rows:** 109 queries return whole rows of `users` or `patients`. The ones whose
+    list went on to an answer or a decision were moved by hand (above); the others read no
+    list. The guard cannot see this kind; the compiler will, the day the columns go.
+  - **The guard:** `readers.guard.test.ts` with `readers.allow.ts`: the Drizzle fields, a
+    relational query's column list, SQL text, and the field in a `.set()` or `.values()`.
+    The allow-list holds the schema, two same-named columns on orders, the backup's column
+    map, the two tools that compare lists with rows, and the writers; `WRITERS_FOR_G5B`
+    names all fifteen files that write a list, which is G5b's work list.
+
+  Cost on 20,000 patients and 414 people (scratch database; the statement alone, and the
+  route end to end on a development server, median of several):
+
+  | Question | Before | Now |
+  | --- | --- | --- |
+  | A page of the patient list, 500 rows | 0.1 ms; route 11 ms | 1.0 ms; route 13 ms |
+  | Patient search, no filter, 30 rows | under 0.1 ms; route 8 ms | 0.2 ms; route 8 ms |
+  | Search by a specialty a third hold | under 0.1 ms; route 8 ms | 0.4 ms; route 8 ms |
+  | Search by a specialty nobody holds | 1.2 ms; route 9 ms | 13.6 ms; route 23 ms |
+  | Every patient's list (the specialty statistics) | 1.2 ms; route 19 ms | 20.8 ms; route 44 ms |
+  | The staff directory by specialty | 0.3 ms; route 8 ms | 0.6 ms; route 8 ms |
+
+  The plans: the same scan of `patients` as before, with one index lookup in
+  `patient_specialties` per row shown (`patient_specialties_pair_idx`); a filter is a semi
+  join on the same index. No new index is needed.
+
+  - **For G5b:** the writers and how each writes are in `WRITERS_FOR_G5B`. The names a
+    person may be given are still checked against the compiled eight (`checkStoredValue`).
+    The demo's visitor copy writes a list through a copy of whole rows (`lib/demo/spaces.ts`).
+  - **For the cutover:** in the module, the two `CASE WHEN … IS NULL` tests go with the
+    columns; decide then whether "no list" stays null. `scripts/access-snapshot.ts` and
+    `scripts/specialty-report.ts` still read the lists, to compare them with the rows.
+  - **For the other thread:** a left join that selects a whole table (`user: users`,
+    `patient: patients`) answers `null` for a row whose first column is null, and the first
+    column of both tables is `demo_space`. `GET /api/admin/management` so answers
+    `user: null` for every admin outside a demo space, before and after this phase; the same
+    shape is in three helpers of `lib/telegram-db-helpers.ts`. Not changed here.
 
 **G6 · `feat/phone-specialty-queries` · phone**
 
@@ -1484,9 +1576,10 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G3 the specialty tables with a one-way copy | On `main` (22 Dec): four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration |
 | G6 | First wave |
 | G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
-| G4 the chart rule on the tables | Built on `feat/chart-rule-on-tables`, 22 Dec: the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart; every account holds the charts it held (no row of the rule's tables written by the migration, the access snapshot the same file). Waits for the lead's review |
+| G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
 | G7 | Wave 2 |
-| G5, K1, B3 | Wave 3 |
+| G5 the readers | Built on `feat/specialty-module-web`, 22 Dec: one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard; every answer the same on a seeded database. Waits for the lead's review |
+| G5 the writers (G5b), K1, B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
 | B4, B5, B2, T5 | Wave 5 |
@@ -1501,6 +1594,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G3 built (notes under its phase).
 - 22 Dec 2026: G2 built (notes under its phase).
 - 22 Dec 2026: G4 built (notes under its phase).
+- 22 Dec 2026: G5's readers built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

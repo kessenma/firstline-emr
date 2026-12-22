@@ -12,6 +12,7 @@ import { userProfileLogs, userProfileUpdateRequests, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { isAdminGatedField, requestOutcome } from "@firstline/shared/user";
 import { closedLogChange, withdrawnRequestUpdate } from "@/lib/profile/adminGatedChanges";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,8 @@ export async function PATCH(
 
     const user = await db.query.users.findFirst({
       where: eq(users.id, session.userId),
-      columns: { email: true, firstName: true, lastName: true, accountType: true, doctorSpecialty: true },
+      columns: { email: true, firstName: true, lastName: true, accountType: true },
+      extras: personSpecialtiesExtra(),
     });
     const field = row.fieldName;
     const current =

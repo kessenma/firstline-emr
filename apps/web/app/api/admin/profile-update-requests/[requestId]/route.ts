@@ -25,6 +25,7 @@ import {
 } from "@firstline/shared/user";
 import { demoBlocked } from "@/lib/demo/http";
 import { isAnotherVisitorsAccount, isAnotherVisitorsRow, isSeededAccount } from "@/lib/demo/visitorTargets";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,8 @@ export async function PATCH(
       if (fieldName === "doctorSpecialty") {
         const person = await db.query.users.findFirst({
           where: eq(users.id, updateRequest.userId),
-          columns: { accountType: true, doctorSpecialty: true },
+          columns: { accountType: true },
+          extras: personSpecialtiesExtra(),
         });
         if (removesLastSpecialty(person?.accountType, person?.doctorSpecialty, approvedValue)) {
           return NextResponse.json(
@@ -151,7 +153,8 @@ export async function PATCH(
         // The value the person has now (it may differ from the one stored with the request).
         const person = await tx.query.users.findFirst({
           where: eq(users.id, updateRequest.userId),
-          columns: { accountType: true, doctorSpecialty: true },
+          columns: { accountType: true },
+          extras: personSpecialtiesExtra(),
         });
         const currentValue =
           fieldName === "accountType"

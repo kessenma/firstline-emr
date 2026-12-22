@@ -9,6 +9,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { users } from "@/db/schema";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 export class WebSessionEndedError extends Error {
   constructor() {
@@ -55,7 +56,8 @@ async function readWebSession(
   try {
     row = await db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { webSessionVersion: true, accountType: true, doctorSpecialty: true },
+      columns: { webSessionVersion: true, accountType: true },
+      extras: personSpecialtiesExtra(),
       with: { admin: { columns: { id: true } } },
     });
   } catch (error) {

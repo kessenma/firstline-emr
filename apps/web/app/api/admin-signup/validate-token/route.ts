@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
+import { personRowColumns } from "@/lib/specialties/read";
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
 
     // Find user with valid confirmation token
     const [user] = await db
-      .select()
+      .select(personRowColumns())
       .from(users)
       .where(
         and(

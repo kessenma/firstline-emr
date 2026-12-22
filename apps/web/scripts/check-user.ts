@@ -2,6 +2,7 @@
 import { db } from "../db/connection";
 import { users, admins } from "../db/schema";
 import { eq } from "drizzle-orm";
+import { specialtyNamesOfPerson } from "@/lib/specialties/read";
 
 async function checkUser() {
   const email = process.argv[2];
@@ -41,8 +42,9 @@ async function checkUser() {
     console.log(`   Is Admin: ${user.admin ? "👑 Yes" : "No"}`);
     console.log(`   Created: ${user.createdAt?.toLocaleString()}`);
 
-    if (user.doctorSpecialty && user.doctorSpecialty.length > 0) {
-      console.log(`   Specialties: ${user.doctorSpecialty.join(", ")}`);
+    const specialties = await specialtyNamesOfPerson(db, user.id);
+    if (specialties && specialties.length > 0) {
+      console.log(`   Specialties: ${specialties.join(", ")}`);
     }
 
     if (user.languages && user.languages.length > 0) {

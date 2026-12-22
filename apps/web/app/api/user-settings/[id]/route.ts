@@ -6,6 +6,7 @@ import { db } from "@/db/connection";
 import { userSettings, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { isUnitSystem } from "@firstline/shared/visits";
+import { personRowColumns, personSpecialtyNames } from "@/lib/specialties/read";
 
 /** `user_settings` holds preferences only; these fields live on `users`. They
  *  are merged into settings responses so existing consumers (UserSettingsView,
@@ -97,7 +98,7 @@ export async function GET(
         lastName: users.lastName,
         email: users.email,
         accountType: users.accountType,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
         countries: users.countries,
         languages: users.languages,
       })
@@ -156,7 +157,7 @@ export async function PATCH(
 
     // Get user data for settings
     const [user] = await db
-      .select()
+      .select(personRowColumns())
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);

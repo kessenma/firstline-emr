@@ -6,6 +6,7 @@ import { users } from "@/db/schema/users";
 import { and, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
         lastName: users.lastName,
         email: users.email,
         accountType: users.accountType,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
       // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
