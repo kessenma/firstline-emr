@@ -10,12 +10,16 @@ import {
   REQUEST_WITHDRAWN_NOTE,
   canRemoveSpecialty,
   choiceState,
+  closedAsAsked,
+  closedMatchFrom,
+  closedRequestLabel,
   isProfileRequestStatus,
   isSpecialtyRemovalOnly,
   profileLogChangeNote,
   profileRequestPath,
   removesLastSpecialty,
   requestOutcome,
+  requestStatusLabel,
   requestsByOutcome,
 } from './profileChanges';
 import {
@@ -102,6 +106,39 @@ describe('how a request ended', () => {
     ];
     const by = requestsByOutcome(rows);
     expect(REQUEST_OUTCOMES.map((o) => by[o].length)).toEqual([1, 1, 1, 2, 2]);
+  });
+
+  test('a closed request says whether the direct change set what was asked', () => {
+    expect(closedAsAsked('accountType', 'Doctor', 'Doctor')).toBe(true);
+    expect(closedAsAsked('accountType', 'Doctor', 'Triage')).toBe(false);
+    // Specialties compare as a set.
+    expect(closedAsAsked('doctorSpecialty', ['Spine', 'Foot & Ankle'], ['Foot & Ankle', 'Spine'])).toBe(true);
+    expect(closedAsAsked('doctorSpecialty', ['Spine', 'Foot & Ankle'], ['Spine'])).toBe(false);
+
+    expect(closedRequestLabel(true)).toBe('Closed: changed as asked');
+    expect(closedRequestLabel(false)).toBe('Closed: changed differently');
+    expect(closedRequestLabel(null)).toBe('Closed');
+    expect(closedRequestLabel(undefined)).toBe('Closed');
+
+    expect(requestStatusLabel({ status: 'closed', closedMatch: true })).toBe('Closed: changed as asked');
+    expect(requestStatusLabel({ status: 'closed', closedMatch: false })).toBe('Closed: changed differently');
+    expect(requestStatusLabel({ status: 'closed' })).toBe('Closed');
+    // An older server's row (fixed note, no column) reads as plain closed.
+    expect(requestStatusLabel({ status: 'denied', reviewNotes: REQUEST_SUPERSEDED_NOTE })).toBe('Closed');
+    // Other statuses keep their labels; a stray value on them changes nothing.
+    expect(requestStatusLabel({ status: 'approved', closedMatch: true })).toBe('Approved');
+    expect(requestStatusLabel({ status: 'denied', reviewNotes: 'No' })).toBe('Declined');
+    expect(requestStatusLabel({ status: 'withdrawn' })).toBe('Withdrawn');
+  });
+
+  test('the stored value reads back from Postgres (boolean) and phones (1/0)', () => {
+    expect(closedMatchFrom(true)).toBe(true);
+    expect(closedMatchFrom(1)).toBe(true);
+    expect(closedMatchFrom(false)).toBe(false);
+    expect(closedMatchFrom(0)).toBe(false);
+    expect(closedMatchFrom(null)).toBe(null);
+    expect(closedMatchFrom(undefined)).toBe(null);
+    expect(closedMatchFrom('yes')).toBe(null);
   });
 
   test('the status list', () => {

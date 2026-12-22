@@ -617,6 +617,8 @@ describe("an admin's direct change closes the open request for that field", () =
     const byId = (rid: string) => state.requests.find((r) => r.id === rid)!;
     expect(byId(other)).toMatchObject({
       status: "closed",
+      // The admin set something other than what was asked.
+      closedMatch: false,
       reviewedBy: ADMIN,
       // Kept for older app builds, which read only the note.
       reviewNotes: REQUEST_SUPERSEDED_NOTE,
@@ -646,8 +648,16 @@ describe("an admin's direct change closes the open request for that field", () =
     expect((await patchUser(SAMI, { accountType: "Doctor" }, ADMIN)).status).toBe(200);
     const row = state.requests.find((r) => r.id === id)!;
     expect(row.status).toBe("closed");
+    expect(row.closedMatch).toBe(true);
     expect(row.reviewNotes).toBe(REQUEST_SUPERSEDED_NOTE);
     expect(state.logs[0].changes[1]).toMatchObject({ requestId: id, decision: "superseded", requestedValue: "Doctor" });
+  });
+
+  test("specialties set as asked in another order count as changed as asked", async () => {
+    const id = await openRequest(SAMI, "doctorSpecialty", ["Spine", "Foot & Ankle"]);
+    const res = await patchUser(SAMI, { doctorSpecialty: ["Foot & Ankle", "Spine"] }, ADMIN);
+    expect(res.status).toBe(200);
+    expect(state.requests.find((r) => r.id === id)).toMatchObject({ status: "closed", closedMatch: true });
   });
 
   test("the person's own specialty removal leaves their request open", async () => {

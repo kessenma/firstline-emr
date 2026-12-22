@@ -208,6 +208,7 @@ bucket_definitions:
         reviewed_by_name,
         reviewed_at,
         review_notes,
+        closed_match,
         requested_at,
         created_at,
         updated_at

@@ -13,6 +13,7 @@ import {
   DOCTOR_NEEDS_A_SPECIALTY,
   LAST_SPECIALTY_MESSAGE,
   SESSION_END_CODES,
+  closedAsAsked,
   removesLastSpecialty,
   type ProfileLogChange,
 } from "@firstline/shared/user";
@@ -363,7 +364,13 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
             for (const request of open) {
               const closed = await tx
                 .update(userProfileUpdateRequests)
-                .set(supersededRequestUpdate({ adminId: session.userId, admin }))
+                .set(
+                  supersededRequestUpdate({
+                    adminId: session.userId,
+                    admin,
+                    closedMatch: closedAsAsked(change.field, request.requestedValue, value),
+                  }),
+                )
                 .where(
                   and(
                     eq(userProfileUpdateRequests.id, request.id),
