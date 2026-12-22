@@ -30,6 +30,7 @@ import {
   users,
 } from "@/db/schema";
 import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
+import type { LastCopyFacts } from "./visitorCheck";
 import {
   demoDay,
   newAddressKey,
@@ -136,6 +137,26 @@ export async function findLastVisitorCopy(
     .orderBy(desc(demoVisitors.lastSeenAt))
     .limit(1);
   return row ?? null;
+}
+
+/** What the visitor check tells about the copy an id used last (./visitorCheck). */
+export async function lastCopyFacts(keyHash: string): Promise<LastCopyFacts | null> {
+  const last = await findLastVisitorCopy(keyHash);
+  if (!last) return null;
+  const [account] = await db
+    .select({ accountType: users.accountType, specialties: users.doctorSpecialty, adminId: admins.id })
+    .from(users)
+    .leftJoin(admins, eq(admins.userId, users.id))
+    .where(eq(users.id, last.userId))
+    .limit(1);
+  if (!account) return null;
+  return {
+    role: last.role,
+    accountType: account.accountType,
+    specialties: account.specialties ?? [],
+    adminRights: !!account.adminId,
+    lastSeenAt: last.lastSeenAt,
+  };
 }
 
 /** What entering sets on a visitor's copy (the `resume: false` half of DemoChoice). */

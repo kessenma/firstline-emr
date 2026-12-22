@@ -264,6 +264,43 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(after).toBe(before + 1);
     });
 
+    test("the visitor check describes the copy used last, and only to the holder of its id", async () => {
+      const facts = await visitors.lastCopyFacts(hashVisitorKey(key));
+      expect(facts).toMatchObject({ role: "doctor", accountType: "Doctor", specialties: ["Spine"], adminRights: false });
+      const [{ last_seen_at: lastSeen }] = await q<{ last_seen_at: Date }>(
+        "select last_seen_at from demo_visitors where id = (select demo_visitor_id from users where id = $1)",
+        [doctorCopy],
+      );
+      expect(facts?.lastSeenAt.toISOString()).toBe(lastSeen.toISOString());
+      // Asking changes nothing: not the last use, not the account.
+      const [{ n: visitorsBefore }] = await q<{ n: number }>("select count(*)::int as n from demo_visitors");
+      const { checkVisitor } = await import("./visitorCheck");
+      const ask = (body: unknown, cookieHeader: string | null = null) =>
+        checkVisitor({ bodyText: JSON.stringify(body), cookieHeader, address: address(), lookUp: visitors.lastCopyFacts });
+      expect(await ask({ visitor: key })).toEqual({
+        status: 200,
+        body: {
+          known: true,
+          label: "Clinician",
+          field: "Orthopedics",
+          specialty: "Spine",
+          adminRights: false,
+          lastUsed: lastSeen.toISOString(),
+        },
+      });
+      expect((await ask({}, `fl_demo_visitor=${key}`)).body).toMatchObject({ known: true, label: "Clinician" });
+      // Nobody else's id, and nothing that is not a visitor id, finds it.
+      for (const guess of ["z".repeat(22), doctorCopy, hashVisitorKey(key), seedId("users", "sara")]) {
+        expect((await ask({ visitor: guess })).body).toEqual({ known: false });
+      }
+      expect((await ask({})).body).toEqual({ known: false });
+      const [{ n: visitorsAfter }] = await q<{ n: number }>("select count(*)::int as n from demo_visitors");
+      expect(visitorsAfter).toBe(visitorsBefore);
+      expect((await visitors.lastCopyFacts(hashVisitorKey(key)))?.lastSeenAt.toISOString()).toBe(lastSeen.toISOString());
+      // A seeded account is nobody's copy: no id describes it.
+      expect((await q("select 1 from demo_visitors v join users u on u.demo_visitor_id = v.id where u.id = $1", [sara])).length).toBe(0);
+    });
+
     test("through the request body: the id of one visitor never reaches another's copy", async () => {
       const other = await enter(kind("doctor", true, "Spine"), null);
       const headers = { get: (name: string) => (name === "x-forwarded-for" ? address() : null) };
@@ -286,6 +323,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
     test("leaving lets every copy of the id go: starting fresh leaves nothing behind to pick up", async () => {
       expect(await visitors.forgetVisitor(hashVisitorKey(key), new Date())).toBe(2);
       expect((await session.enterDemo({ resume: true }, address(), key)).ok).toBe(false);
+      expect(await visitors.lastCopyFacts(hashVisitorKey(key))).toBeNull();
       const fresh = await enter(kind("doctor", false, "Spine"), key);
       expect(fresh.user.id).not.toBe(doctorCopy);
       // The copies let go are removed by the next reset; nothing points at them afterwards.
