@@ -2,7 +2,7 @@
 // says about whose it is, and that it is only a reader. The PDF library is a stand-in here;
 // the real file and what the reader sees were looked at on a simulator.
 import React from 'react';
-import { Linking, Text } from 'react-native';
+import { Dimensions, Linking, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockBetaFeatures: string[] | undefined;
@@ -209,6 +209,31 @@ describe('the open manual', () => {
     const again = render(host);
     await open(again);
     expect(mockPdf.props?.page).toBe(1);
+  });
+
+  it('Android, Display size changed while the manual is open: its window is made again, on the page the reader was on', async () => {
+    const before = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    const view = render(host);
+    await open(view);
+    expect(mockPdf.props?.page).toBe(1);
+    act(() => mockPdf.props?.onPageChanged(18, 60));
+    // The same opening does not jump by itself: the page it was opened on stays.
+    expect(mockPdf.props?.page).toBe(1);
+    const firstWindow = view.UNSAFE_getByProps({ animationType: 'slide' });
+
+    act(() => Dimensions.set({ window: { ...before.window, scale: before.window.scale + 1 }, screen: before.screen }));
+    await waitFor(() => expect(view.queryByTestId('emergency-manual-opening')).toBeNull());
+    expect(view.getByTestId('emergency-manual-viewer')).toBeTruthy();
+    expect(mockPdf.props?.page).toBe(18);
+    expect(view.UNSAFE_getByProps({ animationType: 'slide' })).not.toBe(firstWindow);
+
+    // A change that is not the display size (a rotation, the font size) leaves it alone.
+    const sameWindow = view.UNSAFE_getByProps({ animationType: 'slide' });
+    act(() => mockPdf.props?.onPageChanged(20, 60));
+    act(() => Dimensions.set({ window: { ...Dimensions.get('window'), fontScale: 1.3 }, screen: before.screen }));
+    expect(mockPdf.props?.page).toBe(18);
+    expect(view.UNSAFE_getByProps({ animationType: 'slide' })).toBe(sameWindow);
+    act(() => Dimensions.set(before));
   });
 
   it('Android’s Back closes the credits first, then the manual, and nothing under it', async () => {
