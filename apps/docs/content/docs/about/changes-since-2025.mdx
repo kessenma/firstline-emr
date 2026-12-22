@@ -27,7 +27,7 @@ same, what changed, what is new and what is gone.
 | Specialties | Doctor specialties, not listed | Eight orthopedic subspecialties: <RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" inline /> | Changed |
 | Patient statuses | Not started, triaged, in-progress, completed, archived | <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" inline /> | Changed |
 | Priorities | Routine, moderate, urgent, emergency | The same four, plus "Not Selected" | Same |
-| User types | Admin, Triage coordinator, Doctor | Doctor and Triage accounts. Admin is an extra right given to either | Changed |
+| User types | Admin, Triage coordinator, Doctor | Clinician (the report's Doctor) and Triage accounts. Admin is an extra right given to either | Changed |
 | First admin | The first person to log in becomes the "root admin" | The first account to sign up is approved and made an admin. There's no separate root role | Changed |
 | Admin dashboard | Sign-ups and users, admin management, password reset, notifications, medical orders, statistics, clearing patient data, bot settings | More than 20 sections. New ones include missions, care-team conflicts, profile update requests, backups, sync, translation, media storage and user feedback. "Clear Patient Data" is now **Clear Test Data** | Changed |
 | Missions | Not described | Missions with join requests. New patients are tagged with the active mission | New |
@@ -50,15 +50,15 @@ same, what changed, what is new and what is gone.
 | Topic | 2025 report | Today | Change |
 | --- | --- | --- | --- |
 | Patient dashboard | Spreadsheet-like rows | A table with filters, updated live | Changed |
-| Who sees which patient | Triage sees all; doctors see only their specialty | The dashboard lists every patient on the mission. Doctors open charts in their own specialty; for others the app asks them to join the care team | Changed |
-| Taking a case | "Take case": other doctors of the same specialty lose access | **Join Team** with a role: Surgeon (Lead), Assistant or Consulting. Several doctors can join; admins resolve clashes over the lead | Changed |
+| Who sees which patient | Triage sees all; doctors see only their specialty | The dashboard lists every patient on the mission. Clinicians open charts in their own specialty; for others the app asks them to join the care team | Changed |
+| Taking a case | "Take case": other doctors of the same specialty lose access | **Join Team** with a role: Surgeon (Lead), Assistant or Consulting. Several clinicians can join; admins resolve clashes over the lead | Changed |
 | Specialty alerts | Doctors of the chosen specialty are notified | The same, as in-app and push notifications | Same |
 | Patient chart | Single page with six views | Single page: Patient Info (with a record number), History, Allergies & Medicines (problems, surgeries, family history, allergies and medicines as lists), Notes, Medications, Media, and Messaging and Video when the patient uses Telegram | Changed |
 | Note templates | Detailed Note, Procedure, SOAP, Blank | Procedure, SOAP and brief incident note, with ICD-10 and CPT codes on Procedure and SOAP. The ICD-10-CM list comes with Firstline. Also triage notes and video-call transcripts. Drafts and edit history | Changed |
 | Medications | Order form, plus a form for unavailable medications | The same | Same |
 | Sending a prescription | Doctor copies the link and sends it over Telegram | One click sends the link, and a separate 6-digit code, to the patient's Telegram. **Copy Link** still exists | Changed |
 | Pharmacy page | Scan the QR code; deny, partly fill or complete | Scan the QR code and confirm the patient's last name and date of birth. Statuses: Not Reviewed, Partially Filled, Declined, Completed. **Cannot fill — cancel this prescription** tells the patient | Changed |
-| Cancelling a prescription | Not described | Patients can cancel their own prescription; doctors can withdraw one with **Cancel Rx** | New |
+| Cancelling a prescription | Not described | Patients can cancel their own prescription; clinicians can withdraw one with **Cancel Rx** | New |
 | Media gallery | Patient photos and videos, plus staff uploads | The same, plus photos taken during a video call with the patient's consent | Same |
 | Messaging | Text, pictures, voice notes | The same, plus Arabic ↔ English translation and the sender's name added to replies | Changed |
 | Video calls | Video on/off, screen sharing, text chat in the room | Microphone, camera and hang-up, one patient and one clinician. The link expires after 2 hours | Changed |
@@ -73,7 +73,7 @@ same, what changed, what is new and what is gone.
 The report described a web app only. There is now an iPhone app for staff.
 
 - **Works offline:** charts, notes and messages are kept in an encrypted database on the phone and
-  sync when there's a connection. A doctor's phone holds the charts they may open; triage and
+  sync when there's a connection. A clinician's phone holds the charts they may open; triage and
   admins hold every chart; everyone has the patient list.
 - **Covers the daily work:** patient dashboard, chart, notes, medications, messaging and video
   calls. It adds push notifications, ringing for calls between staff, voice dictation, on-device

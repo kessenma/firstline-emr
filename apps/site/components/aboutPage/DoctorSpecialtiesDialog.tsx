@@ -10,14 +10,14 @@ export function DoctorSpecialtiesDialog() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon">
                     <Info className="h-4 w-4" />
-                    <span className="sr-only">Doctor Specialties Information</span>
+                    <span className="sr-only">Clinician Specialties Information</span>
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Available Doctor Specialties</DialogTitle>
+                    <DialogTitle>Available Clinician Specialties</DialogTitle>
                     <DialogDescription>
-                        The following doctor specialties are available:
+                        The following clinician specialties are available:
                     </DialogDescription>
                 </DialogHeader>
                 <ul className="mt-4 space-y-2">
