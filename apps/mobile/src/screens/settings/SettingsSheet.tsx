@@ -13,7 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler } from 'lucide-react-native';
+import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -21,6 +21,8 @@ import { AccountSwitcher } from '../../components/AccountSwitcher';
 import { DeviceRegistration } from '../../components/DeviceRegistration';
 import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
+import { START_HERE_LABEL, StartHereSheet, useStartHere } from '../../components/start-here';
+import { BetaBadge } from '../../components/patient-chart/anesthesia/parts';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePatientDataNetworkMode } from '../../hooks/usePatientDataNetworkMode';
@@ -139,6 +141,10 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const { user, startDataSync } = useAuth();
   const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
+  // "Start here": a row only for accounts that have one (components/start-here decides), and
+  // its sheet over this one.
+  const startHere = useStartHere();
+  const [showStartHere, setShowStartHere] = useState(false);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [editingQuietHours, setEditingQuietHours] = useState(false);
@@ -232,6 +238,24 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         showCloseButton={true}
       >
         <View style={styles.container}>
+        {/* Getting started: "Start here", for accounts that have one */}
+        {startHere.content && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+              GETTING STARTED
+            </Text>
+            <View style={styles.sectionContent}>
+              <SettingItem
+                icon={<Compass size={20} color={colors.primary} strokeWidth={2} />}
+                label={START_HERE_LABEL}
+                description={startHere.content.rowDescription}
+                onPress={() => setShowStartHere(true)}
+                rightElement={startHere.content.beta ? <BetaBadge testID="settings-start-here-beta" /> : undefined}
+              />
+            </View>
+          </View>
+        )}
+
         {/* Admin Section - Only show for admin users */}
         {isAdmin && (
           <View style={styles.section}>
@@ -642,6 +666,11 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         </View>
         </View>
       </BottomSheet>
+      <StartHereSheet
+        visible={showStartHere}
+        onClose={() => setShowStartHere(false)}
+        onLeave={onClose}
+      />
       <DataSettingsOnboardingSheet
         visible={showDataOnboarding}
         onClose={() => setShowDataOnboarding(false)}
