@@ -3,7 +3,9 @@
 //
 // `text` is the text, or a part of it that is enough to tell it apart within the file.
 // `kind` says which rule keeps it:
-//   patient       a patient reads it. Kyle's open question (Q40) decides these together.
+//   patient       a patient reads it. Kyle chose "clinician" for these too (Q40). What is left:
+//                 the prescription page a patient opens (phase K4) and the consent text, whose
+//                 wording Kyle reads before it changes.
 //   prescription  the prescription and the order behind it: "Prescribing Doctor" on screen as
 //                 on paper, and what the pharmacy reads.
 //   physician     it means a physician, not the kind of account.
@@ -30,17 +32,15 @@ export interface AllowedDoctorText {
 }
 
 const RX_TRANSLATIONS = "packages/shared/src/medications/patient-rx-translations.ts";
-const CALL_TRANSLATIONS = "apps/web/components/patient-chart/videocall/video-call-patient-translations.ts";
 const GROUP_HELPERS = "apps/web/lib/internal-messages-helpers.ts";
 const SEED = "apps/web/lib/demo/seed.ts";
 
 const PATIENT_RX_PAGE = "The prescription page a patient opens from their chat (English row of a translated table).";
-const PATIENT_CALL = "The video call page a patient sees (English row of a translated table).";
 const GROUP_TITLE =
   "A group chat title as stored in internal_message_threads.title; the server finds the chat by it. People read it through groupChatTitleWord().";
 
 export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
-  // ── A patient reads it (Q40) ──────────────────────────────────────────────────────────
+  // ── A patient reads it (what is left of Q40: phase K4, and the consent text) ─────────
   { file: RX_TRANSLATIONS, text: "If you still need this medication, please contact your doctor.", kind: "patient", why: PATIENT_RX_PAGE },
   { file: RX_TRANSLATIONS, text: "Please contact your doctor to refill your prescription.", kind: "patient", why: PATIENT_RX_PAGE },
   { file: RX_TRANSLATIONS, text: "Doctor Information", kind: "patient", why: PATIENT_RX_PAGE },
@@ -50,14 +50,6 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
   { file: RX_TRANSLATIONS, text: "Your doctor sent a 6-digit code in your chat", kind: "patient", why: PATIENT_RX_PAGE },
   { file: RX_TRANSLATIONS, text: "Ask your doctor to send a new code.", kind: "patient", why: PATIENT_RX_PAGE },
   { file: "packages/shared/src/legal-content/templates/patient.ts", text: "I agree that my doctor and other staff at", kind: "patient", why: "The consent text a patient agrees to; legal wording." },
-  { file: "apps/web/components/telegram-patient/container/intake-form/patient-form-translations.ts", text: "Doctor Gender Preference", kind: "patient", why: "A question on the intake form a patient fills in." },
-  { file: CALL_TRANSLATIONS, text: "Your doctor has ended the call", kind: "patient", why: PATIENT_CALL },
-  { file: CALL_TRANSLATIONS, text: "Your doctor has left the call.", kind: "patient", why: PATIENT_CALL },
-  { file: CALL_TRANSLATIONS, text: "Your doctor's phone can write down what is said", kind: "patient", why: PATIENT_CALL },
-  { file: CALL_TRANSLATIONS, text: "Notes are being written on the doctor's phone", kind: "patient", why: PATIENT_CALL },
-  { file: CALL_TRANSLATIONS, text: "May your doctor save photos?", kind: "patient", why: PATIENT_CALL },
-  { file: CALL_TRANSLATIONS, text: "Your doctor saved a photo from this call.", kind: "patient", why: PATIENT_CALL },
-  { file: CALL_TRANSLATIONS, text: "Waiting for your doctor to join", kind: "patient", why: PATIENT_CALL },
 
   // ── The prescription and its order ────────────────────────────────────────────────────
   { file: "apps/web/components/rxQrCode/PharmacyView.tsx", text: "Prescribing Doctor", kind: "prescription", why: "The prescription as the pharmacy reads it." },
