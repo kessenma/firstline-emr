@@ -64,6 +64,11 @@ describe("visitors' own demo accounts", () => {
     expect(demoVisitorRole(`doctor-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBe("doctor");
     expect(demoVisitorRole(`admin-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBe("admin");
     expect(demoVisitorRole(`owner-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBeNull();
+    // The kinds of account the entry offers are role words too.
+    for (const role of ["triage", "anesthesia", "mental"]) {
+      expect(demoVisitorRole(`${role}-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBe(role);
+    }
+    expect(demoVisitorRole(`constructor-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBeNull();
     expect(demoVisitorRole("doctor-ab12@clinic.org")).toBeNull();
   });
 
@@ -73,6 +78,10 @@ describe("visitors' own demo accounts", () => {
     expect(hiddenFromDemoViewer({ id: "t", email: "sara@demo.firstline.local" }, me)).toBe(false);
     expect(hiddenFromDemoViewer({ id: other, email: visitorMail(other) }, me)).toBe(true);
     expect(hiddenFromDemoViewer({ id: viewer, email: visitorMail(viewer) }, me)).toBe(false);
+    // A visitor who came in as the Triage kind is the same seeded person as the `admin` role.
+    const triage = { id: viewer, email: `triage-ab12@${DEMO_VISITOR_EMAIL_DOMAIN}` };
+    expect(hiddenFromDemoViewer({ id: "t", email: "amira@demo.firstline.local" }, triage)).toBe(true);
+    expect(hiddenFromDemoViewer({ id: "t", email: "sara@demo.firstline.local" }, triage)).toBe(false);
     // Anyone who isn't a visitor (the reviewer account, every organization) sees everyone but copies.
     const seeded = { id: "o", email: "omar@demo.firstline.local" };
     expect(hiddenFromDemoViewer({ id: "t", email: "amira@demo.firstline.local" }, seeded)).toBe(false);

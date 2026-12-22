@@ -35,9 +35,11 @@ function otherVisitorsCopies(viewerId: string | null | undefined): SQL {
 
 /** E-mails of the seeded accounts the viewer's own copies were made from ('' when none). */
 function viewersTemplates(viewerId: string): SQL {
-  const admin = DEMO_TEMPLATE_EMAILS.admin ?? "";
-  const doctor = DEMO_TEMPLATE_EMAILS.doctor ?? "";
-  return sql`select case mine.role when 'admin' then ${admin} when 'doctor' then ${doctor} else '' end
+  // One branch per role word that has a seeded account (DEMO_TEMPLATE_EMAILS).
+  const branches = Object.entries(DEMO_TEMPLATE_EMAILS).map(
+    ([role, email]) => sql`when ${role} then ${email}`,
+  );
+  return sql`select case mine.role ${sql.join(branches, sql` `)} else '' end
     from (${viewersVisitorRows(viewerId)}) mine`;
 }
 

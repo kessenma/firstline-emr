@@ -98,6 +98,9 @@ describe("proxy on a demo", () => {
       ["POST", "/api/auth/callback/credentials"],
       ["POST", "/api/auth/callback/demo"],
       ["POST", "/api/demo/session"],
+      ["POST", "/api/demo/visitor"],
+      ["POST", "/api/demo/me"],
+      ["POST", "/api/demo/leave"],
       ["POST", "/api/demo/reset"],
       ["GET", "/api/org/profile"],
       ["GET", "/auth/login"],
@@ -109,7 +112,7 @@ describe("proxy on a demo", () => {
     }
   });
 
-  test("a blocked request stays blocked for a visitor who entered as a doctor", async () => {
+  test("a blocked request stays blocked whatever kind of account the visitor entered as", async () => {
     // A real session cookie, signed as the sign-in signs it, for a Doctor who is not an admin
     // and then for an admin: the policy is asked before anyone's session is read, so the
     // answers are the same as without one.
@@ -120,6 +123,9 @@ describe("proxy on a demo", () => {
       })}`;
     const doctor = await cookieFor({ accountType: "Doctor", isAdmin: false });
     const admin = await cookieFor({ accountType: "Triage", isAdmin: true });
+    // The entry's other kinds: a clinician with admin rights, triage without.
+    const doctorAdmin = await cookieFor({ accountType: "Doctor", isAdmin: true });
+    const triage = await cookieFor({ accountType: "Triage", isAdmin: false });
     const sendAs = (cookie: string, method: string, path: string) =>
       proxy(new NextRequest(`${ORIGIN}${path}`, { method, headers: { cookie } }));
 
@@ -137,10 +143,16 @@ describe("proxy on a demo", () => {
       ["POST", "/api/auth/totp/setup"],
       ["POST", "/api/patient/abc/upload-photo"],
       ["POST", "/api/staff-bot/link-token"],
+      ["POST", "/api/admin/POST/admin-mgmt-remove"],
+      ["POST", "/api/admin/POST/deny-existing-users"],
+      ["POST", "/api/admin/POST/sign-out-phones"],
+      ["POST", "/api/admin/POST/privacy-settings"],
+      ["POST", "/api/admin/POST/backups/restore"],
+      ["POST", "/api/auth/signup"],
       ["DELETE", "/api/admin/something-new/abc"],
     ] as const) {
       const label = `${method} ${path}`;
-      for (const cookie of [doctor, admin]) {
+      for (const cookie of [doctor, admin, doctorAdmin, triage]) {
         const response = await sendAs(cookie, method, path);
         expect(`${label}: ${response.status}`).toBe(`${label}: 403`);
         expect(isDemoBlocked(response.status, await response.json())).toBe(true);

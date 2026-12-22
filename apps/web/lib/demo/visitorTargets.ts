@@ -65,6 +65,24 @@ export async function isAnotherVisitorsRow(
   return rows.length > 0;
 }
 
+/**
+ * True on a demo when `id` is an account of the seeded clinic and not a visitor's own copy.
+ * Seeded staff keep their account type and specialties on a demo
+ * (docs/features/specialties-and-demo-entry, D17): a visitor changes only their own account, so
+ * a route that would change those for a seeded account answers the demo's 403 instead
+ * (lib/demo/seededAccounts.test.ts keeps each such route on the rule).
+ */
+export async function isSeededAccount(id: unknown): Promise<boolean> {
+  const [wanted] = uuidsOf([id]);
+  if (!wanted || !(await isDemo())) return false;
+  const rows = await db
+    .select({ visitor: users.demoVisitorId })
+    .from(users)
+    .where(eq(users.id, wanted))
+    .limit(1);
+  return rows.length > 0 && rows[0].visitor === null;
+}
+
 /** For a list over a table with a user id column: other visitors' rows out on a demo only. */
 export async function demoVisitorRowFilter(
   userIdColumn: AnyColumn,

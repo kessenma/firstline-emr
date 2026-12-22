@@ -12,15 +12,20 @@ can't drift.
 
 ```ts
 // packages/shared/src/demo/types.ts
-export type DemoRole = "admin" | "doctor" | "triage";
+export type DemoRole = "admin" | "doctor" | "triage" | "anesthesia" | "mental";
 
 export interface DemoInfo {
-  /** Roles a visitor may enter as. Phases 1-3: ["admin"]. Since 20 Dec 2026: ["admin", "doctor"]. */
+  /** Roles a visitor may enter as with `role` alone. Since 20 Dec 2026: ["admin", "doctor"]. */
   roles: DemoRole[];
   /** One line for the banner. The server words it; clients show it as is. */
   notice: string;
   /** One line on the demo entry: what is the visitor's and when it is cleared. Optional. */
   entryNote?: string;
+  /** The choices the entry may offer (since 22 Dec 2026). Optional. */
+  entry?: {
+    kinds: Array<{ role: DemoRole; label: string; field?: string; specialties?: string[]; beta?: boolean }>;
+    guides: Partial<Record<DemoRole, string>>;
+  };
 }
 
 // PublicOrgProfile (packages/shared/src/org/types.ts)
@@ -34,6 +39,13 @@ demo?: DemoInfo | null;
 - `entryNote` (since step A of [demo-per-visitor](./demo-per-visitor.md)): shown under the notice
   on the web entry card, the phone's demo sign-in panel and the "Try the demo" confirm card. An
   older server sends none; the clients then show nothing.
+- `entry` ([specialties and demo entry](./specialties-and-demo-entry/README.md), D14): the kinds
+  of account a visitor may ask for. `label` is the account type as people read it ("Triage",
+  "Clinician"), `field` a clinician's field, and `specialties` the names one of which must be
+  sent with that kind; a kind without the list takes no specialty. Today: `triage`, and `doctor`
+  with the field "Orthopedics" and its eight specialties. `guides` holds a docs address per kind
+  and one under `admin` for what admin rights add. A client draws its questions from `entry`
+  and nothing else; an older server sends none, and the client offers `roles` as before.
 
 ## 2. Entering
 
@@ -42,10 +54,11 @@ demo?: DemoInfo | null;
 | | |
 | --- | --- |
 | Auth | None. Public route. |
-| Body | `{ "role": "admin", "visitor": "<id>" }` (both optional; `role` defaults to the first in `demo.roles`) |
+| Body | One of three shapes, each with an optional `visitor`: `{ "role": "admin" }` (optional; defaults to the first in `demo.roles`); `{ "role", "adminRights", "specialty" }`; `{ "resume": true, "visitor" }` |
 | 200 | The success body of `POST /api/auth/mobile-login` plus `visitor`: `{ success: true, authToken, powerSyncToken, user: {...}, visitor }`. No `requires2FA`, ever. |
-| 400 | `{ error }` for a role not in `demo.roles` |
+| 400 | `{ error }` for anything that is not one of the three shapes: a role or a choice the server does not list, a field it does not know, a wrong type, a body over 1,024 bytes, `resume` without an id |
 | 404 | Not a demo server. Same body as any unknown route. |
+| 410 | `{ error: "That demo account is gone. Choose again." }`: `resume` with an id that finds no account |
 | 429 | `{ error: "Too many tries. Wait a minute." }`, or 10 new visitors' accounts from one address in an hour |
 | 503 | `{ error: "The demo is busy. Try again in a few minutes." }`: 300 visitors' accounts in use |
 
@@ -54,11 +67,31 @@ demo?: DemoInfo | null;
 - The web does not call it. The web signs in with NextAuth: `signIn("demo", { role })`, a
   credentials provider that exists only when the server is a demo.
 - Entering may reset the data first (plan D4). A client just waits for the answer; allow 20 s.
-- `role` is one word from `demo.roles`. The server maps each role to one seeded account
-  (`lib/demo/session.ts`): `admin` is a triage account with admin rights, `doctor` an approved
-  Doctor account without them. A user id, an e-mail or an account type in its place answers 400.
-  Who a visitor entered as changes nothing in section 3: a blocked request is blocked for every
-  visitor.
+- **A role alone** is one word from `demo.roles`, as every client sent before 22 Dec 2026, and
+  means what it meant: `admin` is a triage account with admin rights, `doctor` a clinician
+  (stored account type `Doctor`) without them.
+- **The entry's choices** (`lib/demo/entryChoice.ts`): `role` is a word from `demo.entry.kinds`,
+  `adminRights` is `true` or `false`, and `specialty` is one of that kind's names when the kind
+  lists names and absent when it lists none. The choices are set on the visitor's own copy, new
+  or found again, and nowhere else. `admin` takes no `adminRights`.
+- **Resume**: `{ "resume": true, "visitor": "<id>" }` enters the account that id used last, as it
+  is now. The other fields are not read, nothing is made, and no account answers 410.
+- Every value is compared with the server's own lists. A user id, an e-mail, an account type or
+  any other field answers 400 and nobody is signed in. Who a visitor entered as changes nothing
+  in section 3: a blocked request is blocked for every kind of account, with and without admin
+  rights.
+- One visitor id, one space ([demo-per-visitor](./demo-per-visitor.md), step B): every account an
+  id holds, of whatever kind (`admin`, `doctor`, `triage`), is in that visitor's one copy of the
+  patients. The first account makes it and each further kind joins it. No choice, no resume and
+  no later change of account type, specialty or admin rights moves an account to another space
+  or leaves it without one; they change which charts of the space the account holds, by the
+  chart rule: a triage account and any account with admin rights every chart of the space, a
+  clinician without admin rights the charts their care teams, specialty and cases open.
+- Seeded staff stay as seeded: a visitor changes their own account's type, specialties and
+  admin rights and nobody else's. Seeded staff are in no space, and a visitor with admin rights
+  still lists them and can name them by id. `PATCH /api/user/{id}` for a seeded account's type or
+  specialties, and approving a seeded account's profile request (declining works), answer the
+  403 of section 3 (`isSeededAccount` in `lib/demo/visitorTargets.ts`).
 - `visitor` is the random id that finds the visitor's own copy of that seeded account
   ([demo-per-visitor](./demo-per-visitor.md)): 22-64 characters of `A-Z a-z 0-9 _ -`. Missing or
   unknown: a new copy is made and the answer's `visitor` is the id to keep (the phone keeps one per
@@ -67,7 +100,28 @@ demo?: DemoInfo | null;
 `POST /api/demo/leave`, body `{ "visitor": "<id>" }`, no auth: `200 { ok: true, left: n }`, `400`
 for a missing or malformed id, `404` when not a demo. The copies of that id are no longer found,
 their sessions end, and the nightly cleanup deletes them. The phone's **Leave the demo** calls it
-(5 s at most; skipped offline) and forgets the id.
+(5 s at most; skipped offline) and forgets the id. "Start fresh" on the entry is this call followed
+by a new entry: every account of the id is let go, and the new entry makes a new space, also when
+the same id is sent again. The accounts let go and their space are deleted together by the next
+reset, as are an account unused for a day and, once none of its accounts is in use, its space.
+
+`POST /api/demo/visitor`, body `{ "visitor": "<id>" }` or, on the web, no id (the cookie is read),
+no auth: is this visitor known? `200 { known: false }`, or
+`200 { known: true, label, field, specialty, adminRights, lastUsed }` for the account that id used
+last, as it is now. It names no account (no id, e-mail or name), says nothing about the visitor's
+space or its patients, and changes nothing. `400` for any
+other field or a malformed id, `429` after 20 calls a minute from one address, `404` when not a
+demo. Only a visitor id finds an account: the server makes it (128 random bits,
+`lib/demo/visitorCookie.ts`) and keeps only a hash of it.
+
+`POST /api/demo/me`, body `{ "adminRights": true | false }` and nothing else, signed in (cookie or
+Bearer token): gives or takes the admin rights of the signed-in visitor's own account.
+`200 { ok: true, adminRights }`; `400` for any other body; `401` signed out; the 403 of section 3
+when the signed-in account is a seeded one; `404` when not a demo. Rights are read on every
+request, so the change holds from the next one. The `admins` row it writes carries the account's
+space (a database trigger fills it), no chart row changes, and the account's phone gains or loses
+the two admin buckets of the demo (`demo_space_admin`, `demo_admin`) and, for a clinician, the
+rest of the space's charts.
 
 ## 3. Blocked actions
 
@@ -142,6 +196,9 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 - `/auth/login` shows an **Enter the demo** card above the form. The password form stays visible
   for the private reviewer account (plan Q5). When `demo.roles` lists `doctor`, the card has a
   second button, **Enter as a doctor**, with one line saying what a doctor can try.
+- The demo provider takes the fields of section 2 as form text: `role`, `adminRights` (`"true"`
+  or `"false"`), `specialty`, `resume` (`"true"`). The visitor id is never a field: it is read
+  from the `fl_demo_visitor` cookie, also by `/api/demo/visitor` and `/api/demo/leave`.
 - Banner in `app/ClientLayout.tsx` with `demo.notice`.
 - Every response carries `X-Robots-Tag: noindex, nofollow`.
 

@@ -7,20 +7,91 @@
 // Kept apart from lib/demo/session.ts so that reading the profile, which
 // every page does, doesn't load the seed data.
 
-import { DEMO_ENTRY_NOTE, DEMO_NOTICE, type DemoInfo, type DemoRole } from "@firstline/shared/demo";
+import {
+  DEMO_ENTRY_NOTE,
+  DEMO_NOTICE,
+  type DemoEntryInfo,
+  type DemoInfo,
+  type DemoRole,
+} from "@firstline/shared/demo";
+import { DoctorSpecialties } from "@firstline/shared/constants";
+import { accountTypeWord } from "@firstline/shared/patient";
 import { isDemo } from "./config";
 
 /**
- * Roles a visitor may enter as. The first is the default. This list is the whole choice: a
- * request names one of these words and nothing else about the account it gets
- * (lib/demo/session.ts maps each to one seeded account).
+ * Roles a visitor may enter as with `role` alone, as clients did before the entry asked
+ * questions. The first is the default. A request of that form names one of these words and
+ * nothing else about the account it gets (lib/demo/session.ts maps each to one seeded account).
  */
 export const DEMO_ROLES: readonly DemoRole[] = ["admin", "doctor"];
+
+/**
+ * A kind of account the entry offers (docs/features/specialties-and-demo-entry, D14): the word
+ * a request sends, the account type the visitor's copy gets, and for a clinician the field and
+ * the specialties to pick one from.
+ */
+export interface DemoKind {
+  role: DemoRole;
+  accountType: "Triage" | "Doctor";
+  field?: string;
+  specialties?: readonly string[];
+  beta?: boolean;
+}
+
+/**
+ * The kinds this server offers. This list, with DEMO_ROLES, is the whole choice: a request
+ * names one of these words, admin rights yes or no, and for orthopedics one of the names here.
+ * A kind joins the list together with its seeded account (lib/demo/visitors.ts), so anesthesia
+ * and mental health are not here yet.
+ */
+export const DEMO_KINDS: readonly DemoKind[] = [
+  { role: "triage", accountType: "Triage" },
+  {
+    role: "doctor",
+    accountType: "Doctor",
+    field: "Orthopedics",
+    // Today's list of specialties. It comes from the specialty catalogue once that exists.
+    specialties: DoctorSpecialties,
+  },
+];
+
+/** The kind a role word names, or null when this server does not offer it. */
+export function demoKind(role: unknown): DemoKind | null {
+  return DEMO_KINDS.find((kind) => kind.role === role) ?? null;
+}
+
+const DOCS = "https://docs.firstline.care";
+
+/** Where each kind's guide is, and the guide to what admin rights add. */
+export const DEMO_GUIDES: DemoEntryInfo["guides"] = {
+  triage: `${DOCS}/clinicians/triage/`,
+  doctor: `${DOCS}/clinicians/doctor/`,
+  admin: `${DOCS}/admin/`,
+};
+
+/** `entry` of the `demo` field: what a client may ask a visitor before entering. */
+export function demoEntryInfo(): DemoEntryInfo {
+  return {
+    kinds: DEMO_KINDS.map((kind) => ({
+      role: kind.role,
+      label: accountTypeWord(kind.accountType),
+      ...(kind.field ? { field: kind.field } : {}),
+      ...(kind.specialties ? { specialties: [...kind.specialties] } : {}),
+      ...(kind.beta ? { beta: true } : {}),
+    })),
+    guides: { ...DEMO_GUIDES },
+  };
+}
 
 /** The `demo` field, or null when this server is not a demo. */
 export async function demoInfo(): Promise<DemoInfo | null> {
   if (!(await isDemo())) return null;
-  return { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: DEMO_ENTRY_NOTE };
+  return {
+    roles: [...DEMO_ROLES],
+    notice: DEMO_NOTICE,
+    entryNote: DEMO_ENTRY_NOTE,
+    entry: demoEntryInfo(),
+  };
 }
 
 /**
