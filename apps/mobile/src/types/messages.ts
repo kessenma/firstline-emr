@@ -1,6 +1,8 @@
 // apps/mobile/src/types/messages.ts
 // Updated for PostgreSQL + PowerSync compatibility (Phase 2.1)
 
+import { type SessionAccountType } from '@firstline/shared/user';
+
 export interface Message {
   id: string;  // UUID v4 (PostgreSQL primary key)
   text: string;
@@ -63,7 +65,7 @@ export interface Thread {
 export interface SessionUser {
   id: string;
   email: string;
-  accountType: 'Doctor' | 'Triage';
+  accountType: SessionAccountType;
   firstName: string;
   lastName: string;
   city: string;

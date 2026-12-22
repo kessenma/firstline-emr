@@ -38,7 +38,10 @@ import {
   shouldRefreshRights,
   withoutTokens,
 } from '../utils/sessionUser';
-import { SESSION_ENDED_TITLE, sessionEndedMessage } from '../utils/sessionEnded';
+import { SESSION_ENDED_TITLE, sessionEndHasOwnScreen, sessionEndedMessage } from '../utils/sessionEnded';
+import { appTooOld } from '../services/appTooOld';
+import { orgProfileStore } from '../services/OrgProfileService';
+import { dataShapeStanding } from '../utils/dataShape';
 import type { SessionUser } from '../types/session';
 
 // How long login will wait for the first sync before carrying on without it.
@@ -433,8 +436,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const decision = decideRightsRefresh(latest, reply);
       if (decision.kind === 'signOut') {
         console.log(`[AuthContext] The server ended this session (${decision.reason}); signing out`);
+        // Too old for this server: the one full screen says it (App.tsx), from the moment the
+        // sign-in form would show. Local data is treated as for any session the server ended.
+        if (sessionEndHasOwnScreen(decision.reason)) appTooOld.saidBy(getBaseUrl());
         await logout();
-        Alert.alert(SESSION_ENDED_TITLE, sessionEndedMessage(decision.reason));
+        if (!sessionEndHasOwnScreen(decision.reason)) {
+          Alert.alert(SESSION_ENDED_TITLE, sessionEndedMessage(decision.reason));
+        }
         return;
       }
       if (decision.kind === 'update') {
@@ -496,6 +504,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }),
     [refreshRights],
   );
+
+  // The server's profile now states a higher data shape number than this app's (it was
+  // updated while this session was open): ask the server about the session, once. It answers
+  // "too old" and the session ends through the one path above; the profile alone ends nothing.
+  useEffect(() => {
+    if (!userId || userAuthorized === false) return;
+    let asked = false;
+    const check = () => {
+      if (asked) return;
+      if (dataShapeStanding(orgProfileStore.getSnapshot().profile) !== 'app_too_old') return;
+      asked = true;
+      void refreshRights();
+    };
+    check();
+    return orgProfileStore.subscribe(check);
+  }, [userId, userAuthorized, refreshRights]);
 
   const value = useMemo<AuthContextType>(
     () => ({

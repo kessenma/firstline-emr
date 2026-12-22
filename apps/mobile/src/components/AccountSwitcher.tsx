@@ -20,8 +20,10 @@ import { RoleIcon } from './ui/RoleIcon';
 import { offlineAccountSwitcher } from '../services/powersync/OfflineAccountSwitcherService';
 import { PowerSyncService } from '../services/powersync/PowerSyncService';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { STORED_ACCOUNT_TYPES, type StoredAccountType } from '@firstline/shared/user';
+import { sameAccountKind } from '../utils/accountKind';
 
-type AccountType = 'Doctor' | 'Triage';
+type AccountType = StoredAccountType;
 
 interface AccountSwitcherProps {
   onClose?: () => void;
@@ -121,7 +123,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
   }, [tokenExpired, logout, onClose]);
 
   const handleTypeChange = async (newType: AccountType) => {
-    if (!user?.id || newType === currentAccountType) {
+    if (!user?.id || sameAccountKind(newType, currentAccountType)) {
       return;
     }
 
@@ -315,10 +317,10 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
 
       {/* Role Selection - Click to switch immediately like web version */}
       <View style={styles.rolesContainer}>
-        {(['Doctor', 'Triage'] as AccountType[]).map(type => {
+        {STORED_ACCOUNT_TYPES.map(type => {
           const role = getRoleTheme(type);
           const roleColor = getRoleColor(type);
-          const isSelected = currentAccountType === type;
+          const isSelected = sameAccountKind(currentAccountType, type);
 
           return (
             <TouchableOpacity

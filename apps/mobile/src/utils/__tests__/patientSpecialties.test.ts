@@ -1,5 +1,6 @@
 import { SPECIALTY_CHANGE_DENIED_MESSAGE } from '@firstline/shared/care-team';
 import { savePatientSpecialties, SPECIALTY_SAVE_FAILED_MESSAGE } from '../patientSpecialties';
+import { CLINICIAN } from '@firstline/shared/user';
 
 function fakeFetch(status: number, body?: unknown) {
   const calls: Array<{ url: string; init: any }> = [];
@@ -24,7 +25,7 @@ describe('savePatientSpecialties', () => {
     for (const user of [
       { accountType: 'Triage' },
       { accountType: 'Coordinator' },
-      { accountType: 'Doctor', isAdmin: true },
+      { accountType: CLINICIAN, isAdmin: true },
     ]) {
       const { fn, calls } = fakeFetch(200, { ok: true });
       await savePatientSpecialties(user, 'p-1', ['Joints', 'Spine'], { apiUrl, token: 't', fetchFn: fn });
@@ -37,7 +38,7 @@ describe('savePatientSpecialties', () => {
   });
 
   it('refuses other users without calling the server', async () => {
-    for (const user of [{ accountType: 'Doctor' }, null, undefined]) {
+    for (const user of [{ accountType: CLINICIAN }, null, undefined]) {
       const { fn, calls } = fakeFetch(200);
       await expect(
         savePatientSpecialties(user, 'p-1', ['Joints'], { apiUrl, token: 't', fetchFn: fn }),

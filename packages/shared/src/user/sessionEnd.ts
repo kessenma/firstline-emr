@@ -12,16 +12,19 @@ export const SESSION_END_CODES = {
   not_approved: 'ACCOUNT_NOT_APPROVED',
   /** The token's version is old: password changed, denial, or signed out on all devices. */
   signed_out_elsewhere: 'SIGNED_OUT_ELSEWHERE',
+  /**
+   * The app's data shape is older than the server's (./dataShape.ts): the app has to be
+   * updated. Also sent with the 426 a sign-in from such an app gets.
+   */
+  too_old: 'APP_TOO_OLD',
 } as const;
 
 /**
- * The `code` for a session of an app whose data shape is older than the server's
- * (./dataShape.ts). Also sent with the 426 a sign-in from such an app gets. Not a key of
- * SESSION_END_CODES yet: the phone's messages are a table with one entry per reason there, so
- * the reason joins it in the phone change that adds its message. Until then a phone reads
- * this code as a session that ended without a stated reason.
+ * The `code` for a session of an app whose data shape is older than the server's. A phone
+ * built before this reason had a message reads it as a session that ended without a stated
+ * reason.
  */
-export const APP_TOO_OLD_CODE = 'APP_TOO_OLD';
+export const APP_TOO_OLD_CODE = SESSION_END_CODES.too_old;
 
 export type SessionEndReason = keyof typeof SESSION_END_CODES;
 export type SessionEndCode = (typeof SESSION_END_CODES)[SessionEndReason];

@@ -24,6 +24,7 @@ import {
 import type { DashboardFilters } from '@firstline/shared/patient-dashboard';
 import type { MissionOption } from '../../hooks/useMissions';
 import type { PatientWithMessages } from '../../types/patient';
+import { isClinician, isTriage } from '@firstline/shared/user';
 
 interface FilterSheetProps {
   visible: boolean;
@@ -59,7 +60,7 @@ export function FilterSheet({
   const showCareTeamSection = shouldShowCareTeamScope(accountType);
 
   const visibleScopes = CARE_TEAM_SCOPES.filter(
-    s => !s.doctorOnly || accountType === 'Doctor',
+    s => !s.doctorOnly || isClinician(accountType),
   );
 
   // Patient count by mission for the mission filter section
@@ -286,7 +287,7 @@ export function FilterSheet({
                 />
               </View>
 
-              {accountType === 'Triage' && (
+              {isTriage(accountType) && (
                 <View style={styles.switchRow}>
                   <View style={styles.switchLabelRow}>
                     <Text style={[styles.switchLabel, { color: colors.text }]}>

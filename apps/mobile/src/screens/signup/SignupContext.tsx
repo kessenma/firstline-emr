@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useReducer, useCallback, useMemo } from 'react';
 import type { SignupFormDataBase, MedicalLicenseBase } from '@firstline/shared/signup';
 import { getTotalSteps } from '@firstline/shared/signup';
+import { isClinician } from '@firstline/shared/user';
 
 /** Mobile-specific medical license includes file URI info */
 export interface MobileMedicalLicense extends MedicalLicenseBase {
@@ -208,7 +209,7 @@ export const SignupProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             formData.languages.length > 0 &&
             formData.countries.length > 0;
 
-          if (formData.accountType === 'Doctor') {
+          if (isClinician(formData.accountType)) {
             return (
               baseValid &&
               formData.doctorSpecialty.length > 0 &&
@@ -219,7 +220,7 @@ export const SignupProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         case 4: {
           // Doctor: medical license upload. Triage: mission selection (optional).
-          if (formData.accountType !== 'Doctor') return true;
+          if (!isClinician(formData.accountType)) return true;
           return formData.doctorSpecialty.every((specialty) =>
             formData.medicalLicenses.some((l) => l.specialty === specialty),
           );

@@ -7,7 +7,7 @@ import {
   profileLogReducer,
 } from '../profileLog';
 import { denyConfirmMessage, DENY_CONSEQUENCES_NOTE } from '../admin/denyConfirm';
-import type { ProfileLogEntry } from '@firstline/shared/user';
+import { CLINICIAN, type ProfileLogEntry } from '@firstline/shared/user';
 
 const reply = (status: number, body: unknown) =>
   ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response;
@@ -19,7 +19,7 @@ const entry = (id: string, extra: Partial<ProfileLogEntry> = {}): ProfileLogEntr
   changedByName: 'Ada Admin',
   changedAt: '2026-12-20T10:00:00.000Z',
   isAdminAction: true,
-  changes: [{ field: 'accountType', oldValue: 'Triage', newValue: 'Doctor' }],
+  changes: [{ field: 'accountType', oldValue: 'Triage', newValue: CLINICIAN }],
   ...extra,
 });
 

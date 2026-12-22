@@ -10,8 +10,11 @@ import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { TokenStorage } from '../../services/TokenStorage';
 import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 import { userRowsSelect } from '../../db/specialtySql';
+import { isClinician, isTriage, type StoredAccountType } from '@firstline/shared/user';
+import { sameAccountKind } from '../../utils/accountKind';
 
-export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
+/** 'All', or the stored word of the kind of account to show. */
+export type AccountTypeFilter = 'All' | StoredAccountType;
 
 interface UseExistingUsersViewModelReturn {
   // Data
@@ -89,7 +92,7 @@ function mapRowToExistingUser(row: AuthorizedUserRow): ExistingUserRecord {
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
-    accountType: row.account_type as 'Doctor' | 'Triage',
+    accountType: row.account_type as StoredAccountType,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
     createdAt: row.created_at,
@@ -157,7 +160,7 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     // Filter by account type
     if (accountTypeFilter !== 'All') {
       filtered = filtered.filter(
-        user => user.accountType === accountTypeFilter,
+        user => sameAccountKind(user.accountType, accountTypeFilter),
       );
     }
 
@@ -182,12 +185,12 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
 
   // Computed counts
   const doctorCount = useMemo(
-    () => users.filter(u => u.accountType === 'Doctor').length,
+    () => users.filter(u => isClinician(u.accountType)).length,
     [users],
   );
 
   const triageCount = useMemo(
-    () => users.filter(u => u.accountType === 'Triage').length,
+    () => users.filter(u => isTriage(u.accountType)).length,
     [users],
   );
 
