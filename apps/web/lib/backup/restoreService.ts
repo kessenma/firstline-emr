@@ -14,6 +14,7 @@ import { pauseAfterRestore } from "@/lib/fhir/autosend/pauses";
 import { afterRestoreApiExports, beforeRestoreApiExports } from "@/lib/fhir/api/bulk/restore";
 import { writeRxItems } from "@/lib/rx/items";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "./columnMaps";
+import { rebuildSpecialtyHoldings } from "@/lib/specialties/mirror";
 import type { ConflictStrategy, RestoreTableResult } from "@firstline/shared/admin";
 import {
   checkBackupFile,
@@ -29,6 +30,8 @@ export const LIST_ITEMS_FROM_TEXT = "patient_list_items (from old history text)"
 
 /** Result row for prescription lines rebuilt from `rx_orders.prescriptions` after the restore. */
 export const RX_ITEMS_FROM_JSON = "rx_order_items (from prescriptions)";
+/** Result name used only when rebuilding what people and patients hold fails. */
+export const SPECIALTY_HOLDINGS = "specialties (from people and patients)";
 
 const MRN_UNIQUE_CONSTRAINT = "patients_mrn_unique";
 
@@ -826,6 +829,14 @@ export function withCompanionTables(selectedTables: string[], tables: RestoreTab
   ) {
     out.push("patient_list_items");
   }
+  // The specialty catalogue is two tables that only make sense together: emptying the fields
+  // empties the specialties under them too, so a restore of one brings the other.
+  for (const [one, other] of [
+    ["specialty_fields", "specialties"],
+    ["specialties", "specialty_fields"],
+  ] as const) {
+    if (out.includes(one) && !out.includes(other) && tables(other) !== null) out.push(other);
+  }
   return out;
 }
 
@@ -1063,6 +1074,23 @@ export async function restoreTables(
   if (touched.rxOrders.size > 0) {
     const rebuilt = await rebuildRxItems([...touched.rxOrders]);
     if (rebuilt.inserted > 0 || rebuilt.failed > 0) results.push(rebuilt);
+  }
+
+  // What people and patients hold is not in a backup: it is made again from their specialty
+  // names. The database does this as rows land; this pass is what makes the end state the same
+  // whichever tables were chosen and in whatever order they came back. It writes nothing when
+  // everything already agrees, and never touches a person or a patient.
+  try {
+    await rebuildSpecialtyHoldings(db);
+  } catch (error: any) {
+    results.push({
+      tableName: SPECIALTY_HOLDINGS,
+      inserted: 0,
+      updated: 0,
+      skipped: 0,
+      failed: 1,
+      errors: [`Rebuilding specialties failed: ${error.message?.slice(0, 500)}`],
+    });
   }
 
   await afterRestoreApiExports(restoreStartedAt, apiExportsCancelled);
