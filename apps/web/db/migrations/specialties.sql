@@ -37,13 +37,14 @@
 -- with their array. It must return nothing.
 
 -- The distinct names of an array that are not blank, in the array's order (first mention
--- counts): `norm` is the name as names are compared, `name` as it was first written.
+-- counts): `norm` stands for the name as names are compared (its md5, so that a name of any
+-- length can be compared and kept unique), `name` is the name as it was first written.
 CREATE OR REPLACE FUNCTION "specialty_names"(names text[])
 RETURNS TABLE (norm text, name text, pos integer)
 LANGUAGE sql IMMUTABLE AS $$
   SELECT g.norm, g.name, (row_number() OVER (ORDER BY g.first_ord) - 1)::integer
     FROM (
-      SELECT lower(btrim(n.name, E' \t\r\n')) AS norm,
+      SELECT md5(lower(btrim(n.name, E' \t\r\n'))) AS norm,
              (array_agg(btrim(n.name, E' \t\r\n') ORDER BY n.ord))[1] AS name,
              min(n.ord) AS first_ord
         FROM unnest(names) WITH ORDINALITY AS n(name, ord)
@@ -53,11 +54,12 @@ LANGUAGE sql IMMUTABLE AS $$
 $$;
 --> statement-breakpoint
 
--- The id of the `unsorted` specialty for a name (rule 2), from the name as names are compared.
+-- The id of the `unsorted` specialty for a name (rule 2), from what specialty_names() gives
+-- as `norm`.
 CREATE OR REPLACE FUNCTION "specialty_unsorted_id"(norm text)
 RETURNS uuid
 LANGUAGE sql IMMUTABLE AS $$
-  SELECT md5('firstline:specialty:unsorted:' || md5(norm))::uuid
+  SELECT md5('firstline:specialty:unsorted:' || norm)::uuid
 $$;
 --> statement-breakpoint
 
@@ -68,7 +70,7 @@ RETURNS TABLE (specialty_id uuid, pos integer)
 LANGUAGE sql STABLE AS $$
   SELECT coalesce(s.id, specialty_unsorted_id(n.norm)), n.pos
     FROM specialty_names(names) n
-    LEFT JOIN specialties s ON lower(btrim(s.name, E' \t\r\n')) = n.norm
+    LEFT JOIN specialties s ON md5(lower(btrim(s.name, E' \t\r\n'))) = n.norm
 $$;
 --> statement-breakpoint
 
@@ -82,7 +84,7 @@ DECLARE
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM specialty_names(names) n
-     WHERE NOT EXISTS (SELECT 1 FROM specialties s WHERE lower(btrim(s.name, E' \t\r\n')) = n.norm)
+     WHERE NOT EXISTS (SELECT 1 FROM specialties s WHERE md5(lower(btrim(s.name, E' \t\r\n'))) = n.norm)
   ) THEN
     RETURN 0;
   END IF;
@@ -93,9 +95,9 @@ BEGIN
   ON CONFLICT DO NOTHING;
   INSERT INTO specialties ("id", "field_id", "key", "name", "on_patients", "sort", "retired_at")
   SELECT specialty_unsorted_id(n.norm), md5('firstline:specialty_field:unsorted')::uuid,
-         'unsorted:' || md5(n.norm), n.name, true, 0, now()
+         'unsorted:' || n.norm, n.name, true, 0, now()
     FROM specialty_names(names) n
-   WHERE NOT EXISTS (SELECT 1 FROM specialties s WHERE lower(btrim(s.name, E' \t\r\n')) = n.norm)
+   WHERE NOT EXISTS (SELECT 1 FROM specialties s WHERE md5(lower(btrim(s.name, E' \t\r\n'))) = n.norm)
    ORDER BY n.norm
   ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS made = ROW_COUNT;
@@ -217,7 +219,7 @@ BEGIN
     SELECT s.id FROM specialties s
      WHERE s.field_id = unsorted_field
        AND s.id <> NEW.id
-       AND lower(btrim(s.name, E' \t\r\n')) = lower(btrim(NEW.name, E' \t\r\n'))
+       AND md5(lower(btrim(s.name, E' \t\r\n'))) = md5(lower(btrim(NEW.name, E' \t\r\n')))
   LOOP
     DELETE FROM user_specialties us WHERE us.specialty_id = gone;
     DELETE FROM patient_specialties ps WHERE ps.specialty_id = gone;
@@ -237,9 +239,9 @@ DECLARE
   wanted text[];
 BEGIN
   IF NEW.field_id = unsorted_field THEN RETURN NULL; END IF;
-  wanted := ARRAY[lower(btrim(NEW.name, E' \t\r\n'))];
+  wanted := ARRAY[md5(lower(btrim(NEW.name, E' \t\r\n')))];
   IF TG_OP = 'UPDATE' THEN
-    wanted := wanted || lower(btrim(OLD.name, E' \t\r\n'));
+    wanted := wanted || md5(lower(btrim(OLD.name, E' \t\r\n')));
   END IF;
   PERFORM specialties_set_user_rows(u.id, u.doctor_specialty)
      FROM users u

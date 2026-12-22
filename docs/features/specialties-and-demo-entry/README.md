@@ -953,7 +953,9 @@ deploy before the next one.
     tables; the triggers on the four tables write the four tables or nothing. There is no
     switch and no setting. `migration.test.ts` and `copy.db.test.ts` hold both halves.
   - **Names are compared as the chart rule's SQL compares them:** lower case, outer spaces,
-    tabs and line ends ignored. A blank gets no row, a double one row.
+    tabs and line ends ignored. A blank gets no row, a double one row. The unique index is on
+    the md5 of the compared name, so a name of any length is kept and no write that worked
+    before fails for its length.
   - **`unsorted` (D32):** the copy makes the specialty the moment a name needs it: key
     `unsorted:` and the md5 of the compared name, id worked out from that key, retired from the
     start, spelled as first seen. It is never removed when its last holder lets go (the demo

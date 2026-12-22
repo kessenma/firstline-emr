@@ -64,7 +64,7 @@ export const specialties = pgTable(
     key: text("key").notNull().unique(),
     // The name as the two array columns hold it. Unique with case and outer white space
     // ignored (the chart rule compares names the same way), so "same name" and "same row" are
-    // the same test.
+    // the same test. The index is on the md5 of that, so a name of any length can be kept.
     name: text("name").notNull(),
     // May be put on a patient.
     onPatients: boolean("on_patients").default(true).notNull(),
@@ -74,7 +74,7 @@ export const specialties = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex("specialties_name_idx").on(sql`lower(btrim(${table.name}, E' \\t\\r\\n'))`),
+    uniqueIndex("specialties_name_idx").on(sql`md5(lower(btrim(${table.name}, E' \\t\\r\\n')))`),
     index("specialties_field_idx").on(table.fieldId),
   ],
 );

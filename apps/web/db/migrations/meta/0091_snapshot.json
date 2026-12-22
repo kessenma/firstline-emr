@@ -1,5 +1,5 @@
 {
-  "id": "85aabfa1-59f1-4296-8e2e-4fca5e1633cf",
+  "id": "d908a940-27ac-4b28-9500-08c78184cbd6",
   "prevId": "6fbbcb44-ec1f-4ef2-a6f1-edbc30790a44",
   "version": "7",
   "dialect": "postgresql",
@@ -17966,7 +17966,7 @@
           "name": "specialties_name_idx",
           "columns": [
             {
-              "expression": "lower(btrim(\"name\", E' \\t\\r\\n'))",
+              "expression": "md5(lower(btrim(\"name\", E' \\t\\r\\n')))",
               "asc": true,
               "isExpression": true,
               "nulls": "last"

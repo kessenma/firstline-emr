@@ -328,6 +328,27 @@ describe.skipIf(!url)("the specialty copy, on a scratch database", () => {
       expect(await outOfStep()).toEqual([]);
     });
 
+    test("may be of any length: the write that held it before still succeeds", async () => {
+      const long = `Long ${tag} ` + Array.from({ length: 400 }, (_, i) => createHash("md5").update(String(i)).digest("hex")).join("");
+      expect(long.length).toBeGreaterThan(12000);
+      const uid = await person([long, SPINE]);
+      expect(await rowsOf(uid)).toEqual([long, SPINE]);
+      expect(await q("select id from specialties where name = $1", [long])).toEqual([{ id: unsortedSpecialtyId(long) }]);
+      // The same name in another spelling is still the same specialty.
+      const other = await person([`  ${long.toUpperCase()}`]);
+      expect(await q("select specialty_id from user_specialties where user_id = $1", [other])).toEqual([
+        { specialty_id: unsortedSpecialtyId(long) },
+      ]);
+      await expect(
+        c.query("insert into specialties (field_id, key, name) values ($1, $2, $3)", [
+          builtinFieldId("unsorted"),
+          `test_${tag}_long`,
+          long.toLowerCase(),
+        ]),
+      ).rejects.toMatchObject({ code: "23505" });
+      expect(await outOfStep()).toEqual([]);
+    });
+
     test("stays when its last holder lets go of it", async () => {
       const name = `Left behind ${tag}`;
       const uid = await person([name]);

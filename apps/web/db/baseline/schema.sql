@@ -2360,7 +2360,7 @@ CREATE INDEX "surgical_cases_status_idx" ON "surgical_cases" USING btree ("statu
 CREATE UNIQUE INDEX "patient_specialties_pair_idx" ON "patient_specialties" USING btree ("patient_id","specialty_id");
 CREATE INDEX "patient_specialties_specialty_idx" ON "patient_specialties" USING btree ("specialty_id");
 CREATE INDEX "patient_specialties_demo_space_idx" ON "patient_specialties" USING btree ("demo_space") WHERE "patient_specialties"."demo_space" is not null;
-CREATE UNIQUE INDEX "specialties_name_idx" ON "specialties" USING btree (lower(btrim("name", E' \t\r\n')));
+CREATE UNIQUE INDEX "specialties_name_idx" ON "specialties" USING btree (md5(lower(btrim("name", E' \t\r\n'))));
 CREATE INDEX "specialties_field_idx" ON "specialties" USING btree ("field_id");
 CREATE UNIQUE INDEX "user_specialties_pair_idx" ON "user_specialties" USING btree ("user_id","specialty_id");
 CREATE INDEX "user_specialties_specialty_idx" ON "user_specialties" USING btree ("specialty_id");

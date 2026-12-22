@@ -188,8 +188,10 @@ describe("the built-in fields and specialties", () => {
   test("`unsorted` is empty, not in use, and the file gives a name its specialty the way code works it out", () => {
     const unsorted = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === UNSORTED_FIELD_KEY)!;
     expect(unsorted).toMatchObject({ inUse: false, beta: false, specialties: [] });
-    expect(file).toContain("SELECT md5('firstline:specialty:unsorted:' || md5(norm))::uuid");
-    expect(file).toContain("'unsorted:' || md5(n.norm), n.name, true, 0, now()");
+    // `norm` is the md5 of the name as names are compared (specialty_names in the file).
+    expect(file).toContain("SELECT md5(lower(btrim(n.name, E' \\t\\r\\n'))) AS norm,");
+    expect(file).toContain("SELECT md5('firstline:specialty:unsorted:' || norm)::uuid");
+    expect(file).toContain("'unsorted:' || n.norm, n.name, true, 0, now()");
     expect(specialtyNameKey("  Cardiology \t\r\n")).toBe("cardiology");
     expect(unsortedSpecialtyKey(" CARDIOLOGY")).toBe(unsortedSpecialtyKey("cardiology"));
     expect(unsortedSpecialtyId("Cardiology")).toBe(builtinSpecialtyId(unsortedSpecialtyKey("cardiology")));
