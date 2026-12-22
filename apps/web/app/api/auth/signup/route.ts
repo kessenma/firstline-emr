@@ -1,4 +1,5 @@
 // app/api/auth/signup/route.ts
+import { SPECIALTY_INPUT_REFUSED, specialtyInputWithinCap } from "@/lib/specialties/inputCap";
 import { NextResponse } from "next/server";
 import { db } from "@/db/connection";
 import { users, admins, userSettings, totpCredentials, passkeyCredentials, missions, missionRequests } from "@/db/schema";
@@ -66,6 +67,11 @@ export async function POST(request: Request) {
         { message: "Invalid account type" },
         { status: 400 },
       );
+    }
+
+    // A ceiling on the specialty names sent; which names are real is checked elsewhere.
+    if (!specialtyInputWithinCap(doctorSpecialty)) {
+      return NextResponse.json({ message: SPECIALTY_INPUT_REFUSED }, { status: 400 });
     }
 
     // 1. Check if user already exists
