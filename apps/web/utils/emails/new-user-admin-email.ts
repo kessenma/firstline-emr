@@ -1,4 +1,5 @@
 // utils/emails/new-user-admin-email.ts
+import { accountTypeWord } from "@firstline/shared/patient";
 import { sendEmail } from './resend-config';
 import { BRAND_NAME } from '@firstline/shared/constants';
 import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
@@ -75,7 +76,7 @@ export const sendNewUserEmail = async ({
             ${greeting}
           </h3>
           <p style="font-size: 16px; line-height: 1.6; color: #120f0b;">
-            Welcome to ${escapeHtml(orgName)}! Your ${accountType} account has been created.
+            Welcome to ${escapeHtml(orgName)}! Your ${accountTypeWord(accountType)} account has been created.
           </p>
           <p style="font-size: 14px; line-height: 1.6; color: #120f0b;">
             ${senderInfo}
@@ -83,7 +84,7 @@ export const sendNewUserEmail = async ({
           <div style="background-color: #1f1f1f; padding: 15px; border-radius: 5px; margin: 20px 0;">
             <h4 style="color: #ff5722; margin-top: 0;">Your Account Details:</h4>
             <p style="font-size: 16px; color: #ff5722;"><strong>Email:</strong> ${email}</p>
-            <p style="font-size: 16px; color: #ff5722;"><strong>Account Type:</strong> ${accountType}</p>
+            <p style="font-size: 16px; color: #ff5722;"><strong>Account Type:</strong> ${accountTypeWord(accountType)}</p>
           </div>
           <div style="background-color: #fff4ed; padding: 15px; border-radius: 5px; margin: 20px 0; border: 2px solid #ff5722;">
             <h4 style="color: #ff5722; margin-top: 0;">Security Verification Code:</h4>

@@ -55,7 +55,9 @@ describe("own profile: account type", () => {
     // The admin's form has a picker for the field; the other one shows the value only.
     const pickers = (html: string) => (html.match(/role="combobox"/g) ?? []).length;
     expect(pickers(admin)).toBe(pickers(other) + 1);
-    expect(other).toContain("Doctor");
+    // The stored `Doctor` reads "Clinician".
+    expect(other).toContain("Clinician");
+    expect(other).not.toContain("Doctor");
   });
 });
 

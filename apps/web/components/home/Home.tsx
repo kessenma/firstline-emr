@@ -1,5 +1,6 @@
 'use client'
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -80,7 +81,7 @@ export default function Home() {
                 <div className="flex items-center space-x-2">
                   <RoleIcon accountType={accountType} className="w-5 h-5" />
                   <span className="font-semibold text-muted-foreground">Account Type:</span>
-                  <span className="text-foreground">{accountType}</span>
+                  <span className="text-foreground">{accountTypeWord(accountType)}</span>
                 </div>
                 {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
                   <div className="flex items-center space-x-2">

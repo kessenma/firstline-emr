@@ -142,7 +142,7 @@ export function AdminNotificationsView() {
                     setNotifyDoctors(checked as boolean)
                   }
                 />
-                <span>Notify Doctors</span>
+                <span>Notify Clinicians</span>
               </label>
               <label className="flex items-center gap-2 mt-2">
                 <Checkbox

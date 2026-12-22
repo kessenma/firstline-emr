@@ -24,7 +24,7 @@ export function canWriteAnesthesia(accountType: string | null | undefined): bool
   return accountType === 'Doctor';
 }
 
-export const READ_ONLY_MESSAGE = 'Only doctors can add to an anesthesia record. This account can read it.';
+export const READ_ONLY_MESSAGE = 'Only clinicians can add to an anesthesia record. This account can read it.';
 export const SIGNED_ENTRY_MESSAGE =
   'This record is signed. A new entry must be marked as an addendum.';
 export const SIGNED_STRIKE_MESSAGE =

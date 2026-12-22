@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       (!doctorSpecialty || doctorSpecialty.length === 0)
     ) {
       return NextResponse.json(
-        { message: "Doctor specialty is required for Doctor accounts" },
+        { message: "A specialty is required for Clinician accounts" },
         { status: 400 },
       );
     }

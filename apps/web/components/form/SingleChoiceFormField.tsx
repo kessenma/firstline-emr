@@ -12,6 +12,8 @@ interface SingleChoiceFormFieldProps {
     fieldName: string
     fieldLabel?: string
     choices: string[]
+    /** What a choice reads as. The value stored and sent stays the choice itself. */
+    choiceLabel?: (choice: string) => string
     value?: string
     onChange?: (value: string) => void
     disabled?: boolean
@@ -22,6 +24,7 @@ export function SingleChoiceFormField({
                                           fieldName,
                                           fieldLabel,
                                           choices,
+                                          choiceLabel,
                                           value: propValue,
                                           onChange: propOnChange,
                                           disabled = false,
@@ -34,7 +37,9 @@ export function SingleChoiceFormField({
     // Add a safety check for undefined choices
     const safeChoices = choices || ["Female", "Male", "No Preference"]
 
-    const filteredChoices = safeChoices.filter((choice) => choice.toLowerCase().includes(searchQuery.toLowerCase()))
+    const labelOf = (choice: string) => (choiceLabel ? choiceLabel(choice) : choice)
+
+    const filteredChoices = safeChoices.filter((choice) => labelOf(choice).toLowerCase().includes(searchQuery.toLowerCase()))
 
     const handleSelect = useCallback(
         (selectedChoice: string, fieldOnChange: (value: string) => void) => {
@@ -73,7 +78,7 @@ export function SingleChoiceFormField({
                             aria-expanded={!disabled && open ? true : false}
                             aria-controls={`listbox-${fieldName}`}
                         >
-                            <span>{field.value || `Select ${fieldLabel || "option"}`}</span>
+                            <span>{field.value ? labelOf(field.value) : `Select ${fieldLabel || "option"}`}</span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </div>
                     </FormControl>
@@ -101,7 +106,7 @@ export function SingleChoiceFormField({
                                         )}
                                     >
                                         <Check className={cn("mr-2 h-4 w-4", field.value === choice ? "opacity-100" : "opacity-0")} />
-                                        {choice}
+                                        {labelOf(choice)}
                                     </li>
                                 ))}
                             </ul>

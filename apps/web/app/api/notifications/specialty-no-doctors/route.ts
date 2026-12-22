@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       .where(eq(patients.id, patientId));
 
     // Create the notification message
-    const message = `Patient ${patientName || patientId} has been assigned the specialty "${specialty}" which currently has no doctors available in the system. Please review and assign a doctor when one becomes available.`;
+    const message = `Patient ${patientName || patientId} has been assigned the specialty "${specialty}" which currently has no clinicians available in the system. Please review and assign a clinician when one becomes available.`;
 
     // Use unified notification service (handles in-app + push notifications)
     const result = await notificationService.sendToAccountType({
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       message,
       accountType: "Triage",
       title: "Specialty Alert",
-      subject: `Specialty Without Doctors: ${specialty}`,
+      subject: `Specialty Without Clinicians: ${specialty}`,
       sourceId: session.userId,
       patientId,
       redirectTo: `/patient/${patientId}`,

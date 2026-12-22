@@ -47,7 +47,7 @@ const DoctorSpecialtySpreadView: React.FC = () => {
         <Card className="bg-card">
             <CardHeader className="space-y-1 pb-8">
                 <CardTitle className="text-xl font-bold tracking-tight sm:text-2xl text-foreground">
-                    Doctor Specialties
+                    Clinician Specialties
                 </CardTitle>
                 <CardDescription className="text-sm text-muted-foreground sm:text-base">
                     Distribution - <span className="text-foreground font-semibold">Total: {totalDoctors}</span>

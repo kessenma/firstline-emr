@@ -13,7 +13,8 @@ import {
   Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler } from 'lucide-react-native';
+import { CommonActions, useNavigation } from '@react-navigation/native';
+import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -21,6 +22,8 @@ import { AccountSwitcher } from '../../components/AccountSwitcher';
 import { DeviceRegistration } from '../../components/DeviceRegistration';
 import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
+import { START_HERE_LABEL, StartHereView, useStartHere } from '../../components/start-here';
+import { BetaBadge } from '../../components/patient-chart/anesthesia/parts';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePatientDataNetworkMode } from '../../hooks/usePatientDataNetworkMode';
@@ -139,6 +142,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const { user, startDataSync } = useAuth();
   const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
+  // "Start here": a row only for accounts that have one (components/start-here decides). Its
+  // page takes the place of the list inside this same sheet, with a way back to the list: one
+  // sheet, so a step that leads into the app has one thing to close before the tab opens.
+  const navigation = useNavigation();
+  const startHere = useStartHere();
+  const [showStartHere, setShowStartHere] = useState(false);
+  const startHereContent = showStartHere ? startHere.content : null;
+  // Settings closed, or nothing to show any more (the organization's switch went off): the
+  // next opening starts on the list, and the page never comes back by itself.
+  const startHereGone = showStartHere && (!visible || startHere.content === null);
+  useEffect(() => {
+    if (startHereGone) setShowStartHere(false);
+  }, [startHereGone]);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [editingQuietHours, setEditingQuietHours] = useState(false);
@@ -226,12 +242,42 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
       <BottomSheet
         visible={visible}
         onClose={onClose}
-        title="Settings"
+        title={startHereContent ? START_HERE_LABEL : 'Settings'}
         snapPoint={70}
         showHandle={true}
         showCloseButton={true}
       >
+        {startHereContent ? (
+          <StartHereView
+            content={startHereContent}
+            isAdmin={startHere.isAdmin}
+            back={{ label: 'Settings', onPress: () => setShowStartHere(false) }}
+            onOpenTab={(tab) => {
+              // A step that leads into the app: Settings closes, then the tab opens.
+              onClose();
+              navigation.dispatch(CommonActions.navigate({ name: tab }));
+            }}
+          />
+        ) : (
         <View style={styles.container}>
+        {/* Getting started: "Start here", for accounts that have one */}
+        {startHere.content && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+              GETTING STARTED
+            </Text>
+            <View style={styles.sectionContent}>
+              <SettingItem
+                icon={<Compass size={20} color={colors.primary} strokeWidth={2} />}
+                label={START_HERE_LABEL}
+                description={startHere.content.rowDescription}
+                onPress={() => setShowStartHere(true)}
+                rightElement={startHere.content.beta ? <BetaBadge testID="settings-start-here-beta" /> : undefined}
+              />
+            </View>
+          </View>
+        )}
+
         {/* Admin Section - Only show for admin users */}
         {isAdmin && (
           <View style={styles.section}>
@@ -641,6 +687,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           </Text>
         </View>
         </View>
+        )}
       </BottomSheet>
       <DataSettingsOnboardingSheet
         visible={showDataOnboarding}

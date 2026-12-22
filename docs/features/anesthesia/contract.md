@@ -730,7 +730,7 @@ A visitor picks who they enter as, from a closed list on the server (`DEMO_ROLES
 
 | Role | Account (`lib/demo/seed.ts`) | With the anesthesia record |
 | --- | --- | --- |
-| `admin`, the default | `DEMO_ADMIN_KEY`: a triage account with admin rights | Reads and prints the sample case and picks the limit table. Refused with "Only doctors can add to an anesthesia record" when starting a case or writing an assessment |
+| `admin`, the default | `DEMO_ADMIN_KEY`: a triage account with admin rights | Reads and prints the sample case and picks the limit table. Refused with "Only clinicians can add to an anesthesia record" when starting a case or writing an assessment |
 | `doctor` | `DEMO_DOCTOR_KEY`: an approved Doctor account that is not an admin. She leads one patient, shares a specialty with others and has a care-team row on the sample case's patient | Writes an assessment (and so sets "Anesthesia: ready"), starts a case, charts and signs, on the charts a doctor may open. Cannot pick the limit table or open an admin page |
 
 - The role is one word of that list and the whole choice: `POST /api/demo/session` takes

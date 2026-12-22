@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/profile-update-requests/ProfileUpdateRequestsViewModel.ts
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
@@ -188,7 +189,9 @@ export function useProfileUpdateRequestsViewModel() {
   );
 
   // Format value for display
-  const formatValue = useCallback((value: any): string => {
+  const formatValue = useCallback((value: any, fieldName?: string): string => {
+    // The request keeps the stored value; an account type is shown by its word.
+    if (fieldName === 'accountType' && typeof value === 'string') return accountTypeWord(value);
     if (Array.isArray(value)) {
       return value.join(', ');
     }
@@ -201,7 +204,7 @@ export function useProfileUpdateRequestsViewModel() {
   // Get field display name
   const getFieldDisplayName = useCallback((fieldName: string): string => {
     const displayNames: Record<string, string> = {
-      doctorSpecialty: 'Doctor Specialty',
+      doctorSpecialty: 'Clinician Specialty',
       accountType: 'Account Type',
     };
     return displayNames[fieldName] || fieldName;

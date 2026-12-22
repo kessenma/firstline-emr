@@ -135,7 +135,7 @@ export default function Setup2FAPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="doctor@example.com"
+                placeholder="name@example.com"
                 className="block w-full px-3 py-2 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring focus:border-primary sm:text-sm"
               />
             </div>

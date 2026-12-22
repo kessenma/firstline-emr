@@ -260,7 +260,7 @@ export async function POST(request: NextRequest) {
             await notificationService.send({
               type: "alert",
               message:
-                "Multiple doctors claimed lead for the same patient. Please coordinate to resolve.",
+                "Multiple clinicians claimed lead for the same patient. Please coordinate to resolve.",
               recipientIds: conflictingIds,
               title: "Care Team Conflict",
               patientId,
@@ -277,7 +277,7 @@ export async function POST(request: NextRequest) {
           try {
             await notificationService.sendToAdmins({
               type: "alert",
-              message: `Care team conflict: ${conflictingIds.length} doctors claimed lead for a patient. Resolution needed.`,
+              message: `Care team conflict: ${conflictingIds.length} clinicians claimed lead for a patient. Resolution needed.`,
               title: "Care Team Conflict (Admin)",
               patientId,
               redirectTo: `/patient/${patientId}`,

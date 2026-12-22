@@ -191,7 +191,7 @@ export function CareTeamModal({ patientId, patientName, isOpen, onClose }: CareT
       // Step 5: Send lead-request message
       const userName = (session?.user as any)?.firstName
         ? `${(session?.user as any).firstName} ${(session?.user as any).lastName || ""}`.trim()
-        : (session?.user as any)?.email || "A doctor";
+        : (session?.user as any)?.email || "A clinician";
 
       // Re-fetch to get the assistant record
       const teamRes = await fetch(

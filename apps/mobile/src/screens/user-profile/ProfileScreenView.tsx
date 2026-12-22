@@ -269,6 +269,8 @@ export default function ProfileScreenView() {
           </View>
         </View>
         {signOutSheet.sheet}
+        {/* The gear works while the profile loads too: Settings needs nothing from it. */}
+        <SettingsSheet visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </SafeAreaView>
     );
   }
@@ -311,6 +313,9 @@ export default function ProfileScreenView() {
           </View>
         </View>
         {signOutSheet.sheet}
+        {/* The gear works when the profile could not be loaded (no connection at launch):
+            Settings needs nothing from it, and it holds "Start here" and the server choice. */}
+        <SettingsSheet visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </SafeAreaView>
     );
   }

@@ -1,5 +1,6 @@
 // apps/web/components/messages/MessagesView.tsx
 "use client";
+import { groupChatTitleWord } from "@firstline/shared/messaging";
 import { useMessagesViewModel } from "./MessagesViewModel";
 import React, { useMemo, useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +29,7 @@ const ThreadItem = React.memo(
     // Use displayTitle for 1:1 threads (resolved from participant name), title for groups
     const displayName =
       thread.type === "internal"
-        ? thread.displayTitle || thread.title
+        ? groupChatTitleWord(thread.displayTitle || thread.title)
         : thread.participants.join(", ");
     const lastMessage = threadPreviewText(thread.messages);
     const isGroupChat = thread.isGroupChat;

@@ -1,6 +1,7 @@
 // apps/web/components/auth/adminDashboard/sections/ExistingDoctorsTriageEvacView.tsx
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useMemo, useEffect } from 'react';
 import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, Smartphone } from 'lucide-react';
 import { AlertDialog } from "@/components/ui/alert-dialog";
@@ -200,7 +201,7 @@ export default function ExistingDoctorsTriageEvacView() {
             render: (_: any, user: User) => (
                 <div className="flex items-center gap-1.5">
                     <RoleIcon accountType={user.accountType} className="w-4 h-4 shrink-0" />
-                    <span>{user.accountType}</span>
+                    <span>{accountTypeWord(user.accountType)}</span>
                 </div>
             )
         },
@@ -266,7 +267,7 @@ export default function ExistingDoctorsTriageEvacView() {
         },
         {
             key: 'doctorSpecialty',
-            header: 'Doctor Specialty',
+            header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
             render: (value: string | undefined) => value || 'N/A'
         },
@@ -334,7 +335,7 @@ export default function ExistingDoctorsTriageEvacView() {
                             variant="ghost"
                             className="w-full sm:w-auto"
                         >
-                            {isDoctorSpecialtyVisible ? 'Hide Doctor Specialty' : 'Show Doctor Specialty'}
+                            {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
                         </Button>
                         <Button
                             onClick={exportToCSV}

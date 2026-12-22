@@ -1,6 +1,7 @@
 // apps/web/components/ui/userDrawer.tsx
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { Dispatch, SetStateAction, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { clearCallDirectoryCache } from "@/stores/useCallDirectoryStore";
@@ -179,7 +180,7 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                           colored={false}
                           className="mr-1 h-3 w-3 shrink-0"
                         />
-                        {user.accountType}
+                        {accountTypeWord(user.accountType)}
                       </Button>
                       <button
                         onClick={handleRefreshSession}

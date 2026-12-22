@@ -1,4 +1,5 @@
 // apps/web/components/patient-chart/PatientNotes/PreviousNotesView.tsx
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useCallback, Dispatch, SetStateAction } from "react";
 import {
   ChevronDown,
@@ -88,7 +89,7 @@ function NoteEditHistory({ noteId, patientId }: { noteId: string; patientId: str
                     <span className="font-medium text-foreground">{edit.editorName || "Unknown"}</span>
                     {(edit.editorAccountType || edit.editorCareTeamRole) && (
                       <span className="text-muted-foreground/70">
-                        {" "}({[edit.editorAccountType, edit.editorCareTeamRole].filter(Boolean).join(" / ")})
+                        {" "}({[accountTypeWord(edit.editorAccountType), edit.editorCareTeamRole].filter(Boolean).join(" / ")})
                       </span>
                     )}
                     <span className="text-muted-foreground">

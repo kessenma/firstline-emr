@@ -4,6 +4,7 @@
 // approves or declines. Same rules as the phone's sheet (@firstline/shared/user).
 "use client"
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useEffect, useState } from "react"
 import { CheckCircle2 } from "lucide-react"
 import {
@@ -107,7 +108,7 @@ export function ProfileChangeRequestDialog({
                     </div>
                 ) : field ? (
                     <div className="space-y-4">
-                        <p className="font-medium">{`${label} now: ${describeGatedValue(currentValue)}`}</p>
+                        <p className="font-medium">{`${label} now: ${describeGatedValue(currentValue, field)}`}</p>
                         {waiting && (
                             <p className="text-sm text-amber-700 dark:text-amber-300">
                                 {waiting} Sending again replaces it.
@@ -129,7 +130,7 @@ export function ProfileChangeRequestDialog({
                                                 : "border-border bg-background text-foreground hover:bg-accent",
                                         )}
                                     >
-                                        {type}
+                                        {accountTypeWord(type)}
                                     </button>
                                 ))}
                             </div>

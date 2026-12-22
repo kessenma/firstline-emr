@@ -109,7 +109,7 @@ export function usePatientMutations(
                 }
             } else if (value === "Peri-Op / In Surgery") {
                 if (session?.user?.accountType === "Triage" || session?.user?.accountType === "Evac") {
-                    triggerToast("You must be a doctor to take this patient.")
+                    triggerToast("You must be a clinician to take this patient.")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
                 }

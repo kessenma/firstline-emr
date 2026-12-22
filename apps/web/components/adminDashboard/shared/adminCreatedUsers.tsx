@@ -1,5 +1,6 @@
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -161,7 +162,7 @@ export function AdminCreatedUsers({
       header: 'Account Type',
       render: (value: string, user: AdminCreatedUser) => (
         <div className="flex flex-col gap-1">
-          <Badge variant="outline">{value}</Badge>
+          <Badge variant="outline">{accountTypeWord(value)}</Badge>
           {user.doctorSpecialty && (
             <Badge variant="secondary" className="text-xs">{user.doctorSpecialty}</Badge>
           )}

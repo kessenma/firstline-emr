@@ -3,6 +3,7 @@
 
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useMemo } from "react";
 import { Users } from "lucide-react";
 import type { NoteEdit } from "@/db/schema/notes";
@@ -79,7 +80,7 @@ export function NoteContributors({ noteId, patientId }: NoteContributorsProps) {
               <span className="font-medium text-foreground">{c.editorName}</span>
               {(c.editorAccountType || c.editorCareTeamRole) && (
                 <span className="text-muted-foreground/70">
-                  {" "}({[c.editorAccountType, c.editorCareTeamRole].filter(Boolean).join(" / ")})
+                  {" "}({[accountTypeWord(c.editorAccountType), c.editorCareTeamRole].filter(Boolean).join(" / ")})
                 </span>
               )}
             </span>

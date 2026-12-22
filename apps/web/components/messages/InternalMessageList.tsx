@@ -1,6 +1,7 @@
 // apps/web/components/messages/InternalMessageList.tsx
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import type React from "react";
 import { useMemo, memo, useCallback } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -121,7 +122,7 @@ const InternalMessageItem = memo(
                 {participant.accountType && (
                   <div className="text-xs">
                     <span className="font-medium">Role:</span>{" "}
-                    {participant.accountType}
+                    {accountTypeWord(participant.accountType)}
                   </div>
                 )}
                 {Array.isArray(participant.doctorSpecialty) &&

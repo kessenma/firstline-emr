@@ -7,7 +7,7 @@
 //   web:    apps/web/components/ui/RoleIcon.tsx
 //   mobile: apps/mobile/src/components/ui/RoleIcon.tsx
 
-import type { AccountType } from '../patient/enums';
+import { ACCOUNT_TYPE_WORDS, type AccountType } from '../patient/enums';
 import { roleColors } from './roles';
 
 /** Lucide icon names used for roles. Present in both lucide-react and lucide-react-native. */
@@ -46,7 +46,7 @@ export interface RoleTheme {
 export const roleThemes: Record<RoleKey, RoleTheme> = {
   Doctor: {
     icon: 'Stethoscope',
-    label: 'Doctor',
+    label: ACCOUNT_TYPE_WORDS.Doctor,
     description: 'Medical consultation and diagnosis',
     colorKey: 'doctor',
   },

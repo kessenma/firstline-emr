@@ -199,7 +199,7 @@ export async function POST(
   } catch (error) {
     console.error("[Error] Failed to add doctor note:", error);
     return NextResponse.json(
-      { error: `Failed to add doctor note: ${(error as Error).message}` },
+      { error: `Failed to add note: ${(error as Error).message}` },
       { status: 500 },
     );
   }
@@ -424,7 +424,7 @@ export async function PATCH(
   } catch (error) {
     console.error("[Error] Failed to update doctor note:", error);
     return NextResponse.json(
-      { error: `Failed to update doctor note: ${(error as Error).message}` },
+      { error: `Failed to update note: ${(error as Error).message}` },
       { status: 500 },
     );
   }
@@ -487,7 +487,7 @@ export async function DELETE(
   } catch (error) {
     console.error("[Error] Failed to delete doctor note:", error);
     return NextResponse.json(
-      { error: `Failed to delete doctor note: ${(error as Error).message}` },
+      { error: `Failed to delete note: ${(error as Error).message}` },
       { status: 500 },
     );
   }
