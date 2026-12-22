@@ -62,6 +62,7 @@ const POST_BASELINE_FILES = [
   "add_telegram_realtime_trigger.sql",
   "2025_12_19_01_add_composite_indexes.sql",
   "chart_access_log_append_only.sql",
+  "chart_sync_scope.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

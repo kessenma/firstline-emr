@@ -13,6 +13,7 @@ const REPO = resolve(WEB, "../..");
 const NOT_CONFIG = new Set([
   "NODE_ENV", // listed, but also read everywhere by Next itself
   "NEXT_PHASE",
+  "NEXT_RUNTIME", // set by Next for instrumentation.ts
   "DEMO_PASSWORD",
   "NEXT_PUBLIC_BASE_URL",
   "PGHOST",

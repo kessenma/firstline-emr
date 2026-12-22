@@ -93,6 +93,10 @@ export const WIPE_TABLES = [
   // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
   "chart_access_log",
   "chart_access_grants",
+  // Which charts each phone holds (db/schema/chartSync.ts): kept current by triggers, so the
+  // seed fills them again. Rows of visitors' copies still in use stay (visitorAwareDeletes).
+  "sync_scope",
+  "patient_access",
   // The anesthesia record and its switch. The seed writes the switch (on, for every visitor) and
   // one sample case again after every reset; what visitors charted or picked goes, so a pretend
   // case leaves nothing for the next visitor.
