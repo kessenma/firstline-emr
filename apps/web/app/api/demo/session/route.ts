@@ -14,6 +14,13 @@
 // Any other role answers 400. The answer adds `visitor`: the id to keep (the
 // one sent, or a new one).
 //
+// The entry's choices go in the same body (lib/demo/entryChoice.ts): `role` as
+// a kind of account the server offers, `adminRights` true or false, and for a
+// kind with specialties one `specialty` from its list; or `resume: true` with
+// `visitor`, to enter the account that id used last (410 when it has none).
+// A field that is not one of these five, a value outside the server's lists or
+// a body over the size limit answers 400 and nobody is signed in.
+//
 // On a server that isn't a demo this route answers 404, like an address that
 // doesn't exist.
 
@@ -28,27 +35,11 @@ export async function POST(request: NextRequest) {
   if (!(await isDemo())) notFound();
 
   // Loaded only on a demo: it brings the seed data with it.
-  const { demoClientAddress, enterDemo, parseDemoRole } = await import("@/lib/demo/session");
+  const { enterDemoFromBody } = await import("@/lib/demo/session");
 
-  let body: { role?: unknown; visitor?: unknown } | null = null;
+  let entry: Awaited<ReturnType<typeof enterDemoFromBody>>;
   try {
-    const text = await request.text();
-    body = text.trim() === "" ? {} : JSON.parse(text);
-  } catch {
-    return NextResponse.json({ error: "The request body is not valid JSON" }, { status: 400 });
-  }
-  const role = parseDemoRole(body?.role);
-  if (!role) {
-    return NextResponse.json({ error: "That role is not offered in the demo" }, { status: 400 });
-  }
-
-  let entry: Awaited<ReturnType<typeof enterDemo>>;
-  try {
-    entry = await enterDemo(
-      role,
-      demoClientAddress(request.headers),
-      typeof body?.visitor === "string" ? body.visitor : null,
-    );
+    entry = await enterDemoFromBody(await request.text(), request.headers);
   } catch (error) {
     console.error("[demo] could not enter the demo:", error);
     return NextResponse.json({ error: "Could not enter the demo" }, { status: 500 });

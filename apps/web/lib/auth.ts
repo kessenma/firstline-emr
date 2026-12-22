@@ -442,6 +442,8 @@ export const authOptions: NextAuthOptions = {
  * the seeded account of the role they picked, the demo admin or the demo
  * doctor (docs/features/demo-mode-contract.md, section 2). The role is one
  * word from the server's own list; lib/demo/session.ts refuses any other.
+ * The entry's other choices (admin rights, a specialty, or the visitor's last
+ * account again) are read the same way, from the server's lists only.
  *
  * Only the NextAuth route uses this, and only when the server is a demo, so
  * an organization's server never lists or accepts the provider. The provider
@@ -460,12 +462,22 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
         name: "Demo",
         credentials: {
           role: { label: "Role", type: "text" },
+          adminRights: { label: "Admin rights", type: "text" },
+          specialty: { label: "Specialty", type: "text" },
+          resume: { label: "Resume", type: "text" },
         },
         async authorize(credentials, req): Promise<SessionUser | null> {
           // Imported here so the demo code (and its seed data) is loaded only
           // when someone actually enters a demo.
           const { authorizeDemoVisitor } = await import("@/lib/demo/session");
-          const user = await authorizeDemoVisitor(credentials?.role, {
+          // Only these four fields are passed on, whatever else the form carried.
+          const wanted = {
+            role: credentials?.role,
+            adminRights: credentials?.adminRights,
+            specialty: credentials?.specialty,
+            resume: credentials?.resume,
+          };
+          const user = await authorizeDemoVisitor(wanted, {
             get: (name) => {
               const value = (req?.headers as Record<string, unknown> | undefined)?.[name];
               return typeof value === "string" ? value : null;

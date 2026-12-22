@@ -14,7 +14,7 @@
 //
 // Nothing here runs on a server that isn't a demo: every caller checks isDemo() first.
 
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { DemoRole } from "@firstline/shared/demo";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
@@ -116,6 +116,91 @@ export async function findVisitorCopy(
   return row ?? null;
 }
 
+/**
+ * The copy this id used last, whatever role it was made for: what "resume" enters and what the
+ * visitor check describes. Null when the id finds no copy still in use.
+ */
+export async function findLastVisitorCopy(
+  keyHash: string,
+): Promise<{ visitorId: string; userId: string; role: string; lastSeenAt: Date } | null> {
+  const [row] = await db
+    .select({
+      visitorId: demoVisitors.id,
+      userId: users.id,
+      role: demoVisitors.role,
+      lastSeenAt: demoVisitors.lastSeenAt,
+    })
+    .from(demoVisitors)
+    .innerJoin(users, eq(users.demoVisitorId, demoVisitors.id))
+    .where(and(eq(demoVisitors.keyHash, keyHash), isNull(demoVisitors.leftAt)))
+    .orderBy(desc(demoVisitors.lastSeenAt))
+    .limit(1);
+  return row ?? null;
+}
+
+/** What entering sets on a visitor's copy (the `resume: false` half of DemoChoice). */
+export interface CopyChoice {
+  adminRights: boolean;
+  accountType: "Doctor" | "Triage" | null;
+  specialty: string | null;
+}
+
+/**
+ * Give or take the admin rights of a visitor's own copy. Changes nothing for an account that
+ * is not a visitor's copy: a seeded account keeps its rights whoever asks. Answers whether the
+ * account is a copy.
+ */
+export async function setCopyAdminRights(handle: Db, userId: string, on: boolean, now: Date): Promise<boolean> {
+  const [copy] = await handle
+    .select({ firstName: users.firstName, lastName: users.lastName, email: users.email })
+    .from(users)
+    .where(and(eq(users.id, userId), isNotNull(users.demoVisitorId)))
+    .limit(1);
+  if (!copy) return false;
+  if (on) {
+    await handle
+      .insert(admins)
+      .values({ userId, ...copy, adminStartDate: now, createdAt: now })
+      .onConflictDoNothing({ target: admins.userId });
+  } else {
+    await handle.delete(admins).where(eq(admins.userId, userId));
+  }
+  return true;
+}
+
+/**
+ * Set what the visitor chose on their copy found again: admin rights, and for a kind of account
+ * its type and one specialty. Writes only what differs, and only on a visitor's copy.
+ */
+export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now: Date): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [copy] = await tx
+      .select({ accountType: users.accountType, doctorSpecialty: users.doctorSpecialty, adminId: admins.id })
+      .from(users)
+      .leftJoin(admins, eq(admins.userId, users.id))
+      .where(and(eq(users.id, userId), isNotNull(users.demoVisitorId)))
+      .limit(1);
+    if (!copy) return;
+    const changes: Partial<typeof users.$inferInsert> = {};
+    if (choice.accountType && copy.accountType !== choice.accountType) {
+      changes.accountType = choice.accountType;
+    }
+    const held = copy.doctorSpecialty ?? [];
+    if (choice.specialty && !(held.length === 1 && held[0] === choice.specialty)) {
+      changes.doctorSpecialty = [choice.specialty];
+    }
+    if (Object.keys(changes).length > 0) {
+      await tx
+        .update(users)
+        .set({ ...changes, updatedAt: now })
+        .where(and(eq(users.id, userId), isNotNull(users.demoVisitorId)));
+    }
+    if (!!copy.adminId !== choice.adminRights) {
+      await setCopyAdminRights(tx, userId, choice.adminRights, now);
+    }
+  });
+}
+
 /** A copy was used: entering again or a signed-in request (lib/demo/activity.ts). */
 export async function markVisitorSeen(visitorId: string, now: Date): Promise<void> {
   await db
@@ -132,15 +217,18 @@ export type NewCopyResult =
 /**
  * Make a visitor's copy of the role's seeded account, within the limits. `keyHash` null: an
  * older phone that sends no id gets a copy nobody can find again (it is cleaned up like any
- * other).
+ * other). `choice` is what the visitor asked for: the copy has admin rights or not as chosen,
+ * whatever the seeded account has, and for a kind of account its type and one specialty.
+ * Without a choice the copy is the seeded account's twin, rights included.
  */
 export async function makeVisitorCopy(args: {
   role: DemoRole;
   keyHash: string | null;
   ipHash: string;
   now: Date;
+  choice?: CopyChoice;
 }): Promise<NewCopyResult> {
-  const { role, keyHash, ipHash, now } = args;
+  const { role, keyHash, ipHash, now, choice } = args;
   const templateId = templateAccountId(role);
   if (!templateId) {
     return { ok: false, status: 503, error: "The demo is not ready.", templateMissing: true };
@@ -194,6 +282,8 @@ export async function makeVisitorCopy(args: {
     const email = visitorEmail(role, visitor.id);
     await tx.insert(users).values({
       ...template,
+      ...(choice?.accountType ? { accountType: choice.accountType } : {}),
+      ...(choice?.specialty ? { doctorSpecialty: [choice.specialty] } : {}),
       id: userId,
       email,
       demoVisitorId: visitor.id,
@@ -215,7 +305,7 @@ export async function makeVisitorCopy(args: {
     );
 
     const [adminRow] = await tx.select().from(admins).where(eq(admins.userId, templateId)).limit(1);
-    if (adminRow) {
+    if (adminRow && (choice?.adminRights ?? true)) {
       await tx.insert(admins).values({
         ...adminRow,
         id: randomUUID(),
@@ -223,6 +313,9 @@ export async function makeVisitorCopy(args: {
         email,
         createdAt: now,
       });
+    } else if (choice?.adminRights) {
+      // The seeded account has none: the visitor asked for them on their own copy.
+      await setCopyAdminRights(tx, userId, true, now);
     }
 
     await linkVisitorCopies(tx, [{ userId, templateId }]);

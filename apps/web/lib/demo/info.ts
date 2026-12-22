@@ -14,8 +14,8 @@ import {
   type DemoInfo,
   type DemoRole,
 } from "@firstline/shared/demo";
+import { DoctorSpecialties } from "@firstline/shared/constants";
 import { accountTypeWord } from "@firstline/shared/patient";
-import { BUILTIN_SPECIALTY_FIELDS } from "@/lib/specialties/builtin";
 import { isDemo } from "./config";
 
 /**
@@ -38,8 +38,6 @@ export interface DemoKind {
   beta?: boolean;
 }
 
-const ORTHOPEDICS = BUILTIN_SPECIALTY_FIELDS.find((field) => field.key === "orthopedics");
-
 /**
  * The kinds this server offers. This list, with DEMO_ROLES, is the whole choice: a request
  * names one of these words, admin rights yes or no, and for orthopedics one of the names here.
@@ -51,8 +49,9 @@ export const DEMO_KINDS: readonly DemoKind[] = [
   {
     role: "doctor",
     accountType: "Doctor",
-    field: ORTHOPEDICS?.name,
-    specialties: ORTHOPEDICS?.specialties.map((specialty) => specialty.name),
+    field: "Orthopedics",
+    // Today's list of specialties. It comes from the specialty catalogue once that exists.
+    specialties: DoctorSpecialties,
   },
 ];
 

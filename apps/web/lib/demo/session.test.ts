@@ -6,8 +6,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { DEMO_ENTRY_NOTE, DEMO_NOTICE, isDemoProfile } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { DEMO_BODY_MAX_BYTES } from "./entryChoice";
 import { DoctorSpecialties } from "@firstline/shared/constants";
 import { DEMO_GUIDES, DEMO_KINDS, DEMO_ROLES, demoEntryInfo, demoInfo, demoKind, demoProfileField } from "./info";
 import { seedId } from "./seed";
@@ -17,6 +18,7 @@ import {
   demoAccountProblem,
   demoClientAddress,
   enterDemo,
+  enterDemoFromBody,
   parseDemoRole,
 } from "./session";
 
@@ -186,6 +188,16 @@ describe("the account behind a role", () => {
     expect(demoAccountProblem("doctor", admin)).toBe("has admin rights");
     expect(demoAccountProblem("triage", admin)).toBe("has admin rights");
   });
+
+  test("a choice without admin rights never enters an account that has them", () => {
+    const admin = { authorized: true, admin: { id: "x" } };
+    expect(demoAccountProblem({ adminRights: false }, admin)).toBe("has admin rights");
+    expect(demoAccountProblem({ adminRights: true }, admin)).toBeNull();
+    expect(demoAccountProblem({ adminRights: false }, approved)).toBeNull();
+    expect(demoAccountProblem({ adminRights: true }, { authorized: false, admin: { id: "x" } })).toBe(
+      "is not approved",
+    );
+  });
 });
 
 describe("the caller's address", () => {
@@ -227,6 +239,129 @@ describe("on a server that isn't a demo", () => {
     expect(await authorizeDemoVisitor("no-such-role", headers())).toBeNull();
     expect(lookups).toBe(0);
   });
+
+  test("the entry's choices change nothing about that: no field makes a server a demo", async () => {
+    const choices = [
+      { role: "triage", adminRights: "true" },
+      { role: "doctor", adminRights: "false", specialty: "Spine" },
+      { resume: "true" },
+      { role: "no-such-role", adminRights: "x", demo: "true", DEMO_MODE: "true" },
+    ];
+    server(undefined, true);
+    for (const choice of choices) expect(await authorizeDemoVisitor(choice, headers())).toBeNull();
+    expect(lookups).toBe(0);
+    server("true", false);
+    for (const choice of choices) expect(await authorizeDemoVisitor(choice, headers())).toBeNull();
+    expect(
+      await enterDemo({ resume: false, role: "triage", adminRights: true, accountType: "Triage", specialty: null }, "203.0.113.7"),
+    ).toEqual({ ok: false, status: 404, error: "Not found" });
+    expect(await enterDemo({ resume: true }, "203.0.113.7", "A".repeat(22))).toEqual({
+      ok: false,
+      status: 404,
+      error: "Not found",
+    });
+  });
+});
+
+describe("POST /api/demo/session (enterDemoFromBody)", () => {
+  const ID = "A".repeat(22);
+  const from = { "x-forwarded-for": "203.0.113.9" };
+  const send = (body: unknown) => enterDemoFromBody(JSON.stringify(body), headers(from));
+
+  test("a server that isn't a demo answers 404 whatever is sent, and looks nothing up", async () => {
+    const bodies = [
+      {},
+      { role: "admin" },
+      { role: "triage", adminRights: true },
+      { role: "doctor", adminRights: false, specialty: "Spine" },
+      { resume: true, visitor: ID },
+      { demo: true, DEMO_MODE: "true" },
+    ];
+    const notFound = { ok: false, status: 404, error: "Not found" };
+    server(undefined, true);
+    for (const body of bodies) expect(await send(body)).toEqual(notFound);
+    expect(await enterDemoFromBody("{oops", headers(from))).toEqual(notFound);
+    expect(lookups).toBe(0);
+    server("false", true);
+    for (const body of bodies) expect(await send(body)).toEqual(notFound);
+    server("true", false);
+    for (const body of bodies) expect(await send(body)).toEqual(notFound);
+  });
+
+  test("on a demo, a request that is not one of the three shapes answers 400", async () => {
+    server("true", true);
+    const refused: unknown[] = [
+      // A role alone that isn't offered.
+      { role: "triage" },
+      { role: "nurse" },
+      { role: "Doctor" },
+      // Choices outside the server's lists.
+      { role: "triage", adminRights: "true" },
+      { role: "admin", adminRights: true },
+      { role: "anesthesia", adminRights: true },
+      { role: "doctor", adminRights: true },
+      { role: "doctor", adminRights: true, specialty: "Cardiology" },
+      { role: "doctor", adminRights: true, specialty: ["Spine"] },
+      { role: "triage", adminRights: false, specialty: "Spine" },
+      { resume: "yes" },
+      // Resume needs the visitor's id.
+      { resume: true },
+      { resume: true, visitor: "short" },
+      { resume: true, visitor: 7 },
+      // Fields that are not part of a request: nothing names an account.
+      { role: "admin", userId: seedId("users", "omar") },
+      { role: "admin", id: seedId("users", "omar") },
+      { role: "doctor", email: "sara@demo.firstline.local" },
+      { role: "doctor", accountType: "Doctor" },
+      { role: "doctor", isAdmin: true },
+      { role: "triage", adminRights: true, doctorSpecialty: ["Spine"] },
+      // Not an object.
+      null,
+      [],
+      ["doctor"],
+      "doctor",
+      7,
+    ];
+    for (const body of refused) {
+      const answer = await send(body);
+      expect(`${JSON.stringify(body)}: ${answer.ok ? 200 : answer.status}`).toBe(`${JSON.stringify(body)}: 400`);
+    }
+    const long = JSON.stringify({ role: "admin", visitor: "a".repeat(DEMO_BODY_MAX_BYTES) });
+    expect((await enterDemoFromBody(long, headers(from))).ok).toBe(false);
+  });
+
+  test("the answers for a wrong role are the ones clients already know", async () => {
+    server("true", true);
+    expect(await send({ role: "nurse" })).toEqual({
+      ok: false,
+      status: 400,
+      error: "That role is not offered in the demo",
+    });
+    expect(await enterDemoFromBody("{oops", headers(from))).toEqual({
+      ok: false,
+      status: 400,
+      error: "The request body is not valid JSON",
+    });
+  });
+});
+
+describe("the demo's own routes", () => {
+  test("each answers 404 first on a server that isn't a demo", () => {
+    const folder = join(import.meta.dir, "..", "..", "app", "api", "demo");
+    const routes = readdirSync(folder);
+    expect(routes).toContain("session");
+    for (const name of routes) {
+      const source = readFileSync(join(folder, name, "route.ts"), "utf8");
+      const handlers = source.split(/^export async function (?:GET|POST|PUT|PATCH|DELETE)\b.*$/m).slice(1);
+      expect(`${name}: ${handlers.length > 0}`).toBe(`${name}: true`);
+      for (const body of handlers) {
+        const first = body.trim().split("\n")[0].trim();
+        expect(`${name}: ${/^if \(!(\(await isDemo\(\)\)|demoEnvOn\(\))\) notFound\(\);$/.test(first)}`).toBe(
+          `${name}: true`,
+        );
+      }
+    }
+  });
 });
 
 describe("on a demo", () => {
@@ -237,5 +372,25 @@ describe("on a demo", () => {
         "That role is not offered in the demo",
       );
     }
+  });
+
+  test("a choice that isn't offered is an error too, before any account is looked at", async () => {
+    server("true", true);
+    for (const form of [
+      { role: "triage", adminRights: "yes" },
+      { role: "admin", adminRights: "true" },
+      { role: "doctor", adminRights: "true" },
+      { role: "doctor", adminRights: "true", specialty: "Cardiology" },
+      { role: "triage", adminRights: "false", specialty: "Spine" },
+      { role: "anesthesia", adminRights: "true" },
+      { resume: "1" },
+    ]) {
+      await expect(authorizeDemoVisitor(form, headers())).rejects.toThrow(
+        "That choice is not offered in the demo",
+      );
+    }
+    await expect(authorizeDemoVisitor({ role: "nurse" }, headers())).rejects.toThrow(
+      "That role is not offered in the demo",
+    );
   });
 });
