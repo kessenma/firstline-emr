@@ -70,6 +70,8 @@ const POST_BASELINE_FILES = [
   // columns), and the built-in fields and specialties. After demo_spaces.sql and
   // chart_sync_scope.sql: its triggers sit beside theirs on users and patients.
   "specialties.sql",
+  // The built-in kinds of care provider (rows only; no function, no trigger).
+  "provider_kinds.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

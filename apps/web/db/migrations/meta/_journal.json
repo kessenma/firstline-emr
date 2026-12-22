@@ -652,6 +652,13 @@
       "when": 1797934411679,
       "tag": "0092_chart_rule_on_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797943034880,
+      "tag": "0093_provider_kinds",
+      "breakpoints": true
     }
   ]
 }

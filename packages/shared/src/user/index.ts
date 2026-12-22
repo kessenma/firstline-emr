@@ -8,3 +8,4 @@ export * from './profileLog';
 export * from './accountDenial';
 export * from './sessionEnd';
 export * from './dataShape';
+export * from './providerKinds';

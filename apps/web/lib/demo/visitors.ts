@@ -332,6 +332,11 @@ export async function makeVisitorCopy(args: {
     await tx.insert(users).values({
       ...template,
       ...(choice?.accountType ? { accountType: choice.accountType } : {}),
+      // The entry does not ask what kind of care provider the visitor is: not stated, whatever
+      // the seeded account they copy holds.
+      providerKindId: null,
+      providerKindOther: null,
+      trainingStage: null,
       id: userId,
       email,
       demoVisitorId: visitor.id,

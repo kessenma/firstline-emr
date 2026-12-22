@@ -837,6 +837,11 @@ export function withCompanionTables(selectedTables: string[], tables: RestoreTab
   ] as const) {
     if (out.includes(one) && !out.includes(other) && tables(other) !== null) out.push(other);
   }
+  // A person's kind of care provider points at its row: the kinds come with the people, so a
+  // backup from a release with more kinds lands on one with fewer.
+  if (out.includes("users") && !out.includes("provider_kinds") && tables("provider_kinds") !== null) {
+    out.push("provider_kinds");
+  }
   return out;
 }
 
@@ -999,6 +1004,10 @@ export async function restoreTables(
           await db.delete(videoCallSessions);
           continue;
         }
+        // The kinds of care provider are never emptied: `users` points at them, so TRUNCATE …
+        // CASCADE here would empty the accounts and everything under them. They are built-in
+        // rows, the same on every server; the backup's rows are written over them below.
+        if (tableName === "provider_kinds") continue;
         // Cases too: an assessment points at its case, and only that link is cleared.
         if (tableName === "surgical_cases") {
           await db.delete(surgicalCases);

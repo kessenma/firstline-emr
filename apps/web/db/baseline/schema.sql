@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0092_chart_rule_on_tables
+-- covers-journal-through: 0093_provider_kinds
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -24,7 +24,7 @@ CREATE TYPE "public"."thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."internal_message_type" AS ENUM('text', 'image', 'video', 'file', 'reply', 'forward', 'audio', 'patient-card', 'lead-request', 'call-summary');
 CREATE TYPE "public"."internal_thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."intake_mode" AS ENUM('default', 'custom');
-CREATE TYPE "public"."admin_approval_field" AS ENUM('doctorSpecialty', 'accountType');
+CREATE TYPE "public"."admin_approval_field" AS ENUM('doctorSpecialty', 'accountType', 'providerKind', 'trainingStage');
 CREATE TYPE "public"."profile_request_status" AS ENUM('pending', 'approved', 'denied', 'withdrawn', 'closed');
 CREATE TYPE "public"."request_status" AS ENUM('pending', 'approved', 'denied');
 CREATE TYPE "public"."mission_status" AS ENUM('planned', 'active', 'completed');
@@ -119,11 +119,17 @@ CREATE TABLE "users" (
 	"two_factor_grace_deadline" timestamp with time zone,
 	"token_version" integer DEFAULT 0 NOT NULL,
 	"web_session_version" integer DEFAULT 0 NOT NULL,
+	"provider_kind_id" uuid,
+	"provider_kind_other" varchar(60),
+	"training_stage" varchar(16),
 	"demo_visitor_id" uuid,
 	"last_login" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "users_email_unique" UNIQUE("email")
+	CONSTRAINT "users_email_unique" UNIQUE("email"),
+	CONSTRAINT "users_training_stage_known" CHECK ("users"."training_stage" IS NULL OR "users"."training_stage" IN ('qualified', 'in_training', 'student')),
+	CONSTRAINT "users_training_stage_needs_kind" CHECK ("users"."training_stage" IS NULL OR "users"."provider_kind_id" IS NOT NULL),
+	CONSTRAINT "users_provider_kind_other_needs_kind" CHECK ("users"."provider_kind_other" IS NULL OR "users"."provider_kind_id" IS NOT NULL)
 );
 
 CREATE TABLE "admins" (
@@ -251,6 +257,7 @@ CREATE TABLE "rx_orders" (
 	"rx_order_id" varchar(255) NOT NULL,
 	"doctor_specialty" varchar(255),
 	"prescribing_dr" varchar(255) NOT NULL,
+	"prescriber_kind" text,
 	"dr_email" varchar(255) NOT NULL,
 	"dr_id" varchar(255) NOT NULL,
 	"prescribed_date" timestamp with time zone NOT NULL,
@@ -326,6 +333,7 @@ CREATE TABLE "med_orders" (
 	"oid" varchar(255),
 	"doctor_specialty" varchar(255) NOT NULL,
 	"prescribing_dr" varchar(255) NOT NULL,
+	"prescriber_kind" text,
 	"dr_email" varchar(255) NOT NULL,
 	"dr_id" uuid NOT NULL,
 	"order_date" timestamp with time zone DEFAULT now() NOT NULL,
@@ -1902,9 +1910,24 @@ CREATE TABLE "user_specialties" (
 	"demo_space" uuid
 );
 
+CREATE TABLE "provider_kinds" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"key" varchar(64) NOT NULL,
+	"name" varchar(120) NOT NULL,
+	"field_id" uuid,
+	"audience" varchar(16) DEFAULT 'both' NOT NULL,
+	"who_group" varchar(32),
+	"sort" integer DEFAULT 0 NOT NULL,
+	"retired_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "provider_kinds_key_unique" UNIQUE("key"),
+	CONSTRAINT "provider_kinds_audience_known" CHECK ("provider_kinds"."audience" IN ('clinician', 'triage', 'both'))
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "users" ADD CONSTRAINT "users_provider_kind_id_provider_kinds_id_fk" FOREIGN KEY ("provider_kind_id") REFERENCES "public"."provider_kinds"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "admins" ADD CONSTRAINT "admins_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_notifications" ADD CONSTRAINT "admin_notifications_sender_id_users_id_fk" FOREIGN KEY ("sender_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_media" ADD CONSTRAINT "patient_media_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
