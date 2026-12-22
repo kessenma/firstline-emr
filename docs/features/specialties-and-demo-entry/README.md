@@ -1675,6 +1675,105 @@ deploy before the next one.
   forced to 2 (the sentence), and a build forced to 2 against a server at 1.
 - **Migration, sync rules:** none. **Auth:** the phone's session handling. **Phone build:**
   rides the cutover build. **Other thread's files:** `sessionEnded.ts`, the demo panel.
+- **Built (22 Dec, one run):**
+  - **The word.** No phone file compares an account type with a written word. Code asks
+    `isClinician()` or `isTriage()` and writes `CLINICIAN` or `TRIAGE`; two account types are
+    compared through `sameAccountKind()` (`apps/mobile/src/utils/accountKind.ts`); local SQL
+    takes its condition from `apps/mobile/src/db/accountTypeSql.ts`, which matches a clinician
+    stored as `Doctor` and as `Clinician`. Two local queries compare the column (the
+    specialties approved clinicians hold, the admin's two counts); every other query hands the
+    row back with its word and the code asks the helper.
+  - **Sent values are unchanged**: sign-up, an admin creating an account, a request to change
+    the type and a switch of the type send the constant, which is the word the server stores;
+    the demo's clinician entry sends a demo role. `accountWords.sent.test.tsx` runs each sender
+    and reads the stored word from the server's schema file.
+  - **The guard** (`src/config/__tests__/accountWords.guard.test.ts`, beside W2's) reads every
+    phone file, tests included, and fails for a stored word spelled outside the shared helper:
+    as a value, built from parts, as a name, quoted in SQL, in a pattern, or in another
+    capitalisation beside an account type. Nine exceptions with a reason and an exact count
+    (`src/testing/accountWords.allow.ts`): four texts people read that are the word "Triage",
+    W2's scanner of the read word and its test, and a demo role in a test. None is a
+    comparison. Its blind spot is the scanner's own: a word that reaches a comparison from a
+    variable it cannot follow (a server answer, a key of an object built elsewhere).
+  - **D23 on the phone.** The session keeps `Unknown` for a word it does not know, where it
+    kept the type it held before; and the chart rule is never asked with no account type. What
+    changes, for an account that is not an admin: with an unknown word it loses what a
+    clinician has (the dashboard's status and priority choices, Add on the Meds tab, adding to
+    an anesthesia record, the 24-hour look, the clinician's Start here page) where it used to
+    keep them until the next sign-in; with a missing or empty type the patient list's open
+    icon, the patient card in staff chat and its sheet, and the look banner no longer open a
+    chart, where the shared rule opened every chart. No account has such a type today, and
+    the server's session has said `Unknown` for an unknown word since G1.
+  - **The data shape.** The phone states its number with a password or passkey sign-in and
+    with the second step of a two-step sign-in, always: those routes ignore a field they do
+    not know. With the demo entry it states the number only when the server's profile carries
+    one, because a demo from before the number answers 400 to an unknown field; if such a
+    request is answered "too old", the server knows the field and the request goes once more
+    with it. A profile without the number counts as 1; no profile at all decides nothing.
+  - **The two sentences**, English only (the phone has no translations of its own; for the
+    languages file): "This server has not been updated yet." (the server's card, the sign-in
+    form, above the demo's entries; nothing signs in) and "This app is too old for this
+    server. Update the app." (the server's own sentence, `APP_TOO_OLD_MESSAGE`). The screen's
+    one action reads "Use another server".
+  - **The full screen** (`screens/AppTooOldScreen.tsx`, plain React Native) stands in place of
+    the sign-in form while the server the app points at said "too old" to a request of this
+    run, or its profile states a higher number. Nothing on it signs in, asks again or can be
+    dismissed. The session ends once, through the path every ended session takes, without the
+    alert. `too_old` is a key of `SESSION_END_CODES` in shared, with the phone's message.
+  - **No loop.** An upload or a sync token refresh refused as not signed in asks for one check
+    of the session (at most one every 30 seconds). By the code before, the sync SDK sent a
+    refused change again until some other request noticed the ended session; that was not
+    measured. The token refresh's line has no test (jest cannot load the file's late import).
+  - **Local data, and where this differs from the plan.** The plan says an edit made on an old
+    build and not yet sent is lost with that build's sign-out. The phone does what it does for
+    every session the server ends: it closes the local database and keeps it. On the simulator
+    a change queued when the server went to 2 was refused once, stayed on the phone, and went
+    up after the same person signed in again to a server that took the app. After the real
+    cutover that would be an old-shape row sent by the updated app: C2 decides whether the
+    cutover build clears the queue on its first start, or the routes refuse such a row.
+  - **Seen on the simulator** (iPhone 18 Pro, a local demo stack, made-up patients; pictures
+    and reports in the lead's folder `shots-g7`):
+    - Nothing changes today: the base's JavaScript and the branch's, each on a clean install,
+      through the same 59 scripted steps online: a password sign-in, the demo's two entries,
+      Home, the list with every specialty filter, a chart inside and outside the specialty,
+      the Meds tab and the prescription form, Profile and a change request, the staff pickers,
+      the admin's lists, Statistics and a new patient, and a case started by the triage admin
+      ("Only clinicians can add to an anesthesia record. This account can read it."). 57 steps
+      say the same. Two differ and come from the visit's data, not the code: two sign-ups
+      seeded in the same second sort by their printed time (the base's JavaScript on the
+      branch's data shows the branch's order), and a made-up date fell on the other side of
+      midnight.
+    - A stored `Clinician`: on the scratch database the enum got the value and two shared
+      accounts and the visitor's own clinician were stored as `Clinician`, beside three
+      stored as `Doctor`; the dev server's session was patched, for the look only, to say the
+      row's own word, as it will after the cutover. The same 59 steps say the same as with
+      `Doctor`: the list, the charts, prescribing, the staff pickers, Profile ("Clinician"),
+      the admin's list (Clinicians 5) and Statistics (Clinicians 6, from local SQL). A
+      clinician stored as `Clinician` started a case and the server held it.
+    - The data shape: app 1 and server 1 signs in, and the three sign-ins each stated 1.
+      Server forced to 2: from the demo entry and from a password sign-in, one request (426)
+      and the full screen; from an open session with a change being sent, two requests in two
+      and a half minutes (the refused upload, one check of the session) and the full screen;
+      a cold start shows it at once. App forced to 2 against a server at 1: the sentence in
+      the three places, and no sign-in request left the phone. A server from before the
+      number: the demo entry and a password sign-in both work.
+  - **Not seen, tests only:** an account of an unknown or missing type; the second step of a
+    two-step sign-in and a passkey; the demo entry's one repeat. **Neither seen nor tested:**
+    a sync token refresh refused; Android, a small iPhone, dark mode.
+  - **Other thread's files touched:** `utils/sessionEnded.ts` (the message for `too_old`, and
+    which reason has its own screen), `utils/sessionUser.ts` (`Unknown` kept; the type the
+    rules are asked with), `contexts/AuthContext.tsx` (no alert for `too_old`; one check when
+    the profile's number rises), `types/session.ts`, `services/AuthService.ts`,
+    `screens/LoginScreen.tsx` and `components/org/ServerConfirmCard.tsx` (the number, the two
+    sentences, the demo entry given the server's profile), `utils/orgProfile.ts` (the profile's
+    number), `App.tsx` (the full screen), `hooks/useChartAccess.ts`,
+    `navigation/MainNavigator.tsx` and `components/patient-chart/RequestChartAccessSheet.tsx`
+    (the helper), and in the upload path `PowerSyncService.ts`, `uploadRoutes.ts`,
+    `uploadOutcome.ts` and three upload files (a retry says which status asked for it).
+  - **For C1 and C2:** change `CLINICIAN` in the shared helper and nothing on the phone
+    changes with it but the nine listed exceptions' counts. The phone already reads both
+    words. `DATA_SHAPE` 2 reaches the phone through the same shared constant. Decide the
+    queued-change question above.
 
 **K1 · `feat/provider-kinds` · server · one migration · pushed alone**
 
@@ -2007,7 +2106,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G6 the phone's specialty queries behind one module | Built on `feat/phone-specialty-queries`, 22 Dec: the module, 14 callers, the guard, the same rows as the old SQL in SQLite, the same screens before and after on the simulator, online and with nothing answering. Waits for the lead's merge |
 | G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
 | G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
-| G7 | Wave 2 |
+| G7 the phone asks the helper, states its data shape, and has the two sentences | Built on `feat/phone-account-word`, 22 Dec: no phone file spells a stored word (a guard), local SQL from one module that reads both words, `Unknown` opens no chart, the number at sign-in, the two sentences and the full screen, seen with the server and the app each forced to 2 and with accounts stored as `Clinician`. Waits for the lead's merge |
 | G5 the readers | On `main` (22 Dec): one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard |
 | G5 the writers | Built on `feat/specialty-module-writers`, 22 Dec: one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after. Waits for the lead's review |
 | K1 the kinds of care provider on the server | Built on `feat/provider-kinds`, 22 Dec: the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
@@ -2032,6 +2131,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G6 built (notes under its phase).
 - 22 Dec 2026: G5's readers built (notes under its phase).
 - 22 Dec 2026: G5's writers built (notes under its phase).
+- 22 Dec 2026: G7 built (notes under its phase).
 - 22 Dec 2026: K1 built (notes under its phase).
 - 22 Dec 2026: B2 built (notes under "What B2 built").
 
