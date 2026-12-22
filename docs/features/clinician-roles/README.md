@@ -39,6 +39,16 @@ what anyone may do.
 10. Left out at first: countersigning, controlled-drug rules, checking licences against a
     register, a role per mission, kinds for people without an account.
 
+## What a kind is, and is not
+
+| A kind is | A kind is not |
+| --- | --- |
+| The person's own answer to "what kind of care provider are you?", read and accepted by an admin of the organization | A licence, or a sign that anyone checked one |
+| A profession and a stage of training | A specialty (that stays in the specialty tables) |
+| The same wherever the person works in the app | The part someone plays on one case (surgeon, watcher): that stays on the case |
+| Words on a profile, a staff list, a prescription | A permission. It opens no chart and, in the first version, allows and forbids nothing |
+| Kept on each prescription as it was that day | A fact the app vouches for. The words always say who recorded it |
+
 ## Why this is needed: how it works today
 
 | What | Today | Where |
@@ -137,13 +147,13 @@ common answer into a row (not in the first version).
 | E2. Name, kind and specialty, and "as recorded by" the organization | **Recommended.** A pharmacist sees who wrote it, in the organization's words, with no claim by the app |
 | E3. Kind shown only for trainees and students | No: silence would then read as "fully qualified", which is a claim |
 
-### F. Data model
+### F. Where the kind is stored
 
 | Option | Verdict |
 | --- | --- |
-| F1. A new account type per kind (`Nurse`, `Student`, ...) | No. Account type drives chart access, sync and every "is this a clinician" check. Ten new values would have to be taught to each of them, and a mistake opens or closes charts |
-| F2. Account type as it is, with a kind beside it | **Recommended** |
-| F3. Kind per field, per person (the specialties plan's D13) | No, see A3 |
+| M1. A new account type per kind (`Nurse`, `Student`, ...) | No. Account type drives chart access, sync and every "is this a clinician" check. Ten new values would have to be taught to each of them, and a mistake opens or closes charts |
+| M2. Account type as it is, with a kind beside it | **Recommended** |
+| M3. Kind per field, per person (the specialties plan's D13) | No, see A3 |
 
 ## The list to start with
 
@@ -165,6 +175,10 @@ it, the same rule the specialties plan has.
 | `other` | Other, with a text box | Always | | None |
 | `not_health` | Not a health professional · coordinator, interpreter, logistics | Triage accounts only | Health management and support personnel | |
 
+- WHO's standard for emergency teams says an anaesthetic technician's "qualifications are not
+  recognized in many countries", so on a deployment they work under a licensed anaesthesiologist
+  (research §4). That is a reason to show this kind plainly, and a rule for the organization to
+  make, not the app.
 - A psychiatrist is `doctor` with the Mental health field. An anesthesiologist is `doctor` with
   the Anesthesia field. A surgeon is `doctor` with an orthopedic specialty.
 - Candidates left for a clinician to rule on: physiotherapist (the Red Cross lists one among the
@@ -239,6 +253,15 @@ where the field and specialties are chosen.
   question may be revealed in place; a long one belongs on its own screen, research §5).
 - A Triage account sees the same screen with a first row "Not a health professional ·
   coordinator, interpreter, logistics". Choosing it hides the second question.
+
+On the phone:
+
+- Each choice is a full-width card with a radio mark, the component the role cards of screen 1
+  use. The list scrolls; **Next** stays in the sticky footer the other steps have.
+- **Other** opens its text field under the card. The keyboard must not cover **Next**.
+- The steps bar reads "Profession".
+- A build from before this step keeps its six steps and sends no kind. The server accepts that:
+  the kind is empty and the person is asked later (see the edge cases).
 
 **6 of 7 · Licence or registration** (exists; words follow screen 5)
 
@@ -430,6 +453,17 @@ In worker runs of the size the specialties plan uses. One branch each.
 
 K1 and K2 touch files of the edge-case audit thread (the profile request files). K1's migration
 is pushed alone.
+
+## Risks
+
+| Risk | What limits it |
+| --- | --- |
+| A label reads as a credential ("the app says she is a doctor") | The words "as recorded by", the sentence on every screen that shows a kind, the banned-words test, no licence fields |
+| A student prescribes because nothing stops a Clinician account | The admin is told at approval, in words, and can approve as Triage. The kind is printed on what they write. Rules follow in the second version |
+| The list is wrong for a country or a field | Built-in rows need a clinician's name in the commit; "Other" always exists; the mental-health rows are a draft until that organization answers |
+| The kind creeps into access checks | A rule for agents and a test: no file under `packages/shared/src/care-team/` and no sync function reads it |
+| The rename of the stored account type is done in pieces | One migration for the value and everything that compares with it (F13, F14) |
+| Before outside testers or a store submission | Revisit whether showing a profession beside a prescription, or the second version's rules, changes how a regulator or a store reviewer reads the app. Not a blocker while Kyle is the only tester |
 
 ## Left out of the first version
 

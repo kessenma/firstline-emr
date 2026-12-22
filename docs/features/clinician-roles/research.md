@@ -86,7 +86,7 @@ statement from the writer's own knowledge that no fetched source carries.
 | OpenEMR | On the user form: a "Provider" tick box, a "Provider Type" that is a "customizable list of provider types", and fields for a State License Number and a DEA Number.[14] | A "Supervisor" field: "Select this user's clinical supervisor".[14] | Access groups such as 'Front Office' decide which menus a user sees.[15] |
 | GNU Health | A "health professional" is a person record with a list of specialties and a "Practitioner ID": "A health professional might have more than one specialty".[16] It is linked to a login: "That user allows to digitally sign documents, and to audit their actions".[16] | Not found on the page | Not read |
 | DHIS2 | Not modelled. Users have roles made of permissions: "each user can have different authorities".[17] | None | User roles and authorities |
-| Bahmni | Could not be opened. Its wiki page on the subject is titled "EMR Security and Access Control (OpenMRS)", so it appears to use the OpenMRS model `[unverified]` | | |
+| Bahmni | Not modelled as a profession. Built on OpenMRS: "Bahmni has the ability to control the visibility using OpenMRS Privileges".[63] | Not found on the page | Built-in roles are named after parts of the app, not after professions: one "Will have full access to clinical app", another "Will have access to all registration roles".[63] |
 
 - England's health service does it at national scale: "users are assigned pre-defined roles",
   "roles are linked to pre-defined activities", and a national table maps one to the other, for
@@ -182,6 +182,12 @@ Every row is one country's or one employer's rule. None may be read as a rule fo
 - Teams register with the host country's authorities, "who are the only body with the legitimate
   authority to accept or refuse a responding EMT".[43]
 - "All international teams must have medical indemnity cover for all clinical staff".[43]
+- On who makes up a team, it gives numbers, not professions' rights: for the smallest fixed team,
+  "at least three doctors trained in emergency and primary care", a "Minimum doctor–nurse ratio
+  of 1 : 3" and a "Minimum nurse–patient ratio of 1 : 8 in every shift".[43]
+- On anesthesia it names the problem this proposal is about: an anaesthetic technician's
+  "qualifications are not recognized in many countries", so during a deployment "they need to
+  work under the responsibility of a licenced anaesthesiologist".[43]
 - The book says nothing about students or trainees (searched the text for both words).
 
 ### How organizations describe their staff
@@ -279,8 +285,6 @@ These feed the proposal; each is argued there.
 - **WHO, Task shifting: global recommendations and guidelines (2008)**: the WHO library returned
   an empty page to every fetch, and the web archive had no usable copy. The definition is quoted
   from a later WHO guideline's glossary, which cites it.[38]
-- **Bahmni's access control page**: empty response. Nothing is claimed about Bahmni beyond its
-  page title.
 - **GMC guidance for medical students**: fetched, but it has no sentence on prescribing. The
   student rule for the United Kingdom is one hospital trust's policy, an undated copy.[28]
 - **What United Kingdom first-year doctors may prescribe in law**: not found in a primary
@@ -424,3 +428,5 @@ These feed the proposal; each is argued there.
 [61] https://www.jointcommission.org/en-us/knowledge-library/support-center/standards-interpretation/standards-faqs/000001472 — What is Primary Source Verification and to whom does it apply?. The Joint Commission (United States), no year on page. Read 22 Dec 2026.
 
 [62] https://support.doximity.com/hc/en-us/articles/55386362531859-How-To-Get-Verified-On-Doximity — How To Get Verified On Doximity. Doximity (United States), no year on page. Read 22 Dec 2026.
+
+[63] https://bahmni.atlassian.net/wiki/pages/viewpage.action?pageId=49545433 — EMR Security and Access Control (OpenMRS). Bahmni Wiki, no year on page. Read 22 Dec 2026.
