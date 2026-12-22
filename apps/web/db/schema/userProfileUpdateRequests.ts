@@ -18,6 +18,18 @@ export const requestStatusEnum = pgEnum("request_status", [
   "denied",
 ]);
 
+// Statuses of a profile update request: the request_status values plus withdrawn (its sender
+// took it back) and closed (an admin's direct change of the field closed it). Its own type, so
+// mission requests (request_status) keep their three values. Same list as
+// PROFILE_REQUEST_STATUSES in @firstline/shared/user (a test compares them).
+export const profileRequestStatusEnum = pgEnum("profile_request_status", [
+  "pending",
+  "approved",
+  "denied",
+  "withdrawn",
+  "closed",
+]);
+
 // Enum for field types that require admin approval
 export const adminApprovalFieldEnum = pgEnum("admin_approval_field", [
   "doctorSpecialty",
@@ -41,7 +53,7 @@ export const userProfileUpdateRequests = pgTable(
     requestedValue: json("requested_value").$type<any>().notNull(),
 
     // Request status
-    status: requestStatusEnum("status").default("pending").notNull(),
+    status: profileRequestStatusEnum("status").default("pending").notNull(),
 
     // User information at time of request
     userEmail: varchar("user_email", { length: 255 }).notNull(),

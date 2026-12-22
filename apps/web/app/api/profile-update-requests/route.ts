@@ -14,7 +14,14 @@ import { userProfileUpdateRequests, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { notifyAdminsOfProfileUpdateRequest } from "@/lib/notifications/profileUpdateNotifications";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { isAdminGatedField, sameGatedValue } from "@firstline/shared/user";
+import {
+  DOCTOR_NEEDS_A_SPECIALTY,
+  LAST_SPECIALTY_MESSAGE,
+  isAdminGatedField,
+  isProfileRequestStatus,
+  removesLastSpecialty,
+  sameGatedValue,
+} from "@firstline/shared/user";
 import { checkStoredValue } from "@/lib/profile/adminGatedChanges";
 
 // POST - Create (or replace) the open request for a field
@@ -63,6 +70,16 @@ export async function POST(request: NextRequest) {
 
     const currentValue =
       fieldName === "accountType" ? user.accountType : (user.doctorSpecialty ?? []);
+
+    if (
+      fieldName === "doctorSpecialty" &&
+      removesLastSpecialty(user.accountType, currentValue, checked.value)
+    ) {
+      return NextResponse.json(
+        { error: LAST_SPECIALTY_MESSAGE, code: DOCTOR_NEEDS_A_SPECIALTY },
+        { status: 400 },
+      );
+    }
 
     if (sameGatedValue(fieldName, currentValue, checked.value)) {
       return NextResponse.json(
@@ -168,7 +185,7 @@ export async function GET(request: NextRequest) {
 
     const mine = eq(userProfileUpdateRequests.userId, session.userId);
     const whereConditions =
-      status === "pending" || status === "approved" || status === "denied"
+      isProfileRequestStatus(status)
         ? and(mine, eq(userProfileUpdateRequests.status, status))
         : mine;
 

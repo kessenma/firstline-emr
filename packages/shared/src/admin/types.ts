@@ -115,7 +115,8 @@ export interface AdminNotification {
 // ── Profile Update Requests ──
 
 export type ProfileUpdateFieldName = 'doctorSpecialty' | 'accountType';
-export type ProfileUpdateStatus = 'pending' | 'approved' | 'denied';
+/** Same values as `ProfileRequestStatus` in ../user (pending, approved, denied, withdrawn, closed). */
+export type ProfileUpdateStatus = 'pending' | 'approved' | 'denied' | 'withdrawn' | 'closed';
 export type ReviewAction = 'approve' | 'deny';
 
 export interface ProfileUpdateRequest {

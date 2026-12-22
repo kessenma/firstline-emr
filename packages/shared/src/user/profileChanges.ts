@@ -119,7 +119,18 @@ export function describeGatedValue(value: unknown): string {
 
 // ─── Requests ───────────────────────────────────────────────────────────────
 
-export type ProfileRequestStatus = 'pending' | 'approved' | 'denied';
+/**
+ * Statuses of a profile update request (Postgres `profile_request_status`). A request closes in
+ * four ways: an admin approves or declines it (approved / denied), its sender withdraws it
+ * (withdrawn), or an admin's direct change of the field closes it (closed). A web test compares
+ * this list with the drizzle enum.
+ */
+export const PROFILE_REQUEST_STATUSES = ['pending', 'approved', 'denied', 'withdrawn', 'closed'] as const;
+export type ProfileRequestStatus = (typeof PROFILE_REQUEST_STATUSES)[number];
+
+export function isProfileRequestStatus(value: unknown): value is ProfileRequestStatus {
+  return (PROFILE_REQUEST_STATUSES as readonly unknown[]).includes(value);
+}
 
 /** The part of a request row the profile screens read. */
 export interface ProfileRequestSummary {
@@ -130,23 +141,28 @@ export interface ProfileRequestSummary {
   requestedAt?: string;
 }
 
-// A request closes in four ways. The database knows only pending / approved / denied
-// (`request_status`), so the two closings no admin decided are stored as one of those with a
-// fixed note: withdrawn by the person (status denied) and closed by an admin's direct change of
-// the field (approved when the admin set what was asked for, else denied).
+// Before the withdrawn and closed statuses existed, those requests were stored as denied (or
+// approved) with one of these fixed notes. The migration that added the statuses moved such
+// rows over; requestOutcome still reads the notes so a row written by an older server during
+// an update counts right.
 
-/** Review note of a request its sender withdrew. */
+/** Review note older servers wrote on a request its sender withdrew. */
 export const REQUEST_WITHDRAWN_NOTE = 'Withdrawn by the person who asked.';
-/** Review note of a request closed because an admin changed the field directly. */
+/** Review note older servers wrote on a request an admin's direct change closed. */
 export const REQUEST_SUPERSEDED_NOTE = 'Closed: an admin changed this directly.';
 
-export type ProfileRequestOutcome = 'pending' | 'approved' | 'declined' | 'withdrawn' | 'superseded';
+export type ProfileRequestOutcome = 'pending' | 'approved' | 'declined' | 'withdrawn' | 'closed';
 
 /** How a request ended, as people read it. */
 export function requestOutcome(request: { status: string; reviewNotes?: string | null }): ProfileRequestOutcome {
-  if (request.status === 'pending') return 'pending';
+  switch (request.status) {
+    case 'pending':
+    case 'withdrawn':
+    case 'closed':
+      return request.status;
+  }
   if (request.reviewNotes === REQUEST_WITHDRAWN_NOTE) return 'withdrawn';
-  if (request.reviewNotes === REQUEST_SUPERSEDED_NOTE) return 'superseded';
+  if (request.reviewNotes === REQUEST_SUPERSEDED_NOTE) return 'closed';
   return request.status === 'approved' ? 'approved' : 'declined';
 }
 
@@ -155,8 +171,56 @@ export const REQUEST_OUTCOME_LABELS: Record<ProfileRequestOutcome, string> = {
   approved: 'Approved',
   declined: 'Declined',
   withdrawn: 'Withdrawn',
-  superseded: 'Closed by a direct change',
+  closed: 'Closed by a direct change',
 };
+
+/** Outcomes in the order the admin totals show them. */
+export const REQUEST_OUTCOMES: readonly ProfileRequestOutcome[] = [
+  'pending',
+  'approved',
+  'declined',
+  'withdrawn',
+  'closed',
+];
+
+/** Requests per outcome, for the admin totals (web and phone). */
+export function requestsByOutcome<R extends { status: string; reviewNotes?: string | null }>(
+  requests: readonly R[],
+): Record<ProfileRequestOutcome, R[]> {
+  const out: Record<ProfileRequestOutcome, R[]> = {
+    pending: [],
+    approved: [],
+    declined: [],
+    withdrawn: [],
+    closed: [],
+  };
+  for (const r of requests) out[requestOutcome(r)].push(r);
+  return out;
+}
+
+// ─── A doctor keeps a specialty ─────────────────────────────────────────────
+
+/** Message (and 400 `code`) when a save would leave a Doctor account with no specialty. */
+export const DOCTOR_NEEDS_A_SPECIALTY = 'DOCTOR_NEEDS_A_SPECIALTY';
+export const LAST_SPECIALTY_MESSAGE = 'A doctor keeps at least one specialty.';
+/** Short hint next to a specialty that can't be removed (web and phone). */
+export const LAST_SPECIALTY_HINT = 'A doctor keeps at least one specialty, so this one stays.';
+
+/**
+ * Would this save leave a Doctor account with no specialty? `accountType` is the type the
+ * account has after the save (a change away from Doctor in the same save lifts the rule);
+ * `before` the stored list, `after` the list after the save. Only a save that empties a list
+ * counts: a Doctor stored without a specialty (older data) can still save other fields.
+ */
+export function removesLastSpecialty(accountType: unknown, before: unknown, after: unknown): boolean {
+  if (accountType !== 'Doctor') return false;
+  return specialtyList(before).length > 0 && specialtyList(after).length === 0;
+}
+
+/** May this specialty be removed from a Doctor's list? Not when it is the only one. */
+export function canRemoveSpecialty(accountType: unknown, specialties: unknown): boolean {
+  return accountType !== 'Doctor' || specialtyList(specialties).length > 1;
+}
 
 /** Request routes for one request, under the API base: PATCH `{ action: 'withdraw' }`. */
 export function profileRequestPath(requestId: string): string {
@@ -268,6 +332,10 @@ export function choiceState(
 ): { canSend: boolean; hint: string | null } {
   if (field === 'accountType' && !choice) {
     return { canSend: false, hint: 'Choose an account type.' };
+  }
+  // A request asks for specialties; taking them away needs no request (the remove control).
+  if (field === 'doctorSpecialty' && Array.isArray(choice) && choice.length === 0) {
+    return { canSend: false, hint: 'Choose at least one specialty.' };
   }
   if (sameGatedValue(field, current, choice)) {
     return { canSend: false, hint: 'That is what your profile has now.' };

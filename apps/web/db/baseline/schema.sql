@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0086_demo_visitors
+-- covers-journal-through: 0087_profile_request_statuses
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -25,6 +25,7 @@ CREATE TYPE "public"."internal_message_type" AS ENUM('text', 'image', 'video', '
 CREATE TYPE "public"."internal_thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."intake_mode" AS ENUM('default', 'custom');
 CREATE TYPE "public"."admin_approval_field" AS ENUM('doctorSpecialty', 'accountType');
+CREATE TYPE "public"."profile_request_status" AS ENUM('pending', 'approved', 'denied', 'withdrawn', 'closed');
 CREATE TYPE "public"."request_status" AS ENUM('pending', 'approved', 'denied');
 CREATE TYPE "public"."mission_status" AS ENUM('planned', 'active', 'completed');
 CREATE TYPE "public"."mission_attachment_type" AS ENUM('admin_document', 'member_photo');
@@ -572,7 +573,7 @@ CREATE TABLE "user_profile_update_requests" (
 	"field_name" "admin_approval_field" NOT NULL,
 	"current_value" json,
 	"requested_value" json NOT NULL,
-	"status" "request_status" DEFAULT 'pending' NOT NULL,
+	"status" "profile_request_status" DEFAULT 'pending' NOT NULL,
 	"user_email" varchar(255) NOT NULL,
 	"user_name" varchar(500) NOT NULL,
 	"reviewed_by" uuid,

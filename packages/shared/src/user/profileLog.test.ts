@@ -2,12 +2,21 @@
 // the re-approval window.
 import { describe, expect, test } from 'bun:test';
 import {
+  LAST_SPECIALTY_HINT,
+  PROFILE_REQUEST_STATUSES,
+  REQUEST_OUTCOMES,
+  REQUEST_OUTCOME_LABELS,
   REQUEST_SUPERSEDED_NOTE,
   REQUEST_WITHDRAWN_NOTE,
+  canRemoveSpecialty,
+  choiceState,
+  isProfileRequestStatus,
   isSpecialtyRemovalOnly,
   profileLogChangeNote,
   profileRequestPath,
+  removesLastSpecialty,
   requestOutcome,
+  requestsByOutcome,
 } from './profileChanges';
 import {
   appendLogPage,
@@ -22,6 +31,31 @@ import {
   type ProfileLogEntry,
 } from './profileLog';
 import { DENIAL_RESTORE_DAYS, DENY_CONSEQUENCES_NOTE, withinRestoreWindow } from './accountDenial';
+
+describe('a doctor keeps a specialty', () => {
+  test('emptying a Doctor list is refused; other types and fuller lists are not', () => {
+    expect(removesLastSpecialty('Doctor', ['Spine'], [])).toBe(true);
+    expect(removesLastSpecialty('Doctor', 'Spine', [])).toBe(true);
+    expect(removesLastSpecialty('Doctor', ['Spine', 'Hand & Upper Extremity'], ['Spine'])).toBe(false);
+    expect(removesLastSpecialty('Triage', ['Spine'], [])).toBe(false);
+    // Older data: a Doctor stored without a specialty can still save other fields.
+    expect(removesLastSpecialty('Doctor', [], [])).toBe(false);
+  });
+
+  test('the remove control', () => {
+    expect(canRemoveSpecialty('Doctor', ['Spine'])).toBe(false);
+    expect(canRemoveSpecialty('Doctor', ['Spine', 'Hand & Upper Extremity'])).toBe(true);
+    expect(canRemoveSpecialty('Triage', ['Spine'])).toBe(true);
+    expect(LAST_SPECIALTY_HINT.length).toBeLessThan(80);
+  });
+
+  test('a request for no specialty is not offered', () => {
+    expect(choiceState('doctorSpecialty', ['Spine'], null, [])).toEqual({
+      canSend: false,
+      hint: 'Choose at least one specialty.',
+    });
+  });
+});
 
 describe('removing one of your own specialties', () => {
   test('a smaller list made only of stored specialties is a removal', () => {
@@ -41,13 +75,39 @@ describe('removing one of your own specialties', () => {
 });
 
 describe('how a request ended', () => {
-  test('the fixed notes tell withdrawn and superseded apart from decisions', () => {
+  test('the withdrawn and closed statuses read as themselves', () => {
+    expect(requestOutcome({ status: 'withdrawn' })).toBe('withdrawn');
+    expect(requestOutcome({ status: 'closed' })).toBe('closed');
+    expect(REQUEST_OUTCOME_LABELS.closed).toBe('Closed by a direct change');
+  });
+
+  test('rows older servers wrote with the fixed notes still read right', () => {
     expect(requestOutcome({ status: 'pending' })).toBe('pending');
     expect(requestOutcome({ status: 'approved', reviewNotes: null })).toBe('approved');
     expect(requestOutcome({ status: 'denied', reviewNotes: 'No licence' })).toBe('declined');
     expect(requestOutcome({ status: 'denied', reviewNotes: REQUEST_WITHDRAWN_NOTE })).toBe('withdrawn');
-    expect(requestOutcome({ status: 'denied', reviewNotes: REQUEST_SUPERSEDED_NOTE })).toBe('superseded');
-    expect(requestOutcome({ status: 'approved', reviewNotes: REQUEST_SUPERSEDED_NOTE })).toBe('superseded');
+    expect(requestOutcome({ status: 'denied', reviewNotes: REQUEST_SUPERSEDED_NOTE })).toBe('closed');
+    expect(requestOutcome({ status: 'approved', reviewNotes: REQUEST_SUPERSEDED_NOTE })).toBe('closed');
+  });
+
+  test('admin totals count withdrawn and closed apart from decisions', () => {
+    const rows = [
+      { status: 'pending' },
+      { status: 'approved' },
+      { status: 'denied', reviewNotes: 'No' },
+      { status: 'withdrawn' },
+      { status: 'denied', reviewNotes: REQUEST_WITHDRAWN_NOTE },
+      { status: 'closed' },
+      { status: 'approved', reviewNotes: REQUEST_SUPERSEDED_NOTE },
+    ];
+    const by = requestsByOutcome(rows);
+    expect(REQUEST_OUTCOMES.map((o) => by[o].length)).toEqual([1, 1, 1, 2, 2]);
+  });
+
+  test('the status list', () => {
+    expect([...PROFILE_REQUEST_STATUSES]).toEqual(['pending', 'approved', 'denied', 'withdrawn', 'closed']);
+    expect(isProfileRequestStatus('closed')).toBe(true);
+    expect(isProfileRequestStatus('superseded')).toBe(false);
   });
 
   test('notes for the admin views', () => {
