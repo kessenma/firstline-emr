@@ -1,36 +1,42 @@
 // Server code asks one module which specialties a person or a patient holds
-// (lib/specialties/read.ts; plan docs/features/specialties-and-demo-entry, phase G5). This test
-// reads every TypeScript source file of apps/web outside lib/specialties/ and fails when one of
-// them reads `users.doctor_specialty` or `patients.specialties` itself and is not on the list in
+// (lib/specialties/read.ts) and writes them through one module (lib/specialties/assign.ts;
+// plan docs/features/specialties-and-demo-entry, phase G5). This test reads every TypeScript
+// source file of apps/web outside lib/specialties/ and fails when one of them reads or writes
+// `users.doctor_specialty` or `patients.specialties` itself and is not on the list in
 // readers.allow.ts, which gives each exception a reason and an exact count.
 //
-// Why: the cutover drops the two columns. Every reader that goes through the module needs no
-// change that day; one that does not would break, or would go on answering from a list nobody
-// writes any more.
+// Why: a row of user_specialties or patient_specialties is chart access, so a list is
+// written in one place, where names are checked; and the cutover drops the two columns, so
+// whatever goes through the two modules needs no change that day.
 //
 // How it reads the code: with the TypeScript parser, so comments never count. It looks for
 //
 //   column    the Drizzle field: `users.doctorSpecialty`, `patients.specialties`, also on a
-//             name the file gave the table with `alias(users, ...)`
+//             name the file gave the table with `alias(users, ...)` or under a namespace
+//             (`schema.users`, `t.users`)
 //   columns   a relational query asking for it: `columns: { doctorSpecialty: true }`
 //   text      SQL written out: any text that names `doctor_specialty`, or names `specialties`
 //             as a column beside `patients` (`FROM specialties` and `JOIN specialties` are the
-//             catalogue table and do not count)
+//             catalogue table and do not count). A raw UPDATE or INSERT of a list is such text.
 //   name      `doctor_specialty` as a property name (a column map)
 //   write     the field in what a statement writes: a key of the object handed to `.set(...)`
-//             or `.values(...)`. These are the writers the next phase moves; the list in
-//             readers.allow.ts names every one, also those that build the object first.
+//             or `.values(...)` of the two tables
+//   assigned  `something.doctorSpecialty = ...` or `something.specialties = ...`: an object
+//             built up for a statement, as most writers did before they moved
 //
 // What it cannot see, said plainly: a query that returns whole rows (`select()` without a
-// list, `findFirst` without `columns`, `returning()`) reads the column without naming it. The
-// ones that handed the list on were moved by hand in this phase (`personRowColumns()`,
-// `patientRowColumns()`, `extras: personSpecialtiesExtra()`, `patientRowWithSpecialties()`);
-// the day the columns go, the compiler finds any use of the field that is left.
+// list, `findFirst` without `columns`, `returning()`) reads the column without naming it, and
+// a statement that copies whole rows (`{ ...row }`, `insert ... select`) writes it without
+// naming it. The reads that handed the list on were moved by hand; the writes of that kind
+// are named in WRITES_NOT_THROUGH_ASSIGN with a reason, and a test holds that list. The day
+// the columns go, the compiler finds any use of the field that is left.
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
-import { ALLOWED_LIST_USES, WRITERS_FOR_G5B, type ListUseKind } from "./readers.allow";
+import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { BUILTIN_SPECIALTY_FIELDS } from "./builtin";
+import { ALLOWED_LIST_USES, ROUTES_THROUGH_ASSIGN, WRITES_NOT_THROUGH_ASSIGN, type ListUseKind } from "./readers.allow";
 
 const WEB = join(import.meta.dir, "..", "..");
 const SKIP_DIRS = new Set(["node_modules", ".next", "public", "coverage", "dist", "migrations", "baseline", "docs"]);
@@ -55,6 +61,9 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
+
+/** `schema.users`, `t.users`: the table under a namespace import. */
+const QUALIFIER = /^[A-Za-z_$][\w$]*\./;
 
 const FIELD_OF = { users: "doctorSpecialty", patients: "specialties" } as const;
 type TableName = keyof typeof FIELD_OF;
@@ -91,7 +100,7 @@ export function findListUses(file: string, source: string): Finding[] {
       ts.isCallExpression(node.initializer) &&
       /^(alias|aliasedTable)$/.test(node.initializer.expression.getText(sf))
     ) {
-      const of = node.initializer.arguments[0]?.getText(sf).replace(/^schema\./, "");
+      const of = node.initializer.arguments[0]?.getText(sf).replace(QUALIFIER, "");
       if (of === "users" || of === "patients") names[node.name.text] = of;
     }
     ts.forEachChild(node, collect);
@@ -105,7 +114,7 @@ export function findListUses(file: string, source: string): Finding[] {
     let at: ts.Expression = call.expression;
     while (ts.isPropertyAccessExpression(at) || ts.isCallExpression(at)) {
       if (ts.isCallExpression(at) && ts.isPropertyAccessExpression(at.expression) && /^(insert|update)$/.test(at.expression.name.text)) {
-        const table = at.arguments[0]?.getText(sf).replace(/^schema\./, "");
+        const table = at.arguments[0]?.getText(sf).replace(QUALIFIER, "");
         return table ? names[table] : undefined;
       }
       at = at.expression;
@@ -135,7 +144,7 @@ export function findListUses(file: string, source: string): Finding[] {
       if (node.arguments[0]) walk(node.arguments[0]);
     }
     if (ts.isPropertyAccessExpression(node)) {
-      const table = names[node.expression.getText(sf).replace(/^schema\./, "")];
+      const table = names[node.expression.getText(sf).replace(QUALIFIER, "")];
       if (table && node.name.text === FIELD_OF[table]) add(node, "column");
     }
     if (ts.isPropertyAssignment(node) && keyName(node) === "columns" && ts.isObjectLiteralExpression(node.initializer)) {
@@ -149,6 +158,16 @@ export function findListUses(file: string, source: string): Finding[] {
           if (!up || !/\.query\.patientDrafts\./.test((up as ts.CallExpression).expression.getText(sf))) add(property, "columns");
         }
       }
+    }
+    // `something.doctorSpecialty = ...` or `something.specialties = ...`: an object being
+    // built for a statement, as the writers did before they moved behind assign.ts.
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isPropertyAccessExpression(node.left) &&
+      (node.left.name.text === "doctorSpecialty" || node.left.name.text === "specialties")
+    ) {
+      add(node, "assigned");
     }
     if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && keyName(node) === "doctor_specialty") {
       add(node, "name");
@@ -206,29 +225,66 @@ describe("nothing outside lib/specialties/ reads the two lists itself", () => {
     expect(problems).toEqual([]);
   });
 
-  test("every entry says why; a writer's says which phase moves it", () => {
+  test("every entry says why, once", () => {
     for (const entry of ALLOWED_LIST_USES) {
       expect(`${entry.file}: ${entry.why.length > 20}`).toBe(`${entry.file}: true`);
-      if (entry.kind === "write") expect(`${entry.file}: ${entry.why}`).toContain("G5b");
     }
     const keys = ALLOWED_LIST_USES.map((entry) => `${entry.file} | ${entry.kind}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
+});
 
-  test("the writers the next phase moves: each file is there and still writes the table", () => {
-    expect(WRITERS_FOR_G5B.length).toBeGreaterThan(8);
-    for (const writer of WRITERS_FOR_G5B) {
+describe("a list is written through lib/specialties/assign.ts", () => {
+  test("every route that takes a list checks it and writes it there", () => {
+    expect(ROUTES_THROUGH_ASSIGN.length).toBeGreaterThanOrEqual(11);
+    for (const route of ROUTES_THROUGH_ASSIGN) {
+      const source = readFileSync(join(WEB, route.file), "utf8");
+      expect(`${route.file} imports it: ${source.includes('from "@/lib/specialties/assign"') || source.includes("lib/specialties/assign'")}`).toBe(
+        `${route.file} imports it: true`,
+      );
+      for (const call of route.calls) {
+        expect(`${route.file} calls ${call}: ${source.includes(`${call}(`)}`).toBe(`${route.file} calls ${call}: true`);
+      }
+    }
+  });
+
+  test("the writes that do not go through it: each is named, with its reason, and still there", () => {
+    for (const writer of WRITES_NOT_THROUGH_ASSIGN) {
       const source = readFileSync(join(WEB, writer.file), "utf8");
-      expect(`${writer.file}: ${writer.how}`).toContain("G5b");
+      expect(`${writer.file}: ${writer.why.length > 40}`).toBe(`${writer.file}: true`);
       for (const needs of writer.holds) {
         expect(`${writer.file} holds ${needs}: ${source.includes(needs)}`).toBe(`${writer.file} holds ${needs}: true`);
       }
     }
-    // A statement that writes the field directly is a writer on that list.
-    const listed = new Set(WRITERS_FOR_G5B.map((writer) => writer.file));
+    // A statement that names the field, or an object built with it, is one of them.
+    const named = new Set(WRITES_NOT_THROUGH_ASSIGN.map((writer) => writer.file));
     for (const finding of all.filter((f) => f.kind === "write")) {
-      expect(`${finding.file}: ${listed.has(finding.file)}`).toBe(`${finding.file}: true`);
+      expect(`${finding.file}: ${named.has(finding.file)}`).toBe(`${finding.file}: true`);
     }
+  });
+
+  test("the demo seed, which writes its lists itself, gives only specialties of a field in use", () => {
+    // lib/demo/seed.ts names specialties as `S.<NAME>` of the compiled list; every name of
+    // that list is a built-in specialty of a field in use on a new server.
+    const seed = readFileSync(join(WEB, "lib", "demo", "seed.ts"), "utf8");
+    expect(seed).toContain('import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";');
+    const inUse = new Set(
+      BUILTIN_SPECIALTY_FIELDS.filter((field) => field.inUse).flatMap((field) => field.specialties.map((s) => s.name)),
+    );
+    const compiled = DoctorSpecialtyList as Record<string, string>;
+    for (const name of Object.values(compiled)) expect(`${name}: ${inUse.has(name)}`).toBe(`${name}: true`);
+    const lists = [...seed.matchAll(/\bspecialties: \[([^\]]*)\]/g)].map((m) => m[1].trim()).filter(Boolean);
+    expect(lists.length).toBeGreaterThan(15);
+    for (const list of lists) {
+      for (const item of list.split(",").map((part) => part.trim()).filter(Boolean)) {
+        expect(`${item}: ${/^S\.[A-Z_]+$/.test(item) && item.slice(2) in compiled}`).toBe(`${item}: true`);
+      }
+    }
+    // And nowhere else in the seed is a list given.
+    expect(seed.match(/doctorSpecialty: s\.specialties \?\? \[\],/g)?.length).toBe(1);
+    expect(seed.match(/^\s+specialties: p\.specialties,$/gm)?.length).toBe(1);
+    // Besides those two: the reviewer's empty list, and the specialty text of two orders.
+    expect(seed.match(/\bdoctorSpecialty: /g)?.length).toBe(4);
   });
 });
 
@@ -258,6 +314,13 @@ describe("the guard finds what it should", () => {
     expect(kinds('const map = { doctor_specialty: "doctorSpecialty" }')).toEqual(["name"]);
     // The catalogue table, and the two tables of rows, are not the column.
     expect(kinds('client.query("select name from specialties s join patient_specialties ps on ps.specialty_id = s.id join patients p on p.id = ps.patient_id")')).toEqual([]);
+  });
+
+  test("an object built up for a statement, and a table under a namespace", () => {
+    expect(kinds("updateData.specialties = [specialty]; userData.doctorSpecialty = list;")).toEqual(["assigned", "assigned"]);
+    expect(kinds("db.insert(t.users).values({ email, doctorSpecialty: [] })")).toEqual(["write"]);
+    expect(kinds("db.select({ a: t.patients.specialties }).from(t.patients)")).toEqual(["column"]);
+    expect(kinds("const held = row.specialties; if (a.doctorSpecialty === b) {}")).toEqual([]);
   });
 
   test("a statement that writes the field", () => {

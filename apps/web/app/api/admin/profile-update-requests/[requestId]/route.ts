@@ -26,6 +26,7 @@ import {
 import { demoBlocked } from "@/lib/demo/http";
 import { isAnotherVisitorsAccount, isAnotherVisitorsRow, isSeededAccount } from "@/lib/demo/visitorTargets";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 
 export const dynamic = "force-dynamic";
 
@@ -101,7 +102,11 @@ export async function PATCH(
     // one): refuse to apply it and leave it open, so the admin can decline it instead.
     let approvedValue: string | string[] | null = null;
     if (action === "approve") {
-      const checked = checkStoredValue(fieldName, updateRequest.requestedValue);
+      // Specialties: what this person may hold now (lib/specialties/assign.ts).
+      const checked =
+        fieldName === "doctorSpecialty"
+          ? await checkPersonSpecialties(db, updateRequest.userId, updateRequest.requestedValue)
+          : checkStoredValue(fieldName, updateRequest.requestedValue);
       if (!checked.ok) {
         return NextResponse.json(
           { error: `This request can't be applied: ${checked.message}. Decline it instead.` },
@@ -161,15 +166,13 @@ export async function PATCH(
             ? (person?.accountType ?? null)
             : (person?.doctorSpecialty ?? []);
 
-        if (action === "approve") {
+        if (action === "approve" && fieldName === "accountType") {
           await tx
             .update(users)
-            .set(
-              fieldName === "accountType"
-                ? { accountType: approvedValue as StoredAccountType, updatedAt: new Date() }
-                : { doctorSpecialty: approvedValue as string[], updatedAt: new Date() },
-            )
+            .set({ accountType: approvedValue as StoredAccountType, updatedAt: new Date() })
             .where(eq(users.id, updateRequest.userId));
+        } else if (action === "approve") {
+          await writePersonSpecialties(tx, updateRequest.userId, approvedValue as string[]);
         }
 
         await tx.insert(userProfileLogs).values({

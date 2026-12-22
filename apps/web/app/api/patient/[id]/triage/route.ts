@@ -11,6 +11,7 @@ import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { dashboardRowView } from "@/lib/patient/chartAccess";
 import { checkChartAccess, denySpecialtyChange } from "@/lib/patient/chartAccessDb";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
+import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -88,14 +89,16 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       updatedAt: new Date(),
     };
 
-    // Handle specialty/specialties
-    if (specialty) {
-      updateData.specialties = [specialty];
-      updateData.hasSpecialtyWithoutDoctors = false;
-    } else if (specialties) {
-      updateData.specialties = specialties;
-      updateData.hasSpecialtyWithoutDoctors = false;
+    // Handle specialty/specialties: which names the patient may hold is decided by
+    // lib/specialties/assign.ts, and written through it below.
+    const held =
+      specialty || specialties
+        ? await checkPatientSpecialties(db, id, specialty ? [specialty] : specialties)
+        : null;
+    if (held && !held.ok) {
+      return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
     }
+    if (held) updateData.hasSpecialtyWithoutDoctors = false;
 
     // Handle hospital
     if (hospital !== undefined) {
@@ -109,11 +112,10 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
 
     // Perform update
-    const written = await db
-      .update(patients)
-      .set(updateData)
-      .where(eq(patients.id, id))
-      .returning();
+    const written = await db.transaction(async (tx) => {
+      if (held?.ok) await writePatientSpecialties(tx, id, held.value);
+      return tx.update(patients).set(updateData).where(eq(patients.id, id)).returning();
+    });
     // The specialties as the rows hold them (lib/specialties/read.ts).
     const updatedPatient = await Promise.all(written.map((row) => patientRowWithSpecialties(db, row)));
 

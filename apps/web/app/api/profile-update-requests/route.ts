@@ -24,6 +24,7 @@ import {
 } from "@firstline/shared/user";
 import { checkStoredValue } from "@/lib/profile/adminGatedChanges";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { checkPersonSpecialties } from "@/lib/specialties/assign";
 
 // POST - Create (or replace) the open request for a field
 export async function POST(request: NextRequest) {
@@ -56,7 +57,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const checked = checkStoredValue(fieldName, requestedValue);
+    // Specialties: what this person may hold (lib/specialties/assign.ts).
+    const checked =
+      fieldName === "doctorSpecialty"
+        ? await checkPersonSpecialties(db, session.userId, requestedValue)
+        : checkStoredValue(fieldName, requestedValue);
     if (!checked.ok) {
       return NextResponse.json({ error: checked.message }, { status: 400 });
     }

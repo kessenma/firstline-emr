@@ -363,32 +363,33 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
 
     test("PATCH /api/patient/[id], its triage form, and POST /api/patient: the answer holds the new names", async () => {
       const triage = await tokenFor(await person(null, { type: TRIAGE }));
-      const id = await patient([offered[0]]);
+      const id = await patient([eight[0]]);
       const patientRoute = await import("@/app/api/patient/[id]/route");
       const triageRoute = await import("@/app/api/patient/[id]/triage/route");
       const listRoute = await import("@/app/api/patient/route");
 
+      // (The names a patient may be given are the ones in use: lib/specialties/assign.ts.)
       // Written in another spelling: the answer is read from the rows, so the catalogue's name.
-      const edited = await call(patientRoute.PATCH as never, "PATCH", `/api/patient/${id}`, triage, { specialties: [` ${offered[2].toLowerCase()} `, offered[1]] }, { id });
+      const edited = await call(patientRoute.PATCH as never, "PATCH", `/api/patient/${id}`, triage, { specialties: [` ${eight[2].toLowerCase()} `, eight[1]] }, { id });
       expect(edited.status).toBe(200);
-      expect((edited.body.patient as { specialties: string[] }).specialties).toEqual([offered[2], offered[1]]);
+      expect((edited.body.patient as { specialties: string[] }).specialties).toEqual([eight[2], eight[1]]);
       const seen = await call(patientRoute.GET as never, "GET", `/api/patient/${id}`, triage, undefined, { id });
-      expect((seen.body.patient as { specialties: string[] }).specialties).toEqual([offered[2], offered[1]]);
+      expect((seen.body.patient as { specialties: string[] }).specialties).toEqual([eight[2], eight[1]]);
 
-      const triaged = await call(triageRoute.PATCH as never, "PATCH", `/api/patient/${id}/triage`, triage, { specialty: offered[4] }, { id });
+      const triaged = await call(triageRoute.PATCH as never, "PATCH", `/api/patient/${id}/triage`, triage, { specialty: eight[4] }, { id });
       expect(triaged.status).toBe(200);
-      expect((triaged.body.patient as { specialties: string[] }).specialties).toEqual([offered[4]]);
-      expect(await namesOfPatient(id)).toEqual([offered[4]]);
+      expect((triaged.body.patient as { specialties: string[] }).specialties).toEqual([eight[4]]);
+      expect(await namesOfPatient(id)).toEqual([eight[4]]);
 
       const made = await call(listRoute.POST as never, "POST", "/api/patient", triage, {
         firstName: "Made-up",
         lastName: `Reader created ${Date.now()}`,
-        specialties: [offered[5], offered[3].toUpperCase(), offered[5]],
+        specialties: [eight[5], eight[3].toUpperCase(), eight[5]],
       });
       expect(made.status).toBe(201);
       const created = made.body.patient as { id: string; specialties: string[] };
-      expect(created.specialties).toEqual([offered[5], offered[3]]);
-      expect(await namesOfPatient(created.id)).toEqual([offered[5], offered[3]]);
+      expect(created.specialties).toEqual([eight[5], eight[3]]);
+      expect(await namesOfPatient(created.id)).toEqual([eight[5], eight[3]]);
     });
 
     test("PATCH /api/user/[id] by an admin: the answer, the profile and that person's next request hold the new names", async () => {

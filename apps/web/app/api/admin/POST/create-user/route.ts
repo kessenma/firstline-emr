@@ -11,6 +11,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import CryptoJS from "crypto-js";
 import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 
 interface CreateUserRequest {
   accountType: StoredAccountType | "Evac";
@@ -59,7 +60,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // A ceiling on the specialty names sent; which names are real is checked elsewhere.
+    // A ceiling on the specialty names sent, before anything is looked up; which names the
+    // account may hold is checked below.
     if (!specialtyInputWithinCap(doctorSpecialty)) {
       return NextResponse.json({ message: SPECIALTY_INPUT_REFUSED }, { status: 400 });
     }
@@ -143,9 +145,14 @@ export async function POST(request: NextRequest) {
       userData.dob = new Date(dob);
     }
 
-    // Add account-specific fields
-    if (isClinician(accountType) && doctorSpecialty) {
-      userData.doctorSpecialty = doctorSpecialty;
+    // Add account-specific fields. Which specialties the account may hold:
+    // lib/specialties/assign.ts.
+    const held =
+      isClinician(accountType) && doctorSpecialty
+        ? await checkPersonSpecialties(db, null, doctorSpecialty)
+        : null;
+    if (held && !held.ok) {
+      return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
     }
     if (languages) {
       userData.languages = languages;
@@ -155,7 +162,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Create the user
-    const [newUser] = await db.insert(users).values(userData).returning();
+    const [newUser] = await db.transaction(async (tx) => {
+      const made = await tx.insert(users).values(userData).returning();
+      if (held?.ok) await writePersonSpecialties(tx, made[0].id, held.value);
+      return made;
+    });
 
     // Every other creation path (signup) also creates the user_settings and
     // user_messages rows. Without them the session hydrates `countries` and
