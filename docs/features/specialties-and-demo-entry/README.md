@@ -1,583 +1,742 @@
-# Specialties in two levels, and choosing who you are in the demo
+# Specialties in tables, the word "Clinician", and the demo's entry wizard
 
-Status: plan only, nothing built. Written on `plan/specialties-demo-entry` from `main` at
-`c7caf1dd` (21 Dec 2026). Questions for Kyle: the anesthesia board, Q29 to Q36.
+Status: plan only, nothing built. Second version, 22 Dec 2026, on `plan/specialties-demo-entry`
+from `main` at `525e522f`. This version is the work order: phases are sized for one worker run and
+the first wave is named under [First wave](#first-wave).
 
-Two parts that depend on each other:
+Four parts:
 
-- **Part A**: a primary specialty (orthopedics, anesthesia, mental health; more later) with
-  sub-specialties under it.
-- **Part B**: the demo's entry tells a visitor they have admin rights and lets them pick who they
-  are: Triage or Doctor, and for a doctor a specialty. They can change it later in Profile.
+- **T**: specialties move into tables: fields (orthopedics, anesthesia, mental health, more
+  later), specialties under them, and what a person and a patient hold.
+- **W**: staff read "Clinician" where they read "Doctor" today. No stored value changes.
+- **A**: "Anesthesia" on a patient means anesthesia is wanted; anesthesia staff on accounts; the
+  emergency manual in an anesthesia start page.
+- **B**: the demo's entry is a short wizard with a fast path, and the demo has something to show
+  for anesthesia and for mental health.
 
 ## Goal
 
-A doctor's specialty has two levels, so an organization that does anesthesia or mental health can
-use Firstline without seeing orthopedic lists, and a demo visitor picks the kind of person they
-want to try the product as, in one screen, with the choice kept on their own demo account.
+An organization that does anesthesia or mental health can use Firstline without orthopedic lists,
+new fields and specialties can be added without reshaping the database again, and a demo visitor
+picks who they want to be in a few taps and lands on something worth seeing.
 
-## Where this comes from
+## What changed on 21 Dec
 
-Kyle, answering board question Q28 (a second demo button, "Enter as a doctor"), 21 Dec 2026:
+Kyle answered Q29 to Q39 on the anesthesia board. Five answers differ from the first plan.
 
-> Since everyone is coming in as an admin maybe we say that but then we improve the onboarding
-> for which account type they come in as? So we let them pick if they want to come in as triage,
-> doctor, and if doc what specialty. But let them know they can change it from the user profile
-> settings in demo. […] if we're adding in anesthesia that is almost a different path compared to
-> ortho. I am planning on adding in mental healthcare professional doctors too […] So there's
-> ortho docs, anesthesiologist, and mental health care docs, as the primary specialty but then
-> under that they have sub specialties like how ortho does now […] May be time to adjust the
-> database schema for that too… I'm not sure what sorta sub specialties exist for mental and
-> anesthesia yet so can leave those sparse for now till I get more feedback.
+| # | Kyle's answer (21 Dec 2026) | What it changes here |
+| --- | --- | --- |
+| Q29 | "Large: new tables for specialties … I'd rather have a solid foundation" | Tables are the truth (part T). The first plan kept the two columns and a list in code |
+| Q30 | "Show 'Clinician' on screen instead of 'Doctor' (stored value unchanged)", and he is "ok with renaming it in the tables" | Part W, and [Renaming what is stored](#renaming-what-is-stored) |
+| Q31 | A switch in Profile to see it without admin rights; "let people pick whether they want to come in as an admin or not", with an info button | The wizard asks; Profile has the switch (part B) |
+| Q32 | Mental health in the demo now: "one made-up patient and a 'Beta' mark … Make it a rich experience" | Phases B4 to B6 |
+| Q33 | "Yes, with nothing preselected"; an entry wizard that explains, and "a 'fast path' for researchers" | The wizard and the fast path |
+| Q34 | "They can pick up where they left off or start fresh since their device ID / session … is recognized" | The "Welcome back" screen |
+| Q35 | "Yes: triage can tag a patient 'Anesthesia'"; "the surgeon can mark anesthesia as well as triage" | Part A. His two open cases go to a clinician |
+| Q36 | Two fields per person, within today's limit of two | No admin switch for it until someone needs one |
+| Q37, Q39 | Emergency manual: ship it; a courtesy note to Stanford | With the anesthesia thread, not this plan |
+| Q38 | The manual "accessible for the anesthesiologist user type on patient charts", not fixed at the top, and "in anesthesia onboarding" | Phase E1 |
+
+Also new since the first plan: everything it waited for is on `main` (chart access model, profile
+request follow-ups, admin and device settings, a demo account per visitor), and one fact about
+released apps (F1).
 
 ## Why this is needed: how it works today
 
-### Where the values live
-
 | What | Where | Notes |
 | --- | --- | --- |
-| Account type | `users.account_type`, Postgres enum `account_type` = `Doctor`, `Triage` (`apps/web/db/schema/users.ts`, `accountTypeEnum`) | `STORED_ACCOUNT_TYPES` in `packages/shared/src/user/profileChanges.ts` mirrors it |
-| Admin | A row in `admins`, not an account type (`apps/docs/content/docs/leadership/roles.mdx`) | Admins open every chart (`evaluateChartAccess`, `packages/shared/src/care-team/chart-access.ts`) |
-| "Evac" | Named in code, not storable: `apps/web/app/api/auth/signup/route.ts` and `apps/web/lib/auth.ts` list it, the enum does not | The user docs say it "is left over and doesn't work" (`apps/docs/content/docs/admin/users.mdx`) |
-| A doctor's specialties | `users.doctor_specialty`, a text array of names, at most two (`MAX_SPECIALTIES`, `packages/shared/src/signup/validation.ts`) | One licence file per specialty: `users.medical_licenses[].specialty` |
-| The list of names | One flat enum of eight orthopedic names, `DoctorSpecialtyList` in `packages/shared/src/constants/doctor-specialties.ts` | No parent level anywhere. 55 source files name the enum or its list |
-| A patient's specialties | `patients.specialties`, a text array of the same names (`apps/web/db/schema/patients.ts`); also `patient_drafts.specialties` | Set by triage, coordinators and admins only (`packages/shared/src/care-team/specialty-change.ts`) |
-| Copies on orders | `med_orders.doctor_specialty`, `rx_orders.doctor_specialty` (`apps/web/db/schema/medOrders.ts`, `patients.ts`) | Text kept with the order and printed on a prescription (`packages/shared/src/medications/utils.ts`) |
-| On phones | `users.account_type`, `users.doctor_specialty` and `patients.specialties` sync as text (`apps/powersync-server/config/sync-rules.yaml`, `apps/mobile/src/db/powerSyncSchema.ts`) | The phone filters patients with `specialties LIKE '%"<name>"%'` (`apps/mobile/src/hooks/usePatients.ts`) |
-| Provider type (anesthesia) | Only on a case: `case_staff.provider_type` (`apps/web/db/schema/anesthesia.ts`), values `PROVIDER_TYPES` in `packages/shared/src/anesthesia/api.ts` | Not on accounts yet: the anesthesia plan's open item D11 |
-
-### Who reads them
-
-| Reader | File | What it does with the value |
-| --- | --- | --- |
-| Who may open a chart | `packages/shared/src/care-team/chart-access.ts`, `apps/web/lib/patient/chartAccess.ts`, `apps/mobile/src/hooks/useChartAccess.ts` | A doctor opens charts on their care team or where one of their specialties equals one of the patient's (`hasSpecialtyOverlap`, same text, case ignored) |
-| Changing type or specialties | `apps/web/app/api/user/[id]/route.ts`, `apps/web/app/api/profile-update-requests/route.ts`, `packages/shared/src/user/profileChanges.ts` | Admins change them directly; others send a request. `checkGatedValue` accepts only names in the list |
-| Web session | `apps/web/lib/auth.ts` (two places) | Drops any specialty not in the enum from the session |
-| Web profile form | `apps/web/components/user-profile/viewModel/schema.ts`, `DoctorSpecialties.tsx`, `ProfileChangeRequestDialog.tsx` | Validates against the enum; pickers list all eight |
-| Phone profile | `apps/mobile/src/screens/user-profile/components/SpecialtyPickerSheet.tsx`, `ProfileChangeRequestSheet.tsx` | Same list, compiled into the app |
-| Sign-up | `apps/web/components/auth/signup/user-type-forms/DoctorSignupForm.tsx`, `apps/mobile/src/screens/signup/steps/ProfileStep.tsx`, `apps/web/app/api/auth/signup/route.ts` | Doctor picks up to two and uploads a licence for each (`apps/web/lib/licenseUploadAccess.ts`) |
-| Admin: create and edit users | `apps/web/components/adminDashboard/sections/user-creation/`, `userProfileAdminViewModel.ts`, `apps/mobile/src/components/admin/sections/createUser/CreateUserView.tsx`, `apps/web/app/api/admin/POST/create-user/route.ts` | Same list |
-| Triage: a patient's specialty | `apps/web/components/patient-dashboard/cells/SpecialtyCell.tsx`, `apps/web/components/create-patient/CreatePatientForm.tsx`, `apps/mobile/src/components/create-patient/SinglePatientForm.tsx` | Same list |
-| Dashboard filters | `apps/web/components/patient-dashboard/filters/SpecialtyDropdown.tsx`, `apps/mobile/src/components/dashboard-filters/FilterSheet.tsx`, `apps/mobile/src/hooks/useAvailableSpecialties.ts` | Same list |
-| "No doctor for this specialty" | `apps/web/app/api/doctors/available-specialties/route.ts`, `apps/web/app/api/notifications/specialty-no-doctors/route.ts`, `apps/web/lib/NotificationService.ts` (`sendToSpecialty`) | Matches doctors by name |
-| Staff group chats | `apps/web/lib/internal-messages-helpers.ts` (`ensureDefaultInternalGroupsForUser`) | One group per specialty a doctor holds, titled `Specialty: <name>` |
-| Sending a patient to colleagues | `packages/shared/src/patient-share/recipients.ts` | A "specialty" tab of recipients |
-| Statistics | `apps/web/app/api/admin/GET/statistics/doctor-specialty-spread/route.ts`, `patient-specialty-spread/route.ts`, `apps/web/app/api/admin/GET/doctor-specialty-breakdown/route.ts` | One bar per name in the list |
-| Imports and exports | `apps/web/components/create-patient/BulkPatientUploadCSV.tsx`, `apps/mobile/src/utils/csvParser.ts`, `apps/web/lib/admin/existingUsersCsv.ts`, `apps/web/lib/backup/columnMaps.ts`, `apps/web/lib/fhir/practitioner.ts` | CSV columns; backups carry the arrays as they are; FHIR reads an incoming practitioner's qualification as text |
-| Staff bot and push texts | `packages/shared/src/staff-bot/templates.ts` | Only the notice type `specialty_no_doctors`; no specialty name is put into a prompt. No AI prompt reads account type or specialty |
-| The anesthesia record | `packages/shared/src/anesthesia/rules.ts` (`canWriteAnesthesia`), `apps/web/lib/anesthesia/http.ts` | Account type `Doctor` writes; specialty is not asked |
-| User docs and site | Five docs pages print the enum (`<RepoValues … name="DoctorSpecialtyList" />`, e.g. `apps/docs/content/docs/leadership/roles.mdx`); `apps/site/components/aboutPage/DoctorSpecialtiesDialog.tsx` | "Specialties today are orthopedic" |
-
-### The demo's entry today
-
-- `DEMO_ROLES = ["admin", "doctor"]` (`apps/web/lib/demo/info.ts`); each role is one seeded account
-  (`ROLE_ACCOUNT` in `apps/web/lib/demo/session.ts`): `admin` is a Triage account with admin
-  rights, `doctor` a Doctor account without them.
-- Web: a card with two buttons (`apps/web/components/demo/EnterDemoCard.tsx`). Phone: the sign-in
-  panel has both buttons (`apps/mobile/src/screens/LoginScreen.tsx`,
-  `apps/mobile/src/utils/demoEntry.ts`), but **Try the demo** → **Continue** goes straight in as
-  the admin (`apps/mobile/src/screens/ServerChoiceScreen.tsx`).
-- A visitor with admin rights can already change their own account type and specialties in
-  Profile: an admin's change is saved directly (`apps/web/app/api/user/[id]/route.ts`), and the
-  demo policy has no rule against that route (`apps/web/lib/demo/policy.ts`).
-- Every visitor of a role shares one account, so one visitor's change shows for the next.
-
-## Coordinating with
-
-Another thread (the edge-case audit, `docs/audits/edge-case-audit.md`) is changing this same area.
-Its follow-ups were built on their own branches while this was written; none is on `main` yet.
-This plan is laid around them.
-
-| Their work | Branch (21 Dec) | What it means here |
-| --- | --- | --- |
-| Account type and specialty changes need an admin (audit Phase 6) | On `main` | Part B's "change it later in Profile" uses these screens as they are |
-| A demo of one's own (audit Phase 7) | `origin/feat/demo-per-visitor` (`apps/web/lib/demo/visitors.ts`, `visitorRules.ts` there) | Each visitor gets a copy of the role's seeded account (one per visitor and role), found again by a random id the browser or phone keeps; patients stay shared; a copy unused for a day is cleared; limits on new copies per address and in total. **Part B waits for it** and changes what a copy is made from (D8) |
-| Who sees which chart | `origin/feat/chart-access-model`; its next step is in `docs/features/chart-access-sync.md` on that branch | Doctors see care-team and specialty charts, others for 24 hours with a reason. Its next step keeps an access table in Postgres from `patients.specialties` and `users.doctor_specialty`. **Part A must not change those two columns or how they match** (D1) |
-| Profile requests follow-ups | `origin/feat/profile-requests-followups` | A person may remove their own specialty without an admin, withdraw a request, and read their profile history. Edits `packages/shared/src/user/profileChanges.ts`. Phase A0 leaves that file alone; A1 touches it after their merge |
-| Admin and device settings | `origin/feat/admin-device-settings` | Adds three organization settings to `organization_profile`, one of them sent in the public profile, and an admin section **Privacy Settings**. Phase A1 follows that pattern and merges after it |
-| Mission scoping spike | `origin/docs/mission-scoping-spike` (`docs/features/mission-scoping-spike.md` there) | Asks whether a mission should limit which patients staff see; its options keep care team and specialty as they are. It does not change what a specialty is. If it is built, a mission could later narrow the organization's specialty groups; nothing here depends on it |
-
-- Migration numbers: three of those branches hold new migrations. Never write a number into this
-  plan or a commit message; the number is whatever is free when a phase merges.
-- Rebase on `main` before each phase and read that thread's status first.
-
-## Options looked at: how to store two levels
-
-| | A. Keep the two columns; the levels are a shared list plus one organization setting | B. A `specialties` table (name, parent) that admins edit | C. Primary on the user, sub-specialties in join tables |
-| --- | --- | --- | --- |
-| What is stored | `users.doctor_specialty` and `patients.specialties` as today. A catalogue in `packages/shared` says which names belong to which primary. One new organization setting says which primaries are in use | The same two columns, plus a table of names with a parent, synced to phones | `users.primary_specialty`, `user_specialties`, `patient_specialties`; the arrays go |
-| Moving today's data | None. The eight names become the sub-specialties of Orthopedics | A seed of the table from today's names | Every user and patient row is rewritten |
-| Phones on an old app | Nothing changes for them. They show new names as text and offer only the eight in their pickers | Same as A; the new table is ignored | Break, unless the old arrays are kept in step for months (two sources of truth) |
-| Sync cost | None: no synced column changes | One new small bucket; nothing else is downloaded again | The `patients` and `users` column lists change: every phone downloads every patient and note again, and two more tables sync per patient |
-| Hiding orthopedics for a mental-health organization | The organization setting | The table's rows | The table's rows |
-| A new name or a new field | An app release (phone) and a deploy (web), until the phone reads the list from the organization profile (A3) | An admin adds it; no release | Same as B |
-| Cost in this repo | Small: new shared files, pickers, one column that is not synced | Medium: 55 files stop reading a constant and read data; an admin screen; a synced table | Large: every reader above, the upload routes, and the other thread's access rule |
-| Collides with the other thread | No | Little | Yes: its access table is built from the two arrays |
-
-**Recommended: A now, shaped so B can follow.** The sub-lists for anesthesia and mental health
-are not known yet (Kyle: "leave those sparse"), old phones keep working, and nothing syncs again.
-B earns its cost when a second organization needs its own names without a release; the catalogue
-is read through one accessor so a table can stand behind it later. C is not worth its cost: it
-buys database-level tidiness and pays with a full re-sync, old-app breakage and a collision.
-
-So the schema change Kyle expects is small: one organization setting, and (for anesthesia staff)
-one field on the account. The specialty columns stay.
-
-## Outcome we want
-
-- A doctor picks a primary specialty first, then a sub-specialty where the primary has any.
-- An organization chooses which primary specialties it uses; the others are not offered.
-- Anesthesia staff are named as such on their account (the anesthesia plan's D11).
-- A demo visitor reads that they have admin rights, picks Triage or Doctor and a specialty, and
-  can change it later in Profile. Their choice touches no one else's account.
-
-## Non-goals
-
-- No change to `users.doctor_specialty`, `patients.specialties` or how they are compared.
-- No new account type. No "Evac".
-- No mental-health clinical content (notes, scales, statuses). Only the hooks are named.
-- No rule that limits who charts the anesthesia record by specialty (see F9).
-- No admin screen for editing specialty names (option B), until it is asked for.
-- Nothing here decides who sees which chart; that is the other thread's.
+| Account type | `users.account_type`, enum `Doctor`, `Triage` (`apps/web/db/schema/users.ts`). "Evac" is named in code but cannot be stored | Shown through `ACCOUNT_TYPE_LABELS` in `packages/shared/src/patient/enums.ts` and many literal strings |
+| A person's specialties | `users.doctor_specialty`, text array of names, at most two (`MAX_SPECIALTIES`, `packages/shared/src/signup/validation.ts`) | |
+| A patient's specialties | `patients.specialties`, text array of the same names | Set by triage, coordinators and admins (`packages/shared/src/care-team/specialty-change.ts`) |
+| The list | One enum of eight orthopedic names, `packages/shared/src/constants/doctor-specialties.ts` | Named in 55 source files (40 web, 12 phone, 3 shared) |
+| On phones | Both arrays and the account type sync as text (`apps/powersync-server/config/sync-rules.yaml`, `apps/mobile/src/db/powerSyncSchema.ts`) | The list is compiled into the app (`apps/mobile/src/data/doctorSpecialty.ts`) |
+| Who opens a chart | `evaluateChartAccess` in `packages/shared/src/care-team/chart-access.ts`; server side `apps/web/lib/patient/chartAccess.ts`, `chartAccessDb.ts` | Admins and triage: every chart. A Doctor: care team, or one of their specialties equals one of the patient's by name (`hasSpecialtyOverlap`), or a 24-hour look. Every open is recorded |
+| Changing type or specialties | `apps/web/app/api/user/[id]/route.ts`, `apps/web/lib/profile/adminGatedChanges.ts`, `packages/shared/src/user/profileChanges.ts` | Admins directly; others by request. A person may remove their own specialty |
+| The demo's entry | `apps/web/lib/demo/session.ts`, `visitors.ts`, `info.ts`; `docs/features/demo-per-visitor.md` | Roles `admin` and `doctor`; each visitor gets a copy of that role's seeded account, found again by a random id (cookie on the web, kept on the phone); one copy per id and role; cleared after 24 hours unused |
+| The emergency manual | `apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx`, mounted in `AnesthesiaChartEntry.tsx` | A button on the chart's Anesthesia record bar, for everyone who sees the bar. Phone only |
 
 ## Findings that shape the plan
 
 | # | Finding | Where | Consequence |
 | --- | --- | --- | --- |
-| F1 | The list is one flat enum with no parent, named in 55 source files | `packages/shared/src/constants/doctor-specialties.ts` | Keep the enum's name and its eight values; add the levels beside it (D2) |
-| F2 | Three places refuse a name outside the enum: the web session, the web profile form, the change check | `apps/web/lib/auth.ts`, `apps/web/components/user-profile/viewModel/schema.ts`, `packages/shared/src/user/profileChanges.ts` | A new name must be known to all three in one step, or a mental-health doctor loses the specialty in the web session |
-| F3 | The check of specialty names is written once, for profile changes; sign-up and admin "create user" are separate routes with their own handling | `packages/shared/src/user/profileChanges.ts`, `apps/web/app/api/auth/signup/route.ts`, `apps/web/app/api/admin/POST/create-user/route.ts` | Phase A1 gives every route that stores specialties the one shared check, so a new name is accepted or refused the same way everywhere |
-| F4 | Old phones carry the list in the app | `apps/mobile/src/data/doctorSpecialty.ts`, `useAvailableSpecialties.ts` | They display a new name but cannot pick or filter by it. New names need a phone release to be chosen on a phone (A3) |
-| F5 | The phone reads the organization's public profile and keeps it offline | `apps/mobile/src/services/OrgProfileService.ts`, `apps/mobile/src/utils/orgProfile.ts` | The organization's specialty groups travel there, like `betaFeatures`; no sync rule changes |
-| F6 | Chart access compares names, and the other thread will build its access table from the two arrays | `packages/shared/src/care-team/chart-access.ts`; that thread's `docs/features/chart-access-sync.md` | D1 |
-| F7 | An anesthesia provider is not matched to patients by specialty: they need the patients on the theatre list | Anesthesia plan, F18 and D11 (`docs/features/anesthesia/README.md`); `mayOpen` in `apps/web/lib/anesthesia/http.ts` already opens a chart for someone on the case | "Anesthesia" is a staff specialty, not a patient tag (D4) |
-| F8 | In many missions the anesthesia provider is not a physician; Kyle decided "A Doctor account with an Anesthesia specialty and a provider type" | `docs/features/anesthesia/research/01-clinical.md` section 1; anesthesia plan, Decisions, Q7 | D5 |
-| F9 | The record's own staffing modes let a surgeon chart ("surgeon-led, with a watcher") | Anesthesia plan D3, D4; `canWriteAnesthesia` | Writing the record stays "account type Doctor", whatever the specialty |
-| F10 | "Evac" cannot be stored | "Where the values live" above | The demo offers Triage and Doctor only |
-| F11 | Admins open every chart | `evaluateChartAccess` | A demo doctor with admin rights never meets the "join the care team" prompt (Q31) |
-| F12 | A demo visitor with admin rights changes account type and specialties in Profile today, on web and phone | `apps/web/components/user-profile/UserProfileView.tsx` (`canEditGated`), `apps/mobile/src/screens/user-profile/ProfileScreenView.tsx`, `apps/mobile/src/components/AccountSwitcher.tsx` | "Change it later in Profile" needs no new screen |
-| F13 | This plan reverses a rule written into three documents on 20 Dec: the demo doctor "is not an admin" | `docs/features/anesthesia/contract.md` ("`doctor` … an approved Doctor account that is not an admin"), `docs/features/demo-mode-contract.md` section 2 ("`doctor` an approved Doctor account without them"), `apps/docs/content/docs/admin/beta-features.mdx` ("The doctor is not an admin") | Phase B1 rewrites the three lines; `demoAccountProblem` in `apps/web/lib/demo/session.ts` changes with them |
-| F14 | Released phone builds send `role: "doctor"` when the server lists it in `demo.roles` | `apps/mobile/src/utils/demoEntry.ts` (`offersDoctorEntry`) | D9 |
-| F15 | The demo's reset reseeds when `SEED_VERSION` changes, at the next entry or the nightly call | `apps/web/lib/demo/seed.ts`, `apps/web/lib/demo/resetPlan.ts` | New seeded people for Part B arrive with a version bump, no extra step |
+| F1 | Two iPhone apps exist. **Fajr Mission EMR** (`com.fajr.emr`) is on the App Store: version 1.2, released August 2026; its TestFlight testers have a build from 9 Dec 2026. **Firstline Care** (`care.firstline`) has never been on the App Store: its version 1.0 is at "Prepare for submission", with seven TestFlight builds (build numbers 132 to 138, the newest 1.0.137) for internal testers. No Android build is distributed (`apps/docs/content/docs/about/changes-since-2025.mdx`) | App Store Connect, read on 22 Dec 2026 | There is a released app to keep working. Its code is older than this repository's history (first commit September 2026); the closest we can read is that first commit |
+| F2 | At the first commit the phone already read `users.account_type` (`'Doctor'` or `'Triage'`), `users.doctor_specialty` and `patients.specialties` as text, compared the account type with `'Doctor'` in 21 places, and carried the specialty list in the app | `apps/mobile/src/db/powerSyncSchema.ts` and `apps/mobile/src` at commit `3fda486b` | Those three columns and the word `Doctor` in them are what released apps depend on |
+| F3 | Any change to the sync rules makes every phone download patients, notes and staff lists again | `apps/docs/content/docs/self-hosting/updating.mdx`; `docs/features/demo-per-visitor.md` (the spike) | No stage here changes the sync rules. The one that would is last and not planned |
+| F4 | The repo already keeps "rows are the truth, a copy on the patient row for phones": `patient_care_team` rows and the `patients.care_team` copy, which chart access reads | `packages/shared/src/care-team/chart-access.ts`; `apps/web/lib/demo/visitors.ts` rebuilds the copy | The same shape for specialties. A copy kept by hand drifted once (the demo seed, fixed 20 Dec), so this one is kept by the database |
+| F5 | Chart access reads the two arrays and compares names, and the other thread's next step builds a sync table from them | `chart-access.ts`; `docs/features/chart-access-sync.md` | The arrays stay correct at every stage; chart access code is not edited by part T |
+| F6 | `patients.specialties` "is known to contain malformed values" | Comment in `chart-access.ts`; `apps/web/scripts/fix-malformed-patient-data.ts` | A name that matches no specialty is kept and counted, never dropped |
+| F7 | The server knows which app version each phone runs | `push_devices.app_version` (`apps/web/db/schema/pushDevices.ts`) | "Which apps are in use" is one read-only query per server. No route refuses an old app today: there is no minimum-version check |
+| F8 | A fresh install starts from a baseline with no rows | `apps/web/db/baseline/schema.sql` has no `INSERT` | Built-in fields and specialties are written by code that runs on every server, not only by a migration |
+| F9 | "Doctor" as a word people read: about 69 lines in 37 web screens, 49 lines in 23 web server files, 33 lines in 22 phone files, 29 lines in 14 shared files, 200 lines in 44 docs pages, 17 lines on the site. Tests name it in 453 lines of 77 files | `rg -i '\bdoctors?\b'`, counted on 22 Dec | Part W is three worker runs, not one |
+| F10 | "Doctor" as a stored value: the enum value; about 208 lines with the literal `'Doctor'` in 118 source files; columns `users.doctor_specialty`, `med_orders.doctor_specialty`, `rx_orders.doctor_specialty`, `patients.has_specialty_without_doctors`; the request field `doctorSpecialty`; the notice type `specialty_no_doctors`; group chats titled "All Doctors" | `apps/web/db/schema/`, `apps/web/lib/internal-messages-helpers.ts` | See [Renaming what is stored](#renaming-what-is-stored) |
+| F11 | Some "doctor" texts are read by patients, in several languages: "Your doctor is ready for a video call", "contact your doctor", and "Prescribing Doctor" on the printed prescription | `packages/shared/src/medications/patient-rx-translations.ts`, `prescription-message.ts`, `packages/shared/src/video-call/invite-message.ts` | Q40 |
+| F12 | The user docs' section for triage and doctors is already called "Clinicians" | `apps/docs/content/docs/clinicians/meta.json` | Phase W3 renames the section so "Clinician" means one thing |
+| F13 | The app already tells triage when a patient gets a specialty nobody holds, and lists such patients | `apps/web/app/api/notifications/specialty-no-doctors/route.ts`, `patients.has_specialty_without_doctors`, `packages/shared/src/patient-dashboard/help-content.ts` | "Anesthesia is wanted and nobody can give it" is visible with no new mechanism |
+| F14 | A Doctor may not change a patient's specialties | `canChangePatientSpecialties`; `denySpecialtyChange` in `apps/web/lib/patient/chartAccessDb.ts` | Q35 needs one narrow addition, in the other thread's files (phase A1) |
+| F15 | The demo makes one copy per visitor id **and role**, and throws a non-admin copy away once it has admin rights | `apps/web/db/schema/demoVisitors.ts`; `demoAccountProblem` in `apps/web/lib/demo/session.ts` | The wizard keeps that model: a kind of account is a role word; admin rights and the specialty are set on the copy (D14) |
+| F16 | Seeded anesthesia data follows written rules: one dose line with a cited source, no limit table picked, readings are plain made-up numbers | Header of `apps/web/lib/demo/anesthesiaSample.ts` | The richer seed keeps them. A visitor may pick a limit table on the demo (`/api/anesthesia/limit-table` in `apps/web/lib/demo/policy.ts`) |
+| F17 | Mental health has nothing to attach to yet: patient statuses are surgical (`Pre-Op / Not Cleared` to `Post-Op / Discharged`), note types are `procedure`, `subjective`, `blank`, `triage`, `patient_call`, and there are no appointments | `apps/web/db/schema/patients.ts`, `notes.ts` | The demo shows what exists and says what is missing (phase B5) |
+| F18 | There is no start page per kind of account. The "onboarding" sheet is a welcome with a "Contact Admin" button | `apps/mobile/src/components/notification-sheets/OnboardingSheet.tsx` | Phases E1 and B6 add "Start here" |
+| F19 | The anesthesia plan's theatre list is not built | `docs/features/anesthesia/README.md`, Phase 1 checklist | The tag is its first input (D12) |
+| F20 | The 20 Dec rule "the demo doctor is not an admin" is written in three documents | `docs/features/anesthesia/contract.md`, `docs/features/demo-mode-contract.md` section 2, `apps/docs/content/docs/admin/beta-features.mdx` | Phase B1 rewrites the three lines |
+
+## Coordinating with
+
+| Other work | Where | What it means here |
+| --- | --- | --- |
+| The edge-case audit thread: chart access, profile requests, the per-visitor demo, admin and device settings | On `main`; `docs/audits/edge-case-audit.md` | It may start again at any time and owns those areas. Each phase below names which of its files it touches |
+| Its next step for chart access: scoping what phones sync | `docs/features/chart-access-sync.md`, not built | It will change the sync rules. If the arrays are ever removed (T7), that is the moment |
+| The anesthesia thread | `docs/features/anesthesia/README.md` | Owns the record, the theatre list and the emergency manual. A1, P1 and E1 update its plan |
+| `origin/demo-card-doctor` (two buttons on the phone's confirm card) | Not merged | Replaced by B3; delete the branch when B3 merges |
+
+Never write a migration number into this plan or a commit message. Rebase on `main` before each
+phase.
+
+## Decisions from Kyle
+
+| # | Decision | Date |
+| --- | --- | --- |
+| Q29 | Specialties in tables | 21 Dec 2026 |
+| Q30 | "Clinician" on screen; stored value unchanged; renaming storage is allowed | 21 Dec 2026 |
+| Q31, Q33 | Entry wizard, nothing preselected, admin rights asked with an info button, a fast path, a Profile switch to see it without admin rights | 21 Dec 2026 |
+| Q32 | Mental health in the demo now, Beta, with a made-up patient; a rich demo for anesthesia and mental health | 21 Dec 2026 |
+| Q34 | A returning visitor is told they are recognised and picks up or starts fresh | 21 Dec 2026 |
+| Q35 | "Anesthesia" can be put on a patient, by triage and by the surgeon | 21 Dec 2026 |
+| Q36 | Two fields per person, within the limit of two | 21 Dec 2026 |
+| Q38 | The manual on charts for anesthesia staff, not fixed at the top, and in an anesthesia onboarding | 21 Dec 2026 |
 
 ## Architecture decisions
 
 | # | Decision | Reason | Not chosen |
 | --- | --- | --- | --- |
-| D1 | `users.doctor_specialty` and `patients.specialties` keep their type, their values and their comparison | F4, F6: old phones, no re-sync, the other thread's access table | Options B and C above |
-| D2 | A catalogue in `packages/shared/src/specialties/`: groups (primary specialties), each with its storable names. `DoctorSpecialtyList` and `DoctorSpecialties` stay exported with today's eight values, so the 55 importers compile unchanged; pickers move to the catalogue's accessors one by one | F1 | Renaming the enum in one sweep |
-| D3 | A primary with no sub-specialties is itself the stored name: `Anesthesia`, `Mental health`. When sub-specialties arrive they are added beside it and the primary's own name stays valid ("general") | The lists are sparse today; nobody is left without a value | A separate `primary_specialty` column: a second place to keep in step |
-| D4 | Each group says whether its names may be put on a patient. Orthopedics and mental health: yes. Anesthesia: no | F7 | Tagging surgical patients "Anesthesia" so the specialty match opens them: every patient would carry it |
-| D5 | Non-physician providers sign in as account type `Doctor` and carry a **provider type** on the account (anesthesia: the values of `PROVIDER_TYPES` except `surgeon`). It is shown beside the name and is the default when they are added to a case. Changing it follows the same rule as specialties (admin, or a request) | F8; Kyle's Q7 | A new account type: the enum, every `accountType === 'Doctor'` check and every released phone would have to learn it |
-| D6 | One organization setting, `specialtyGroups`: the primaries in use. Unset means orthopedics only, so no existing server changes. Clients read it from `/api/org/profile`; a server that does not send it means orthopedics | F5 | A beta-feature flag per primary: a specialty is not a feature to try |
-| D7 | A primary that no practitioner of its field has looked over shows the **Beta** mark in the admin setting and in user docs (anesthesia, mental health) | Kyle's rule for fields the product was not reviewed for (`apps/docs/content/docs/leadership/status-and-limits.mdx`) | Offering them unmarked |
-| D8 | Demo: one account per visitor, with admin rights whatever they pick. The pick sets the account type and specialties of the visitor's **own new** account. A returning visitor comes back as they left; Profile is where they change it | Kyle's words; F12. Applying the pick again on every entry would overwrite what they changed in Profile | A copy per role (today's shape on `feat/demo-per-visitor`): a visitor who tries both would hold two accounts with different data |
-| D9 | The request names words from two closed server lists, `accountType` and `specialty`. `role` stays: absent or `admin` is the plain entry. `doctor` stops being listed in `demo.roles` (so released phones show one button) and is still accepted for a while as "Doctor, Foot & Ankle" | F14; a list the server owns can't be widened by a request | Giving `role: "doctor"` a new meaning while old phones still send it |
-| D10 | The demo's seeded staff accounts keep their seeded account type and specialties: a demo server refuses a change to them, in the route. A visitor changes only their own account | A visitor's account is made from a seeded one, so the seeded ones must stay as seeded | Leaving it to the nightly reset |
-| D11 | The demo offers a specialty only when its group has seeded people and patients to meet. Orthopedics and anesthesia from the start; mental health when its first content exists (Q32) | An empty path teaches nothing | Listing all three at once |
+| D1 | Four tables hold the truth: `specialty_fields`, `specialties`, `user_specialties`, `patient_specialties` | Q29 | A list in code (first plan) |
+| D2 | `users.doctor_specialty` and `patients.specialties` stay, as copies the **database** keeps equal to the tables, in both directions, by triggers | F2 to F5: released apps and chart access read them; no sync rule changes; no phone downloads anything again | Dropping them now: every phone downloads everything again and the App Store app breaks. Q41 asks Kyle to confirm |
+| D3 | Names are unique, case ignored, so "same name" and "same row" are the same test | Chart access compares names (F5) | Moving chart access to ids: the other thread's code, and nothing is gained |
+| D4 | Built-in rows have fixed keys and ids worked out from the key, the same on every server; code writes them on every server (F8) | Exports, the demo seed and tests can name them | Random ids per server |
+| D5 | A field with no specialties yet has one specialty of its own name (`Anesthesia`, `Mental health`). Later specialties are added beside it | Kyle: "leave those sparse" | A person holding a field directly: two kinds of holding |
+| D6 | A field carries `in_use` (this organization uses it) and `beta` (no practitioner of the field has reviewed it). Anesthesia and Mental health arrive not in use and Beta; the demo has all three in use | One organization per server; Kyle's Beta rule | A setting elsewhere |
+| D7 | Clients read the list from the public organization profile, which the phone already keeps offline (`apps/mobile/src/services/OrgProfileService.ts`) | No sync rule changes (F3) | Syncing the tables |
+| D8 | A client that does not say it knows the tables can add or remove only the eight orthopedic names; what it cannot see is kept. Builds from phase T5 on say so with a request header | An old phone's picker shows eight names; saving from it must not drop "Anesthesia" | Trusting every list as complete |
+| D9 | "Clinician" is a display word: one label map and the strings. Stored values, routes, column names, export values and group chat titles in the database keep "Doctor" (chat titles get a display map) | Q30; F10 | See the rename section |
+| D10 | "Anesthesia" on a patient is the specialty `Anesthesia`, shown as **Anesthesia wanted**. Triage sets it like any specialty; a clinician on the patient's care team may add or remove this one tag and no other | Q35; F14 | A separate request table: a second thing to sync |
+| D11 | The tag opens the chart to clinicians who hold `Anesthesia`, by the specialty rule that exists; every open is recorded as today | F5: no access code changes for it | A new access rule |
+| D12 | The tag is a request; an assessment or a case is the answer. A request with neither shows **Not answered yet** on the chart and the list, and stays until someone removes the tag. Starting a case never needs the tag | Kyle's two open cases must stay visible, not solved here | Clearing a request by time |
+| D13 | Non-physician staff: account type stays `Doctor` (shown as Clinician) with a **provider type** on the account, per field, not synced. Who may chart the anesthesia record does not change | Anesthesia plan D11 and Q7 | A new account type |
+| D14 | Demo: a kind of account is a role word from a closed list (`triage`, `doctor`, `anesthesia`, `mental`), each one seeded account to copy. Admin rights (yes or no) and, for orthopedics, the specialty are set on the visitor's own copy. `admin` and `doctor` sent without the new fields keep meaning what they mean today | F15; TestFlight builds send those two | One account per visitor whatever the role: a rewrite of the other thread's model |
+| D15 | The server tells a client whether its id has an account and what kind, so "Welcome back" is true | Q34: a choice remembered on the device can outlive the account | Trusting the device's memory |
+| D16 | Starting fresh lets the earlier account go (the "leave" that exists) and asks again | Q34 | Keeping several accounts per visitor in play |
+| D17 | Seeded staff keep their seeded account type and specialties on a demo; a visitor changes only their own account | A visitor's account is copied from a seeded one | Leaving it to the nightly reset |
+| D18 | The emergency manual's chart button stays for everyone who sees the Anesthesia bar. A specialty never hides it. Anesthesia staff also reach it without a chart, from "Start here" and Settings | Q38; the surgeon who leads a case without an anesthetist, and the watcher | Showing it only to people with the Anesthesia specialty |
+| D19 | "Start here" is one component per client, with content per kind of account. It opens by itself only in the demo, when asked for; everywhere it is reachable from Settings or Profile | F18; Q33, Q38 | A tour that points at screens |
+| D20 | Mental health in the demo shows what the app has (notes, a visit, messages) on a made-up patient, and says in words what is missing. No form, scale, status or risk wording is invented | Q32; F17 | A mock-up |
 
 ## Data model
 
-### The catalogue (no database)
-
-```ts
-// packages/shared/src/specialties/catalogue.ts (new)
-export interface SpecialtyGroup {
-  key: 'orthopedics' | 'anesthesia' | 'mental_health';
-  label: string;                      // "Orthopedics"
-  /** Names stored in users.doctor_specialty and patients.specialties. */
-  values: readonly string[];
-  /** May these names be put on a patient? */
-  tagsPatients: boolean;
-  /** Looked over by a practitioner of the field? false shows the Beta mark. */
-  reviewed: boolean;
-  /** Provider types of this field (D5); empty when not known yet. */
-  providerTypes: readonly string[];
-}
+```
+specialty_fields      id, key (unique), name, beta, in_use, sort
+specialties           id, field_id, key (unique), name (unique, case ignored),
+                      on_patients, sort, retired_at
+user_specialties      user_id, specialty_id, position        (at most two per user)
+patient_specialties   patient_id, specialty_id
+provider_types        id, field_id, key, name                (phase P1)
+users.provider_type_id                                       (phase P1, not synced)
 ```
 
-| Group | First entries | Tags patients | Reviewed |
+| Field | Specialties at the start | On patients | Beta |
 | --- | --- | --- | --- |
-| `orthopedics` | The eight names of `DoctorSpecialtyList`, unchanged | yes | yes |
-| `anesthesia` | `Anesthesia` only. Sub-specialties: none until an anesthesiologist names them | no | no |
-| `mental_health` | `Mental health` only. Sub-specialties: none until a clinician of that organization names them | yes | no |
+| `orthopedics` | The eight names of today, unchanged | yes | no |
+| `anesthesia` | `Anesthesia` | yes: "Anesthesia wanted" | yes |
+| `mental_health` | `Mental health` | yes | yes |
 
-Every clinical name beyond the eight orthopedic ones **needs a clinician** before it is added.
-Candidates heard so far are deliberately not listed here, so nobody ships them by copying.
+Every clinical name beyond these **needs a clinician** of that field, named in the commit.
 
-Accessors, all pure: `DEFAULT_SPECIALTY_GROUPS = ['orthopedics']`, `ALL_SPECIALTY_VALUES`,
-`isKnownSpecialty(value)`, `groupOf(value)`, `groupsOf(values)`,
-`specialtyOptions(enabledGroups, { forPatients })` (grouped, for pickers), and
-`specialtyGroupsOf(profile)` (reads D6's field; missing means the default).
+**The mirror (D2)**: three rules in the database, as functions and triggers
+(`apps/web/db/migrations/chart_access_log_append_only.sql` does the same kind of thing for
+another table).
 
-### Database (two small changes, in different phases)
+1. An array is written: that person's or patient's rows are replaced by the specialties whose
+   name matches (trimmed, case ignored). A name that matches nothing stays in the array and gets
+   no row (F6).
+2. Rows are written: the array is rewritten, matched names in order, unmatched names kept after
+   them.
+3. A specialty is renamed: the arrays of every person and patient who holds it are rewritten in
+   the same transaction. Those rows reach phones as ordinary changes.
 
-| Change | Phase | Notes |
-| --- | --- | --- |
-| `organization_profile.specialty_groups` (text array, null = orthopedics) | A1 | Not synced. Sent as `specialtyGroups` in `/api/org/profile` (`apps/web/lib/org/index.ts`) |
-| `users.provider_type` (short text, null) and a new value `providerType` in the request field enum `admin_approval_field` (`apps/web/db/schema/userProfileUpdateRequests.ts`) | A4 | Not added to the sync rules: the phone reads it from the account routes. Adding it to the three `users` column lists later would make phones download those buckets again |
+One query, `specialties_in_step()`, returns the people and patients where the two disagree. It
+must return nothing. Tests call it, and so does the migration check.
 
-Side lists to check for each: `apps/web/db/baseline/schema.sql`, `apps/web/scripts/check-migrations.ts`,
-`apps/web/lib/backup/columnMaps.ts` (a column added to a backed-up table), the demo seed
-(`organization: true` writes the profile; the demo has every seeded group on), and the user
-export. No new table, so `WIPE_TABLES` / `KEEP_TABLES` do not change.
+Not changed: `patient_drafts.specialties` (a draft is unchecked input), the specialty text kept on
+orders and printed on prescriptions (a record of what was printed), `users.medical_licenses`.
 
-## Part B: the demo flow
+Side lists for the four tables: `apps/web/db/baseline/schema.sql` (regenerated),
+`apps/web/scripts/check-migrations.ts`, `apps/web/lib/backup/columnMaps.ts` (all four are
+organization data), `apps/web/lib/demo/resetPlan.ts` (fields and specialties kept, holdings wiped
+with their people and patients), and **not** the sync rules or the phone schema.
+
+## How the stages keep released apps and chart access right
+
+| Stage | Fajr Mission EMR 1.2 (App Store) | Firstline Care TestFlight builds | Phones download again | Chart access |
+| --- | --- | --- | --- | --- |
+| T1 tables and mirror, nothing reads them | No difference | No difference | Nothing | Untouched: it reads the arrays, which T1 does not change (a test compares every array before and after) |
+| T2 the list comes from the tables; new fields can be switched on | Shows a new name as text; its pickers offer eight | Same | Nothing | Unchanged code. New names enter only through checked routes. A database test: for random holdings, "names overlap" equals "rows overlap" |
+| T3 web pickers in two levels | Same | Same | Nothing | Same |
+| T4 the server writes through the tables | An edit from it can add or remove only the eight (D8) | Same | The rows that were edited, as today | Arrays are rewritten in the same transaction; the other thread's `chartAccessRoutes.test.ts` passes unchanged |
+| T5 phone pickers in two levels | Same as T2 | Old builds as T2; the new build picks any name | Nothing | Same |
+| T6 an admin adds or renames a specialty | Shows the new name as text | Same | The people and patients who hold a renamed specialty | A test renames a specialty and checks every verdict stays the same |
+| T7 remove the arrays (not planned) | **Breaks** | **Breaks** below the build that reads the tables | **Everything, once** | Needs the other thread's code changed |
+
+- Before T4 and before any store release, read `push_devices.app_version` on each server to see
+  which builds are in use (F7). The lead runs it; workers never touch a deployed server.
+- If the other thread builds its sync access table from the arrays, its triggers fire after the
+  mirror's; from the tables it is a plain join. Either works; tell that thread which exists.
+
+## Renaming what is stored
+
+Kyle is fine with renaming `Doctor` to `Clinician` in the tables too. What it costs today:
+
+| What | Cost |
+| --- | --- |
+| The enum value `Doctor` | One statement in Postgres. Then every released app and every TestFlight build reads an account type it does not know: its "is this a doctor" checks fail, so on that phone a clinician is shown every chart without the care-team prompt and loses the prescribing and anesthesia buttons. The server still decides what is allowed |
+| About 208 lines in 118 source files, plus tests | Mechanical, but one change across web, phone and shared at once |
+| Columns named `doctor_…` on synced tables | A sync rule change: every phone downloads everything again (F3), and old apps stop reading specialties |
+| Route names, the request field, the notice type | Old apps call and send the old names |
+
+**Recommendation: not now, and not as part of this plan.** It changes nothing a person sees after
+part W. Do it only when (1) the server can refuse apps below a version (no such check exists, F7),
+(2) no build that compares with `Doctor` is in use, and (3) another change already forces a full
+download, so phones pay once. If account types are reworked later ("sub clinician paths", Kyle),
+rename then, in that work. Tracked as phase R, not scheduled.
+
+## The demo entry
 
 ### What the server offers
 
-`/api/org/profile` on a demo, beside what it sends today:
+`demo` in `/api/org/profile` keeps `roles`, `notice` and `entryNote` as they are (TestFlight
+builds read them) and gains `entry`. A client draws the wizard only from `entry`.
 
 ```jsonc
-"demo": {
-  "roles": ["admin"],                       // "doctor" no longer listed (D9)
-  "notice": "Demo. Made-up patients. Resets every night. Don't enter real data.",
-  "entry": {
-    "adminRights": true,
-    "accountTypes": ["Triage", "Doctor"],   // first is the default
-    "specialties": [                        // offered for Doctor; from the catalogue (D11)
-      { "group": "orthopedics", "label": "Orthopedics", "values": ["Foot & Ankle", "…"] },
-      { "group": "anesthesia", "label": "Anesthesia", "values": ["Anesthesia"] }
-    ]
-  }
+"entry": {
+  "kinds": [
+    { "role": "triage",     "label": "Triage" },
+    { "role": "doctor",     "label": "Clinician", "field": "Orthopedics",
+      "specialties": ["Foot & Ankle", "…"] },
+    { "role": "anesthesia", "label": "Clinician", "field": "Anesthesia", "beta": true },
+    { "role": "mental",     "label": "Clinician", "field": "Mental health", "beta": true }
+  ],
+  "guides": { "triage": "https://docs.firstline.care/…", "admin": "…" }
 }
 ```
 
-A client draws the choice only from `demo.entry`. A server without it gets today's screen.
+A kind is listed only when its seeded account exists, so anesthesia and mental health appear when
+phases B4 and B5 land. Triage and Clinician are the only account types: "Evac" cannot be stored.
 
-### What a request carries
-
-`POST /api/demo/session` (phone) and `signIn("demo", …)` (web), both through
-`apps/web/lib/demo/session.ts`:
-
-| Field | Allowed | Otherwise |
+| Request | Fields | Rules |
 | --- | --- | --- |
-| `accountType` | One of `demo.entry.accountTypes`. Missing: the first | 400 |
-| `specialty` | One of the `values` in `demo.entry.specialties`; required with `Doctor`, refused with `Triage` | 400 |
-| `role` | Missing or `admin`. `doctor`: accepted, not offered (D9) | 400 |
-| `visitor` | The other thread's random id; it finds the caller's own account and nothing else | A new account |
+| `POST /api/demo/session`, and the web's `signIn("demo", …)` | `role`, `adminRights`, `specialty`, `resume`, `visitor` | `role`: a word from `entry.kinds`, or `admin` / `doctor` as today. `adminRights`: true or false; without it the role means what it means today. `specialty`: one of that kind's names; required when the kind has a list, refused otherwise. `resume: true`: enter the account this id used last; the other fields are not read. Anything else: 400, nobody is signed in |
+| `POST /api/demo/visitor` (new) | `visitor` (phone) or the cookie (web) | Answers `{ known: false }`, or `{ known: true, label, field, specialty, adminRights, lastUsed }` for the caller's own account. Limited per address like the entry. 404 off a demo |
+| `POST /api/demo/me` (new) | `adminRights` | Signed in as a visitor's own account only: gives or takes that account's admin rights. 403 for a seeded account, 404 off a demo |
+| `POST /api/demo/leave` | As today; on the web the cookie | "Start fresh" |
 
-No user id, e-mail, name or free text chooses or changes an account. The lists are the server's.
+No user id, e-mail or free text chooses or changes an account. The lists are the server's.
 
-### Screens: web (`/auth/login` on a demo)
+### Screens: web (`/auth/login` on a demo), the card above the sign-in form
 
-**W1. First visit.** The card above the sign-in form:
-
-> **Look around the demo**
-> Demo. Made-up patients. Resets every night. Don't enter real data.
->
-> No account needed. You get a demo account of your own, with admin rights, so every screen is
-> open to you.
->
-> **Who do you want to be?**
-> ( • ) **Triage** · Sorts new patients: status, priority and specialty.
-> (   ) **Doctor** · Treats patients: notes, prescriptions and the anesthesia record.
->
-> You can change this later in Profile.
->
-> [ **Enter the demo** ]
-
-**W2. Doctor picked.** One more field appears under the two choices:
-
-> **Specialty**
-> [ Orthopedics ▾ ] then [ Foot & Ankle ▾ ]
-> (with Anesthesia picked there is no second list)
-
-The button is disabled until a specialty is picked. While entering it reads **Opening the demo**.
-
-**W3. Returning visitor** (this browser entered before):
+**S0. First visit**
 
 > **Look around the demo**
 > Demo. Made-up patients. Resets every night. Don't enter real data.
 >
-> Welcome back. You come in as you left. To be someone else, change it in Profile.
+> No account needed. You get a demo account of your own. Three short questions decide what you
+> see.
 >
+> Your demo account is yours alone and is cleared after a day without use. The patients are
+> shared with other visitors and reset every night.
+>
+> [ **Start** ]
+> I know what I want
+
+**S1. Question 1 of 3**
+
+> **Do you want admin rights?** (i)
+> ( ) **With admin rights** · You also get the admin dashboard and can open every chart.
+> ( ) **Without admin rights** · You see what a staff member sees.
+>
+> You can switch this later in Profile.
+> [ Back ] [ **Next** ]
+
+Nothing is selected; **Next** works once one is. The (i) opens:
+
+> **What an admin can do that others can't**
+> - Approve new accounts, and decide requests to change an account type or specialties.
+> - Change anyone's account type and specialties directly.
+> - Open every patient's chart. A clinician without admin rights opens the charts of their care
+>   team and their specialties, and any other for 24 hours with a reason.
+> - Use the admin dashboard: users, missions, statistics, organization and privacy settings, beta
+>   features.
+>
+> In the demo some admin actions are switched off. The app says so when you meet one.
+
+**S2. Question 2 of 3**
+
+> **Triage or clinician?**
+> ( ) **Triage** · Registers new patients and sorts them: status, priority and specialty.
+> ( ) **Clinician** · Treats patients: notes, prescriptions and the anesthesia record.
+
+With **Clinician** picked, under it:
+
+> **Field**
+> ( ) Orthopedics   ( ) Anesthesia `Beta`   ( ) Mental health `Beta`
+> **Specialty** (Orthopedics only): one of the eight.
+> Beta: no practitioner of this field has reviewed it yet.
+
+**S3. Question 3 of 3**
+
+> **Do you want a short "Start here" first?**
+> ( ) **Yes, show me where to start** · A few things to try, and a link to the guide.
+> ( ) **No, take me straight in**
+>
+> You come in as: **Clinician · Anesthesia · with admin rights**.
+> [ Back ] [ **Enter the demo** ]
+
+**Fast path** ("I know what I want"): the same choices on one screen, nothing selected.
+
+> **Enter the demo**
+> Admin rights (i): [ With ] [ Without ]
+> I am: [ Triage ] [ Clinician ]
+> Field and specialty: [ choose ] (for a clinician)
+> [ ] Show me where to start
 > [ **Enter the demo** ]
-> Start over as a new visitor
+> Ask me step by step
 
-"Start over as a new visitor" lets the old account go (the other thread's "leave the demo") and
-shows W1. The browser remembers only that it entered and what was picked (not who the visitor
-is); the remembered pick is sent again and used only if the server has to make a new account.
+One tap after the choices. A browser or phone that remembers an earlier set of choices whose
+account is gone offers them first, one tap: **Same as last time: Clinician · Anesthesia · with
+admin rights**.
 
-**W4. Profile, on a demo.** One line above the account type, for a visitor's own account:
+**R. Returning visitor** (the server knows this id, D15)
 
-> Demo: you have admin rights here, so you can change your account type and specialties
-> yourself. On a real server an admin does this.
+> **Welcome back**
+> This browser already has a demo account: **Clinician · Anesthesia · with admin rights**, last
+> used 3 hours ago.
+>
+> [ **Pick up where I left off** ]
+> [ Start fresh ]
+>
+> Starting fresh lets that account go and asks the questions again. What you wrote on the shared
+> made-up patients stays until tonight's reset.
 
-The pickers under it are the ones admins have today (F12).
+While entering, the button reads **Opening the demo**. Problems, under the button, in the words
+the server already uses: "Too many tries. Wait a minute.", "Too many new demo visitors from this
+network. Try again in an hour.", "The demo is busy. Try again in a few minutes.", "The demo is not
+ready. Try again in a minute.", "The demo could not be opened. Try again in a minute."
 
-**Problems**, shown under the button, as today: "Too many tries. Wait a minute.", "The demo is
-not ready. Try again in a minute.", "The demo could not be opened. Try again in a minute."
+**Profile, on a demo**: a box above the account type, for a visitor's own account.
+
+> **Your demo account**
+> Clinician · Anesthesia
+> [ switch ] **Admin rights** · Off shows the app as a staff member sees it. You can switch it
+> back on here.
+> With admin rights on, you change your account type and specialties below yourself. On a real
+> server an admin does this.
+> Start here
 
 ### Screens: phone
 
-**P1. Try the demo → the confirm card** (`ServerConfirmCard`), unchanged in shape: the demo's
-name, the notice, one main button **Continue**, and "Sign in with an account instead". Try the
-demo stays a small link on the first screen (demo contract, section 6).
+- **Try the demo** and the confirm card stay as they are: the demo's name, the notice, the entry
+  note, **Continue**, "Sign in with an account instead".
+- **Continue** opens the sign-in screen's demo panel instead of going straight in. The panel shows
+  S0, then S1 to S3 one at a time, in the same words. Field and specialty open as a sheet: fields
+  first, then the names.
+- The fast path is the same single screen. **R** reads "This phone already has a demo account",
+  and **Start fresh** uses the phone's "Leave the demo" call.
+- Profile has the same box. "Leave the demo" stays where it is.
+- A TestFlight build from before this keeps its two buttons, **Enter the demo** and **Enter as a
+  doctor**, and they do what they do today.
 
-**P2. Continue → the demo panel** on the sign-in screen (today Continue goes straight in):
+### Start here
 
-> **Who do you want to be?**
-> You get a demo account of your own, with admin rights.
->
-> [ **Triage** ] [ Doctor ]
-> Sorts new patients: status, priority and specialty.
->
-> You can change this later in Profile.
->
-> [ **Enter the demo** ]
-> Sign in with an account instead
+Web: a card on the first page after entering, and **Start here** in Profile. Phone: a sheet, and a
+row in Settings. Each step is a link into the app. The last line of each links to the guide on
+docs.firstline.care.
 
-With **Doctor** selected the line reads "Treats patients: notes, prescriptions and the anesthesia
-record." and a row **Specialty** opens a sheet: the groups first, then the names of the group.
+| Kind | Steps (exact words) |
+| --- | --- |
+| Triage | 1. Open the Patient Dashboard and find a patient who is Not Cleared. 2. Give a patient a specialty and a priority. 3. Register a new made-up patient. · Guide: Triage |
+| Clinician, orthopedics | 1. Open a patient in your specialty. 2. Write a note. 3. Open a chart outside your specialty: join the care team, or look for 24 hours with a reason (without admin rights). · Guide: Clinicians |
+| Clinician, anesthesia `Beta` | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Find a patient marked "Anesthesia wanted" and write the assessment. 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
+| Clinician, mental health `Beta` | 1. Open the made-up patient. 2. Read the notes and the visit. 3. Write a note. 4. Send the patient a message. · "Firstline has no mental-health forms yet. This shows what exists today. Statuses are still the surgical ones." · Guide: Mental health (beta) |
+| With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
-**P3. Returning visitor**: the same panel reads "Welcome back. You come in as you left. To be
-someone else, change it in Profile.", with **Enter the demo** and "Start over as a new visitor".
-A visitor who tapped **Leave the demo** starts at P2 again.
+Step 5 for anesthesia opens the manual on the phone. On the web it reads "The emergency manual is
+in the phone app: a patient's chart, Anesthesia record, Emergency manual." Nothing of the manual's
+content is quoted, listed or indexed anywhere (its licence; see the anesthesia plan, D19).
 
-**P4. Profile, on a demo**: the same line as W4, above the account type row.
+## "Anesthesia wanted" on a patient
 
-### What entering does, in order
+| | |
+| --- | --- |
+| Who sets it | Triage, coordinators and admins, in the specialty picker like any specialty. A clinician on the patient's care team, with **Ask for anesthesia** on the chart's Anesthesia section. Whoever may add it may take it back |
+| Who sees the patient because of it | Clinicians who hold `Anesthesia`: the chart opens by the specialty rule (D11). They get the specialty notice that exists (`apps/web/app/api/user/send-specialty-notification/route.ts`) |
+| On the list | The specialty chip reads **Anesthesia wanted** |
+| On the chart | In the Anesthesia section and the phone's Anesthesia bar: **Anesthesia wanted · Not answered yet**, then the newest assessment's line (**Ready** or not), then the case's status |
+| Nobody holds Anesthesia | The patient shows in the "specialty without doctors" view and triage gets that notice (F13). The request stays **Not answered yet** |
+| The theatre list (anesthesia plan, not built) | Its first rows: patients with the tag and no case |
+| Starting a case | Never needs the tag, and does not add it |
+| The two clearances (anesthesia plan D16) | Unchanged |
 
-```
-limits per address → reset if due → find the visitor's own account by their id
-  found  → enter as it is (the pick in the request is ignored)
-  none   → make it from the seeded account of the pick:
-             Triage → the seeded triage admin
-             Doctor → a seeded doctor of the picked group
-           then set account type and specialties from the pick, give it admin rights,
-           and copy the care-team places of the seeded doctor who holds that specialty
-→ note the entry
-```
+**For a clinician, not decided here** (also on the review list in
+`docs/features/anesthesia/README.md`):
 
-### If the per-visitor account is not there yet
+- Anesthesia is wanted and no anesthesia provider is available. What should the surgeon and
+  triage see or do beyond "Not answered yet"? Does surgeon-led with a watcher count as an answer?
+- Anesthesia is wanted and the drugs asked for are not available. Is the existing "Request for
+  Unavailable Medications" the right place, or does the request itself need a state?
 
-Only if `feat/demo-per-visitor` slips. Then:
+## Mental health in the demo
 
-- The pick maps to a **fixed seeded account** per choice: Triage → the seeded triage admin;
-  Doctor → one seeded doctor per group, with admin rights. No sub-specialty choice (the account is
-  shared, so its specialties stay as seeded).
-- D10 applies to every seeded account: a demo server refuses account type and specialty changes
-  to them. So no visitor changes an account another visitor uses.
-- "You can change this later in Profile" becomes "To be someone else, sign out and enter again."
-- When the per-visitor account lands, the same request fields keep working; only the server's
-  mapping changes.
+- **What a visitor lands on:** the Patient Dashboard, with "Start here" if asked for.
+- **The made-up patient's chart:** the specialty `Mental health`; one visit; two notes of type
+  `blank` in plain words (a first conversation, a follow-up agreed), each ending "(made-up)"; one
+  message thread. No diagnosis code, no medicine, no scale, no risk wording. The status is the
+  default surgical one, and "Start here" says so.
+- **A seeded clinician** of that field to copy, with no provider type.
+- **Beta** on the field wherever it is named: the wizard, the pickers, the docs page.
 
-### What happens to what exists
+Hooks where real content would attach:
 
-- The **`doctor` role**: no longer listed, still accepted for a while (D9), then removed with its
-  tests once builds that send it are gone. `demoAccountProblem`'s "a doctor is never an admin"
-  goes (F13).
-- The branch **`origin/demo-card-doctor`** (two buttons on the confirm card): not merged. Its
-  confirm-card tests are the starting point for P1 and P2; the branch is deleted when B3 merges.
-- The web card's second button and `DEMO_DOCTOR_ENTRY_NOTE` go with W1.
+| Hook | Where |
+| --- | --- |
+| The field decides "Start here" and the first screens | `fieldOf(user)`, phase T2 |
+| A note type of the field | `note_type` and the free-form `notes.content` (`apps/web/db/schema/notes.ts`) |
+| Statuses that are not surgical | The `status` enum on `patients`; a status set per field would hang off `specialty_fields` |
+| Which chart section comes first | `apps/web/components/patient-chart/PatientViewModel.tsx`; `initialTab` in `apps/mobile/src/components/patient-chart/PatientChartContext.tsx` |
+| Who may read mental-health notes | The chart access model (the other thread's). Today a specialty match opens the whole chart |
 
-## "A different path": what each primary specialty meets first
+To ask the mental-health organization (every answer **needs a clinician** of theirs):
 
-Hooks only. Nothing below is clinical content.
-
-| | Orthopedics (today) | Anesthesia | Mental health |
-| --- | --- | --- | --- |
-| Home | "Ready to care for your patients", Patient Dashboard (`apps/web/components/home/Home.tsx`, `apps/mobile/src/screens/HomeScreen.tsx`) | Same, plus a tile to the open cases once the theatre list exists (anesthesia plan, Phase 1) | Same as orthopedics until the organization says what it needs first |
-| Patient list, first filter | All patients; "My Cases" and a specialty filter are there to pick (`DEFAULT_DASHBOARD_FILTERS`, `packages/shared/src/patient-dashboard/constants.ts`) | No specialty filter applies (D4). Later: "On today's list" | The specialty filter offers only the organization's groups |
-| Chart, first tab | Info (`PatientChartContext.tsx`, `initialTab`) | The Anesthesia section first: the hook is `initialTab` on the phone and the section order on the web (`PatientViewModel.tsx`) | Info; the hook for anything else is the same `initialTab` |
-| Statuses and notes | Pre-Op / Peri-Op / Post-Op, SOAP and surgical notes | Unchanged | **Not designed.** The surgical statuses do not fit; this is the first thing to ask that organization |
-| Sign-up | Specialty, then a licence per specialty | The same step, with provider type; the licence line reads "licence or certificate" | The same step; provider types unknown |
-| Demo seed | 16 patients, 8 approved staff of whom 5 are doctors (`apps/web/lib/demo/seed.ts`) | One seeded anesthesia provider on the patient with the sample case | Nothing until Q32 |
-
-One helper decides the path: `groupsOf(user.doctorSpecialty)[0]`, the group of the first
-specialty. No screen branches on a specialty name directly.
+1. Who are the staff, by title, and which of them write in a record?
+2. What do you write down at a first contact, and at a follow-up? Show us the paper.
+3. Which stages does a person go through with you, in your words?
+4. Who inside the team may read a person's notes? Everyone, or only the person's own clinician?
+5. What must never be on a phone that can be lost?
+6. Which questionnaires or scales do you use, if any? We add none on our own.
+7. How do you plan follow-ups? (The app has no appointments.)
+8. Do you message the people you care for, and through what?
+9. Group sessions, family members, referrals in and out: which of these do you record?
+10. What do you count for your own reports?
 
 ## Edge cases
 
-### Specialties
-
 | Case | Handling | Phase |
 | --- | --- | --- |
-| A doctor holds names from two groups (orthopedic trauma and anesthesia) | Allowed, within the limit of two (Q36). The first one decides the path | A2 |
-| An organization switches a group off while people hold its names | Nobody loses a value. The names stop being offered; the admin setting says how many people and patients still carry them | A1 |
-| A phone on an old app meets a new name | Shows it as text; cannot pick it or filter by it. An admin who edits specialties on such a phone saves only names it knows, so a new name can be dropped; the profile log shows it. Until the phone is updated, change specialties on the web | A1, A3 |
-| Triage on the web tries to give a patient "Anesthesia" | Not offered (D4); the route refuses a name whose group does not tag patients | A1 |
-| A name gets a sub-specialty later | The primary's own name stays valid; nobody is migrated | A6 |
-| A server older than A1 | Sends no `specialtyGroups`: clients offer orthopedics, as today | A2, A3 |
-| A specialty change widens which charts a doctor opens | Unchanged rule: an admin makes it or approves it, and it is in the profile log (audit Phase 6) | — |
-| A nurse anesthetist's account says "Doctor" | The provider type shows beside the name, on the profile, the staff list and the case (D5) | A4 |
-| A doctor without the Anesthesia specialty charts a case | Allowed, as today (F9). The case's staff row says what they were | — |
-| The per-specialty staff chat for a new name | Made the same way (`Specialty: Anesthesia`); only for groups the organization has on | A1 |
-
-### Demo
-
-| Case | Handling | Phase |
-| --- | --- | --- |
-| A request sends a specialty with Triage, an unknown word, a list, a number | 400, nobody is signed in | B1 |
-| A request sends a user id or an e-mail in any field | 400 for the listed fields; any other field is not read | B1 |
-| A returning visitor sends a different pick | Ignored: they come in as they left (D8) | B1 |
-| The other thread leaves the seeded person a visitor was copied from out of that visitor's lists, by role (`DEMO_TEMPLATE_EMAILS` on its branch) | With one account per visitor the seeded person left out is the one the account was made from; keep that rule in step in B1 | B1 |
-| A visitor's account was cleared after a day unused | A new one is made from the pick their browser or phone remembered | B1 |
-| A visitor makes themselves Triage in Profile, then opens the anesthesia record | Reads it; "Only doctors can add to an anesthesia record" (as any Triage account) | — |
-| A visitor with admin rights edits a seeded colleague's account type | Refused on a demo (D10) | B1 |
-| A released phone build | Sees one button, **Enter the demo**, and comes in as Triage with admin rights; Profile changes it | B1 |
-| A phone build from before the visitor id | Gets an account nobody can find again; cleaned up like any other (the other thread's rule) | — |
-| The demo doctor has admin rights, so the "join the care team" prompt never shows | Stated on the card ("every screen is open to you"). Q31 offers a switch | B2 |
-| Many visitors at once | The other thread's limits per address and in total apply unchanged | — |
+| An array holds a name that matches no specialty | Kept in the array, no row, counted by the check; an admin sees the count (T6 lets them map it) | T1 |
+| Two names differ only by case or spaces | One specialty; the array is rewritten to its spelling when the row is next written | T1 |
+| A field is switched off while people hold its specialties | Nobody loses anything; the names are no longer offered; the admin section shows how many hold them | T2 |
+| A new specialty's staff group chat | Made the way it is today (`Specialty: <name>`), only for fields in use | T2 |
+| An old phone edits a patient who holds "Anesthesia" | The tag is kept (D8) | T4 |
+| An old phone's admin edits their own specialties | Same rule | T4 |
+| A person holds two fields | Allowed (Q36). The first one decides "Start here" and the first screens | T2 |
+| A specialty is retired | Not offered; holders keep it; chart access unchanged | T6 |
+| A restore from a backup made before T1 | The arrays are restored and the mirror fills the rows | T1 |
+| A clinician not on the care team tries to ask for anesthesia | Refused with the existing message | A1 |
+| The tag is removed after an assessment exists | The assessment stays; the line no longer says "wanted" | A1 |
+| A demo request with a specialty for Triage, an unknown word, a list, a number | 400, nobody is signed in | B1 |
+| A returning visitor sends new choices without "start fresh" | With `resume` the choices are not read; without it they get the account for that role, new or old | B1 |
+| A visitor switches admin rights off, then wants another account type | The box in Profile says to switch admin rights on first | B2, B3 |
+| A visitor with admin rights edits a seeded colleague's type or specialties | Refused on a demo (D17) | B1 |
+| The other thread leaves a visitor's own seeded original out of lists, by role | The new role words join that list (`DEMO_TEMPLATE_EMAILS`) | B1 |
+| The seeded running case gets old during the day | It starts 40 minutes before the reset that wrote it, and its age shows. The reset on entry after 30 quiet minutes renews it | B4 |
+| Docs screenshots still show "Doctor" | Listed in W3 and retaken with the next screenshot round | W3 |
+| Notices already stored with the word "doctor" | Left as written | W1 |
 
 ## Phases
 
-Each phase is one branch and can merge alone. "Safe now" means it does not wait for the other
-thread.
+One branch per phase, in the order of [Order and pairs](#order-and-pairs). "Other thread" means
+the edge-case audit's files:
 
-### Phase A0: the catalogue, no behaviour change (safe now)
+- chart access: `packages/shared/src/care-team/`, `apps/web/lib/patient/chartAccess*.ts`;
+- profile requests: `packages/shared/src/user/profileChanges.ts`, `apps/web/lib/profile/`,
+  `apps/web/app/api/user/[id]/route.ts`;
+- the per-visitor demo: `apps/web/lib/demo/visitor*.ts`, `session.ts`, `apps/web/app/api/demo/`,
+  `packages/shared/src/demo/types.ts`, the entry card and the phone's demo panel.
 
-- [ ] `packages/shared/src/specialties/` (`catalogue.ts`, `index.ts`, tests) with the
-  orthopedics group only; export from the package index
-- [ ] `apps/web/lib/auth.ts` (both filters) and
-  `apps/web/components/user-profile/viewModel/schema.ts` use `isKnownSpecialty`
-- [ ] A test that the catalogue's orthopedic names equal `DoctorSpecialties`, and that every
-  name is free of `"` and `%` (the phone filters with `LIKE`, see "Where the values live")
-- **After it**: nothing a user can see. Migration: none. Sync: none.
-- **Done when**: web, shared and mobile checks are unchanged; `rg DoctorSpecialtyList` finds no
-  validation outside the catalogue and `profileChanges.ts`.
+### T1 · `feat/specialty-tables` · server
 
-### Phase A1: groups an organization can switch (waits for `feat/admin-device-settings` and `feat/profile-requests-followups` on `main`)
+- **After it:** nothing a person can see. The tables exist, hold today's data and stay equal to
+  the arrays.
+- **Files:** `apps/web/db/schema/specialties.ts` (new), `schema/index.ts`, one migration (tables,
+  backfill, functions, triggers), `apps/web/lib/specialties/` (new: built-in rows, `ensure`, the
+  in-step check), the baseline, `lib/backup/columnMaps.ts`, `lib/demo/resetPlan.ts`,
+  `apps/web/scripts/` (a read-only report: unmatched names, app versions in use).
+- **Tests:** on a scratch database: backfill equals the arrays; each mirror rule; unmatched names
+  kept; no array differs before and after; a database built from the baseline gets the built-in
+  rows; the demo reset leaves the two in step; a restore of a dump made before T1.
+- **Migration:** one. **Sync rules:** none. **Auth:** none.
+- **Released apps:** no difference. **New app build:** no.
+- **Other thread:** the lists in `resetPlan.ts` only.
+- **Done when:** `specialties_in_step()` returns nothing after the database tests, the demo seed
+  and a reset. If it does not fit one run: ship tables, backfill and built-in rows first, the
+  mirror second; nothing reads the tables until T2.
 
-- [ ] Add the `anesthesia` and `mental_health` groups to the catalogue
-- [ ] `organization_profile.specialty_groups` (one migration, generated); `specialtyGroups` in
-  `/api/org/profile`; `PublicOrgProfile` in `packages/shared/src/org/types.ts`
-- [ ] Admin section **Specialties**: tick the primaries this organization uses, with the Beta
-  mark (D7) and the count of people and patients per group. Four places for a new section:
-  `packages/shared/src/admin/constants.ts`, `sectionRegistry.ts`, a rule per route in
-  `apps/web/lib/demo/policy.ts`, and `apps/web/lib/demo/adminSections.ts` (a demo shows it locked)
-- [ ] One check for every route that stores specialties: `checkGatedValue` reads the catalogue
-  and the organization's groups; sign-up and admin "create user" call it (F3); the patient routes
-  refuse a name whose group does not tag patients
-- [ ] Demo seed: the demo organization has its seeded groups on; `SEED_VERSION`
-- **After it**: an admin can switch a group on; nothing offers the new names yet except the API.
-- **Tests**: catalogue, the routes (allowed, refused, a held name of a switched-off group kept),
-  the admin section's render test, demo policy tests.
-- **Sync**: none. **Old apps**: unchanged.
+### T2 · `feat/specialty-catalogue` · server
 
-### Phase A2: two-level pickers on the web (after A1)
+- **After it:** an admin can switch Anesthesia and Mental health on (Beta); every route that
+  stores a specialty accepts exactly the names in use.
+- **Files:** `packages/shared/src/specialties/` (new: types, `fieldOf`, `optionsFor`),
+  `packages/shared/src/org/types.ts`, `apps/web/lib/org/index.ts` (`specialtyFields` in the
+  profile), `profileChanges.ts` (`checkGatedValue` takes the list), `apps/web/lib/auth.ts` (the
+  two filters), the sign-up and admin create-user routes, the patient routes; admin section
+  **Specialties** (`packages/shared/src/admin/constants.ts`,
+  `apps/web/components/adminDashboard/sectionRegistry.ts`, two routes, `lib/demo/policy.ts`,
+  `lib/demo/adminSections.ts`); the demo seed switches all three on.
+- **Tests:** the routes (in use, not in use, a held name of a switched-off field kept); "names
+  overlap equals rows overlap"; the section's render and policy tests.
+- **Migration:** none if the built-in rows cover it. **Sync rules:** none. **Auth:** the session
+  keeps a person's specialties by the list instead of the enum: tested with a session of each kind.
+- **Released apps:** show a new name as text. **New app build:** no.
+- **Other thread:** `profileChanges.ts`, `policy.ts`, `adminSections.ts`, `admin/constants.ts`.
 
-- [ ] Sign-up, profile, request dialog, admin create and edit: primary first, then sub-specialty
-- [ ] Patient specialty cell, create patient, CSV import: groups that tag patients only
-- [ ] Dashboard filter and statistics: grouped by primary, organization's groups only
-- [ ] User docs: the five pages that print the enum, `roles.mdx`, `status-and-limits.mdx`,
-  roadmap; the site's dialog
-- **After it**: on the web, a mental-health organization sees no orthopedic names.
+### T3 · `feat/specialty-pickers-web` · web
 
-### Phase A3: the same on the phone (after A2; needs an app release)
+- **After it:** on the web, people and patients are given a field, then a specialty; an
+  organization that only uses mental health sees no orthopedic names.
+- **Files:** sign-up, profile, the request dialog, admin create and edit, the patient specialty
+  cell, create patient, CSV import, the dashboard filter, the three statistics routes.
+- **Tests:** render tests per picker; a browser look, light and dark.
+- **Migration, sync rules, auth:** none. **Released apps:** no difference. **New app build:** no.
+- **Other thread:** the profile request dialog.
+- If it does not fit one run: people's pickers first, patients' pickers and statistics second.
 
-- [ ] The phone reads `specialtyGroups` from the cached organization profile
-  (`apps/mobile/src/utils/orgProfile.ts`) and draws every picker from the catalogue
-- [ ] Files: `SpecialtyPickerSheet.tsx`, `ProfileChangeRequestSheet.tsx`, `ProfileStep.tsx`,
-  `CreateUserView.tsx`, `FilterSheet.tsx`, `useAvailableSpecialties.ts`, `SinglePatientForm.tsx`,
-  `BulkPatientCard.tsx`, `csvParser.ts`
-- **Old apps**: keep the eight names; see Edge cases.
+### T4 · `feat/specialty-writes` · server
 
-### Phase A4: provider type on accounts (after A1; the "specialty and provider type" part of the anesthesia plan's D11)
+- **After it:** nothing new to see. Every write of a specialty goes through one module, by id,
+  and an old client cannot drop what it cannot see (D8).
+- **Files:** `apps/web/lib/specialties/assign.ts` (new); the user, profile-request, sign-up,
+  create-user and patient routes, which accept `specialtyIds` beside names.
+- **Tests:** per route, by id and by name; D8 with and without the header; the other thread's
+  `chartAccessRoutes.test.ts` unchanged and green.
+- **Migration:** none. **Sync rules:** none. **Auth:** who may change specialties is not changed.
+- **Released apps:** can add and remove the eight names only. **New app build:** no.
+- **Other thread:** `apps/web/app/api/user/[id]/route.ts`, `lib/profile/adminGatedChanges.ts`,
+  the profile-request routes. Tell that thread before starting.
 
-- [ ] `users.provider_type`, the request field, the profile log line; shown on profile, staff
-  list and as the default in the case's staff form
-- [ ] Sign-up asks it when the Anesthesia specialty is picked
-- [ ] Update `docs/features/anesthesia/README.md` (D11, the Phase 1 checklist line, the roadmap
-  line in `apps/docs/content/docs/about/roadmap.mdx`). The care-team role and the theatre-list
-  access rule stay with the anesthesia plan.
+### T5 · `feat/specialty-pickers-phone` · phone
 
-### Phase A5: first screens per primary (after A2; each row of the table above is its own small change)
+- **After it:** the phone's pickers and filters show the organization's fields and specialties,
+  offline too.
+- **Files:** `apps/mobile/src/utils/orgProfile.ts`, `SpecialtyPickerSheet.tsx`,
+  `ProfileChangeRequestSheet.tsx`, `ProfileStep.tsx`, `CreateUserView.tsx`, `FilterSheet.tsx`,
+  `useAvailableSpecialties.ts`, `SinglePatientForm.tsx`, `csvParser.ts`; the header of D8.
+- **Tests:** unit tests; the simulator against a local server with a field switched on and off.
+- **Migration, sync rules, auth:** none. **New app build:** yes.
+- **Other thread:** `ProfileChangeRequestSheet.tsx`.
 
-### Phase A6: an admin-edited list (option B). Not planned until an organization asks.
+### T6 · `feat/specialty-admin-edit` · server and web (later)
 
-### Phase B1: the server's choice (waits for `feat/demo-per-visitor` on `main`; needs A0)
+An admin adds, renames and retires specialties and maps unmatched names. Tests rename a specialty
+and check that chart access verdicts stay the same.
 
-- [ ] `demo.entry` in the profile; `DemoInfo` in `packages/shared/src/demo/types.ts`
-- [ ] `parseDemoChoice` beside `parseDemoRole`; `enterDemo` takes the choice; one account per
-  visitor, made from the pick, with admin rights (D8); `demo.roles` back to `["admin"]`, `doctor`
-  accepted (D9)
-- [ ] D10 in `apps/web/app/api/user/[id]/route.ts` and the request approval route, listed in
-  `NARROWED_IN_ROUTE`
-- [ ] Rewrite the three lines of F13 and the demo contract's sections 1, 2 and 7
-- **Tests**: the closed lists (every wrong shape is 400), a new and a returning visitor, the
-  seeded accounts stay as seeded, the blocked routes stay blocked with a doctor's and a triage
-  session, the reset keeps it so; a status-code pass against a local demo server.
-- **After it**: nothing new on screen (clients still send no choice); the API takes one.
+### T7, R · not planned
 
-### Phase B2: the web card (after B1)
+Removing the arrays, and renaming stored values. Their conditions are in the sections above.
 
-- [ ] `EnterDemoCard.tsx` as W1 to W3; the Profile line W4; render tests; screenshots light and
-  dark; user docs sentence in `beta-features.mdx`
+### W1 · `feat/clinician-word` · shared and web
 
-### Phase B3: the phone panel (after B1; needs an app release)
+- **After it:** staff read "Clinician" on the web, in notices and in messages the server writes.
+- **Files:** `ACCOUNT_TYPE_LABELS`; the strings of F9 in `packages/shared/src` and `apps/web`; a
+  display map for the group chat titles; tests that assert the old words.
+- **Not changed:** stored values, routes, export values, texts patients read (until Q40).
+- **Tests:** a test that no staff-facing string in the two packages says "doctor" outside an
+  allow-list; the existing suites.
+- **Migration, sync rules, auth:** none. **Released apps:** keep their own words. **New app
+  build:** no.
+- **Other thread:** message strings in `profileChanges.ts` and `help-content.ts` only.
 
-- [ ] `ServerChoiceScreen.tsx` (Continue opens the panel), `LoginScreen.tsx` (P2, P3),
-  `demoEntry.ts`, the Profile line P4; delete `origin/demo-card-doctor` after the merge
+### W2 · `feat/clinician-word-phone` · phone (after W1)
 
-### Phase B4: seeded people for the new groups (after A1 and B1)
+The same for `apps/mobile/src` (33 lines, 22 files) and its tests. **New app build:** yes.
 
-- [ ] One seeded anesthesia provider (on the sample case's patient); mental health when Q32 says
-- [ ] `SEED_VERSION`; `seed.test.ts`
+### W3 · `docs/clinician-word` · docs and site (after W1)
 
-### Interim Phase Bi: fixed seeded accounts per pick (only if `feat/demo-per-visitor` slips)
+200 lines in 44 pages, 17 on the site. The section "Clinicians" becomes "Staff guides" (the
+address `/clinicians/` stays); "Getting started: doctors" becomes "Getting started: clinicians".
+Lists the screenshots that still show the old word.
 
-As described under "If the per-visitor account is not there yet". Safe now, but thrown away
-later: start it only on Kyle's word.
+### E1 · `feat/phone-start-here` · phone
+
+- **After it:** on a phone with the anesthesia record on, a clinician has **Start here** in
+  Settings, with the anesthesia steps and the **Emergency manual**, without opening a chart. The
+  chart's button is unchanged (D18).
+- **Files:** `apps/mobile/src/components/start-here/` (new),
+  `apps/mobile/src/screens/settings/SettingsSheet.tsx`; it reuses `EmergencyManualEntry.tsx`.
+- **Tests:** unit tests; the simulator, light and dark, a small and a large iPhone.
+- **Migration, sync rules, auth:** none. **New app build:** yes.
+- **Other thread:** none.
+- Until T5 it shows to every Doctor account while the feature is on; from T5, by field. Steps
+  that need seeded data (the sample case) show only on a demo.
+
+### A1 · `feat/anesthesia-wanted` · server and web (after T2)
+
+- **After it:** triage or a care-team clinician marks a patient "Anesthesia wanted" on the web;
+  anesthesia clinicians see and open that patient; the chart says whether it was answered.
+- **Files:** `packages/shared/src/care-team/specialty-change.ts` (the one-tag rule),
+  `apps/web/lib/patient/chartAccessDb.ts` (`denySpecialtyChange`), the Anesthesia section on the
+  web chart, the specialty cell's label, `docs/features/anesthesia/contract.md`, user docs.
+- **Tests:** who may add and remove the tag, per kind of account; that no other specialty can
+  ride along; the notice; the three chart lines.
+- **Migration:** none. **Sync rules:** none. **Auth:** widens who may change one specialty on a
+  patient, and through it who opens the chart: the lead reviews this one alone.
+- **Released apps:** show the chip as "Anesthesia". **New app build:** no.
+- **Other thread:** `specialty-change.ts`, `chartAccessDb.ts`. Agree the rule with that thread
+  first.
+
+### A2 · `feat/anesthesia-wanted-phone` · phone (after A1 and T5)
+
+**Ask for anesthesia** on the Anesthesia bar, the chip, the three lines. **New app build:** yes.
+
+### P1 · `feat/provider-type` · server and web (after T2)
+
+`provider_types`, `users.provider_type_id`, the request field, the profile log line; shown on the
+profile, the staff list and as the default in a case's staff form. One migration; not synced.
+Updates D11 in the anesthesia plan. **Other thread:** the profile request files.
+
+### B1 · `feat/demo-entry-choice` · server
+
+- **After it:** nothing new on screen. The demo's API takes the choices, says whether a visitor is
+  known, and switches a visitor's own admin rights.
+- **Files:** `packages/shared/src/demo/types.ts` (`entry`, the role words), `lib/demo/info.ts`,
+  `session.ts`, `visitors.ts`, `app/api/demo/session/route.ts`, `app/api/demo/visitor/route.ts`
+  and `app/api/demo/me/route.ts` (new), `leave/route.ts` (the cookie), `lib/auth.ts` (the demo
+  provider's fields), `lib/demo/policy.ts`, D17 in the user routes; the demo contract, sections 1,
+  2 and 7; the three lines of F20.
+- **Tests:** every wrong shape is 400; a new, a returning and a resumed visitor; admin rights on
+  and off on the copy and never on a seeded account; the old `admin` and `doctor` requests
+  unchanged; blocked routes stay blocked for every kind; the reset keeps it; a status-code pass
+  against a local demo.
+- **Migration:** none (the role column fits the new words). **Sync rules:** none. **Auth:** yes,
+  entry and session code: small, closed, the lead reviews it alone.
+- **Released apps:** no difference. **New app build:** no.
+- **Other thread:** nearly every file. Do it when that thread is not in the demo, and say so first.
+- Orthopedic specialties come from today's list until T2; the other two kinds appear with B4, B5.
+
+### B2 · `feat/demo-wizard-web` · web (after B1)
+
+`apps/web/components/demo/EnterDemoCard.tsx` as S0 to S3, the fast path and R; the Profile box.
+Render tests; screenshots light and dark. **Other thread:** the entry card.
+
+### B3 · `feat/demo-wizard-phone` · phone (after B1)
+
+`ServerChoiceScreen.tsx` (Continue opens the panel), `LoginScreen.tsx`, `demoEntry.ts`,
+`demoVisitor.ts`, the Profile box. **New app build:** yes. **Other thread:** the demo panel.
+
+### B4 · `feat/demo-anesthesia-seed` · server (after T2 and A1)
+
+- **After it:** a visitor who picks Anesthesia finds a signed case, a running one, one in
+  recovery, a planned one with a **Ready** assessment, and a patient who is "Anesthesia wanted ·
+  Not answered yet".
+- **Files:** `lib/demo/seed.ts` (one seeded anesthesia clinician, the tags), `anesthesiaSample.ts`
+  (three more cases), `SEED_VERSION`, `seed.test.ts`.
+- **Rules kept (F16):** no new dose number, no limit table picked, readings plain made-up numbers,
+  every person invented. The made-up record **needs a clinician** to look at it, like the first.
+- **Other thread:** none beyond the seed.
+
+### B5 · `feat/demo-mental-health-seed` · server and docs (after T2)
+
+The seeded clinician and patient of [Mental health in the demo](#mental-health-in-the-demo), a
+short docs page "Mental health (beta)" that says what exists and what does not, `SEED_VERSION`.
+
+### B6 · `feat/start-here` · web, then phone (after B2, B3, E1)
+
+"Start here" for every kind on the web; the other kinds on the phone; opened after entering when
+asked for. Two runs: web, phone.
+
+### Order and pairs
+
+The two columns of a row can run at the same time: they share no file.
+
+| Wave | Web/server worktree | Phone worktree |
+| --- | --- | --- |
+| 1 | T1, then W1 | E1 |
+| 2 | B1, then T2 | W2 |
+| 3 | B2, then T3 | B3 |
+| 4 | A1, then B4 and B5 | T5 |
+| 5 | T4, P1, W3, B6 (web) | A2, B6 (phone) |
+| Later | T6 | |
+
+Phases with a migration (T1, P1) and phases that touch entry or access (B1, A1) are pushed one at
+a time. B1 comes before T2 so the wizard is not held up by the tables.
+
+## First wave
+
+| Phase | Branch | Brief |
+| --- | --- | --- |
+| T1 | `feat/specialty-tables` | Add the four specialty tables with built-in rows, backfilled from `users.doctor_specialty` and `patients.specialties`. Keep tables and arrays equal in both directions with database triggers; unmatched names are kept. Nothing reads the tables yet and no array may change. Prove it on a scratch database, including one built from the baseline and a demo reset. One migration; no sync rule, phone or chart access change |
+| W1 | `feat/clinician-word` | Staff read "Clinician" instead of "Doctor" on the web and in every text the server writes. Change the label map and the strings in `packages/shared/src` and `apps/web`; add a display map for the stored group chat titles. No stored value, route, export value or patient-facing text changes (Q40 decides those). Add a test that keeps the old word out of staff-facing strings. No phone code |
+| E1 | `feat/phone-start-here` | On the phone, add **Start here** to Settings for clinicians while the anesthesia record is on: the anesthesia steps of this plan and the **Emergency manual**, opened with the existing viewer. The chart's button stays as it is. Build it as one component that takes its content by kind of account. Simulator look on a small and a large iPhone, light and dark. No server change |
 
 ## Risks
 
 | Risk | What limits it |
 | --- | --- |
-| Clinical: the product names a field (mental health) no practitioner has looked at | D7: marked Beta until one has; no clinical content in this plan |
-| Clinical: who may chart anesthesia | Unchanged (F9). The provider type is a label and a default, not a permission |
-| Access: a specialty change opens more charts | Unchanged rule (admin or approved request, logged). New names open nothing until a patient carries them, and "Anesthesia" is never on a patient (D4) |
-| Demo misuse | The pick is two words from server lists; a visitor changes only their own account; the other thread's limits; the nightly reset |
-| Old app versions | D1: nothing they read changes. Their pickers stay orthopedic until they update |
-| The other thread's concurrent changes | "Coordinating with"; each phase names what it waits for; no migration numbers written down |
-| The list in code needs a release to grow | Accepted for now; A6 is the way out |
+| The tables and the arrays disagree | The database keeps them (D2); one query proves it; it runs in tests and after the demo reset |
+| A released app loses or mangles a specialty | D8; the stage table; reading the versions in use before T4 |
+| Access widens by accident | Part T edits no chart access code. A1 is the one deliberate widening: one tag, care-team clinicians only, recorded, reviewed alone |
+| Clinical: a field nobody reviewed looks finished | Beta on the field everywhere; no clinical content added; the lists of questions for clinicians |
+| Clinical: seeded anesthesia data read as an example | The rules of F16; the review list |
+| Demo misuse | Closed lists; a visitor changes only their own account; the other thread's limits; the nightly reset |
+| Two threads in the same files | Each phase names the files; B1, A1 and T4 start only after telling the other thread |
+| Before outside testers or a store submission | Revisit wording that could read as a clinical claim (Beta fields), and whether the first store build should already read the tables |
+
+## Decided by the plan, say if you disagree
+
+- The two array columns stay as database-kept copies (Q41 asks; the plan assumes yes).
+- Stored values are not renamed (phase R is not scheduled).
+- No admin switch for "two fields per person" (Q36): not until someone needs it.
+- The emergency manual's chart button is not narrowed by specialty (D18).
+- Exports and the user CSV keep the stored word `Doctor`; screens say Clinician.
+- The docs section "Clinicians" becomes "Staff guides".
+- The demo keeps the other thread's model, one copy per id and role (D14).
+- "Start fresh" lets the earlier demo account go at once (D16).
+- Mental health in the demo keeps the surgical status and says so, instead of hiding it.
+- The seeded anesthesia cases add no dose and pick no limit table; the visitor does both.
+- Provider type is per field and not synced (D13).
+- Whoever may add the "Anesthesia wanted" tag may remove it.
 
 ## Open questions
 
-On the anesthesia board, section "Specialties and demo entry". Work is never blocked: each has a
-default.
+On the anesthesia board, section "Specialties and demo entry". Only what the first wave needs.
 
 | # | Question | Default |
 | --- | --- | --- |
-| Q29 | How far to change the database for the two levels | Option A: keep the columns, add the list and one organization setting |
-| Q30 | A nurse anesthetist or a therapist is account type "Doctor" with a provider type. Keep the word "Doctor" on screen? | Keep "Doctor" for now |
-| Q31 | Demo: admin rights for a doctor too? | Yes, for everyone; no switch |
-| Q32 | Mental health in the demo now? | Not until the first content from that organization exists |
-| Q33 | Phone: after Continue, stop at "Who do you want to be?" | Yes, with Triage preselected |
-| Q34 | A returning visitor | Comes back as they left; Profile changes it |
-| Q35 | May triage put "Anesthesia" on a patient? | No: a staff specialty only |
-| Q36 | One person, two primary specialties? | Allowed, within today's limit of two |
+| Q40 | Texts that patients read say "your doctor", and the printed prescription says "Prescribing Doctor". Change them too? | Keep them as they are |
+| Q41 | Specialties move to tables. Keep the two old columns as copies the database keeps in step? | Yes, keep them |
 
 ## Rules for agents working on this
 
-- Read `docs/audits/edge-case-audit.md` and that thread's status before each phase; rebase on
-  `main`; never plan or build over its files without checking what it has in flight.
-- Do not change `users.doctor_specialty`, `patients.specialties`, the sync rules or
-  `hasSpecialtyOverlap` under this plan.
-- A clinical name is added to the catalogue only with the name of the clinician who gave it, in
-  the commit body.
-- The demo's choice stays words from server lists. No id, e-mail or free text in the entry
-  request, ever. Tests send the wrong shapes.
+- Read `docs/audits/edge-case-audit.md` and that thread's tracker item before each phase; rebase
+  on `main`; tell the lead before touching a file listed under "Other thread".
+- Part T never edits chart access code, the sync rules or the phone's database schema.
+- A clinical name enters the built-in rows only with the name of the clinician who gave it, in the
+  commit body.
+- The demo's choices stay words from server lists. Tests send the wrong shapes.
 - A new route under `apps/web/app/api/demo` or `/api/admin` needs its demo policy rule; a seed
   change needs `SEED_VERSION`.
-- One migration per phase at most, generated, never numbered in a commit message.
+- One migration per phase at most, generated, never numbered in a plan or a commit message.
 - Made-up people only. No 32+ character literals. Never edit a `CLAUDE.md` or `AGENTS.md`.
-- New edge cases go into the tables above in the same branch.
+- Nothing of the emergency manual's content is retyped anywhere.
+- New edge cases go into the table above in the same branch.
 
 ## Tracking
 
 | Phase | Status |
 | --- | --- |
-| A0 catalogue | Not started. Safe to start now |
-| A1 groups per organization | Waits for `feat/admin-device-settings` and `feat/profile-requests-followups` |
-| A2 web pickers | After A1 |
-| A3 phone pickers | After A2; app release |
-| A4 provider type | After A1 |
-| A5 first screens | After A2 |
-| B1 server choice | Waits for `feat/demo-per-visitor`; needs A0 |
-| B2 web card | After B1 |
-| B3 phone panel | After B1; app release |
-| B4 seeded people | After A1 and B1 |
+| T1 tables and mirror | Not started. First wave |
+| W1 "Clinician", shared and web | Not started. First wave (Q40 sets its edge) |
+| E1 phone "Start here" with the manual | Not started. First wave |
+| B1, T2, W2 | Wave 2 |
+| B2, T3, B3 | Wave 3 |
+| A1, B4, B5, T5 | Wave 4 |
+| T4, P1, W3, A2, B6 | Wave 5 |
+| T6 | Later |
+| T7, R | Not planned |
 
-Next task: Kyle's answers to Q29 to Q36, then Phase A0.
+Next task: Kyle's answers to Q40 and Q41, then the first wave.
