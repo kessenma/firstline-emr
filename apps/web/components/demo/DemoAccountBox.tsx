@@ -107,7 +107,7 @@ export function DemoAccountBox() {
           {/* A plain link to a place on this page: the section opens itself when asked for. */}
           <a
             href={`#${START_HERE_ANCHOR}`}
-            className="rounded-sm font-medium text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             data-demo-start-here-link
           >
             {T.startHere}

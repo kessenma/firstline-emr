@@ -5,6 +5,9 @@
 // (StartHereCard.tsx) and in Profile (StartHereProfile.tsx). One component for every kind of
 // account (docs/features/specialties-and-demo-entry, D19); what it says is in ./startHere.ts.
 //
+// The app's own style for a link is larger than the text around it, so each link here says
+// its size.
+//
 // The steps are a numbered list. A step's link is an ordinary link, so the keyboard reaches
 // it and a screen reader reads its words; a link to the page the reader is on is not drawn.
 
@@ -14,7 +17,7 @@ import { BetaBadge } from "@/components/patient-chart/anesthesia/BetaBadge";
 import { START_HERE_INTRO, START_HERE_TEXT as T, type ShownGuide, type ShownStartHere, type ShownStep } from "./startHere";
 
 const linkClass =
-  "inline-flex items-center gap-1 rounded-sm font-medium text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 function Step({ step, currentPath }: { step: ShownStep; currentPath: string | null }) {
   // The page a reader is already on needs no link to it.

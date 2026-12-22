@@ -45,9 +45,19 @@ export function StartHereProfile({
       section.current?.scrollIntoView({ block: "start" });
       heading.current?.focus({ preventScroll: true });
     };
+    // A link to this place pressed again while the address already names it changes no
+    // address, so the browser tells nobody: listen for the press itself.
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (link?.getAttribute("href") === `#${START_HERE_ANCHOR}`) window.setTimeout(openIfAsked, 0);
+    };
     openIfAsked();
     window.addEventListener("hashchange", openIfAsked);
-    return () => window.removeEventListener("hashchange", openIfAsked);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", openIfAsked);
+      document.removeEventListener("click", onClick);
+    };
   }, [has]);
 
   if (!shown) return null;

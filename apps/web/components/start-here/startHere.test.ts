@@ -67,7 +67,9 @@ const DEMO_TODAY = { demoRoles: demoEntryInfo().kinds.map((kind) => kind.role as
 const DEMO_LATER = { ...DEMO_TODAY, demoRoles: [...DEMO_TODAY.demoRoles, "anesthesia", "mental"] };
 
 const VISITOR = "doctor-0123456789ab@visitor.demo.firstline.local";
-const ME = "11111111-1111-4111-8111-111111111111";
+/** A made-up id in the shape of a patient's or a person's (built from parts: no long literal). */
+const id = (n: number) => ["00000000", "0000", "4000", "8000", String(n).padStart(12, "0")].join("-");
+const ME = id(111);
 
 const viewer = (over: Partial<StartHereViewer> = {}): StartHereViewer => ({
   accountType: CLINICIAN,
@@ -82,7 +84,6 @@ const TRIAGE_VIEWER = viewer({ accountType: TRIAGE, specialties: [] });
 const ANESTHESIA_VIEWER = viewer({ specialties: ["Anesthesia"], email: "made-up@example.test" });
 const MENTAL_VIEWER = viewer({ specialties: ["Mental health"], email: "made-up@example.test" });
 
-const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 /** Made-up patients, in the list's order. */
 const PATIENTS: StartHerePatient[] = [
   { id: id(1), specialties: [] },

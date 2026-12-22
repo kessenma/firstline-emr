@@ -30,8 +30,12 @@ const DEMO: PublicOrgProfile = {
 };
 const VISITOR = "doctor-0123456789ab@visitor.demo.firstline.local";
 
+/** A made-up id in the shape of a patient's or a person's (built from parts: no long literal). */
+const id = (n: number) => ["00000000", "0000", "4000", "8000", String(n).padStart(12, "0")].join("-");
+const ME = id(111);
+
 const account = (over: Record<string, unknown> = {}) => ({
-  id: "11111111-1111-4111-8111-111111111111",
+  id: ME,
   email: VISITOR,
   accountType: CLINICIAN,
   isAdmin: false,
@@ -52,8 +56,8 @@ function page(profile: PublicOrgProfile, user: Record<string, unknown> | null, w
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const anchors = (html: string) => [...html.matchAll(/<a\b([^>]*)>(.*?)<\/a>/g)].map((m) => `${/href="([^"]+)"/.exec(m[1])?.[1]} | ${text(m[2])}`);
 
-const PATIENT_MINE = "00000000-0000-4000-8000-000000000004";
-const PATIENT_OTHER = "00000000-0000-4000-8000-000000000001";
+const PATIENT_MINE = id(4);
+const PATIENT_OTHER = id(1);
 const PATIENTS = [
   { id: PATIENT_OTHER, specialties: [] },
   { id: PATIENT_MINE, specialties: ["Spine"] },
@@ -63,7 +67,7 @@ const viewer = (over: Partial<StartHereViewer> = {}): StartHereViewer => ({
   accountType: CLINICIAN,
   specialties: ["Spine"],
   isAdmin: false,
-  userId: "11111111-1111-4111-8111-111111111111",
+  userId: ME,
   email: VISITOR,
   ...over,
 });

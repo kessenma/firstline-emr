@@ -86,7 +86,7 @@ export function StartHereCard({
       <p className="mt-4 text-xs text-muted-foreground">
         <Link
           href={START_HERE_PROFILE_PATH}
-          className="rounded-sm underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-xs text-muted-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {T.alsoInProfile}
         </Link>
