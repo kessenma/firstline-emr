@@ -334,10 +334,20 @@ describe('the same answers for the same choices', () => {
       }
     }
     // Text that is not three plain choices is not offered, by either.
-    for (const text of ['', 'x', '[]', 'null', '{"role":"doctor"}', '{"adminRights":"yes","role":"triage"}', '{"adminRights":true,"role":"triage","specialty":"Spine"}', '{"adminRights":true,"role":"pilot"}', `{"adminRights":true,"role":"triage","x":"${'y'.repeat(300)}"}`]) {
+    for (const text of ['', 'x', '[]', 'null', '{"role":"doctor"}', '{"adminRights":"yes","role":"triage"}', '{"adminRights":true,"role":"triage","specialty":"Spine"}', '{"adminRights":true,"role":"pilot"}', '{"adminRights":true,"role":"doctor","specialty":"Pediatrics"}', '{"adminRights":false,"role":"doctor"}', `{"adminRights":true,"role":"triage","x":"${'y'.repeat(300)}"}`]) {
       const store = { getItem: () => text, setItem: () => {} };
       expect([text, four(phone.rememberedAnswers(store, TODAY))]).toEqual([text, four(web.rememberedAnswers(store, TODAY))]);
     }
+    // A name the server no longer lists, or none for a kind that needs one: not offered.
+    const kept = (text: string) => ({ getItem: () => text, setItem: () => {} });
+    expect(phone.rememberedAnswers(kept('{"adminRights":true,"role":"doctor","specialty":"Pediatrics"}'), TODAY)).toBeNull();
+    expect(phone.rememberedAnswers(kept('{"adminRights":false,"role":"doctor"}'), TODAY)).toBeNull();
+    expect(four(phone.rememberedAnswers(kept('{"adminRights":false,"role":"doctor","specialty":"Spine"}'), TODAY))).toEqual({
+      adminRights: false,
+      label: 'Clinician',
+      role: 'doctor',
+      specialty: 'Spine',
+    });
     const broken = {
       getItem: () => {
         throw new Error('no store');
