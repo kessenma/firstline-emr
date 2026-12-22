@@ -50,7 +50,7 @@ export async function sendSpecialtyNotification({
         if (userSettings.length === 0) {
             setToast({
                 title: "No Recipients Found",
-                description: `No doctors found with specialty ${specialty} who speak ${patientLanguage}.`,
+                description: `No clinicians found with specialty ${specialty} who speak ${patientLanguage}.`,
                 variant: "default",
             })
             return false
@@ -73,14 +73,14 @@ export async function sendSpecialtyNotification({
         if (notifiedCount > 0) {
             setToast({
                 title: "Notifications Sent",
-                description: `Notifications sent to ${notifiedCount} doctors for ${specialty}`,
+                description: `Notifications sent to ${notifiedCount} clinicians for ${specialty}`,
                 variant: "success",
             })
             return true
         } else {
             setToast({
                 title: "No Notifications Sent",
-                description: `No doctors with specialty ${specialty} were notified.`,
+                description: `No clinicians with specialty ${specialty} were notified.`,
                 variant: "default",
             })
             return false
@@ -89,7 +89,7 @@ export async function sendSpecialtyNotification({
         console.error("Error sending specialty notification:", error)
         setToast({
             title: "Notification Failed",
-            description: "Could not notify doctors with this specialty.",
+            description: "Could not notify clinicians with this specialty.",
             variant: "destructive",
         })
         return false

@@ -1,5 +1,6 @@
 // apps/web/components/user-profile/ProfileFields.tsx
 "use client"
+import { accountTypeWord } from "@firstline/shared/patient";
 import { Info } from "lucide-react"
 import { useState } from "react"
 import { dobDisplay } from "@/lib/patients/dobDisplay"
@@ -67,9 +68,10 @@ export function ProfileFields({
                         fieldName="accountType"
                         fieldLabel="Account Type"
                         choices={[...STORED_ACCOUNT_TYPES]}
+                        choiceLabel={accountTypeWord}
                     />
                 ) : (
-                    <ProfileField label="Account Type" value={profile.accountType} isEditing={false} email={profile.email || undefined} />
+                    <ProfileField label="Account Type" value={accountTypeWord(profile.accountType)} isEditing={false} email={profile.email || undefined} />
                 )}
                 {isAdmin && (
                     <div onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>

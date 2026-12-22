@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     if (!doctorSettings || doctorSettings.length === 0) {
       return NextResponse.json(
         {
-          error: "No doctors found with the specified specialty and country",
+          error: "No clinicians found with the specified specialty and country",
           totalCount: 0,
           emailCount: 0,
         },
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
           email: matched.email,
           name:
             [matched.firstName, matched.lastName].filter(Boolean).join(" ") ||
-            "Doctor",
+            "Clinician",
           pushNotificationsEnabled:
             setting.pushNotificationsEnabled ?? false,
         };
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
     if (mappedSettings.length === 0) {
       return NextResponse.json(
         {
-          error: "No active doctors found with the specified specialty",
+          error: "No active clinicians found with the specified specialty",
           totalCount: 0,
           emailCount: 0,
         },

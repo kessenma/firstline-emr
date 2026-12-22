@@ -35,7 +35,7 @@ export function getRecipientTabs(
   const specialty = patientSpecialty?.trim();
   return [
     { id: 'triage', label: 'Triage', iconName: 'Users', disabled: false },
-    { id: 'doctors', label: 'Doctors', iconName: 'Stethoscope', disabled: false },
+    { id: 'doctors', label: 'Clinicians', iconName: 'Stethoscope', disabled: false },
     {
       // Labelled with the specialty itself once assigned, so the tab says what
       // it will actually show.

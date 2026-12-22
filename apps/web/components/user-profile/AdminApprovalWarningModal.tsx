@@ -24,7 +24,7 @@ interface AdminApprovalWarningModalProps {
 }
 
 const fieldDisplayNames: Record<string, string> = {
-  doctorSpecialty: 'Doctor Specialty',
+  doctorSpecialty: 'Clinician Specialty',
   accountType: 'Account Type',
 };
 

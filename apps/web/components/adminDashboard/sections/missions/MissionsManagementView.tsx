@@ -1,5 +1,6 @@
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useRef, useMemo } from "react";
 import { Table } from "@/components/ui/Table/Table";
 import { Button } from "@/components/ui/button";
@@ -1242,7 +1243,7 @@ export default function MissionsManagementView() {
                         {member.firstName} {member.lastName}
                       </p>
                       <p className="text-xs text-muted-foreground">{member.email}</p>
-                      <p className="text-xs text-muted-foreground">{member.accountType}</p>
+                      <p className="text-xs text-muted-foreground">{accountTypeWord(member.accountType)}</p>
                     </div>
                     <Button
                       size="sm"
@@ -1334,7 +1335,7 @@ export default function MissionsManagementView() {
                           {user.firstName} {user.lastName}
                         </p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {user.email} {user.accountType ? `· ${user.accountType}` : ""}
+                          {user.email} {user.accountType ? `· ${accountTypeWord(user.accountType)}` : ""}
                         </p>
                       </div>
                     </button>

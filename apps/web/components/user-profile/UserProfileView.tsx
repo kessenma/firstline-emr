@@ -764,7 +764,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                               confirmAction
                                   ? (() => {
                                         const open = pendingRequestFor(changeRequests.requests, confirmAction.field)
-                                        return open ? describeGatedValue(open.requestedValue) : null
+                                        return open ? describeGatedValue(open.requestedValue, confirmAction.field) : null
                                     })()
                                   : null,
                           ).description

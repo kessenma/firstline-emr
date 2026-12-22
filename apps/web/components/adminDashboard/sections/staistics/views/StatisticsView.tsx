@@ -17,7 +17,7 @@ const StatisticsView: React.FC = () => {
         <Accordion type="single" collapsible>
             <AccordionItem value="comparison">
                 <AccordionTrigger>
-                    Doctor vs. Patient Comparison
+                    Clinician vs. Patient Comparison
                 </AccordionTrigger>
                 <AccordionContent>
                     <SpecialtySpreadComparisonView />
@@ -33,7 +33,7 @@ const StatisticsView: React.FC = () => {
             </AccordionItem>
             <AccordionItem value="doctorSpread">
                 <AccordionTrigger>
-                    Doctor Specialty Spread
+                    Clinician Specialty Spread
                 </AccordionTrigger>
                 <AccordionContent>
                     <DoctorSpecialtySpreadView />

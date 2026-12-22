@@ -354,7 +354,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                                   Old Value
                                                 </div>
                                                 <div className="break-words text-sm">
-                                                  {formatValue(change.oldValue)}
+                                                  {formatValue(change.oldValue, change.field)}
                                                 </div>
                                               </div>
                                               <div className="bg-card p-2 rounded border border-border">
@@ -362,7 +362,7 @@ export function UserEditLogsView({ onExpandChange }: UserEditLogsViewProps) {
                                                   New Value
                                                 </div>
                                                 <div className="break-words text-sm">
-                                                  {formatValue(change.newValue)}
+                                                  {formatValue(change.newValue, change.field)}
                                                 </div>
                                               </div>
                                               {changeNote(change) && (

@@ -179,7 +179,7 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
         setToast({
           title: "Specialty Updated",
-          description: `${doctorCount} doctor(s) will be notified about this patient.`,
+          description: `${doctorCount} clinician(s) will be notified about this patient.`,
           variant: "default",
         });
       } catch (error) {
@@ -295,7 +295,7 @@ export const SpecialtyCell: React.FC<SpecialtyCellProps> = ({
 
       setToast({
         title: "Specialty Updated",
-        description: `${doctorCount} doctor(s) will be notified about this patient.`,
+        description: `${doctorCount} clinician(s) will be notified about this patient.`,
         variant: "default",
       });
     } catch (error) {

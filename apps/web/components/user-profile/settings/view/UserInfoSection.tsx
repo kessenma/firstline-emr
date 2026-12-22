@@ -1,3 +1,4 @@
+import { accountTypeWord } from "@firstline/shared/patient";
 import ReadOnlyField from "@/components/form/ReadOnlyField"
 import { RoleIcon } from "@/components/ui/RoleIcon"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -82,7 +83,7 @@ export default function UserInfoSection({
                             <ReadOnlyField
                                 fieldName="accountType"
                                 fieldLabel="Account Type"
-                                value={accountType || ""}
+                                value={accountTypeWord(accountType)}
                                 icon={
                                     accountType ? (
                                         <RoleIcon accountType={accountType} className="w-4 h-4 shrink-0" />

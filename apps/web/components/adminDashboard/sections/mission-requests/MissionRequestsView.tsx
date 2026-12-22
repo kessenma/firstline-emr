@@ -1,5 +1,6 @@
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState } from "react";
 import {
   CheckCircle,
@@ -94,7 +95,7 @@ export default function MissionRequestsView() {
         <div className="flex flex-col">
           <span className="font-medium">{value as string}</span>
           <span className="text-xs text-muted-foreground">{request.userEmail}</span>
-          <span className="text-xs text-muted-foreground">{request.userAccountType}</span>
+          <span className="text-xs text-muted-foreground">{accountTypeWord(request.userAccountType)}</span>
         </div>
       ),
     },
@@ -281,7 +282,7 @@ export default function MissionRequestsView() {
               <div className="bg-muted rounded-lg p-4 space-y-1">
                 <p className="font-medium">{selectedRequest.userName}</p>
                 <p className="text-sm text-muted-foreground">{selectedRequest.userEmail}</p>
-                <p className="text-sm text-muted-foreground">{selectedRequest.userAccountType}</p>
+                <p className="text-sm text-muted-foreground">{accountTypeWord(selectedRequest.userAccountType)}</p>
               </div>
 
               <div className="border rounded-lg p-4">

@@ -894,10 +894,10 @@ export function PatientMobileActions({
                     <Stethoscope className="h-5 w-5 text-primary mt-0.5" />
                     <div>
                       <div className="text-sm font-medium text-foreground">
-                        Current Lead Doctor:
+                        Current Lead Clinician:
                       </div>
                       <div className="text-sm text-foreground">
-                        {`${leadSurgeon.firstName || ""} ${leadSurgeon.lastName || ""}`.trim() || "Unknown Doctor"}
+                        {`${leadSurgeon.firstName || ""} ${leadSurgeon.lastName || ""}`.trim() || "Unknown Clinician"}
                       </div>
                     </div>
                   </div>
@@ -908,7 +908,7 @@ export function PatientMobileActions({
                     <Merge className="h-5 w-5 text-primary mt-0.5" />
                     <div>
                       <div className="text-sm font-medium text-foreground">
-                        No Lead Doctor Assigned
+                        No Lead Clinician Assigned
                       </div>
                       <div className="text-sm text-foreground">
                         Select a role to join this patient&apos;s care team.

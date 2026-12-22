@@ -1,6 +1,7 @@
 // apps/web/app/setup/page.tsx
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -527,7 +528,7 @@ export default function SetupPage() {
                             {u.email}
                           </td>
                           <td className="px-3 py-1.5 text-muted-foreground">
-                            {u.accountType}
+                            {accountTypeWord(u.accountType)}
                           </td>
                           <td className="px-3 py-1.5">
                             {u.isAdmin && (

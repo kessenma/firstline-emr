@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/existing-users/UserEditLogsViewModel.ts
 "use client"
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useMemo } from "react"
 import { useSession } from "next-auth/react"
 import { useToast } from "@/components/hooks/useToast"
@@ -77,9 +78,11 @@ export function useUserEditLogsViewModel() {
     // Format field names for display
     const formatFieldName = (field: string) => profileLogFieldLabel(field)
 
-    // Format values for display
-    const formatValue = (value: any) => {
+    // Format values for display. The log keeps the stored values; an account type is shown
+    // by its word.
+    const formatValue = (value: any, field?: string) => {
         if (value === null || value === undefined) return "None"
+        if (field === "accountType" && typeof value === "string") return accountTypeWord(value)
         if (Array.isArray(value)) return value.join(", ") || "None"
         if (typeof value === "object" && value instanceof Date) return new Date(value).toLocaleDateString()
         if (typeof value === "object") return JSON.stringify(value)

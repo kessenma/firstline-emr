@@ -9,7 +9,7 @@
 
 export const PRESCRIBER_ACCOUNT_TYPES: readonly string[] = ["Doctor"];
 
-export const PRESCRIBING_REFUSED_MESSAGE = "Only doctors can write or send prescriptions.";
+export const PRESCRIBING_REFUSED_MESSAGE = "Only clinicians can write or send prescriptions.";
 
 /** Whether this account may create, edit or send prescriptions. */
 export function canPrescribe(account: { accountType?: string | null } | null | undefined): boolean {

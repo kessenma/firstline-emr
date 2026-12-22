@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/user-creation/AdminUserCreationView.tsx
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -166,7 +167,7 @@ function AdminUserCreationViewContent() {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <p className="mt-1 text-foreground">Add a new doctor, triage, or evac user and email them login credentials</p>
+                    <p className="mt-1 text-foreground">Add a new clinician, triage, or evac user and email them login credentials</p>
                 </div>
                 {(creationSuccess || isEmailSent) && (
                     <Button onClick={handleReset} variant="outline">
@@ -321,7 +322,7 @@ function AdminUserCreationViewContent() {
                             <CardHeader>
                                 <CardTitle className="flex gap-2 items-center">
                                     <RoleIcon accountType="Doctor" className="w-5 h-5" />
-                                    Doctor Information
+                                    Clinician Information
                                     {doctorFormCompleted && <CheckCircle className="w-4 h-4 text-primary" />}
                                 </CardTitle>
                             </CardHeader>
@@ -500,7 +501,7 @@ function AdminUserCreationViewContent() {
                         <div className="p-4 space-y-2 bg-card rounded-lg">
                             <div><strong>Name:</strong> {formData.firstName} {formData.lastName}</div>
                             <div><strong>Email:</strong> {formData.email}</div>
-                            <div><strong>Account Type:</strong> {formData.accountType}</div>
+                            <div><strong>Account Type:</strong> {accountTypeWord(formData.accountType)}</div>
 
                         </div>
 

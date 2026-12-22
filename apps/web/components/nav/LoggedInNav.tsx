@@ -228,7 +228,7 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
               Medical License Required
             </DialogTitle>
             <DialogDescription>
-              You&apos;ve switched to a Doctor account. To complete your
+              You&apos;ve switched to a Clinician account. To complete your
               profile, you need to upload your medical license.
             </DialogDescription>
           </DialogHeader>

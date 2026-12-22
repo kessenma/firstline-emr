@@ -152,8 +152,41 @@ export const ACCOUNT_TYPE_VALUES: readonly AccountType[] = [
   'Coordinator',
 ] as const;
 
+/**
+ * The word people read for a stored account type. This map is the one place where a stored
+ * account type becomes a word (plan docs/features/specialties-and-demo-entry, D9): screens and
+ * server texts call accountTypeWord() and do not spell the word for an account's type
+ * themselves.
+ *
+ * The stored value `Doctor` is read as "Clinician". Only the word changes: the stored values,
+ * routes, request and response fields and export values keep `Doctor`
+ * (accountTypeWords.test.ts holds them).
+ */
+export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType | 'Evac', string>> = {
+  Doctor: 'Clinician',
+  Triage: 'Triage',
+  Admin: 'Admin',
+  Nurse: 'Nurse',
+  Coordinator: 'Coordinator',
+  Evac: 'Evac',
+};
+
+/**
+ * A stored account type as people read it: "Doctor" reads "Clinician", the others read as
+ * stored. A value this map does not know is shown as it is; nothing is ever hidden.
+ */
+export function accountTypeWord(stored: string | null | undefined): string {
+  if (!stored) return '';
+  const words: Readonly<Record<string, string>> = ACCOUNT_TYPE_WORDS;
+  if (words[stored]) return words[stored];
+  // Some screens hold the value in lower case ("doctor", "triage").
+  const titled = stored.charAt(0).toUpperCase() + stored.slice(1).toLowerCase();
+  return words[titled] ?? stored;
+}
+
+/** The formal name, where a screen has room for it ("Triage Nurse", "Administrator"). */
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  'Doctor': 'Doctor',
+  'Doctor': ACCOUNT_TYPE_WORDS.Doctor,
   'Triage': 'Triage Nurse',
   'Admin': 'Administrator',
   'Nurse': 'Nurse',

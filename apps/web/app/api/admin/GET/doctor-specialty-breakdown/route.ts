@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching doctor specialty breakdown:", error);
     return NextResponse.json(
-      { error: "Failed to fetch doctor specialty breakdown" },
+      { error: "Failed to fetch clinician specialty breakdown" },
       { status: 500 },
     );
   }

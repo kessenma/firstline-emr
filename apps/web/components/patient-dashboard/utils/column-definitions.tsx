@@ -337,7 +337,7 @@ export function getTableColumns({
     },
     {
       key: "doctor",
-      header: "Doctor",
+      header: "Clinician",
       render: (_: any, item: PatientWithMessages) => (
         <TakeCaseCell
           status={item.status || "Pre-Op / Not Cleared"}

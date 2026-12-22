@@ -19,7 +19,7 @@ export const ROLE_LABELS: Record<CareTeamRole, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<CareTeamRole, string> = {
-  surgeon: "You will be assigned as lead doctor for this patient",
+  surgeon: "You will be assigned as lead clinician for this patient",
   assistant: "Assist the lead surgeon on this case",
   consulting: "Provide consulting expertise for this case",
   triage: "Manage triage and patient flow",
