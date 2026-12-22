@@ -62,6 +62,8 @@ const POST_BASELINE_FILES = [
   "add_telegram_realtime_trigger.sql",
   "2025_12_19_01_add_composite_indexes.sql",
   "chart_access_log_append_only.sql",
+  // The stored account words as two SQL functions. Before chart_sync_scope.sql, which calls them.
+  "account_words.sql",
   "chart_sync_scope.sql",
   "demo_spaces.sql",
   // The specialty tables' functions and triggers (the one-way copy from the two array

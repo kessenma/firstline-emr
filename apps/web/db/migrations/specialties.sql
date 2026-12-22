@@ -29,9 +29,11 @@
 -- four tables write the four tables or nothing. So the copy cannot answer itself, and nothing
 -- here can change an array.
 --
--- On users and patients the copy's triggers are named to sort before the chart rule's
--- (chart_access_users, chart_access_patients; triggers of one kind fire by name): the rows are
--- written first, then the chart rule runs, once.
+-- The chart rule reads the two holdings tables and has its own triggers on them
+-- (chart_sync_scope.sql): it runs when a row is added or removed, inside the statement that
+-- wrote the names. On users and patients the copy's triggers are named to sort before the
+-- chart rule's (chart_access_users, chart_access_patients; triggers of one kind fire by name),
+-- so a new account's or patient's rows are there when those run.
 --
 -- `select * from specialties_in_step()` returns the people and patients whose rows disagree
 -- with their array. It must return nothing.
@@ -115,15 +117,18 @@ DECLARE
   n integer;
 BEGIN
   PERFORM specialties_keep_unmatched(names);
-  DELETE FROM user_specialties us
-   WHERE us.user_id = uid
-     AND NOT EXISTS (SELECT 1 FROM specialty_ids(names) m WHERE m.specialty_id = us.specialty_id);
-  GET DIAGNOSTICS n = ROW_COUNT;
-  written := written + n;
+  -- New rows first, then the ones no longer named: the chart rule looks after each of the two
+  -- statements (chart_sync_scope.sql), and this way it never sees the person without a
+  -- specialty they keep.
   INSERT INTO user_specialties ("user_id", "specialty_id", "position")
   SELECT uid, m.specialty_id, m.pos FROM specialty_ids(names) m
   ON CONFLICT ("user_id", "specialty_id") DO UPDATE SET "position" = EXCLUDED."position"
     WHERE user_specialties."position" IS DISTINCT FROM EXCLUDED."position";
+  GET DIAGNOSTICS n = ROW_COUNT;
+  written := written + n;
+  DELETE FROM user_specialties us
+   WHERE us.user_id = uid
+     AND NOT EXISTS (SELECT 1 FROM specialty_ids(names) m WHERE m.specialty_id = us.specialty_id);
   GET DIAGNOSTICS n = ROW_COUNT;
   RETURN written + n;
 END;
@@ -139,15 +144,18 @@ DECLARE
   n integer;
 BEGIN
   PERFORM specialties_keep_unmatched(names);
-  DELETE FROM patient_specialties ps
-   WHERE ps.patient_id = pid
-     AND NOT EXISTS (SELECT 1 FROM specialty_ids(names) m WHERE m.specialty_id = ps.specialty_id);
-  GET DIAGNOSTICS n = ROW_COUNT;
-  written := written + n;
+  -- New rows first, then the ones no longer named: the chart rule looks after each of the two
+  -- statements (chart_sync_scope.sql), and this way it never sees the patient without a
+  -- specialty they keep.
   INSERT INTO patient_specialties ("patient_id", "specialty_id", "position")
   SELECT pid, m.specialty_id, m.pos FROM specialty_ids(names) m
   ON CONFLICT ("patient_id", "specialty_id") DO UPDATE SET "position" = EXCLUDED."position"
     WHERE patient_specialties."position" IS DISTINCT FROM EXCLUDED."position";
+  GET DIAGNOSTICS n = ROW_COUNT;
+  written := written + n;
+  DELETE FROM patient_specialties ps
+   WHERE ps.patient_id = pid
+     AND NOT EXISTS (SELECT 1 FROM specialty_ids(names) m WHERE m.specialty_id = ps.specialty_id);
   GET DIAGNOSTICS n = ROW_COUNT;
   RETURN written + n;
 END;
