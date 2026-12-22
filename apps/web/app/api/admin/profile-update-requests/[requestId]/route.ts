@@ -19,6 +19,9 @@ import {
   DOCTOR_NEEDS_A_SPECIALTY,
   LAST_SPECIALTY_MESSAGE,
   REQUEST_OUTCOME_LABELS,
+  describeGatedValue,
+  isProviderKindProfileField,
+  providerKindRequestValue,
   removesLastSpecialty,
   requestOutcome,
   type StoredAccountType,
@@ -27,6 +30,11 @@ import { demoBlocked } from "@/lib/demo/http";
 import { isAnotherVisitorsAccount, isAnotherVisitorsRow, isSeededAccount } from "@/lib/demo/visitorTargets";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import {
+  checkProviderKindRequest,
+  heldProviderKind,
+  type CheckedProviderKindRequest,
+} from "@/lib/providerKinds/statement";
 
 export const dynamic = "force-dynamic";
 
@@ -101,7 +109,25 @@ export async function PATCH(
     // An old request can hold a value the database can't store (an account type that isn't
     // one): refuse to apply it and leave it open, so the admin can decline it instead.
     let approvedValue: string | string[] | null = null;
-    if (action === "approve") {
+    // A kind of care provider or a stage of training: what the account may be given now
+    // (lib/providerKinds/statement.ts). The same refusal as below leaves the request open.
+    const kindField = isProviderKindProfileField(fieldName) ? fieldName : null;
+    let approvedKind: Extract<CheckedProviderKindRequest, { ok: true }> | null = null;
+    if (action === "approve" && kindField) {
+      const kind = await checkProviderKindRequest(
+        db,
+        updateRequest.userId,
+        kindField,
+        updateRequest.requestedValue,
+      );
+      if (!kind.ok) {
+        return NextResponse.json(
+          { error: `This request can't be applied: ${kind.message}. Decline it instead.`, code: kind.code },
+          { status: 422 },
+        );
+      }
+      approvedKind = kind;
+    } else if (action === "approve" && !isProviderKindProfileField(fieldName)) {
       // Specialties: what this person may hold now (lib/specialties/assign.ts).
       const checked =
         fieldName === "doctorSpecialty"
@@ -161,12 +187,20 @@ export async function PATCH(
           columns: { accountType: true },
           extras: personSpecialtiesExtra(),
         });
-        const currentValue =
-          fieldName === "accountType"
+        const currentValue = kindField
+          ? providerKindRequestValue(kindField, await heldProviderKind(tx, updateRequest.userId))
+          : fieldName === "accountType"
             ? (person?.accountType ?? null)
             : (person?.doctorSpecialty ?? []);
 
-        if (action === "approve" && fieldName === "accountType") {
+        if (approvedKind) {
+          if (approvedKind.changed) {
+            await tx
+              .update(users)
+              .set({ ...approvedKind.columns, updatedAt: new Date() })
+              .where(eq(users.id, updateRequest.userId));
+          }
+        } else if (action === "approve" && fieldName === "accountType") {
           await tx
             .update(users)
             .set({ accountType: approvedValue as StoredAccountType, updatedAt: new Date() })
@@ -183,7 +217,7 @@ export async function PATCH(
               ? approvedLogChange({
                   field: fieldName,
                   oldValue: currentValue,
-                  newValue: approvedValue,
+                  newValue: approvedKind ? approvedKind.requestValue : approvedValue,
                   requestId: params.requestId,
                   reviewNotes: notes,
                 })
@@ -210,7 +244,10 @@ export async function PATCH(
       await notifyUserOfProfileUpdateResponse({
         userId: updateRequest.userId,
         fieldName: updateRequest.fieldName,
-        requestedValue: updateRequest.requestedValue,
+        // A kind reads as words ("Doctor, in training"), not as the stored shape.
+        requestedValue: kindField
+          ? (approvedKind?.words.after ?? describeGatedValue(updateRequest.requestedValue, kindField))
+          : updateRequest.requestedValue,
         status: newStatus,
         reviewedByName: `${adminUser.firstName} ${adminUser.lastName}`,
         reviewNotes: reviewNotes,

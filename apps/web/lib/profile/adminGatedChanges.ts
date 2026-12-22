@@ -18,6 +18,7 @@ import {
   type AdminGatedProfileField,
   type GatedValueCheck,
   type ProfileLogChange,
+  type ProviderKindProfileField,
 } from "@firstline/shared/user";
 import { accountTypeEnum, genderEnum } from "@/db/schema/users";
 
@@ -70,9 +71,12 @@ export function checkGender(value: unknown): { ok: true; value: string | null } 
   return { ok: false, message: `Gender must be one of: ${DB_GENDERS.join(", ")}` };
 }
 
+/** A field a request can name: the two above, and a kind of care provider and its stage. */
+export type RequestedProfileField = AdminGatedProfileField | ProviderKindProfileField;
+
 /** The log entry for an approved request. */
 export function approvedLogChange(params: {
-  field: AdminGatedProfileField;
+  field: RequestedProfileField;
   oldValue: unknown;
   newValue: unknown;
   requestId: string;
@@ -90,7 +94,7 @@ export function approvedLogChange(params: {
 
 /** The log entry for a declined request: the value stays as it was. */
 export function declinedLogChange(params: {
-  field: AdminGatedProfileField;
+  field: RequestedProfileField;
   currentValue: unknown;
   requestedValue: unknown;
   requestId: string;
@@ -112,7 +116,7 @@ export function declinedLogChange(params: {
  * superseded by an admin's direct change of the field. `value` is what the field holds now.
  */
 export function closedLogChange(params: {
-  field: AdminGatedProfileField;
+  field: RequestedProfileField;
   value: unknown;
   requestedValue: unknown;
   requestId: string;

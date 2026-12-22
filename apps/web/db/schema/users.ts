@@ -10,9 +10,11 @@ import {
   index,
   pgEnum,
   integer,
+  check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { demoSpace } from "./demoSpace";
+import { providerKinds } from "./providerKinds";
 
 // Enums
 export const accountTypeEnum = pgEnum("account_type", [
@@ -101,6 +103,15 @@ export const users = pgTable(
     // sessions (password change). See lib/webSessions.ts.
     webSessionVersion: integer("web_session_version").default(0).notNull(),
 
+    // What kind of care provider the person says they are, and where they are in their
+    // training (db/schema/providerKinds.ts). Their own statement, accepted by an admin of the
+    // organization: a label, read by no access or prescribing check. All three null: not stated.
+    providerKindId: uuid("provider_kind_id").references(() => providerKinds.id),
+    // The profession in the person's own words; only with the kind "other".
+    providerKindOther: varchar("provider_kind_other", { length: 60 }),
+    // qualified | in_training | student (TRAINING_STAGES in @firstline/shared/user).
+    trainingStage: varchar("training_stage", { length: 16 }),
+
     // Demo servers only: set on a visitor's own copy of a seeded account
     // (demo_visitors.id, lib/demo/visitors.ts). Null on every other account, and
     // on every account of an organization's server.
@@ -122,6 +133,19 @@ export const users = pgTable(
     demoSpaceIdx: index("users_demo_space_idx")
       .on(table.demoSpace)
       .where(sql`${table.demoSpace} is not null`),
+    // A stage or a typed profession belongs to a kind: neither is stored without one.
+    trainingStageKnown: check(
+      "users_training_stage_known",
+      sql`${table.trainingStage} IS NULL OR ${table.trainingStage} IN ('qualified', 'in_training', 'student')`,
+    ),
+    trainingStageNeedsKind: check(
+      "users_training_stage_needs_kind",
+      sql`${table.trainingStage} IS NULL OR ${table.providerKindId} IS NOT NULL`,
+    ),
+    providerKindOtherNeedsKind: check(
+      "users_provider_kind_other_needs_kind",
+      sql`${table.providerKindOther} IS NULL OR ${table.providerKindId} IS NOT NULL`,
+    ),
   }),
 );
 

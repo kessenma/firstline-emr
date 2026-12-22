@@ -34,6 +34,9 @@ export const KEEP_TABLES = [
   // forgets those nobody holds (reset.ts).
   "specialty_fields",
   "specialties",
+  // The kinds of care provider: built-in rows too (db/migrations/provider_kinds.sql), written
+  // by no route. Seeded staff point at them.
+  "provider_kinds",
 ] as const;
 
 /**

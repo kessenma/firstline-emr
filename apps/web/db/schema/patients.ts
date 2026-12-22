@@ -262,6 +262,10 @@ export const rxOrders = pgTable(
     rxOrderId: varchar("rx_order_id", { length: 255 }).notNull(),
     doctorSpecialty: varchar("doctor_specialty", { length: 255 }),
     prescribingDr: varchar("prescribing_dr", { length: 255 }).notNull(),
+    // The prescriber's kind of care provider as it read that day ("Doctor, in training"): a
+    // record of what was shown, like the specialty above. Null on every order until a later
+    // phase writes it (docs/features/clinician-roles, K4), and on orders from before.
+    prescriberKind: text("prescriber_kind"),
     drEmail: varchar("dr_email", { length: 255 }).notNull(),
     drId: varchar("dr_id", { length: 255 }).notNull(),
     prescribedDate: timestamp("prescribed_date", { withTimezone: true }).notNull(),

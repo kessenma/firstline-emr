@@ -3,6 +3,7 @@ import {
   pgTable,
   uuid,
   varchar,
+  text,
   timestamp,
   boolean,
   json,
@@ -32,6 +33,9 @@ export const medOrders = pgTable(
     oid: varchar("oid", { length: 255 }), // Order ID
     doctorSpecialty: varchar("doctor_specialty", { length: 255 }).notNull(),
     prescribingDr: varchar("prescribing_dr", { length: 255 }).notNull(),
+    // The prescriber's kind of care provider as it read that day; null until a later phase
+    // writes it (see rx_orders.prescriber_kind in ./patients).
+    prescriberKind: text("prescriber_kind"),
     drEmail: varchar("dr_email", { length: 255 }).notNull(),
     drId: uuid("dr_id")
       .notNull()

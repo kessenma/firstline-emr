@@ -43,10 +43,12 @@ export * from "./demoState";
 export * from "./demoVisitors";
 export * from "./anesthesia";
 export * from "./specialties";
+export * from "./providerKinds";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";
 import { users, securityQuestions, userFollowUpEmails } from "./users";
+import { providerKinds } from "./providerKinds";
 import { admins } from "./admins";
 import { adminNotifications } from "./adminNotifications";
 import { patients, patientMedia, rxOrders } from "./patients";
@@ -96,6 +98,11 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   admin: one(admins, {
     fields: [users.id],
     references: [admins.userId],
+  }),
+  // The kind of care provider the person stated (a label; ./providerKinds).
+  providerKind: one(providerKinds, {
+    fields: [users.providerKindId],
+    references: [providerKinds.id],
   }),
   // One-to-one with user settings
   settings: one(userSettings, {

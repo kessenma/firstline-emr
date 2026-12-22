@@ -12,6 +12,7 @@ import { ensureUserModels } from "@/utils/user-model-utils";
 import CryptoJS from "crypto-js";
 import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import { checkProviderKind } from "@/lib/providerKinds/statement";
 
 interface CreateUserRequest {
   accountType: StoredAccountType | "Evac";
@@ -23,6 +24,10 @@ interface CreateUserRequest {
   languages?: string[];
   gender: "Male" | "Female";
   countries?: string[];
+  // The person's kind of care provider and stage of training, when the admin knows them.
+  providerKind?: unknown;
+  providerKindOther?: unknown;
+  trainingStage?: unknown;
 }
 
 export async function POST(request: NextRequest) {
@@ -47,6 +52,9 @@ export async function POST(request: NextRequest) {
       languages,
       gender,
       countries,
+      providerKind,
+      providerKindOther,
+      trainingStage,
     }: CreateUserRequest = await request.json();
 
     // Validate required fields
@@ -154,6 +162,16 @@ export async function POST(request: NextRequest) {
     if (held && !held.ok) {
       return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
     }
+    // The kind of care provider and stage, both optional (lib/providerKinds/statement.ts).
+    const kind = await checkProviderKind(db, {
+      userId: null,
+      accountType,
+      sent: { providerKind, providerKindOther, trainingStage },
+    });
+    if (!kind.ok) {
+      return NextResponse.json({ message: kind.message, code: kind.code }, { status: 400 });
+    }
+    Object.assign(userData, kind.columns);
     if (languages) {
       userData.languages = languages;
     }

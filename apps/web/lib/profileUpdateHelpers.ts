@@ -1,6 +1,6 @@
 // lib/profileUpdateHelpers.ts
 import { accountTypeWord } from "@firstline/shared/patient";
-import { checkGatedValue } from '@firstline/shared/user';
+import { PROVIDER_KIND_FIELD_LABELS, checkGatedValue, isProviderKindProfileField } from '@firstline/shared/user';
 
 /**
  * Utility helpers for managing admin-gated profile fields
@@ -37,6 +37,10 @@ export function isAdminGatedField(fieldName: string): fieldName is AdminGatedFie
 export function getFieldDisplayName(fieldName: string): string {
   if (isAdminGatedField(fieldName)) {
     return FIELD_DISPLAY_NAMES[fieldName];
+  }
+  // A kind of care provider and a stage of training are requested the same way.
+  if (isProviderKindProfileField(fieldName)) {
+    return PROVIDER_KIND_FIELD_LABELS[fieldName];
   }
   // Fallback: convert camelCase to Title Case
   return fieldName

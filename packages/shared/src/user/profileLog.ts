@@ -12,6 +12,7 @@ import {
   type ProfileLogChange,
 } from './profileChanges';
 import { DENIAL_RESTORE_DAYS, MEMBERSHIP_LOG_FIELDS } from './accountDenial';
+import { isProviderKindProfileField } from './providerKinds';
 
 /** Entries per page on both clients. */
 export const PROFILE_LOG_PAGE_SIZE = 20;
@@ -121,11 +122,12 @@ export function profileLogChangeLine(
   const label = profileLogFieldLabel(change.field);
   // An account type reads by its word ("Clinician" for the stored `Doctor`), on the web and on
   // the phone. The log itself keeps the stored values.
-  const wordsFor = change.field === 'accountType' ? change.field : null;
+  // So does a kind of care provider or a stage of training ("nurse, in training").
+  const wordsFor = change.field === 'accountType' || isProviderKindProfileField(change.field) ? change.field : null;
   /** A logged value of this change as people read it. */
   const shown = (value: unknown) => (wordsFor ? describeGatedValue(value, wordsFor) : describeLogValue(value));
   const asked = () =>
-    isAdminGatedField(change.field)
+    isAdminGatedField(change.field) || isProviderKindProfileField(change.field)
       ? describeGatedValue(change.requestedValue, wordsFor)
       : describeLogValue(change.requestedValue);
 
