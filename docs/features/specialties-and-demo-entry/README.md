@@ -1598,13 +1598,18 @@ deploy before the next one.
     prescriber's name and must empty this too (it exports whole order rows). **For the
     cutover:** the kind's name "Doctor" is not the stored account word: the rename leaves
     `provider_kinds` and `builtin.ts` alone (both word guards list it as an exception).
-  - **The other thread's files:** `packages/shared/src/user/profileChanges.ts` (a log line's
-    label and text for the two fields; `ADMIN_GATED_PROFILE_FIELDS` is unchanged, so the
-    request dialog and sheet offer what they offered), `apps/web/lib/profile/adminGatedChanges.ts`
-    (the type of a field a log entry names), `apps/web/lib/profileUpdateHelpers.ts` (the two
-    names in a notice), the two profile request routes and `apps/web/app/api/user/[id]/route.ts`,
+  - **The other thread's files:** `packages/shared/src/user/profileChanges.ts` and
+    `profileLog.ts` (a log line's label and text for the two fields;
+    `ADMIN_GATED_PROFILE_FIELDS` is unchanged, so the request dialog and sheet offer what
+    they offered), `apps/web/lib/profile/adminGatedChanges.ts` (the type of a field a log
+    entry names), `apps/web/lib/profileUpdateHelpers.ts` (the two names in a notice), the two
+    profile request routes and `apps/web/app/api/user/[id]/route.ts`,
     `apps/web/lib/demo/visitors.ts` (three lines), `resetPlan.ts`, the backup lists and
-    `restoreService.ts`. No test of theirs changed.
+    `restoreService.ts`. No test of theirs changed. Three assertions of this plan's own
+    earlier phases were extended, each for a word that means something else here: the kind's
+    name "Doctor" in `provider_kinds.sql` and `builtin.ts` (the two word guards' lists, and
+    `chartRuleSql.test.ts`), and the check on `provider_kinds.audience`, whose values
+    `clinician` and `triage` are not account types (`chartRule.db.test.ts`).
 
 ### The cutover
 

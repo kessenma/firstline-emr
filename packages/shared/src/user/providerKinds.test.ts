@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { CLINICIAN, TRIAGE } from './accountTypes';
+import { profileLogChangeLine } from './profileLog';
 import { ADMIN_GATED_PROFILE_FIELDS, describeGatedValue, profileLogFieldLabel } from './profileChanges';
 import {
   NO_PROVIDER_KIND,
@@ -257,6 +258,36 @@ describe('a request or a log entry as a line of text', () => {
     expect(providerKindRequestMet('trainingStage', 'qualified', NURSE)).toBe(true);
     expect(providerKindRequestMet('trainingStage', 'student', NURSE)).toBe(false);
     expect(providerKindRequestMet('trainingStage', 'qualified', NO_PROVIDER_KIND)).toBe(false);
+  });
+});
+
+describe('the profile log, as the web and the phone read it', () => {
+  const entry = { changedBy: 'admin-1', changedByName: 'Amira Haddad', isAdminAction: true };
+  test('a kind, a stage, and the requests about them', () => {
+    expect(
+      profileLogChangeLine({ field: 'providerKind', oldValue: null, newValue: { kind: 'nurse', stage: 'in_training' } }, entry),
+    ).toBe('Kind of care provider changed from Not stated to nurse, in training by Amira Haddad');
+    expect(profileLogChangeLine({ field: 'trainingStage', oldValue: 'in_training', newValue: 'qualified' }, entry)).toBe(
+      'Stage of training changed from in training to qualified by Amira Haddad',
+    );
+    expect(
+      profileLogChangeLine(
+        { field: 'providerKind', oldValue: null, newValue: { kind: 'midwife', stage: 'qualified' }, requestId: 'r', decision: 'approved' },
+        entry,
+      ),
+    ).toBe('Request approved by Amira Haddad: kind of care provider changed from Not stated to midwife');
+    expect(
+      profileLogChangeLine(
+        { field: 'trainingStage', oldValue: 'student', newValue: 'student', requestId: 'r', decision: 'denied', requestedValue: 'qualified' },
+        entry,
+      ),
+    ).toBe('Request declined by Amira Haddad (asked for: qualified)');
+    expect(
+      profileLogChangeLine(
+        { field: 'providerKind', oldValue: null, newValue: null, requestId: 'r', decision: 'superseded', requestedValue: { kind: 'nurse', stage: 'student' } },
+        entry,
+      ),
+    ).toBe('Open request closed because of this change (asked for: nurse, student)');
   });
 });
 

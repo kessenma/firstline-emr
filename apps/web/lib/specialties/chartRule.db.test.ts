@@ -26,7 +26,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
-import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { CLINICIAN, CLINICIAN_WORDS, TRIAGE } from "@firstline/shared/user";
 
 const url = process.env.CHART_RULE_TEST_DATABASE_URL;
 const MIGRATIONS = join(import.meta.dir, "..", "..", "db", "migrations");
@@ -807,15 +807,25 @@ describe.skipIf(!url)("the chart rule on the specialty tables, on a scratch data
             and p.proname not like 'names_rule_%' order by 1`,
       );
       expect(readers.map((f) => f.proname)).toEqual(["chart_access_on_users", "chart_access_wanted", "chart_sync_scope_for"]);
-      const elsewhere = await one<{ views: number; defaults: number; checks: number; policies: number }>(
+      const elsewhere = await one<{ views: number; defaults: number; policies: number }>(
         `select (select count(*) from pg_views where schemaname = 'public' and definition ~* $1)::int as views,
                 (select count(*) from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
                   where a.atttypid = 'account_type'::regtype)::int as defaults,
-                (select count(*) from pg_constraint where contype = 'c' and pg_get_constraintdef(oid) ~* $1)::int as checks,
                 (select count(*) from pg_policies where coalesce(qual, '') || coalesce(with_check, '') ~* $1)::int as policies`,
         [WORDS],
       );
-      expect(elsewhere).toEqual({ views: 0, defaults: 0, checks: 0, policies: 0 });
+      expect(elsewhere).toEqual({ views: 0, defaults: 0, policies: 0 });
+      // One check holds two of the words in lower case and means something else: which
+      // accounts a kind of care provider is offered to (provider_kinds.audience). It is a
+      // column of that table, compares no account type, and spells no word as it is stored.
+      const checks = await q<{ name: string; definition: string }>(
+        `select conname as name, pg_get_constraintdef(oid) as definition from pg_constraint
+          where contype = 'c' and pg_get_constraintdef(oid) ~* $1 order by 1`,
+        [WORDS],
+      );
+      expect(checks.map((check) => check.name)).toEqual(["provider_kinds_audience_known"]);
+      expect(checks[0].definition).not.toContain("account_type");
+      for (const stored of [...CLINICIAN_WORDS, TRIAGE]) expect(checks[0].definition).not.toContain(`'${stored}'`);
     });
   });
 });

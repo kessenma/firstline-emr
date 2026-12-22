@@ -78,6 +78,7 @@ const MAY_NAME_A_KIND: Record<string, string> = {
   "packages/shared/src/user/providerKinds.ts": "The rules and the words, shared with the forms to come.",
   "packages/shared/src/user/profileChanges.ts": "A log line's label and text for the two fields.",
   "packages/shared/src/user/index.ts": "Exports the rules.",
+  "packages/shared/src/user/profileLog.ts": "A log line reads a kind and a stage in words.",
   "apps/web/lib/providerKinds/builtin.ts": "The built-in rows, for code and tests.",
   "apps/web/lib/providerKinds/statement.ts": "Reads the catalogue and an account's kind; checks; builds the write.",
   "apps/web/lib/profile/adminGatedChanges.ts": "The type of a field a request can name, for its log entry.",
