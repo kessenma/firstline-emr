@@ -9,6 +9,7 @@ import { notifyAdminsOfNewSignup } from "@/lib/notification-helpers";
 import { recordStaffAgreements } from "@/lib/org/legal";
 import bcrypt from "bcryptjs";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
+import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 export async function POST(request: Request) {
   try {
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
     }
 
     // Validate account type
-    if (!["Doctor", "Triage", "Evac"].includes(accountType)) {
+    if (![CLINICIAN, TRIAGE, "Evac"].includes(accountType)) {
       return NextResponse.json(
         { message: "Invalid account type" },
         { status: 400 },

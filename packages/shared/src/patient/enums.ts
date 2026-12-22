@@ -1,5 +1,7 @@
 // ─── Patient Status ─────────────────────────────────────────────────────────
 
+import { CLINICIAN, TRIAGE } from '../user/accountTypes';
+
 export type PatientStatus =
   | 'Pre-Op / Not Cleared'
   | 'Pre-Op / Cleared'
@@ -138,15 +140,15 @@ export const DEFAULT_GENDER: Gender | undefined = undefined;
 // ─── Account Type ───────────────────────────────────────────────────────────
 
 export type AccountType =
-  | 'Doctor'
-  | 'Triage'
+  | typeof CLINICIAN
+  | typeof TRIAGE
   | 'Admin'
   | 'Nurse'
   | 'Coordinator';
 
 export const ACCOUNT_TYPE_VALUES: readonly AccountType[] = [
-  'Doctor',
-  'Triage',
+  CLINICIAN,
+  TRIAGE,
   'Admin',
   'Nurse',
   'Coordinator',
@@ -163,8 +165,8 @@ export const ACCOUNT_TYPE_VALUES: readonly AccountType[] = [
  * (accountTypeWords.test.ts holds them).
  */
 export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType | 'Evac', string>> = {
-  Doctor: 'Clinician',
-  Triage: 'Triage',
+  [CLINICIAN]: 'Clinician',
+  [TRIAGE]: 'Triage',
   Admin: 'Admin',
   Nurse: 'Nurse',
   Coordinator: 'Coordinator',
@@ -186,8 +188,8 @@ export function accountTypeWord(stored: string | null | undefined): string {
 
 /** The formal name, where a screen has room for it ("Triage Nurse", "Administrator"). */
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  'Doctor': ACCOUNT_TYPE_WORDS.Doctor,
-  'Triage': 'Triage Nurse',
+  [CLINICIAN]: ACCOUNT_TYPE_WORDS[CLINICIAN],
+  [TRIAGE]: 'Triage Nurse',
   'Admin': 'Administrator',
   'Nurse': 'Nurse',
   'Coordinator': 'Coordinator',
@@ -205,16 +207,16 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
  * the account switcher cannot drift apart.
  */
 export const ACCOUNT_TYPE_ICONS: Record<AccountType, string> = {
-  'Doctor': 'Stethoscope',
-  'Triage': 'Users',
+  [CLINICIAN]: 'Stethoscope',
+  [TRIAGE]: 'Users',
   'Admin': 'ShieldCheck',
   'Nurse': 'HeartPulse',
   'Coordinator': 'ClipboardList',
 } as const;
 
 export const ACCOUNT_TYPE_PERMISSIONS: Record<AccountType, string[]> = {
-  'Doctor': ['read_patients', 'write_patients', 'read_notes', 'write_notes'],
-  'Triage': ['read_patients', 'write_patients', 'triage_patients'],
+  [CLINICIAN]: ['read_patients', 'write_patients', 'read_notes', 'write_notes'],
+  [TRIAGE]: ['read_patients', 'write_patients', 'triage_patients'],
   'Admin': ['*'],
   'Nurse': ['read_patients', 'write_notes', 'update_vitals'],
   'Coordinator': ['read_patients', 'write_patients', 'coordination'],
@@ -229,4 +231,4 @@ export function hasPermission(accountType: AccountType, permission: string): boo
   return permissions.includes('*') || permissions.includes(permission);
 }
 
-export const DEFAULT_ACCOUNT_TYPE: AccountType = 'Triage';
+export const DEFAULT_ACCOUNT_TYPE: AccountType = TRIAGE;

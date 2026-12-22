@@ -1,8 +1,9 @@
 // apps/web/components/adminDashboard/sections/user-creation/AdminUserCreationContext.tsx
 import React, { createContext, useState, useContext, useCallback, useMemo, useEffect } from 'react';
+import { type StoredAccountType, CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 interface FormData {
-    accountType?: 'Doctor' | 'Triage' | 'Evac';
+    accountType?: StoredAccountType | 'Evac';
     email?: string;
     firstName?: string;
     lastName?: string;
@@ -22,8 +23,8 @@ interface AdminUserCreationContextValue {
     isFormComplete: boolean;
     
     // Account type
-    accountType: 'Doctor' | 'Triage' | 'Evac' | null;
-    setAccountType: React.Dispatch<React.SetStateAction<'Doctor' | 'Triage' | 'Evac' | null>>;
+    accountType: StoredAccountType | 'Evac' | null;
+    setAccountType: React.Dispatch<React.SetStateAction<StoredAccountType | 'Evac' | null>>;
     
     // Email validation
     validEmail: boolean;
@@ -63,7 +64,7 @@ export const useAdminUserCreationContext = () => {
 
 export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [formData, setFormData] = useState<FormData>({});
-    const [accountType, setAccountType] = useState<'Doctor' | 'Triage' | 'Evac' | null>(null);
+    const [accountType, setAccountType] = useState<StoredAccountType | 'Evac' | null>(null);
     
     // Email validation states
     const [validEmail, setValidEmail] = useState(false);
@@ -86,9 +87,9 @@ export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> 
         }
         
         switch (accountType) {
-            case 'Doctor':
+            case CLINICIAN:
                 return doctorFormCompleted;
-            case 'Triage':
+            case TRIAGE:
                 return triageFormCompleted;
             case 'Evac':
                 return evacFormCompleted;

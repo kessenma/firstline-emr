@@ -3,8 +3,9 @@ import { Countries } from "@/data/countries.enum";
 import { Languages } from "@/data/languages.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { DefaultSession, DefaultJWT } from "next-auth";
+import type { StoredAccountType } from "@firstline/shared/user";
 
-type AccountType = "Doctor" | "Triage";
+type AccountType = StoredAccountType;
 
 declare module "next-auth" {
   interface Session extends DefaultSession {

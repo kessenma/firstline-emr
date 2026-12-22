@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { getRoleRingClass } from "@/components/ui/RoleIcon";
 import { AlertTriangle } from "lucide-react";
 import { AdminSectionNav } from "@/components/adminDashboard/shared/AdminSectionNav";
+import { type StoredAccountType, isClinician } from "@firstline/shared/user";
 
 interface LoggedInNavProps {
   className?: string;
@@ -69,11 +70,11 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
   };
 
   const handleAccountTypeChanged = (
-    newType: "Doctor" | "Triage",
-    oldType: "Doctor" | "Triage",
+    newType: StoredAccountType,
+    oldType: StoredAccountType,
   ) => {
     // If switching from non-Doctor to Doctor, prompt for license upload
-    if (oldType !== "Doctor" && newType === "Doctor") {
+    if (!isClinician(oldType) && isClinician(newType)) {
       setShowLicensePrompt(true);
     }
   };

@@ -16,6 +16,7 @@ import {
   closedAsAsked,
   removesLastSpecialty,
   type ProfileLogChange,
+  type StoredAccountType,
 } from "@firstline/shared/user";
 import {
   checkGender,
@@ -326,7 +327,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         newValue: gatedValues[change.field],
       });
       if (change.field === "accountType") {
-        newValues.accountType = gatedValues.accountType as "Doctor" | "Triage";
+        newValues.accountType = gatedValues.accountType as StoredAccountType;
       } else {
         newValues.doctorSpecialty = gatedValues.doctorSpecialty as string[];
       }

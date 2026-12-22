@@ -7,6 +7,7 @@ import { Send } from "lucide-react";
 import { useSignupContext } from "@/components/auth/signup/container/SignupContext"
 import { useToast } from "../../../hooks/useToast"
 import { Loader2 } from "lucide-react"
+import { isClinician } from '@firstline/shared/user'
 
 export default function NextButton() {
     const {
@@ -36,7 +37,7 @@ export default function NextButton() {
             case 2:
                 return 6
             case 3:
-                return accountType === 'Doctor' ? 7 : 3 // doctor needs 7 fields, triage needs 3 (firstName, lastName, dob)
+                return isClinician(accountType) ? 7 : 3 // doctor needs 7 fields, triage needs 3 (firstName, lastName, dob)
             case 4:
                 return 1 // Doctor medical license upload - 1 completion check
             default:
@@ -48,8 +49,8 @@ export default function NextButton() {
         if (currentStep === 0) return accountType !== null
         if (currentStep === 1) return stepAnswers[currentStep] === getTotalRequiredFieldsForStep(currentStep) && passwordsMatch && agreedToTerms
         if (currentStep === 2) return twoFactorSetupCompleted
-        if (currentStep === 3) return accountType === 'Doctor' ? doctorSignupFormCompleted : triageSignupFormCompleted
-        if (currentStep === 4 && accountType === 'Doctor') return medicalLicenseFormCompleted
+        if (currentStep === 3) return isClinician(accountType) ? doctorSignupFormCompleted : triageSignupFormCompleted
+        if (currentStep === 4 && isClinician(accountType)) return medicalLicenseFormCompleted
         // Mission selection step (4 Triage / 5 Doctor) is optional — always advanceable
         return true
     }

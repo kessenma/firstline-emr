@@ -17,6 +17,7 @@ import {
 import ReadOnlyField from "@/components/form/ReadOnlyField";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { dobToAge, formatLocation } from "@/utils/patientUtils";
+import { CLINICIAN } from "@firstline/shared/user";
 
 interface MobileTableProps<T> {
   data: T[];
@@ -74,7 +75,7 @@ export function MobileTable<T>({
       case "doctor":
         return (
           <RoleIcon
-            accountType="Doctor"
+            accountType={CLINICIAN}
             colored={false}
             className={`${iconSize} text-primary`}
           />

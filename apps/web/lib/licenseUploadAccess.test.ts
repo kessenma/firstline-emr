@@ -109,6 +109,16 @@ describe("licence upload: the sign-up step (no session)", () => {
     expect(licenseUploadGrant(null, newDoctor({ accountType: "Triage" }), "Spine", now)).toBeNull();
   });
 
+  test("the word stored after the rename is a clinician too; a word nobody knows is not", () => {
+    expect(licenseUploadGrant(null, newDoctor({ accountType: "Clinician" }), "Spine", now)).toBe(
+      licenseUploadGrant(null, newDoctor(), "Spine", now),
+    );
+    expect(licenseUploadGrant(null, newDoctor(), "Spine", now)).toBe("signup");
+    for (const accountType of ["Nurse", "Evac", "Unknown", "doctor"]) {
+      expect(licenseUploadGrant(null, newDoctor({ accountType }), "Spine", now)).toBeNull();
+    }
+  });
+
   test("stops at the per-account maximum", () => {
     const names = Array.from({ length: SIGNUP_UPLOAD_MAX_LICENSES + 1 }, (_, i) => `Specialty ${i + 1}`);
     const full = newDoctor({

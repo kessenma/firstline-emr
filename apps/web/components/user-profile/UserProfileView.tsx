@@ -31,7 +31,7 @@ import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions"
 import { useSession } from "next-auth/react"
-import { describeGatedValue, pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
+import { describeGatedValue, isClinician, pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
 import { useProfileUpdateRequests } from "./useProfileUpdateRequests"
 import { ProfileChangeRequestDialog } from "./ProfileChangeRequestDialog"
 import { removeSpecialtyConfirm, withdrawConfirm } from "./ownProfileChanges"
@@ -270,7 +270,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
 
                             {/* A Triage account keeps its specialties (admins switch people between
                                 the two), so a non-admin sees and can remove them while there are any. */}
-                            {(vm.profile.accountType === "Doctor" ||
+                            {(isClinician(vm.profile.accountType) ||
                                 (!canEditGated &&
                                     ((vm.profile.doctorSpecialty?.length ?? 0) > 0 ||
                                         ownActionNote?.field === "doctorSpecialty" ||
@@ -426,7 +426,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                         )}
 
                         {/* Medical License Section for Doctors */}
-                        {vm.profile.accountType === "Doctor" && (
+                        {isClinician(vm.profile.accountType) && (
                             <div className="md:col-span-2">
                                 <div className="flex justify-between items-center">
                                     <h3 className="text-lg font-medium text-foreground">Medical License</h3>
@@ -672,7 +672,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
             />
 
             {/* Medical License Upload Modal */}
-            {!isAdmin && vm.profile.accountType === "Doctor" && (
+            {!isAdmin && isClinician(vm.profile.accountType) && (
                 <MedicalLicenseUploadModal
                     isOpen={vm.isMedicalLicenseUploadModalOpen}
                     onClose={vm.handleCloseMedicalLicenseUploadModal}

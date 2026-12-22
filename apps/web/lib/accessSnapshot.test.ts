@@ -159,6 +159,16 @@ describe("the snapshot's text", () => {
     expect(snapshotLines(ruled).at(-1)).not.toBe(before.at(-1));
   });
 
+  test("the stored word is on a # line only: a rename of the word changes no compared line", () => {
+    const before = snapshotLines(input());
+    const renamed = input({ storedWords: [{ word: "Clinician", count: 3 }, { word: TRIAGE, count: 1 }] });
+    for (const a of renamed.accounts) if (a.accountType === CLINICIAN) a.accountType = "Clinician";
+    const after = snapshotLines(renamed);
+    expect(after).not.toEqual(before);
+    expect(compared(after)).toEqual(compared(before));
+    expect(after.at(-1)).toBe(before.at(-1));
+  });
+
   test("summary leaves out the lines for single patients and keeps every digest", () => {
     const full = snapshotLines(input());
     const summary = snapshotLines(input(), { summary: true });

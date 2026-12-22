@@ -42,6 +42,7 @@ import { useGlobalContext } from "../globalContext/GlobalContext";
 import { ConfirmModal } from "@/components/ui/modal";
 import { useDemo } from "@/components/demo/useDemo";
 import { LEAVE_DEMO_TEXT, leaveWebDemo } from "@/components/demo/leaveDemo";
+import { isClinician, isTriage } from "@firstline/shared/user";
 
 interface UserDrawerProps {
   isOpen: boolean;
@@ -83,15 +84,15 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   };
 
   const roleClass =
-    user.accountType === "Doctor"
+    isClinician(user.accountType)
       ? "role-doctor"
-      : user.accountType === "Triage"
+      : isTriage(user.accountType)
         ? "role-triage"
         : "";
   const brandClass =
-    user.accountType === "Doctor"
+    isClinician(user.accountType)
       ? "brand-scientific"
-      : user.accountType === "Triage"
+      : isTriage(user.accountType)
         ? "brand-global"
         : "";
 

@@ -27,9 +27,35 @@ const facts = (over: Partial<ChartFacts> = {}): ChartFacts => ({
 
 describe("chart access rule", () => {
   test("non-doctor accounts open every chart", () => {
-    for (const accountType of ["Triage", "Coordinator", "Evac", "Admin", null]) {
+    for (const accountType of ["Triage", null]) {
       expect(canOpenChart(doctor({ accountType }), facts())).toBe(true);
     }
+  });
+
+  // Changed on purpose (plan docs/features/specialties-and-demo-entry, D23): these words used
+  // to open every chart. No account can hold them: the database's enum has two values.
+  test("an account type nobody knows opens no chart, with or without a care-team row or a look", () => {
+    for (const accountType of ["Coordinator", "Evac", "Admin", "Nurse", "Unknown", "doctor", "triage"]) {
+      const viewer = doctor({ accountType });
+      expect(canOpenChart(viewer, facts())).toBe(false);
+      expect(canOpenChart(viewer, facts({ specialties: ["Orthopedics"] }))).toBe(false);
+      expect(canOpenChart(viewer, facts({ careTeam: [{ userId: "u-doc" }] }))).toBe(false);
+      expect(canOpenChart(viewer, facts({ careTeamUserIds: ["u-doc"] }))).toBe(false);
+      expect(canOpenChart(viewer, facts({ lookUserIds: ["u-doc"] }))).toBe(false);
+      const result = chartAccessFor(viewer, facts({ careTeamUserIds: ["u-doc"], lookUserIds: ["u-doc"] }));
+      expect(result).toMatchObject({ allowed: false, reason: "unknown-account-type" });
+      expect(result.message).toContain("Ask an admin");
+      // An admin opens every chart whatever the word.
+      expect(canOpenChart(doctor({ accountType, isAdmin: true }), facts())).toBe(true);
+    }
+  });
+
+  test("the word stored after the rename is a clinician: specialty and care team decide", () => {
+    const renamed = doctor({ accountType: "Clinician" });
+    expect(canOpenChart(renamed, facts())).toBe(false);
+    expect(chartAccessFor(renamed, facts()).reason).toBe("specialty-mismatch");
+    expect(canOpenChart(renamed, facts({ specialties: ["Orthopedics"] }))).toBe(true);
+    expect(canOpenChart(renamed, facts({ careTeamUserIds: ["u-doc"] }))).toBe(true);
   });
 
   test("a doctor in the patient's specialty opens the chart (case and spaces ignored)", () => {

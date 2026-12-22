@@ -6,13 +6,14 @@ import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useToast } from '@/components/hooks/useToast';
 import { existingUsersCsv, usersFromExistingUsersAnswer } from '@/lib/admin/existingUsersCsv';
+import { type StoredAccountType } from '@firstline/shared/user';
 
 export interface User {
     _id: string;
     firstName: string;
     lastName: string;
     email: string;
-    accountType: 'Doctor' | 'Triage' | 'Evac';
+    accountType: StoredAccountType | 'Evac';
     doctorSpecialty?: string;
     countries?: string[];
     approvalDate?: string;

@@ -19,6 +19,7 @@ import {
   type StaffBotDetailLevel,
 } from "@firstline/shared/staff-bot";
 import { enqueueStaffBotMessages, PRIORITY, type OutboxMessage } from "../staff-bot/outbox";
+import { isClinician } from "@firstline/shared/user";
 
 /** The address staff open the app at. Buttons in Telegram point here. */
 export function publicBaseUrl(): string {
@@ -70,7 +71,7 @@ export async function displayName(userId: string | null | undefined): Promise<st
   if (!u) return null;
   const name = [u.firstName, u.lastName].filter(Boolean).join(" ").trim();
   if (!name) return null;
-  return u.accountType === "Doctor" ? `Dr. ${name}` : name;
+  return isClinician(u.accountType) ? `Dr. ${name}` : name;
 }
 
 export interface StaffBotNotice {

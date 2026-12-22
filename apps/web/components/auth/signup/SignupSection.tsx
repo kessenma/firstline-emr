@@ -17,6 +17,7 @@ import Submit from "@/components/auth/signup/container/Submit"
 import ProgressBar from "./container/progressBar"
 import BackButton from "@/components/auth/signup/container/BackButton"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
+import { isClinician, isTriage } from "@firstline/shared/user"
 
 interface SignupSectionProps {
     onExpand: () => void
@@ -71,19 +72,19 @@ const SignupSection: React.FC<SignupSectionProps> = ({ onExpand, toggleExpand, i
             case 2:
                 return <TwoFactorSetupForm />
             case 3:
-                if (accountType === "Doctor") {
+                if (isClinician(accountType)) {
                     return <DoctorSignupForm />
-                } else if (accountType === "Triage") {
+                } else if (isTriage(accountType)) {
                     return <TriageSignupForm />
                 }
                 return null
             case 4:
-                if (accountType === "Doctor") {
+                if (isClinician(accountType)) {
                     return <MedicalLicenseUpload />
                 }
                 return <MissionSelectionForm />
             case 5:
-                if (accountType === "Doctor") {
+                if (isClinician(accountType)) {
                     return <MissionSelectionForm />
                 }
                 return null
@@ -114,9 +115,9 @@ const SignupSection: React.FC<SignupSectionProps> = ({ onExpand, toggleExpand, i
                         transition={{ duration: 0.6, ease: 'easeOut' }}
                         style={{
                             background: `radial-gradient(circle at center, ${
-                                accountType === 'Doctor'
+                                isClinician(accountType)
                                     ? 'rgba(79,142,201,0.20)'
-                                    : accountType === 'Triage'
+                                    : isTriage(accountType)
                                         ? 'rgba(53,157,152,0.20)'
                                         : 'rgba(0,0,0,0.15)'
                             } 5%, transparent 70%)`,

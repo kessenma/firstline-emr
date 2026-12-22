@@ -3,11 +3,12 @@ import { db } from "@/db/connection";
 import { users, admins, notifications, userNotifications } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 interface TestUser {
   email: string;
   password: string;
-  accountType: "Doctor" | "Triage" | "Evac";
+  accountType: StoredAccountType | "Evac";
   firstName: string;
   lastName: string;
   doctorSpecialty?: string[];
@@ -20,7 +21,7 @@ const testUsers: TestUser[] = [
   {
     email: "test.doctor@example.com",
     password: "TestPassword123!",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     firstName: "Dr. Jane",
     lastName: "Smith",
     doctorSpecialty: ["Cardiology", "Internal Medicine"],
@@ -31,7 +32,7 @@ const testUsers: TestUser[] = [
   {
     email: "test.triage@example.com",
     password: "TestPassword123!",
-    accountType: "Triage",
+    accountType: TRIAGE,
     firstName: "John",
     lastName: "Triage",
     languages: ["English"],
