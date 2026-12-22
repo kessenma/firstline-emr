@@ -207,9 +207,9 @@ export function requestsByOutcome<R extends { status: string; reviewNotes?: stri
 
 /** Message (and 400 `code`) when a save would leave a Doctor account with no specialty. */
 export const DOCTOR_NEEDS_A_SPECIALTY = 'DOCTOR_NEEDS_A_SPECIALTY';
-export const LAST_SPECIALTY_MESSAGE = 'A doctor keeps at least one specialty.';
+export const LAST_SPECIALTY_MESSAGE = 'A clinician keeps at least one specialty.';
 /** Short hint next to a specialty that can't be removed (web and phone). */
-export const LAST_SPECIALTY_HINT = 'A doctor keeps at least one specialty, so this one stays.';
+export const LAST_SPECIALTY_HINT = 'A clinician keeps at least one specialty, so this one stays.';
 
 /**
  * Would this save leave a Doctor account with no specialty? `accountType` is the type the

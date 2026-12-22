@@ -232,7 +232,7 @@ describe('a doctor keeps a specialty', () => {
   test("a Doctor's last specialty has no remove mark, a short hint instead", () => {
     expect(specialtyRemoval('Doctor', ['Spine'])).toEqual({
       canRemove: false,
-      hint: 'A doctor keeps at least one specialty, so this one stays.',
+      hint: 'A clinician keeps at least one specialty, so this one stays.',
     });
     expect(specialtyRemoval('Doctor', ['Spine', 'Foot & Ankle'])).toEqual({ canRemove: true, hint: null });
     expect(specialtyRemoval('Triage', ['Spine'])).toEqual({ canRemove: true, hint: null });
@@ -243,9 +243,9 @@ describe('a doctor keeps a specialty', () => {
     const fetchImpl = jest.fn(async () => ({
       ok: false,
       status: 400,
-      json: async () => ({ error: 'A doctor keeps at least one specialty.', code: 'DOCTOR_NEEDS_A_SPECIALTY' }),
+      json: async () => ({ error: 'A clinician keeps at least one specialty.', code: 'DOCTOR_NEEDS_A_SPECIALTY' }),
     })) as unknown as typeof fetch;
     const result = await removeOwnSpecialty('https://x.test/api', 't', 'u1', 'Spine', { fetchImpl });
-    expect(result).toEqual({ ok: false, message: 'A doctor keeps at least one specialty.' });
+    expect(result).toEqual({ ok: false, message: 'A clinician keeps at least one specialty.' });
   });
 });
