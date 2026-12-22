@@ -2,7 +2,7 @@
 
 Status: the work order, second version, 22 Dec 2026 (written on `plan/specialties-demo-entry` from
 `main` at `525e522f`). Phases are sized for one worker run and the first wave is named under
-[First wave](#first-wave). Built so far: T1 (on its branch), W1 and E1; see [Tracking](#tracking).
+[First wave](#first-wave). Built so far: T1 (on its branch), W1, E1 and B1; see [Tracking](#tracking).
 
 Four parts:
 
@@ -464,6 +464,9 @@ To ask the mental-health organization (every answer **needs a clinician** of the
 | A returning visitor sends new choices without "start fresh" | With `resume` the choices are not read; without it they get the account for that role, new or old | B1 |
 | A visitor switches admin rights off, then wants another account type | The box in Profile says to switch admin rights on first | B2, B3 |
 | A visitor with admin rights edits a seeded colleague's type or specialties | Refused on a demo (D17) | B1 |
+| A visitor with admin rights approves a seeded colleague's profile request (the seed has one) | Refused on a demo like the edit, and the request stays open; declining it works. A visitor's own request is approved and applied | B1 |
+| A visitor changed their own account type or specialties, then comes back | Resume enters the account as it is now, and "is this visitor known" describes it as it is now; asking for a kind again sets the account back to what was asked for | B1 |
+| A role alone (`doctor`) from a released build, for an account whose visitor switched admin rights on | The rights are taken off the account before entering: that entry never has them | B1 |
 | The other thread leaves a visitor's own seeded original out of lists, by role | The new role words join that list (`DEMO_TEMPLATE_EMAILS`) | B1 |
 | The seeded running case gets old during the day | It starts 40 minutes before the reset that wrote it, and its age shows. The reset on entry after 30 quiet minutes renews it | B4 |
 | Docs screenshots still show "Doctor" | Listed in W3 and retaken with the next screenshot round | W3 |
@@ -732,6 +735,27 @@ Removing the arrays, and renaming stored values. Their conditions are in the sec
 - **Released apps:** no difference. **New app build:** no.
 - **Other thread:** nearly every file. Do it when that thread is not in the demo, and say so first.
 - Orthopedic specialties come from today's list until T2; the other two kinds appear with B4, B5.
+- **Built (22 Dec, one run):**
+  - `entry` in the profile's `demo` field (`lib/demo/info.ts`: `DEMO_KINDS`, today `triage` and
+    `doctor` with its eight specialties, and the guide addresses).
+  - The request is read in one place, `lib/demo/entryChoice.ts`: three shapes (a role alone, the
+    choices, resume), a body of at most 1,024 bytes with no field outside the list, 400 for the
+    rest. `lib/demo/session.ts` enters; the route only passes the body on.
+  - `POST /api/demo/visitor` (`lib/demo/visitorCheck.ts`) and `POST /api/demo/me`
+    (`lib/demo/ownRights.ts`), each with its rule in `lib/demo/policy.ts`.
+  - D17 is one helper, `isSeededAccount` in `lib/demo/visitorTargets.ts`, asked by the two
+    routes that change a type or specialties. `lib/demo/seededAccounts.test.ts` walks every
+    route that writes `users` or `admins`.
+  - Leaving was not built here: the other thread's `POST /api/demo/leave` already reads the
+    cookie on the web and ends the sessions, and "start fresh" is that call followed by an entry.
+  - `lib/auth.ts`: only the demo provider changed (three more form fields, passed on).
+  - Database tests of their own: `entryChoice.db.test.ts` and `seededAccounts.db.test.ts`, each
+    with its own database variable.
+- **For B2 and B3:** the web sends the choices as form text (`"true"`, `"false"`) and never the
+  id; the phone sends JSON with its id. Ask `/api/demo/visitor` before offering "pick up where I
+  left off", and treat 410 on resume as "choose again". A visitor without admin rights changes
+  their account type or specialties in Profile by switching admin rights on first
+  (`/api/demo/me`); with them, Profile saves the change directly.
 
 ### B2 · `feat/demo-wizard-web` · web (after B1)
 
@@ -863,7 +887,8 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 | T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` **Not on `main`:** taken out of the integration branch again on 22 Dec (the merge was reverted), because `main` took migration slots 0087 and 0088 meanwhile, 0088 adds its own triggers on the same two columns, and Kyle's answer to Q41 changes where this ends. It comes back renumbered, tested beside 0088 |
 | W1 "Clinician", shared and web | Built on `feat/clinician-word`, 22 Dec: one word map, the strings on the web and in server texts, a display map for the two group chat titles, a guard test with a list of 49 exceptions. No stored value changed. Texts patients read wait for Q40. Waits for the lead's review |
 | E1 phone "Start here" with the manual | Built on `feat/phone-start-here`, 22 Dec, seen on the iPhone simulator; on `main` |
-| B1, T2, W2 | Wave 2 |
+| B1 the demo's server takes the entry choices | Built on `feat/demo-entry-choice`, 22 Dec: the three request shapes, "is this visitor known", a visitor's own admin rights, seeded staff stay as seeded. No screen changed, no migration, no sync rule. A role alone answers as before, compared on a local demo. Waits for the lead's review |
+| T2, W2 | Wave 2 |
 | B2, B4, B5, B3 | Wave 3 |
 | A1, T3, T5 | Wave 4 |
 | T4, P1, W3, A2, B6 | Wave 5 |
