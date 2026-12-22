@@ -661,7 +661,11 @@ manual (D19) was seen on the iPhone simulator on 21 Dec 2026, on a large and a s
 and dark, and with the server stopped and sync cut after a cold start. It was not seen on Android.
 **Start here** was seen on the iPhone simulator on 22 Dec 2026, on a large and a small iPhone; on
 the large one also dark, with the server stopped and sync cut after a cold start, and with the
-record switched off (no row). Not on Android.
+record switched off (no row). Not on Android. The **Emergency manual** button in the chart's Info
+tab (Q42) was seen on the iPhone simulator on 22 Dec 2026, on a large and a small iPhone, light and
+dark, as a clinician and as the demo's admin: the bar without it, the button scrolling away with
+the page, the manual opened from it, and the same from the Patient Info sheet of the chart's
+Dashboard layout (large iPhone only). Not on Android, and not with the record switched off (tests).
 
 **Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
 the list below. Until then the feature stays Beta.
