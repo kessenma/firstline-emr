@@ -870,7 +870,7 @@ const user_profile_update_requests = new Table(
     field_name: column.text, // 'doctorSpecialty' | 'accountType'
     current_value: column.text, // JSON as text
     requested_value: column.text, // JSON as text
-    status: column.text, // 'pending' | 'approved' | 'denied'
+    status: column.text, // 'pending' | 'approved' | 'denied' | 'withdrawn' | 'closed'
     user_email: column.text,
     user_name: column.text,
     reviewed_by: column.text, // UUID (nullable)
@@ -878,6 +878,9 @@ const user_profile_update_requests = new Table(
     reviewed_by_name: column.text, // nullable
     reviewed_at: column.text, // ISO timestamp (nullable)
     review_notes: column.text, // nullable
+    // Closed requests: 1 = the admin's direct change set what was asked, 0 = something else,
+    // null = not known (Postgres boolean, synced as an integer).
+    closed_match: column.integer,
     requested_at: column.text, // ISO timestamp
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp

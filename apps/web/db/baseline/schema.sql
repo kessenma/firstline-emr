@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0088_chart_sync_scope
+-- covers-journal-through: 0089_profile_request_closed_match
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -582,6 +582,7 @@ CREATE TABLE "user_profile_update_requests" (
 	"reviewed_by_name" varchar(500),
 	"reviewed_at" timestamp with time zone,
 	"review_notes" text,
+	"closed_match" boolean,
 	"requested_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

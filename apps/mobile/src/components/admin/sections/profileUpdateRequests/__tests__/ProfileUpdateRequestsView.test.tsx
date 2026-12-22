@@ -14,8 +14,9 @@ jest.mock('../../../../../contexts/ThemeContext', () => ({
 
 import ProfileUpdateRequestsView from '../ProfileUpdateRequestsView';
 
-const row = (id: string, status: string, reviewNotes?: string) => ({
+const row = (id: string, status: string, reviewNotes?: string, closedMatch?: boolean | null) => ({
   id,
+  closedMatch,
   userId: 'u1',
   fieldName: 'accountType',
   currentValue: 'Doctor',
@@ -52,6 +53,17 @@ function vmWith(requests: ReturnType<typeof row>[]) {
   };
 }
 
+/** How many "Closed" texts the totals and filters show by themselves (no closed row listed). */
+function closedLabelsWithoutRows(): number {
+  const saved = mockVm;
+  mockVm = vmWith([row('x', 'pending')]);
+  const { queryAllByText, unmount } = render(<ProfileUpdateRequestsView />);
+  const n = queryAllByText('Closed').length;
+  unmount();
+  mockVm = saved;
+  return n;
+}
+
 describe('ProfileUpdateRequestsView totals', () => {
   test('withdrawn and closed requests have their own totals', () => {
     mockVm = vmWith([
@@ -71,6 +83,20 @@ describe('ProfileUpdateRequestsView totals', () => {
     expect(getByLabelText('Closed: 1')).toBeTruthy();
     // The list badges name the outcome.
     expect(getAllByText('Withdrawn').length).toBeGreaterThanOrEqual(2);
-    expect(getAllByText('Closed by a direct change').length).toBe(1);
+    // Not known whether the change matched: plain "Closed" (one more than the totals' own).
+    expect(getAllByText('Closed').length).toBe(closedLabelsWithoutRows() + 1);
+  });
+
+  test('a closed request says whether the direct change set what was asked', () => {
+    mockVm = vmWith([
+      row('1', 'closed', undefined, true),
+      row('2', 'closed', undefined, false),
+      row('3', 'closed', undefined, null),
+    ]);
+    const { getAllByText, getByText, getByLabelText } = render(<ProfileUpdateRequestsView />);
+    expect(getByText('Closed: changed as asked')).toBeTruthy();
+    expect(getByText('Closed: changed differently')).toBeTruthy();
+    expect(getAllByText('Closed').length).toBe(closedLabelsWithoutRows() + 1);
+    expect(getByLabelText('Closed: 3')).toBeTruthy();
   });
 });

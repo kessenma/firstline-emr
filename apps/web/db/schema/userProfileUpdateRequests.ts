@@ -8,6 +8,7 @@ import {
   json,
   index,
   pgEnum,
+  boolean,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -65,6 +66,10 @@ export const userProfileUpdateRequests = pgTable(
     reviewedByName: varchar("reviewed_by_name", { length: 500 }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNotes: text("review_notes"),
+
+    // Closed requests only (an admin's direct change of the field closed it): whether that
+    // change set what was asked (true) or something else (false). Null when not known.
+    closedMatch: boolean("closed_match"),
 
     // Timestamps
     requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),

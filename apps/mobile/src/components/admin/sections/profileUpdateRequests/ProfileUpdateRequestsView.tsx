@@ -3,10 +3,11 @@
 
 import React, { useState } from 'react';
 // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own.
+// A closed request's badge says whether the direct change matched what was asked, when known.
 import {
-  REQUEST_OUTCOME_LABELS,
   REQUEST_OUTCOMES,
   requestOutcome,
+  requestStatusLabel,
   type ProfileRequestOutcome,
 } from '@firstline/shared/user';
 import {
@@ -178,7 +179,7 @@ export default function ProfileUpdateRequestsView() {
           </Text>
           <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item) + '20' }]}>
             <Text style={[styles.statusText, { color: getStatusColor(item) }]}>
-              {REQUEST_OUTCOME_LABELS[requestOutcome(item)]}
+              {requestStatusLabel(item)}
             </Text>
           </View>
         </View>
@@ -401,7 +402,7 @@ export default function ProfileUpdateRequestsView() {
                 </Text>
                 <View style={[styles.statusBadgeLarge, { backgroundColor: getStatusColor(selectedRequest) + '20' }]}>
                   <Text style={[styles.statusTextLarge, { color: getStatusColor(selectedRequest) }]}>
-                    {REQUEST_OUTCOME_LABELS[requestOutcome(selectedRequest)]}
+                    {requestStatusLabel(selectedRequest)}
                   </Text>
                 </View>
                 {selectedRequest.reviewedAt && (

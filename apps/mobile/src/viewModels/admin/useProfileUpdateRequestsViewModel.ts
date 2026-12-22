@@ -8,6 +8,7 @@ import { getBaseUrl } from '../../config';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import type { ProfileUpdateRequest } from '../../types/admin';
 import {
+  closedMatchFrom,
   requestOutcome,
   requestsByOutcome,
   type ProfileRequestOutcome,
@@ -71,6 +72,7 @@ interface ProfileUpdateRequestRow {
   reviewed_by_name: string | null;
   reviewed_at: string | null;
   review_notes: string | null;
+  closed_match: number | string | boolean | null;
   requested_at: string;
   created_at: string;
   updated_at: string;
@@ -104,6 +106,7 @@ function mapRowToProfileUpdateRequest(
     reviewedByName: row.reviewed_by_name ?? undefined,
     reviewedAt: row.reviewed_at ?? undefined,
     reviewNotes: row.review_notes ?? undefined,
+    closedMatch: closedMatchFrom(row.closed_match),
     requestedAt: row.requested_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

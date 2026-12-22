@@ -133,6 +133,11 @@ export interface ProfileUpdateRequest {
   reviewedByName?: string;
   reviewedAt?: string;
   reviewNotes?: string;
+  /**
+   * Closed requests only: whether the admin's direct change set what was asked (true) or
+   * something else (false); null or missing when not known.
+   */
+  closedMatch?: boolean | null;
   requestedAt: string;
   createdAt: string;
   updatedAt: string;

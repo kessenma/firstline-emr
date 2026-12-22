@@ -179,6 +179,42 @@ export const REQUEST_OUTCOME_LABELS: Record<ProfileRequestOutcome, string> = {
   closed: 'Closed by a direct change',
 };
 
+/**
+ * Whether an admin's direct change that closes a request set the value that was asked for.
+ * Stored on the request as `closed_match` (true: as asked, false: differently); null when not
+ * known (closed before it was recorded and no profile log entry tells).
+ */
+export function closedAsAsked(field: AdminGatedProfileField, requestedValue: unknown, newValue: unknown): boolean {
+  return sameGatedValue(field, requestedValue, newValue);
+}
+
+/**
+ * A stored `closed_match` read back: Postgres gives a boolean, PowerSync hands it to phones as
+ * 1/0. Anything else (null, missing) is "not known".
+ */
+export function closedMatchFrom(value: unknown): boolean | null {
+  if (value === true || value === 1 || value === '1' || value === 'true') return true;
+  if (value === false || value === 0 || value === '0' || value === 'false') return false;
+  return null;
+}
+
+/** The label of a closed request: whether the direct change matched the request, if known. */
+export function closedRequestLabel(closedMatch: boolean | null | undefined): string {
+  if (closedMatch === true) return 'Closed: changed as asked';
+  if (closedMatch === false) return 'Closed: changed differently';
+  return 'Closed';
+}
+
+/** A request's status as the admin request lists show it (web and phone). */
+export function requestStatusLabel(request: {
+  status: string;
+  reviewNotes?: string | null;
+  closedMatch?: boolean | null;
+}): string {
+  const outcome = requestOutcome(request);
+  return outcome === 'closed' ? closedRequestLabel(request.closedMatch) : REQUEST_OUTCOME_LABELS[outcome];
+}
+
 /** Outcomes in the order the admin totals show them. */
 export const REQUEST_OUTCOMES: readonly ProfileRequestOutcome[] = [
   'pending',

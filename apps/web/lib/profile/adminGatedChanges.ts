@@ -145,17 +145,20 @@ export function gatedChangesAllowed(
 }
 
 /**
- * The request row's update when an admin's direct change closes it: status closed. The fixed
- * note stays so older app builds (which read only the note) label it right too.
+ * The request row's update when an admin's direct change closes it: status closed, and
+ * whether the change set what was asked (`closedMatch`). The fixed note stays so older app
+ * builds (which read only the note) label it right too.
  */
 export function supersededRequestUpdate(params: {
   adminId: string;
   admin: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
+  closedMatch: boolean;
   now?: Date;
 }) {
   const now = params.now ?? new Date();
   return {
     status: "closed" as const,
+    closedMatch: params.closedMatch,
     reviewedBy: params.adminId,
     reviewedByEmail: params.admin?.email ?? null,
     reviewedByName: params.admin
