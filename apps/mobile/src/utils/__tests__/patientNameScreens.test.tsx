@@ -10,6 +10,8 @@ import { ADMIN_SECTIONS_WITH_PATIENT_NAMES, adminSectionListsPatients } from '..
 
 jest.mock('@react-navigation/native', () => ({
   NavigationContext: require('react').createContext(undefined),
+  useNavigation: () => ({ goBack: () => undefined, navigate: () => undefined }),
+  useRoute: () => ({ params: { patientId: 'p1' } }),
 }));
 
 const mockHolds = { count: 0 };
@@ -30,7 +32,17 @@ jest.mock('../../screens/patient-dashboard', () => ({
   PatientDashboardScreenView: () => null,
 }));
 
+// The anesthesia case list's frame and data are not what this test is about either.
+jest.mock('../../screens/anesthesia/anesthesiaScreen', () => ({
+  AnesthesiaScreen: () => null,
+  useHideTabBar: () => undefined,
+}));
+jest.mock('../../hooks/useAnesthesiaCase', () => ({}));
+jest.mock('../../hooks/useAnesthesiaLimits', () => ({}));
+jest.mock('../../components/patient-chart/anesthesia/parts', () => ({}));
+
 import PatientDashboardScreen from '../../screens/PatientDashboardScreen';
+import AnesthesiaCasesScreen from '../../screens/anesthesia/AnesthesiaCasesScreen';
 
 const SRC = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
@@ -74,6 +86,22 @@ describe('patient name screens hold the screen protection', () => {
     expect(mockHolds.count).toBe(0);
   });
 
+  test('the anesthesia case list holds it while in view, and lets go under a case', () => {
+    const navigation = fakeNavigation();
+    const { unmount } = render(
+      <NavigationContext.Provider value={navigation as never}>
+        <AnesthesiaCasesScreen />
+      </NavigationContext.Provider>,
+    );
+    expect(mockHolds.count).toBe(1);
+    act(() => navigation.emit('blur'));
+    expect(mockHolds.count).toBe(0);
+    act(() => navigation.emit('focus'));
+    expect(mockHolds.count).toBe(1);
+    unmount();
+    expect(mockHolds.count).toBe(0);
+  });
+
   test.each([
     ['screens/PatientDashboardScreen.tsx', 'useSecureScreen();'],
     ['screens/messages/MessagesScreenView.tsx', 'useSecureScreen();'],
@@ -81,6 +109,9 @@ describe('patient name screens hold the screen protection', () => {
     ['screens/user-profile/components/SyncStatusSheet.tsx', 'useSecureScreen(visible && transcriptionJobs.length > 0);'],
     ['components/create-patient/BulkPatientUpload.tsx', 'useSecureScreen(patients.length > 0 || showResults);'],
     ['components/admin/AdminDashboardView.tsx', 'useSecureScreen(adminSectionListsPatients(openSection));'],
+    ['screens/anesthesia/AnesthesiaCasesScreen.tsx', 'useSecureScreen();'],
+    ['screens/anesthesia/AnesthesiaStartScreen.tsx', 'useSecureScreen();'],
+    ['screens/anesthesia/AnesthesiaCaseScreen.tsx', 'useSecureScreen();'],
     // Already holding it before this list existed (patient search sits inside the thread).
     ['screens/messages/threads/ThreadDetailScreenView.tsx', 'useSecureScreen();'],
     ['screens/PatientChartScreen.tsx', 'useSecureScreen();'],

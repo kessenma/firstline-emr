@@ -13,9 +13,11 @@
 //   (screens/user-profile/components/SyncStatusSheet.tsx)
 // - Create Patient's CSV upload once it lists the rows read (components/create-patient/BulkPatientUpload.tsx)
 // - the admin sections below while one is open (components/admin/AdminDashboardView.tsx)
+// - a patient's anesthesia case list (initials and operation per case) and the "Start a case"
+//   screen (initials, weight, allergies): screens/anesthesia/AnesthesiaCasesScreen.tsx and
+//   AnesthesiaStartScreen.tsx
 // The chart, anesthesia record, a message thread (with its patient search) and the media
-// viewer hold it on their own. Home and the anesthesia case list show no patient names (the
-// case list shows initials and the operation).
+// viewer hold it on their own. Home shows no patient names.
 
 /** Admin dashboard sections that list patients by name (medication orders, patient photos). */
 export const ADMIN_SECTIONS_WITH_PATIENT_NAMES: readonly string[] = ['medOrder', 'patientMedia'];
