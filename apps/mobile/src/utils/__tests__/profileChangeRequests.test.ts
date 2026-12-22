@@ -15,6 +15,7 @@ import {
   withoutGatedFields,
   specialtyRemoval,
 } from '../profileChangeRequests';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const API = 'https://demo.example.org/api';
 
@@ -32,7 +33,7 @@ describe('fetchPendingRequests', () => {
       reply(200, {
         requests: [
           { id: 'a', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending', requestedAt: '2026-12-01' },
-          { id: 'b', fieldName: 'accountType', requestedValue: 'Doctor', status: 'pending', requestedAt: '2026-12-03' },
+          { id: 'b', fieldName: 'accountType', requestedValue: CLINICIAN, status: 'pending', requestedAt: '2026-12-03' },
           { id: 'c', fieldName: 'doctorSpecialty', requestedValue: ['Spine'], status: 'approved', requestedAt: '2026-12-02' },
         ],
       }),
@@ -42,7 +43,7 @@ describe('fetchPendingRequests', () => {
       headers: { Authorization: 'Bearer tok' },
     });
     expect(pending).toEqual({
-      accountType: { id: 'b', fieldName: 'accountType', requestedValue: 'Doctor', status: 'pending', requestedAt: '2026-12-03' },
+      accountType: { id: 'b', fieldName: 'accountType', requestedValue: CLINICIAN, status: 'pending', requestedAt: '2026-12-03' },
     });
   });
 
@@ -127,8 +128,8 @@ describe('the request sheet', () => {
   const pending = { id: 'p', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending' };
 
   it('starts from the open request, else the profile', () => {
-    expect(initialChoice('accountType', 'Doctor', pending)).toBe('Triage');
-    expect(initialChoice('accountType', 'Doctor', null)).toBe('Doctor');
+    expect(initialChoice('accountType', CLINICIAN, pending)).toBe('Triage');
+    expect(initialChoice('accountType', CLINICIAN, null)).toBe(CLINICIAN);
     expect(initialChoice('doctorSpecialty', ['Spine'], null)).toEqual(['Spine']);
     expect(initialChoice('doctorSpecialty', null, null)).toEqual([]);
   });
@@ -140,21 +141,21 @@ describe('the request sheet', () => {
   });
 
   it('sends only a real change that isn\'t already waiting', () => {
-    expect(choiceState('accountType', 'Doctor', null, 'Doctor')).toEqual({
+    expect(choiceState('accountType', CLINICIAN, null, CLINICIAN)).toEqual({
       canSend: false,
       hint: 'That is what your profile has now.',
     });
-    expect(choiceState('accountType', 'Doctor', pending, 'Triage')).toEqual({
+    expect(choiceState('accountType', CLINICIAN, pending, 'Triage')).toEqual({
       canSend: false,
       hint: 'This is already waiting for an admin.',
     });
-    expect(choiceState('accountType', 'Doctor', null, 'Triage')).toEqual({ canSend: true, hint: null });
+    expect(choiceState('accountType', CLINICIAN, null, 'Triage')).toEqual({ canSend: true, hint: null });
     expect(choiceState('doctorSpecialty', ['Spine', 'Foot & Ankle'], null, ['Foot & Ankle', 'Spine']).canSend).toBe(
       false,
     );
     // Taking every specialty away is no request (the remove marks do removals).
     expect(choiceState('doctorSpecialty', ['Spine'], null, []).canSend).toBe(false);
-    expect(choiceState('accountType', 'Doctor', null, '').canSend).toBe(false);
+    expect(choiceState('accountType', CLINICIAN, null, '').canSend).toBe(false);
   });
 
   it('describes a waiting request', () => {
@@ -230,13 +231,13 @@ describe('removeOwnSpecialty (follow-up)', () => {
 
 describe('a doctor keeps a specialty', () => {
   test("a Doctor's last specialty has no remove mark, a short hint instead", () => {
-    expect(specialtyRemoval('Doctor', ['Spine'])).toEqual({
+    expect(specialtyRemoval(CLINICIAN, ['Spine'])).toEqual({
       canRemove: false,
       hint: 'A clinician keeps at least one specialty, so this one stays.',
     });
-    expect(specialtyRemoval('Doctor', ['Spine', 'Foot & Ankle'])).toEqual({ canRemove: true, hint: null });
+    expect(specialtyRemoval(CLINICIAN, ['Spine', 'Foot & Ankle'])).toEqual({ canRemove: true, hint: null });
     expect(specialtyRemoval('Triage', ['Spine'])).toEqual({ canRemove: true, hint: null });
-    expect(specialtyRemoval('Doctor', [])).toEqual({ canRemove: true, hint: null });
+    expect(specialtyRemoval(CLINICIAN, [])).toEqual({ canRemove: true, hint: null });
   });
 
   test("the server's refusal of the last one reaches the person as its message", async () => {

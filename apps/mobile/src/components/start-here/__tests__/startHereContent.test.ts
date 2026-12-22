@@ -12,6 +12,7 @@ import {
   startHereContent,
   startHereKind,
 } from '../startHereContent';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const REPO = path.join(__dirname, '..', '..', '..', '..', '..', '..');
 const on = { anesthesiaOn: true };
@@ -19,11 +20,11 @@ const off = { anesthesiaOn: false };
 
 describe('who gets a Start here', () => {
   it('a Doctor account while the organization has the anesthesia record on', () => {
-    expect(startHereKind({ accountType: 'Doctor' }, on)).toBe('anesthesia');
+    expect(startHereKind({ accountType: CLINICIAN }, on)).toBe('anesthesia');
   });
 
   it('nobody while the switch is off', () => {
-    expect(startHereKind({ accountType: 'Doctor' }, off)).toBeNull();
+    expect(startHereKind({ accountType: CLINICIAN }, off)).toBeNull();
     expect(startHereKind({ accountType: 'Triage' }, off)).toBeNull();
   });
 

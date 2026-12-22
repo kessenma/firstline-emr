@@ -29,6 +29,7 @@ jest.mock('../../../db/powerSyncSchema', () => ({
 import NetInfo from '@react-native-community/netinfo';
 import { apiClient } from '../../api';
 import { offlineAccountSwitcher } from '../OfflineAccountSwitcherService';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const service = jest.requireMock('../PowerSyncService').__service;
 const netFetch = NetInfo.fetch as jest.Mock;
@@ -45,13 +46,13 @@ beforeEach(() => {
 
 describe('switchAccountType', () => {
   it('asks the server even while PowerSync is not connected', async () => {
-    patch.mockResolvedValue({ data: { accountType: 'Doctor' }, status: 200 });
+    patch.mockResolvedValue({ data: { accountType: CLINICIAN }, status: 200 });
 
-    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', 'Doctor', user);
+    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', CLINICIAN, user);
 
-    expect(patch).toHaveBeenCalledWith('/api/user/u1', { accountType: 'Doctor' });
+    expect(patch).toHaveBeenCalledWith('/api/user/u1', { accountType: CLINICIAN });
     expect(result).toMatchObject({ success: true, isOffline: false, queuedForSync: false });
-    expect(result.updatedUser.accountType).toBe('Doctor');
+    expect(result.updatedUser.accountType).toBe(CLINICIAN);
     // The server logs the change itself; the old extra POST went to a route without POST.
     expect(post).not.toHaveBeenCalled();
     expect(service.execute).not.toHaveBeenCalled();
@@ -60,7 +61,7 @@ describe('switchAccountType', () => {
   it('reports a refusal from the server instead of switching locally', async () => {
     patch.mockResolvedValue({ error: 'Not allowed in the demo', status: 403, demoBlocked: true });
 
-    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', 'Doctor', user);
+    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', CLINICIAN, user);
 
     expect(result).toMatchObject({ success: false, error: 'Not allowed in the demo' });
     expect(result.updatedUser.accountType).toBe('Triage');
@@ -70,7 +71,7 @@ describe('switchAccountType', () => {
   it('queues the change when the server cannot be reached', async () => {
     patch.mockResolvedValue({ error: 'Network request failed', status: 0 });
 
-    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', 'Doctor', user);
+    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', CLINICIAN, user);
 
     expect(result).toMatchObject({ success: true, isOffline: true, queuedForSync: true });
     const inserts = service.execute.mock.calls.filter(([sql]: [string]) =>
@@ -83,7 +84,7 @@ describe('switchAccountType', () => {
   it('queues without calling the server when there is no network', async () => {
     netFetch.mockResolvedValue({ isConnected: false });
 
-    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', 'Doctor', user);
+    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', CLINICIAN, user);
 
     expect(patch).not.toHaveBeenCalled();
     expect(result).toMatchObject({ success: true, queuedForSync: true });
@@ -93,7 +94,7 @@ describe('switchAccountType', () => {
     netFetch.mockResolvedValue({ isConnected: false });
     service.isReady.mockReturnValue(false);
 
-    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', 'Doctor', user);
+    const result = await offlineAccountSwitcher.switchAccountType('u1', 'Triage', CLINICIAN, user);
 
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/offline/i);
@@ -104,7 +105,7 @@ describe('switchAccountType', () => {
 describe('processPendingQueue', () => {
   it('keeps a queued switch the server refused and drops old log entries', async () => {
     service.query.mockResolvedValue([
-      { id: 'q1', operation: 'update', table_name: 'users', record_id: 'u1', data: '{"accountType":"Doctor"}' },
+      { id: 'q1', operation: 'update', table_name: 'users', record_id: 'u1', data: JSON.stringify({ accountType: CLINICIAN }) },
       { id: 'q2', operation: 'create', table_name: 'user_profile_logs', record_id: 'l1', data: '{}' },
     ]);
     patch.mockResolvedValue({ error: 'Server error', status: 500 });

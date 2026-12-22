@@ -8,7 +8,7 @@ const mockCreateNote = jest.fn(async (_data: Record<string, unknown>) => 'note-1
 const mockUpdateNote = jest.fn(async (_id: string, _data: Record<string, unknown>) => undefined);
 
 jest.mock('../../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1', firstName: 'Test', lastName: 'Doctor', email: 'doc@example.test' } }),
+  useAuth: () => ({ user: { id: 'u1', firstName: 'Test', lastName: 'Person', email: 'doc@example.test' } }),
 }));
 jest.mock('../../../../hooks/useNotes', () => ({
   useNoteMutations: () => ({

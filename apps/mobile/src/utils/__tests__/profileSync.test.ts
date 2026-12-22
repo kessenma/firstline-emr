@@ -4,6 +4,7 @@ import {
   profilePatchBody,
   userAfterProfileSave,
 } from '../profileSync';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const loaded = {
   firstName: 'Rania',
@@ -32,8 +33,8 @@ describe('profilePatchBody', () => {
   });
 
   it('sends the account type when the person picked another one in the form', () => {
-    expect(profilePatchBody(loaded, { ...loaded, accountType: 'Doctor' })).toEqual({
-      accountType: 'Doctor',
+    expect(profilePatchBody(loaded, { ...loaded, accountType: CLINICIAN })).toEqual({
+      accountType: CLINICIAN,
     });
   });
 
@@ -57,7 +58,7 @@ describe('profilePatchBody', () => {
 describe('accountTypeChangeAction', () => {
   it('does nothing before the profile has loaded or when both agree', () => {
     expect(
-      accountTypeChangeAction({ authAccountType: 'Doctor', loaded: null, edited: null, isEditing: false }),
+      accountTypeChangeAction({ authAccountType: CLINICIAN, loaded: null, edited: null, isEditing: false }),
     ).toBe('none');
     expect(
       accountTypeChangeAction({ authAccountType: 'Triage', loaded, edited: loaded, isEditing: false }),
@@ -66,14 +67,14 @@ describe('accountTypeChangeAction', () => {
 
   it('reloads when the type changed elsewhere and nothing is being edited', () => {
     expect(
-      accountTypeChangeAction({ authAccountType: 'Doctor', loaded, edited: loaded, isEditing: false }),
+      accountTypeChangeAction({ authAccountType: CLINICIAN, loaded, edited: loaded, isEditing: false }),
     ).toBe('refetch');
   });
 
   it('takes the new type into an open edit', () => {
     expect(
       accountTypeChangeAction({
-        authAccountType: 'Doctor',
+        authAccountType: CLINICIAN,
         loaded,
         edited: { ...loaded, city: 'Amman' } as never,
         isEditing: true,
@@ -84,7 +85,7 @@ describe('accountTypeChangeAction', () => {
   it("keeps a type the person already picked in the form", () => {
     expect(
       accountTypeChangeAction({
-        authAccountType: 'Doctor',
+        authAccountType: CLINICIAN,
         loaded,
         edited: { ...loaded, accountType: 'Evac' },
         isEditing: true,
@@ -96,9 +97,9 @@ describe('accountTypeChangeAction', () => {
 describe('userAfterProfileSave', () => {
   it('lays the saved fields over the signed-in user and keeps the rest', () => {
     const user = { id: 'u1', email: 'a@example.com', isAdmin: true, accountType: 'Triage', token: 't' };
-    expect(userAfterProfileSave(user, { accountType: 'Doctor', firstName: 'R' })).toEqual({
+    expect(userAfterProfileSave(user, { accountType: CLINICIAN, firstName: 'R' })).toEqual({
       ...user,
-      accountType: 'Doctor',
+      accountType: CLINICIAN,
       firstName: 'R',
     });
   });
