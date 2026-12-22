@@ -414,6 +414,46 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       }
     });
 
+    // The data shape number (lib/dataShape.ts): the body may state the app's; the server's is 1.
+    test("the data shape number: nobody is refused at 1; with a stand-in of 2 an app that is too old gets 426 and nothing is made", async () => {
+      const { forceServerDataShapeForTests } = await import("@/lib/dataShape");
+      const { NOT_A_DATA_SHAPE } = await import("@/lib/testing/dataShapeValues");
+      const { mobileSessionBody } = await import("@/lib/mobileSession");
+      const headers = { get: (name: string) => (name === "x-forwarded-for" ? address() : null) };
+      const send = (body: Record<string, unknown>) => session.enterDemoFromBody(JSON.stringify(body), headers);
+      const again = { resume: true, visitor: key };
+      const numberIn = (token: string) => JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).ds;
+      const rows = async () =>
+        (await q<{ n: number }>("select (select count(*) from users)::int + (select count(*) from demo_visitors)::int as n"))[0].n;
+
+      for (const extra of [{}, { dataShape: 1 }, { dataShape: 2 }, ...NOT_A_DATA_SHAPE.map((dataShape) => ({ dataShape }))]) {
+        const entry = await send({ ...again, ...extra });
+        expect(entry.ok && entry.user.id).toBe(doctorCopy);
+        if (entry.ok) expect(numberIn(mobileSessionBody(entry.user).authToken)).toBe(1);
+      }
+
+      const before = await rows();
+      forceServerDataShapeForTests(2);
+      try {
+        for (const extra of [{}, { dataShape: 1 }, ...NOT_A_DATA_SHAPE.map((dataShape) => ({ dataShape }))]) {
+          for (const choice of [again, { role: "admin" }, { role: "doctor", adminRights: false, specialty: "Spine" }]) {
+            expect(await send({ ...choice, ...extra })).toEqual({
+              ok: false,
+              status: 426,
+              error: "This app is too old for this server. Update the app.",
+              code: "APP_TOO_OLD",
+            });
+          }
+        }
+        expect(await rows()).toBe(before);
+        const entry = await send({ ...again, dataShape: 2 });
+        expect(entry.ok && entry.user.id).toBe(doctorCopy);
+        if (entry.ok) expect(numberIn(mobileSessionBody(entry.user).authToken)).toBe(2);
+      } finally {
+        forceServerDataShapeForTests(null);
+      }
+    });
+
     test("entering, choosing and resuming never wrote a seeded account's row", async () => {
       // No reset has run since the start, so the rows themselves must be untouched.
       expect(await templates(true)).toEqual(templateRowsAtStart);

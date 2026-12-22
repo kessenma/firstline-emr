@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { db } from "@/db/connection";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
 import { FeatureFlags } from "@/lib/featureFlags";
 import { mobileSessionBody } from "@/lib/mobileSession";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
@@ -16,7 +17,13 @@ const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, passkeyToken } = await request.json();
+    const { email, password, passkeyToken, dataShape } = await request.json();
+
+    // An app whose data shape is older than this server's is told so before
+    // anything else (lib/dataShape.ts). No app is while the server's number is 1.
+    if (appIsTooOld(dataShape)) {
+      return NextResponse.json(APP_TOO_OLD_BODY, { status: APP_TOO_OLD_STATUS });
+    }
 
     if (!email || (!password && !passkeyToken)) {
       return NextResponse.json(

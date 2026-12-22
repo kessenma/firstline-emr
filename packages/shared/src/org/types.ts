@@ -143,6 +143,11 @@ export interface PublicOrgProfile {
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */
   demo?: DemoInfo | null;
+  /**
+   * The server's data shape number (`DATA_SHAPE` in @firstline/shared/user). An app with a
+   * lower number is refused at sign-in. Absent on older servers: treat missing as 1.
+   */
+  dataShape?: number;
 }
 
 /** The offline code lists the phone app carries (Q93). */
