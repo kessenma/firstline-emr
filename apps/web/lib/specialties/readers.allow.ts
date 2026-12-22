@@ -42,7 +42,7 @@ export const ALLOWED_LIST_USES: readonly AllowedListUse[] = [
 
   // The tools that compare the two sides.
   { file: "scripts/access-snapshot.ts", kind: "text", count: 2, why: `The access snapshot runs the chart rule on the lists beside what the database gives from the rows. ${COMPARES}` },
-  { file: "scripts/specialty-report.ts", kind: "text", count: 3, why: `The specialty report counts the lists and the rows. ${COMPARES}` },
+  { file: "scripts/specialty-report.ts", kind: "text", count: 4, why: `The specialty report counts the lists and the rows. ${COMPARES}` },
 ];
 
 export interface WriterForG5b {
