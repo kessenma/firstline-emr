@@ -1,8 +1,8 @@
 # Specialties in tables, the word "Clinician", and the demo's entry wizard
 
-Status: plan only, nothing built. Second version, 22 Dec 2026, on `plan/specialties-demo-entry`
-from `main` at `525e522f`. This version is the work order: phases are sized for one worker run and
-the first wave is named under [First wave](#first-wave).
+Status: the work order, second version, 22 Dec 2026 (written on `plan/specialties-demo-entry` from
+`main` at `525e522f`). Phases are sized for one worker run and the first wave is named under
+[First wave](#first-wave). Built so far: T1; see [Tracking](#tracking).
 
 Four parts:
 
@@ -79,6 +79,7 @@ released apps (F1).
 | F18 | There is no start page per kind of account. The "onboarding" sheet is a welcome with a "Contact Admin" button | `apps/mobile/src/components/notification-sheets/OnboardingSheet.tsx` | Phases E1 and B6 add "Start here" |
 | F19 | The anesthesia plan's theatre list is not built | `docs/features/anesthesia/README.md`, Phase 1 checklist | The tag is its first input (D12) |
 | F20 | The 20 Dec rule "the demo doctor is not an admin" is written in three documents | `docs/features/anesthesia/contract.md`, `docs/features/demo-mode-contract.md` section 2, `apps/docs/content/docs/admin/beta-features.mdx` | Phase B1 rewrites the three lines |
+| F21 | The sync publication covers every table: the sync service's setup creates `powersync` FOR ALL TABLES, and a migration cannot leave a table out of it. 67 of the 110 tables are published and in no sync rule already | `apps/powersync-server/setup-database.sh`; `apps/docs/content/docs/services/offline-sync.mdx` | The four specialty tables are published, in no sync rule: no phone gets them, and the sync service reads their changes and discards them. Each has a primary key, because a published table without one refuses updates and deletes |
 
 ## Coordinating with
 
@@ -112,7 +113,7 @@ phase.
 | D1 | Four tables hold the truth: `specialty_fields`, `specialties`, `user_specialties`, `patient_specialties` | Q29 | A list in code (first plan) |
 | D2 | `users.doctor_specialty` and `patients.specialties` stay, as copies the **database** keeps equal to the tables, in both directions, by triggers | F2 to F5: released apps and chart access read them; no sync rule changes; no phone downloads anything again | Dropping them now: every phone downloads everything again and the App Store app breaks. Q41 asks Kyle to confirm |
 | D3 | Names are unique, case ignored, so "same name" and "same row" are the same test | Chart access compares names (F5) | Moving chart access to ids: the other thread's code, and nothing is gained |
-| D4 | Built-in rows have fixed keys and ids worked out from the key, the same on every server; code writes them on every server (F8) | Exports, the demo seed and tests can name them | Random ids per server |
+| D4 | Built-in rows have fixed keys and ids worked out from the key, the same on every server; one SQL file writes them on every server: the migration carries it for an upgrade and a fresh install applies it after the baseline (F8) | Exports, the demo seed and tests can name them | Random ids per server |
 | D5 | A field with no specialties yet has one specialty of its own name (`Anesthesia`, `Mental health`). Later specialties are added beside it | Kyle: "leave those sparse" | A person holding a field directly: two kinds of holding |
 | D6 | A field carries `in_use` (this organization uses it) and `beta` (no practitioner of the field has reviewed it). Anesthesia and Mental health arrive not in use and Beta; the demo has all three in use | One organization per server; Kyle's Beta rule | A setting elsewhere |
 | D7 | Clients read the list from the public organization profile, which the phone already keeps offline (`apps/mobile/src/services/OrgProfileService.ts`) | No sync rule changes (F3) | Syncing the tables |
@@ -133,11 +134,11 @@ phase.
 ## Data model
 
 ```
-specialty_fields      id, key (unique), name, beta, in_use, sort
+specialty_fields      id, key (unique), name, beta, in_use, sort, created_at
 specialties           id, field_id, key (unique), name (unique, case ignored),
-                      on_patients, sort, retired_at
-user_specialties      user_id, specialty_id, position        (at most two per user)
-patient_specialties   patient_id, specialty_id
+                      on_patients, sort, retired_at, created_at
+user_specialties      user_id, specialty_id, position        (key: user and specialty)
+patient_specialties   patient_id, specialty_id, position     (key: patient and specialty)
 provider_types        id, field_id, key, name                (phase P1)
 users.provider_type_id                                       (phase P1, not synced)
 ```
@@ -165,19 +166,38 @@ another table).
 One query, `specialties_in_step()`, returns the people and patients where the two disagree. It
 must return nothing. Tests call it, and so does the migration check.
 
+As built in T1 (`apps/web/db/migrations/specialties_mirror.sql`, with the reasons in its header):
+
+- `position` keeps the order of the names, on patients too. "At most two per person" stays a
+  rule of the routes (`MAX_SPECIALTIES`), not of the database: the mirror must never refuse a
+  name that is already stored.
+- Nothing is written when nothing would change. The two directions cannot answer each other: a
+  setting that lasts for the current transaction only marks the mirror as busy.
+- Code that deletes rows wholesale pauses the mirror for its transaction and ends with
+  `specialties_rebuild_holdings()`, which makes every person's and patient's rows equal to their
+  names again and writes no person and no patient (`apps/web/lib/specialties/mirror.ts`). The
+  demo reset and a restore do this.
+- A write from the row side replaces the person's names with the catalogue's spelling, held
+  names first. A write from the name side leaves the names exactly as written.
+- Later phases write one side per code path. Two transactions that write the same person from
+  both sides at the same moment can block each other; the database then ends one with an error,
+  and never leaves the two sides unequal.
+
 Not changed: `patient_drafts.specialties` (a draft is unchecked input), the specialty text kept on
 orders and printed on prescriptions (a record of what was printed), `users.medical_licenses`.
 
 Side lists for the four tables: `apps/web/db/baseline/schema.sql` (regenerated),
-`apps/web/scripts/check-migrations.ts`, `apps/web/lib/backup/columnMaps.ts` (all four are
-organization data), `apps/web/lib/demo/resetPlan.ts` (fields and specialties kept, holdings wiped
-with their people and patients), and **not** the sync rules or the phone schema.
+`apps/web/scripts/check-migrations.ts`, `apps/web/lib/backup/columnMaps.ts` and
+`apps/web/lib/backup/tables.ts` (the two catalogue tables are backed up; the two holdings tables
+are not, because a restore ends by making them again from the names),
+`apps/web/lib/demo/resetPlan.ts` (fields and specialties kept, holdings emptied and made again),
+and **not** the sync rules or the phone schema. All four are published (F21).
 
 ## How the stages keep released apps and chart access right
 
 | Stage | Fajr Mission EMR 1.2 (App Store) | Firstline Care TestFlight builds | Phones download again | Chart access |
 | --- | --- | --- | --- | --- |
-| T1 tables and mirror, nothing reads them | No difference | No difference | Nothing | Untouched: it reads the arrays, which T1 does not change (a test compares every array before and after) |
+| T1 tables and mirror, nothing reads them | No difference | No difference | Nothing. The four tables are published, in no sync rule (F21); the migration writes no row of `users` or `patients` | Untouched: it reads the arrays, which T1 does not change (a test compares every array before and after) |
 | T2 the list comes from the tables; new fields can be switched on | Shows a new name as text; its pickers offer eight | Same | Nothing | Unchanged code. New names enter only through checked routes. A database test: for random holdings, "names overlap" equals "rows overlap" |
 | T3 web pickers in two levels | Same | Same | Nothing | Same |
 | T4 the server writes through the tables | An edit from it can add or remove only the eight (D8) | Same | The rows that were edited, as today | Arrays are rewritten in the same transaction; the other thread's `chartAccessRoutes.test.ts` passes unchanged |
@@ -478,6 +498,38 @@ the edge-case audit's files:
 - **Done when:** `specialties_in_step()` returns nothing after the database tests, the demo seed
   and a reset. If it does not fit one run: ship tables, backfill and built-in rows first, the
   mirror second; nothing reads the tables until T2.
+- **Built (22 Dec, one run):** as above, with three differences from the first wording. There is
+  no `ensure` code: the built-in rows come from the SQL file (D4). Only the catalogue is backed
+  up. The report is `apps/web/scripts/specialty-report.ts` (counts only).
+- **For T2 and T4:** the catalogue is in the demo reset's kept list because no route writes it.
+  The first route that does needs its demo policy rule, and the catalogue then has to be put
+  back by the reset. A restore into a server that already has a specialty of the same name
+  under another id fails for that row (names are unique); T6 has to decide which one wins.
+
+**Undoing T1 on a server**, if it has to be: run the release from before T1, then this, once.
+It removes the triggers, the four tables and the functions, and makes the deploy check forget
+the migration. `users.doctor_specialty` and `patients.specialties` are not touched, so nothing
+reaches a phone. Tried on a scratch database on 22 Dec: every row of `users` and `patients`
+identical before and after, the earlier release's deploy check reports "up to date", and
+applying T1 again ends in step.
+
+```sql
+BEGIN;
+DROP TRIGGER IF EXISTS specialties_mirror_users_insert ON users;
+DROP TRIGGER IF EXISTS specialties_mirror_users_update ON users;
+DROP TRIGGER IF EXISTS specialties_mirror_patients_insert ON patients;
+DROP TRIGGER IF EXISTS specialties_mirror_patients_update ON patients;
+DROP TABLE IF EXISTS patient_specialties, user_specialties, specialties, specialty_fields;
+DROP FUNCTION IF EXISTS
+  specialties_in_step(), specialties_rebuild_holdings(), specialties_mirror_names(),
+  specialties_mirror_patient_rows(), specialties_mirror_user_rows(),
+  specialties_mirror_patients(), specialties_mirror_users(),
+  specialties_write_patient_array(uuid), specialties_write_user_array(uuid),
+  specialties_set_patient_rows(uuid, text[]), specialties_set_user_rows(uuid, text[]),
+  specialty_unmatched(text[]), specialty_matches(text[]);
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1797914390166;
+COMMIT;
+```
 
 ### T2 · `feat/specialty-catalogue` · server
 
@@ -769,7 +821,7 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 
 | Phase | Status |
 | --- | --- |
-| T1 tables and mirror | Not started. First wave |
+| T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` |
 | W1 "Clinician", shared and web | Not started. First wave (Q40 sets its edge) |
 | E1 phone "Start here" with the manual | Not started. First wave |
 | B1, T2, W2 | Wave 2 |
