@@ -30,6 +30,7 @@ import {
 import { demoBlocked } from "@/lib/demo/http";
 import { isAnotherVisitorsAccount, isSeededAccount } from "@/lib/demo/visitorTargets";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 
 interface UpdateUserData {
   firstName?: string;
@@ -225,7 +226,11 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     if (gated.length > 0 && (await isSeededAccount(userId))) return demoBlocked();
     const gatedValues: Partial<Record<"accountType" | "doctorSpecialty", unknown>> = {};
     for (const change of gated) {
-      const checked = checkStoredValue(change.field, change.requested);
+      // Specialties: what this person may hold (lib/specialties/assign.ts).
+      const checked =
+        change.field === "doctorSpecialty"
+          ? await checkPersonSpecialties(db, userId as string, change.requested)
+          : checkStoredValue(change.field, change.requested);
       if (!checked.ok) {
         return NextResponse.json({ error: checked.message }, { status: 400 });
       }
@@ -337,8 +342,6 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       });
       if (change.field === "accountType") {
         newValues.accountType = gatedValues.accountType as StoredAccountType;
-      } else {
-        newValues.doctorSpecialty = gatedValues.doctorSpecialty as string[];
       }
     }
 
@@ -353,6 +356,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
           : null;
 
       await db.transaction(async (tx) => {
+        if (gatedValues.doctorSpecialty !== undefined) {
+          await writePersonSpecialties(tx, userId as string, gatedValues.doctorSpecialty as string[]);
+        }
         await tx
           .update(users)
           .set({ ...newValues, updatedAt: new Date() })

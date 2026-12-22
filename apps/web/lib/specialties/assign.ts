@@ -1,0 +1,200 @@
+// apps/web/lib/specialties/assign.ts
+//
+// The one place server code writes which specialties a person or a patient holds
+// (docs/features/specialties-and-demo-entry, phase G5). A row of user_specialties or
+// patient_specialties is chart access (the chart rule reads them), so every write of a list
+// goes through here, in two steps:
+//
+//   check…Specialties   reads only. Says whether this list may be given to this person or
+//                       patient, and answers it as it will be stored.
+//   write…Specialties   writes a list that came out of a check, and nothing else.
+//
+// WHO may write is not decided here. Each route decides that before it calls the check, as
+// it did before (lib/specialties/writers.rights.db.test.ts holds every route's refusal).
+//
+// What a check decides:
+//   * Names are matched the way the database's copy matches them (specialty_names() in
+//     db/migrations/specialties.sql: no case, no outer spaces, tabs or line ends) and are
+//     stored as the catalogue spells them, each once, in the order sent, without blanks.
+//   * A name the person or patient already holds may stay, whatever it is: a made-up name
+//     from before this rule, a retired specialty, one of a field not in use. So nobody is
+//     locked out of a save by a name they had, and any name can be taken off.
+//   * A name they do not hold yet must be a specialty that is offered: in the catalogue, not
+//     retired, of a field in use, and for a patient one that goes on patients.
+//   * A person holds at most MAX_DOCTOR_SPECIALTIES (two). A longer list passes only when it
+//     adds nothing (someone who held more before the rule can still take one off).
+//   * At most SPECIALTY_INPUT_MAX_NAMES names not held yet, none longer than
+//     SPECIALTY_INPUT_MAX_LENGTH: the catalogue is asked about a bounded list.
+//
+// How it writes: still the two columns (users.doctor_specialty, patients.specialties); the
+// database copies a list into the rows inside the same statement and the chart rule follows
+// (specialties.sql, chart_sync_scope.sql). A list equal to the stored one writes nothing. At
+// the cutover the two write functions change to write the rows; their callers do not.
+import { and, eq, sql, type SQL } from "drizzle-orm";
+import type { PgDatabase } from "drizzle-orm/pg-core";
+import { patients, users } from "@/db/schema";
+import { specialtyNamesOfPatient, specialtyNamesOfPerson } from "./read";
+import {
+  decideSpecialties,
+  type Looked,
+  type PatientSpecialtyCheck,
+  type PersonSpecialtyCheck,
+  type SpecialtyRefusal,
+} from "./rules";
+
+export * from "./rules";
+
+/** Anything that can read and write: the app's `db`, or a transaction. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type SpecialtyWriter = Pick<PgDatabase<any, any, any>, "select" | "execute" | "update">;
+
+// The lists that came out of a check in this process. A write takes no other list, so a name
+// that was never checked cannot be stored by passing it to a write function.
+const checkedLists = new WeakSet<readonly string[]>();
+
+const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[])) as T[];
+
+/** A text[] value for a statement. */
+const textArray = (names: readonly string[]): SQL =>
+  names.length === 0
+    ? sql`'{}'::text[]`
+    : sql`ARRAY[${sql.join(
+        names.map((name) => sql`${name}`),
+        sql`, `,
+      )}]::text[]`;
+
+/** What the catalogue says about each distinct name of a bounded list, in the list's order. */
+async function lookUp(
+  kind: "person" | "patient",
+  handle: SpecialtyWriter,
+  id: string | null,
+  names: readonly string[],
+): Promise<Looked[]> {
+  const held =
+    id === null
+      ? sql`false`
+      : kind === "person"
+        ? sql`EXISTS (SELECT 1 FROM user_specialties h WHERE h.user_id = ${id}::uuid AND h.specialty_id = s.id)`
+        : sql`EXISTS (SELECT 1 FROM patient_specialties h WHERE h.patient_id = ${id}::uuid AND h.specialty_id = s.id)`;
+  const offered =
+    kind === "person"
+      ? sql`(s.retired_at IS NULL AND f.in_use)`
+      : sql`(s.retired_at IS NULL AND f.in_use AND s.on_patients)`;
+  return rowsOf<Looked>(
+    await handle.execute(sql`
+      SELECT n.name AS sent, s.name AS name,
+             coalesce(${held}, false) AS held,
+             coalesce(${offered}, false) AS offered
+        FROM specialty_names(${textArray(names)}) n
+        LEFT JOIN specialties s ON md5(lower(btrim(s.name, E' \\t\\r\\n'))) = n.norm
+        LEFT JOIN specialty_fields f ON f.id = s.field_id
+       ORDER BY n.pos`),
+  );
+}
+
+async function check(
+  kind: "person" | "patient",
+  handle: SpecialtyWriter,
+  id: string | null,
+  sent: unknown,
+): Promise<{ ok: true; value: string[] } | SpecialtyRefusal> {
+  // What they hold now: their own rows, read through the reader.
+  const heldNow =
+    id === null
+      ? []
+      : ((kind === "person" ? await specialtyNamesOfPerson(handle, id) : await specialtyNamesOfPatient(handle, id)) ?? []);
+  const result = await decideSpecialties(kind, sent, heldNow, (names) => lookUp(kind, handle, id, names));
+  if (result.ok) checkedLists.add(result.value);
+  return result;
+}
+
+/**
+ * May this list be given to this person? `userId` is null for an account that does not exist
+ * yet. A single name sent as text counts as a list of one (older change requests).
+ */
+export function checkPersonSpecialties(
+  handle: SpecialtyWriter,
+  userId: string | null,
+  sent: unknown,
+): Promise<PersonSpecialtyCheck> {
+  return check("person", handle, userId, typeof sent === "string" ? [sent] : sent);
+}
+
+/**
+ * May this list be given to this patient? `patientId` is null for a patient that does not
+ * exist yet. null is "no list" and passes as it is.
+ */
+export async function checkPatientSpecialties(
+  handle: SpecialtyWriter,
+  patientId: string | null,
+  sent: unknown,
+): Promise<PatientSpecialtyCheck> {
+  if (sent === null) return { ok: true, value: null };
+  return check("patient", handle, patientId, sent);
+}
+
+function checked(value: readonly string[]): string[] {
+  if (!checkedLists.has(value)) {
+    throw new Error("lib/specialties/assign.ts: a list that did not come out of a check is not written");
+  }
+  return [...value];
+}
+
+/** Write a person's checked list. Writes nothing when the stored list is the same. */
+export async function writePersonSpecialties(
+  handle: SpecialtyWriter,
+  userId: string,
+  value: readonly string[],
+  at: Date = new Date(),
+): Promise<void> {
+  const names = checked(value);
+  await handle
+    .update(users)
+    .set({ doctorSpecialty: names, updatedAt: at })
+    .where(and(eq(users.id, userId), sql`${users.doctorSpecialty} IS DISTINCT FROM ${textArray(names)}`));
+}
+
+/** Write a patient's checked list, or null for "no list". Writes nothing when it is the same. */
+export async function writePatientSpecialties(
+  handle: SpecialtyWriter,
+  patientId: string,
+  value: readonly string[] | null,
+  at: Date = new Date(),
+): Promise<void> {
+  if (value === null) {
+    await handle
+      .update(patients)
+      .set({ specialties: null, updatedAt: at })
+      .where(and(eq(patients.id, patientId), sql`${patients.specialties} IS NOT NULL`));
+    return;
+  }
+  const names = checked(value);
+  await handle
+    .update(patients)
+    .set({ specialties: names, updatedAt: at })
+    .where(and(eq(patients.id, patientId), sql`${patients.specialties} IS DISTINCT FROM ${textArray(names)}`));
+}
+
+/** Check and, when it passes, write: for a person who exists. Answers the check. */
+export async function assignPersonSpecialties(
+  handle: SpecialtyWriter,
+  userId: string,
+  sent: unknown,
+  at?: Date,
+): Promise<PersonSpecialtyCheck> {
+  const result = await checkPersonSpecialties(handle, userId, sent);
+  if (result.ok) await writePersonSpecialties(handle, userId, result.value, at);
+  return result;
+}
+
+/** Check and, when it passes, write: for a patient who exists. Answers the check. */
+export async function assignPatientSpecialties(
+  handle: SpecialtyWriter,
+  patientId: string,
+  sent: unknown,
+  at?: Date,
+): Promise<PatientSpecialtyCheck> {
+  const result = await checkPatientSpecialties(handle, patientId, sent);
+  if (result.ok) await writePatientSpecialties(handle, patientId, result.value, at);
+  return result;
+}

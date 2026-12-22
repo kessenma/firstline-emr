@@ -1311,9 +1311,7 @@ deploy before the next one.
   `patient_specialties` per row shown (`patient_specialties_pair_idx`); a filter is a semi
   join on the same index. No new index is needed.
 
-  - **For G5b:** the writers and how each writes are in `WRITERS_FOR_G5B`. The names a
-    person may be given are still checked against the compiled eight (`checkStoredValue`).
-    The demo's visitor copy writes a list through a copy of whole rows (`lib/demo/spaces.ts`).
+  - **For G5b:** done, see below.
   - **For the cutover:** in the module, the two `CASE WHEN … IS NULL` tests go with the
     columns; decide then whether "no list" stays null. `scripts/access-snapshot.ts` and
     `scripts/specialty-report.ts` still read the lists, to compare them with the rows.
@@ -1322,6 +1320,91 @@ deploy before the next one.
     column of both tables is `demo_space`. `GET /api/admin/management` so answers
     `user: null` for every admin outside a demo space, before and after this phase; the same
     shape is in three helpers of `lib/telegram-db-helpers.ts`. Not changed here.
+- **Built, the writers (22 Dec, `feat/specialty-module-writers`):**
+  - **The module:** `apps/web/lib/specialties/assign.ts`, with its rules apart from the
+    database in `rules.ts`. Two steps: `checkPersonSpecialties()` /
+    `checkPatientSpecialties()` read only and answer the list as it will be stored;
+    `writePersonSpecialties()` / `writePatientSpecialties()` write a list that came out of
+    a check and refuse any other. `assign…Specialties()` does both for someone who exists.
+    It still writes the two columns; the copy and the chart rule follow inside the statement.
+    At the cutover the two write functions change, their callers do not.
+  - **The rule, which replaces the compiled list of eight (`checkStoredValue`):**
+    - a name the person or patient **already holds may stay**, whatever it is (made-up,
+      retired, of a field not in use), and any name can be taken off: nobody is locked out
+      of a save by a name they had;
+    - a name **not held yet must be offered**: in the catalogue, not retired, of a field in
+      use, and for a patient one that goes on patients. On every server today that is the
+      eight orthopedic names. `Anesthesia` and `Mental health` can be given once their field
+      is switched on (T2); a demo's entry offers them once it has their accounts (B3);
+    - names are matched as the database's copy matches them (`specialty_names()`: no case,
+      no outer spaces, tabs or line ends) and stored as the catalogue spells them, each
+      once, in the order sent, without blanks;
+    - a person holds **at most two** (`MAX_DOCTOR_SPECIALTIES`), as the profile routes
+      held it; sign-up and an admin's create-user took up to ten before and now take two.
+      A longer list passes only when it adds nothing (someone who held three can take one
+      off);
+    - `inputCap.ts` stays the first, cheap refusal on sign-up and create-user. The check
+      itself asks the catalogue about at most ten names not held yet, none longer than
+      eighty characters; names already held do not count against that.
+  - **One sentence for a refused name:**
+    `"Knee" is not on this organization's list of specialties`, status 400, with
+    `code: "SPECIALTY_NOT_ON_THE_LIST"` where the route had no specialty check before. The
+    phone shows it in its sync sheet ("A patient change wasn't saved on the server: …") and
+    puts the server's list back. The web's and the phone's pickers offer only names the
+    check accepts, so their screens do not meet it today; where one did, that screen's own
+    message for a failed save applies (no screen changed here).
+  - **Who may write is decided where it was**, before the check is called; a refused
+    caller gets the status and body of the release before, also when the request names a
+    specialty the catalogue lacks (`writers.rights.db.test.ts`, written and passing before
+    any write moved).
+
+  | Route | Who may write a list (decided in the route) | A name outside the catalogue, before | Now |
+  | --- | --- | --- | --- |
+  | `POST /api/auth/signup` | anyone, for the account being made (it waits for approval) | stored | 400, the sentence |
+  | `POST /api/admin/POST/create-user` | an admin (`403` otherwise) | stored | 400, the sentence |
+  | `POST /api/admin-signup/confirm-account` | the holder of the account's unused invitation | stored | 400, the sentence |
+  | `PATCH /api/user/[id]` | an admin for anyone; a person only takes names off their own | 400 `Unknown specialty: …` | 400, the sentence |
+  | `POST /api/profile-update-requests` | a signed-in person, for themselves (a request, no write) | 400 `Unknown specialty: …` | 400, the sentence |
+  | `PATCH /api/admin/profile-update-requests/[requestId]` | an admin | 422 `This request can't be applied: Unknown specialty: … Decline it instead.` | 422 with the sentence in the same frame |
+  | `POST /api/patient` | a signed-in account | stored | 400, the sentence |
+  | `PATCH /api/patient/[id]` | triage, coordinators and admins (`denySpecialtyChange`) | stored; a list that was not a list failed with 500 | 400, the sentence; 400 for what is not a list |
+  | `PATCH /api/patient/[id]/triage` | the same | stored | 400, the sentence |
+  | `POST /api/patient/drafts/publish` | the draft's owner | stored | 400, the sentence; the draft stays |
+  | The demo entry (`lib/demo/visitors.ts`) | a visitor, one of the entry's closed choices, on their own copy | refused by the closed choice | the same, and the check behind it |
+
+  - **The write and the chart rule:** a route writes the list first and the row's other
+    fields after it, in one transaction (an admin's edit of a person, the patient form and
+    the triage form now make two statements where they made one). A list equal to the stored
+    one writes nothing. When the request ends the list, its rows, `patient_access` and
+    `sync_scope` agree; a transaction that fails afterwards leaves all of them as they were
+    (`assign.db.test.ts`).
+  - **The same for names that exist:** `apps/web/scripts/specialty-writes.ts --url <server>
+    --out <file>` performs each writing route once as a caller who may (16 writes) and
+    records every answer and, for what it made, the list, the rows, the charts held and the
+    sync scope. Before and after on copies of one seeded database: the same file.
+    `specialty-answers.ts` (892 answers): the same file. The access snapshot: the same file.
+    It writes: a throwaway copy on a local or rehearsal server that is not a demo.
+  - **What still writes a list itself**, each named with its reason in `readers.allow.ts`
+    (`WRITES_NOT_THROUGH_ASSIGN`) and held by `readers.guard.test.ts`: the demo seed (names
+    from the compiled list; a test holds that each is a specialty of a field in use), a demo
+    visitor's copy of seeded rows (whole rows), a restore (it puts back what a backup held,
+    D32), and one repair script that only removes. The guard now also finds an object
+    built up for a statement (`something.specialties = …`) and a table under a namespace.
+  - **Phones:** a patient change and a profile change upload as the same routes. The eight
+    names released builds can send all pass, as an array or (builds before the upload fix,
+    for a new patient) as JSON text. A refusal is dropped from the phone's queue and shown
+    in its sync sheet with the server's sentence. **For G7:** the phone's own check of a
+    change request (`checkGatedValue` in `packages/shared/src/user/profileChanges.ts`)
+    still compares with the compiled eight; it is not changed here. `code` tells this
+    refusal from another 400.
+  - **For T2:** switching a field on is all it takes for its names to be accepted
+    (`specialty_fields.in_use`); nothing in a route names a field. **For the cutover:** the
+    two write functions write rows instead of the column, and the seed, the visitor copy and
+    the restore change with the columns.
+  - **For the other thread:** `profileChangeRequests.test.ts` runs the routes on a fake
+    database; it now gets the same rules through
+    `lib/specialties/__fixtures__/assignOnAFakeDatabase.ts`, and one of its tests expects
+    two writes of the person where it expected one.
 
 **G6 · `feat/phone-specialty-queries` · phone**
 
@@ -1643,8 +1726,9 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
 | G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
 | G7 | Wave 2 |
-| G5 the readers | Built on `feat/specialty-module-web`, 22 Dec: one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard; every answer the same on a seeded database. Waits for the lead's review |
-| G5 the writers (G5b), K1, B3 | Wave 3 |
+| G5 the readers | On `main` (22 Dec): one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard |
+| G5 the writers | Built on `feat/specialty-module-writers`, 22 Dec: one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after. Waits for the lead's review |
+| K1, B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
 | B4, B5, B2, T5 | Wave 5 |
@@ -1661,6 +1745,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G4 built (notes under its phase).
 - 22 Dec 2026: G6 built (notes under its phase).
 - 22 Dec 2026: G5's readers built (notes under its phase).
+- 22 Dec 2026: G5's writers built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

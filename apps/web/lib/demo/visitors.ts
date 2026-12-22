@@ -47,6 +47,7 @@ import {
   type VisitorLimitDecision,
 } from "./visitorRules";
 import { type StoredAccountType } from "@firstline/shared/user";
+import { assignPersonSpecialties, type SpecialtyWriter } from "@/lib/specialties/assign";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /** Serialises the making of copies, so the limits hold when many visitors enter at once. */
@@ -199,6 +200,21 @@ export async function setCopyAdminRights(handle: Db, userId: string, on: boolean
 }
 
 /**
+ * The one specialty a visitor chose at the entry, on their own copy. The entry's choices are
+ * a closed list of this server's (./info.ts); which names an account may hold is decided, and
+ * the list written, by lib/specialties/assign.ts.
+ */
+async function giveCopyOneSpecialty(
+  handle: SpecialtyWriter,
+  userId: string,
+  specialty: string,
+  now: Date,
+): Promise<void> {
+  const given = await assignPersonSpecialties(handle, userId, [specialty], now);
+  if (!given.ok) throw new Error(`The demo entry offers a specialty this server does not take: ${given.message}`);
+}
+
+/**
  * Set what the visitor chose on their copy found again: admin rights, and for a kind of account
  * its type and one specialty. Writes only what differs, and only on a visitor's copy.
  */
@@ -217,7 +233,7 @@ export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now:
     }
     const held = copy.doctorSpecialty ?? [];
     if (choice.specialty && !(held.length === 1 && held[0] === choice.specialty)) {
-      changes.doctorSpecialty = [choice.specialty];
+      await giveCopyOneSpecialty(tx, userId, choice.specialty, now);
     }
     if (Object.keys(changes).length > 0) {
       await tx
@@ -316,7 +332,6 @@ export async function makeVisitorCopy(args: {
     await tx.insert(users).values({
       ...template,
       ...(choice?.accountType ? { accountType: choice.accountType } : {}),
-      ...(choice?.specialty ? { doctorSpecialty: [choice.specialty] } : {}),
       id: userId,
       email,
       demoVisitorId: visitor.id,
@@ -326,6 +341,7 @@ export async function makeVisitorCopy(args: {
       lastLogin: now,
       updatedAt: now,
     });
+    if (choice?.specialty) await giveCopyOneSpecialty(tx, userId, choice.specialty, now);
 
     const [settings] = await tx
       .select()
