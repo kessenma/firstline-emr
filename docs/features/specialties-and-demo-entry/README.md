@@ -29,7 +29,7 @@ Kyle answered Q29 to Q39 on the anesthesia board. Five answers differ from the f
 | Q29 | "Large: new tables for specialties … I'd rather have a solid foundation" | Tables are the truth (part T). The first plan kept the two columns and a list in code |
 | Q30 | "Show 'Clinician' on screen instead of 'Doctor' (stored value unchanged)", and he is "ok with renaming it in the tables" | Part W, and [Renaming what is stored](#renaming-what-is-stored) |
 | Q31 | A switch in Profile to see it without admin rights; "let people pick whether they want to come in as an admin or not", with an info button | The wizard asks; Profile has the switch (part B) |
-| Q32 | Mental health in the demo now: "one made-up patient and a 'Beta' mark … Make it a rich experience" | Phases B4 to B6 |
+| Q32 | Mental health in the demo now: "one made-up patient and a 'Beta' mark … Make it a rich experience" | Phases B4, B5 and B6 |
 | Q33 | "Yes, with nothing preselected"; an entry wizard that explains, and "a 'fast path' for researchers" | The wizard and the fast path |
 | Q34 | "They can pick up where they left off or start fresh since their device ID / session … is recognized" | The "Welcome back" screen |
 | Q35 | "Yes: triage can tag a patient 'Anesthesia'"; "the surgeon can mark anesthesia as well as triage" | Part A. His two open cases go to a clinician |
@@ -59,7 +59,7 @@ released apps (F1).
 
 | # | Finding | Where | Consequence |
 | --- | --- | --- | --- |
-| F1 | Two iPhone apps exist. **Fajr Mission EMR** (`com.fajr.emr`) is on the App Store: version 1.2, released August 2026; its TestFlight testers have a build from 9 Dec 2026. **Firstline Care** (`care.firstline`) has never been on the App Store: its version 1.0 is at "Prepare for submission", with seven TestFlight builds (build numbers 132 to 138, the newest 1.0.137) for internal testers. No Android build is distributed (`apps/docs/content/docs/about/changes-since-2025.mdx`) | App Store Connect, read on 22 Dec 2026 | There is a released app to keep working. Its code is older than this repository's history (first commit September 2026); the closest we can read is that first commit |
+| F1 | Two iPhone apps exist. **Fajr Mission EMR** (`com.fajr.emr`) is on the App Store: version 1.2, released August 2026; its TestFlight testers have a build from 9 Dec 2026. **Firstline Care** (`care.firstline`) has never been on the App Store: its version 1.0 is at "Prepare for submission", with seven TestFlight builds (build numbers 132 to 138, the newest 1.0.137; `main` was bumped to 1.0.138 as this was written) for internal testers. No Android build is distributed (`apps/docs/content/docs/about/changes-since-2025.mdx`) | App Store Connect, read on 22 Dec 2026 | There is a released app to keep working. Its code is older than this repository's history (first commit September 2026); the closest we can read is that first commit |
 | F2 | At the first commit the phone already read `users.account_type` (`'Doctor'` or `'Triage'`), `users.doctor_specialty` and `patients.specialties` as text, compared the account type with `'Doctor'` in 21 places, and carried the specialty list in the app | `apps/mobile/src/db/powerSyncSchema.ts` and `apps/mobile/src` at commit `3fda486b` | Those three columns and the word `Doctor` in them are what released apps depend on |
 | F3 | Any change to the sync rules makes every phone download patients, notes and staff lists again | `apps/docs/content/docs/self-hosting/updating.mdx`; `docs/features/demo-per-visitor.md` (the spike) | No stage here changes the sync rules. The one that would is last and not planned |
 | F4 | The repo already keeps "rows are the truth, a copy on the patient row for phones": `patient_care_team` rows and the `patients.care_team` copy, which chart access reads | `packages/shared/src/care-team/chart-access.ts`; `apps/web/lib/demo/visitors.ts` rebuilds the copy | The same shape for specialties. A copy kept by hand drifted once (the demo seed, fixed 20 Dec), so this one is kept by the database |
@@ -67,7 +67,7 @@ released apps (F1).
 | F6 | `patients.specialties` "is known to contain malformed values" | Comment in `chart-access.ts`; `apps/web/scripts/fix-malformed-patient-data.ts` | A name that matches no specialty is kept and counted, never dropped |
 | F7 | The server knows which app version each phone runs | `push_devices.app_version` (`apps/web/db/schema/pushDevices.ts`) | "Which apps are in use" is one read-only query per server. No route refuses an old app today: there is no minimum-version check |
 | F8 | A fresh install starts from a baseline with no rows | `apps/web/db/baseline/schema.sql` has no `INSERT` | Built-in fields and specialties are written by code that runs on every server, not only by a migration |
-| F9 | "Doctor" as a word people read: about 69 lines in 37 web screens, 49 lines in 23 web server files, 33 lines in 22 phone files, 29 lines in 14 shared files, 200 lines in 44 docs pages, 17 lines on the site. Tests name it in 453 lines of 77 files | `rg -i '\bdoctors?\b'`, counted on 22 Dec | Part W is three worker runs, not one |
+| F9 | "Doctor" as a word people read, estimated from the lines where it sits in a string or in screen text: about 69 lines in 37 web screens, 49 in 23 web server files, 33 in 22 phone files, 29 in 14 shared files. The word appears in 200 lines of 44 docs pages, 17 lines on the site, and 453 lines of 77 test files | `rg -i '\bdoctors?\b'`, counted on 22 Dec | Part W is three worker runs, not one |
 | F10 | "Doctor" as a stored value: the enum value; about 208 lines with the literal `'Doctor'` in 118 source files; columns `users.doctor_specialty`, `med_orders.doctor_specialty`, `rx_orders.doctor_specialty`, `patients.has_specialty_without_doctors`; the request field `doctorSpecialty`; the notice type `specialty_no_doctors`; group chats titled "All Doctors" | `apps/web/db/schema/`, `apps/web/lib/internal-messages-helpers.ts` | See [Renaming what is stored](#renaming-what-is-stored) |
 | F11 | Some "doctor" texts are read by patients, in several languages: "Your doctor is ready for a video call", "contact your doctor", and "Prescribing Doctor" on the printed prescription | `packages/shared/src/medications/patient-rx-translations.ts`, `prescription-message.ts`, `packages/shared/src/video-call/invite-message.ts` | Q40 |
 | F12 | The user docs' section for triage and doctors is already called "Clinicians" | `apps/docs/content/docs/clinicians/meta.json` | Phase W3 renames the section so "Clinician" means one thing |
@@ -362,7 +362,8 @@ docs.firstline.care.
 | --- | --- |
 | Triage | 1. Open the Patient Dashboard and find a patient who is Not Cleared. 2. Give a patient a specialty and a priority. 3. Register a new made-up patient. · Guide: Triage |
 | Clinician, orthopedics | 1. Open a patient in your specialty. 2. Write a note. 3. Open a chart outside your specialty: join the care team, or look for 24 hours with a reason (without admin rights). · Guide: Clinicians |
-| Clinician, anesthesia `Beta` | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Find a patient marked "Anesthesia wanted" and write the assessment. 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
+| Clinician, anesthesia `Beta`, on an organization's server | 1. Open a patient's chart and find the Anesthesia record bar. 2. Write the assessment before anesthesia. 3. Start a case. 4. The local anesthetic check is off until an admin picks a limit table. 5. Emergency manual. · Guide: Anesthesia record |
+| Clinician, anesthesia `Beta`, in the demo | 1. Open the signed sample case and read the page. 2. Open the case that is running and add a reading. 3. Find a patient marked "Anesthesia wanted" and write the assessment. 4. Pick a limit table (Admin, with admin rights), then type a made-up local anesthetic dose to see the check. 5. Emergency manual. · Guide: Anesthesia record |
 | Clinician, mental health `Beta` | 1. Open the made-up patient. 2. Read the notes and the visit. 3. Write a note. 4. Send the patient a message. · "Firstline has no mental-health forms yet. This shows what exists today. Statuses are still the surgical ones." · Guide: Mental health (beta) |
 | With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
@@ -469,7 +470,8 @@ the edge-case audit's files:
   `apps/web/scripts/` (a read-only report: unmatched names, app versions in use).
 - **Tests:** on a scratch database: backfill equals the arrays; each mirror rule; unmatched names
   kept; no array differs before and after; a database built from the baseline gets the built-in
-  rows; the demo reset leaves the two in step; a restore of a dump made before T1.
+  rows; the demo reset and a demo visitor's copied account leave the two in step; a restore of a
+  dump made before T1.
 - **Migration:** one. **Sync rules:** none. **Auth:** none.
 - **Released apps:** no difference. **New app build:** no.
 - **Other thread:** the lists in `resetPlan.ts` only.
@@ -533,7 +535,9 @@ the edge-case audit's files:
 ### T6 · `feat/specialty-admin-edit` · server and web (later)
 
 An admin adds, renames and retires specialties and maps unmatched names. Tests rename a specialty
-and check that chart access verdicts stay the same.
+and check that chart access verdicts stay the same. Admin only; a demo shows it locked. No
+migration, no sync rule change; phones download the people and patients who hold a renamed
+specialty.
 
 ### T7, R · not planned
 
@@ -553,13 +557,21 @@ Removing the arrays, and renaming stored values. Their conditions are in the sec
 
 ### W2 · `feat/clinician-word-phone` · phone (after W1)
 
-The same for `apps/mobile/src` (33 lines, 22 files) and its tests. **New app build:** yes.
+- **After it:** staff read "Clinician" in the phone app.
+- **Files:** the strings in `apps/mobile/src` (about 33 lines, 22 files) and the tests that
+  assert them. **Tests:** unit tests; a simulator look at Home, Profile and the staff list.
+- **Migration, sync rules, auth:** none. **Released apps:** keep their own words. **New app
+  build:** yes. **Other thread:** wording only, in its chart access and demo screens.
 
 ### W3 · `docs/clinician-word` · docs and site (after W1)
 
-200 lines in 44 pages, 17 on the site. The section "Clinicians" becomes "Staff guides" (the
-address `/clinicians/` stays); "Getting started: doctors" becomes "Getting started: clinicians".
-Lists the screenshots that still show the old word.
+- **After it:** the user docs and the site say "Clinician". The section "Clinicians" becomes
+  "Staff guides" (the address `/clinicians/` stays); "Getting started: doctors" becomes "Getting
+  started: clinicians".
+- **Files:** about 200 lines in 44 pages under `apps/docs/content/docs`, 17 on the site. It lists
+  the screenshots that still show the old word. **Tests:** the docs build, code-refs, links.
+- **Migration, sync rules, auth, released apps:** none. **New app build:** no. **Other thread:**
+  wording in the pages it wrote on 21 Dec (users, roles, getting started).
 
 ### E1 · `feat/phone-start-here` · phone
 
@@ -571,8 +583,8 @@ Lists the screenshots that still show the old word.
 - **Tests:** unit tests; the simulator, light and dark, a small and a large iPhone.
 - **Migration, sync rules, auth:** none. **New app build:** yes.
 - **Other thread:** none.
-- Until T5 it shows to every Doctor account while the feature is on; from T5, by field. Steps
-  that need seeded data (the sample case) show only on a demo.
+- Until T5 it shows to every Doctor account while the feature is on; from T5, by field. It
+  ships the steps for an organization's server; the demo's steps come with B6.
 
 ### A1 · `feat/anesthesia-wanted` · server and web (after T2)
 
@@ -591,13 +603,25 @@ Lists the screenshots that still show the old word.
 
 ### A2 · `feat/anesthesia-wanted-phone` · phone (after A1 and T5)
 
-**Ask for anesthesia** on the Anesthesia bar, the chip, the three lines. **New app build:** yes.
+- **After it:** the same on the phone, offline too: **Ask for anesthesia** on the Anesthesia bar,
+  the chip, the three lines.
+- **Files:** `AnesthesiaChartEntry.tsx`, `apps/mobile/src/components/MobilePatientDashboardTable.tsx`;
+  the change goes up as the patient edit that exists. **Tests:** unit tests; the simulator,
+  online and offline, as triage, a care-team clinician and a clinician off the team.
+- **Migration, sync rules:** none. **Auth:** the server's rule from A1 decides; the phone only
+  hides the button. **Released apps:** show the chip as "Anesthesia". **New app build:** yes.
+  **Other thread:** none.
 
 ### P1 · `feat/provider-type` · server and web (after T2)
 
-`provider_types`, `users.provider_type_id`, the request field, the profile log line; shown on the
-profile, the staff list and as the default in a case's staff form. One migration; not synced.
-Updates D11 in the anesthesia plan. **Other thread:** the profile request files.
+- **After it:** an account says what its holder is in a field (for anesthesia: the provider
+  types the case form already has), on the web profile, the staff list and as the default in a
+  case's staff form.
+- **Files:** `provider_types`, `users.provider_type_id`, the request field, the profile log line;
+  D11 in the anesthesia plan. **Tests:** the routes, the request and its approval, the log line.
+- **Migration:** one. **Sync rules:** none (not synced). **Auth:** changed like a specialty: an
+  admin, or a request. **Released apps:** do not show it. **New app build:** no; the phone shows
+  it in a later build. **Other thread:** the profile request files.
 
 ### B1 · `feat/demo-entry-choice` · server
 
@@ -620,15 +644,23 @@ Updates D11 in the anesthesia plan. **Other thread:** the profile request files.
 
 ### B2 · `feat/demo-wizard-web` · web (after B1)
 
-`apps/web/components/demo/EnterDemoCard.tsx` as S0 to S3, the fast path and R; the Profile box.
-Render tests; screenshots light and dark. **Other thread:** the entry card.
+- **After it:** a visitor on the web meets the wizard, the fast path and "Welcome back", and can
+  switch admin rights in Profile.
+- **Files:** `apps/web/components/demo/EnterDemoCard.tsx` as S0 to S3, the fast path and R; the
+  Profile box. **Tests:** render tests per screen; a browser pass on a local demo, light and dark.
+- **Migration, sync rules:** none. **Auth:** none of its own: the card only sends B1's fields.
+  **Released apps:** no difference. **New app build:** no. **Other thread:** the entry card.
 
 ### B3 · `feat/demo-wizard-phone` · phone (after B1)
 
-`ServerChoiceScreen.tsx` (Continue opens the panel), `LoginScreen.tsx`, `demoEntry.ts`,
-`demoVisitor.ts`, the Profile box. **New app build:** yes. **Other thread:** the demo panel.
+- **After it:** the same on the phone, after **Try the demo** and **Continue**.
+- **Files:** `ServerChoiceScreen.tsx` (Continue opens the panel), `LoginScreen.tsx`,
+  `demoEntry.ts`, `demoVisitor.ts`, the Profile box. **Tests:** unit tests; the simulator against
+  a local demo: first visit, fast path, welcome back, start fresh, the switch.
+- **Migration, sync rules, auth:** none. **Released apps:** keep their two buttons. **New app
+  build:** yes. **Other thread:** the demo panel and the visitor id store.
 
-### B4 · `feat/demo-anesthesia-seed` · server (after T2 and A1)
+### B4 · `feat/demo-anesthesia-seed` · server (after T2)
 
 - **After it:** a visitor who picks Anesthesia finds a signed case, a running one, one in
   recovery, a planned one with a **Ready** assessment, and a patient who is "Anesthesia wanted ·
@@ -638,16 +670,23 @@ Render tests; screenshots light and dark. **Other thread:** the entry card.
 - **Rules kept (F16):** no new dose number, no limit table picked, readings plain made-up numbers,
   every person invented. The made-up record **needs a clinician** to look at it, like the first.
 - **Other thread:** none beyond the seed.
+- Until A1 the tagged patient's chip reads "Anesthesia"; the chart line comes with A1.
 
 ### B5 · `feat/demo-mental-health-seed` · server and docs (after T2)
 
-The seeded clinician and patient of [Mental health in the demo](#mental-health-in-the-demo), a
-short docs page "Mental health (beta)" that says what exists and what does not, `SEED_VERSION`.
+- **After it:** a visitor who picks Mental health finds a made-up patient with a visit, notes and
+  a message thread, and a page that says what exists and what does not.
+- **Files:** `lib/demo/seed.ts` (the seeded clinician and patient of
+  [Mental health in the demo](#mental-health-in-the-demo)), `SEED_VERSION`, `seed.test.ts`, a
+  docs page "Mental health (beta)". **Tests:** the seed tests; a browser look as that clinician.
+- **Migration, sync rules, auth:** none. **Released apps:** show the specialty as text. **New
+  app build:** no. **Other thread:** none beyond the seed.
 
 ### B6 · `feat/start-here` · web, then phone (after B2, B3, E1)
 
 "Start here" for every kind on the web; the other kinds on the phone; opened after entering when
-asked for. Two runs: web, phone.
+asked for. Two runs: web, phone. No migration, sync rule or auth change; the phone part needs a
+new app build; it touches none of the other thread's files.
 
 ### Order and pairs
 
@@ -657,13 +696,14 @@ The two columns of a row can run at the same time: they share no file.
 | --- | --- | --- |
 | 1 | T1, then W1 | E1 |
 | 2 | B1, then T2 | W2 |
-| 3 | B2, then T3 | B3 |
-| 4 | A1, then B4 and B5 | T5 |
+| 3 | B2, then B4 and B5 | B3 |
+| 4 | A1, then T3 | T5 |
 | 5 | T4, P1, W3, B6 (web) | A2, B6 (phone) |
 | Later | T6 | |
 
 Phases with a migration (T1, P1) and phases that touch entry or access (B1, A1) are pushed one at
-a time. B1 comes before T2 so the wizard is not held up by the tables.
+a time. B1 comes before T2 so the wizard is not held up by the tables, and the two seeds come
+before the web pickers because Kyle asked for mental health in the demo now.
 
 ## First wave
 
@@ -733,8 +773,8 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 | W1 "Clinician", shared and web | Not started. First wave (Q40 sets its edge) |
 | E1 phone "Start here" with the manual | Not started. First wave |
 | B1, T2, W2 | Wave 2 |
-| B2, T3, B3 | Wave 3 |
-| A1, B4, B5, T5 | Wave 4 |
+| B2, B4, B5, B3 | Wave 3 |
+| A1, T3, T5 | Wave 4 |
 | T4, P1, W3, A2, B6 | Wave 5 |
 | T6 | Later |
 | T7, R | Not planned |
