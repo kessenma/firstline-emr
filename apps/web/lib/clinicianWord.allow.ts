@@ -74,6 +74,7 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
 
   // ── It means a physician ──────────────────────────────────────────────────────────────
   { file: "packages/shared/src/anesthesia/webRecord.ts", text: "Other doctor", kind: "physician", why: "A provider type on the anesthesia record: a physician who is not an anesthesiologist (anesthesia plan, D11)." },
+  { file: "apps/web/lib/providerKinds/builtin.ts", text: "Doctor", kind: "physician", why: "The name of a kind of care provider: a physician or surgeon, as the person states it (clinician-roles, the list to start with). Not the kind of account." },
   { file: "apps/web/components/adminDashboard/MedicalLicenseModal.tsx", text: "this doctor", kind: "physician", why: "About a medical licence, which a physician holds." },
   { file: "apps/web/components/adminDashboard/MedicalLicenseModal.tsx", text: "Doctor", kind: "physician", why: "The licence viewer's title when the holder's name is missing; a medical licence is a physician's." },
   { file: "apps/web/components/adminDashboard/sections/data-exchange/PeoplePanel.tsx", text: "Doctors and nurses named in imported files.", kind: "physician", why: "Practitioners named in files from another system, by their profession there." },

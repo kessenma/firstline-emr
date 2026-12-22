@@ -31,10 +31,13 @@ export const profileRequestStatusEnum = pgEnum("profile_request_status", [
   "closed",
 ]);
 
-// Enum for field types that require admin approval
+// Enum for field types that require admin approval. The last two are a person's kind of care
+// provider and stage of training (PROVIDER_KIND_PROFILE_FIELDS in @firstline/shared/user).
 export const adminApprovalFieldEnum = pgEnum("admin_approval_field", [
   "doctorSpecialty",
   "accountType",
+  "providerKind",
+  "trainingStage",
 ]);
 
 // User Profile Update Requests table

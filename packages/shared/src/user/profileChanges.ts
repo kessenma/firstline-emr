@@ -11,6 +11,7 @@ import { STORED_ACCOUNT_TYPES, type StoredAccountType } from './accountTypes';
 import { accountTypeWord } from '../patient/enums';
 import { MAX_SPECIALTIES } from '../signup/validation';
 import { isClinician } from './accountTypes';
+import { PROVIDER_KIND_FIELD_LABELS, describeProviderKindValue, isProviderKindProfileField } from './providerKinds';
 
 /**
  * Account types the database stores: the Postgres `account_type` enum. Narrower than
@@ -117,6 +118,9 @@ export function sameGatedValue(field: AdminGatedProfileField, a: unknown, b: unk
  * it is and an account type reads as its word ("Clinician" for the stored `Doctor`).
  */
 export function describeGatedValue(value: unknown, field?: string | null): string {
+  // A kind of care provider or a stage of training (./providerKinds).
+  const kindWords = describeProviderKindValue(field, value);
+  if (kindWords !== null) return kindWords;
   if (value === null || value === undefined || value === '') return 'None';
   if (Array.isArray(value)) return value.length ? value.join(', ') : 'None';
   if (field === 'accountType') return accountTypeWord(String(value));
@@ -306,6 +310,7 @@ export interface ProfileLogChange {
 /** Field name for a log line: the gated labels, otherwise "firstName" → "First name". */
 export function profileLogFieldLabel(field: string): string {
   if (isAdminGatedField(field)) return ADMIN_GATED_FIELD_LABELS[field];
+  if (isProviderKindProfileField(field)) return PROVIDER_KIND_FIELD_LABELS[field];
   const words = field.replace(/([A-Z])/g, ' $1').trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

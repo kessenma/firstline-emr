@@ -2,6 +2,7 @@
 // of, where a fresh install gets the same SQL, and the guard on the stored account words in the
 // live SQL files. The rule itself is tried against a real Postgres in chartRule.db.test.ts.
 import { describe, expect, test } from "bun:test";
+import { BUILTIN_PROVIDER_KINDS } from "@/lib/providerKinds/builtin";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
@@ -149,9 +150,14 @@ describe("the stored account words in the live SQL files", () => {
 
   test("no other live SQL file holds a piece of text with one of the words in it", () => {
     expect(LIVE_FILES.length).toBeGreaterThan(6);
+    // One kind of care provider is called "Doctor" as well: its key and its name, in the file
+    // that writes the built-in kinds. That file holds rows only (no function, no trigger, no
+    // comparison: lib/providerKinds/label.guard.test.ts), and a kind is not an account type.
+    const physician = BUILTIN_PROVIDER_KINDS[0];
+    const KIND_ROWS: Record<string, string[]> = { "provider_kinds.sql": [physician.key, physician.name] };
     for (const name of LIVE_FILES.filter((f) => f !== "account_words.sql")) {
       const found = literals(read(name)).filter((text) => WORD.test(text));
-      expect(`${name}: ${JSON.stringify(found)}`).toBe(`${name}: []`);
+      expect(`${name}: ${JSON.stringify(found)}`).toBe(`${name}: ${JSON.stringify(KIND_ROWS[name] ?? [])}`);
     }
   });
 

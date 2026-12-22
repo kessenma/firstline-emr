@@ -1509,6 +1509,107 @@ deploy before the next one.
 - **Migration:** one, additive. **Sync rules:** none until the cutover (D29). **Auth:** none.
   **Phone build:** no. **Other thread's files:** `packages/shared/src/user/profileChanges.ts`
   and the profile request routes (two more gated fields).
+- **Built (22 Dec, `feat/provider-kinds`):**
+  - **The catalogue:** `provider_kinds`, with the first six rows of the proposal and no more,
+    written by `apps/web/db/migrations/provider_kinds.sql` under ids worked out from their
+    keys (`apps/web/lib/providerKinds/builtin.ts` lists the same rows for code; a test holds
+    the two together): `doctor`, `clinical_officer`, `nurse`, `midwife`, `pharmacist`, and
+    `nurse_anesthetist`, which belongs to the Anesthesia field and is offered only while the
+    organization uses that field (on a new server: not yet). "Dr." goes with `doctor` alone
+    (`providerKindTakesDr()`; nothing writes a title from it yet, K4 does).
+  - **Not rows yet:** `other` (with a typed profession) and `not_health` (for triage
+    accounts). Neither is a clinical name, but the brief for this phase was the first six
+    only. Until `other` is a row no account can hold a typed profession, and a triage account
+    is offered the same kinds as a clinician. K2 adds both with the screens that ask.
+  - **On an account:** `users.provider_kind_id`, `provider_kind_other`, `training_stage`
+    (`qualified`, `in_training`, `student`). All empty is "Not stated". The database itself
+    refuses a stage or a typed profession without a kind, and a stage it does not know.
+    `rx_orders.prescriber_kind` and `med_orders.prescriber_kind` exist and stay empty: no
+    route writes them before K4.
+  - **Who may set a kind and a stage** (one test per row,
+    `apps/web/lib/providerKinds/providerKinds.db.test.ts`):
+
+    | Route | Who | What happens |
+    | --- | --- | --- |
+    | `POST /api/auth/signup` | The person, for the account they make | Stored with the account, which waits for an admin: approving the account accepts what it states |
+    | `POST /api/admin/POST/create-user` | An admin | Stored with the account. Anyone else: refused as before |
+    | `PATCH /api/user/{id}` | An admin, for anyone and for themself | Stored, written to the profile log as an admin's change, and the person's open requests for it close |
+    | `PATCH /api/user/{id}` | Anyone else, also for their own account | 403 with `ADMIN_APPROVAL_REQUIRED` and the fields, as for the account type; nothing in the same save is written. They may not take their own kind away either |
+    | `POST /api/profile-update-requests` | Anyone, for their own account | A request (`providerKind` with `{ kind, stage }`, or `trainingStage` with the stage); the account does not change |
+    | `PATCH /api/admin/profile-update-requests/{id}` | An admin | Approve: checked again, stored, logged. Decline: nothing changes |
+
+    An invited person who confirms their account is not asked (the admin who made the account
+    may have said). Existing accounts are never asked (Q48).
+  - **The rules** (`decideProviderKind` in `packages/shared/src/user/providerKinds.ts`, read
+    by the server through `apps/web/lib/providerKinds/statement.ts`): a kind not held yet
+    must be in the catalogue, not retired, of a field in use, and offered to this type of
+    account; a kind comes with its stage and a stage needs a kind; taking the kind away takes
+    the stage with it; a typed profession goes only with `other`. A kind someone **holds**
+    stays when it is no longer offered, its stage can still change, and an admin can take it
+    away. Students and people in training can be clinicians (Q49): the stage is a label too.
+  - **Wrong shapes:** each is answered 400 with `code: "PROVIDER_KIND_REFUSED"` and one
+    sentence, and nothing is written, not the other fields of the save either. An approval of
+    a request that can no longer be applied answers 422 and leaves it open to decline.
+  - **Every request that exists is answered as before.** A body without the three fields
+    reads and changes nothing. On the clean database `main` built, upgraded by this phase's
+    migration, 854 of 892 recorded answers are the same bytes; the other 38 differ by new
+    empty fields only: `GET /api/user/{id}` (13 answers; `providerKind`, `providerKindOther`,
+    `trainingStage`), the chart export (24; `prescriberKind` on each order) and
+    `GET /api/admin/management` (1; the three columns on each whole row of a person). The
+    access snapshot is the same file, also after the write script.
+  - **The migration** adds the table, the six rows, the five columns without a default, three
+    checks and one link on `users`, and two values to the request field's list. On a copy of
+    the database `main` built: every row of `users`, `rx_orders` and `med_orders` keeps its
+    id, `xmin`, `ctid`, `updated_at` and a hash over the columns it had; each table keeps its
+    file on disk; a second apply does nothing; a fresh install and an upgrade end with the
+    same columns, constraints and rows. What a sync service is sent: the six new rows of a
+    table no rule names.
+  - **Sync:** no rule changed, and none selects `users` or an order table with `*`: each
+    names its columns, so no phone is sent a new column before the cutover adds it. One
+    thing does reach phones: a **request** for one of the two new fields is a row of a table
+    admins' phones already hold. A released build shows such a row with the field's name as
+    stored (`providerKind`) and the value as text (`{"kind":"nurse","stage":"student"}`), and
+    can approve or decline it through the server. No such row exists until a screen asks (K2).
+  - **Backup, restore, reset:** the catalogue is in every server backup and lands before the
+    people; choosing the people brings it. A restore never empties it: `users` points at it,
+    so `TRUNCATE … CASCADE` there would empty the accounts (the same reason
+    `provider_kinds.field_id` is not a foreign key: a restore of the specialty catalogue
+    would cascade through it). A backup from before this phase restores as it did; over a
+    server it leaves what people state, on a new server everyone reads "Not stated". A demo
+    reset keeps the six rows unwritten.
+  - **The demo:** seeded staff state a kind (the surgeons `doctor`, one of them in training;
+    a triage nurse; the account that waits for approval is a student), and a visitor with
+    admin rights cannot change it. A visitor's own account states nothing, whichever seeded
+    account it copies: the entry does not ask. The proposal's "one non-physician anesthesia
+    provider" is not seeded: no seeded account works in anesthesia yet (T2).
+  - **The guard** (`apps/web/lib/providerKinds/label.guard.test.ts`): the files that decide
+    who opens a chart, what a phone is sent, who prescribes, who adds to an anesthesia
+    record, who is signed in and what a demo allows never name a kind or a stage, comments
+    included; no SQL file does but the two of this phase; every other file that names one is
+    on a list with what it does with it. The same file holds that nothing this phase adds
+    says that anyone was checked.
+  - **For K2:** a route that lists the kinds a form may offer (the proposal puts it on the
+    public organization profile); the rows `other` and `not_health`; the phone's and the
+    web's forms can call `decideProviderKind` themselves, so they never offer what the server
+    refuses. **For K3:** a log entry and a request keep a kind by its key
+    (`{ kind, stage }`); `describeGatedValue` reads "nurse, in training" from it, and a
+    screen that has the catalogue should show the name. **For K4:** write
+    `prescriber_kind` beside `doctor_specialty`; the anonymous chart export empties the
+    prescriber's name and must empty this too (it exports whole order rows). **For the
+    cutover:** the kind's name "Doctor" is not the stored account word: the rename leaves
+    `provider_kinds` and `builtin.ts` alone (both word guards list it as an exception).
+  - **The other thread's files:** `packages/shared/src/user/profileChanges.ts` and
+    `profileLog.ts` (a log line's label and text for the two fields;
+    `ADMIN_GATED_PROFILE_FIELDS` is unchanged, so the request dialog and sheet offer what
+    they offered), `apps/web/lib/profile/adminGatedChanges.ts` (the type of a field a log
+    entry names), `apps/web/lib/profileUpdateHelpers.ts` (the two names in a notice), the two
+    profile request routes and `apps/web/app/api/user/[id]/route.ts`,
+    `apps/web/lib/demo/visitors.ts` (three lines), `resetPlan.ts`, the backup lists and
+    `restoreService.ts`. No test of theirs changed. Three assertions of this plan's own
+    earlier phases were extended, each for a word that means something else here: the kind's
+    name "Doctor" in `provider_kinds.sql` and `builtin.ts` (the two word guards' lists, and
+    `chartRuleSql.test.ts`), and the check on `provider_kinds.audience`, whose values
+    `clinician` and `triage` are not account types (`chartRule.db.test.ts`).
 
 ### The cutover
 
@@ -1728,7 +1829,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G7 | Wave 2 |
 | G5 the readers | On `main` (22 Dec): one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard |
 | G5 the writers | Built on `feat/specialty-module-writers`, 22 Dec: one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after. Waits for the lead's review |
-| K1, B3 | Wave 3 |
+| K1 the kinds of care provider on the server | Built on `feat/provider-kinds`, 22 Dec: the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
+| B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
 | B4, B5, B2, T5 | Wave 5 |
@@ -1746,6 +1848,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G6 built (notes under its phase).
 - 22 Dec 2026: G5's readers built (notes under its phase).
 - 22 Dec 2026: G5's writers built (notes under its phase).
+- 22 Dec 2026: K1 built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.
