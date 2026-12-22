@@ -21,6 +21,9 @@
 // A field that is not one of these five, a value outside the server's lists or
 // a body over the size limit answers 400 and nobody is signed in.
 //
+// The body may also carry `dataShape`, the app's data shape number
+// (lib/dataShape.ts). Lower than the server's: 426 with the code APP_TOO_OLD.
+//
 // On a server that isn't a demo this route answers 404, like an address that
 // doesn't exist.
 
@@ -46,7 +49,10 @@ export async function POST(request: NextRequest) {
   }
   if (!entry.ok) {
     if (entry.status === 404) notFound();
-    return NextResponse.json({ error: entry.error }, { status: entry.status });
+    return NextResponse.json(
+      { error: entry.error, ...(entry.code ? { code: entry.code } : {}) },
+      { status: entry.status },
+    );
   }
   return NextResponse.json({ ...mobileSessionBody(entry.user), visitor: entry.visitor });
 }
