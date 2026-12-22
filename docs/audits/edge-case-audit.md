@@ -422,3 +422,14 @@ They are fixed in their own branches after Kyle says go.
   Migration 0090 (`demo_space`, filled by triggers, NULL on every organization's server), four
   demo-only sync buckets and a `demo_space IS NULL` filter on the shared ones. The entry note now
   reads "Your demo is yours alone and is cleared after a day without use."
+- 2026-12-22: Last round of follow-ups on `feat/edge-followups-4`: a patient's anesthesia case
+  list and the "Start a case" screen hold the screen protection like the other patient lists
+  (Pixel: case list capturable with the setting off, black with it on, Profile capturable); the
+  demo banner reads "Made-up patients. Yours alone, cleared after a day without use." on web and
+  phones; on a demo the doctor specialty statistics and the admin call log count the seeded
+  clinic and the visitor's own accounts only (no change off a demo; database test for a visitor,
+  a seeded account and an organization's server); `apps/powersync-server/compact.sh` compacts
+  the sync storage, run on the demo nightly at 03:20 UTC after the reset (optional elsewhere).
+  web 2830 → 2830 pass, 0 fail (the new database test runs against a scratch database: 14 pass);
+  jest 1552 → 1556 passed, failing suites App and SharedComponents before and after; shared
+  656 → 657; types 0 errors (web: the known `migrate-license-keys` one).
