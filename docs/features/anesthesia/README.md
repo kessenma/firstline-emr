@@ -672,6 +672,17 @@ Things the build decided by default and a clinician should confirm or change:
   It says it only for drugs a published table lists; other local anesthetics are not known to it.
 - The docs screenshots show a made-up record with made-up doses.
 
+Two questions Kyle raised on 21 Dec 2026 (board Q35) that the plan for marking a patient
+"Anesthesia wanted" leaves open
+([specialties-and-demo-entry](../specialties-and-demo-entry/README.md)); nothing is built for
+either:
+
+- Anesthesia is wanted for a patient and no anesthesia provider is available. What should the
+  surgeon and triage see or do beyond the request staying "Not answered yet"? Does surgeon-led
+  with a watcher count as an answer?
+- Anesthesia is wanted and the drugs asked for are not available. Is the existing "Request for
+  Unavailable Medications" the right place for that, or does the request need a state of its own?
+
 ### Known and not fixed
 
 - The emergency manual on Android is covered by tests only. On Android the app first copies the
