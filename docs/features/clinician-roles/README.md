@@ -406,7 +406,8 @@ rx_orders                 countersigned_by, countersigned_at, countersigner_kind
 - **The stored account type becomes `Clinician`**, in the change that removes the old specialty
   columns and already makes every phone download again (Kyle's answer to Q41). In that same
   migration: every comparison with `Doctor` in `chart_sync_scope.sql`,
-  `PRESCRIBER_ACCOUNT_TYPES`, the anesthesia rule, and the list in `profileChanges.ts`. Done one at a time, a clinician would be
+  `PRESCRIBER_ACCOUNT_TYPES`, the anesthesia rule, and the list in `profileChanges.ts`. Done one
+  at a time, a clinician would be
   handed every chart or lose the prescribing buttons (F13, F14). If that change slips, the kind
   does not wait for it: it reads nothing from the account type's spelling.
 - **Phones.** The sync rules name the columns of `users` they send, so new columns reach no
