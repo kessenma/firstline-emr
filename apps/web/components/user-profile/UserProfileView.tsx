@@ -31,6 +31,7 @@ import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions"
 import { useSession } from "next-auth/react"
+import { DemoAccountBox } from "@/components/demo/DemoAccountBox"
 import { describeGatedValue, isClinician, pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
 import { useProfileUpdateRequests } from "./useProfileUpdateRequests"
 import { ProfileChangeRequestDialog } from "./ProfileChangeRequestDialog"
@@ -257,6 +258,9 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                             onPhotoUploadClick={() => setIsPhotoUploadModalOpen(true)}
                             copyToClipboard={vm.copyToClipboard}
                         />
+
+                        {/* On a demo, a visitor's own account: what it is, and its admin rights. */}
+                        {!isAdmin && <DemoAccountBox />}
 
                         <div className="grid grid-cols-1 gap-4 mt-8 md:grid-cols-2">
                             <ProfileFields

@@ -1,26 +1,29 @@
 // apps/web/components/demo/EnterDemoCard.tsx
 "use client";
 
-// "Enter the demo" on the sign-in page of a demo server: one click signs the
-// visitor in as the seeded demo admin and opens the patient dashboard
-// (docs/features/demo-mode-contract.md, sections 2 and 7). When the server
-// also offers the role "doctor", a second button enters as the seeded demo
-// doctor, who can write the doctor's part of the anesthesia record. Renders
-// nothing on an organization's server.
+// The demo's entry on the sign-in page of a demo server (docs/features/demo-mode-contract.md,
+// sections 2 and 7). Renders nothing on an organization's server.
 //
-// The card sends only the role's name. Which account that means is the
-// server's decision (lib/demo/session.ts).
+// - A server that says what its entry may ask (`demo.entry`) gets the wizard: ./EntryWizard.tsx
+//   (docs/features/specialties-and-demo-entry, "The demo entry").
+// - A server from before that sends only `demo.roles`: the two buttons as they were, below.
+//   "Enter the demo" comes in with admin rights; when the server also offers the role
+//   "doctor", a second button comes in as a clinician without them.
+//
+// Either way only closed choices are sent. Which account they mean is the server's decision
+// (lib/demo/session.ts).
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import type { DemoRole } from "@firstline/shared/demo";
+import type { DemoInfo, DemoRole } from "@firstline/shared/demo";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDemo } from "./useDemo";
+import { EntryWizard } from "./EntryWizard";
+import { DEMO_LANDING_PATH, hasEntryChoices } from "./demoEntry";
 
-/** Where a visitor lands after entering. */
-export const DEMO_LANDING_PATH = "/patient-dashboard";
+export { DEMO_LANDING_PATH };
 
 /** The one line under "Enter as a doctor": what that entry lets a visitor try. */
 export const DEMO_DOCTOR_ENTRY_NOTE =
@@ -32,11 +35,17 @@ export const DEMO_DOCTOR_ENTRY_NOTE =
  */
 export function EnterDemoCard({ onEntering }: { onEntering?: () => void }) {
   const demo = useDemo();
+  if (!demo) return null;
+  const entry = demo.entry;
+  if (hasEntryChoices(entry)) return <EntryWizard demo={{ ...demo, entry }} onEntering={onEntering} />;
+  return <RolesCard demo={demo} onEntering={onEntering} />;
+}
+
+/** The entry of a server that lists roles only: one button per role this card knows. */
+function RolesCard({ demo, onEntering }: { demo: DemoInfo; onEntering?: () => void }) {
   // The role being entered as, while its sign-in runs.
   const [entering, setEntering] = useState<DemoRole | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-
-  if (!demo) return null;
 
   // The first role is the default entry, as before the doctor entry existed.
   const defaultRole = demo.roles[0];
