@@ -1,37 +1,19 @@
-// "Start here" drawn and as a sheet: the steps in order with the Beta mark, the links into the
-// app, the Emergency manual opened with the app's own viewer and closed back to the page, and
-// the sheet staying shut for accounts and organizations that have no Start here. The PDF
-// library and the file are stand-ins; the real ones were looked at on a simulator.
+// "Start here" drawn: the steps in order with the Beta mark, the links into the app, the
+// Emergency manual opened with the app's own viewer and closed back to the page, and the way
+// back to whoever shows it. Who gets a Start here at all is startHereContent.test.ts; where it
+// shows is SettingsSheet.startHere.test.tsx. The PDF library and the file are stand-ins; the
+// real ones were looked at on a simulator.
 import React from 'react';
 import { Linking } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-let mockUser: { accountType?: string; isAdmin?: boolean } | null;
 let mockBetaFeatures: string[] | undefined;
-jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../../../hooks/useOrgProfile', () => ({
   useOrgProfile: () => ({ profile: mockBetaFeatures === undefined ? { displayName: 'Clinic' } : { displayName: 'Clinic', betaFeatures: mockBetaFeatures } }),
 }));
 jest.mock('../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../utils/colors').lightColors,
   useIsDarkMode: () => false,
-}));
-// The app's sheet: here it only needs to show its title and children while visible.
-jest.mock('../../BottomSheet', () => {
-  const { Text, View } = require('react-native');
-  return {
-    BottomSheet: ({ visible, title, children }: { visible: boolean; title: string; children: React.ReactNode }) =>
-      visible ? (
-        <View testID="sheet">
-          <Text testID="sheet-title">{title}</Text>
-          {children}
-        </View>
-      ) : null,
-  };
-});
-const mockNavigate = jest.fn();
-jest.mock('../../../services/PushNotificationService', () => ({
-  navigateFromService: (...args: unknown[]) => mockNavigate(...args),
 }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
@@ -58,15 +40,12 @@ import {
   EMERGENCY_MANUAL_NOT_OURS,
 } from '../../../utils/anesthesia/emergencyManual';
 import { startHereContent } from '../startHereContent';
-import { StartHereSheet } from '../StartHereSheet';
 import { StartHereView } from '../StartHereView';
 
 const content = startHereContent('anesthesia');
 
 beforeEach(() => {
-  mockUser = { accountType: 'Doctor', isAdmin: false };
   mockBetaFeatures = ['anesthesia_record'];
-  mockNavigate.mockClear();
 });
 
 describe('the page', () => {
@@ -139,78 +118,18 @@ describe('the page', () => {
   });
 });
 
-describe('the sheet', () => {
-  const sheet = (visible: boolean, onClose = jest.fn(), onLeave = jest.fn()) => (
-    <StartHereSheet visible={visible} onClose={onClose} onLeave={onLeave} />
-  );
-
-  it('a doctor, switch on: it opens titled Start here with the anesthesia steps', () => {
-    const view = render(sheet(true));
-    expect(view.getByTestId('sheet-title').props.children).toBe('Start here');
-    expect(view.getByTestId('start-here-anesthesia')).toBeTruthy();
+describe('the way back', () => {
+  it('shown inside another screen it offers the way back there, by name', () => {
+    const onPress = jest.fn();
+    const view = render(
+      <StartHereView content={content} isAdmin={false} onOpenTab={jest.fn()} back={{ label: 'Settings', onPress }} />,
+    );
+    fireEvent.press(view.getByLabelText('Back to Settings'));
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('closed until asked for', () => {
-    expect(render(sheet(false)).queryByTestId('sheet')).toBeNull();
-  });
-
-  it('switch off: it never shows, and says it is closed', () => {
-    mockBetaFeatures = [];
-    const onClose = jest.fn();
-    const view = render(sheet(true, onClose));
-    expect(view.queryByTestId('sheet')).toBeNull();
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('a server that sends no list of beta features: off', () => {
-    mockBetaFeatures = undefined;
-    expect(render(sheet(true)).queryByTestId('sheet')).toBeNull();
-  });
-
-  it('a triage account, or nobody signed in: nothing', () => {
-    mockUser = { accountType: 'Triage', isAdmin: true };
-    expect(render(sheet(true)).queryByTestId('sheet')).toBeNull();
-    mockUser = null;
-    expect(render(sheet(true)).queryByTestId('sheet')).toBeNull();
-  });
-
-  it('switched off while it is open: it closes', () => {
-    const onClose = jest.fn();
-    const view = render(sheet(true, onClose));
-    expect(view.getByTestId('sheet')).toBeTruthy();
-    mockBetaFeatures = [];
-    view.rerender(<StartHereSheet visible onClose={onClose} />);
-    expect(view.queryByTestId('sheet')).toBeNull();
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('a step’s link closes the sheet, tells who opened it, and switches tab', () => {
-    const onClose = jest.fn();
-    const onLeave = jest.fn();
-    const view = render(sheet(true, onClose, onLeave));
-    fireEvent.press(view.getByLabelText('Open the Patient Dashboard'));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onLeave).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith('Dashboard');
-  });
-
-  it('an admin doctor also gets Open Admin', () => {
-    mockUser = { accountType: 'Doctor', isAdmin: true };
-    const view = render(sheet(true));
-    fireEvent.press(view.getByLabelText('Open Admin'));
-    expect(mockNavigate).toHaveBeenCalledWith('Admin');
-  });
-
-  it('opening the manual from the sheet leaves the sheet where it was', async () => {
-    const onClose = jest.fn();
-    const view = render(sheet(true, onClose));
-    fireEvent.press(view.getByTestId('start-here-emergency-manual'));
-    await waitFor(() => expect(view.getByTestId('manual-pdf')).toBeTruthy());
-    act(() => {
-      fireEvent.press(view.getByTestId('emergency-manual-close'));
-    });
-    expect(view.getByTestId('sheet')).toBeTruthy();
-    expect(onClose).not.toHaveBeenCalled();
-    expect(mockNavigate).not.toHaveBeenCalled();
+  it('shown on its own it has none', () => {
+    const view = render(<StartHereView content={content} isAdmin={false} onOpenTab={jest.fn()} />);
+    expect(view.queryByTestId('start-here-back')).toBeNull();
   });
 });

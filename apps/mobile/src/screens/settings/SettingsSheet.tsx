@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
@@ -21,7 +22,7 @@ import { AccountSwitcher } from '../../components/AccountSwitcher';
 import { DeviceRegistration } from '../../components/DeviceRegistration';
 import { StaffBotCard } from '../../components/StaffBotCard';
 import { ServerSwitcher } from '../../components/ServerSwitcher';
-import { START_HERE_LABEL, StartHereSheet, useStartHere } from '../../components/start-here';
+import { START_HERE_LABEL, StartHereView, useStartHere } from '../../components/start-here';
 import { BetaBadge } from '../../components/patient-chart/anesthesia/parts';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -141,10 +142,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const { user, startDataSync } = useAuth();
   const [showAccountSwitcher, setShowAccountSwitcher] = useState(false);
   const [showDataOnboarding, setShowDataOnboarding] = useState(false);
-  // "Start here": a row only for accounts that have one (components/start-here decides), and
-  // its sheet over this one.
+  // "Start here": a row only for accounts that have one (components/start-here decides). Its
+  // page takes the place of the list inside this same sheet, with a way back to the list: one
+  // sheet, so a step that leads into the app has one thing to close before the tab opens.
+  const navigation = useNavigation();
   const startHere = useStartHere();
   const [showStartHere, setShowStartHere] = useState(false);
+  const startHereContent = showStartHere ? startHere.content : null;
+  // Settings closed, or nothing to show any more (the organization's switch went off): the
+  // next opening starts on the list, and the page never comes back by itself.
+  const startHereGone = showStartHere && (!visible || startHere.content === null);
+  useEffect(() => {
+    if (startHereGone) setShowStartHere(false);
+  }, [startHereGone]);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [editingQuietHours, setEditingQuietHours] = useState(false);
@@ -232,11 +242,23 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
       <BottomSheet
         visible={visible}
         onClose={onClose}
-        title="Settings"
+        title={startHereContent ? START_HERE_LABEL : 'Settings'}
         snapPoint={70}
         showHandle={true}
         showCloseButton={true}
       >
+        {startHereContent ? (
+          <StartHereView
+            content={startHereContent}
+            isAdmin={startHere.isAdmin}
+            back={{ label: 'Settings', onPress: () => setShowStartHere(false) }}
+            onOpenTab={(tab) => {
+              // A step that leads into the app: Settings closes, then the tab opens.
+              onClose();
+              navigation.dispatch(CommonActions.navigate({ name: tab }));
+            }}
+          />
+        ) : (
         <View style={styles.container}>
         {/* Getting started: "Start here", for accounts that have one */}
         {startHere.content && (
@@ -665,12 +687,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           </Text>
         </View>
         </View>
+        )}
       </BottomSheet>
-      <StartHereSheet
-        visible={showStartHere}
-        onClose={() => setShowStartHere(false)}
-        onLeave={onClose}
-      />
       <DataSettingsOnboardingSheet
         visible={showDataOnboarding}
         onClose={() => setShowDataOnboarding(false)}

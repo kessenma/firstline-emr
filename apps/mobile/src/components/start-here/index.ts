@@ -1,5 +1,4 @@
 // apps/mobile/src/components/start-here/index.ts
-export { StartHereSheet } from './StartHereSheet';
 export { StartHereView } from './StartHereView';
 export { useStartHere } from './useStartHere';
 export {
@@ -9,4 +8,5 @@ export {
   type StartHereContent,
   type StartHereKind,
   type StartHereStep,
+  type StartHereTab,
 } from './startHereContent';

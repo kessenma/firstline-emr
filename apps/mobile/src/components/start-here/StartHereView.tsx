@@ -2,7 +2,8 @@
 // "Start here", drawn: what the steps are about (with its Beta mark and sentence when the
 // feature is Beta), the numbered steps with where each thing is, and the guide's link. It draws
 // whatever content it is given (startHereContent.ts), so a new kind of account needs no change
-// here.
+// here. It has no sheet or screen of its own: whoever shows it (Settings today) gives it a way
+// back and takes the reader to a tab when a step asks for one.
 //
 // A step that leads to a tab shows a button; the emergency manual's step shows the same button
 // as the chart's Anesthesia record bar (EmergencyManualEntry), which opens Stanford's PDF in its
@@ -11,7 +12,7 @@
 // dose, an alarm or advice.
 import React from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ExternalLink } from 'lucide-react-native';
+import { ChevronLeft, ExternalLink } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import {
   EMERGENCY_MANUAL_CREDIT,
@@ -63,7 +64,7 @@ const Step: React.FC<{
         {link?.type === 'emergency_manual' ? (
           <>
             <EmergencyManualEntry style={styles.manual} testID="start-here-emergency-manual" />
-            <View testID="start-here-manual-credit">
+            <View style={styles.credits} testID="start-here-manual-credit">
               <Text style={[styles.credit, { color: colors.textSecondary }]}>{EMERGENCY_MANUAL_NOT_OURS}</Text>
               <Text style={[styles.credit, { color: colors.textSecondary }]}>{EMERGENCY_MANUAL_CREDIT}</Text>
               <Text style={[styles.credit, { color: colors.textSecondary }]}>{EMERGENCY_MANUAL_LICENCE_LINE}</Text>
@@ -80,10 +81,24 @@ export const StartHereView: React.FC<{
   /** Links for admins only (the Admin tab) show to admins. */
   isAdmin: boolean;
   onOpenTab: (tab: StartHereTab) => void;
-}> = ({ content, isAdmin, onOpenTab }) => {
+  /** The way back to where the page was opened from, named by its label ("Settings"). */
+  back?: { label: string; onPress: () => void };
+}> = ({ content, isAdmin, onOpenTab, back }) => {
   const colors = useThemeColors();
   return (
     <View style={styles.page} testID={`start-here-${content.kind}`}>
+      {back ? (
+        <TouchableOpacity
+          onPress={back.onPress}
+          style={styles.back}
+          accessibilityRole="button"
+          accessibilityLabel={`Back to ${back.label}`}
+          testID="start-here-back"
+        >
+          <ChevronLeft size={20} color={colors.text} />
+          <Text style={[styles.backText, { color: colors.text }]}>{back.label}</Text>
+        </TouchableOpacity>
+      ) : null}
       <View style={styles.head}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
@@ -130,6 +145,20 @@ const line = (size: number) => Math.round(size * 1.25);
 const styles = StyleSheet.create({
   page: {
     gap: spacing.md,
+  },
+  back: {
+    minHeight: 48,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingRight: spacing.md,
+    marginBottom: -spacing.sm,
+  },
+  backText: {
+    fontSize: typography.fontSize.md,
+    lineHeight: line(typography.fontSize.md),
+    fontWeight: typography.fontWeight.semibold,
   },
   head: {
     gap: spacing.sm,
@@ -194,6 +223,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: spacing.xs,
     marginRight: 0,
+  },
+  credits: {
+    gap: spacing.xs,
   },
   credit: {
     fontSize: typography.fontSize.sm,

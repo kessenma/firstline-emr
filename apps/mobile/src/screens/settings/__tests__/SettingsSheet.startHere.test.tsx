@@ -1,6 +1,7 @@
 // Settings on the phone: the "Start here" row is there for a doctor while the organization has
-// the anesthesia record on, and only then; it opens the Start here sheet over Settings; and the
-// sections Settings already had are still there, in their order. Everything Settings itself
+// the anesthesia record on, and only then; tapping it shows the Start here page in the same
+// sheet, with the way back; and the sections Settings already had are still there, in their
+// order. Everything Settings itself
 // shows is a stand-in here: this test is about the one row.
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
@@ -28,9 +29,12 @@ jest.mock('../../../components/BottomSheet', () => {
       ) : null,
   };
 });
-const mockNavigate = jest.fn();
-jest.mock('../../../services/PushNotificationService', () => ({
-  navigateFromService: (...args: unknown[]) => mockNavigate(...args),
+// Settings is drawn by the tab bar and by Profile, both inside the navigator.
+const mockDispatch = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ dispatch: mockDispatch }),
+  useFocusEffect: jest.fn(),
+  CommonActions: { navigate: (payload: unknown) => ({ type: 'NAVIGATE', payload }) },
 }));
 
 // What Settings shows besides the row under test.
@@ -100,7 +104,7 @@ const open = (onClose = jest.fn()) => render(<SettingsSheet visible onClose={onC
 beforeEach(() => {
   mockUser = { accountType: 'Doctor', isAdmin: false };
   mockBetaFeatures = ['anesthesia_record'];
-  mockNavigate.mockClear();
+  mockDispatch.mockClear();
 });
 
 describe('Start here in Settings', () => {
@@ -110,8 +114,8 @@ describe('Start here in Settings', () => {
     expect(view.getByText('Anesthesia record: where things are, and the Emergency manual')).toBeTruthy();
     expect(view.getByTestId('settings-start-here-beta').props.children).toBe('Beta');
     expect(sectionTitles(view)).toEqual(['GETTING STARTED', ...SECTIONS]);
-    // The sheet itself is closed until the row is tapped.
-    expect(view.queryByTestId('sheet-Start here')).toBeNull();
+    // The page itself is closed until the row is tapped.
+    expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
   });
 
   it('the switch off: no row and no section, and Settings is as it was', () => {
@@ -139,35 +143,61 @@ describe('Start here in Settings', () => {
     expect(sectionTitles(open())).toEqual(['GETTING STARTED', 'ADMIN', ...SECTIONS]);
   });
 
-  it('tapping the row opens Start here over Settings, which stays open', () => {
+  it('tapping the row shows Start here in the same sheet, with the way back to the list', () => {
     const view = open();
     fireEvent.press(view.getByText('Start here'));
     expect(view.getByTestId('sheet-Start here')).toBeTruthy();
     expect(view.getByTestId('start-here-anesthesia')).toBeTruthy();
+    // One sheet: the list of settings is not drawn under or beside the page.
+    expect(view.queryByTestId('sheet-Settings')).toBeNull();
+    expect(view.queryByText('APPEARANCE')).toBeNull();
+
+    fireEvent.press(view.getByLabelText('Back to Settings'));
     expect(view.getByTestId('sheet-Settings')).toBeTruthy();
+    expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
+    expect(sectionTitles(view)).toEqual(['GETTING STARTED', ...SECTIONS]);
   });
 
-  it('a step that leads into the app closes Start here and Settings, then switches tab', () => {
+  it('a step that leads into the app closes Settings, then opens the tab', () => {
     const onClose = jest.fn();
     const view = open(onClose);
     fireEvent.press(view.getByText('Start here'));
     fireEvent.press(view.getByLabelText('Open the Patient Dashboard'));
-    expect(view.queryByTestId('sheet-Start here')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith('Dashboard');
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'NAVIGATE', payload: { name: 'Dashboard' } });
   });
 
-  it('the switch goes off while Start here is open: it closes and the row goes', () => {
+  it('an admin doctor also gets Open Admin', () => {
+    mockUser = { accountType: 'Doctor', isAdmin: true };
+    const view = open();
+    fireEvent.press(view.getByText('Start here'));
+    fireEvent.press(view.getByLabelText('Open Admin'));
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'NAVIGATE', payload: { name: 'Admin' } });
+  });
+
+  it('Settings closed while Start here shows: the next opening starts on the list', () => {
+    const view = open();
+    fireEvent.press(view.getByText('Start here'));
+    view.rerender(<SettingsSheet visible={false} onClose={jest.fn()} />);
+    view.rerender(<SettingsSheet visible onClose={jest.fn()} />);
+    expect(view.getByTestId('sheet-Settings')).toBeTruthy();
+    expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
+  });
+
+  it('the switch goes off while Start here shows: back to the list, and the row is gone', () => {
     const view = open();
     fireEvent.press(view.getByText('Start here'));
     mockBetaFeatures = [];
     view.rerender(<SettingsSheet visible onClose={jest.fn()} />);
-    expect(view.queryByTestId('sheet-Start here')).toBeNull();
+    expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
+    expect(view.getByTestId('sheet-Settings')).toBeTruthy();
     expect(view.queryByText('Start here')).toBeNull();
-    // Switched back on: the row returns, and the sheet stays closed until tapped again.
+    expect(sectionTitles(view)).toEqual(SECTIONS);
+    // Switched back on: the row returns, and the page stays closed until tapped again.
     mockBetaFeatures = ['anesthesia_record'];
     view.rerender(<SettingsSheet visible onClose={jest.fn()} />);
     expect(view.getByText('Start here')).toBeTruthy();
-    expect(view.queryByTestId('sheet-Start here')).toBeNull();
+    expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
   });
 });

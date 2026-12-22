@@ -2,9 +2,11 @@
 // "Start here" on the phone (specialties plan, D19 and phase E1): what it says, by kind of
 // account. Pure: no React, no storage, nothing fetched, so it reads the same with no connection.
 //
-// One component draws every kind (StartHereView). A later phase adds a kind by adding a word to
-// StartHereKind, its entry to CONTENT and its rule to startHereKind: the demo's steps and the
-// other fields' steps come with phase B6, "by field" instead of "every Doctor account" with T5.
+// One component draws every kind (StartHereView), wherever it is shown: inside the Settings
+// sheet today, in a sheet of its own after entering the demo from phase B6. A later phase adds
+// a kind by adding a word to StartHereKind, its entry to CONTENT and its rule to startHereKind:
+// the demo's steps and the other fields' steps come with B6, "by field" instead of "every
+// Doctor account" with T5.
 //
 // What a step may say: where a thing is in this app, in the plan's exact words for the step
 // itself. It describes the app, never anesthesia: no dose, no advice, no reading to act on.
