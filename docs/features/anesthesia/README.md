@@ -334,11 +334,14 @@ then **Missing** and **Sign record**.
 
 **Admin.** The on/off setting, templates, the drug list.
 
-**Emergency manual** (phone). One button on the patient chart's Anesthesia record bar, and one in
-**Start here** in Settings. The bar sits between the chart's header and its tabs and stays in
-place while the chart scrolls (an earlier version of this line said it scrolls: it does not). The
-button is not on the record's own screens (Kyle, Q38: not fixed at the top); whether the chart's
-bar is the right place is board question Q42. It opens Stanford's PDF over the screen. Above the pages: whose manual it is, the edition, the
+**Emergency manual** (phone). One button on the patient chart, as the first row of what scrolls
+in the Info tab (above Demographics; in the chart's Dashboard layout, the first row of the
+Patient Info sheet), and one in **Start here** in Settings. It is fixed nowhere: not on the
+record's own screens (Kyle, Q38: not fixed at the top) and not on the chart's Anesthesia record
+bar, which sits between the chart's header and its tabs and stays in place while the chart
+scrolls (Kyle, Q42: "Move it into the chart's Info tab, so it scrolls away with the page"). It
+shows while the anesthesia record is on, to everyone who sees the bar. It opens Stanford's PDF
+over the screen. Above the pages: whose manual it is, the edition, the
 licence, and that it is not part of the record or its Beta review (D19).
 
 What the screens deliberately can't do: warn about a dose, sound an alarm for a reading, chart
@@ -513,8 +516,8 @@ modes, and after sync the web shows the same timeline.
       not yet part of the patient export's printed pages)
 - [ ] Procedure note reads the case's times and technique (D14)
 - [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
-- [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" on the chart's
-      Anesthesia record bar; Stanford's file unchanged, with its credit above the pages)
+- [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" as the first row
+      of the chart's Info tab, Q42; Stanford's file unchanged, with its credit above the pages)
 - [x] The emergency manual in an anesthesia onboarding (Q38) (phone: **Start here** at the top
       of Settings, for Doctor accounts while the record is on: the record's first steps and the
       Emergency manual, opened with the same viewer; phase E1 of
@@ -592,6 +595,7 @@ From the survey board, 19 Dec 2026.
 | Q23 | The record on the public demo? | Switch it on for the demo now |
 | Q37 | Ship the emergency manual, given its non-commercial licence? | Ship it in the free builds, with the note in `NOTICE` and the folder's README as written |
 | Q38 | Where does the Emergency manual button sit? | On patient charts for anesthesia staff, not fixed at the top of the record's screens, and in an anesthesia onboarding. Built: the chart's Anesthesia record bar, for whoever sees that bar, and **Start here** in the phone's Settings for Doctor accounts while the record is on (22 Dec 2026). Showing Start here by field waits for the specialties work; the chart's button stays for everyone who sees the bar (that plan's D18) |
+| Q42 | The chart's Anesthesia record bar does not scroll: is it the right place for the Emergency manual button? | "Move it into the chart's Info tab, so it scrolls away with the page." Built 22 Dec 2026: the first row of the Info tab's scrolling content, same button, viewer and credit; the bar is as it was before the manual; Start here keeps its entry |
 | Q39 | A courtesy note to Stanford? | Yes; the lead drafts it, Kyle sends it when the app is published on the stores |
 | 20 Dec | Docs | Write user docs for the record and mark it Beta everywhere until an anesthesiologist has looked it over. The orthopedic workflow was looked over by a practicing orthopedic surgeon and is not beta |
 
@@ -706,8 +710,12 @@ either:
 - The **Emergency manual** button was first built at the top of every screen of the record and
   seen there. It was then taken off those screens (Q38) and left on the chart's bar. Both were
   looked at again on the iPhone simulator on 22 Dec: the record's screens show the Beta line
-  alone. The button moves from the chart's bar into the chart's Info tab next (Q42).
-- From an open case the manual is two steps away: back to the chart, then the button.
+  alone. The button then moved from the chart's bar, which does not scroll, into the chart's
+  Info tab (Q42).
+- From an open case the manual is two or three steps away: back to the chart, the Info tab if
+  another tab is open, then the button. On a chart that is scrolled down, scroll back up first.
+- In the chart's Dashboard layout the button is inside the Patient Info sheet, one tap further
+  than in the Tabs layout. The dashboard's own page has no button.
 - A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
   not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
   straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**

@@ -53,7 +53,7 @@ released apps (F1).
 | Who opens a chart | `evaluateChartAccess` in `packages/shared/src/care-team/chart-access.ts`; server side `apps/web/lib/patient/chartAccess.ts`, `chartAccessDb.ts` | Admins and triage: every chart. A Doctor: care team, or one of their specialties equals one of the patient's by name (`hasSpecialtyOverlap`), or a 24-hour look. Every open is recorded |
 | Changing type or specialties | `apps/web/app/api/user/[id]/route.ts`, `apps/web/lib/profile/adminGatedChanges.ts`, `packages/shared/src/user/profileChanges.ts` | Admins directly; others by request. A person may remove their own specialty |
 | The demo's entry | `apps/web/lib/demo/session.ts`, `visitors.ts`, `info.ts`; `docs/features/demo-per-visitor.md` | Roles `admin` and `doctor`; each visitor gets a copy of that role's seeded account, found again by a random id (cookie on the web, kept on the phone); one copy per id and role; cleared after 24 hours unused |
-| The emergency manual | `apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx`, mounted in `AnesthesiaChartEntry.tsx` | A button on the chart's Anesthesia record bar, for everyone who sees the bar. Phone only |
+| The emergency manual | `apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx`, mounted in `patient-info/PatientInfoView.tsx` | A button at the top of the chart's Info tab (Q42; on the chart's Anesthesia record bar until W2), for everyone who sees the bar. Phone only |
 
 ## Findings that shape the plan
 
@@ -388,7 +388,7 @@ docs.firstline.care.
 | With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
 Step 5 for anesthesia opens the manual on the phone. On the web it reads "The emergency manual is
-in the phone app: a patient's chart, Anesthesia record, Emergency manual." Nothing of the manual's
+in the phone app: a patient's chart, the Info tab, Emergency manual." Nothing of the manual's
 content is quoted, listed or indexed anywhere (its licence; see the anesthesia plan, D19).
 
 ## "Anesthesia wanted" on a patient
