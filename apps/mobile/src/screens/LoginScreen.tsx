@@ -43,6 +43,15 @@ import { firstTwoFactorMethod } from '../utils/telegramApproval';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { DEMO_DOCTOR_ROLE } from '../utils/demoEntry';
 import { DemoDoctorEntry } from '../components/demo/DemoDoctorEntry';
+import { DemoWizard, type DemoEnterOutcome } from '../components/demo/DemoWizard';
+import {
+  WIZARD_TEXT,
+  entryFailureSentence,
+  hasEntryChoices,
+  type DemoEntryRequest,
+} from '../utils/demoWizard';
+import { askDemoVisitor, demoChoiceStore } from '../services/demoWizardCalls';
+import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
 import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
 
@@ -52,7 +61,8 @@ interface LoginScreenProps {
   /** Back to "Your organization's address" (ServerChoiceScreen). */
   onChangeServer?: () => void;
   /**
-   * Coming straight from a demo server's confirm card: 'enter' goes in at once, 'account'
+   * Coming straight from a demo server's confirm card: 'enter' goes in at once (a demo
+   * whose profile has no `entry`), 'panel' shows the demo panel with its questions, 'account'
    * opens the sign-in form. Ignored unless the server says it is a demo.
    */
   demoStart?: DemoStart | null;
@@ -110,6 +120,9 @@ export default function LoginScreen({
   const [demoEnteringAsDoctor, setDemoEnteringAsDoctor] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
   const showDemoPanel = isDemo && demoView === 'panel';
+  // A demo whose profile lists what its entry may ask (`demo.entry`): the panel is the entry
+  // wizard. Every other demo keeps the two buttons below, which do what they did.
+  const demoWithEntry = org.demo && hasEntryChoices(org.demo.entry) ? { ...org.demo, entry: org.demo.entry } : null;
   // The server's data shape number is lower than this app's: say so, and try no sign-in.
   const serverBehind = dataShapeStanding(org.profile) === 'server_behind';
 
@@ -310,11 +323,38 @@ export default function LoginScreen({
     }
   };
 
-  // From the demo's confirm card: go straight in, no second tap.
+  /**
+   * An entry from the wizard: the choices made, or "pick up where I left off". The same
+   * request and the same finish as the two buttons; the wizard shows what came of it.
+   */
+  const enterFromWizard = async (request: DemoEntryRequest): Promise<DemoEnterOutcome> => {
+    if (serverBehind) return { ok: false, sentence: null };
+    setDemoEntering(true);
+    try {
+      authService.setBaseUrl(BASE_URL);
+      const response = await authService.demoSession(request, org.profile);
+      if (response.success && response.user) {
+        // Cancelled at the question about this phone's data: its own message says so.
+        return (await finishSignIn(response.user)) ? { ok: true } : { ok: false, sentence: null };
+      }
+      // Too old for this server: the full screen says it (App.tsx).
+      if (response.appTooOld) return { ok: false, sentence: null };
+      return { ok: false, gone: response.reason === 'gone', sentence: entryFailureSentence(response) };
+    } catch (error) {
+      console.error('[LoginScreen] Entering the demo failed:', error);
+      return { ok: false, sentence: WIZARD_TEXT.problem };
+    } finally {
+      setDemoEntering(false);
+    }
+  };
+
+  // From the demo's confirm card: go straight in, no second tap. Never on a demo that asks
+  // its questions first.
   const enterOnOpenRef = useRef(demoStart === 'enter');
   useEffect(() => {
     if (!enterOnOpenRef.current || !isDemo) return;
     enterOnOpenRef.current = false;
+    if (demoWithEntry) return;
     void handleEnterDemo();
     // Once, when the screen opens knowing it is a demo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -686,6 +726,34 @@ export default function LoginScreen({
                 </Button>
               )}
             </View>
+          ) : showDemoPanel && demoWithEntry ? (
+            <View style={styles.form}>
+              <DemoWizard
+                demo={demoWithEntry}
+                blocked={serverBehind}
+                enter={enterFromWizard}
+                askVisitor={() => askDemoVisitor(BASE_URL)}
+                startFresh={() => startDemoFresh(BASE_URL)}
+                store={demoChoiceStore(BASE_URL)}
+              />
+
+              <TouchableOpacity
+                onPress={() => setDemoView('form')}
+                style={styles.methodSwitch}
+                disabled={demoEntering}
+                accessibilityRole="link"
+              >
+                <Text style={styles.methodSwitchText}>Sign in with an account instead</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.legalLink}
+                onPress={() => setTermsDrawerOpen(true)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.legalLinkText}>Privacy Policy & Terms of Service</Text>
+              </TouchableOpacity>
+            </View>
           ) : showDemoPanel ? (
             <View style={styles.form}>
               <Text style={styles.demoNotice}>{org.demo?.notice}</Text>
@@ -712,7 +780,7 @@ export default function LoginScreen({
                   <ActivityIndicator color={tealContent(true)} />
                 ) : (
                   <View style={styles.buttonContent}>
-                    <Text style={[styles.buttonText, { color: tealContent(false) }]}>Enter the demo</Text>
+                    <Text style={[styles.buttonText, { color: tealContent(serverBehind) }]}>Enter the demo</Text>
                   </View>
                 )}
               </Button>

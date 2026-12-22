@@ -10,6 +10,7 @@
 // decision. A server that does not list the role (every demo before 20 Dec 2026) gets no
 // second button, so the app never asks for an entry the server would refuse.
 import type { DemoInfo, DemoRole } from '@firstline/shared/demo';
+import { hasEntryChoices } from './demoWizard';
 
 export const DEMO_DOCTOR_ROLE: DemoRole = 'doctor';
 
@@ -26,4 +27,13 @@ export const DEMO_DOCTOR_ENTRY_NOTE =
 export function offersDoctorEntry(demo: Pick<DemoInfo, 'roles'> | null | undefined): boolean {
   const roles = demo?.roles ?? [];
   return roles.includes(DEMO_DOCTOR_ROLE) && roles[0] !== DEMO_DOCTOR_ROLE;
+}
+
+/**
+ * What "Continue" on a demo's confirm card leads to. A demo whose profile lists what its
+ * entry may ask (`demo.entry`) opens the sign-in screen's demo panel, where the questions are;
+ * a demo from before that goes straight in as its default, as it always did.
+ */
+export function demoStartAfterContinue(demo: Pick<DemoInfo, 'entry'> | null | undefined): 'panel' | 'enter' {
+  return hasEntryChoices(demo?.entry) ? 'panel' : 'enter';
 }

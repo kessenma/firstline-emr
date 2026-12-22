@@ -30,7 +30,7 @@ jest.mock('../demoVisitor', () => {
   };
 });
 
-import { AuthService } from '../AuthService';
+import { AuthService, demoEntryFields } from '../AuthService';
 import { TokenStorage } from '../TokenStorage';
 import { storageUtils } from '../../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../../utils/demoBlocked';
@@ -168,6 +168,7 @@ describe('AuthService.demoSession', () => {
       success: false,
       reason: 'rate_limited',
       error: 'Too many tries. Wait a minute.',
+      serverError: 'Too many tries. Wait a minute.',
     });
 
     answer(429, undefined);
@@ -220,6 +221,7 @@ describe('AuthService.demoSession', () => {
       success: false,
       reason: 'refused',
       error: 'That role is not offered in this demo.',
+      serverError: 'That role is not offered in this demo.',
     });
 
     answer(500, { error: 'relation "demo_state" does not exist' });
@@ -227,6 +229,9 @@ describe('AuthService.demoSession', () => {
       success: false,
       reason: 'refused',
       error: DEMO_UNAVAILABLE_MESSAGE,
+      // What the server said, for the entry wizard, which shows the server's sentence as the
+      // web does. `error` is what the two buttons show, as before.
+      serverError: 'relation "demo_state" does not exist',
     });
   });
 
@@ -240,5 +245,94 @@ describe('AuthService.demoSession', () => {
     answer(200, undefined);
     expect((await service.demoSession()).reason).toBe('refused');
     expect(stored().user).toEqual([]);
+  });
+});
+
+// What the entry wizard asks for (docs/features/specialties-and-demo-entry, "What the server
+// offers"): the fields the server's entry reads, and no other.
+describe('AuthService.demoSession for the entry wizard', () => {
+  let service: AuthService;
+  const kept = () => jest.requireMock('../demoVisitor').__kept as Record<string, string>;
+  const sent = (fetchMock: jest.Mock) => JSON.parse(fetchMock.mock.calls[0][1].body);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    for (const k of Object.keys(kept())) delete kept()[k];
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    service = new AuthService(BASE);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('sends the choices made: role, adminRights and the specialty of a kind that has names', async () => {
+    let fetchMock = answer(200, signedIn);
+    expect((await service.demoSession({ role: 'doctor', adminRights: false, specialty: 'Spine' })).success).toBe(true);
+    expect(sent(fetchMock)).toEqual({ role: 'doctor', adminRights: false, specialty: 'Spine' });
+
+    fetchMock = answer(200, signedIn);
+    await service.demoSession({ role: 'triage', adminRights: true });
+    expect(sent(fetchMock)).toEqual({ role: 'triage', adminRights: true });
+  });
+
+  it('"pick up where I left off" sends resume with the kept visitor id, and no choice', async () => {
+    kept()[BASE] = 'v'.repeat(22);
+    const fetchMock = answer(200, { ...signedIn, visitor: 'v'.repeat(22) });
+    await service.demoSession({ resume: true });
+    expect(sent(fetchMock)).toEqual({ resume: true, visitor: 'v'.repeat(22) });
+  });
+
+  it('the data shape number goes along only to a server whose profile states one, as before', async () => {
+    let fetchMock = answer(200, signedIn);
+    await service.demoSession({ role: 'triage', adminRights: true }, { dataShape: 1 } as never);
+    expect(sent(fetchMock)).toEqual({ role: 'triage', adminRights: true, dataShape: 1 });
+    fetchMock = answer(200, signedIn);
+    await service.demoSession({ role: 'triage', adminRights: true }, {} as never);
+    expect(sent(fetchMock)).toEqual({ role: 'triage', adminRights: true });
+  });
+
+  it('nothing else a caller hands in is sent', async () => {
+    const fetchMock = answer(200, signedIn);
+    const more = { role: 'doctor', adminRights: true, specialty: 'Spine', email: 'x@y.z', userId: 'u9', isAdmin: true, visitor: 'someone-else', resume: true };
+    await service.demoSession(more as never);
+    expect(sent(fetchMock)).toEqual({ resume: true });
+    expect(demoEntryFields(more as never)).toEqual({ resume: true });
+    expect(demoEntryFields({ role: 'doctor', adminRights: true, specialty: 'Spine', email: 'x@y.z' } as never)).toEqual({
+      role: 'doctor',
+      adminRights: true,
+      specialty: 'Spine',
+    });
+    // A choice that is not whole sends no choice at all: the server then decides.
+    expect(demoEntryFields({ role: 'doctor' } as never)).toEqual({});
+    expect(demoEntryFields({ role: 'doctor', adminRights: 'true' } as never)).toEqual({});
+    expect(demoEntryFields({ resume: 'true' } as never)).toEqual({});
+    expect(demoEntryFields('doctor')).toEqual({ role: 'doctor' });
+    expect(demoEntryFields(undefined)).toEqual({});
+  });
+
+  it('an account that is gone (410) is its own answer, with the server\'s sentence', async () => {
+    answer(410, { error: 'That demo account is gone. Choose again.' });
+    expect(await service.demoSession({ resume: true })).toEqual({
+      success: false,
+      reason: 'gone',
+      error: 'That demo account is gone. Choose again.',
+      serverError: 'That demo account is gone. Choose again.',
+    });
+    expect(stored().user).toEqual([]);
+  });
+
+  it.each([
+    [429, 'Too many tries. Wait a minute.', 'rate_limited'],
+    [429, 'Too many new demo visitors from this network. Try again in an hour.', 'rate_limited'],
+    [503, 'The demo is busy. Try again in a few minutes.', 'refused'],
+    [503, 'The demo is not ready. Try again in a minute.', 'refused'],
+    [500, 'The demo could not be opened. Try again in a minute.', 'refused'],
+  ])("%i hands the wizard the server's own sentence: %s", async (status, sentence, reason) => {
+    answer(status, { error: sentence });
+    const result = await service.demoSession({ role: 'triage', adminRights: true });
+    expect(result.success).toBe(false);
+    expect(result.reason).toBe(reason);
+    expect(result.serverError).toBe(sentence);
   });
 });
