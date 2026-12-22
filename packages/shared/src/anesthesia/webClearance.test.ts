@@ -24,6 +24,7 @@ import {
   triageIsCleared,
   validateSetClearanceSetting,
 } from './webClearance';
+import { CLINICIAN } from '../user/accountTypes';
 
 describe('the setting', () => {
   test('has three values and triage only is the default', () => {
@@ -118,8 +119,8 @@ describe('the marks', () => {
     expect(canGiveTriageMark('Triage', false)).toBe(true);
     expect(canGiveTriageMark('Coordinator', false)).toBe(true);
     expect(canGiveTriageMark('Evac', false)).toBe(true);
-    expect(canGiveTriageMark('Doctor', false)).toBe(false);
-    expect(canGiveTriageMark('Doctor', true)).toBe(true);
+    expect(canGiveTriageMark(CLINICIAN, false)).toBe(false);
+    expect(canGiveTriageMark(CLINICIAN, true)).toBe(true);
     expect(canGiveTriageMark(null, null)).toBe(false);
   });
 });

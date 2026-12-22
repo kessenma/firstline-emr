@@ -6,6 +6,7 @@ import {
   licenseUploadGrant,
   type LicenseUploadAccount,
 } from "./licenseUploadAccess";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const MINUTE = 60 * 1000;
 const now = new Date("2026-01-05T09:00:00Z");
@@ -19,7 +20,7 @@ const ADMIN = "aaaaaaaa-0000-4000-8000-000000000003";
 function newDoctor(over: Partial<LicenseUploadAccount> = {}): LicenseUploadAccount {
   return {
     id: DOCTOR,
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     authorized: null,
     isAdminCreated: false,
     createdAt: minutesAgo(2),

@@ -10,13 +10,14 @@ import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
 import { canPrescribe, PRESCRIBING_REFUSED_MESSAGE } from "@firstline/shared/medications";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const PATIENT = "11111111-1111-4111-8111-111111111111";
 const RX = "33333333-3333-4333-8333-333333333333";
 const FORGED = "99999999-9999-4999-8999-999999999999";
 
 const people = {
-  doctor: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000001", email: "doctor@example.test", accountType: "Doctor", isAdmin: false, doctorSpecialty: ["Cardiology"] },
+  doctor: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000001", email: "doctor@example.test", accountType: CLINICIAN, isAdmin: false, doctorSpecialty: ["Cardiology"] },
   nurse: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000002", email: "nurse@example.test", accountType: "Triage", isAdmin: false, doctorSpecialty: [] },
   triageAdmin: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000003", email: "admin@example.test", accountType: "Triage", isAdmin: true, doctorSpecialty: [] },
 };
@@ -126,7 +127,7 @@ describe("prescriptions (rx orders)", () => {
   });
 
   test("the rule: doctors only", () => {
-    expect(canPrescribe({ accountType: "Doctor" })).toBe(true);
+    expect(canPrescribe({ accountType: CLINICIAN })).toBe(true);
     expect(canPrescribe({ accountType: "Triage" })).toBe(false);
     expect(canPrescribe(null)).toBe(false);
   });

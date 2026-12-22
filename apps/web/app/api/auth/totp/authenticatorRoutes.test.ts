@@ -15,6 +15,7 @@ import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { TOTP } from "otpauth";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const SECRET = "test-jwt-secret-for-totp-setup-0123456789";
 process.env.JWT_SECRET = SECRET;
@@ -193,7 +194,7 @@ beforeEach(() => {
   const common = {
     authorized: true,
     tokenVersion: 0,
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     doctorSpecialty: [],
     admin: null,
     twoFactorStatus: null,

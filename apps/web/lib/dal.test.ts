@@ -4,6 +4,7 @@
 // same account read, on API routes and in server components.
 import { afterEach, beforeAll, describe, expect, mock, setSystemTime, test } from "bun:test";
 import jwt from "jsonwebtoken";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const SECRET = "test-jwt-secret-for-dal-0123456789";
 process.env.JWT_SECRET = SECRET;
@@ -11,7 +12,7 @@ process.env.JWT_SECRET = SECRET;
 const account = {
   id: "33333333-3333-4333-8333-333333333333",
   authorized: true as boolean | null,
-  accountType: "Doctor",
+  accountType: CLINICIAN,
   doctorSpecialty: [] as string[],
   tokenVersion: 0,
   admin: { id: "adm-1" } as { id: string } | null,
@@ -63,7 +64,7 @@ afterEach(() => {
   account.tokenVersion = 0;
   account.authorized = true;
   account.admin = { id: "adm-1" };
-  account.accountType = "Doctor";
+  account.accountType = CLINICIAN;
   account.doctorSpecialty = [];
   webSession = null;
   setSystemTime();
@@ -122,7 +123,7 @@ describe("Bearer session tokens on API routes", () => {
 describe("rights come from the database on every request, not from the token", () => {
   const adminToken = () =>
     signSessionToken(
-      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: "Doctor", doctorSpecialty: ["Spine"] },
+      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: CLINICIAN, doctorSpecialty: ["Spine"] },
       0,
     );
   const post = (path: string, token: string, body: unknown) =>
@@ -183,7 +184,7 @@ describe("web sessions: rights come from the database, not the session cookie", 
         id: account.id,
         email: "rana@example.test",
         isAdmin,
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         doctorSpecialty: ["Spine"],
         firstName: "Rana",
         lastName: "Haddad",

@@ -8,11 +8,12 @@ import {
   type ChartFacts,
   type ChartViewer,
 } from "./chartAccess";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const doctor = (over: Partial<ChartViewer> = {}): ChartViewer => ({
   userId: "u-doc",
   email: "doc@example.test",
-  accountType: "Doctor",
+  accountType: CLINICIAN,
   isAdmin: false,
   doctorSpecialty: ["Orthopedics"],
   ...over,
@@ -139,15 +140,15 @@ describe("specialty changes", () => {
       expect(isRefusedSpecialtyChange({ accountType }, ["Cardiology"], ["Orthopedics"])).toBe(false);
     }
     expect(
-      isRefusedSpecialtyChange({ accountType: "Doctor", isAdmin: true }, ["Cardiology"], ["Orthopedics"]),
+      isRefusedSpecialtyChange({ accountType: CLINICIAN, isAdmin: true }, ["Cardiology"], ["Orthopedics"]),
     ).toBe(false);
-    for (const accountType of ["Doctor", "Nurse", "Evac", null]) {
+    for (const accountType of [CLINICIAN, "Nurse", "Evac", null]) {
       expect(isRefusedSpecialtyChange({ accountType }, ["Cardiology"], ["Orthopedics"])).toBe(true);
     }
   });
 
   test("the same specialties sent back (any order, blanks ignored) are not a change", () => {
-    const doctorViewer = { accountType: "Doctor" };
+    const doctorViewer = { accountType: CLINICIAN };
     expect(isRefusedSpecialtyChange(doctorViewer, ["A", "B"], ["B", "A", " "])).toBe(false);
     expect(isRefusedSpecialtyChange(doctorViewer, null, [])).toBe(false);
     expect(isRefusedSpecialtyChange(doctorViewer, ["A"], undefined)).toBe(false);

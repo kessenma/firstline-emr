@@ -24,6 +24,7 @@ import {
   writeDemoMarker,
   type SeedTx,
 } from "./seed";
+import { CLINICIAN } from "@firstline/shared/user";
 
 type Row = Record<string, unknown>;
 
@@ -123,7 +124,7 @@ describe("seedDemo", () => {
 
     const doctor = account(DEMO_DOCTOR_KEY);
     expect(DEMO_DOCTOR_KEY).not.toBe(DEMO_ADMIN_KEY);
-    expect(doctor.accountType).toBe("Doctor");
+    expect(doctor.accountType).toBe(CLINICIAN);
     expect(doctor.authorized).toBe(true);
     expect(adminUserIds).not.toContain(doctor.id);
     expect(doctor.email).toBe(`${DEMO_DOCTOR_KEY}@demo.firstline.local`);

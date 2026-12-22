@@ -18,6 +18,7 @@ import {
 } from "./entryChoice";
 import { DEMO_KINDS } from "./info";
 import { seedId } from "./seed";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const SPINE = "Spine";
 const chosen = (fields: Parameters<typeof readDemoChoice>[0]) => {
@@ -47,7 +48,7 @@ describe("a role alone means what it has always meant", () => {
   });
 
   test("any other word alone is refused in the words used before", () => {
-    for (const role of ["triage", "anesthesia", "mental", "Doctor", "nurse", 1, true, ["doctor"], { role: "admin" }]) {
+    for (const role of ["triage", "anesthesia", "mental", CLINICIAN, "nurse", 1, true, ["doctor"], { role: "admin" }]) {
       expect(chosen({ role })).toBe(DEMO_ROLE_REFUSED);
     }
   });
@@ -78,7 +79,7 @@ describe("the entry's choices", () => {
           resume: false,
           role: "doctor",
           adminRights,
-          accountType: "Doctor",
+          accountType: CLINICIAN,
           specialty,
         });
       }
@@ -105,7 +106,7 @@ describe("the entry's choices", () => {
       { role: "anesthesia", adminRights: true },
       { role: "mental", adminRights: false },
       { role: "Triage", adminRights: true },
-      { role: "Doctor", adminRights: true, specialty: SPINE },
+      { role: CLINICIAN, adminRights: true, specialty: SPINE },
       { role: ["triage"], adminRights: true },
       { role: 1, adminRights: true },
       // A specialty: required for a kind that has names, one of its names, and only there.
@@ -163,7 +164,7 @@ describe("the web's sign-in form sends strings", () => {
       resume: false,
       role: "doctor",
       adminRights: false,
-      accountType: "Doctor",
+      accountType: CLINICIAN,
       specialty: SPINE,
     });
     expect(chosen(choiceFieldsFromForm({ resume: "true" }))).toEqual({ resume: true });
@@ -191,7 +192,7 @@ describe("the web's sign-in form sends strings", () => {
   });
 
   test("only the four fields are read", () => {
-    const fields = choiceFieldsFromForm({ role: "admin", userId: "x", email: "a@b.c", accountType: "Doctor" });
+    const fields = choiceFieldsFromForm({ role: "admin", userId: "x", email: "a@b.c", accountType: CLINICIAN });
     expect(Object.keys(fields).sort()).toEqual([...DEMO_CHOICE_FIELDS].sort());
   });
 });

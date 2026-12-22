@@ -9,6 +9,7 @@ import { afterAll, describe, expect, mock, test } from "bun:test";
 import * as conn from "@/db/connection";
 import * as schemaModule from "@/db/schema";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const PATIENT = "11111111-1111-4111-8111-111111111111";
 
@@ -49,7 +50,7 @@ const dbStandIn = new Proxy({} as Record<string | symbol, unknown>, {
 const realConn = { pool: conn.pool, getPool: conn.getPool, testConnection: conn.testConnection };
 mock.module("@/db", () => ({ ...schemaModule, ...realConn, db: dbStandIn }));
 // An admin opens every chart (the patient routes' chart access rule).
-const dal = dalStandIn(() => ({ isAuth: true, userId: "u1", accountType: "Doctor", isAdmin: true }));
+const dal = dalStandIn(() => ({ isAuth: true, userId: "u1", accountType: CLINICIAN, isAdmin: true }));
 mock.module("@/lib/dal", () => dal.module);
 
 afterAll(() => {

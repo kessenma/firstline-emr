@@ -16,6 +16,7 @@ import {
   signedStrikeRefusal,
   type ChartingHolder,
 } from './rules';
+import { CLINICIAN } from '../user/accountTypes';
 
 const T = (clock: string) => `2026-03-03T${clock}:00.000Z`;
 
@@ -25,7 +26,7 @@ const heldByAmira: ChartingHolder = { ...amira, since: T('14:00') };
 
 describe('who writes', () => {
   test('doctors write; triage and anything else read', () => {
-    expect(canWriteAnesthesia('Doctor')).toBe(true);
+    expect(canWriteAnesthesia(CLINICIAN)).toBe(true);
     expect(canWriteAnesthesia('Triage')).toBe(false);
     expect(canWriteAnesthesia('doctor')).toBe(false);
     expect(canWriteAnesthesia(undefined)).toBe(false);

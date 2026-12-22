@@ -7,6 +7,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
 import { TOTP } from "otpauth";
+import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 
 const SECRET = "test-jwt-secret-for-phone-sign-in-0123456789";
 process.env.JWT_SECRET = SECRET;
@@ -20,7 +21,7 @@ interface FakeUser {
   password: string;
   firstName: string;
   lastName: string;
-  accountType: "Doctor" | "Triage";
+  accountType: StoredAccountType;
   authorized: boolean;
   admin: { id: string } | null;
   settings: null;
@@ -112,7 +113,7 @@ beforeAll(async () => {
   const hash = await bcrypt.hash("made-up-password", 4);
   const common = {
     password: hash,
-    accountType: "Doctor" as const,
+    accountType: CLINICIAN as const,
     authorized: true,
     settings: null,
     doctorSpecialty: [],
