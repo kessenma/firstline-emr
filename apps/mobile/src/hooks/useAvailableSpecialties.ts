@@ -4,6 +4,7 @@
 import { useMemo } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { DoctorSpecialties, DoctorSpecialtyList } from '../data';
+import { userSpecialtiesColumn } from '../db/specialtySql';
 
 interface DoctorRow {
   doctor_specialty: string | null;
@@ -16,7 +17,7 @@ interface DoctorRow {
  */
 export function useAvailableSpecialties() {
   const { data, isLoading, error } = usePowerSyncQuery<DoctorRow>(
-    `SELECT doctor_specialty FROM users WHERE account_type = 'Doctor' AND authorized = 1`,
+    `SELECT ${userSpecialtiesColumn()} FROM users WHERE account_type = 'Doctor' AND authorized = 1`,
     [],
     { staleTime: 1000 * 60 * 10 }, // 10 min stale time
   );
