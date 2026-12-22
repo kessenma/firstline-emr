@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { SPECIALTY_INPUT_REFUSED, specialtyInputWithinCap } from "@/lib/specialties/inputCap";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -56,6 +57,11 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 },
       );
+    }
+
+    // A ceiling on the specialty names sent; which names are real is checked elsewhere.
+    if (!specialtyInputWithinCap(doctorSpecialty)) {
+      return NextResponse.json({ message: SPECIALTY_INPUT_REFUSED }, { status: 400 });
     }
 
     // Validate account type specific fields

@@ -800,7 +800,7 @@ Cases for kinds of care provider that this plan does not change are in the kinds
 | **Specialties and the cutover** | | |
 | An array holds a name that matches no specialty | It becomes a specialty of the field `unsorted`, retired: not offered, kept, matched by the chart rule as before (D32). T6 lets an admin map it | G3 |
 | Two names differ only by case or outer spaces | One specialty (D3) | G3 |
-| An array holds a blank or the same name twice | No row for the blank, one row for the double; `specialties_in_step()` compares sets of trimmed names | G3 |
+| An array holds a blank or the same name twice | No row for the blank, one row for the double; `specialties_in_step()` compares the specialties and their order | G3 |
 | A route is sent a name that is not in the catalogue | Refused from G5 on (`assign.ts` accepts catalogue names and names the person or patient already holds) | G5 |
 | A person or patient is written while the copy and the chart rule both listen | One statement: the array, then the rows, then the chart rule once. The copy writes no row when the set of names did not change | G3, G4 |
 | A demo visitor's copy is made between G3 and the cutover | The copied patient rows carry their arrays; the copy trigger fills the copy's holdings, in the copy's space | G3 |
@@ -943,6 +943,89 @@ deploy before the next one.
 - **Migration:** one, additive: the deploy applies it by itself. **Sync rules:** none (F21).
   **Auth:** none. **Phone build:** no. **Other thread's files:** none; its triggers on the same
   two columns run beside the copy, and a database test holds the order.
+- **Built (22 Dec, one run):**
+  - The SQL is `apps/web/db/migrations/specialties.sql` (15 functions, 10 triggers, the
+    built-in rows, the backfill), word for word at the end of the generated migration and in
+    `POST_BASELINE_FILES` after the chart rule's and the spaces' files. Code calls into it
+    through `apps/web/lib/specialties/copy.ts`; `builtin.ts` names the built-in rows.
+  - **One way by construction:** no statement of the file writes `users` or `patients`, and no
+    trigger on the four tables does. The triggers on `users` and `patients` write the four
+    tables; the triggers on the four tables write the four tables or nothing. There is no
+    switch and no setting. `migration.test.ts` and `copy.db.test.ts` hold both halves.
+  - **Names are compared as the chart rule's SQL compares them:** lower case, outer spaces,
+    tabs and line ends ignored. A blank gets no row, a double one row. The unique index is on
+    the md5 of the compared name, so a name of any length is kept and no write that worked
+    before fails for its length.
+  - **`unsorted` (D32):** the copy makes the specialty the moment a name needs it: key
+    `unsorted:` and the md5 of the compared name, id worked out from that key, retired from the
+    start, spelled as first seen. It is never removed when its last holder lets go (the demo
+    reset alone forgets those nobody holds). Not in the plan before: when a specialty that is
+    not `unsorted` arrives under such a name (the catalogue restored after the people, a later
+    built-in row), the `unsorted` one makes way and its holders hold the arriving one.
+  - **Rows:** `id` is worked out from the pair (`firstline:user_specialty:<user>:<specialty>`,
+    md5, as uuid), `demo_space` comes from the person or patient; one trigger per table fills
+    both on every insert and update, so a write cannot choose either. `position` is an
+    integer, in the array's order. An account given its space later takes its rows along.
+  - **Beside the chart rule:** the copy's five triggers on `users` and `patients` start with
+    `a_specialties_`, so they fire before `chart_access_users` and `chart_access_patients`.
+    A test puts probes between them and sees the rows, then the chart rule.
+  - **Spaces:** `SPACE_TABLES` is untouched (the cutover's). Until then a visitor's copy gets
+    its rows because the copied patients carry their arrays; rows go with their person or
+    patient (cascade); the reset empties both tables, puts the kept spaces back (their rows are
+    made as the patients land) and ends with `specialties_rebuild_holdings()` for the
+    accounts it kept.
+  - **Backups:** the catalogue is backed up (`unsorted` specialties included), the holdings
+    are not; a restore ends with the rebuild. Both orders end the same.
+  - **Counts for whoever runs a server:** `cd apps/web && DATABASE_URL=... bun
+    scripts/specialty-report.ts` (read-only, counts only). The deploy gate prints one line
+    after applying: whether tables and names agree.
+  - **Measured on a scratch database:** the migration with 22,000 people and patients holding
+    28,000 names: 1.2 s. A write of a patient's names costs about a tenth of a millisecond
+    more; a write of another column costs nothing.
+  - **Undo**, tested once on a copy of an upgraded database (no row of `users` or `patients`
+    written, the release before reports "up to date", applying again works):
+
+    ```sql
+    BEGIN;
+    DROP TRIGGER IF EXISTS a_specialties_copy_user_insert ON users;
+    DROP TRIGGER IF EXISTS a_specialties_copy_user_update ON users;
+    DROP TRIGGER IF EXISTS a_specialties_space_of_user ON users;
+    DROP TRIGGER IF EXISTS a_specialties_copy_patient_insert ON patients;
+    DROP TRIGGER IF EXISTS a_specialties_copy_patient_update ON patients;
+    DROP TABLE IF EXISTS patient_specialties, user_specialties, specialties, specialty_fields;
+    DROP FUNCTION IF EXISTS
+      specialties_rebuild_holdings(), specialties_in_step(),
+      specialties_name_arrived(), specialties_name_arrives(),
+      specialties_fill_patient_row(), specialties_fill_user_row(),
+      specialties_space_of_user(), specialties_copy_patient(), specialties_copy_user(),
+      specialties_set_patient_rows(uuid, text[]), specialties_set_user_rows(uuid, text[]),
+      specialties_keep_unmatched(text[]), specialty_ids(text[]),
+      specialty_unsorted_id(text), specialty_names(text[]);
+    DELETE FROM drizzle.__drizzle_migrations
+     WHERE created_at = <"when" of the specialty tables entry in meta/_journal.json>;
+    COMMIT;
+    ```
+  - **For G4:** when the chart rule's triggers move onto the two holdings tables, an array
+    write reaches the chart rule through the rows; a write that leaves the same names changes
+    no row and so fires nothing. A row's `demo_space` is its owner's at all times. The test
+    "the chart rule and the demo's spaces do not name them" in `migration.test.ts` is G3's
+    state and changes with G4. The reset and the visitor copy defer the chart rule
+    (`withChartAccessDeferred`); the copy is not deferred.
+  - **For G5:** until `assign.ts` checks names, an invented name written by any route becomes
+    an `unsorted` specialty. `assign.ts` should offer and accept only specialties that are
+    not retired.
+  - **For C1:** drop the five `a_specialties_` triggers and the copy's functions
+    (`specialties_copy_*`, `specialties_set_*_rows`, `specialties_keep_unmatched`,
+    `specialties_name_arrive*`, `specialties_rebuild_holdings`, `specialties_in_step`); keep
+    `specialties_fill_row` on both holdings tables. From then on the holdings are the data:
+    they join the backup lists, `SPACE_TABLES` and the reset's own handling, and the rebuild
+    at the end of a restore and of a reset goes.
+  - **The `restore` group on `main`:** it fails because `patient_access` (the chart rule's
+    table) is made again during a restore with a new random `id` each time, and
+    `restoreStream.db.test.ts` compares every table of two restores and hides ids only for
+    rows that carry `created_at`. Hiding that table's `id` the same way makes all 7 pass, on
+    `main` and on this branch. The file is the backup thread's and the table the chart
+    thread's, so G3 left both.
 
 **G4 · `feat/chart-rule-on-tables` · server · one migration · pushed alone**
 
@@ -1193,7 +1276,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | That a changed key id makes the sync service refuse every earlier token | "Sync stops at once" rests on reading the two config files | The rehearsal's old-build step |
 | Which builds are in use on each server | Who meets the sentence | `select app_version, count(*) from push_devices group by 1`, by the lead, on the day |
 | Which servers the installs of Fajr Mission EMR 1.2 talk to | Whether anyone meets the sentence there | Kyle knows; not a blocker (Q41) |
-| Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | G3 looks into it and reports before changing anything there |
+| Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | Found in G3: the chart rule's table gets new random ids in each restore and the test hides ids only for rows with `created_at` (notes under G3). Not fixed there |
 | The counts of F24 and F28 at today's `main` | They were taken at `98f87dee`, before W2. A simpler search after W2 landed finds the quoted literal on 141 lines in 75 web files, 47 in 28 phone files and 24 in 13 shared files: the same order, not the same numbers | G1, G6 and G7 recount as their first step and say the numbers |
 
 ## Rules for agents working on this
@@ -1224,9 +1307,10 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | Phase | Status |
 | --- | --- |
 | W1, W2, Q42, E1, B1 | On `main` ([Done](#done)) |
-| G1 one place for the stored account words | Built on `feat/account-type-helper`, 22 Dec: the helper, every comparison in shared and web through it, a guard, the access snapshot (the same file before and after on a seeded database with two demo visitors). Waits for the lead's review |
-| T1 | On `feat/specialty-tables` only; G3 reuses it |
-| G1, G3, G6 | First wave, not started |
+| G1 one place for the stored account words | On `main` (22 Dec): the helper, every comparison in shared and web through it, a guard, the access snapshot |
+| T1 | On `feat/specialty-tables` only; G3 reused it |
+| G3 the specialty tables with a one-way copy | Built on `feat/specialty-tables-2`, 22 Dec: four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration; upgrade and fresh install end in step, no row of `users` or `patients` written, the access snapshot the same before and after. Waits for the lead's review |
+| G6 | First wave |
 | G2, G4, G7 | Wave 2 |
 | G5, K1, B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
@@ -1240,6 +1324,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: third version written on `plan/cutover` (this file); the plan only, nothing built.
   What W2 built and saw is in this file's history (the second version's W2 section on `main`).
 - 22 Dec 2026: G1 built (notes under its phase).
+- 22 Dec 2026: G3 built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.
