@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0087_specialty_tables
+-- covers-journal-through: 0086_demo_visitors
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1816,43 +1816,6 @@ CREATE TABLE "surgical_cases" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE "patient_specialties" (
-	"patient_id" uuid NOT NULL,
-	"specialty_id" uuid NOT NULL,
-	"position" smallint DEFAULT 0 NOT NULL,
-	CONSTRAINT "patient_specialties_patient_id_specialty_id_pk" PRIMARY KEY("patient_id","specialty_id")
-);
-
-CREATE TABLE "specialties" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"field_id" uuid NOT NULL,
-	"key" text NOT NULL,
-	"name" text NOT NULL,
-	"on_patients" boolean DEFAULT true NOT NULL,
-	"sort" integer DEFAULT 0 NOT NULL,
-	"retired_at" timestamp with time zone,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "specialties_key_unique" UNIQUE("key")
-);
-
-CREATE TABLE "specialty_fields" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"key" text NOT NULL,
-	"name" text NOT NULL,
-	"beta" boolean DEFAULT false NOT NULL,
-	"in_use" boolean DEFAULT false NOT NULL,
-	"sort" integer DEFAULT 0 NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "specialty_fields_key_unique" UNIQUE("key")
-);
-
-CREATE TABLE "user_specialties" (
-	"user_id" uuid NOT NULL,
-	"specialty_id" uuid NOT NULL,
-	"position" smallint DEFAULT 0 NOT NULL,
-	CONSTRAINT "user_specialties_user_id_specialty_id_pk" PRIMARY KEY("user_id","specialty_id")
-);
-
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -2039,11 +2002,6 @@ ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_mission_id_missions_
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_charting_user_id_users_id_fk" FOREIGN KEY ("charting_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_signed_by_id_users_id_fk" FOREIGN KEY ("signed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
-ALTER TABLE "patient_specialties" ADD CONSTRAINT "patient_specialties_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "patient_specialties" ADD CONSTRAINT "patient_specialties_specialty_id_specialties_id_fk" FOREIGN KEY ("specialty_id") REFERENCES "public"."specialties"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "specialties" ADD CONSTRAINT "specialties_field_id_specialty_fields_id_fk" FOREIGN KEY ("field_id") REFERENCES "public"."specialty_fields"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "user_specialties" ADD CONSTRAINT "user_specialties_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "user_specialties" ADD CONSTRAINT "user_specialties_specialty_id_specialties_id_fk" FOREIGN KEY ("specialty_id") REFERENCES "public"."specialties"("id") ON DELETE no action ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -2300,7 +2258,3 @@ CREATE INDEX "la_limit_tables_picked_at_idx" ON "la_limit_tables" USING btree ("
 CREATE INDEX "patient_clearances_patient_idx" ON "patient_clearances" USING btree ("patient_id","kind","marked_at");
 CREATE INDEX "surgical_cases_patient_created_idx" ON "surgical_cases" USING btree ("patient_id","created_at");
 CREATE INDEX "surgical_cases_status_idx" ON "surgical_cases" USING btree ("status");
-CREATE INDEX "patient_specialties_specialty_idx" ON "patient_specialties" USING btree ("specialty_id");
-CREATE UNIQUE INDEX "specialties_name_idx" ON "specialties" USING btree (lower(btrim("name")));
-CREATE INDEX "specialties_field_idx" ON "specialties" USING btree ("field_id");
-CREATE INDEX "user_specialties_specialty_idx" ON "user_specialties" USING btree ("specialty_id");

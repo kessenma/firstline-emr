@@ -965,33 +965,6 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     },
     jsonColumns: [],
   },
-  // The specialty catalogue (db/schema/specialties.ts). What people and patients hold is not
-  // backed up: the database rebuilds it from users.doctor_specialty and patients.specialties.
-  specialty_fields: {
-    columns: {
-      id: "id",
-      key: "key",
-      name: "name",
-      beta: "beta",
-      in_use: "inUse",
-      sort: "sort",
-      created_at: "createdAt",
-    },
-    jsonColumns: [],
-  },
-  specialties: {
-    columns: {
-      id: "id",
-      field_id: "fieldId",
-      key: "key",
-      name: "name",
-      on_patients: "onPatients",
-      sort: "sort",
-      retired_at: "retiredAt",
-      created_at: "createdAt",
-    },
-    jsonColumns: [],
-  },
   surgical_cases: {
     columns: {
       id: "id",
@@ -1268,10 +1241,6 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
  */
 export const TABLE_RESTORE_ORDER: string[] = [
   // Level 0: No FK deps within backup set
-  // The specialty catalogue comes first, so people and patients find their specialties as
-  // they land. The other order ends the same (lib/specialties/restore.db.test.ts).
-  "specialty_fields",
-  "specialties",
   "users",
   "admins",
   "user_settings",

@@ -35,11 +35,6 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { demoState } from "@/db/schema/demoState";
 import { invalidateOrgProfile } from "@/lib/org/profile";
-import {
-  pauseSpecialtyMirror,
-  rebuildSpecialtyHoldings,
-  resumeSpecialtyMirror,
-} from "@/lib/specialties/mirror";
 import { clearDemoCache, demoEnvOn, demoReviewerPassword, isDemo } from "./config";
 import { forgetActivityTouch } from "./activity";
 import {
@@ -143,16 +138,11 @@ async function wipe(tx: SeedTx, now: Date): Promise<void> {
   // The chart access record refuses deletes unless the transaction says so
   // (lib/patient/chartAccessRecord.ts); a reset empties it like every other table.
   await tx.execute(sql`select set_config('firstline.chart_access_purge', 'on', true)`);
-  // Emptying user_specialties and patient_specialties must not be answered by clearing the
-  // specialties of the accounts that stay: the link between the two is paused for the deletes
-  // only, and runLocked() has the rows made again once the seed and the visitors are back.
-  await pauseSpecialtyMirror(tx);
   const partial = visitorAwareDeletes(now);
   for (const table of planWipeOrder(WIPE_TABLES, edges)) {
     // Names come from the constant list above, never from a request.
     await tx.execute(partial[table] ?? sql.raw(`delete from "${table}"`));
   }
-  await resumeSpecialtyMirror(tx);
 }
 
 async function seed(tx: SeedTx): Promise<void> {
@@ -211,8 +201,6 @@ async function runLocked(
     await wipe(tx, now);
     await seed(tx);
     const visitorsKept = await relinkLiveVisitors(tx, now);
-    // The kept accounts lost their specialty rows in the wipe (their names stayed).
-    await rebuildSpecialtyHoldings(tx);
     await tx
       .update(demoState)
       .set({ seedVersion: SEED_VERSION, lastResetAt: now })

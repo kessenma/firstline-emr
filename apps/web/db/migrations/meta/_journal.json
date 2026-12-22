@@ -610,13 +610,6 @@
       "when": 1797842552762,
       "tag": "0086_demo_visitors",
       "breakpoints": true
-    },
-    {
-      "idx": 87,
-      "version": "7",
-      "when": 1797914390166,
-      "tag": "0087_specialty_tables",
-      "breakpoints": true
     }
   ]
 }

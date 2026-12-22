@@ -41,7 +41,6 @@ export * from "./encounters";
 export * from "./demoState";
 export * from "./demoVisitors";
 export * from "./anesthesia";
-export * from "./specialties";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";
