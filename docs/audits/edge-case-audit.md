@@ -273,6 +273,13 @@ patients-per-visitor spike and its recommendation are in `docs/features/demo-per
 Items from the privacy pass and the other passes are in the private register on the Mac mini.
 They are fixed in their own branches after Kyle says go.
 
+## To do later
+
+- [ ] Stop writing the fixed review notes on withdrawn and closed profile update requests
+  ("Withdrawn by the person who asked.", "Closed: an admin changed this directly.") once all
+  phones run 1.0.139 or later: older builds read only the note to tell those requests apart.
+  Keep `requestOutcome` reading the notes for rows already stored.
+
 ## Changelog
 
 - 2026-12-20: audit written; Phase 1 fixed (6 commits), checked on the Pixel, merged to main.
