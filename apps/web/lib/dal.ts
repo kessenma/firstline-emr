@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import {
   bearerToken,
   readSessionToken,
+  sessionTokenIsTooOld,
   tokenVersionIsCurrent,
 } from "@/lib/sessionToken";
 import { redirect } from "next/navigation";
@@ -133,6 +134,8 @@ export async function verifySessionFromRequest(
  * Call it only after that returned null. It reads the presented session (cookie or
  * Bearer token) and that session's own account, never an id from the URL or body:
  * - "expired": no session, or a token that is invalid or expired,
+ * - "too_old": a Bearer session token signed for an older data shape than the
+ *   server's (lib/dataShape.ts): the app has to be updated,
  * - "removed": the account the session belongs to no longer exists,
  * - "not_approved": the account isn't approved (pending or denied),
  * - "signed_out_elsewhere": the Bearer token's version is old (password changed,
@@ -141,9 +144,12 @@ export async function verifySessionFromRequest(
  */
 export async function sessionEndReason(
   request: Request,
-): Promise<SessionEndReason | null> {
+): Promise<SessionEndReason | "too_old" | null> {
   const session = await readSessionFromRequest(request);
-  if (!session) return "expired";
+  if (!session) {
+    const token = bearerToken(request.headers.get("authorization"));
+    return token && sessionTokenIsTooOld(token) ? "too_old" : "expired";
+  }
   const user = await readAccount(session.userId);
   if (!user) return "removed";
   if (!user.authorized) return "not_approved";

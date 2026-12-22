@@ -921,6 +921,46 @@ deploy before the next one.
   number 1.
 - **Migration, sync rules:** none. **Auth:** yes: where every phone token is read.
   **Phone build:** no. **Other thread's files:** `sessionEnd.ts`, `lib/demo/session.ts`.
+- **Built (22 Dec):**
+  - **The number:** `DATA_SHAPE = 1` in `packages/shared/src/user/dataShape.ts`, with the
+    sentence. The server reads it through `serverDataShape()` in `apps/web/lib/dataShape.ts`.
+    It is a constant: no setting, environment variable or request changes it. Tests stand in
+    another number through `forceServerDataShapeForTests`, which throws in a production
+    process and is named by no other source file (a test holds both).
+  - **What a token carries (differs from the table above):** the claim `ds` is the *server's*
+    number at the moment of signing, not the app's. The app's number is only compared at
+    sign-in and never written anywhere, so nothing a client sends ends up inside a signed
+    token. For a user the two are the same: an app passes sign-in only when its number is at
+    least the server's, and every session ends at the cutover either way. A newer build that
+    signed in to a server not yet updated is signed out once when the server's number rises.
+  - **The one check:** `readSessionToken` returns nothing for a token whose `ds` is below the
+    server's. No claim, or one that is not a whole number of 1 or more, counts as 1, so tokens
+    from before this keep working; lifetime (30 days), algorithm and secret are unchanged.
+    It has two callers: the session check of every route (`lib/dal.ts`) and the check by
+    token alone (`lib/sessionTokenAccount.ts`: the sync token refresh, the approval check,
+    the passkey list). A guard test lists every file that verifies or decodes a signed token
+    of any kind, so a new reader has to be looked at.
+  - **Sign-in:** `mobile-login`, its second step and `enterDemoFromBody` read `dataShape`
+    from the JSON body and answer 426 with the sentence and `APP_TOO_OLD` before anything
+    else. Anything that is not a whole number of 1 or more counts as no number, which is 1:
+    never an error, never a refusal while the server is at 1. A passkey sign-in ends in
+    `mobile-login` (the passkey routes only hand out a five-minute proof), so they need no
+    check of their own. The web's sign-in is not asked for a number.
+  - **The 401:** `GET /api/user/{id}` (where a phone asks why its session ended) answers
+    `code: "APP_TOO_OLD"`. The code is not a key of `SESSION_END_CODES` yet: the phone keeps
+    one message per key, so the key joins with the phone's message in G7. A build without it
+    signs out with "Your session has ended. Sign in again to continue.", and its next sign-in
+    shows the sentence as the error under the form.
+  - **The profile:** `/api/org/profile` ends with `dataShape`. The phone's profile reader
+    copies the fields it knows and drops the rest.
+  - **Does not stop:** an app changed to state a higher number (the cutover's routes refuse
+    old-shape fields, C1); a sync token already issued, good for up to 24 hours (the key id
+    change, C); a browser's cookie session, which is not asked for a number (D28 ends those).
+  - **For G7:** send `dataShape: DATA_SHAPE` in the body of `mobile-login`, `verify-2fa` and
+    `/api/demo/session` (the demo entry refuses any other new field); add `too_old` to
+    `SESSION_END_CODES` with its message; read `dataShape` from the profile.
+  - **For C1:** raise `DATA_SHAPE` to 2 in the same merge. Nothing else in this phase's
+    files changes.
 
 **G3 · `feat/specialty-tables-2` · server · one migration · pushed alone**
 
@@ -1309,9 +1349,10 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | W1, W2, Q42, E1, B1 | On `main` ([Done](#done)) |
 | G1 one place for the stored account words | On `main` (22 Dec): the helper, every comparison in shared and web through it, a guard, the access snapshot |
 | T1 | On `feat/specialty-tables` only; G3 reused it |
-| G3 the specialty tables with a one-way copy | Built on `feat/specialty-tables-2`, 22 Dec: four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration; upgrade and fresh install end in step, no row of `users` or `patients` written, the access snapshot the same before and after. Waits for the lead's review |
+| G3 the specialty tables with a one-way copy | On `main` (22 Dec): four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration |
 | G6 | First wave |
-| G2, G4, G7 | Wave 2 |
+| G2 the data shape number | Built on `feat/data-shape`, 22 Dec: the number (1), the claim in every session token, the one check, the 426 answer at phone sign-in and the demo entry, the profile field; nobody is refused at 1, the refusals tested with a stand-in of 2. Waits for the lead's review |
+| G4, G7 | Wave 2 |
 | G5, K1, B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
@@ -1325,6 +1366,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
   What W2 built and saw is in this file's history (the second version's W2 section on `main`).
 - 22 Dec 2026: G1 built (notes under its phase).
 - 22 Dec 2026: G3 built (notes under its phase).
+- 22 Dec 2026: G2 built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

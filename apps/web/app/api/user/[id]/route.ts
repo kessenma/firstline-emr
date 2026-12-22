@@ -10,6 +10,7 @@ import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
+  APP_TOO_OLD_CODE,
   DOCTOR_NEEDS_A_SPECIALTY,
   LAST_SPECIALTY_MESSAGE,
   SESSION_END_CODES,
@@ -82,7 +83,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const reason = await sessionEndReason(request);
     return NextResponse.json(
       reason
-        ? { error: "Unauthorized", code: SESSION_END_CODES[reason] }
+        ? {
+            error: "Unauthorized",
+            code: reason === "too_old" ? APP_TOO_OLD_CODE : SESSION_END_CODES[reason],
+          }
         : { error: "Unauthorized" },
       { status: 401 },
     );

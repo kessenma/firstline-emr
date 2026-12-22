@@ -331,6 +331,57 @@ describe("POST /api/demo/session (enterDemoFromBody)", () => {
     expect((await enterDemoFromBody(long, headers(from))).ok).toBe(false);
   });
 
+  // The data shape number (lib/dataShape.ts). Without a database: a role that isn't offered
+  // answers 400 after the number was looked at, so "400" here means the number let it by.
+  test("the body may carry the app's data shape number; with the server at 1 no value of it refuses anyone", async () => {
+    const { NOT_A_DATA_SHAPE } = await import("@/lib/testing/dataShapeValues");
+    server("true", true);
+    for (const dataShape of [1, 2, 3, ...NOT_A_DATA_SHAPE]) {
+      expect(await send({ role: "nurse", dataShape })).toEqual({
+        ok: false,
+        status: 400,
+        error: "That role is not offered in the demo",
+      });
+      expect(await send({ resume: true, dataShape })).toEqual({ ok: false, status: 400, error: "No visitor id" });
+    }
+  });
+
+  test("with the server at 2: no number, 1 and what is not a number answer 426 before the choice is read; 2 goes on", async () => {
+    const { forceServerDataShapeForTests } = await import("@/lib/dataShape");
+    const { NOT_A_DATA_SHAPE } = await import("@/lib/testing/dataShapeValues");
+    const tooOld = {
+      ok: false,
+      status: 426,
+      error: "This app is too old for this server. Update the app.",
+      code: "APP_TOO_OLD",
+    };
+    forceServerDataShapeForTests(2);
+    try {
+      server("true", true);
+      const choices = [{}, { role: "admin" }, { role: "doctor" }, { role: "nurse" }, { resume: true, visitor: ID }, { resume: true }];
+      for (const extra of [{}, { dataShape: 1 }, ...NOT_A_DATA_SHAPE.map((dataShape) => ({ dataShape }))]) {
+        for (const choice of choices) expect(await send({ ...choice, ...extra })).toEqual(tooOld);
+      }
+      for (const dataShape of [2, 3]) {
+        expect(await send({ role: "nurse", dataShape })).toMatchObject({ status: 400 });
+      }
+      // What was refused before the number still is, with its own answer.
+      expect(await send({ role: "admin", userId: seedId("users", "omar") })).toMatchObject({ status: 400 });
+      expect(await send(["doctor"])).toMatchObject({ status: 400 });
+      // And a server that isn't a demo still answers 404 first.
+      server(undefined, true);
+      expect(await send({ role: "admin" })).toEqual({ ok: false, status: 404, error: "Not found" });
+    } finally {
+      forceServerDataShapeForTests(null);
+    }
+  });
+
+  test("the route hands the code on with the sentence", () => {
+    const route = readFileSync(join(import.meta.dir, "../../app/api/demo/session/route.ts"), "utf8");
+    expect(route).toContain("{ error: entry.error, ...(entry.code ? { code: entry.code } : {}) },");
+    expect(route).toContain("{ status: entry.status },");
+  });
+
   test("the answers for a wrong role are the ones clients already know", async () => {
     server("true", true);
     expect(await send({ role: "nurse" })).toEqual({
