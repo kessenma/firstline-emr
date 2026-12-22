@@ -31,11 +31,11 @@ import type { PadKey } from '@firstline/shared/anesthesia';
 export type Colors = ReturnType<typeof useThemeColors>;
 
 /** The slim line every screen of the record carries while the feature is a beta. */
-export const BetaLine: React.FC<{ style?: StyleProp<ViewStyle> }> = ({ style }) => {
+export const BetaLine: React.FC = () => {
   const colors = useThemeColors();
   return (
     <View
-      style={[styles.banner, { backgroundColor: colors.surfaceTertiary, borderBottomColor: colors.borderDark }, style]}
+      style={[styles.banner, { backgroundColor: colors.surfaceTertiary, borderBottomColor: colors.borderDark }]}
       accessibilityRole="text"
       testID="anesthesia-beta-line"
     >

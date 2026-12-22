@@ -4,7 +4,7 @@
 // this is, its edition and licence, and that it is not part of Firstline's record.
 //
 // It is a `Modal`, like the chart's media viewer: its own window over the screen it was opened
-// from, which stays mounted underneath with any open form and what was typed in it. Closing
+// from, which stays mounted underneath as it was. Closing
 // (the Close button, or Android's Back) only takes the window away. Nothing is charted here,
 // nothing links from the record into a page, and there is no sound.
 //

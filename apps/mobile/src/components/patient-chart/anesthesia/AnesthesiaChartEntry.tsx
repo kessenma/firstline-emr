@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  // The same button as beside the Beta line on the record's screens, at the right of the title.
+  // The manual's button, at the right of the title.
   manual: {
     marginLeft: 'auto',
     marginRight: 0,

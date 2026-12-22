@@ -1,15 +1,14 @@
 // apps/mobile/src/components/patient-chart/anesthesia/EmergencyManualEntry.tsx
 // The one way in to the Stanford Emergency Manual (plan D19): a plain button that says
-// "Emergency manual". It sits at the top of every screen of the anesthesia record, beside the
-// Beta line, so it is one tap away on every tab of a case and from inside an open form, and on
-// the patient chart at the right of the "Anesthesia record" bar's title. The same button in
-// both places. It is part of the Beta feature: with the organization's switch off it draws
-// nothing.
+// "Emergency manual". It sits on the patient chart, at the right of the "Anesthesia record"
+// bar's title, which scrolls with the chart. It is not on the record's own screens: Kyle
+// decided (board Q38, 21 Dec 2026) that it must not be fixed at the top of them. It is part of
+// the Beta feature: with the organization's switch off it draws nothing.
 //
 // The manual opens over the screen (EmergencyManualViewer, a window of its own). The screen
-// underneath stays as it was: an open form keeps what was typed in it. The page last read is
-// remembered here for as long as this screen stays open, so going back to the manual in the
-// same emergency lands where the reader was.
+// underneath stays as it was. The page last read is remembered here for as long as this
+// screen stays open, so going back to the manual in the same emergency lands where the
+// reader was.
 //
 // Opening it charts nothing, and nothing in the record opens it: no reading, alarm or entry
 // leads here. A person taps the button.
@@ -72,7 +71,7 @@ export const EmergencyManualEntry: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  // An outlined button like "Hand over" on the case, 48 pt high, at the right of the Beta line.
+  // An outlined button like "Hand over" on the case, 48 pt high.
   button: {
     minHeight: 48,
     flexDirection: 'row',

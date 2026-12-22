@@ -334,9 +334,9 @@ then **Missing** and **Sign record**.
 
 **Admin.** The on/off setting, templates, the drug list.
 
-**Emergency manual** (phone). One button beside the Beta line on every screen of the record, and
-on the chart's bar. It opens Stanford's PDF over the screen, which stays as it was underneath: a
-half-typed form is still there on closing. Above the pages: whose manual it is, the edition, the
+**Emergency manual** (phone). One button on the patient chart's Anesthesia record bar, which
+scrolls with the chart. It is not on the record's own screens (Kyle, Q38: not fixed at the top).
+It opens Stanford's PDF over the chart. Above the pages: whose manual it is, the edition, the
 licence, and that it is not part of the record or its Beta review (D19).
 
 What the screens deliberately can't do: warn about a dose, sound an alarm for a reading, chart
@@ -511,9 +511,10 @@ modes, and after sync the web shows the same timeline.
       not yet part of the patient export's printed pages)
 - [ ] Procedure note reads the case's times and technique (D14)
 - [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
-- [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" beside the Beta
-      line on every screen of the record and on the chart's bar; Stanford's file unchanged,
-      with its credit above the pages)
+- [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" on the chart's
+      Anesthesia record bar; Stanford's file unchanged, with its credit above the pages)
+- [ ] The emergency manual in an anesthesia onboarding, and shown to anesthesia staff only
+      once accounts carry that specialty (Q38; see `docs/features/specialties-and-demo-entry/`)
 
 **Done when:** a signed case prints as one page a paper-chart user can read without a legend.
 
@@ -583,6 +584,9 @@ From the survey board, 19 Dec 2026.
 | Q21 | Write to Stanford? | First: yes, the lead drafts the email for Kyle to send. On 21 Dec 2026, after reading the licence: "it doesn't look like we need permission to include it if we are not adjusting it", so the manual is included unchanged with credit, without waiting for an answer from Stanford (D19) |
 | Q22 | TestFlight for internal testers? | Wait until the server side is in, then one build with everything |
 | Q23 | The record on the public demo? | Switch it on for the demo now |
+| Q37 | Ship the emergency manual, given its non-commercial licence? | Ship it in the free builds, with the note in `NOTICE` and the folder's README as written |
+| Q38 | Where does the Emergency manual button sit? | On patient charts for anesthesia staff, not fixed at the top of the record's screens, and in an anesthesia onboarding. Built now: the chart's Anesthesia record bar, for whoever sees that bar. The onboarding and the limit to anesthesia staff wait for the specialties work |
+| Q39 | A courtesy note to Stanford? | Yes; the lead drafts it, Kyle sends it when the app is published on the stores |
 | 20 Dec | Docs | Write user docs for the record and mark it Beta everywhere until an anesthesiologist has looked it over. The orthopedic workflow was looked over by a practicing orthopedic surgeon and is not beta |
 
 ## Open questions
@@ -674,8 +678,10 @@ Things the build decided by default and a clinician should confirm or change:
   PDF out of its resources into the cache folder (5 MB, once) and checks its size before opening
   it; that copy, the viewer's place under the status bar and Android's Back out of the manual
   have not been seen on a device or an emulator.
-- The docs pictures of the record's phone screens, other than the chart bar, were taken before
-  the **Emergency manual** button stood beside the Beta line, so they show the Beta line alone.
+- The **Emergency manual** button was first built at the top of every screen of the record and
+  seen there. It was then taken off those screens (Q38) and left on the chart's bar. The chart
+  bar's button was seen before that change; nothing was looked at on a simulator after it.
+- From an open case the manual is two steps away: back to the chart, then the button.
 - A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
   not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
   straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**
