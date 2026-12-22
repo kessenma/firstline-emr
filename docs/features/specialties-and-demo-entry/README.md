@@ -892,9 +892,9 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 | --- | --- |
 | T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` **Not on `main`:** taken out of the integration branch again on 22 Dec (the merge was reverted), because `main` took migration slots 0087 and 0088 meanwhile, 0088 adds its own triggers on the same two columns, and Kyle's answer to Q41 changes where this ends. It comes back renumbered, tested beside 0088 |
 | W1 "Clinician", shared and web | Built on `feat/clinician-word`, 22 Dec: one word map, the strings on the web and in server texts, a display map for the two group chat titles, a guard test with a list of 49 exceptions. No stored value changed. Texts patients read wait for Q40. Waits for the lead's review |
-| E1 phone "Start here" with the manual | Built on `feat/phone-start-here`, 22 Dec, seen on the iPhone simulator; on `main` |
 | W2 "Clinician", phone | Built on `feat/clinician-word-phone`, 22 Dec, seen on the iPhone simulator: the phone's strings, account types and group chat titles through the word maps, a guard test with two named exceptions and a test that holds the stored values. The same branch moves the Emergency manual button from the chart's bar into the Info tab (Q42). Waits for the lead's review |
-| B1, T2 | Wave 2 |
+| E1 phone "Start here" with the manual | Built on `feat/phone-start-here`, 22 Dec, seen on the iPhone simulator; on `main` |
+| B1, T2, W2 | Wave 2 |
 | B2, B4, B5, B3 | Wave 3 |
 | A1, T3, T5 | Wave 4 |
 | T4, P1, W3, A2, B6 | Wave 5 |
