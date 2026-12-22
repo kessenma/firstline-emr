@@ -25,6 +25,7 @@ import {
   type ServerErrorClock,
 } from './uploadOutcome';
 import { uploadRefusalStore } from './uploadRefusals';
+import { sessionEvents } from '../sessionEvents';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
@@ -531,6 +532,8 @@ export class PowerSyncService {
 
       if (!response.ok) {
         console.error('❌ PowerSync token refresh failed:', response.status);
+        // The session token was refused: let AuthContext ask the server why.
+        if (response.status === 401) sessionEvents.emitUnauthorized();
         return null;
       }
 
@@ -641,6 +644,10 @@ export class PowerSyncService {
           // it), so the SDK retries it and nothing after it is lost.
           if (error instanceof UploadRetryError) {
             console.warn(`🔁 Upload of '${table}' will be retried: ${error.message}`);
+            // Refused as not signed in: AuthContext asks the server about the session (at
+            // most every 30 s) and ends it when it is over, so an ended session is not
+            // sent the same change every few seconds for as long as the app stays open.
+            if (error.status === 401) sessionEvents.emitUnauthorized();
             throw error;
           }
           tablesFailed++;

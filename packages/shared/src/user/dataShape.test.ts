@@ -14,19 +14,20 @@ describe('the data shape number', () => {
     expect(APP_TOO_OLD_CODE).toBe('APP_TOO_OLD');
   });
 
-  test('the reasons a phone has a message for are the four they were', () => {
+  test('the reasons a phone has a message for: the four they were, and too old', () => {
     // The phone keeps one message per key of this table: a key added here without the phone
-    // change that adds its message would not compile there.
+    // change that adds its message does not compile there.
     expect(SESSION_END_CODES).toEqual({
       expired: 'SESSION_EXPIRED',
       removed: 'ACCOUNT_REMOVED',
       not_approved: 'ACCOUNT_NOT_APPROVED',
       signed_out_elsewhere: 'SIGNED_OUT_ELSEWHERE',
+      too_old: 'APP_TOO_OLD',
     });
   });
 
-  test('a phone reads the new code as no stated reason, which it treats as a session that ended', () => {
-    expect(sessionEndReasonFromCode(APP_TOO_OLD_CODE)).toBeNull();
-    expect((Object.values(SESSION_END_CODES) as string[]).includes(APP_TOO_OLD_CODE)).toBe(false);
+  test('a phone reads the code as the reason too_old', () => {
+    expect(sessionEndReasonFromCode(APP_TOO_OLD_CODE)).toBe('too_old');
+    expect(SESSION_END_CODES.too_old).toBe(APP_TOO_OLD_CODE);
   });
 });

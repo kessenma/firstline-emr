@@ -10,6 +10,7 @@ import { PowerSyncService } from '../PowerSyncService';
 import { MAX_NOT_FOUND_RETRIES } from '../listItemUpload';
 import { SERVER_ERROR_GIVE_UP_MS } from '../uploadOutcome';
 import { uploadRefusalStore } from '../uploadRefusals';
+import { sessionEvents } from '../../sessionEvents';
 
 jest.mock('@powersync/react-native', () => ({
   PowerSyncDatabase: class {},
@@ -337,6 +338,23 @@ describe('PowerSyncService upload connector — patient_list_items', () => {
     expect(result).toBeInstanceOf(Error);
     expect(db.complete).not.toHaveBeenCalled();
     expect(output.join('\n')).not.toContain(SECRET_TEXT);
+  });
+
+  it('an upload refused as not signed in asks for a check of the session; other retries do not', async () => {
+    // Without this an ended session (signed out elsewhere, an app too old for the server)
+    // sends the same change again every few seconds for as long as the app stays open.
+    const asked = jest.fn();
+    const stop = sessionEvents.onUnauthorized(asked);
+    server.failures.push({ match: /list-items/, status: 401, times: 1 });
+    await upload([insertItem(ITEM, EXISTING)]);
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    for (const status of [500, 429, 'network' as const]) {
+      server.failures.push({ match: /list-items/, status, times: 1 });
+      await upload([insertItem(ITEM_2, EXISTING)]);
+    }
+    expect(asked).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it('a list-item retry keeps the whole batch, other tables included', async () => {

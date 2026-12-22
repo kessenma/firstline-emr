@@ -39,6 +39,15 @@ describe('throwForFailedAnswer', () => {
     expect(clock.size).toBe(0);
   });
 
+  it('a retry says which status asked for it', async () => {
+    const clock: ServerErrorClock = new Map();
+    await expect(throwForFailedAnswer('x', 'k', answer(401), clock)).rejects.toMatchObject({ status: 401 });
+    await expect(throwForFailedAnswer('x', 'k', answer(429), clock)).rejects.toMatchObject({ status: 429 });
+    await expect(throwForFailedAnswer('x', 'k', answer(502), clock, 1_000_000)).rejects.toMatchObject({ status: 502 });
+    // A retry with no answer from a server carries none.
+    expect(new UploadRetryError('no answer').status).toBeUndefined();
+  });
+
   it('retries a 5xx for a while, then counts it as refused', async () => {
     const clock: ServerErrorClock = new Map();
     const t0 = 1_000_000;

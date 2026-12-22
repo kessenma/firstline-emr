@@ -216,7 +216,7 @@ export async function uploadListItemChange(
 
   if (outcome === 'retry') {
     if (status === 404) deps.notFoundAttempts.set(key, attempt);
-    throw new UploadRetryError(`list item ${op} ${id}: ${status}, will retry`);
+    throw new UploadRetryError(`list item ${op} ${id}: ${status}, will retry`, status);
   }
   deps.notFoundAttempts.delete(key);
   if (outcome === 'drop') {
