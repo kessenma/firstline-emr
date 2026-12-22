@@ -6,7 +6,7 @@ import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
 import type { PatientListItem } from '@/types/patient';
 import { mapRowToListItem } from './usePatients';
-import { patientListRowsSql, patientListSelectSql } from '@firstline/shared/patient-dashboard';
+import { patientListRows, patientListSelect, patientSpecialtyFilter } from '../db/specialtySql';
 
 /** A search result is a list row: the shared list fields only (mapRowToListItem). */
 function mapRowToSearchResult(row: any): PatientListItem {
@@ -69,10 +69,11 @@ export function useMessagePatientSearch(
       conditions.push('p.has_telegram = 0');
     }
 
-    // Specialty filter (JSON text contains)
+    // Specialty filter (how it matches: db/specialtySql.ts)
     if (filters.specialty) {
-      conditions.push('p.specialties LIKE ?');
-      queryParams.push(`%\"${filters.specialty}\"%`);
+      const specialty = patientSpecialtyFilter(filters.specialty, 'p');
+      conditions.push(specialty.condition);
+      queryParams.push(specialty.param);
     }
 
     // Status filter
@@ -125,15 +126,15 @@ export function useMessagePatientSearch(
 
     return {
       sql: `
-        SELECT ${patientListSelectSql('p')}
-        FROM ${patientListRowsSql()} p
+        SELECT ${patientListSelect('p')}
+        FROM ${patientListRows()} p
         ${whereClause}
         ORDER BY p.created_at DESC
         LIMIT ${searchLimit}
       `,
       countSql: `
         SELECT COUNT(*) as count
-        FROM ${patientListRowsSql()} p
+        FROM ${patientListRows()} p
         ${whereClause}
       `,
       params: queryParams,

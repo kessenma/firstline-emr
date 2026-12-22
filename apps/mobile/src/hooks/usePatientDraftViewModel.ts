@@ -24,6 +24,7 @@ import {
   type MedicationAnswer,
 } from '../utils/patientFormListItems';
 import { dobToLocalDate, localDateToDateOnly } from '@firstline/shared/patient-utils';
+import { newPatientSpecialtyColumns } from '../db/specialtySql';
 
 export type { AllergyAnswer, MedicationAnswer };
 
@@ -138,8 +139,12 @@ export function usePatientDraftViewModel() {
     setIsDirty(false);
   }, []);
 
-  /** The patient columns shared by the draft row and the published patient row. */
-  const buildPatientData = useCallback(() => {
+  /**
+   * The patient columns shared by the draft row and the published patient row. The specialty
+   * column differs by table: the draft's own (`patient_drafts`, local only), or the new
+   * patient's from db/specialtySql.ts.
+   */
+  const buildPatientData = useCallback((specialtyColumns: Record<string, string | null>) => {
     const now = dateToIsoString(new Date());
     return {
       first_name: form.firstName.trim() || null,
@@ -157,7 +162,7 @@ export function usePatientDraftViewModel() {
             phoneNumber: form.phoneNumber,
           })
         : null,
-      specialties: form.specialty ? JSON.stringify([form.specialty]) : null,
+      ...specialtyColumns,
       mission_id: form.missionId || null,
       hospital: form.hospital || null,
       created_by_id: userId || null,
@@ -167,7 +172,10 @@ export function usePatientDraftViewModel() {
 
   /** The draft row: patient columns plus the lists as text (one entry per line). */
   const buildDraftData = useCallback(
-    () => ({ ...buildPatientData(), ...formListsToDraftText(form) }),
+    () => ({
+      ...buildPatientData({ specialties: form.specialty ? JSON.stringify([form.specialty]) : null }),
+      ...formListsToDraftText(form),
+    }),
     [buildPatientData, form],
   );
 
@@ -246,7 +254,7 @@ export function usePatientDraftViewModel() {
     }
 
     setPublishing(true);
-    const data = buildPatientData();
+    const data = buildPatientData(newPatientSpecialtyColumns(form.specialty ? [form.specialty] : []));
     const now = dateToIsoString(new Date());
     const nowIso = new Date().toISOString();
     const patientId = editingDraftId || generateId();

@@ -22,6 +22,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { hiddenFromDemoViewer } from '@firstline/shared/demo';
+import { userSpecialtiesColumn } from '../../db/specialtySql';
 
 interface UserRow {
   id: string;
@@ -82,7 +83,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
   // exist for users who have never been reviewed.
   const { data: rows, loading: psLoading } = usePowerSyncQuery<UserRow>(
     `SELECT id, first_name, last_name, email, account_type,
-            doctor_specialty, image
+            ${userSpecialtiesColumn()}, image
        FROM users
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
