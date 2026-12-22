@@ -24,6 +24,9 @@ const TABLES = ["specialty_fields", "specialties", "user_specialties", "patient_
 const file = readFileSync(join(MIGRATIONS, "specialties.sql"), "utf8");
 const migrationName = readdirSync(MIGRATIONS).find((f) => /^\d{4}_specialty_tables\.sql$/.test(f))!;
 const migration = readFileSync(join(MIGRATIONS, migrationName), "utf8");
+// The later migration that changed two of the file's functions (the chart rule on the tables).
+const laterName = readdirSync(MIGRATIONS).find((f) => /^\d{4}_chart_rule_on_tables\.sql$/.test(f))!;
+const later = readFileSync(join(MIGRATIONS, laterName), "utf8");
 
 const withoutComments = (sqlText: string) =>
   sqlText
@@ -35,8 +38,24 @@ const withoutComments = (sqlText: string) =>
 const ownStatements = (sqlText: string) => withoutComments(sqlText.replace(/\$\$[\s\S]*?\$\$/g, "'body'"));
 
 describe("the migration that adds the specialty tables", () => {
-  test("ends with the SQL file, word for word", () => {
-    expect(migration.endsWith(file)).toBe(true);
+  test("every statement of the SQL file is word for word in this migration, or in the later one that changed it", () => {
+    const statements = (text: string) =>
+      text
+        .split("--> statement-breakpoint")
+        .map((s) => withoutComments(s).trim())
+        .filter((s) => s !== "");
+    const created = withoutComments(migration);
+    const changed = statements(file).filter((s) => !created.includes(s));
+    // What the later migration changed: the two functions that write a person's and a
+    // patient's rows (new rows first, then the ones no longer named).
+    expect(changed.map((s) => s.slice(0, s.indexOf("(")))).toEqual([
+      'CREATE OR REPLACE FUNCTION "specialties_set_user_rows"',
+      'CREATE OR REPLACE FUNCTION "specialties_set_patient_rows"',
+    ]);
+    for (const s of changed) expect(withoutComments(later).includes(s)).toBe(true);
+    expect(statements(file).length).toBe(statements(migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION "specialty_names"'))).length);
+    // The later migration comes after this one.
+    expect(laterName > migrationName).toBe(true);
   });
 
   test("a fresh install applies the SQL file after the baseline, after the chart rule's and the spaces' files", () => {
@@ -226,13 +245,22 @@ describe("the specialty tables stay on the server and unread", () => {
     expect(schema).toMatch(/const patients = new Table/);
   });
 
-  // Until the phase that moves the chart rule onto the tables, which changes this test.
-  test("the chart rule and the demo's spaces do not name them", () => {
-    for (const name of ["chart_sync_scope.sql", "demo_spaces.sql"]) {
-      const text = readFileSync(join(MIGRATIONS, name), "utf8");
-      for (const table of ["user_specialties", "patient_specialties", "specialty_fields"]) {
-        expect(`${name}: ${text.includes(table)}`).toBe(`${name}: false`);
-      }
+  test("on the server the chart rule alone reads them: the two tables of rows, never the catalogue; the demo's spaces name none", () => {
+    const chartRule = withoutComments(readFileSync(join(MIGRATIONS, "chart_sync_scope.sql"), "utf8"));
+    // Read: one join each, inside chart_access_wanted. Never written by the chart rule.
+    expect(chartRule.match(/\bJOIN user_specialties\b/g)?.length).toBe(1);
+    expect(chartRule.match(/\bJOIN patient_specialties\b/g)?.length).toBe(1);
+    expect(chartRule).not.toMatch(/\b(insert\s+into|update|delete\s+from)\s+"?(user|patient)_specialties\b/i);
+    // Its triggers on them: rows added, removed, moved.
+    for (const table of ["user_specialties", "patient_specialties"]) {
+      expect(chartRule.match(new RegExp(`\\bON ${table}\\b`, "g"))?.length).toBe(3);
     }
+    for (const catalogue of ["specialty_fields", "specialties s", "FROM specialties", "JOIN specialties", "retired_at"]) {
+      expect(`${catalogue}: ${chartRule.includes(catalogue)}`).toBe(`${catalogue}: false`);
+    }
+    // And it no longer reads the two columns of names.
+    expect(chartRule).not.toMatch(/doctor_specialty|\.specialties\b|unnest\(/);
+    const spaces = readFileSync(join(MIGRATIONS, "demo_spaces.sql"), "utf8");
+    for (const table of TABLES) expect(`demo_spaces.sql: ${spaces.includes(table)}`).toBe("demo_spaces.sql: false");
   });
 });
