@@ -15,6 +15,7 @@ import {
   findLinkableEncounter,
 } from "@/lib/visits/service";
 import { createdNoteAuthor, isNoteAuthorId, noteAuthorFromBody } from "@/lib/notes/noteAuthor";
+import { patientRowColumns } from "@/lib/specialties/read";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -380,7 +381,7 @@ export async function PATCH(
 
       // Return updated patient with notes
       const patientWithNotes = await db
-        .select()
+        .select(patientRowColumns())
         .from(patients)
         .where(eq(patients.id, id))
         .limit(1);

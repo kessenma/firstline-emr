@@ -20,6 +20,7 @@ import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-uti
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { ensureCareTeamMembership } from "@/lib/server/ensureCareTeamMembership";
 import { isClinician, TRIAGE } from "@firstline/shared/user";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
 // ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
@@ -279,7 +280,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         message: "Patient created successfully!",
-        patient: newPatient[0],
+        patient: await patientRowWithSpecialties(db, newPatient[0]),
         ...cleared.extra,
       },
       { status: 201 },

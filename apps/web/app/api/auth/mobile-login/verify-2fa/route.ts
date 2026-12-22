@@ -15,6 +15,7 @@ import {
   recordTotpFailure,
   totpAttemptsBlocked,
 } from "@/lib/totpAttempts";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
     const user = await db.query.users.findFirst({
       where: eq(users.id, loginData.userId),
       with: { admin: true, settings: true },
+      extras: personSpecialtiesExtra(),
     });
 
     if (!user) {

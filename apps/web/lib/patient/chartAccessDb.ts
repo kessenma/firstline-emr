@@ -15,6 +15,7 @@ import {
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
 import type { UserSession } from "@/lib/dal";
 import { chartAccessFor, inSameDemoSpace, isRefusedSpecialtyChange, type ChartFacts } from "./chartAccess";
+import { patientSpecialtyNames } from "@/lib/specialties/read";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,7 +51,7 @@ export async function loadChartFacts(patientId: string): Promise<ChartFactsWithN
   if (!UUID.test(patientId)) return null;
   const [row] = await db
     .select({
-      specialties: patients.specialties,
+      specialties: patientSpecialtyNames(),
       careTeam: patients.careTeam,
       firstName: patients.firstName,
       lastName: patients.lastName,

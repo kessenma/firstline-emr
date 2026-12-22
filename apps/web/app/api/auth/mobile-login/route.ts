@@ -11,6 +11,7 @@ import { mobileSessionBody } from "@/lib/mobileSession";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
         admin: true,
         settings: true,
       },
+      extras: personSpecialtiesExtra(),
     });
 
     if (!user) {

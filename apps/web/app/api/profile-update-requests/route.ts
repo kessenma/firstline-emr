@@ -23,6 +23,7 @@ import {
   sameGatedValue,
 } from "@firstline/shared/user";
 import { checkStoredValue } from "@/lib/profile/adminGatedChanges";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 // POST - Create (or replace) the open request for a field
 export async function POST(request: NextRequest) {
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest) {
 
     const user = await db.query.users.findFirst({
       where: eq(users.id, session.userId),
+      extras: personSpecialtiesExtra(),
     });
 
     if (!user) {

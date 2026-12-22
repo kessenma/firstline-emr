@@ -14,6 +14,7 @@ import {
 import { eq, and, inArray, desc, asc, sql } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 import { type StoredAccountType, CLINICIAN, isClinician, isTriage, TRIAGE } from "@firstline/shared/user";
+import { personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
  * Utility: Slugify a title
@@ -492,7 +493,7 @@ export async function getThreadParticipantsWithUserData(
       email: users.email,
       image: users.image,
       accountType: users.accountType,
-      doctorSpecialty: users.doctorSpecialty,
+      doctorSpecialty: personSpecialtyNames(),
     })
     .from(users)
     .where(inArray(users.id, participantIds));
@@ -521,7 +522,7 @@ export async function getUserIdsByAccountTypeAndSpecialty(
             users.accountType,
             accountTypes as StoredAccountType[],
           ),
-          sql`${specialty} = ANY(${users.doctorSpecialty})`,
+          personHoldsSpecialty(specialty),
         ),
       );
     return results.map((r) => r.userId);
