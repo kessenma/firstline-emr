@@ -160,6 +160,11 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(Array.isArray(o.betaFeatures)
       ? { betaFeatures: o.betaFeatures.filter((k): k is string => typeof k === 'string') }
       : {}),
+    // The server's data shape number (utils/dataShape.ts). Absent on a server from before the
+    // number, which reads as 1; anything that is not a whole number of 1 or more is left out.
+    ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
+      ? { dataShape: o.dataShape }
+      : {}),
   };
 }
 

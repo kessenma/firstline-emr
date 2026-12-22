@@ -1,17 +1,24 @@
+import { evaluateChartAccess } from '@firstline/shared/care-team';
+import { CLINICIAN, CLINICIAN_WORDS, EVAC, TRIAGE, UNKNOWN_ACCOUNT_TYPE } from '@firstline/shared/user';
 import {
   RIGHTS_REFRESH_INTERVAL_MS,
+  accountTypeForRules,
   decideRightsRefresh,
   isUsableSessionUser,
+  keptAccountType,
   shouldRefreshRights,
   withoutTokens,
 } from '../sessionUser';
+
+/** The word a clinician is stored under after the cutover. */
+const RENAMED = CLINICIAN_WORDS[1];
 
 const user = {
   id: 'u1',
   email: 'doc@example.org',
   firstName: 'Dana',
   isAdmin: true,
-  accountType: 'Doctor',
+  accountType: CLINICIAN as string,
   doctorSpecialty: ['Orthopedics'],
   authorized: true,
 };
@@ -89,6 +96,15 @@ describe('decideRightsRefresh', () => {
     expect(reasonFor('SIGNED_OUT_ELSEWHERE')).toBe('signed_out_elsewhere');
   });
 
+  it('a 401 with the code APP_TOO_OLD signs out with the reason too_old', () => {
+    expect(
+      decideRightsRefresh(user, {
+        status: 401,
+        body: { error: 'This app is too old for this server. Update the app.', code: 'APP_TOO_OLD' },
+      }),
+    ).toEqual({ kind: 'signOut', reason: 'too_old' });
+  });
+
   it('signs out when the server says the account is not approved', () => {
     expect(decideRightsRefresh(user, ok({ authorized: false }))).toEqual({
       kind: 'signOut',
@@ -100,7 +116,7 @@ describe('decideRightsRefresh', () => {
     expect(
       decideRightsRefresh(
         user,
-        ok({ isAdmin: true, accountType: 'Doctor', doctorSpecialty: ['Orthopedics'], authorized: true, city: 'Amman' }),
+        ok({ isAdmin: true, accountType: CLINICIAN, doctorSpecialty: ['Orthopedics'], authorized: true, city: 'Amman' }),
       ),
     ).toEqual({ kind: 'keep' });
   });
@@ -127,12 +143,43 @@ describe('decideRightsRefresh', () => {
   });
 
   it('keeps fields an older server does not send (isAdmin)', () => {
-    const decision = decideRightsRefresh(user, ok({ accountType: 'Doctor' }));
+    const decision = decideRightsRefresh(user, ok({ accountType: CLINICIAN }));
     expect(decision).toEqual({ kind: 'keep' });
   });
 
-  it('ignores an account type it does not know', () => {
-    expect(decideRightsRefresh(user, ok({ accountType: 'Pilot' }))).toEqual({ kind: 'keep' });
+  it('keeps a word it does not know as Unknown, never as the type it held before (D23)', () => {
+    for (const word of ['Pilot', UNKNOWN_ACCOUNT_TYPE, 'doctor', 'CLINICIAN', 'Admin']) {
+      expect(decideRightsRefresh(user, ok({ accountType: word }))).toEqual({
+        kind: 'update',
+        user: { ...user, accountType: UNKNOWN_ACCOUNT_TYPE },
+      });
+    }
+    // A triage account, which the shared chart rule gives every chart, loses them the same way.
+    const triage = { ...user, accountType: TRIAGE as string };
+    expect(decideRightsRefresh(triage, ok({ accountType: 'Pilot' }))).toEqual({
+      kind: 'update',
+      user: { ...triage, accountType: UNKNOWN_ACCOUNT_TYPE },
+    });
+  });
+
+  it('keeps the word a clinician is stored under after the rename, as sent', () => {
+    const triage = { ...user, accountType: TRIAGE as string };
+    expect(decideRightsRefresh(triage, ok({ accountType: RENAMED }))).toEqual({
+      kind: 'update',
+      user: { ...triage, accountType: RENAMED },
+    });
+    // The same person under the other word: nothing the phone decides with changed for them,
+    // but the word is taken as sent.
+    expect(decideRightsRefresh(user, ok({ accountType: RENAMED }))).toEqual({
+      kind: 'update',
+      user: { ...user, accountType: RENAMED },
+    });
+  });
+
+  it('an answer without an account type, or with an empty one, leaves the type as it was', () => {
+    for (const body of [{}, { accountType: '' }, { accountType: '   ' }, { accountType: null }, { accountType: 7 }]) {
+      expect(decideRightsRefresh(user, ok(body))).toEqual({ kind: 'keep' });
+    }
   });
 
   it('ignores an answer for another user', () => {
@@ -152,5 +199,53 @@ describe('decideRightsRefresh', () => {
   it('keeps the other fields of the user as they were', () => {
     const decision = decideRightsRefresh(user, ok({ isAdmin: false, firstName: 'Changed' }));
     expect(decision.kind === 'update' && decision.user.firstName).toBe('Dana');
+  });
+});
+
+describe('keptAccountType', () => {
+  it('keeps the words for a clinician and for triage, and Evac, as sent', () => {
+    expect(keptAccountType(CLINICIAN)).toBe(CLINICIAN);
+    expect(keptAccountType(RENAMED)).toBe(RENAMED);
+    expect(keptAccountType(TRIAGE)).toBe(TRIAGE);
+    expect(keptAccountType(EVAC)).toBe(EVAC);
+  });
+
+  it('keeps anything else as Unknown', () => {
+    for (const word of ['Pilot', 'triage', 'Nurse', 'Admin', '', ' ', UNKNOWN_ACCOUNT_TYPE]) {
+      expect(keptAccountType(word)).toBe(UNKNOWN_ACCOUNT_TYPE);
+    }
+  });
+});
+
+describe('accountTypeForRules', () => {
+  it("is the session's own account type", () => {
+    for (const word of [CLINICIAN, RENAMED, TRIAGE, EVAC, UNKNOWN_ACCOUNT_TYPE, 'Pilot']) {
+      expect(accountTypeForRules({ accountType: word })).toBe(word);
+    }
+  });
+
+  it('is Unknown for a session without one', () => {
+    for (const missing of [undefined, null, '', '   ', 7, {}]) {
+      expect(accountTypeForRules({ accountType: missing })).toBe(UNKNOWN_ACCOUNT_TYPE);
+    }
+    expect(accountTypeForRules({})).toBe(UNKNOWN_ACCOUNT_TYPE);
+    expect(accountTypeForRules(null)).toBe(UNKNOWN_ACCOUNT_TYPE);
+    expect(accountTypeForRules(undefined)).toBe(UNKNOWN_ACCOUNT_TYPE);
+  });
+
+  it('so the chart rule opens no chart for a session without a type, where it opened every one', () => {
+    const patient = { specialties: ['Spine'], careTeam: [] };
+    const asked = (accountType: string | undefined) =>
+      evaluateChartAccess({ accountType, isAdmin: false, userId: 'u1', doctorSpecialties: ['Spine'], patient });
+    // What the shared rule answers for "no account type given" (a server-side caller's case).
+    expect(asked(undefined).allowed).toBe(true);
+    // What the phone asks it instead.
+    expect(asked(accountTypeForRules({})).allowed).toBe(false);
+    expect(asked(accountTypeForRules({ accountType: '' })).allowed).toBe(false);
+    expect(asked(accountTypeForRules({ accountType: 'Pilot' })).allowed).toBe(false);
+    // And the accounts that exist: unchanged.
+    expect(asked(accountTypeForRules({ accountType: CLINICIAN })).allowed).toBe(true);
+    expect(asked(accountTypeForRules({ accountType: RENAMED })).allowed).toBe(true);
+    expect(asked(accountTypeForRules({ accountType: TRIAGE })).allowed).toBe(true);
   });
 });

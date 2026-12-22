@@ -2,7 +2,7 @@
 // direct change closed are counted on their own, not as approved or denied.
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import { REQUEST_WITHDRAWN_NOTE, requestsByOutcome } from '@firstline/shared/user';
+import { CLINICIAN, REQUEST_WITHDRAWN_NOTE, requestsByOutcome } from '@firstline/shared/user';
 
 let mockVm: Record<string, unknown>;
 jest.mock('../../../../../viewModels/admin/useProfileUpdateRequestsViewModel', () => ({
@@ -19,7 +19,7 @@ const row = (id: string, status: string, reviewNotes?: string, closedMatch?: boo
   closedMatch,
   userId: 'u1',
   fieldName: 'accountType',
-  currentValue: 'Doctor',
+  currentValue: CLINICIAN,
   requestedValue: 'Triage',
   status,
   reviewNotes,

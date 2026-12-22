@@ -48,6 +48,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
+import { isTriage } from '@firstline/shared/user';
 
 
 /** Skeleton mirroring the SectionSummaryCard layout (icon circle + title line + preview line). */
@@ -144,7 +145,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
 }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
-  const activeColor = user?.accountType === 'Triage'
+  const activeColor = isTriage(user?.accountType)
     ? roleColors.triage.primary
     : roleColors.doctor.primary;
   const { chartView, setChartView } = usePatientChartViewPreference();

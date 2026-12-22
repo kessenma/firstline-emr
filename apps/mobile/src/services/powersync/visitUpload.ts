@@ -392,7 +392,7 @@ export async function uploadVisitChange(
 
   if (outcome === 'retry') {
     if (res.status === 404) deps.notFoundAttempts.set(key, attempt);
-    throw new UploadRetryError(`${label}: ${res.status}, will retry`);
+    throw new UploadRetryError(`${label}: ${res.status}, will retry`, res.status);
   }
   deps.notFoundAttempts.delete(key);
   if (outcome === 'drop') log.warn(`⚠️ ${label} refused by the server (${res.status}); dropped`);

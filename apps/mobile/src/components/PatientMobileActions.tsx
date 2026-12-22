@@ -41,6 +41,7 @@ import {
   ROLE_BADGE_COLORS,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
 } from '@firstline/shared/care-team';
+import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
 
 // Match web status/priority values
 const STATUS_OPTIONS = [
@@ -97,8 +98,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 }) => {
   const { user } = useAuth();
   const colors = useThemeColors();
-  const isTriage = user?.accountType === 'Triage';
-  const isDoctor = user?.accountType === 'Doctor';
+  const isTriage = isTriageAccount(user?.accountType);
+  const isDoctor = isClinician(user?.accountType);
   // Triage, coordinators and admins change specialties (same rule as the
   // server). Without a handler there is nothing to save to, so no button.
   const canChangeSpecialty = canChangePatientSpecialties(user) && !!onSpecialtyChange;

@@ -86,7 +86,8 @@ import {
   withdrawPrompt,
 } from '../../utils/profileChangeRequests';
 import { ProfileLogSection } from './components/ProfileLogSection';
-import type { AdminGatedProfileField } from '@firstline/shared/user';
+import { isClinician, STORED_ACCOUNT_TYPES, type AdminGatedProfileField } from '@firstline/shared/user';
+import { sameAccountKind } from '../../utils/accountKind';
 import { askSignOut } from '../../services/LocalDataGuard';
 import { useSignOutSheet } from '../../components/SignOutSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
@@ -487,8 +488,8 @@ export default function ProfileScreenView() {
       <Text style={styles.fieldLabel}>Account Type</Text>
       {isEditing && isAdmin ? (
         <View style={styles.pickerContainer}>
-          {(['Doctor', 'Triage'] as const).map(type => {
-            const isSelected = formData.accountType === type;
+          {STORED_ACCOUNT_TYPES.map(type => {
+            const isSelected = sameAccountKind(formData.accountType, type);
 
             return (
               <TouchableOpacity
@@ -583,7 +584,7 @@ export default function ProfileScreenView() {
     // Calendar date as stored: new Date(...) in local time is a day early west of UTC.
     formatDob(date) || 'Not specified';
 
-  const isDoctor = formData.accountType === 'Doctor';
+  const isDoctor = isClinician(formData.accountType);
   const hasProfileImage = !!formData.image;
 
   return (
@@ -758,7 +759,7 @@ export default function ProfileScreenView() {
               </View>
             </TouchableOpacity>
             <Text style={styles.userName}>
-              {formData.accountType === 'Doctor' ? 'Dr. ' : ''}
+              {isClinician(formData.accountType) ? 'Dr. ' : ''}
               {formData.firstName} {formData.lastName}
             </Text>
             <Text style={styles.userEmail}>{formData.email}</Text>

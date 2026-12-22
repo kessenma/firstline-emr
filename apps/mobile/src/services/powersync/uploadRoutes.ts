@@ -143,9 +143,13 @@ export function uploadRouteFor(table: string): UploadRoute | undefined {
  * Every route a batch touches must therefore be safe to call twice.
  */
 export class UploadRetryError extends Error {
-  constructor(message: string) {
+  /** The HTTP status that asked for the retry, when a server answered. */
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
     super(message);
     this.name = 'UploadRetryError';
+    this.status = status;
   }
 }
 

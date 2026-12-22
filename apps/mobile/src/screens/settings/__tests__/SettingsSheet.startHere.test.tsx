@@ -88,6 +88,7 @@ jest.mock('../../../hooks/useNotificationPreferences', () => ({
 jest.mock('../../../hooks/useServerInfo', () => ({ useServerInfo: () => ({ applePush: false }) }));
 
 import { SettingsSheet, settingsBackStep } from '../SettingsSheet';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const SECTIONS = ['APPEARANCE', 'CONSULTATIONS', 'NOTIFICATIONS', 'DATA & STORAGE', 'SERVER', 'DEBUG'];
 
@@ -116,7 +117,7 @@ function pressBack(): boolean {
 }
 
 beforeEach(() => {
-  mockUser = { accountType: 'Doctor', isAdmin: false };
+  mockUser = { accountType: CLINICIAN, isAdmin: false };
   mockBetaFeatures = ['anesthesia_record'];
   mockDispatch.mockClear();
   backListeners = [];
@@ -162,7 +163,7 @@ describe('Start here in Settings', () => {
   });
 
   it('an admin doctor: the row stands above the admin section', () => {
-    mockUser = { accountType: 'Doctor', isAdmin: true };
+    mockUser = { accountType: CLINICIAN, isAdmin: true };
     expect(sectionTitles(open())).toEqual(['GETTING STARTED', 'ADMIN', ...SECTIONS]);
   });
 
@@ -192,7 +193,7 @@ describe('Start here in Settings', () => {
   });
 
   it('an admin doctor also gets Open Admin', () => {
-    mockUser = { accountType: 'Doctor', isAdmin: true };
+    mockUser = { accountType: CLINICIAN, isAdmin: true };
     const view = open();
     fireEvent.press(view.getByText('Start here'));
     fireEvent.press(view.getByLabelText('Open Admin'));

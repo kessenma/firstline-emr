@@ -32,6 +32,7 @@ import {
   ROLE_DESCRIPTIONS,
   type CareTeamRole,
 } from '@firstline/shared/care-team';
+import { isClinician } from '@firstline/shared/user';
 
 interface RequestChartAccessSheetProps {
   visible: boolean;
@@ -68,7 +69,7 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
   const [looking, setLooking] = React.useState(false);
   const [lookError, setLookError] = React.useState<string | null>(null);
   // Only doctors are ever refused a chart, and only they get the look.
-  const canLook = user?.accountType === 'Doctor' && !!user?.id;
+  const canLook = isClinician(user?.accountType) && !!user?.id;
   const reasonOk = checkLookReason(lookReason).ok;
 
   const handleLook = async () => {

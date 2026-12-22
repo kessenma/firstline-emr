@@ -81,13 +81,13 @@ export async function throwForFailedAnswer(
 ): Promise<never> {
   const kind = classifyUploadStatus(res.status);
   if (kind === 'retry') {
-    throw new UploadRetryError(`${what}: ${res.status}, will retry`);
+    throw new UploadRetryError(`${what}: ${res.status}, will retry`, res.status);
   }
   if (kind === 'serverError') {
     const since = clock.get(key);
     if (since === undefined) clock.set(key, now);
     if (since === undefined || now - since < SERVER_ERROR_GIVE_UP_MS) {
-      throw new UploadRetryError(`${what}: ${res.status}, will retry`);
+      throw new UploadRetryError(`${what}: ${res.status}, will retry`, res.status);
     }
   }
   clock.delete(key);

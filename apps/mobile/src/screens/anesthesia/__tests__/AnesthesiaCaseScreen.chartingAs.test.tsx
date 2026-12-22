@@ -31,7 +31,9 @@ jest.mock('../../../services/anesthesiaCases', () => ({
     mockCaseRow = { ...mockCaseRow, charting_user_id: holder.userId, charting_user_name: holder.userName, charting_device_id: holder.deviceId };
   }),
 }));
-jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { accountType: 'Doctor' } }) }));
+jest.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { accountType: require('@firstline/shared/user').CLINICIAN } }),
+}));
 jest.mock('../../../contexts/ThemeContext', () => ({
   useThemeColors: () => require('../../../utils/colors').lightColors,
   useIsDarkMode: () => false,
