@@ -514,7 +514,7 @@ Of each partner organization:
 
 | Other work | Where | What it means here |
 | --- | --- | --- |
-| The specialties plan, about to be revised for Kyle's answers Q40 to Q42 | `docs/features/specialties-and-demo-entry/README.md` | Its D13 reads: "Non-physician staff: account type stays `Doctor` (shown as Clinician) with a **provider type** on the account, per field, not synced." This proposal keeps the first half and changes the second: one kind per account, a stage beside it, rows that may belong to a field. Its phase P1 becomes K1 to K4. Its data model lines `provider_types` and `users.provider_type_id` become the lines above |
+| The specialties plan, revised on 22 Dec 2026 into the work order for the cutover and the kinds | `docs/features/specialties-and-demo-entry/README.md` | **It holds the phases (K1 to K5), their order and Kyle's answers to Q43 to Q50; where it differs from this file, it wins** (existing accounts are never prompted, every Clinician account uploads a document, the stored account type is renamed in the cutover, the kinds reach phones with the cutover's sync rules). Its earlier D13 read: "Non-physician staff: account type stays `Doctor` (shown as Clinician) with a **provider type** on the account, per field, not synced." This proposal keeps the first half and changes the second: one kind per account, a stage beside it, rows that may belong to a field. Its phase P1 becomes K1 to K4. Its data model lines `provider_types` and `users.provider_type_id` become the lines above |
 | The anesthesia plan | `docs/features/anesthesia/README.md`, D11 and Q7 | Consistent: "A Doctor account with an Anesthesia specialty and a provider type". The case form's provider type stays; it gains a default |
 | The edge-case audit thread | `docs/audits/edge-case-audit.md` | Owns the profile request files and chart access. K1 and K2 add two request fields; chart access is not touched |
 | "Clinician" as the word | `feat/clinician-word`, phases W1 to W3 | The guard test there is the model for the banned-words test in K4. Q40's wording change and K4 edit the same prescription strings: do them in one branch |
@@ -555,9 +555,8 @@ For the board, section "Care provider kinds". Each has a default, so nothing wai
 
 | Phase | Status |
 | --- | --- |
-| Research and proposal | Written 22 Dec 2026 on `research/care-provider-kinds`. Waiting for Kyle's answers to Q43 to Q50 |
-| K1 to K5 | Not started. Not scheduled until the specialties plan is revised |
+| Research and proposal | Written 22 Dec 2026 on `research/care-provider-kinds`. Kyle answered Q43 to Q50 the same day |
+| K1 to K5 | Not started. Scheduled in `docs/features/specialties-and-demo-entry/README.md`: K1 before the cutover (wave 3), K2 and K3 in wave 4, K4 in wave 6, K5 in wave 7 |
 | Second version | Not started. Waits for a clinician's and a partner organization's answers |
 
-Next task: Kyle answers Q43 to Q50; the worker revising the specialties plan folds K1 to K5 into
-its waves in place of P1.
+Next task: none here. The phases are dispatched from the specialties plan.
