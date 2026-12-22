@@ -60,8 +60,11 @@ no built-in analytics, advertising or crash-reporting services.
 - The app's data is in an **encrypted database**. The key stays in the phone's secure storage and
   works only on that phone, while it is unlocked. Sign-in tokens are kept there too (the iPhone
   Keychain, Android's Keystore).
-- **Every patient syncs to every staff phone** today, with their notes and prescriptions, not only
-  a person's own patients, so the app works offline. Admins' phones also hold staff accounts and messages.
+- **A doctor's phone holds only the charts that doctor may open** (their care team, their
+  specialties, a running 24-hour look), with their notes and prescriptions; a chart leaves the phone
+  when that ends. Triage and admins hold every chart. Every phone holds the patient list (names,
+  status, priority, specialties) so search works offline. Admins' phones also hold staff accounts
+  and messages.
 - The app switcher shows a cover instead of the screen. On Android (built from the repository, not
   yet published), chart, message and media screens can't be screenshotted while they are on
   screen; other screens, such as the profile, can. iPhones can't block screenshots: after one of
