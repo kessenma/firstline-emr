@@ -60,6 +60,7 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('../components', () => new Proxy({ __esModule: true }, { get: (target, key) => (key in target ? (target as never)[key] : () => null) }));
 jest.mock('../components/ProfileChangeRequestSheet', () => ({ ProfileChangeRequestSheet: () => null }));
 jest.mock('../components/ProfileLogSection', () => ({ ProfileLogSection: () => null }));
+jest.mock('../../../components/demo/DemoAccountBox', () => ({ DemoAccountBox: () => null }));
 jest.mock('../../../components/form/FormLayout', () => ({ FormLayout: () => null, FormFooter: () => null }));
 jest.mock('../../../components/ui/DownloadProgressBadge', () => ({ DownloadProgressBadge: () => null }));
 jest.mock('../../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));

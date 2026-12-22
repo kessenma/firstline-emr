@@ -54,3 +54,26 @@ export async function leaveDemo(signOut: () => Promise<void>): Promise<void> {
 
   await mediaCleared;
 }
+
+/**
+ * "Start fresh" on the demo's entry (specialties plan, D16): the account this phone's visitor
+ * id found is let go, and the questions are asked again. Nobody is signed in when this runs
+ * (it is on the sign-in screen), so there is no sign-out, and the app stays on the demo
+ * server: the visitor is about to enter it.
+ *
+ * It uses the same call as "Leave the demo" (letDemoVisitorGo: the server lets every account
+ * of the id go, the phone forgets the id, a few seconds at most, also with no connection),
+ * and treats what the earlier account left on the phone the same way: the tried photos and
+ * voice notes go, and the local database is cleared without asking about unsent changes,
+ * which are made-up data of an account that no longer exists. Never throws.
+ */
+export async function startDemoFresh(baseUrl: string): Promise<void> {
+  const mediaCleared = clearDemoMedia();
+  await letDemoVisitorGo(baseUrl);
+  try {
+    await clearLocalData();
+  } catch (error) {
+    console.warn('[Demo] Could not clear the earlier demo data from this phone:', error);
+  }
+  await mediaCleared;
+}

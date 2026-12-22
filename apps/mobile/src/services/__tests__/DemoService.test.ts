@@ -27,7 +27,7 @@ jest.mock('../demoVisitor', () => ({
   }),
 }));
 
-import { leaveDemo } from '../DemoService';
+import { leaveDemo, startDemoFresh } from '../DemoService';
 import { clearDemoMedia } from '../demoMedia';
 import { clearLocalData } from '../LocalDataGuard';
 import { forgetServer } from '../../config';
@@ -110,5 +110,46 @@ describe('leaveDemo', () => {
   it('does not throw when clearing fails', async () => {
     (clearLocalData as jest.Mock).mockRejectedValueOnce(new Error('database busy'));
     await expect(leaveDemo(async () => {})).resolves.toBeUndefined();
+  });
+});
+
+// "Start fresh" on the demo's entry: the same call as "Leave the demo", for somebody who is
+// not signed in and is about to enter this demo again.
+describe('startDemoFresh', () => {
+  beforeEach(() => {
+    mockSteps.length = 0;
+    jest.clearAllMocks();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('lets the account go with the leave call, then clears what it left on the phone', async () => {
+    await startDemoFresh('https://demo.example.org');
+    expect(mockSteps).toEqual([
+      'clear demo photos and voice notes',
+      'let the demo account go on https://demo.example.org',
+      'clear local data',
+    ]);
+  });
+
+  it('keeps the demo server and signs nobody out: the visitor is about to enter it', async () => {
+    const forgotten = jest.fn();
+    const unsubscribe = sessionEvents.onServerForgotten(forgotten);
+    const signedOut = jest.fn();
+    const unsubscribeSignedOut = sessionEvents.onSignedOut(signedOut);
+    await startDemoFresh('https://demo.example.org');
+    expect(forgetServer).not.toHaveBeenCalled();
+    expect(forgotten).not.toHaveBeenCalled();
+    expect(signedOut).not.toHaveBeenCalled();
+    unsubscribe();
+    unsubscribeSignedOut();
+  });
+
+  it('does not throw when clearing fails', async () => {
+    (clearLocalData as jest.Mock).mockRejectedValueOnce(new Error('database busy'));
+    await expect(startDemoFresh('https://demo.example.org')).resolves.toBeUndefined();
+    expect(clearDemoMedia).toHaveBeenCalledTimes(1);
   });
 });
