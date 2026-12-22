@@ -26,6 +26,7 @@ import { getApiUrl, setEnvironment, getEnvironment } from '../config';
 import { storageUtils } from '../utils/storage';
 import { Alert } from 'react-native';
 import { NotificationSheetRouter } from '../components/notification-sheets/NotificationSheetRouter';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   shouldOpenSheet,
   getNotificationRoute,
@@ -86,6 +87,9 @@ const getNotificationIcon = (type: string) => {
 };
 
 export default function NotificationsScreen() {
+  // Notifications and their patient sheet name patients: screen protection while in view
+  // (utils/patientNameScreens.ts).
+  useSecureScreen();
   const { user } = useAuth();
   const navigation = useNavigation();
   const colors = useThemeColors();

@@ -26,6 +26,7 @@ import { SquarePen, Users, MessageCircle } from 'lucide-react-native';
 import { Thread } from '../../types/messages';
 import { ErrorCard } from '../../components/ErrorCard';
 import { useMessagesViewModel } from './useMessagesViewModel';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { ThreadDetailScreenView } from './threads/ThreadDetailScreenView';
 import { ComposeMessageModal } from '../../components/messages';
 import { CallLauncher } from '../../components/calls';
@@ -47,6 +48,9 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
   openThreadId,
 }) => {
   const colors = useThemeColors();
+  // Telegram patient threads and shared patient cards name patients: screen protection while
+  // in view (utils/patientNameScreens.ts).
+  useSecureScreen();
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   // Release this screen's hold if it unmounts with a thread open.
   React.useEffect(() => () => showTabBar(MESSAGES_THREAD_TAB_BAR_KEY), [showTabBar]);

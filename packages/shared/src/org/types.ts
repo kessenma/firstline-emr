@@ -129,7 +129,7 @@ export interface PublicOrgProfile {
    */
   phoneCodeList?: PhoneCodeList;
   /**
-   * Phones keep chart, message thread and media screens out of screenshots and screen
+   * Phones keep chart, message, media and patient list screens out of screenshots and screen
    * recordings (admin Privacy Settings; default on). Absent on older servers: phones block.
    */
   blockScreenshots?: boolean;

@@ -1,7 +1,8 @@
 // apps/mobile/src/services/secureScreen.ts
 //
-// Screens showing a chart, messages or media hold screen protection while they are the screen
-// in view (hooks/useSecureScreen.ts follows the navigator's focus, so a chart left open under
+// Screens showing a chart, messages, media or a list of patient names
+// (utils/patientNameScreens.ts) hold screen protection while they are the screen in view
+// (hooks/useSecureScreen.ts follows the navigator's focus, so a chart left open under
 // another tab lets go). Several can hold at once (a chart under a media viewer), so each holds
 // it and it is cleared when the last one lets go. The organisation decides whether it applies at all
 // (admin Privacy Settings, `blockScreenshots` in /api/org/profile, default on):

@@ -127,6 +127,7 @@ import { useSyncStatus } from '../../../hooks/powersync';
 import { useSyncDataSummary, type SyncDataCounts } from '../../../hooks/powersync/useSyncDataSummary';
 import { PowerSyncService } from '../../../services/powersync/PowerSyncService';
 import { useUploadRefusals } from '../../../hooks/useUploadRefusals';
+import { useSecureScreen } from '../../../hooks/useSecureScreen';
 import { gatherSyncDiagnostics, type SyncDiagnosticSnapshot } from '../../../utils/gatherSyncDiagnostics';
 
 interface SyncStatusSheetProps {
@@ -180,6 +181,8 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
   const transcriptionJobs = jobs.filter(
     job => job.status === 'transcribing' || job.status === 'failed' || job.status === 'pending',
   );
+  // The call notes list names patients (utils/patientNameScreens.ts).
+  useSecureScreen(visible && transcriptionJobs.length > 0);
 
   const isSyncing = isDownloading || isUploading;
 
