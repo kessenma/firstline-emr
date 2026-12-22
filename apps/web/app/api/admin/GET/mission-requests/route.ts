@@ -7,6 +7,7 @@ import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, and, desc } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,6 +31,10 @@ export async function GET(request: NextRequest) {
     if (missionIdFilter) {
       conditions.push(eq(missionRequests.missionId, missionIdFilter));
     }
+
+    // A demo shows each visitor their own requests and the seeded ones, not other visitors'.
+    const visible = await demoVisitorRowFilter(missionRequests.userId, session.userId);
+    if (visible) conditions.push(visible);
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 

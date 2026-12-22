@@ -25,3 +25,8 @@ of the trademark grant (see section 6 of the License).
 
 Third-party dependencies are licensed under their own terms; see the
 respective package manifests (package.json, go.mod, Podfile, Gemfile).
+
+The Stanford Emergency Manual in apps/mobile/src/assets/stanford-emergency-manual/
+(SEM_interactive.pdf, Stanford Anesthesia Cognitive Aid Program) is not covered
+by the Apache License: it is included unchanged under CC BY-NC-ND 4.0,
+non-commercial use only. See the README.md in that folder.

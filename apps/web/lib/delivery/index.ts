@@ -23,10 +23,10 @@ import {
   type NotificationCategory,
 } from "./preferences";
 import { routeChannels } from "./routing";
+import { getOrgProfile } from "../org/profile";
 import { enqueueStaffBotNotice, linkedUserIds, usersWithPushDevice } from "./staffBot";
 import {
   pushNoticeContent,
-  type StaffBotDetailLevel,
   type StaffBotQuietHoursBehavior,
 } from "@firstline/shared/staff-bot";
 
@@ -210,11 +210,13 @@ export async function deliverExternal(
   }
 
   if (route.push.length > 0) {
-    // Patient notices say only as much as the organisation's detail level
-    // allows (default minimal: no patient name, no message text).
+    // Patient notices say only as much as the organisation's push detail level
+    // allows (admin Privacy Settings; default minimal: no patient name, no
+    // message text). getOrgProfile never throws and falls back to minimal.
+    const { pushDetailLevel } = await getOrgProfile();
     const pushed = pushNoticeContent({
       key: options.kind ?? (data?.type as string | undefined) ?? category ?? "notification",
-      level: ((settings?.detailLevel as StaffBotDetailLevel | undefined) ?? "minimal"),
+      level: pushDetailLevel,
       title,
       body,
     });

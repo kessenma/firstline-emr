@@ -1,6 +1,7 @@
 // Denial closes every way in (lib/account/denyAccounts.ts), and outside
 // notices go to approved accounts only, saying no more about a patient than
-// the organisation's detail level allows (lib/delivery/index.ts).
+// the organisation's push detail level allows (lib/delivery/index.ts; admin
+// Privacy Settings, not the staff bot's Telegram level).
 //
 // No database: "@/db" is a recorder; axios.post (the push client's only way
 // out) is replaced by a recorder too.
@@ -20,6 +21,7 @@ const PATIENT = "11111111-1111-4111-8111-111111111111";
 let current: unknown = ADMIN;
 let approved = new Set<string>([APPROVED]);
 let detailLevel: string | null = null;
+let botDetailLevel: string | null = null;
 
 const fake = routeDb({
   answer(table, params) {
@@ -28,7 +30,10 @@ const fake = routeDb({
       if (params.includes(true)) return [...approved].filter((id) => params.includes(id)).map((id) => ({ id }));
       return [DENIED].filter((id) => params.includes(id)).map((id) => ({ id, authorized: true }));
     }
-    if (table === "staff_bot_settings") return detailLevel ? [{ id: 1, enabled: false, detailLevel }] : [];
+    if (table === "staff_bot_settings") {
+      return botDetailLevel ? [{ id: 1, enabled: false, detailLevel: botDetailLevel }] : [];
+    }
+    if (table === "query:organizationProfile") return detailLevel ? [{ id: 1, pushDetailLevel: detailLevel }] : [];
     return [];
   },
   answerWrite: (w: RecordedWrite) =>
@@ -116,6 +121,7 @@ describe("denying an account", () => {
 describe("outside notices", () => {
   const patientMessage = async () => {
     posted.length = 0;
+    (await import("@/lib/org/profile")).invalidateOrgProfile();
     const { deliverExternal } = await import("@/lib/delivery");
     return deliverExternal({
       userIds: [DENIED, APPROVED],
@@ -152,6 +158,16 @@ describe("outside notices", () => {
     expect(n.title).toBe("Testa Patientson");
     expect(n.message).toBe("Made-up message text");
     detailLevel = null;
+  });
+
+  test("the staff bot's Telegram level no longer changes the push", async () => {
+    detailLevel = null;
+    botDetailLevel = "full";
+    await patientMessage();
+    const [n] = posted[0].body;
+    expect(n.title).toBe("New patient message");
+    expect(JSON.stringify(posted)).not.toContain("Testa");
+    botDetailLevel = null;
   });
 
   test("the rule: only patient notices follow the level", () => {

@@ -15,6 +15,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { and, or, ilike, eq, ne, asc, sql } from "drizzle-orm";
+import { notAnotherVisitor } from "@/lib/demo/visitorLists";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,8 @@ export async function GET(req: NextRequest) {
     const conditions = [
       eq(users.authorized, true),
       ne(users.id, session.userId),
+      // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
+      notAnotherVisitor(session.userId),
     ];
 
     // Unlike /api/users/search there is no minimum length — a single character

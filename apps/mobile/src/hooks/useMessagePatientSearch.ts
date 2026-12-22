@@ -4,36 +4,13 @@
 import { useState, useMemo, useEffect } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
-import type { Patient } from '@/types/patient';
+import type { PatientListItem } from '@/types/patient';
+import { mapRowToListItem } from './usePatients';
+import { patientListSelectSql } from '@firstline/shared/patient-dashboard';
 
-function mapRowToSearchResult(row: any): Patient {
-  let specialties: string[] | undefined;
-  if (row.specialties) {
-    try {
-      specialties = typeof row.specialties === 'string'
-        ? JSON.parse(row.specialties)
-        : row.specialties;
-    } catch {
-      specialties = undefined;
-    }
-  }
-
-  return {
-    id: row.id,
-    firstName: row.first_name || '',
-    lastName: row.last_name || '',
-    status: row.status,
-    priority: row.priority,
-    specialties,
-    hospital: row.hospital,
-    chiefComplaint: row.chief_complaint,
-    diagnosis: row.diagnosis,
-    telegramChatId: row.telegram_chat_id,
-    createdAt: row.created_at,
-    country: row.country,
-    city: row.city,
-    gender: row.gender,
-  } as Patient;
+/** A search result is a list row: the shared list fields only (mapRowToListItem). */
+function mapRowToSearchResult(row: any): PatientListItem {
+  return mapRowToListItem(row);
 }
 
 export interface MessagePatientSearchFilters {
@@ -53,7 +30,7 @@ export function useMessagePatientSearch(
   filters: MessagePatientSearchFilters = {},
   options: { limit?: number } = {},
 ): {
-  patients: Patient[];
+  patients: PatientListItem[];
   loading: boolean;
   searching: boolean;
   error: Error | null;
@@ -81,8 +58,9 @@ export function useMessagePatientSearch(
     // Name search
     if (debouncedTerm && debouncedTerm.trim().length >= 2) {
       const term = `%${debouncedTerm.trim()}%`;
-      conditions.push(`(p.first_name LIKE ? OR p.last_name LIKE ? OR p.email LIKE ? OR ${telegramExpr} LIKE ?)`);
-      queryParams.push(term, term, term, term);
+      // By name: the list holds no contact details.
+      conditions.push('(p.first_name LIKE ? OR p.last_name LIKE ?)');
+      queryParams.push(term, term);
     }
 
     // Source filter
@@ -148,21 +126,7 @@ export function useMessagePatientSearch(
 
     return {
       sql: `
-        SELECT
-          p.id,
-          p.first_name,
-          p.last_name,
-          p.status,
-          p.priority,
-          p.specialties,
-          p.hospital,
-          p.chief_complaint,
-          p.diagnosis,
-          ${telegramExpr} as telegram_chat_id,
-          p.created_at,
-          p.country,
-          p.city,
-          p.gender
+        SELECT ${patientListSelectSql('p')}
         FROM ${TABLES.PATIENTS} p
         ${whereClause}
         ORDER BY p.created_at DESC

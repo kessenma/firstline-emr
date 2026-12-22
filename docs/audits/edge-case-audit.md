@@ -265,6 +265,9 @@ session, so one visitor's changes (account type, profile, data) don't show for t
 Needs its own short plan first (how far the copy goes: account only, or the patients too;
 cleanup; limits per address).
 
+Step A (an account per visitor, patients shared) is done on `feat/demo-per-visitor`; the
+patients-per-visitor spike and its recommendation are in `docs/features/demo-per-visitor.md`.
+
 ## Security and privacy
 
 Items from the privacy pass and the other passes are in the private register on the Mac mini.
@@ -327,3 +330,51 @@ They are fixed in their own branches after Kyle says go.
   rules, 2FA add and remove, push detail level, phone sign-out and session messages, offline
   photos and refused changes, the phone admin tab, and the self-hosting notes (sync rules,
   `powersync` publication, migration 0082). Docs build, code-refs and internal links clean.
+- 2026-12-21: Phase 6 follow-ups on `feat/profile-requests-followups` (8 commits + this note and the
+  user docs, on top of main): people remove their own specialties without an admin (Triage keeps them),
+  withdraw their open request, and an admin's direct change closes the open request for that
+  field (stored as approved/denied with a fixed note, no migration); the profile log is
+  readable on the phone Profile and the web profile (collapsed, cursor pages, own log or any
+  log for an admin); approving a denied account again within 7 days puts back the care teams
+  and conversations the denial removed, and every deny confirmation says so. web 2612 → 2647
+  pass, 0 fail; jest 1371 → 1388 passed, failing suites App and SharedComponents before and
+  after; shared 597 → 613; types 0 errors (web: the known `migrate-license-keys` one). Routes
+  checked end to end on a scratch Postgres; web pages on a local dev server; Pixel (release
+  build) against a local demo server: withdraw, remove a specialty and the paged history. The
+  phone admin's request list and deny dialogs read from sync, which that stack lacks: tests only.
+- 2026-12-21: follow-up on `feat/admin-device-settings`: an admin Privacy Settings section
+  (web) holds the push detail level (own setting now, the staff bot's level stays for
+  Telegram; migration 0083 copies a standard/full bot level over), screenshot blocking on
+  phones (default on; iOS can't refuse screenshots, it covers those screens while the screen
+  is recorded or shared) and "care team leads may delete patients" (default off). Phones keep
+  chart view and Wi-Fi-only per person, the sign-out sheet shows the app's storage next to the
+  phone's, and offline photos end with one summary toast. Web tests 2612 → 2622, shared 597 → 601, phone jest 1371 →
+  1404 (failing suites App and SharedComponents before and after); types unchanged.
+- 2026-12-21: who sees which chart, on `feat/chart-access-model` (8 commits + this note, from
+  main): patient lists (web routes, dashboard, search, phone search) carry the shared list
+  fields only; a record of chart access (web and phone opens, exports, 24-hour looks with their
+  reasons) with an admin view, CSV export and retention; doctors see their care team and
+  specialty charts, anyone else's for 24 hours with a reason, and admins can end a look early.
+  web 2612 → 2662 pass, 0 fail; jest 1371 → 1388 passed, failing suites App and
+  SharedComponents before and after; shared 597 → 606; types 0 errors (web: the known
+  `migrate-license-keys` one); migrations 0084 and 0085 (after
+  0083 of `feat/admin-device-settings`). Sync scoping on the phone is not in
+  this branch: `docs/features/chart-access-sync.md`.
+- 2026-12-21: docs illustrations: three candidate styles drawn for two scenes on
+  `docs/illustrations` (`apps/docs/drafts/illustrations/`, not shipped) and a page plan in
+  `docs/features/docs-illustrations-plan.md`; no docs page changed yet.
+- 2026-12-21: docs illustrations rolled out in the chosen fine-line style: a small drawing set in
+  `apps/docs/illustrations/` (shared parts, theme variables, README), an `<Illustration>` figure
+  (lazy, follows the theme toggle, alt text and a plain caption) and one picture on each of the
+  twelve planned pages; the B and C drafts were removed. Docs build, code-refs and internal links
+  clean; every page checked in light and dark at 1280 and 390 px.
+- 2026-12-21: Phase 7 step A on `feat/demo-per-visitor` (on top of `main`): each demo visitor
+  gets their own copy of the admin or doctor account, found again by a random id; patients stay
+  shared. Migration 0086. web 2707 → 2731 pass, 0 fail; jest 1438 → 1453 passed, failing suites
+  App and SharedComponents before and after; shared 626 → 631; types 0 errors (web: the known
+  `migrate-license-keys` one). Checked on a local demo (web and Pixel); the step B spike is
+  written up, not built.
+- 2026-12-21: Phase 7 step A, before merging: on a demo, routes that act on one person or request
+  by id answer another visitor's own account like a missing one (404); the Chart Access Record,
+  its 24-hour looks, the admins, mission and admin notification lists leave other visitors out.
+  Demo only; seeded staff unchanged.

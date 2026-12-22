@@ -13,7 +13,7 @@ import { SpecialtyCell } from "../cells/SpecialtyCell";
 import { HospitalCell } from "../cells/HospitalCell";
 import { PatientIdCell } from "../cells/PatientIdCell";
 import { PatientNameCell } from "../cells/PatientNameCell";
-import { formatLocation, getInitials, dobToAge } from "@/utils/patientUtils";
+import { formatLocation, getInitials } from "@/utils/patientUtils";
 import {
   canChangePatientSpecialties,
   type CareTeamRole,
@@ -119,12 +119,6 @@ export function getTableColumns({
         <PatientNameCell firstName={patient.firstName ?? undefined} lastName={patient.lastName ?? undefined} />
       ),
       width: "100px",
-    },
-    {
-      key: "dob",
-      header: "Age",
-      render: (value: string) => (value ? dobToAge(value.toString()) : ""),
-      width: "80px",
     },
     // Rest of the columns remain the same
     {

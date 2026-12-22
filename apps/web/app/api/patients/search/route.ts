@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
+import { patientListSelect } from "@/lib/patient/listFields";
 import { eq, ilike, desc, sql, and, or, gte, lte, isNotNull, isNull } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -73,30 +74,16 @@ export async function GET(request: NextRequest) {
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
 
+    // The patient list's fields only (lib/patient/listFields.ts): search finds
+    // a patient to open or join; the chart holds the rest.
     const results = await db
-      .select({
-        id: patients.id,
-        firstName: patients.firstName,
-        lastName: patients.lastName,
-        status: patients.status,
-        priority: patients.priority,
-        specialties: patients.specialties,
-        hospital: patients.hospital,
-        createdAt: patients.createdAt,
-        telegramChatId: patients.telegramChatId,
-        chiefComplaint: patients.chiefComplaint,
-        diagnosis: patients.diagnosis,
-      })
+      .select(patientListSelect)
       .from(patients)
       .where(where)
       .orderBy(desc(patients.createdAt))
       .limit(30);
 
-    const mapped = results.map((r) => ({
-      ...r,
-      hasTelegram: !!r.telegramChatId,
-      telegramChatId: undefined,
-    }));
+    const mapped = results.map((r) => ({ ...r, hasTelegram: !!r.hasTelegram }));
 
     return NextResponse.json({ patients: mapped, count: mapped.length });
   } catch (error) {

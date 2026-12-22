@@ -27,6 +27,8 @@ import {
 import { useNewSignupsViewModel, User } from "./NewSignupsViewModel";
 import { MedicalLicenseModal } from "@/components/adminDashboard/MedicalLicenseModal";
 import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredModal";
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { motion } from "framer-motion";
 
 interface NewSignupsViewProps {
@@ -55,6 +57,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
   } = useNewSignupsViewModel();
 
   const [isMobile, setIsMobile] = useState(false);
+  // Denying takes people off care teams and conversations: ask first, saying so.
+  const [confirmDeny, setConfirmDeny] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -247,6 +251,17 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
 
   return (
     <div className="bg-background space-y-4">
+      <AlertDialog
+        isOpen={confirmDeny}
+        onClose={() => setConfirmDeny(false)}
+        title="Deny the selected accounts?"
+        description={denyConfirmMessage(null, selectedUsers.length)}
+        actionLabel="Deny"
+        onAction={() => {
+          setConfirmDeny(false);
+          handleBulkAction("deny-users");
+        }}
+      />
       <SessionExpiredModal
         isOpen={isSessionExpired}
         onClose={() => setIsSessionExpired(false)}
@@ -281,7 +296,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
         </div>
 
         <Button
-          onClick={() => handleBulkAction("deny-users")}
+          onClick={() => setConfirmDeny(true)}
           variant="outline"
           disabled={selectedUsers.length === 0}
           className="w-full sm:w-auto"

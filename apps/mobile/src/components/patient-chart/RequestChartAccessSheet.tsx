@@ -1,8 +1,10 @@
 // apps/mobile/src/components/patient-chart/RequestChartAccessSheet.tsx
 // Shown when a doctor taps into a chart they are not cleared for.
 // Patients are never hidden from the dashboard; specialty is enforced here.
-// Joining the care team is what grants access, and the resulting
-// patient_care_team row is the record of who opened the record.
+// Two ways in: join the care team (the patient_care_team row), or look at the
+// chart for 24 hours with a reason (needs a connection; rules in
+// @firstline/shared/care-team chart-look.ts). Both, and every open, are in the
+// record of chart access that admins review.
 
 import React from 'react';
 import {
@@ -12,13 +14,18 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { UserPlus, ShieldQuestion } from 'lucide-react-native';
-import { BottomSheet } from '../BottomSheet';
+import { UserPlus, ShieldQuestion, Eye } from 'lucide-react-native';
+import { BottomSheet, BottomSheetKeyboardSpacer, BottomSheetTextInput } from '../BottomSheet';
+import { startChartLook } from '../../stores/useChartLookStore';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../utils/theme';
 import { useCareTeam } from '../../hooks/useCareTeamActions';
 import { useAuth } from '../../contexts/AuthContext';
 import {
+  CHART_LOOK_ACTION_LABEL,
+  CHART_LOOK_EXPLANATION,
+  CHART_LOOK_REASON_MAX,
+  checkLookReason,
   getRolesForAccountType,
   isLeadRole,
   ROLE_LABELS,
@@ -57,6 +64,34 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
   const { joinAsRole } = useCareTeam(patientId);
   const [joining, setJoining] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [lookReason, setLookReason] = React.useState('');
+  const [looking, setLooking] = React.useState(false);
+  const [lookError, setLookError] = React.useState<string | null>(null);
+  // Only doctors are ever refused a chart, and only they get the look.
+  const canLook = user?.accountType === 'Doctor' && !!user?.id;
+  const reasonOk = checkLookReason(lookReason).ok;
+
+  const handleLook = async () => {
+    const reason = checkLookReason(lookReason);
+    if (!reason.ok) {
+      setLookError(reason.message);
+      return;
+    }
+    if (!user?.id) return;
+    setLooking(true);
+    setLookError(null);
+    try {
+      const outcome = await startChartLook(String(user.id), patientId, reason.reason);
+      if (!outcome.ok) {
+        setLookError(outcome.message);
+        return;
+      }
+      setLookReason('');
+      onGranted();
+    } finally {
+      setLooking(false);
+    }
+  };
 
   const availableRoles = getRolesForAccountType(user?.accountType || '');
 
@@ -86,7 +121,7 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
       visible={visible}
       onClose={onClose}
       title="Join this patient's care team"
-      snapPoint={60}
+      snapPoint={85}
       showHandle
       showCloseButton
     >
@@ -144,6 +179,58 @@ export const RequestChartAccessSheet: React.FC<RequestChartAccessSheetProps> = (
         )}
 
         {error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
+
+        {canLook && (
+          <View style={[styles.lookBlock, { borderTopColor: colors.borderLight }]}>
+            <View style={styles.messageRow}>
+              <Eye size={16} color={colors.primary} />
+              <Text style={[styles.lookTitle, { color: colors.text }]}>{CHART_LOOK_ACTION_LABEL}</Text>
+            </View>
+            <Text style={[styles.subtext, { color: colors.textSecondary }]}>{CHART_LOOK_EXPLANATION}</Text>
+            <BottomSheetTextInput
+              accessibilityLabel="Why you need to look at this chart"
+              testID="chart-look-reason"
+              style={[
+                styles.reasonInput,
+                { borderColor: colors.borderLight, color: colors.text, backgroundColor: colors.surface },
+              ]}
+              placeholder="Reason (required)"
+              placeholderTextColor={colors.textSecondary}
+              value={lookReason}
+              onChangeText={(text) => {
+                setLookReason(text);
+                setLookError(null);
+              }}
+              maxLength={CHART_LOOK_REASON_MAX}
+              multiline
+            />
+            {lookError && <Text style={[styles.error, { color: colors.error }]}>{lookError}</Text>}
+            <TouchableOpacity
+              testID="chart-look-start"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: looking || !reasonOk }}
+              style={[
+                styles.roleButton,
+                styles.lookButton,
+                { borderColor: colors.primary, opacity: looking || !reasonOk ? 0.5 : 1 },
+              ]}
+              onPress={handleLook}
+              disabled={looking || !reasonOk}
+              activeOpacity={0.7}
+            >
+              {looking ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <>
+                  <Eye size={16} color={colors.primary} />
+                  <Text style={[styles.roleLabel, { color: colors.primary }]}>Start 24-hour look</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+        {/* Room to scroll the reason field above the keyboard (Android doesn't lift sheets). */}
+        <BottomSheetKeyboardSpacer />
       </View>
     </BottomSheet>
   );
@@ -179,4 +266,20 @@ const styles = StyleSheet.create({
   },
   roleDescription: { fontSize: typography.fontSize.xs },
   error: { fontSize: typography.fontSize.sm },
+  lookBlock: { gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md },
+  lookTitle: {
+    flex: 1,
+    fontSize: typography.fontSize.base,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  reasonInput: {
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 64,
+    textAlignVertical: 'top',
+    fontSize: typography.fontSize.base,
+  },
+  lookButton: { justifyContent: 'center' },
 });

@@ -85,6 +85,8 @@ interface PatientContext {
   dashboardNotes: string | null;
   /** Set when the server refused the chart (403): what the join prompt shows. */
   chartAccessDenied: ChartAccessDenied | null;
+  /** Set when the chart opened only through the person's 24-hour look: when it ends. */
+  chartLookEndsAt: string | null;
 }
 
 export interface ChartAccessDenied {
@@ -132,6 +134,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
   const [dashboardNotes, setDashboardNotes] = useState<string | null>(null);
   const [chartAccessDenied, setChartAccessDenied] =
     useState<ChartAccessDenied | null>(null);
+  const [chartLookEndsAt, setChartLookEndsAt] = useState<string | null>(null);
 
   const toggleExpand = () => setIsExpanded((prev) => !prev);
 
@@ -270,6 +273,12 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const data = await response.json();
+      // A chart opened through a 24-hour look: the page shows a banner until it ends.
+      setChartLookEndsAt(
+        data?.chartAccess?.reason === "allowed-chart-look" && typeof data.chartAccess.lookEndsAt === "string"
+          ? data.chartAccess.lookEndsAt
+          : null,
+      );
 
       // Format patient info
       formatPatientInfo(data.patient, patientId);
@@ -349,6 +358,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
         setPatientPhotos,
         dashboardNotes,
         chartAccessDenied,
+        chartLookEndsAt,
       }}
     >
       {children}

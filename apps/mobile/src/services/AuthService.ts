@@ -2,6 +2,7 @@ import type { DemoRole } from '@firstline/shared/demo';
 import { storageUtils } from '../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
+import { demoVisitorId, keepDemoVisitorId } from './demoVisitor';
 import { pushNotificationService } from './PushNotificationService';
 import type { SessionUser } from '../types/session';
 
@@ -327,8 +328,13 @@ export class AuthService {
    * Enter the demo: POST /api/demo/session (docs/features/demo-mode-contract.md, section 2).
    * No password. A demo server answers with the same body as a password sign-in, which is
    * stored the same way; any other server answers 404. Never throws.
+   *
+   * The visitor id this phone keeps for the server goes along, so the visitor gets their own
+   * demo account back; the id the server answers with is kept for next time
+   * (docs/features/demo-per-visitor.md).
    */
   async demoSession(role?: DemoRole): Promise<DemoSessionResponse> {
+    const visitor = demoVisitorId(this.baseUrl);
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), DEMO_SESSION_TIMEOUT_MS);
 
@@ -338,7 +344,10 @@ export class AuthService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         // `role` is optional: the server enters as the first role it offers.
-        body: JSON.stringify(role ? { role } : {}),
+        body: JSON.stringify({
+          ...(role ? { role } : {}),
+          ...(visitor ? { visitor } : {}),
+        }),
         signal: controller.signal,
       });
     } catch (fetchError) {
@@ -377,6 +386,7 @@ export class AuthService {
       };
     }
 
+    keepDemoVisitorId(this.baseUrl, data.visitor);
     try {
       const user = this.storeSignIn(data);
       console.log('✅ Entered the demo as:', user.email);

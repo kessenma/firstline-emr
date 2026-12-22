@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { admins, users } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,6 +23,9 @@ export async function GET(request: NextRequest) {
 
     console.log("Authorized admin session:", session.userId);
 
+    // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
+    const visible = await demoVisitorFilter(session.userId);
+
     // Fetch admins with user data using JOIN
     const adminsList = await db
       .select({
@@ -34,6 +38,7 @@ export async function GET(request: NextRequest) {
       })
       .from(admins)
       .innerJoin(users, eq(admins.userId, users.id))
+      .where(visible)
       .orderBy(desc(admins.adminStartDate));
 
     console.log(`Fetched ${adminsList.length} admins`);

@@ -4,7 +4,7 @@
 // gets, and that nothing answers on a server that isn't a demo
 // (docs/features/demo-mode-contract.md, sections 1 and 2).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { DEMO_NOTICE, isDemoProfile } from "@firstline/shared/demo";
+import { DEMO_ENTRY_NOTE, DEMO_NOTICE, isDemoProfile } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
 import { DEMO_ROLES, demoInfo, demoProfileField } from "./info";
 import { seedId } from "./seed";
@@ -50,7 +50,11 @@ afterEach(() => {
 describe("the demo field of the public profile", () => {
   test("on a demo: the roles and the notice", async () => {
     server("true", true);
-    expect(await demoInfo()).toEqual({ roles: ["admin", "doctor"], notice: DEMO_NOTICE });
+    expect(await demoInfo()).toEqual({
+      roles: ["admin", "doctor"],
+      notice: DEMO_NOTICE,
+      entryNote: DEMO_ENTRY_NOTE,
+    });
     const field = await demoProfileField();
     expect(isDemoProfile(field)).toBe(true);
   });

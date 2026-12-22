@@ -3,10 +3,9 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/db";
-import { users } from "@/db/schema";
-import { inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { approveAccounts } from "@/lib/account/approveAccounts";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,31 +28,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Re-approve users: set authorized to true, clear denialDate, set approvalDate
-    await db
-      .update(users)
-      .set({
-        authorized: true,
-        approvalDate: new Date(),
-        denialDate: null,
-        updatedAt: new Date(),
-      })
-      .where(inArray(users.id, userIds));
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, userIds)) {
+      return NextResponse.json({ message: "No users found" }, { status: 404 });
+    }
+
+    // Re-approve: approved again, denial date cleared. Accounts denied within the last
+    // DENIAL_RESTORE_DAYS get back the care teams and conversations the denial removed
+    // (lib/account/approveAccounts.ts); sessions and push devices return with sign-in.
+    const approval = await approveAccounts(userIds, session.userId);
 
     return NextResponse.json(
-      { message: "Users re-approved successfully" },
+      {
+        message: "Users re-approved successfully",
+        restored: approval.restored,
+        tooLateToRestore: approval.tooLate,
+      },
       { status: 200 },
     );
   } catch (error) {
-    console.error("Error during user re-approval:", error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { message: `Error: ${error.message}` },
-        { status: 500 },
-      );
-    }
+    console.error(
+      "Error during user re-approval:",
+      error instanceof Error ? error.message : "unknown error",
+    );
     return NextResponse.json(
-      { message: "An unknown error occurred" },
+      { message: "Re-approval failed. Try again." },
       { status: 500 },
     );
   }

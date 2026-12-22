@@ -67,7 +67,7 @@ export const verifySession = cache(
       );
       if (current) {
         // A demo server notes that someone is using it (nothing happens anywhere else).
-        noteDemoActivity();
+        noteDemoActivity(current.userId);
         return current;
       }
       if (options?.noRedirect) return null;
@@ -118,7 +118,7 @@ export async function verifySessionFromRequest(
   const current = await applyCurrentAccountState(session, options?.allowPending === true);
   // A demo server notes that someone is using it, at most once a minute
   // (lib/demo/activity.ts). Without DEMO_MODE this returns at once.
-  if (current) noteDemoActivity();
+  if (current) noteDemoActivity(current.userId);
   return current;
 }
 

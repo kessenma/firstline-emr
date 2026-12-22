@@ -2,8 +2,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { userProfileUpdateRequests } from '@/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { and, eq, desc } from 'drizzle-orm';
 import { verifySessionFromRequest } from '@/lib/dal';
+import { notAnotherVisitorsRow } from '@/lib/demo/visitorLists';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,10 +24,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
 
-    let whereConditions: any = undefined;
+    // A demo shows each visitor their own requests and the seeded ones, not other visitors'.
+    let whereConditions: any = notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId);
 
     if (status && ['pending', 'approved', 'denied'].includes(status)) {
-      whereConditions = eq(userProfileUpdateRequests.status, status as any);
+      whereConditions = and(whereConditions, eq(userProfileUpdateRequests.status, status as any));
     }
 
     const requests = await db.query.userProfileUpdateRequests.findMany({

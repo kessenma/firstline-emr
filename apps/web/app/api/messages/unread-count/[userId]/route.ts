@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { userMessages } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 // GET: Fetch unread message count for a specific user
 export async function GET(request: NextRequest) {
@@ -32,6 +33,10 @@ export async function GET(request: NextRequest) {
       { error: "Invalid User ID format (UUID expected)" },
       { status: 400 },
     );
+  }
+  // A demo answers another visitor's own account like a missing one.
+  if (session.userId !== userId && (await isAnotherVisitorsAccount(session.userId, userId))) {
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   try {

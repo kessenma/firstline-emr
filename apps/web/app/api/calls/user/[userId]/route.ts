@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { getCallHistory, isValidUuid } from "@/lib/calls";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,10 @@ export async function GET(
   // Own history, or any history if you're an admin.
   if (session.userId !== userId && !session.isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // A demo answers another visitor's own account like a missing one.
+  if (session.userId !== userId && (await isAnotherVisitorsAccount(session.userId, userId))) {
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   const { searchParams } = new URL(req.url);

@@ -13,6 +13,7 @@ import {
   parseCachedOrgProfile,
   parseDemoInfo,
   parseOrgProfile,
+  blocksScreenshots,
   parseServerServices,
   resolveServerUrl,
   withBetaFeatures,
@@ -268,11 +269,37 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
     expect(parseDemoInfo({ roles: [], notice: '   ' })).toEqual({ roles: [], notice: DEMO_NOTICE });
   });
 
+  it('keeps the entry line when the server sends one, and adds none when it does not', () => {
+    const note = 'Your demo account is yours alone.';
+    expect(parseDemoInfo({ ...demo, entryNote: `  ${note} ` })).toEqual({ ...demo, entryNote: note });
+    expect(parseDemoInfo(demo)).toEqual(demo);
+    expect(parseDemoInfo({ ...demo, entryNote: '   ' })).toEqual(demo);
+    expect(parseDemoInfo({ ...demo, entryNote: 42 })).toEqual(demo);
+  });
+
   it('survives the per-server cache, and so does "not a demo"', () => {
     const cached = (profile: unknown) =>
       parseCachedOrgProfile(JSON.stringify({ profile, logoFile: null, logoHash: null, fetchedAt: 1 }));
     expect(demoInfoOf(cached({ ...fullProfile, demo })?.profile)).toEqual(demo);
     expect(demoInfoOf(cached(fullProfile)?.profile)).toBeNull();
     expect(demoInfoOf(cached(null)?.profile)).toBeNull();
+  });
+});
+
+describe('screenshot blocking (admin Privacy Settings)', () => {
+  it('keeps the server\'s answer, and through the per-server cache', () => {
+    expect(parseOrgProfile({ ...fullProfile, blockScreenshots: false })?.blockScreenshots).toBe(false);
+    expect(parseOrgProfile({ ...fullProfile, blockScreenshots: true })?.blockScreenshots).toBe(true);
+    const cached = parseCachedOrgProfile(
+      JSON.stringify({ profile: { ...fullProfile, blockScreenshots: false }, logoFile: null, logoHash: null, fetchedAt: 1 }),
+    );
+    expect(blocksScreenshots(cached?.profile)).toBe(false);
+  });
+
+  it('blocks unless the organisation switched it off (older servers, no profile, odd values)', () => {
+    expect(blocksScreenshots(null)).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile(fullProfile))).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile({ ...fullProfile, blockScreenshots: 'no' }))).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile({ ...fullProfile, blockScreenshots: false }))).toBe(false);
   });
 });

@@ -37,7 +37,7 @@ import {
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
 import { CountriesList } from '../../data/countries';
 import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../../types/enums';
-import type { Patient } from '../../types/patient';
+import type { PatientListItem as Patient } from '../../types/patient';
 import { PatientChartProvider } from '../patient-chart/PatientChartContext';
 import { PatientChartView } from '../patient-chart/PatientChartView';
 import { usePowerSyncQuery } from '../../hooks/powersync';
@@ -248,7 +248,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {item.priority}
             </Badge>
           ) : null}
-          {item.telegramChatId ? (
+          {item.hasTelegram ? (
             <Badge variant="outline">TG</Badge>
           ) : null}
         </View>

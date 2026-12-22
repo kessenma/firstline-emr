@@ -7,9 +7,12 @@
 // "demo" provider instead (lib/auth.ts).
 //
 // The body may carry `role`, one word from the list the server offers
-// (DEMO_ROLES: "admin", the default, or "doctor"). Nothing else in the request
-// chooses the account: no id, no e-mail, no account type. Any other role
-// answers 400.
+// (DEMO_ROLES: "admin", the default, or "doctor"), and `visitor`, the random
+// id the phone keeps. The role picks which seeded account a visitor's copy is
+// made from; the id finds that visitor's own copy again, never anyone else's
+// account and never a seeded one. No user id, e-mail or account type is read.
+// Any other role answers 400. The answer adds `visitor`: the id to keep (the
+// one sent, or a new one).
 //
 // On a server that isn't a demo this route answers 404, like an address that
 // doesn't exist.
@@ -27,7 +30,7 @@ export async function POST(request: NextRequest) {
   // Loaded only on a demo: it brings the seed data with it.
   const { demoClientAddress, enterDemo, parseDemoRole } = await import("@/lib/demo/session");
 
-  let body: { role?: unknown } | null = null;
+  let body: { role?: unknown; visitor?: unknown } | null = null;
   try {
     const text = await request.text();
     body = text.trim() === "" ? {} : JSON.parse(text);
@@ -41,7 +44,11 @@ export async function POST(request: NextRequest) {
 
   let entry: Awaited<ReturnType<typeof enterDemo>>;
   try {
-    entry = await enterDemo(role, demoClientAddress(request.headers));
+    entry = await enterDemo(
+      role,
+      demoClientAddress(request.headers),
+      typeof body?.visitor === "string" ? body.visitor : null,
+    );
   } catch (error) {
     console.error("[demo] could not enter the demo:", error);
     return NextResponse.json({ error: "Could not enter the demo" }, { status: 500 });
@@ -50,5 +57,5 @@ export async function POST(request: NextRequest) {
     if (entry.status === 404) notFound();
     return NextResponse.json({ error: entry.error }, { status: entry.status });
   }
-  return NextResponse.json(mobileSessionBody(entry.user));
+  return NextResponse.json({ ...mobileSessionBody(entry.user), visitor: entry.visitor });
 }

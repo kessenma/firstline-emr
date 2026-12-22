@@ -110,11 +110,11 @@ export function PatientMobileActions({
     id: patient.id,
     firstName: patient.firstName,
     lastName: patient.lastName,
-    telegramChatId: patient.telegramChatId,
+    hasTelegram: patient.hasTelegram,
     hasAllFields: !!(
       patient.firstName &&
       patient.lastName &&
-      patient.telegramChatId
+      patient.hasTelegram
     ),
   });
 
@@ -490,16 +490,16 @@ export function PatientMobileActions({
             <Button
               variant="orangeOutline"
               size="sm"
-              className={`min-w-[40px] p-1 ${!patient.telegramChatId ? "opacity-50" : ""}`}
+              className={`min-w-[40px] p-1 ${!patient.hasTelegram ? "opacity-50" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
                 handleChatClick();
               }}
               onMouseDown={(e) => e.stopPropagation()}
-              disabled={!patient.telegramChatId}
+              disabled={!patient.hasTelegram}
             >
-              <MessageSquare className={`mr-1 w-8 h-8 ${!patient.telegramChatId ? "text-muted-foreground" : "text-primary"}`} />
+              <MessageSquare className={`mr-1 w-8 h-8 ${!patient.hasTelegram ? "text-muted-foreground" : "text-primary"}`} />
             </Button>
 
             {/* Specialty Button - triage, coordinators and admins */}

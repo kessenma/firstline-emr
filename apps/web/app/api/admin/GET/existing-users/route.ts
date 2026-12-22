@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, or, ilike, desc, and } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { notAnotherVisitor } from "@/lib/demo/visitorLists";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,15 +25,17 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") || "";
 
     // Build the where conditions
+    // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
     const whereConditions = search
       ? and(
           eq(users.authorized, true),
+          notAnotherVisitor(session.userId),
           or(
             ilike(users.lastName, `%${search}%`),
             ilike(users.email, `%${search}%`),
           ),
         )
-      : eq(users.authorized, true);
+      : and(eq(users.authorized, true), notAnotherVisitor(session.userId));
 
     // Execute query with sorting
     const existingUsers = await db

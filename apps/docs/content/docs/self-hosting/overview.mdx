@@ -7,6 +7,12 @@ A Firstline install is one Linux server running Docker and Coolify. Coolify depl
 services from the GitHub repository. Each service is its own Docker Compose stack in the repository
 root (`docker-compose.*.yml`), and you add each one to Coolify as a separate resource.
 
+<Illustration
+  name="server-parts"
+  alt="An IT person beside one server holding eight blocks: the web app, database and file storage drawn solid, and five optional services drawn dashed."
+  caption="A minimal install is the web app, PostgreSQL and object storage; the other services are optional."
+/>
+
 <Callout type="info" title="What self-hosting supports today">
   Self-hosted installs support the **web app**, which works in any modern browser. The iPhone app can
   be pointed at another server once offline sync is on (the quick install's `--sync-domain`), and push

@@ -10,12 +10,18 @@ import type { CareTeamRole } from './types';
  *
  * Triage keeps mission-wide chart access and is never prompted; their access is
  * recorded instead by `ensureCareTeamMembership` when they edit a patient.
+ *
+ * Who opens a chart: admins and every account type except Doctor open every chart; a
+ * Doctor opens charts of patients whose care team they are on or whose specialties
+ * match theirs, and any other chart during a 24-hour look they started with a reason
+ * (chart-look.ts). Every open is recorded (chart-access-record.ts).
  */
 export type ChartAccessReason =
   | 'allowed-non-doctor'
   | 'allowed-admin'
   | 'allowed-care-team'
   | 'allowed-specialty-match'
+  | 'allowed-chart-look'
   | 'specialty-mismatch';
 
 export interface ChartAccessResult {
@@ -48,10 +54,12 @@ export interface ChartAccessParams {
   userEmail?: string | null;
   doctorSpecialties?: string[] | null;
   patient: ChartAccessPatient;
+  /** True while this person has a 24-hour look at this patient's chart running. */
+  hasChartLook?: boolean | null;
 }
 
 const SPECIALTY_MISMATCH_MESSAGE =
-  'This patient is not assigned to your specialty. Join their care team to open the chart.';
+  'This patient is not assigned to your specialty. Join their care team, or look at the chart for 24 hours with a reason.';
 
 /**
  * Both platforms must agree on membership even though they historically matched
@@ -97,7 +105,7 @@ export function hasSpecialtyOverlap(
 }
 
 export function evaluateChartAccess(params: ChartAccessParams): ChartAccessResult {
-  const { accountType, isAdmin, userId, userEmail, doctorSpecialties, patient } = params;
+  const { accountType, isAdmin, userId, userEmail, doctorSpecialties, patient, hasChartLook } = params;
 
   if (isAdmin) {
     return { allowed: true, reason: 'allowed-admin', message: null };
@@ -114,6 +122,10 @@ export function evaluateChartAccess(params: ChartAccessParams): ChartAccessResul
 
   if (hasSpecialtyOverlap(patient.specialties, doctorSpecialties)) {
     return { allowed: true, reason: 'allowed-specialty-match', message: null };
+  }
+
+  if (hasChartLook) {
+    return { allowed: true, reason: 'allowed-chart-look', message: null };
   }
 
   return {

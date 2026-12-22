@@ -43,6 +43,9 @@ jest.mock('../../config', () => ({
 
 jest.mock('../LocalDataGuard', () => ({ clearLocalData: jest.fn(async () => undefined) }));
 
+// Leaving also lets the visitor's own demo account go (services/demoVisitor.ts).
+jest.mock('../demoVisitor', () => ({ letDemoVisitorGo: jest.fn(async () => undefined) }));
+
 import { leaveDemo } from '../DemoService';
 import {
   DEMO_MEDIA_LABEL,

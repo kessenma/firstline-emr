@@ -36,8 +36,9 @@ Denying an account, here or under **Existing Doctors & Triage**, also:
   conversations, and disconnects the staff Telegram bot;
 - adds a line to its profile log naming you and the patients whose care teams it left.
 
-**Re-Approve** lets the person sign in again but doesn't put them back on those care teams or
-conversations.
+**Re-Approve** lets the person sign in again. Within 7 days of the denial it also puts them back
+on those care teams and conversations (the confirmation before denying says so); after 7 days it
+puts back nothing. Sign-ins and push come back when they sign in.
 
 ## Create an account
 
@@ -78,11 +79,13 @@ Accounts you denied or moved out. Tick rows and click **Re-Approve Selected** to
 
 ## Profile Update Requests
 
-Only admins change an account type or specialties directly. Everyone else selects **Request a
+Only admins change an account type or add specialties directly; anyone can remove one of their
+own specialties. Everyone else selects **Request a
 change** on their profile, and the request lands here with the **Current Value** and **Requested
 Value**. Click the green tick or red cross, add optional **Review Notes**, and confirm. Approving
 changes the profile immediately; either way the person is notified. A person has at most one open
-request per field: asking again replaces the value they asked for.
+request per field: asking again replaces the value they asked for. They can withdraw it, and
+changing that field yourself closes it; both show in the list's status.
 
 Every change, direct or by request, and every decision with your note goes in the person's profile
 log. Open it with the history button on a request's row.

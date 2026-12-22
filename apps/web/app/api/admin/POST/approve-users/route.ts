@@ -8,8 +8,10 @@ import { users } from "@/db/schema";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { inArray, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { approveAccounts } from "@/lib/account/approveAccounts";
 import { notificationService } from "@/lib/NotificationService";
 import { getOrgDisplayName } from "@/lib/org/profile";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,6 +34,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, userIds)) {
+      return NextResponse.json({ message: "No users found" }, { status: 404 });
+    }
+
     // Fetch users to approve (need their details for email)
     const usersToApprove = await db
       .select({
@@ -48,15 +55,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "No users found" }, { status: 404 });
     }
 
-    // Update users to approve them
-    await db
-      .update(users)
-      .set({
-        authorized: true,
-        approvalDate: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(inArray(users.id, userIds));
+    // Approve them. Accounts denied within the last DENIAL_RESTORE_DAYS get back the care
+    // teams and conversations the denial removed (lib/account/approveAccounts.ts).
+    const approval = await approveAccounts(userIds, session.userId);
 
     // Assign mission if provided
     if (missionId) {
@@ -113,7 +114,11 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { message: "Users approved successfully" },
+      {
+        message: "Users approved successfully",
+        restored: approval.restored,
+        tooLateToRestore: approval.tooLate,
+      },
       { status: 200 },
     );
   } catch (error) {

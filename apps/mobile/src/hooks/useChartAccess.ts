@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { evaluateChartAccess, type ChartAccessResult } from '@firstline/shared/care-team';
 import { useAuth } from '../contexts/AuthContext';
 import type { PatientWithMessages } from '../types/patient';
+import { activeLookFor, useChartLookStore } from '../stores/useChartLookStore';
 
 /**
  * `doctor_specialty` reaches the device as a JSON array in a text column, but
@@ -33,9 +34,12 @@ export function parseSpecialties(value: unknown): string[] {
 
 export function useChartAccess() {
   const { user } = useAuth();
+  // The person's running 24-hour looks (stores/useChartLookStore.ts).
+  const lookOwner = useChartLookStore((s) => s.owner);
+  const looks = useChartLookStore((s) => s.looks);
 
   return useCallback(
-    (patient: Pick<PatientWithMessages, 'specialties' | 'careTeam'>): ChartAccessResult =>
+    (patient: Pick<PatientWithMessages, 'specialties' | 'careTeam'> & { id?: string }): ChartAccessResult =>
       evaluateChartAccess({
         accountType: user?.accountType,
         isAdmin: user?.isAdmin,
@@ -46,7 +50,10 @@ export function useChartAccess() {
           specialties: patient.specialties,
           careTeam: patient.careTeam as any,
         },
+        hasChartLook:
+          !!patient.id &&
+          !!activeLookFor({ owner: lookOwner, looks }, user?.id ? String(user.id) : null, patient.id),
       }),
-    [user],
+    [user, lookOwner, looks],
   );
 }

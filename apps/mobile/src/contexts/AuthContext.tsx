@@ -233,7 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           );
           const serverValue = settingsRows[0]?.data_sync_wifi_only;
           if (serverValue !== null && serverValue !== undefined) {
-            syncNetworkController.setWifiOnlyPreference(serverValue === 1);
+            syncNetworkController.setWifiOnlyPreference(serverValue === 1, userId);
           }
         } catch (seedErr) {
           console.warn('[AuthContext] Could not seed data_sync_wifi_only:', seedErr);

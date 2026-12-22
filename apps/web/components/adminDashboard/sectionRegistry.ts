@@ -27,6 +27,8 @@ import {
   Send,
   SlidersHorizontal,
   FlaskConical,
+  LockKeyhole,
+  ScrollText,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -45,6 +47,7 @@ import TranslationServiceView from "./sections/translation-service/TranslationSe
 import { PowerSyncView } from "./sections/powersync";
 import MissionsManagementView from "./sections/missions/MissionsManagementView";
 import CareTeamConflictsView from "./sections/care-team-conflicts/CareTeamConflictsView";
+import ChartAccessRecordView from "./sections/chart-access/ChartAccessRecordView";
 import UserFeedbackView from "./sections/user-feedback/UserFeedbackView";
 import MissionRequestsView from "./sections/mission-requests/MissionRequestsView";
 import { AdminNotificationsView } from "@/components/adminDashboard/sections/notifications/AdminNotificationsView";
@@ -59,6 +62,7 @@ import OrganizationProfileView from "./sections/organization/OrganizationProfile
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
+import PrivacySettingsView from "./sections/privacy-settings/PrivacySettingsView";
 
 /** @deprecated Use AdminSectionCategory from @firstline/shared/admin */
 export type SectionCategory = AdminSectionCategory;
@@ -157,6 +161,13 @@ export const sections: SectionDefinition[] = [
     category: "clinicalOperations",
     component: CareTeamConflictsView,
   },
+  {
+    id: "chart-access-record",
+    title: "Chart Access Record",
+    icon: ScrollText,
+    category: "clinicalOperations",
+    component: ChartAccessRecordView,
+  },
 
   // Patient Intake
   {
@@ -174,6 +185,13 @@ export const sections: SectionDefinition[] = [
     icon: Building2,
     category: "organization",
     component: OrganizationProfileView,
+  },
+  {
+    id: "privacy-settings",
+    title: "Privacy Settings",
+    icon: LockKeyhole,
+    category: "organization",
+    component: PrivacySettingsView,
   },
   {
     id: "legal-documents",

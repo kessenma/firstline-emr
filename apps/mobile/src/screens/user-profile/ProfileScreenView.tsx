@@ -79,9 +79,15 @@ import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { demoUploadNotice } from '../../services/demoUploads';
 import { Button } from '../../components/ui/Button';
 import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestSheet';
-import { pendingLine } from '../../utils/profileChangeRequests';
+import {
+  pendingLine,
+  removeSpecialtyPrompt,
+  withdrawPrompt,
+} from '../../utils/profileChangeRequests';
+import { ProfileLogSection } from './components/ProfileLogSection';
 import type { AdminGatedProfileField } from '@firstline/shared/user';
 import { askSignOut } from '../../services/LocalDataGuard';
+import { useSignOutSheet } from '../../components/SignOutSheet';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -95,6 +101,8 @@ export default function ProfileScreenView() {
   const statusBarInset = androidStatusBarInset(Platform.OS, insets.top);
   const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Sign-out question with this phone's storage picture (components/SignOutSheet.tsx).
+  const signOutSheet = useSignOutSheet();
 
   // Sheet visibility states
   const [isPasskeySheetOpen, setIsPasskeySheetOpen] = useState(false);
@@ -136,7 +144,11 @@ export default function ProfileScreenView() {
     isAdmin,
     pendingRequests,
     submitChangeRequest,
+    withdrawRequest,
+    removeOwnSpecialty,
+    logRefreshKey,
   } = useProfileViewModel(user?.id || '');
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   // Missions data from PowerSync (offline) — query user's missions column directly
   const userMissionsQuery = usePowerSyncQuery<{ missions: string | null }>(
@@ -189,7 +201,7 @@ export default function ProfileScreenView() {
   const handleLogout = async () => {
     // Sign out, keeping or removing this phone's patient data (LocalDataGuard asks, and
     // settles unsent changes first when the data goes).
-    const answer = await askSignOut();
+    const answer = await askSignOut(signOutSheet.choose);
     if (!answer) return;
     try {
       console.log('🚪 Logging out...', answer.removeLocalData ? '(removing local data)' : '');
@@ -255,6 +267,7 @@ export default function ProfileScreenView() {
             <Text style={styles.loadingText}>Loading profile...</Text>
           </View>
         </View>
+        {signOutSheet.sheet}
       </SafeAreaView>
     );
   }
@@ -296,6 +309,7 @@ export default function ProfileScreenView() {
             </TouchableOpacity>
           </View>
         </View>
+        {signOutSheet.sheet}
       </SafeAreaView>
     );
   }
@@ -390,6 +404,41 @@ export default function ProfileScreenView() {
 
   // Non-admins: account type and specialties are read-only, with "Request a change" and the
   // open request's value (edge audit Phase 6). Admins edit them in the form.
+  const confirmWithdraw = (field: AdminGatedProfileField) => {
+    const prompt = withdrawPrompt(pendingRequests[field]);
+    Alert.alert(prompt.title, prompt.message, [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Withdraw',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyAction(`withdraw-${field}`);
+          const result = await withdrawRequest(field);
+          setBusyAction(null);
+          if (!result.ok) Alert.alert('Could not withdraw', result.message);
+        },
+      },
+    ]);
+  };
+
+  // Removing one of your own specialties needs no admin (adding one back does).
+  const confirmRemoveSpecialty = (specialty: string) => {
+    const prompt = removeSpecialtyPrompt(specialty);
+    Alert.alert(prompt.title, prompt.message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyAction(`remove-${specialty}`);
+          const result = await removeOwnSpecialty(specialty);
+          setBusyAction(null);
+          if (!result.ok) Alert.alert('Could not remove', result.message);
+        },
+      },
+    ]);
+  };
+
   const renderRequestRow = (field: AdminGatedProfileField) => {
     const waiting = pendingLine(pendingRequests[field]);
     return (
@@ -399,15 +448,29 @@ export default function ProfileScreenView() {
             {waiting}
           </Text>
         ) : null}
-        <Button
-          variant="outline"
-          size="sm"
-          onPress={() => setRequestField(field)}
-          style={styles.requestButton}
-          testID={`profile-request-${field}`}
-        >
-          Request a change
-        </Button>
+        <View style={styles.requestButtons}>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => setRequestField(field)}
+            style={styles.requestButton}
+            testID={`profile-request-${field}`}
+          >
+            Request a change
+          </Button>
+          {waiting ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => confirmWithdraw(field)}
+              disabled={busyAction !== null}
+              style={styles.requestButton}
+              testID={`profile-withdraw-${field}`}
+            >
+              {busyAction === `withdraw-${field}` ? 'Withdrawing…' : 'Withdraw request'}
+            </Button>
+          ) : null}
+        </View>
       </View>
     );
   };
@@ -462,6 +525,8 @@ export default function ProfileScreenView() {
     onRemove?: (item: string) => void,
     onAdd?: () => void,
     footer?: React.ReactNode,
+    /** Show the remove mark outside edit mode too (a person's own specialties). */
+    removeAlways = false,
   ) => (
     <View style={styles.fieldContainer}>
       <View style={styles.fieldLabelRow}>
@@ -480,10 +545,14 @@ export default function ProfileScreenView() {
         {items.map((item, index) => (
           <View key={index} style={styles.chip}>
             <Text style={styles.chipText}>{item}</Text>
-            {isEditing && onRemove && (
+            {(isEditing || removeAlways) && onRemove && (
               <TouchableOpacity
                 onPress={() => onRemove(item)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                disabled={busyAction !== null}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item}`}
+                testID={`chip-remove-${item}`}
               >
                 <Text style={styles.chipRemove}>×</Text>
               </TouchableOpacity>
@@ -751,16 +820,22 @@ export default function ProfileScreenView() {
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
                 )}
-              {isDoctor && !isAdmin &&
+              {/* A Triage account keeps its specialties (admins switch people between the two),
+                  so they stay listed and removable while there are any. */}
+              {(isDoctor || (profile.doctorSpecialty?.length ?? 0) > 0) && !isAdmin &&
                 renderChipListWithAdd(
                   'Specialties',
-                  formData.doctorSpecialty || [],
-                  undefined,
+                  profile.doctorSpecialty || [],
+                  confirmRemoveSpecialty,
                   undefined,
                   renderRequestRow('doctorSpecialty'),
+                  true,
                 )}
             </View>
           </View>
+
+          {/* History of profile changes: collapsed, paged */}
+          <ProfileLogSection userId={user?.id || ''} refreshKey={logRefreshKey} />
 
           {/* My Missions */}
           {shouldShowMissionsSection && (
@@ -1229,6 +1304,7 @@ export default function ProfileScreenView() {
           }}
         />
       </View>
+      {signOutSheet.sheet}
     </SafeAreaView>
   );
 }
@@ -1450,6 +1526,11 @@ const createStyles = (theme: Theme) =>
     },
     requestButton: {
       alignSelf: 'flex-start',
+    },
+    requestButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing.sm,
     },
 
     input: {

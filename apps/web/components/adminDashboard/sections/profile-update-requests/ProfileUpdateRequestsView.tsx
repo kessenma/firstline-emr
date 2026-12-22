@@ -24,6 +24,7 @@ import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { REQUEST_OUTCOME_LABELS, requestOutcome } from "@firstline/shared/user";
 import {
   Dialog,
   DialogContent,
@@ -97,7 +98,12 @@ export default function ProfileUpdateRequestsView() {
     closeReviewDialog();
   };
 
-  const getStatusBadge = (status: string) => {
+  // Withdrawn and superseded requests are stored as denied/approved with a fixed note.
+  const getStatusBadge = (status: string, request?: { reviewNotes?: string | null }) => {
+    const outcome = requestOutcome({ status, reviewNotes: request?.reviewNotes ?? null });
+    if (outcome === 'withdrawn' || outcome === 'superseded') {
+      return <Badge variant="outline">{REQUEST_OUTCOME_LABELS[outcome]}</Badge>;
+    }
     switch (status) {
       case 'pending':
         return <Badge className="bg-amber-500 hover:bg-amber-600"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
@@ -145,7 +151,7 @@ export default function ProfileUpdateRequestsView() {
     {
       key: 'status',
       header: 'Status',
-      render: (value: string) => getStatusBadge(value),
+      render: (value: string, request: ProfileUpdateRequest) => getStatusBadge(value, request),
     },
     {
       key: 'requestedAt',

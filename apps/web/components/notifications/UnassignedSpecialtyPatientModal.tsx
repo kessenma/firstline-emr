@@ -95,6 +95,7 @@ const ModalPatientDashboardProvider: React.FC<{
     setPatientPhotos: () => {},
     dashboardNotes: patientData.dashboardNotes || null,
     chartAccessDenied: null,
+    chartLookEndsAt: null,
   };
 
   return (

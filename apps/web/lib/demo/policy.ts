@@ -55,6 +55,8 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  privacySettings:
+    "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
   anesthesiaRecord:
@@ -83,6 +85,8 @@ const WHY = {
   apiClients: "FHIR API clients get keys that read the server: none are registered on a demo",
   cliKeys: "Command-line keys sign in from outside the browser: none are made on a demo",
   fhirApi: "The FHIR API answers registered clients only, and a demo has none",
+  accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
+  accessRetention: "How long the chart access record is kept applies to every visitor: view only",
 } as const;
 
 const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
@@ -116,6 +120,8 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/backups/upload-parts/[uploadId]", "block", WHY.backups),
   read("/api/admin/GET/beta-features", "allow", WHY.betaFeatures),
   read("/api/admin/GET/call-logs", "allow", WHY.people),
+  read("/api/admin/GET/chart-access", "allow", WHY.accessRecord),
+  read("/api/admin/GET/chart-looks", "allow", WHY.accessRecord),
   read("/api/admin/GET/central-notifications", "allow", WHY.announcements),
   read("/api/admin/GET/confirmed-users", "allow", WHY.people),
   read("/api/admin/GET/denied-users", "allow", WHY.people),
@@ -134,6 +140,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/missions", "allow", WHY.missions),
   read("/api/admin/GET/new-users", "allow", WHY.people),
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
+  read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
   read("/api/admin/GET/patient-intake", "allow", WHY.missions),
   read("/api/admin/GET/search-users", "allow", WHY.people),
   read("/api/admin/GET/server-links", "block", WHY.server),
@@ -170,6 +177,8 @@ const ADMIN_RULES: DemoRule[] = [
 
   // ── Writes that are blocked ───────────────────────────────────────────────
   write("/api/admin/POST/deny-existing-users", "block", WHY.lockOut),
+  write("/api/admin/POST/chart-access-retention", "block", WHY.accessRetention),
+  write("/api/admin/POST/end-chart-look", "allow", WHY.accessRecord),
   write("/api/admin/POST/admin-mgmt-add", "block", WHY.lockOut),
   write("/api/admin/POST/admin-mgmt-remove", "block", WHY.lockOut),
   write("/api/admin/POST/sign-out-phones", "block", WHY.lockOut),
@@ -184,6 +193,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/verify-user-code", "block", WHY.accounts),
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
+  write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
   write("/api/admin/POST/backups/create-server", "block", WHY.backups),

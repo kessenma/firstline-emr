@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,7 +38,8 @@ export async function POST(request: NextRequest) {
       .where(eq(missionRequests.id, requestId))
       .then((rows) => rows[0]);
 
-    if (!missionRequest) {
+    // A demo answers a request of another visitor's own account like a missing one.
+    if (!missionRequest || (await isAnotherVisitorsAccount(session.userId, missionRequest.userId))) {
       return NextResponse.json(
         { message: "Request not found" },
         { status: 404 },

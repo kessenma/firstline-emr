@@ -11,9 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { RadioCard } from "@/components/ui/radio-card";
-import { Loader2, ShieldQuestion, UserPlus } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Eye, Loader2, ShieldQuestion, UserPlus } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
+  CHART_LOOK_ACTION_LABEL,
+  CHART_LOOK_EXPLANATION,
+  CHART_LOOK_REASON_MAX,
+  checkLookReason,
   getRolesForAccountType,
   ROLE_LABELS,
   ROLE_DESCRIPTIONS,
@@ -35,8 +41,10 @@ interface RequestChartAccessModalProps {
  * Shown when someone opens a chart they are not cleared for.
  *
  * Patients are never hidden from the dashboard; specialty is enforced here
- * instead. Joining the care team is what grants access, and the resulting
- * `patient_care_team` row is the record of who opened the record.
+ * instead. Two ways in: join the care team (the `patient_care_team` row), or
+ * look at the chart for 24 hours with a reason (POST
+ * /api/patient/{id}/chart-look). Both, and every open, are in the record of
+ * chart access that admins review.
  */
 export function RequestChartAccessModal({
   open,
@@ -53,6 +61,41 @@ export function RequestChartAccessModal({
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lookReason, setLookReason] = useState("");
+  const [looking, setLooking] = useState(false);
+  const [lookError, setLookError] = useState<string | null>(null);
+  // Only doctors are ever refused a chart, and only they get the look.
+  const canLook = accountType === "Doctor";
+  const queryClient = useQueryClient();
+
+  const handleLook = async () => {
+    const reason = checkLookReason(lookReason);
+    if (!reason.ok) {
+      setLookError(reason.message);
+      return;
+    }
+    setLooking(true);
+    setLookError(null);
+    try {
+      const res = await fetch(`/api/patient/${encodeURIComponent(patientId)}/chart-look`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason.reason }),
+      });
+      const body = await res.json().catch(() => null);
+      // 409: the chart opens anyway (joined meanwhile): carry on as granted.
+      if (!res.ok && res.status !== 409) {
+        throw new Error(body?.error ?? "Could not start the 24-hour look");
+      }
+      void queryClient.invalidateQueries({ queryKey: ["myChartLooks"] });
+      onGranted();
+      onOpenChange(false);
+    } catch (err) {
+      setLookError(err instanceof Error ? err.message : "Could not start the 24-hour look");
+    } finally {
+      setLooking(false);
+    }
+  };
 
   const handleJoin = async () => {
     if (!selectedRole) return;
@@ -125,11 +168,47 @@ export function RequestChartAccessModal({
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
+        {canLook && (
+          <div className="border-t border-border pt-4 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <Eye className="h-4 w-4 text-primary" />
+              {CHART_LOOK_ACTION_LABEL}
+            </div>
+            <p className="text-xs text-muted-foreground">{CHART_LOOK_EXPLANATION}</p>
+            <Textarea
+              aria-label="Why you need to look at this chart"
+              placeholder="Reason (required), e.g. covering for the surgeon tonight"
+              value={lookReason}
+              maxLength={CHART_LOOK_REASON_MAX}
+              onChange={(e) => {
+                setLookReason(e.target.value);
+                setLookError(null);
+              }}
+              rows={2}
+            />
+            {lookError && <p className="text-sm text-destructive">{lookError}</p>}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleLook}
+              disabled={looking || !checkLookReason(lookReason).ok}
+            >
+              {looking ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Eye className="h-4 w-4 mr-2" />
+              )}
+              Start 24-hour look
+            </Button>
+          </div>
+        )}
+
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
+            type="button"
             onClick={handleJoin}
             disabled={!selectedRole || joining || availableRoles.length === 0}
           >

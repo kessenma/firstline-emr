@@ -30,6 +30,7 @@ import type { ExistingUserSummary } from '../../../../types/admin';
 import type { AdminUserChanges } from '../../../../utils/adminUserEdit';
 import { UserDetailsModal } from './UserDetailsModal';
 import { Card, CardContent, Input } from '../../../ui';
+import { denyConfirmMessage } from '../../../../utils/admin/denyConfirm';
 
 export const ExistingUsersView: React.FC = () => {
   const colors = useThemeColors();
@@ -268,7 +269,7 @@ export const ExistingUsersView: React.FC = () => {
       <ConfirmDialog
         visible={showDenyDialog}
         title="Move to Denied"
-        message={`Are you sure you want to move ${userToDeny?.firstName} ${userToDeny?.lastName} to denied status? They will need to re-register.`}
+        message={denyConfirmMessage({ name: `${userToDeny?.firstName ?? ''} ${userToDeny?.lastName ?? ''}` })}
         variant="danger"
         confirmLabel="Move to Denied"
         loading={isDenying}

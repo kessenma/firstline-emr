@@ -151,6 +151,9 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(services ? { services } : {}),
     // Offline code list for phones (Q93); absent on older servers (the common list then).
     ...(isPhoneCodeList(o.phoneCodeList) ? { phoneCodeList: o.phoneCodeList } : {}),
+    // Screenshot blocking on patient screens (admin Privacy Settings); absent on older
+    // servers, which phones read as "block".
+    ...(typeof o.blockScreenshots === 'boolean' ? { blockScreenshots: o.blockScreenshots } : {}),
     ...(demo ? { demo } : {}),
     // Beta features the organization switched on (anesthesia plan, D21). Absent on a server
     // from before that work, which reads as "all off".
@@ -172,9 +175,12 @@ export function parseDemoInfo(v: unknown): DemoInfo | undefined {
   const o = v as Record<string, unknown>;
   const roles = o.roles;
   if (!Array.isArray(roles)) return undefined;
+  const entryNote = str(o.entryNote)?.trim();
   return {
     roles: DEMO_ROLES.filter((role) => roles.includes(role)),
     notice: str(o.notice)?.trim() || DEMO_NOTICE,
+    // What entering gives a visitor and when it is cleared; older servers don't send it.
+    ...(entryNote ? { entryNote } : {}),
   };
 }
 
@@ -254,4 +260,12 @@ export function parseCachedOrgProfile(raw: string | null | undefined): CachedOrg
 /** True when the organization has set its own name (not the Firstline fallback). */
 export function hasOrgName(profile: PublicOrgProfile | null | undefined): boolean {
   return !!profile?.name && profile.name.trim().toLowerCase() !== FIRSTLINE_NAME.toLowerCase();
+}
+
+/**
+ * Whether chart, message and media screens keep out of screenshots (services/secureScreen.ts):
+ * yes unless the organisation switched it off. No profile, or an older server: yes.
+ */
+export function blocksScreenshots(profile: PublicOrgProfile | null | undefined): boolean {
+  return profile?.blockScreenshots !== false;
 }

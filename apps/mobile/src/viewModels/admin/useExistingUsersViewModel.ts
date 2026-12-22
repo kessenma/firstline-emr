@@ -7,6 +7,8 @@ import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
 import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
+import { TokenStorage } from '../../services/TokenStorage';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 
 export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
 
@@ -111,10 +113,14 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     { enabled: isInitialized },
   );
 
-  const users = useMemo<ExistingUserSummary[]>(
-    () => (usersQuery.data ?? []).map(mapRowToExistingUser),
-    [usersQuery.data],
-  );
+  // A demo leaves other visitors' own accounts out (docs/features/demo-per-visitor.md);
+  // everywhere else nothing is left out.
+  const users = useMemo<ExistingUserSummary[]>(() => {
+    const viewer = TokenStorage.getUser();
+    return (usersQuery.data ?? [])
+      .map(mapRowToExistingUser)
+      .filter((u) => !hiddenFromDemoViewer(u, viewer));
+  }, [usersQuery.data]);
 
   const error = useMemo<Error | null>(
     () => (isInitialized ? usersQuery.error : new Error(NOT_READY_MESSAGE)),

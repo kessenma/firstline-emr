@@ -4,6 +4,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, Smartphone } from 'lucide-react';
 import { AlertDialog } from "@/components/ui/alert-dialog";
+import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/Table/Table";
@@ -50,6 +51,8 @@ export default function ExistingDoctorsTriageEvacView() {
 
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [phoneSignOutUser, setPhoneSignOutUser] = useState<User | null>(null);
+    // Denying ends sessions and takes the person off care teams and conversations: ask first.
+    const [denyUser, setDenyUser] = useState<User | null>(null);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const [isLogsExpanded, setIsLogsExpanded] = useState(false);
     const [isCallLogsExpanded, setIsCallLogsExpanded] = useState(false);
@@ -207,9 +210,10 @@ export default function ExistingDoctorsTriageEvacView() {
             render: (_: any, user: User) => (
                 <div className="flex gap-2">
                     <Button
-                        onClick={() => handleMoveToDenied(user._id?.toString() || '')}
+                        onClick={() => setDenyUser(user)}
                         variant="outline"
                         size="sm"
+                        aria-label={`Deny ${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()}
                     >
                         <Minus className="w-4 h-4" />
                     </Button>
@@ -448,6 +452,18 @@ export default function ExistingDoctorsTriageEvacView() {
             </Dialog>
 
             {/* Sign out of all phones */}
+            <AlertDialog
+                isOpen={!!denyUser}
+                onClose={() => setDenyUser(null)}
+                title="Deny this account?"
+                description={denyConfirmMessage(`${denyUser?.firstName || ''} ${denyUser?.lastName || ''}`)}
+                actionLabel="Deny"
+                onAction={() => {
+                    const target = denyUser;
+                    setDenyUser(null);
+                    handleMoveToDenied(target?._id?.toString() || (target as any)?.id?.toString() || '');
+                }}
+            />
             <AlertDialog
                 isOpen={!!phoneSignOutUser}
                 onClose={() => setPhoneSignOutUser(null)}

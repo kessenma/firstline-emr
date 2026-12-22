@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { hiddenFromDemoViewer } from "@firstline/shared/demo";
 import { db } from "@/db";
 import {
   patientCareTeam,
@@ -27,6 +28,7 @@ import {
   PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { careTeamChangeRefusal } from "@/lib/patient/careTeamChanges";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -79,7 +81,14 @@ export async function GET(request: NextRequest) {
         patientCareTeam.assignedAt,
       );
 
-    return NextResponse.json({ careTeam });
+    // A demo shows each visitor the seeded clinic and themselves, not other visitors' own
+    // accounts on a shared patient's team (docs/features/demo-per-visitor.md).
+    const viewer = { id: session.userId, email: session.email };
+    return NextResponse.json({
+      careTeam: careTeam.filter(
+        (m) => !hiddenFromDemoViewer({ userId: m.userId, email: m.userEmail }, viewer),
+      ),
+    });
   } catch (error) {
     console.error("[care-team GET] Error:", error);
     return NextResponse.json(
@@ -88,6 +97,9 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+const CARE_TEAM_ROW_NOT_FOUND = () =>
+  NextResponse.json({ error: "Care team record not found" }, { status: 404 });
 
 /**
  * The active-or-removed row `id` with its patient, or a 404 answer. A body that
@@ -138,6 +150,10 @@ export async function POST(request: NextRequest) {
     }
     if (!(await loadChartFacts(patientId))) {
       return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+    }
+    // A demo answers another visitor's own account like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, userId)) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     const refusal = careTeamChangeRefusal(session, await loadCareTeamLeadIds(patientId), {
       kind: "add",
@@ -332,6 +348,8 @@ export async function PATCH(request: NextRequest) {
     // Own row, the patient's lead, or an admin (lib/patient/careTeamChanges.ts).
     const found = await loadRowFor(id, body.patientId);
     if ("response" in found) return found.response;
+    // A demo answers another visitor's place like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, found.row.userId)) return CARE_TEAM_ROW_NOT_FOUND();
     const refusal = careTeamChangeRefusal(
       session,
       await loadCareTeamLeadIds(found.row.patientId),
@@ -428,6 +446,8 @@ export async function DELETE(request: NextRequest) {
     // Own row, the patient's lead, or an admin (lib/patient/careTeamChanges.ts).
     const found = await loadRowFor(id, undefined);
     if ("response" in found) return found.response;
+    // A demo answers another visitor's place like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, found.row.userId)) return CARE_TEAM_ROW_NOT_FOUND();
     const refusal = careTeamChangeRefusal(
       session,
       await loadCareTeamLeadIds(found.row.patientId),

@@ -12,16 +12,18 @@ import { users } from "./users";
 
 // Change type for JSON column
 // Entries written for an account type / specialty request also carry the request id and the
-// decision; a decline keeps old = new and names the value asked for
+// decision; a decline keeps old = new and names the value asked for. Account denials record
+// the rows they removed (`removed`) so a re-approval can put them back
 // (ProfileLogChange in @firstline/shared/user).
 export type ProfileChange = {
   field: string;
   oldValue: any;
   newValue: any;
   requestId?: string;
-  decision?: "approved" | "denied";
+  decision?: "approved" | "denied" | "withdrawn" | "superseded" | "restored" | "notRestored";
   requestedValue?: any;
   reviewNotes?: string | null;
+  removed?: any;
 };
 
 // User Profile Logs table - audit trail for user profile changes

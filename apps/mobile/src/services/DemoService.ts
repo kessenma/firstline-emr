@@ -7,6 +7,7 @@
 import { forgetServer, getActiveBaseUrl } from '../config';
 import { clearDemoMedia } from './demoMedia';
 import { clearLocalData } from './LocalDataGuard';
+import { letDemoVisitorGo } from './demoVisitor';
 import { sessionEvents } from './sessionEvents';
 
 /**
@@ -20,11 +21,18 @@ import { sessionEvents } from './sessionEvents';
  * Unsent changes are dropped without asking: they are made-up data for a server that
  * resets itself.
  *
+ * The visitor's own demo account is let go on the server and its id forgotten here first.
+ *
  * Photos and voice notes the visitor tried (kept on this phone, never uploaded) go first:
  * the list is empty at once, and their files are deleted before this returns.
  */
 export async function leaveDemo(signOut: () => Promise<void>): Promise<void> {
   const mediaCleared = clearDemoMedia();
+
+  // The visitor's own demo account: the server lets it go and this phone forgets its id, so
+  // the next entry starts with a new one (docs/features/demo-per-visitor.md). Waits a few
+  // seconds at most; offline, the account goes by itself after a day without use.
+  await letDemoVisitorGo(getActiveBaseUrl());
 
   // Forget the server before signing out: signing out shows the signed-out screens at
   // once, and that must be "Your organization's address", not the demo's sign-in screen.

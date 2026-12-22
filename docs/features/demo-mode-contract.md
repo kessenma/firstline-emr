@@ -19,6 +19,8 @@ export interface DemoInfo {
   roles: DemoRole[];
   /** One line for the banner. The server words it; clients show it as is. */
   notice: string;
+  /** One line on the demo entry: what is the visitor's and when it is cleared. Optional. */
+  entryNote?: string;
 }
 
 // PublicOrgProfile (packages/shared/src/org/types.ts)
@@ -29,6 +31,9 @@ demo?: DemoInfo | null;
   as "not a demo" and behave exactly as today.
 - Clients never decide by hostname or build type.
 - `notice` today: `"Demo. Made-up patients. Resets every night. Don't enter real data."`
+- `entryNote` (since step A of [demo-per-visitor](./demo-per-visitor.md)): shown under the notice
+  on the web entry card, the phone's demo sign-in panel and the "Try the demo" confirm card. An
+  older server sends none; the clients then show nothing.
 
 ## 2. Entering
 
@@ -37,22 +42,32 @@ demo?: DemoInfo | null;
 | | |
 | --- | --- |
 | Auth | None. Public route. |
-| Body | `{ "role": "admin" }` (`role` optional, defaults to the first in `demo.roles`) |
-| 200 | Exactly the success body of `POST /api/auth/mobile-login`: `{ success: true, authToken, powerSyncToken, user: {...} }`. No `requires2FA`, ever. |
+| Body | `{ "role": "admin", "visitor": "<id>" }` (both optional; `role` defaults to the first in `demo.roles`) |
+| 200 | The success body of `POST /api/auth/mobile-login` plus `visitor`: `{ success: true, authToken, powerSyncToken, user: {...}, visitor }`. No `requires2FA`, ever. |
 | 400 | `{ error }` for a role not in `demo.roles` |
 | 404 | Not a demo server. Same body as any unknown route. |
-| 429 | `{ error: "Too many tries. Wait a minute." }` |
+| 429 | `{ error: "Too many tries. Wait a minute." }`, or 10 new visitors' accounts from one address in an hour |
+| 503 | `{ error: "The demo is busy. Try again in a few minutes." }`: 300 visitors' accounts in use |
 
 - The phone calls this after `switchToServer()` and feeds the result into the same code path a
   password sign-in uses.
 - The web does not call it. The web signs in with NextAuth: `signIn("demo", { role })`, a
   credentials provider that exists only when the server is a demo.
 - Entering may reset the data first (plan D4). A client just waits for the answer; allow 20 s.
-- `role` is one word from `demo.roles` and the only thing a request says about the account. The
-  server maps each role to one seeded account (`lib/demo/session.ts`): `admin` is a triage
-  account with admin rights, `doctor` an approved Doctor account without them. A user id, an
-  e-mail or an account type in its place answers 400. Who a visitor entered as changes nothing
-  in section 3: a blocked request is blocked for every visitor.
+- `role` is one word from `demo.roles`. The server maps each role to one seeded account
+  (`lib/demo/session.ts`): `admin` is a triage account with admin rights, `doctor` an approved
+  Doctor account without them. A user id, an e-mail or an account type in its place answers 400.
+  Who a visitor entered as changes nothing in section 3: a blocked request is blocked for every
+  visitor.
+- `visitor` is the random id that finds the visitor's own copy of that seeded account
+  ([demo-per-visitor](./demo-per-visitor.md)): 22-64 characters of `A-Z a-z 0-9 _ -`. Missing or
+  unknown: a new copy is made and the answer's `visitor` is the id to keep (the phone keeps one per
+  server; the web keeps it in the httpOnly `fl_demo_visitor` cookie, set on the sign-in page).
+
+`POST /api/demo/leave`, body `{ "visitor": "<id>" }`, no auth: `200 { ok: true, left: n }`, `400`
+for a missing or malformed id, `404` when not a demo. The copies of that id are no longer found,
+their sessions end, and the nightly cleanup deletes them. The phone's **Leave the demo** calls it
+(5 s at most; skipped offline) and forgets the id.
 
 ## 3. Blocked actions
 
@@ -95,12 +110,13 @@ requests, which would point a message at an uploaded file, answer the same 403.
 ## 5. Reset
 
 `POST /api/demo/reset`, `Authorization: Bearer <FIRSTLINE_SERVICE_KEY>`.
-`200 { ok: true, reset: true | false, reason?: "locked" | "clean" }`. `404` when not a demo.
+`200 { ok: true, reset: true | false, reason?: "locked" | "clean", visitorsKept? }`. `404` when not a demo.
 `reason: "clean"`: nothing was changed since the last reset and the data is under 20 hours old,
 so the call did nothing (every reset is replayed to syncing phones, so one with nothing to undo
 is skipped). `reason: "locked"`: another reset is running.
 Clients never call it. After a reset every seeded record has the same id as before, and sessions
-stay valid. A record a visitor created is gone: a save to it answers `404` or `409`, and the client
+stay valid. Visitors' own accounts used in the last 24 hours are kept (`visitorsKept`); the others,
+and those left, go with the reset, which the nightly call now also runs for them. A record a visitor created is gone: a save to it answers `404` or `409`, and the client
 shows "The demo was reset. Reload to continue." when `demo` is set.
 
 ## 6. Phone-only rules in demo

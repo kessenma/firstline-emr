@@ -9,6 +9,7 @@ import { eq, inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
+import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,6 +28,11 @@ export async function POST(request: NextRequest) {
         { message: "Mission ID and user IDs are required" },
         { status: 400 },
       );
+    }
+
+    // A demo answers another visitor's own account like a missing one.
+    if (await namesAnotherVisitor(session.userId, userIds)) {
+      return NextResponse.json({ message: "No users found" }, { status: 404 });
     }
 
     // Fetch users to update

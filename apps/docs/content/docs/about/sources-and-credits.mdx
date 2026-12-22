@@ -1,0 +1,98 @@
+---
+title: Sources and credits
+description: Other people's work that Firstline ships or leans on, whose it is and the licence it comes under. The Stanford Emergency Manual, the local anesthetic limit tables, the WHO Surgical Safety Checklist and the code lists.
+---
+
+Firstline uses work that other people made and published. This page lists it: what it is, whose
+it is, where it shows up in Firstline, and the licence it comes under. None of these authors or
+organizations endorse Firstline.
+
+If something is missing here or credited wrongly, please tell us on
+[GitHub](https://github.com/kessenma/firstline-emr/issues).
+
+## Stanford Emergency Manual [#stanford-emergency-manual]
+
+|  |  |
+| --- | --- |
+| What | Emergency Manual: Cognitive aids for perioperative crises, V4.4 |
+| Whose | Stanford Anesthesia Cognitive Aid Program, Stanford University |
+| Licence | [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/) |
+| Their site | [emergencymanual.stanford.edu](https://emergencymanual.stanford.edu/), where the latest version is |
+| In Firstline | The phone app opens it without a connection, from the [anesthesia record](/clinicians/anesthesia/during/#emergency-manual) (beta) |
+
+Stanford asks that it is cited like this:
+
+> Stanford Anesthesia Cognitive Aid Program,* Emergency Manual: Cognitive aids for perioperative
+> crises, Version 4, 2021. See http://emergencymanual.stanford.edu for latest version. Creative
+> Commons BY-NC-ND (https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode).
+> *Goldhaber-Fiebert SN, Austin N, Sultan E, Burian BK, Burden A, Howard SK, Gaba DM, Harrison TK.
+
+What Firstline does with it, and what it doesn't:
+
+- The app carries Stanford's own PDF, **unchanged**: no page is removed, reordered, cropped or
+  translated. The app is only a reader for it.
+- Nothing of the manual is rebuilt as part of Firstline. Its events, steps and doses are not
+  typed into the app or these docs, and the app keeps no search index of its text. You find
+  your way with the manual's own contents page and links.
+- The manual is not part of the anesthesia record, and it was not written or reviewed by
+  Firstline. The record's Beta note is about the record, not about the manual.
+- The copy in the app can be older than Stanford's. Their site has the current one.
+
+The copy the app carries:
+
+|  |  |
+| --- | --- |
+| File | Stanford's "Interactive PDF", `SEM_interactive.pdf`, 60 pages, 5,098,827 bytes. The cover reads "V4.4 2022" |
+| From | `http://web.stanford.edu/dept/anesthesia/em/SEM_interactive.pdf`, linked from the English download page of Stanford's site |
+| Downloaded | 21 December 2026 |
+| SHA-256 | `e997e631d933e8a0df6d81208448409675004aed26e7ee4a70dabc74828aa2e1` |
+| In the repository | <Source path="apps/mobile/src/assets/stanford-emergency-manual/" /> |
+
+<Callout type="warn" title="Not under Firstline's licence">
+  Firstline's code is under the Apache License 2.0. This one file is not: its licence allows
+  **non-commercial use only**, and no changed copy may be passed on. If you build the app
+  yourself for commercial use, leave the file out.
+</Callout>
+
+## Local anesthetic limit tables
+
+The anesthesia record's one check compares the local anesthetic charted in a case with a limit
+table the organization picks. Two published tables can be picked: **LoAD Calc (Geneva)** and
+the **StatPearls table**. Each is named with its source on the
+[limit check](/clinicians/anesthesia/limit-check/#off-until-an-admin-picks-a-table) page and,
+in the app, beside the table itself. The limits are not repeated in these docs.
+
+## WHO Surgical Safety Checklist
+
+The three checklist pauses of the anesthesia record follow the WHO Surgical Safety Checklist.
+The app shows no WHO logo, and its **About the checklist** sheet carries this line:
+
+> Based on the WHO Surgical Safety Checklist, © World Health Organization 2009. All rights reserved.
+
+## Code lists
+
+Firstline comes with three code lists, so a new server can search codes with nothing to load.
+Where each file comes from and how it is built:
+<Source path="apps/web/data/codes/README.md" />.
+
+- **ICD-10-CM** (diagnosis codes): National Center for Health Statistics (NCHS), Centers for
+  Disease Control and Prevention (CDC), with the Centers for Medicare & Medicaid Services
+  (CMS). Using it does not imply their endorsement of Firstline.
+- **LOINC** (codes for vitals and lab results): This material contains content from LOINC
+  (http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical
+  Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under
+  the license at http://loinc.org/license. LOINC® is a registered United States trademark of
+  Regenstrief Institute, Inc.
+- **RxNorm** (medicine names): This product uses publicly available data courtesy of the U.S.
+  National Library of Medicine (NLM), National Institutes of Health, Department of Health and
+  Human Services; NLM is not responsible for the product and does not endorse or recommend
+  this or any other product.
+
+The LOINC and RxNorm notices are also in the built-in staff terms
+([Organization](/admin/organization/)).
+
+## Software
+
+The open-source packages Firstline is built with keep their own licences. They are listed in
+the package files of the repository, and the repository's own notice is
+<Source path="NOTICE" />.
