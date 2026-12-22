@@ -5,8 +5,9 @@
 
 import { db } from "@/db";
 import { patients, users } from "@/db/schema";
-import { eq, ne, type SQL } from "drizzle-orm";
+import { and, eq, ne, type SQL } from "drizzle-orm";
 import { verifySession } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { getBatchUnreadCounts } from "@/lib/telegram-db-helpers";
 import { patientListSelectWithCoordinator } from "@/lib/patient/listFields";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
@@ -70,7 +71,8 @@ async function fetchListWithMessages(where: SQL, label: string): Promise<ServerP
       .select({ ...patientListSelectWithCoordinator, chatId: patients.telegramChatId })
       .from(patients)
       .leftJoin(users, eq(patients.coordinatorId, users.id))
-      .where(where);
+      // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+      .where(and(where, demoSpaceFilter(patients.demoSpace, session)));
 
     const chatIds = rows.map((r) => r.chatId).filter((id): id is string => !!id);
     const unread = chatIds.length > 0 ? await getBatchUnreadCounts(chatIds) : {};

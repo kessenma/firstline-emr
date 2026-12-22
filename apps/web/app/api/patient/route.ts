@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
     const includeDischarged = new URL(request.url).searchParams.get("scope") === "all";
     return await patientListResponse(
       request.url,
+      session,
       includeDischarged ? undefined : ne(patients.status, PatientStatusList.POST_OP_DISCHARGED),
     );
   } catch (error: any) {

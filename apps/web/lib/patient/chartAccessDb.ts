@@ -14,7 +14,7 @@ import {
 } from "@firstline/shared/care-team";
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
 import type { UserSession } from "@/lib/dal";
-import { chartAccessFor, isRefusedSpecialtyChange, type ChartFacts } from "./chartAccess";
+import { chartAccessFor, inSameDemoSpace, isRefusedSpecialtyChange, type ChartFacts } from "./chartAccess";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,6 +23,8 @@ export interface ChartFactsWithName extends ChartFacts {
   lastName: string | null;
   /** The running 24-hour looks at this chart: who, and until when. */
   looks: { userId: string; expiresAt: Date }[];
+  /** Demo servers only: the visitor space the patient belongs to (null: the organization's). */
+  demoSpace: string | null;
 }
 
 /** The 24-hour looks at a patient's chart that are running now. */
@@ -52,6 +54,7 @@ export async function loadChartFacts(patientId: string): Promise<ChartFactsWithN
       careTeam: patients.careTeam,
       firstName: patients.firstName,
       lastName: patients.lastName,
+      demoSpace: patients.demoSpace,
     })
     .from(patients)
     .where(eq(patients.id, patientId))
@@ -72,6 +75,7 @@ export async function loadChartFacts(patientId: string): Promise<ChartFactsWithN
     looks,
     firstName: row.firstName ?? null,
     lastName: row.lastName ?? null,
+    demoSpace: row.demoSpace ?? null,
   };
 }
 
@@ -98,6 +102,7 @@ function viewerOf(session: UserSession) {
     accountType: session.accountType,
     isAdmin: session.isAdmin,
     doctorSpecialty: session.doctorSpecialty,
+    demoSpace: session.demoSpace,
   };
 }
 
@@ -118,6 +123,10 @@ export async function checkChartAccess(
 ): Promise<ChartCheck> {
   const facts = await loadChartFacts(patientId);
   if (!facts) return { status: "missing" };
+  // A demo visitor's own patients exist for that visitor only, and the seeded clinic's for
+  // everyone else (lib/demo/spaces.ts): any other chart is answered as missing. Every space is
+  // null on an organization's server.
+  if (!inSameDemoSpace(session, facts.demoSpace)) return { status: "missing" };
   const result = chartAccessFor(viewerOf(session), facts);
   if (result.allowed) {
     if (result.reason !== "allowed-chart-look") return { status: "allowed", reason: result.reason };

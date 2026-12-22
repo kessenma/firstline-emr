@@ -88,9 +88,9 @@ describe("visitors' own demo accounts", () => {
     expect(hiddenFromDemoViewer({ id: "t", email: "x@clinic.org" }, null)).toBe(false);
   });
 
-  test("the entry line says what is the visitor's and what is shared", () => {
-    expect(DEMO_ENTRY_NOTE).toMatch(/yours alone/);
-    expect(DEMO_ENTRY_NOTE).toMatch(/after a day without use/);
-    expect(DEMO_ENTRY_NOTE).toMatch(/shared with other visitors/);
+  test("the entry line says the demo is the visitor's own and when it is cleared", () => {
+    expect(DEMO_ENTRY_NOTE).toBe("Your demo is yours alone and is cleared after a day without use.");
+    // Patients are the visitor's own copy now: nothing is said to be shared.
+    expect(DEMO_ENTRY_NOTE).not.toMatch(/shared/);
   });
 });

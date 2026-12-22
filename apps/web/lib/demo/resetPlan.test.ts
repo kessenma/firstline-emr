@@ -334,10 +334,11 @@ describe("noticing a change", () => {
           `${route} has ${write}: false`,
         );
       }
-      // Nothing imported that could write on its behalf, bar the read helper below.
+      // Nothing imported that could write on its behalf, bar the read helper below. The demo's
+      // list filter (lib/demo/spaceFilter.ts) only builds a WHERE condition.
       const helpers = [...source.matchAll(/from "(@\/lib\/[^"]+)"/g)]
         .map((m) => m[1])
-        .filter((name) => name !== "@/lib/dal");
+        .filter((name) => name !== "@/lib/dal" && name !== "@/lib/demo/spaceFilter");
       expect(`${route}: ${helpers.join(", ")}`).toBe(
         route === "/api/telegram/unread-messages/batch"
           ? `${route}: @/lib/telegram-db-helpers`

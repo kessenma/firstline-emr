@@ -81,6 +81,8 @@ const WHY = {
   codeListNotice: "Closing the code list reminder: real, on the shared admin account",
   exchangeView: "Data exchange: view only. Lists, settings and made-up charts",
   exchangeFiles: "Data exchange files: imports and exports store files, and a demo stores none",
+  exchangeLookup:
+    "Finds patients across the server for a new job, and a demo starts no jobs (each visitor's patients are their own)",
   openemr: "Reaches an outside OpenEMR server, or sends to one",
   apiClients: "FHIR API clients get keys that read the server: none are registered on a demo",
   cliKeys: "Command-line keys sign in from outside the browser: none are made on a demo",
@@ -230,7 +232,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/data-exchange/jobs/[id]/patient-names", "allow", WHY.exchangeView),
   write("/api/admin/data-exchange/jobs/[id]/step", "block", WHY.exchangeFiles),
   write("/api/admin/data-exchange/jobs/[id]/undo", "block", WHY.exchangeFiles),
-  read("/api/admin/data-exchange/lookup", "allow", WHY.exchangeView),
+  read("/api/admin/data-exchange/lookup", "block", WHY.exchangeLookup),
   read("/api/admin/data-exchange/patients/[ref]/bundle", "allow", WHY.exchangeView),
   read("/api/admin/data-exchange/practitioners", "allow", WHY.exchangeView),
   // The OpenEMR connection: its status is shown; connecting, signing in, checking a

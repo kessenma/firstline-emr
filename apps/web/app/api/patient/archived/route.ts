@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
     }
     return await patientListResponse(
       request.url,
+      session,
       eq(patients.status, PatientStatusList.POST_OP_DISCHARGED),
     );
   } catch (error: any) {

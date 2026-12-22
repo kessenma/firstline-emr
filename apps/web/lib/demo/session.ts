@@ -7,7 +7,7 @@
 //
 //   rate limit per address → reset if the demo has been quiet → find the
 //   visitor's own account by their random id, or make a copy of the role's
-//   seeded account (within the limits) → note the entry.
+//   seeded account and of the patients (within the limits) → note the entry.
 //
 // What a visitor may ask for (a role alone, the entry's choices, or their last account again)
 // is read in ./entryChoice. The choices are set on the visitor's own copy and nowhere else.
@@ -34,6 +34,7 @@ import { hashAddress, hashVisitorKey } from "./visitorRules";
 import {
   addressKey,
   applyChoiceToCopy,
+  ensureVisitorSpace,
   findLastVisitorCopy,
   findVisitorCopy,
   makeVisitorCopy,
@@ -136,6 +137,8 @@ export async function enterDemo(
 
   if (choice.resume) {
     const last = key ? await findLastVisitorCopy(hashVisitorKey(key)) : null;
+    // As below: an account made before visitors had their own patients gets its space now.
+    if (last) await ensureVisitorSpace(hashVisitorKey(key!), now);
     const user = last ? await loadDemoAccount(last.userId) : null;
     if (!last || !user || !user.authorized) {
       return { ok: false, status: 410, error: DEMO_NOTHING_TO_RESUME };
@@ -148,6 +151,8 @@ export async function enterDemo(
   const { role } = choice;
   let copy = key ? await findVisitorCopy(hashVisitorKey(key), role) : null;
   if (copy) {
+    // An account made before visitors had their own patients gets its space now.
+    await ensureVisitorSpace(hashVisitorKey(key!), now);
     await applyChoiceToCopy(copy.userId, choice, now);
     const user = await loadDemoAccount(copy.userId);
     if (user && !demoAccountProblem(choice, user)) {

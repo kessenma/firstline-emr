@@ -416,3 +416,9 @@ They are fixed in their own branches after Kyle says go.
   with it off). web 2767 → 2768 pass, 0 fail; jest 1538 → 1549 passed, failing suites App and
   SharedComponents before and after; shared 654 → 656; types 0 errors (web: the known
   `migrate-license-keys` one).
+- 2026-12-22: demo visitors' own patients (`feat/demo-own-patients`, demo step B): each demo
+  visitor gets a copy of the made-up patients and charts that only their own admin and doctor
+  accounts see, on the web and on phones, kept while in use and deleted with the visitor.
+  Migration 0090 (`demo_space`, filled by triggers, NULL on every organization's server), four
+  demo-only sync buckets and a `demo_space IS NULL` filter on the shared ones. The entry note now
+  reads "Your demo is yours alone and is cleared after a day without use."

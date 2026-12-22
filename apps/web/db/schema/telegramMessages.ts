@@ -10,10 +10,13 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { telegramThreads, messageTypeEnum } from "./telegramThreads";
+import { demoSpace } from "./demoSpace";
 
 export const telegramMessages = pgTable(
   "telegram_messages",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     threadId: uuid("thread_id")
       .notNull()

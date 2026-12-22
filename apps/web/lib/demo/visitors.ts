@@ -1,36 +1,43 @@
 // apps/web/lib/demo/visitors.ts
 //
-// A demo account of one's own (docs/features/demo-per-visitor.md). On entry a visitor gets a
-// copy of the seeded account of the role they picked (amira for "admin", sara for "doctor"),
-// found again by the random id their browser or phone keeps. The patients stay shared with
-// every other visitor and are reset every night as before; only the account is the visitor's.
+// A demo of one's own (docs/features/demo-per-visitor.md). On entry a visitor gets a copy of
+// the seeded account of the role they picked (amira for "admin", sara for "doctor"), found again
+// by the random id their browser or phone keeps, and a space: their own copy of the made-up
+// patients and charts (lib/demo/spaces.ts), shared by the visitor's admin and doctor accounts.
 //
 //   copy        users row (same names, details and rights as the template, its own e-mail),
 //               its user_settings and, for the admin, its admins row
-//   links       the template's care-team places and notifications, copied for the visitor;
+//   space       made with the visitor's first account; a later account of the same visitor
+//               takes over its template's places in it
+//   links       the template's notifications (those about a patient point at the patient's copy);
 //               made again after every reset, which wipes them with the shared data
-//   cleanup     the reset keeps the accounts of visitors who used the demo in the last 24 hours
-//               and deletes every other copy (lib/demo/reset.ts); the nightly call runs it
+//   cleanup     the reset keeps the accounts and spaces of visitors who used the demo in the last
+//               24 hours and deletes every other copy (lib/demo/reset.ts); the nightly call runs it
 //
 // Nothing here runs on a server that isn't a demo: every caller checks isDemo() first.
 
-import { and, desc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { DemoRole } from "@firstline/shared/demo";
-import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { db } from "@/db/connection";
 import {
   admins,
   demoState,
   demoVisitors,
-  patientCareTeam,
-  patients,
+  notifications,
   userNotifications,
   userSettings,
   users,
 } from "@/db/schema";
 import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
 import type { LastCopyFacts } from "./visitorCheck";
+import {
+  adoptAccountInSpace,
+  copyTemplateIntoSpace,
+  demoCopyId,
+  newSpaceId,
+  type AccountSwap,
+} from "./spaces";
 import {
   demoDay,
   newAddressKey,
@@ -301,6 +308,9 @@ export async function makeVisitorCopy(args: {
 
     const userId = randomUUID();
     const email = visitorEmail(role, visitor.id);
+    // The visitor's other account (the other role), if any, already has a space: join it.
+    const joined = keyHash ? await spaceOfVisitorKey(tx, keyHash) : null;
+    const space = joined ?? newSpaceId();
     await tx.insert(users).values({
       ...template,
       ...(choice?.accountType ? { accountType: choice.accountType } : {}),
@@ -308,6 +318,7 @@ export async function makeVisitorCopy(args: {
       id: userId,
       email,
       demoVisitorId: visitor.id,
+      demoSpace: space,
       tokenVersion: 0,
       webSessionVersion: 0,
       lastLogin: now,
@@ -339,97 +350,76 @@ export async function makeVisitorCopy(args: {
       await setCopyAdminRights(tx, userId, true, now);
     }
 
-    await linkVisitorCopies(tx, [{ userId, templateId }]);
+    const swap: AccountSwap = { templateId, copyId: userId };
+    if (joined) await adoptAccountInSpace(tx, space, swap);
+    else await copyTemplateIntoSpace(tx, space, [swap]);
+    await linkVisitorCopies(tx, [{ userId, templateId, space }]);
     return { ok: true, visitorId: visitor.id, userId };
   });
 }
 
-/**
- * Give each copy the template's places in the shared data: its care-team memberships (never as
- * the lead, so a patient never gets a second lead surgeon) and its notifications with their
- * read state. Run when a copy is made and again after every reset, which wipes these rows with
- * the rest of the shared data.
- */
-export async function linkVisitorCopies(
-  tx: Tx,
-  pairs: ReadonlyArray<{ userId: string; templateId: string }>,
-): Promise<void> {
-  const touchedPatients = new Set<string>();
-  const byTemplate = new Map<string, string[]>();
-  for (const { userId, templateId } of pairs) {
-    byTemplate.set(templateId, [...(byTemplate.get(templateId) ?? []), userId]);
-  }
-
-  for (const [templateId, copies] of byTemplate) {
-    const places = await tx
-      .select()
-      .from(patientCareTeam)
-      .where(and(eq(patientCareTeam.userId, templateId), isNull(patientCareTeam.removedAt)));
-    const notes = await tx
-      .select()
-      .from(userNotifications)
-      .where(eq(userNotifications.userId, templateId));
-    for (const userId of copies) {
-      if (places.length > 0) {
-        await tx.insert(patientCareTeam).values(
-          places.map((p) => ({
-            patientId: p.patientId,
-            userId,
-            role: p.role,
-            isLead: false,
-            assignedAt: p.assignedAt,
-            assignedBy: p.assignedBy,
-          })),
-        );
-        for (const p of places) touchedPatients.add(p.patientId);
-      }
-      if (notes.length > 0) {
-        await tx.insert(userNotifications).values(
-          notes.map((n) => ({
-            userId,
-            notificationId: n.notificationId,
-            read: n.read,
-            readAt: n.readAt,
-            dismissed: n.dismissed,
-            dismissedAt: n.dismissedAt,
-            createdAt: n.createdAt,
-          })),
-        );
-      }
-    }
-  }
-
-  for (const patientId of touchedPatients) await copyCareTeamToPatient(tx, patientId);
+/** The space of a visitor's accounts still in use, found by the visitor id's hash. */
+async function spaceOfVisitorKey(tx: Tx, keyHash: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ space: users.demoSpace })
+    .from(users)
+    .innerJoin(demoVisitors, eq(users.demoVisitorId, demoVisitors.id))
+    .where(
+      and(eq(demoVisitors.keyHash, keyHash), isNull(demoVisitors.leftAt), isNotNull(users.demoSpace)),
+    )
+    .limit(1);
+  return row?.space ?? null;
 }
 
 /**
- * The patient row's copy of its care team (what the chart screens read), rebuilt from
- * patient_care_team as lib/server/syncCareTeamToPatient.ts does, inside the caller's
- * transaction. Other visitors' accounts in it are left out when shown
- * (isOtherDemoVisitor in @firstline/shared/demo).
+ * Give each copy the template's notifications with their read state. A notification about a
+ * patient points at that patient's copy in the visitor's space (one copy of the notification per
+ * space, shared by the visitor's accounts). Run when a copy is made and again after every reset,
+ * which wipes these rows with the rest of the shared data.
  */
-async function copyCareTeamToPatient(tx: Tx, patientId: string): Promise<void> {
-  const members = await tx
-    .select({
-      userId: patientCareTeam.userId,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      email: users.email,
-      role: patientCareTeam.role,
-      isLead: patientCareTeam.isLead,
-    })
-    .from(patientCareTeam)
-    .innerJoin(users, eq(patientCareTeam.userId, users.id))
-    .where(and(eq(patientCareTeam.patientId, patientId), isNull(patientCareTeam.removedAt)));
-  const careTeam: CareTeamMemberJSON[] = members.map((m) => ({
-    userId: m.userId,
-    firstName: m.firstName || "",
-    lastName: m.lastName || "",
-    email: m.email || "",
-    role: m.role,
-    isLead: m.isLead,
-  }));
-  await tx.update(patients).set({ careTeam }).where(eq(patients.id, patientId));
+export async function linkVisitorCopies(
+  tx: Tx,
+  pairs: ReadonlyArray<{ userId: string; templateId: string; space: string | null }>,
+): Promise<void> {
+  for (const { userId, templateId, space } of pairs) {
+    const links = await tx
+      .select()
+      .from(userNotifications)
+      .where(eq(userNotifications.userId, templateId));
+    if (links.length === 0) continue;
+    const ids = [...new Set(links.map((l) => l.notificationId))];
+    const originals = await tx.select().from(notifications).where(inArray(notifications.id, ids));
+    const target = new Map<string, string>();
+    for (const n of originals) {
+      if (!space || !n.patientId) {
+        target.set(n.id, n.id);
+        continue;
+      }
+      const copyId = demoCopyId(space, n.id);
+      const patientCopy = demoCopyId(space, n.patientId);
+      await tx
+        .insert(notifications)
+        .values({
+          ...n,
+          id: copyId,
+          patientId: patientCopy,
+          redirectTo: n.redirectTo ? n.redirectTo.split(n.patientId).join(patientCopy) : n.redirectTo,
+        })
+        .onConflictDoNothing();
+      target.set(n.id, copyId);
+    }
+    await tx.insert(userNotifications).values(
+      links.map((n) => ({
+        userId,
+        notificationId: target.get(n.notificationId) ?? n.notificationId,
+        read: n.read,
+        readAt: n.readAt,
+        dismissed: n.dismissed,
+        dismissedAt: n.dismissedAt,
+        createdAt: n.createdAt,
+      })),
+    );
+  }
 }
 
 /** SQL for "copies still in use at `now`": not left, used within the last day. */
@@ -458,19 +448,84 @@ export function visitorAwareDeletes(now: Date): Record<string, SQL> {
 
 /** After a reset seeded again: give the copies still in use their links back. */
 export async function relinkLiveVisitors(tx: Tx, now: Date): Promise<number> {
-  const rows = rowsOf<{ user_id: string; role: string }>(
+  const rows = rowsOf<{ user_id: string; role: string; demo_space: string | null }>(
     await tx.execute(sql`
-      select u.id as user_id, v.role
+      select u.id as user_id, v.role, u.demo_space
         from users u join demo_visitors v on v.id = u.demo_visitor_id
        where v.left_at is null and v.last_seen_at > ${visitorIdleCutoff(now)}
     `),
   );
   const pairs = rows.flatMap((r) => {
     const templateId = templateAccountId(r.role as DemoRole);
-    return templateId ? [{ userId: r.user_id, templateId }] : [];
+    return templateId ? [{ userId: r.user_id, templateId, space: r.demo_space }] : [];
   });
   await linkVisitorCopies(tx, pairs);
   return pairs.length;
+}
+
+/**
+ * Copies still in use that have no space yet (made before spaces existed): one new space per
+ * visitor id, holding a copy of the template with each of the visitor's accounts in place of
+ * its seeded one. `keyHash` limits it to one visitor. Answers how many spaces were made.
+ */
+export async function giveSpacesToLiveCopies(
+  tx: Tx,
+  now: Date,
+  keyHash: string | null = null,
+): Promise<number> {
+  const rows = rowsOf<{ user_id: string; role: string; key_hash: string | null; visitor_id: string }>(
+    await tx.execute(sql`
+      select u.id as user_id, v.role, v.key_hash, v.id as visitor_id
+        from users u join demo_visitors v on v.id = u.demo_visitor_id
+       where u.demo_space is null
+         and v.left_at is null and v.last_seen_at > ${visitorIdleCutoff(now)}
+         ${keyHash ? sql`and v.key_hash = ${keyHash}` : sql``}
+       order by v.created_at
+    `),
+  );
+  // Copies sharing a visitor id share a space; a copy without an id has its own.
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const group = r.key_hash ?? `copy:${r.visitor_id}`;
+    groups.set(group, [...(groups.get(group) ?? []), r]);
+  }
+  let made = 0;
+  for (const [group, members] of groups) {
+    const existing = group.startsWith("copy:") ? null : await spaceOfVisitorKey(tx, group);
+    const space = existing ?? newSpaceId();
+    const swaps: AccountSwap[] = members.flatMap((m) => {
+      const templateId = templateAccountId(m.role as DemoRole);
+      return templateId ? [{ templateId, copyId: m.user_id }] : [];
+    });
+    for (const m of members) {
+      await tx.update(users).set({ demoSpace: space }).where(eq(users.id, m.user_id));
+    }
+    if (existing) {
+      for (const swap of swaps) await adoptAccountInSpace(tx, space, swap);
+    } else {
+      await copyTemplateIntoSpace(tx, space, swaps);
+      made += 1;
+    }
+  }
+  return made;
+}
+
+/**
+ * A visitor entering again with an account made before spaces existed: give it one now (the
+ * reset does the same for every such account). Under the visitor lock, like making a copy.
+ */
+export async function ensureVisitorSpace(keyHash: string, now: Date): Promise<void> {
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .innerJoin(demoVisitors, eq(users.demoVisitorId, demoVisitors.id))
+    .where(and(eq(demoVisitors.keyHash, keyHash), isNull(demoVisitors.leftAt), isNull(users.demoSpace)))
+    .limit(1);
+  if (!row) return;
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${VISITOR_LOCK_KEY})`);
+    await giveSpacesToLiveCopies(tx, now, keyHash);
+  });
 }
 
 /** Copies the next reset deletes: left, or unused for a day. */

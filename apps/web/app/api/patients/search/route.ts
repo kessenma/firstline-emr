@@ -3,6 +3,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { patientListSelect } from "@/lib/patient/listFields";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { eq, ilike, desc, sql, and, or, gte, lte, isNotNull, isNull } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export async function GET(request: NextRequest) {
     const dateFrom = searchParams.get("dateFrom");
     const dateTo = searchParams.get("dateTo");
 
-    const conditions: any[] = [];
+    // On a demo, a visitor finds their own copies only (lib/demo/spaceFilter.ts).
+    const conditions: any[] = [demoSpaceFilter(patients.demoSpace, session)];
 
     // ID search (exact match)
     if (id) {

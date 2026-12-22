@@ -1,12 +1,15 @@
 // db/schema/admins.ts
 import { pgTable, uuid, varchar, timestamp, index } from 'drizzle-orm/pg-core';
 import { users } from './users';
+import { demoSpace } from './demoSpace';
 
 // Admins table
 export const admins = pgTable(
   'admins',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' })

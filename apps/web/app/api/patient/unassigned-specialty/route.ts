@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
     }
     return await patientListResponse(
       request.url,
+      session,
       and(
         eq(patients.hasSpecialtyWithoutDoctors, true),
         ne(patients.status, "Post-Op / Discharged"),

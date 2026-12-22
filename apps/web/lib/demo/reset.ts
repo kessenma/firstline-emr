@@ -11,8 +11,9 @@
 //   reset      marker present: one transaction that empties the wiped tables
 //              (resetPlan.ts), seeds again with the same ids and updates the
 //              marker. If anything fails the old data stays. Visitors' own
-//              accounts used in the last day are kept and linked again; every
-//              other copy goes (lib/demo/visitors.ts).
+//              accounts and patients (spaces) used in the last day are kept and
+//              linked again; every other copy goes (lib/demo/visitors.ts,
+//              lib/demo/spaces.ts).
 //
 // Both hold a transaction-level advisory lock, so a second call at the same
 // moment does nothing and says so.
@@ -49,9 +50,11 @@ import {
   type ResetReason,
 } from "./resetPlan";
 import { SEED_VERSION, seedDemo, type SeedTx } from "./seed";
+import { putBackSpaces, setAsideSpaces, withChartAccessDeferred } from "./spaces";
 import {
   addressKey,
   countExpiredVisitors,
+  giveSpacesToLiveCopies,
   relinkLiveVisitors,
   visitorAwareDeletes,
 } from "./visitors";
@@ -198,13 +201,21 @@ async function runLocked(
     }
 
     if (due(state) === null) return { outcome: skipped };
-    await wipe(tx, now);
-    await seed(tx);
-    const visitorsKept = await relinkLiveVisitors(tx, now);
-    await tx
-      .update(demoState)
-      .set({ seedVersion: SEED_VERSION, lastResetAt: now })
-      .where(sql`${demoState.id} = 1`);
+    // Which charts each phone holds (sync_scope, patient_access) is worked out once at the end
+    // instead of by a trigger per row: thousands of rows change here.
+    const visitorsKept = await withChartAccessDeferred(tx, null, async () => {
+      // Visitors' own patients (lib/demo/spaces.ts): the spaces still in use survive the reset.
+      await setAsideSpaces(tx, now);
+      await wipe(tx, now);
+      await seed(tx);
+      await tx
+        .update(demoState)
+        .set({ seedVersion: SEED_VERSION, lastResetAt: now })
+        .where(sql`${demoState.id} = 1`);
+      await putBackSpaces(tx);
+      await giveSpacesToLiveCopies(tx, now);
+      return relinkLiveVisitors(tx, now);
+    });
     return { outcome: "reset", bootstrapped: false, visitorsKept };
   });
   if (result.outcome === "reset") afterReset();

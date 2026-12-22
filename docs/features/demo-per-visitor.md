@@ -1,13 +1,13 @@
-# Demo: an account of one's own (and, later, patients of one's own)
+# Demo: an account and patients of one's own
 
 Companion to [the demo plan](./demo-mode-plan.md), [the contract](./demo-mode-contract.md) and
 [the testing checklist](./demo-mode-testing.md). Kyle's ask: each demo visitor gets their own pseudo
 account and their own experience, instead of two shared seeded accounts that every visitor changes
 for everyone until the nightly reset.
 
-Status (21 Dec 2026, branch `feat/demo-per-visitor`): **step A built** (an account per visitor),
-**step B measured in a throwaway spike, not built** (patients per visitor). Findings and the
-recommendation for B are at the end.
+Status (22 Dec 2026): **step A built** (an account per visitor, `feat/demo-per-visitor`, migration
+0086) and **step B built** (a copy of the patients per visitor, `feat/demo-own-patients`,
+migration 0090). The spike that preceded B and how B was built are at the end.
 
 ## Decisions (Kyle, 21 Dec 2026)
 
@@ -57,8 +57,9 @@ recommendation for B are at the end.
 - A `users` row copied from the template (same names, account type, specialties, approval), with its
   own id, an e-mail at `visitor.demo.firstline.local` (never a real address) and
   `users.demo_visitor_id`. Its `user_settings`, and for the admin its `admins` row.
-- Links into the shared data: the template's care-team places (never as the lead, so no patient
-  gets a second lead surgeon) with the patient row's copy of its care team rebuilt, and the
+- Links into the seeded data: the template's care-team places (in step A never as the lead; from
+  step B on the places are in the visitor's own copy of the patients, lead included) with the
+  patient row's copy of its care team rebuilt, and the
   template's notifications with their read state.
 - Made inside one transaction under an advisory lock, so the limits hold when many enter at once.
 
@@ -104,10 +105,8 @@ of running 24-hour looks. The seeded account a visitor's own was copied from is 
 those lists too (the visitor is that person here, so the name would show twice). Anyone who isn't a
 visitor (the reviewer account; every organization's server) sees no difference.
 
-Sync is unchanged: demo phones still receive other visitors' copies in `users` (and admin phones
-their `admins`, `user_settings` and requests rows); the phone leaves them out when showing lists.
-Leaving them out of the sync itself means changing shared buckets, which every install would
-download again; that belongs in step B's demo-only rules file.
+Sync in step A was unchanged (phones received other visitors' accounts and hid them). Step B
+leaves them out of the sync itself: see "Sync" under step B.
 
 ### Actions by id
 
@@ -126,8 +125,9 @@ each of these routes on the rule. Off a demo the checks answer at once without a
 The profile's `demo` field gains `entryNote` (contract section 1), shown on the web entry card, the
 phone's demo sign-in panel and the "Try the demo" confirm card:
 
-> Your demo account is yours alone and is cleared after a day without use. The patients are shared
-> with other visitors and reset every night.
+> Your demo is yours alone and is cleared after a day without use.
+
+(Step A said the patients were shared and reset every night; step B made that untrue.)
 
 Older servers send no `entryNote`; the clients then show nothing.
 
@@ -196,12 +196,96 @@ If the effort isn't worth it now, step A stands on its own: the account, profile
 requests and approvals are the visitor's; patients, notes and intake messages stay shared and are
 reset every night, and the entry note says so.
 
+## Step B: what was built
+
+Kyle said go (EA36). The production check came first: one web container serves both
+`app.firstline.care` and `demo.firstline.care` with `DEMO_MODE=true`, on one Postgres database and
+one PowerSync service (`sync.firstline.care`). A demo-only rules file was therefore not possible
+(condition 1 of the spike), and neither was row-level security without changing the roles of
+that shared database (condition 2). B is built with explicit filters and one rules file instead,
+arranged so that a server that isn't a demo behaves exactly as before.
+
+### The space (`apps/web/lib/demo/spaces.ts`, migration 0090)
+
+- `demo_space uuid` (NULL by default) on the accounts (`users`, `admins`, `user_settings`) and on
+  every table a chart is made of: patients, notes and their edits, list items, visits and
+  readings, orders and prescriptions, media, calls, care team and its conflicts, the anesthesia
+  record's tables, Telegram threads, their messages, participants and follow-ups
+  (`SPACE_TABLES`). Every row of an organization's server, and every seeded row of the demo,
+  has NULL.
+- Database triggers (`db/migrations/demo_spaces.sql`) fill it on insert: a patient takes its
+  creator's space and keeps it for good; a chart row takes its patient's; a Telegram row its
+  thread's; an admin or settings row its account's. No code path can forget it, and no request
+  can choose it.
+- A visitor's first account (admin or doctor) makes the space: a copy of every seeded patient and
+  chart row, with ids derived from the space and the original id (`demo_copy_id`, the same in SQL
+  and TypeScript), new record numbers, no Telegram chat ids, and the template account's places
+  (care team, case staff, authorship) given to the visitor's account. The visitor's second account
+  joins the same space and takes over its template's places. About 50 ms per visitor; 300
+  visitors: 41 MB of database, slowest entry 132 ms.
+- The reset keeps the spaces of visitors in use, edits included (set aside, seed, put back), and
+  drops the others with their accounts. With 300 spaces it took 2.0 s. A copy and the reset
+  hold the chart rule's triggers for their transaction and work out who holds what once at the
+  end (`firstline.chart_access_deferred`, `chart_access_refresh`).
+- An account made before step B gets its space at its next entry (or the next reset).
+
+### Who sees what
+
+- **The chart rule** (`lib/patient/chartAccess.ts`, `chart_sync_scope.sql`): a chart in another
+  space answers as missing (404), on the web and in `patient_access`. A visitor's accounts have
+  sync scope `chart`: their admin holds every chart of their space (reason `space`), their doctor
+  the charts the rule opens for sara's copy (care team, specialty, case), within the space.
+  Accounts without a space (the reviewer, the seeded staff, everyone on an organization's server)
+  hold what they held before and nothing of any space.
+- **Web lists** (`lib/demo/spaceFilter.ts`): patient lists and searches, archived and unassigned
+  lists, the admin's patient search, delete, order and conflict lists, follow-ups, unread counts,
+  statistics and the image owner lookup add `demo_space = <the visitor's>` or, for everyone
+  else, `demo_space IS NULL` (every row on an organization's server).
+- **Data exchange**: a chart bundle by id keeps to the account's space; the server-wide patient
+  lookup (for new jobs, which a demo never starts) is blocked on a demo.
+
+### Sync
+
+One rules file serves every install (`apps/powersync-server/config/sync-rules.yaml`):
+
+- The shared buckets send rows without a space only (`AND demo_space IS NULL` in their data
+  queries). On an organization's server that is every row: the buckets hold what they held, as
+  the before/after stream comparison below shows.
+- `global` and `org_reference` leave visitors' own accounts out (they carry the seeded clinic's
+  patients). The other per-user buckets (`user_data`, `user_care_team`, messages, `chart`) need no
+  change: they are keyed by the account or by `patient_access`, which keeps to the space.
+- Four demo buckets, each with `demo_space IS NOT NULL` in its parameter query, so they never
+  exist where no account has a space: `demo_space` (the space's patient list and its two
+  accounts), `demo_space_admin` (care teams and conflicts, settings and admin rows, Telegram of
+  the space, for its admin), `demo_admin` (the seeded clinic's people and admin lists without its
+  patients) and `demo_org` (missions and the anesthesia lists). Their column lists match the
+  shared buckets' (tests), since PowerSync keeps one copy of a row sent by several buckets.
+- No row-level security, so the replication role needs nothing new.
+
+The rules change makes every phone download its buckets once (as any rules change does), and
+PowerSync must be redeployed with the new file after the web deploy.
+
+### Checked
+
+- `lib/demo/spaces.db.test.ts` (scratch Postgres, `DEMO_SPACES_TEST_DATABASE_URL`): a full copy
+  per visitor, chart rows pointing at the space's own patients, `patient_access` per account
+  (admin: the whole space; doctor: sara's charts copied; reviewer and sara unchanged; no account
+  holds another space's chart), two visitors share nothing, by-id 404s, lists, new patients and
+  notes land in the creator's space, a reset keeps a used space with its edits and drops a left
+  one, an account from before step B gets a space.
+- `lib/demo/spaceSyncRules.test.ts`: every shared bucket filters spaced tables, the demo buckets
+  need a space, the same columns as the shared buckets.
+- Organization servers: on a local PowerSync stack, the stream of each of the 10 seeded accounts
+  under main's rules and database and under this branch's (fresh install) held the same rows
+  (same tables and ids per account; only fields relative to the seeding time differed).
+- A local demo on that stack: two visitors (admin and doctor each) and the reviewer, over the API
+  and the sync stream: each visitor saw only their own 16 copies, the reviewer only the 16
+  seeded patients, nobody another visitor's account.
+
 ## What is left
 
-- Not seen on the live demo: it runs `main`, so nothing of step A is there until this branch is
-  merged and deployed (migration 0086 applies on deploy).
-- The phone's entry note and "Leave the demo" against a server with step A: see the testing
-  checklist for what was checked where.
-- Demo phones still receive other visitors' account rows through sync (hidden in the app).
-- Statistics (doctor specialty counts) and the call log still count every visitor's copy.
-- Step B, if Kyle says go.
+- Statistics (doctor specialty counts) and the call log still count every visitor's account.
+- Pages that read whole tables for the admin (backups, data exchange job lists) show the seeded
+  clinic and are blocked or read-only on a demo as before; they don't know about spaces.
+- PowerSync storage grows with spaces and keeps old copies until compacted; the spike measured
+  about 0.3 MB per space.

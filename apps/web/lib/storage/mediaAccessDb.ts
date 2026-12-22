@@ -39,6 +39,7 @@ async function patientFacts(patientId: string): Promise<PatientAccessFacts | nul
     careTeam: facts.careTeam,
     careTeamUserIds: facts.careTeamUserIds,
     lookUserIds: facts.lookUserIds,
+    demoSpace: facts.demoSpace,
   };
 }
 

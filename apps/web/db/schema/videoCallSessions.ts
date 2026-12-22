@@ -21,6 +21,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // pending  — invite minted, nobody has joined yet
 // active   — at least one participant is connected
@@ -38,6 +39,8 @@ export const videoCallStatusEnum = pgEnum("video_call_status", [
 export const videoCallSessions = pgTable(
   "video_call_sessions",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
 
     patientId: uuid("patient_id")

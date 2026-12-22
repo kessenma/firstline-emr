@@ -233,7 +233,9 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
     expect(new Set(queries.map(q => q.bucket))).toEqual(
       new Set(['user_data', 'user_care_team', 'global', 'reference_data', 'medication_orders',
         'user_internal_messaging', 'user_telegram_messaging', 'staff_directory', 'chart_media',
-        'clinical_lists', 'anesthesia_record', 'org_reference', 'chart']),
+        'clinical_lists', 'anesthesia_record', 'org_reference', 'chart',
+        // Demo servers only: a visitor's own space (docs/features/demo-per-visitor.md).
+        'demo_space', 'demo_space_admin', 'demo_admin', 'demo_org']),
     );
     expect(queries.some(q => q.bucket === 'reference_data' && q.table === 'notes')).toBe(true);
   });
@@ -293,11 +295,14 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
 
   it('sends the patient list (list columns and has_telegram) to every approved account', () => {
     const list = queries.filter(q => q.table === 'patient_list');
-    expect(list.map(q => q.bucket)).toEqual(['org_reference']);
-    expect(list[0].columns).toContain('has_telegram');
-    expect([...list[0].columns].sort()).toEqual([...declaredColumns('patient_list')].sort());
-    for (const c of ['email', 'phone', 'telegram_chat_id', 'diagnosis', 'dob']) {
-      expect(list[0].columns).not.toContain(c);
+    // org_reference on every server; demo_space carries a demo visitor's own list instead.
+    expect(list.map(q => q.bucket)).toEqual(['org_reference', 'demo_space']);
+    for (const q of list) {
+      expect(q.columns).toContain('has_telegram');
+      expect([...q.columns].sort()).toEqual([...declaredColumns('patient_list')].sort());
+      for (const c of ['email', 'phone', 'telegram_chat_id', 'diagnosis', 'dob']) {
+        expect(q.columns).not.toContain(c);
+      }
     }
   });
 

@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 export const listItemKindEnum = pgEnum("list_item_kind", [
   "problem",
@@ -40,6 +41,8 @@ export const listItemSourceEnum = pgEnum("list_item_source", [
 export const patientListItems = pgTable(
   "patient_list_items",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .references(() => patients.id, { onDelete: "cascade" })

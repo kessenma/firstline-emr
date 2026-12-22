@@ -43,9 +43,12 @@ function dataQueries(text: string): Map<string, string> {
   return out;
 }
 
+// demo_space is server-only: which space a row belongs to decides its bucket, phones never need it
+// (docs/features/demo-per-visitor.md).
 const columnsOf = (table: PgTable) =>
   Object.values(getTableColumns(table))
     .map((c) => c.name)
+    .filter((name) => name !== "demo_space")
     .sort();
 
 const tableByName = new Map<string, PgTable>();
@@ -91,7 +94,7 @@ describe("the anesthesia record on phones (sync rules)", () => {
     for (const query of record.values()) {
       expect(query).not.toMatch(/\b(JOIN|ORDER BY|LIMIT|GROUP BY)\b/i);
       expect(query.match(/\bSELECT\b/gi)).toBeNull();
-      expect(query).toMatch(/WHERE bucket\.anes_id = 'anesthesia'$/);
+      expect(query).toMatch(/WHERE bucket\.anes_id = 'anesthesia' AND demo_space IS NULL$/);
     }
     for (const t of CASE_TABLES) expect(chart.get(t)).toMatch(/WHERE patient_id = bucket\.patient_id$/);
     for (const t of ORG_LISTS) expect(org.get(t)).toMatch(/WHERE bucket\.org_id = 'org'$/);
@@ -108,8 +111,16 @@ describe("the anesthesia record on phones (sync rules)", () => {
     for (const t of CASE_TABLES) expect(chart.get(t)).not.toContain("entered_in_error");
   });
 
+  test("a demo visitor gets the organization's lists in demo_org, the same queries", () => {
+    const demoOrg = dataQueries(bucket("demo_org"));
+    for (const t of ORG_LISTS) expect(demoOrg.get(t)).toBe(org.get(t));
+  });
+
   test("no other bucket sends these tables, and the switch is not synced", () => {
-    const elsewhere = RULES.replace(bucket(BUCKET), "").replace(bucket("org_reference"), "").replace(bucket("chart"), "");
+    const elsewhere = RULES.replace(bucket(BUCKET), "")
+      .replace(bucket("org_reference"), "")
+      .replace(bucket("chart"), "")
+      .replace(bucket("demo_org"), "");
     for (const table of ANESTHESIA_TABLE_ORDER) {
       expect(elsewhere).not.toMatch(new RegExp(`FROM\\s+${table}\\b`));
     }

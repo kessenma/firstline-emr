@@ -113,17 +113,36 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(doctor.user.admin).toBeFalsy();
     expect(doctor.user.accountType).toBe("Doctor");
 
-    // sara's places on care teams, never as the lead; the patient row's copy names the copy.
-    const tmplPlaces = await q<{ patient_id: string }>(
-      "select patient_id from patient_care_team where user_id = $1 and removed_at is null order by 1",
-      [sara],
+    // sara's places on her patients' care teams, in the copy of those patients the visitor's
+    // space holds (lib/demo/spaces.ts); the patient row's copy of its care team names the copy.
+    const [{ demo_space: space }] = await q<{ demo_space: string }>(
+      "select demo_space from users where id = $1",
+      [doctorCopy],
+    );
+    const [{ demo_space: adminSpace }] = await q<{ demo_space: string }>(
+      "select demo_space from users where id = $1",
+      [adminCopy],
+    );
+    expect(space).toBeTruthy();
+    expect(space).toBe(adminSpace); // one visitor, one space for both roles
+    const tmplPlaces = await q<{ patient_id: string; is_lead: boolean }>(
+      `select demo_copy_id($2::uuid, patient_id) as patient_id, is_lead from patient_care_team
+        where user_id = $1 and removed_at is null order by 1`,
+      [sara, space],
     );
     const copyPlaces = await q<{ patient_id: string; is_lead: boolean }>(
       "select patient_id, is_lead from patient_care_team where user_id = $1 order by 1",
       [doctorCopy],
     );
-    expect(copyPlaces.map((p) => p.patient_id)).toEqual(tmplPlaces.map((p) => p.patient_id));
-    expect(copyPlaces.every((p) => p.is_lead === false)).toBe(true);
+    expect(copyPlaces).toEqual(tmplPlaces);
+    expect(copyPlaces.length).toBeGreaterThan(0);
+    // The seeded patients' own care teams don't change.
+    const [{ n: onTemplates }] = await q<{ n: number }>(
+      `select count(*)::int as n from patient_care_team ct join patients p on p.id = ct.patient_id
+        where ct.user_id = $1 and p.demo_space is null`,
+      [doctorCopy],
+    );
+    expect(onTemplates).toBe(0);
     for (const { patient_id } of copyPlaces) {
       const [row] = await q<{ care_team: Array<{ userId: string }> }>(
         "select care_team from patients where id = $1",
