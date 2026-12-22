@@ -24,6 +24,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -34,6 +35,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { brandColors, palette } from '../../utils/colors';
 import type { ButtonVariant } from '../../utils/buttonColors';
 import {
+  BIG_TEXT_SCALE,
   NO_ANSWERS,
   RESUME_BODY,
   WIZARD_QUESTIONS,
@@ -134,6 +136,9 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
 }) => {
   const entry = demo.entry;
   const colors = useThemeColors();
+  // At the large accessibility text sizes two buttons side by side break their labels inside
+  // a word ("Enter the dem-o"): they stand one above the other then, each the full width.
+  const bigText = useWindowDimensions().fontScale >= BIG_TEXT_SCALE;
   const [checking, setChecking] = useState(!initial && !blocked);
   const [trail, setTrail] = useState<WizardTrail>(() =>
     initial?.screen && initial.screen !== 'checking'
@@ -349,12 +354,20 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
     </TouchableOpacity>
   );
 
-  const backAnd = (second: React.ReactNode) => (
-    <View style={styles.buttonRow}>
-      <View style={styles.buttonCell}>{wide(T.back, () => void goBack(), { variant: 'tealOutline', testID: 'demo-back' })}</View>
-      <View style={styles.buttonCell}>{second}</View>
-    </View>
-  );
+  const backAnd = (second: React.ReactNode) => {
+    const back = wide(T.back, () => void goBack(), { variant: 'tealOutline', testID: 'demo-back' });
+    return bigText ? (
+      <View style={styles.buttonColumn} testID="demo-buttons">
+        {second}
+        {back}
+      </View>
+    ) : (
+      <View style={styles.buttonRow} testID="demo-buttons">
+        <View style={styles.buttonCell}>{back}</View>
+        <View style={styles.buttonCell}>{second}</View>
+      </View>
+    );
+  };
 
   const sameAsLastTime =
     rememberedWords && remembered
@@ -381,7 +394,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
         <Text style={styles.fieldRowLabel}>{T.fastField}</Text>
         <Text style={[styles.fieldRowValue, !fieldWords && styles.fieldRowChoose]}>{fieldWords ?? T.fastChoose}</Text>
       </View>
-      <ChevronRight size={18} color={SOFT} />
+      {bigText ? null : <ChevronRight size={18} color={SOFT} />}
     </Pressable>
   ) : null;
 
@@ -896,6 +909,9 @@ const styles = StyleSheet.create({
   },
   buttonCell: {
     flex: 1,
+  },
+  buttonColumn: {
+    gap: 8,
   },
   wideButton: {
     // The shared button has a fixed height: a label that wraps at a large text size needs room.

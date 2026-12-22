@@ -20,6 +20,7 @@ jest.mock('react-native-safe-area-context', () => {
 
 import { DemoWizard, type DemoEnterOutcome, type DemoWizardProps } from '../DemoWizard';
 import {
+  BIG_TEXT_SCALE,
   REMEMBERED_CHOICE_KEY,
   SERVER_PROBLEM_SENTENCES,
   WIZARD_TEXT as T,
@@ -398,6 +399,35 @@ describe('Back', () => {
     expect(back()).toBe(false);
     o.view.unmount();
     expect(handlers).toEqual([]);
+  });
+});
+
+describe('large text', () => {
+  const atScale = (fontScale: number) =>
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 2, fontScale });
+
+  it('at the usual sizes Back and the main button stand side by side', async () => {
+    atScale(1.35);
+    const o = await open();
+    await press(o.view, 'demo-start');
+    const row = o.view.getByTestId('demo-buttons');
+    expect(row.props.style).toMatchObject({ flexDirection: 'row' });
+    expect(row.findAll((n) => typeof n.type === 'string' && /^demo-(back|next)$/.test(n.props.testID ?? '')).map((n) => n.props.testID)).toEqual(['demo-back', 'demo-next']);
+  });
+
+  it('at the large accessibility sizes they stand one above the other, the main button first', async () => {
+    atScale(BIG_TEXT_SCALE);
+    const o = await open();
+    await press(o.view, 'demo-start');
+    const column = o.view.getByTestId('demo-buttons');
+    expect(column.props.style.flexDirection).toBeUndefined();
+    expect(column.findAll((n) => typeof n.type === 'string' && /^demo-(back|next)$/.test(n.props.testID ?? '')).map((n) => n.props.testID)).toEqual(['demo-next', 'demo-back']);
+    // Both still work.
+    await press(o.view, 'demo-rights-with');
+    await press(o.view, 'demo-next');
+    expect(screenOf(o.view)).toBe('demo-wizard-kind');
+    await press(o.view, 'demo-back');
+    expect(screenOf(o.view)).toBe('demo-wizard-rights');
   });
 });
 

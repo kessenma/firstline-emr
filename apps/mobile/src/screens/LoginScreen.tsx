@@ -355,7 +355,10 @@ export default function LoginScreen({
   const wizardTopRef = useRef(0);
   const showWizardScreen = (screen: WizardScreen) => {
     const question = screen === 'rights' || screen === 'kind' || screen === 'fast';
-    scrollRef.current?.scrollTo({ y: question ? Math.max(0, wizardTopRef.current - 16) : 0, animated: true });
+    // As far from the top as this screen's own content starts (styles.scrollContent), which
+    // clears the status bar and the island.
+    const top = Math.max(0, wizardTopRef.current - styles.scrollContent.paddingTop);
+    scrollRef.current?.scrollTo({ y: question ? top : 0, animated: true });
   };
 
   // From the demo's confirm card: go straight in, no second tap. Never on a demo that asks

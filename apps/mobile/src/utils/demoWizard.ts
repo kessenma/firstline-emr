@@ -526,6 +526,13 @@ export const trailForward = (trail: WizardTrail, next: WizardScreen): WizardTrai
 /** One step back; null when the trail is at its first screen (Back is then not the wizard's). */
 export const trailBack = (trail: WizardTrail): WizardTrail | null => (trail.length > 1 ? trail.slice(0, -1) : null);
 
+/**
+ * From this text scale on (iOS "Larger Text" starts at about 1.6), what stands side by side on
+ * the wizard and in the Profile box stands one above the other: two buttons in a row break
+ * their labels inside a word, and a note beside the switch gets a column a few letters wide.
+ */
+export const BIG_TEXT_SCALE = 1.6;
+
 // ─── The box in Profile ─────────────────────────────────────────────────────────────────────
 
 export const ACCOUNT_BOX_TEXT = {

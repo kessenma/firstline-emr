@@ -15,13 +15,13 @@
 // The words are the web's (utils/demoWizard.ts, ACCOUNT_BOX_TEXT). The plan's link to "Start
 // here" is left out with the wizard's third question (LEFT_OUT_UNTIL_START_HERE).
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useOrgProfile } from '../../hooks/useOrgProfile';
 import { getBaseUrl } from '../../config';
 import { palette } from '../../utils/colors';
-import { ACCOUNT_BOX_TEXT as T, hasEntryChoices, ownAccountWords, showsAccountBox } from '../../utils/demoWizard';
+import { ACCOUNT_BOX_TEXT as T, BIG_TEXT_SCALE, hasEntryChoices, ownAccountWords, showsAccountBox } from '../../utils/demoWizard';
 import { setOwnDemoAdminRights } from '../../services/demoWizardCalls';
 import { authService } from '../../services/AuthService';
 
@@ -29,6 +29,7 @@ export const DemoAccountBox: React.FC = () => {
   const { user, refreshRights } = useAuth();
   const { isDemo, demo } = useOrgProfile();
   const colors = useThemeColors();
+  const bigText = useWindowDimensions().fontScale >= BIG_TEXT_SCALE;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // What the visitor asked for, shown while the answer is on its way; null follows the account.
@@ -91,9 +92,11 @@ export const DemoAccountBox: React.FC = () => {
             <Text style={[styles.rights, { color: colors.text }]}>{T.rights}</Text>
             {busy ? <ActivityIndicator size="small" color={colors.textSecondary} /> : null}
           </View>
-          <Text style={[styles.line, { color: colors.textSecondary }]}>{T.rightsNote}</Text>
+          {bigText ? null : <Text style={[styles.line, { color: colors.textSecondary }]}>{T.rightsNote}</Text>}
         </View>
       </View>
+      {/* At the large text sizes the note takes the full width under the switch. */}
+      {bigText ? <Text style={[styles.line, { color: colors.textSecondary }]}>{T.rightsNote}</Text> : null}
       <Text style={[styles.line, { color: colors.textSecondary }]}>{T.changeNote}</Text>
       {problem ? (
         <Text style={[styles.line, { color: colors.error }]} accessibilityRole="alert" testID="demo-account-problem">
