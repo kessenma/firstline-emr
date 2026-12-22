@@ -35,20 +35,21 @@ import {
   type ProfileLogEntry,
 } from './profileLog';
 import { DENIAL_RESTORE_DAYS, DENY_CONSEQUENCES_NOTE, withinRestoreWindow } from './accountDenial';
+import { CLINICIAN } from './accountTypes';
 
 describe('a doctor keeps a specialty', () => {
   test('emptying a Doctor list is refused; other types and fuller lists are not', () => {
-    expect(removesLastSpecialty('Doctor', ['Spine'], [])).toBe(true);
-    expect(removesLastSpecialty('Doctor', 'Spine', [])).toBe(true);
-    expect(removesLastSpecialty('Doctor', ['Spine', 'Hand & Upper Extremity'], ['Spine'])).toBe(false);
+    expect(removesLastSpecialty(CLINICIAN, ['Spine'], [])).toBe(true);
+    expect(removesLastSpecialty(CLINICIAN, 'Spine', [])).toBe(true);
+    expect(removesLastSpecialty(CLINICIAN, ['Spine', 'Hand & Upper Extremity'], ['Spine'])).toBe(false);
     expect(removesLastSpecialty('Triage', ['Spine'], [])).toBe(false);
     // Older data: a Doctor stored without a specialty can still save other fields.
-    expect(removesLastSpecialty('Doctor', [], [])).toBe(false);
+    expect(removesLastSpecialty(CLINICIAN, [], [])).toBe(false);
   });
 
   test('the remove control', () => {
-    expect(canRemoveSpecialty('Doctor', ['Spine'])).toBe(false);
-    expect(canRemoveSpecialty('Doctor', ['Spine', 'Hand & Upper Extremity'])).toBe(true);
+    expect(canRemoveSpecialty(CLINICIAN, ['Spine'])).toBe(false);
+    expect(canRemoveSpecialty(CLINICIAN, ['Spine', 'Hand & Upper Extremity'])).toBe(true);
     expect(canRemoveSpecialty('Triage', ['Spine'])).toBe(true);
     expect(LAST_SPECIALTY_HINT.length).toBeLessThan(80);
   });
@@ -109,8 +110,8 @@ describe('how a request ended', () => {
   });
 
   test('a closed request says whether the direct change set what was asked', () => {
-    expect(closedAsAsked('accountType', 'Doctor', 'Doctor')).toBe(true);
-    expect(closedAsAsked('accountType', 'Doctor', 'Triage')).toBe(false);
+    expect(closedAsAsked('accountType', CLINICIAN, CLINICIAN)).toBe(true);
+    expect(closedAsAsked('accountType', CLINICIAN, 'Triage')).toBe(false);
     // Specialties compare as a set.
     expect(closedAsAsked('doctorSpecialty', ['Spine', 'Foot & Ankle'], ['Foot & Ankle', 'Spine'])).toBe(true);
     expect(closedAsAsked('doctorSpecialty', ['Spine', 'Foot & Ankle'], ['Spine'])).toBe(false);
@@ -149,10 +150,10 @@ describe('how a request ended', () => {
 
   test('notes for the admin views', () => {
     expect(
-      profileLogChangeNote({ field: 'accountType', oldValue: 'Doctor', newValue: 'Doctor', decision: 'withdrawn', requestedValue: 'Triage' }),
+      profileLogChangeNote({ field: 'accountType', oldValue: CLINICIAN, newValue: CLINICIAN, decision: 'withdrawn', requestedValue: 'Triage' }),
     ).toBe('Request withdrawn (asked for: Triage)');
     expect(
-      profileLogChangeNote({ field: 'accountType', oldValue: 'Doctor', newValue: 'Doctor', decision: 'superseded', requestedValue: 'Triage' }),
+      profileLogChangeNote({ field: 'accountType', oldValue: CLINICIAN, newValue: CLINICIAN, decision: 'superseded', requestedValue: 'Triage' }),
     ).toBe('Open request closed by this change (asked for: Triage)');
   });
 
@@ -176,7 +177,7 @@ const entry = (changes: ProfileLogEntry['changes'], extra: Partial<ProfileLogEnt
 
 describe('profile log lines', () => {
   test('a direct change names the admin', () => {
-    expect(profileLogLines(entry([{ field: 'accountType', oldValue: 'Triage', newValue: 'Doctor' }]))).toEqual([
+    expect(profileLogLines(entry([{ field: 'accountType', oldValue: 'Triage', newValue: CLINICIAN }]))).toEqual([
       'Account type changed from Triage to Clinician by Amira Haddad',
     ]);
   });
@@ -194,10 +195,10 @@ describe('profile log lines', () => {
   test('request decisions, withdrawals and closings', () => {
     const lines = profileLogLines(
       entry([
-        { field: 'accountType', oldValue: 'Triage', newValue: 'Doctor', decision: 'approved', requestId: 'r1' },
+        { field: 'accountType', oldValue: 'Triage', newValue: CLINICIAN, decision: 'approved', requestId: 'r1' },
         { field: 'doctorSpecialty', oldValue: [], newValue: [], decision: 'denied', requestedValue: ['Spine'], reviewNotes: 'Licence first' },
-        { field: 'accountType', oldValue: 'Doctor', newValue: 'Doctor', decision: 'withdrawn', requestedValue: 'Triage' },
-        { field: 'accountType', oldValue: 'Doctor', newValue: 'Doctor', decision: 'superseded', requestedValue: 'Triage' },
+        { field: 'accountType', oldValue: CLINICIAN, newValue: CLINICIAN, decision: 'withdrawn', requestedValue: 'Triage' },
+        { field: 'accountType', oldValue: CLINICIAN, newValue: CLINICIAN, decision: 'superseded', requestedValue: 'Triage' },
       ]),
     );
     expect(lines).toEqual([

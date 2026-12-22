@@ -9,9 +9,10 @@ import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb, type RecordedWrite } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const ADMIN = { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-0000000000a1", email: "admin@example.test", accountType: "Triage", isAdmin: true, doctorSpecialty: [] };
-const DOCTOR = { ...ADMIN, userId: "aaaaaaaa-0000-4000-8000-0000000000d1", email: "doctor@example.test", accountType: "Doctor", isAdmin: false };
+const DOCTOR = { ...ADMIN, userId: "aaaaaaaa-0000-4000-8000-0000000000d1", email: "doctor@example.test", accountType: CLINICIAN, isAdmin: false };
 
 let current: unknown = ADMIN;
 let row: Record<string, unknown> | undefined;

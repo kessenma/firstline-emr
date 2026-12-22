@@ -10,13 +10,14 @@ import {
 } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/components/hooks/useToast";
+import { type StoredAccountType } from "@firstline/shared/user";
 
 export interface User {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
-  accountType: "Doctor" | "Triage" | "Evac";
+  accountType: StoredAccountType | "Evac";
   countries?: string[];
   doctorSpecialty?: string;
   medicalLicense?: string; // Add medical license field

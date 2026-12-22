@@ -25,6 +25,7 @@ import {
 import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { dobToLocalDate } from "@firstline/shared/patient-utils";
+import { isClinician, isTriage as isTriageAccount } from "@firstline/shared/user";
 
 interface MedicationsViewProps {
   patientId: string;
@@ -115,8 +116,8 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
     );
   }
 
-  const isDoctor = session?.user?.accountType === "Doctor";
-  const isTriage = session?.user?.accountType === "Triage";
+  const isDoctor = isClinician(session?.user?.accountType);
+  const isTriage = isTriageAccount(session?.user?.accountType);
 
   return (
     <FormProvider {...methods}>

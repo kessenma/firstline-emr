@@ -8,11 +8,12 @@ import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
 import { PROFILE_LOG_MAX_LIMIT, parseLogPage, profileLogPath } from "@firstline/shared/user";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const ME = "aaaaaaaa-0000-4000-8000-000000000101";
 const OTHER = "aaaaaaaa-0000-4000-8000-000000000102";
 const ADMIN_ID = "aaaaaaaa-0000-4000-8000-000000000103";
-const session = (userId: string, isAdmin = false) => ({ isAuth: true, userId, email: "x@example.test", accountType: "Doctor", isAdmin, doctorSpecialty: [] });
+const session = (userId: string, isAdmin = false) => ({ isAuth: true, userId, email: "x@example.test", accountType: CLINICIAN, isAdmin, doctorSpecialty: [] });
 
 let current: unknown = session(ME);
 let stored = 0; // entries the fake answers (it ignores the limit; the route asks for limit + 1)
@@ -22,7 +23,7 @@ const entry = (i: number) => ({
   userId: ME,
   changedBy: ADMIN_ID,
   changedAt: new Date(Date.UTC(2026, 11, 20, 12, 0, 0) - i * 60_000),
-  changes: [{ field: "accountType", oldValue: "Triage", newValue: "Doctor" }],
+  changes: [{ field: "accountType", oldValue: "Triage", newValue: CLINICIAN }],
   isAdminAction: true,
   createdAt: new Date(),
   changedByFirstName: "Ada",

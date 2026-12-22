@@ -262,9 +262,10 @@ test writes it.
 
 - **TypeScript (G1, G7):** `packages/shared/src/user/accountTypes.ts` holds the stored words and
   nothing else does: `CLINICIAN` (today `'Doctor'`), `TRIAGE`, `isClinician(value)`,
-  `isTriage(value)`, `isStoredAccountType(value)`, the `AccountType` type. `isClinician` accepts
-  both `Doctor` and `Clinician` from its first day. Every line of the table above calls it, and
-  tests take the word from the constant.
+  `isTriage(value)`, `isStoredAccountType(value)`, the `StoredAccountType` type. `isClinician`
+  accepts both `Doctor` and `Clinician` from its first day. Every line of the table above calls
+  it, and tests take the word from the constant. Built in G1 for shared and web: see the notes
+  under [G1](#before-the-cutover).
 - **SQL (G4):** `account_is_clinician(account_type) RETURNS boolean` accepts both words;
   `account_gets_every_chart(account_type, is_admin)` is true for an admin and for `Triage`. The
   three places call them. A word neither knows gets nothing (D23). The helpers live in a file of
@@ -283,7 +284,7 @@ test writes it.
 | Test | Proves | Phase |
 | --- | --- | --- |
 | The other thread's `chartSync.db.test.ts`, `chartSyncRules.test.ts`, `chartAccess.db.test.ts`, `chartLooks.db.test.ts`, `chartAccessRoutes.test.ts`, `chartAccessQuery.test.ts`, `spaces.db.test.ts`, `spaceSyncRules.test.ts`, and the phone's `uploadRoutes.test.ts` and `chartOnPhone.test.ts` | Their rules hold. Allowed changes: the word through the constant, and in the cutover the two columns in their fixtures. No assertion changes; the report names every changed line | G1, G4, C |
-| **The bucket comparison**, `apps/web/scripts/access-snapshot.ts`: on a seeded database with made-up accounts of every kind (clinician, clinician with admin rights, triage, triage with admin rights, waiting, denied, an unknown word forced in by SQL on a scratch copy, and two demo visitors with three accounts each), it writes for every account: `sync_scope`, every `patient_access` row with its reason, the answer of every bucket's parameter query read from `sync-rules.yaml`, and the chart rule's verdict for every patient | Run on `main` before each of G1, G4, G5 and C, and after. The two files must be equal, apart from the unknown word, which goes from "every chart" to "none" in G4, once, on purpose |
+| **The bucket comparison**, `apps/web/scripts/access-snapshot.ts`: on a seeded database with made-up accounts of every kind (clinician, clinician with admin rights, triage, triage with admin rights, waiting, denied, an unknown word forced in by SQL on a scratch copy, and two demo visitors with three accounts each), it writes for every account: `sync_scope`, every `patient_access` row with its reason, the answer of every bucket's parameter query read from `sync-rules.yaml`, and the chart rule's verdict for every patient | Run on `main` before each of G1, G4, G5 and C, and after. The two files must be equal, apart from the unknown word, which goes from "every chart" to "none" once, on purpose: in G1 for what the chart rule answers, in G4 for what the database gives a phone. How to run it: the script's header, and the notes under G1 |
 | The same script after an upgrade and after a fresh install of the cutover | The rename moved nobody's charts | C |
 | A mutation run: with `account_is_clinician` made to answer false, then true, for everyone, the comparison and `chartSync.db.test.ts` must fail | The tests bite | G4 |
 | Unit tests of `isClinician`, `evaluateChartAccess`, `canPrescribe`, `canWriteAnesthesia` and the session code for `Doctor`, `Clinician`, `Triage`, an unknown word, null | Both words; unknown gets nothing | G1 |
@@ -419,8 +420,10 @@ For the lead. Workers never touch a deployed server.
 - [ ] Watch the sync service redeploy: the entrypoint's "Configuration generated successfully!"
       and "Starting PowerSync server", then the lines noted in the rehearsal, and no line about
       a rule it could not read.
-- [ ] Run `access-snapshot.ts` against the live demo's database (read-only) and compare the
-      seeded accounts with the rehearsal's file.
+- [ ] Run `access-snapshot.ts` against the live demo's database before the push and after the
+      deploy (read-only; the command is in the notes under G1). The two files must be equal
+      apart from their `#` lines; visitors who entered or left in between show as whole
+      accounts added or gone, never as a changed line of a seeded account.
 - [ ] The live demo check: the web entry as triage and as a clinician; the new build on a phone:
       **Try the demo**, the list with specialties, a chart, a specialty changed and sent; the old
       build shows the sentence.
@@ -861,6 +864,47 @@ deploy before the next one.
   `packages/shared/src/user/profileChanges.ts`, `apps/web/lib/admin/doctorSpecialtyCounts.ts`,
   `apps/web/lib/demo/visitors.ts`, the profile request routes: one comparison each, no rule
   changed.
+- **Built (22 Dec, one run):**
+  - `packages/shared/src/user/accountTypes.ts`: `CLINICIAN`, `TRIAGE`, `CLINICIAN_WORDS` (both
+    words), `STORED_ACCOUNT_TYPES`, `StoredAccountType`, `isClinician()`, `isTriage()`,
+    `isKnownAccountType()`, `isStoredAccountType()` (what a writer may be handed: today's two
+    words) and `sessionAccountType()`. Shared and web code spell neither word any more.
+  - The guard is `apps/web/lib/accountWords.guard.test.ts` with its list in
+    `apps/web/lib/accountWords.allow.ts` (a file, a kind of use, an exact count, a reason). It
+    reads tests too. It also holds `Triage` to the helper in source files.
+  - What writers store is held by `apps/web/lib/accountWords.writers.test.ts` and, on a real
+    database, `apps/web/lib/accountWords.db.test.ts`. The hard fact is the enum: the database
+    refuses every word but its two.
+  - D23 in TypeScript: the chart rule refuses a word it does not know with the reason
+    `unknown-account-type`, whatever care-team row or look the account has; a session and the
+    phone's sign-in answer show such a word as `Unknown` instead of `Triage`. No account type
+    at all (a screen asking before its session has loaded) is answered as before; the server
+    always has one. The words `Coordinator`, `Admin`, `Nurse` and `Evac`, which only lists in
+    the code know, count as unknown: no account can hold them.
+  - SQL built in TypeScript (`eq(users.accountType, CLINICIAN)`) compares with the one word of
+    the day, because Postgres refuses a word its enum does not hold. It follows the constant.
+  - Left for the cutover, each on the guard's list: the enum in `apps/web/db/schema/users.ts`,
+    raw SQL in three database tests, the staff CSV's cell, the exported chart's row label.
+  - Found and left: `AdminSignupToken.tsx` compares the account type with a lower-case word
+    the server never sends, so its licence step never shows for an account an admin made.
+  - **The access snapshot**, from `apps/web`, with `DATABASE_URL` pointing at the database:
+    `bun scripts/access-snapshot.ts --out before.txt`, the change, the same with `after.txt`,
+    then `diff <(grep -v '^#' before.txt) <(grep -v '^#' after.txt)`. One read-only
+    transaction; ids, counts and digests, no names; the last line is a digest of the compared
+    lines. `--summary` gives one line per account and group. A 24-hour look that ends between
+    the two runs is a real difference.
+  - **For G4:** the snapshot's `scope=` and `bucket` lines are the SQL side. For a word nobody
+    knows they still say every chart; G4 turns that to none, and the snapshot of a scratch
+    copy with such a word (add a value to the enum there) shows it. Its guard should read the
+    live `.sql` files the way this one reads TypeScript.
+  - **For G5:** `apps/web/lib/auth.ts` still filters a session's specialties by the compiled
+    list (F36); G1 did not touch it.
+  - **For G7:** the phone gets `Unknown` at sign-in for a word the server does not know, and
+    `apps/mobile/src/utils/sessionUser.ts` already drops words outside its own list. Import
+    from `@firstline/shared/user`; the names above are what the web uses.
+  - **For C1:** the rename is `CLINICIAN` in the helper, the enum in the schema file, and the
+    entries of the guard's list that say "cutover". `CLINICIAN_WORDS[0]` is what the guard
+    looks for: after the rename it must look for both words until X1.
 
 **G2 · `feat/data-shape` · server · pushed alone**
 
@@ -1180,6 +1224,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | Phase | Status |
 | --- | --- |
 | W1, W2, Q42, E1, B1 | On `main` ([Done](#done)) |
+| G1 one place for the stored account words | Built on `feat/account-type-helper`, 22 Dec: the helper, every comparison in shared and web through it, a guard, the access snapshot (the same file before and after on a seeded database with two demo visitors). Waits for the lead's review |
 | T1 | On `feat/specialty-tables` only; G3 reuses it |
 | G1, G3, G6 | First wave, not started |
 | G2, G4, G7 | Wave 2 |
@@ -1194,6 +1239,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 
 - 22 Dec 2026: third version written on `plan/cutover` (this file); the plan only, nothing built.
   What W2 built and saw is in this file's history (the second version's W2 section on `main`).
+- 22 Dec 2026: G1 built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

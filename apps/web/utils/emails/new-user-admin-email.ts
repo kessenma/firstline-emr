@@ -6,6 +6,7 @@ import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
 import { appInviteLink } from '@firstline/shared/org';
 import { getOrgDisplayName } from '@/lib/org/profile';
 import { escapeHtml } from './escape';
+import { isClinician } from "@firstline/shared/user";
 
 // This server's own address (not the product site): links must come back here.
 const SITE_URL = getServerBaseUrl();
@@ -50,7 +51,7 @@ export const sendNewUserEmail = async ({
         const environmentLabel = getEnvironmentLabel();
 
         let greeting;
-        if (accountType === 'Doctor') {
+        if (isClinician(accountType)) {
             greeting = `Hello Dr. ${lastName},`;
         } else {
             greeting = `Hello ${firstName},`;

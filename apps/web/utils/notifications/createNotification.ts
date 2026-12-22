@@ -10,6 +10,7 @@ import {
 } from "@/db/schema/notifications";
 import { users } from "@/db/schema/users";
 import { eq } from "drizzle-orm";
+import { type StoredAccountType } from "@firstline/shared/user";
 
 /**
  * Creates a notification for all users of a specific account type
@@ -21,7 +22,7 @@ export async function createNotificationForAccountType({
   type = "alert",
 }: {
   message: string;
-  accountType: "Doctor" | "Triage";
+  accountType: StoredAccountType;
   patientId?: string;
   type?: "message" | "alert";
 }): Promise<void> {

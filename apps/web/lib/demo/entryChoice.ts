@@ -20,6 +20,7 @@
 
 import type { DemoRole } from "@firstline/shared/demo";
 import { DEMO_ROLES, demoKind } from "./info";
+import { type StoredAccountType } from "@firstline/shared/user";
 
 export type DemoChoice =
   | { resume: true }
@@ -30,7 +31,7 @@ export type DemoChoice =
       /** Whether the copy has admin rights after entering. */
       adminRights: boolean;
       /** The copy's account type after entering; null leaves it as it is. */
-      accountType: "Doctor" | "Triage" | null;
+      accountType: StoredAccountType | null;
       /** The copy's one specialty after entering; null leaves its specialties as they are. */
       specialty: string | null;
     };

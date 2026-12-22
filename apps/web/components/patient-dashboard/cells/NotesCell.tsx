@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button"
 import { Check, Edit, FileText, X } from "lucide-react"
 import { TextFormField } from "@/components/ui/TextFormField"
 import { cn } from "@/utils/classNames"
+import { type StoredAccountType, isClinician, isTriage as isTriageAccount } from "@firstline/shared/user"
 
 // Define AccountType directly in the component
-type AccountType = "Doctor" | "Triage" | "Evac"
+type AccountType = StoredAccountType | "Evac"
 
 interface NotesCellProps {
     notes: string
@@ -55,7 +56,7 @@ export const NotesCell: React.FC<NotesCellProps> = ({
     const handleClose = () => setIsOpen(false)
 
     const handleSave = async (data: { notes: string }) => {
-        if (accountType === "Triage") {
+        if (isTriageAccount(accountType)) {
             setIsSubmitting(true)
             try {
                 await onUpdate(data.notes)
@@ -70,8 +71,8 @@ export const NotesCell: React.FC<NotesCellProps> = ({
     }
 
     // Determine permissions based on account type
-    const isDoctor = accountType === "Doctor"
-    const isTriage = accountType === "Triage"
+    const isDoctor = isClinician(accountType)
+    const isTriage = isTriageAccount(accountType)
 
     // If we're already in a mobile drawer, render the content directly
     if (inMobileDrawer) {

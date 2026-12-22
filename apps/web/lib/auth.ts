@@ -22,15 +22,12 @@ import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
 import { currentWebSessionRights } from "@/lib/webSessions";
+import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 
-type AccountType = "Doctor" | "Triage" | "Evac";
-
-/** The account type a session shows (the same fallback as sign-in). */
-function sessionAccountType(value: string | null | undefined): AccountType {
-  return value === "Doctor" || value === "Triage" || value === "Evac"
-    ? value
-    : "Triage";
-}
+// What a session shows for a stored account type: sessionAccountType() in
+// @firstline/shared/user. A word it does not know is shown as "Unknown", never as triage.
+// Screens only: server checks read the account through lib/dal.ts.
+type AccountType = SessionAccountType;
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -241,12 +238,7 @@ export const authOptions: NextAuthOptions = {
 
         const isAdmin = !!user.admin;
 
-        const accountType: AccountType =
-          user.accountType === "Doctor" ||
-          user.accountType === "Triage" ||
-          user.accountType === "Evac"
-            ? user.accountType
-            : "Triage"; // Fallback value
+        const accountType: AccountType = sessionAccountType(user.accountType);
 
         return await createSessionUser(
           user,
@@ -484,12 +476,7 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
             },
           });
           if (!user) return null;
-          const accountType: AccountType =
-            user.accountType === "Doctor" ||
-            user.accountType === "Triage" ||
-            user.accountType === "Evac"
-              ? user.accountType
-              : "Triage";
+          const accountType: AccountType = sessionAccountType(user.accountType);
           return createSessionUser(user, !!user.admin, accountType, user.settings);
         },
       }),

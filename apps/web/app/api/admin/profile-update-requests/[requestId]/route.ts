@@ -21,6 +21,7 @@ import {
   REQUEST_OUTCOME_LABELS,
   removesLastSpecialty,
   requestOutcome,
+  type StoredAccountType,
 } from "@firstline/shared/user";
 import { demoBlocked } from "@/lib/demo/http";
 import { isAnotherVisitorsAccount, isAnotherVisitorsRow, isSeededAccount } from "@/lib/demo/visitorTargets";
@@ -162,7 +163,7 @@ export async function PATCH(
             .update(users)
             .set(
               fieldName === "accountType"
-                ? { accountType: approvedValue as "Doctor" | "Triage", updatedAt: new Date() }
+                ? { accountType: approvedValue as StoredAccountType, updatedAt: new Date() }
                 : { doctorSpecialty: approvedValue as string[], updatedAt: new Date() },
             )
             .where(eq(users.id, updateRequest.userId));

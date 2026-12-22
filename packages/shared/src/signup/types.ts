@@ -1,4 +1,6 @@
-export type AccountType = 'Doctor' | 'Triage';
+import { type StoredAccountType } from '../user/accountTypes';
+
+export type AccountType = StoredAccountType;
 
 export type Gender = 'Male' | 'Female';
 

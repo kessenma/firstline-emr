@@ -25,6 +25,7 @@ import {
   ROLE_DESCRIPTIONS,
   type CareTeamRole,
 } from "@firstline/shared/care-team";
+import { isClinician } from "@firstline/shared/user";
 
 interface RequestChartAccessModalProps {
   open: boolean;
@@ -65,7 +66,7 @@ export function RequestChartAccessModal({
   const [looking, setLooking] = useState(false);
   const [lookError, setLookError] = useState<string | null>(null);
   // Only doctors are ever refused a chart, and only they get the look.
-  const canLook = accountType === "Doctor";
+  const canLook = isClinician(accountType);
   const queryClient = useQueryClient();
 
   const handleLook = async () => {

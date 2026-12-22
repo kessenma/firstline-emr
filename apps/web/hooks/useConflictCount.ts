@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { isTriage } from "@firstline/shared/user";
 
 interface ConflictData {
   count: number;
@@ -20,7 +21,7 @@ export function useConflictCount(accountType: string | undefined): ConflictData 
         conflictPatientIds: conflicts.map((c: any) => c.patientId),
       };
     },
-    enabled: accountType === "Triage",
+    enabled: isTriage(accountType),
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
   });

@@ -21,6 +21,7 @@ import {
   enterDemoFromBody,
   parseDemoRole,
 } from "./session";
+import { CLINICIAN } from "@firstline/shared/user";
 
 let savedMode: string | undefined;
 let lookups = 0;
@@ -92,7 +93,7 @@ describe("roles", () => {
   test("a role that isn't offered is refused, not replaced", () => {
     expect(parseDemoRole("triage")).toBeNull();
     expect(parseDemoRole("Admin")).toBeNull();
-    expect(parseDemoRole("Doctor")).toBeNull();
+    expect(parseDemoRole(CLINICIAN)).toBeNull();
     expect(parseDemoRole(" doctor")).toBeNull();
     expect(parseDemoRole("doctor,admin")).toBeNull();
     expect(parseDemoRole(1)).toBeNull();
@@ -144,8 +145,8 @@ describe("roles", () => {
     // A kind is offered only together with its seeded account, and the other way round.
     for (const kind of DEMO_KINDS) expect(typeof demoAccountId(kind.role)).toBe("string");
     expect(demoKind("triage")?.accountType).toBe("Triage");
-    expect(demoKind("doctor")?.accountType).toBe("Doctor");
-    for (const word of ["admin", "anesthesia", "mental", "Doctor", "", null, undefined, 1, ["doctor"]]) {
+    expect(demoKind("doctor")?.accountType).toBe(CLINICIAN);
+    for (const word of ["admin", "anesthesia", "mental", CLINICIAN, "", null, undefined, 1, ["doctor"]]) {
       expect(`${String(word)}: ${demoKind(word)}`).toBe(`${String(word)}: null`);
     }
   });
@@ -294,7 +295,7 @@ describe("POST /api/demo/session (enterDemoFromBody)", () => {
       // A role alone that isn't offered.
       { role: "triage" },
       { role: "nurse" },
-      { role: "Doctor" },
+      { role: CLINICIAN },
       // Choices outside the server's lists.
       { role: "triage", adminRights: "true" },
       { role: "admin", adminRights: true },
@@ -312,7 +313,7 @@ describe("POST /api/demo/session (enterDemoFromBody)", () => {
       { role: "admin", userId: seedId("users", "omar") },
       { role: "admin", id: seedId("users", "omar") },
       { role: "doctor", email: "sara@demo.firstline.local" },
-      { role: "doctor", accountType: "Doctor" },
+      { role: "doctor", accountType: CLINICIAN },
       { role: "doctor", isAdmin: true },
       { role: "triage", adminRights: true, doctorSpecialty: ["Spine"] },
       // Not an object.
@@ -367,7 +368,7 @@ describe("the demo's own routes", () => {
 describe("on a demo", () => {
   test("a role that isn't offered is an error the sign-in page can show", async () => {
     server("true", true);
-    for (const role of ["triage", "Doctor", seedId("users", "omar"), "omar@demo.firstline.local"]) {
+    for (const role of ["triage", CLINICIAN, seedId("users", "omar"), "omar@demo.firstline.local"]) {
       await expect(authorizeDemoVisitor(role, headers())).rejects.toThrow(
         "That role is not offered in the demo",
       );

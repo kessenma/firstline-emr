@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { UserSession } from "@/lib/dal";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.CHART_ACCESS_TEST_DATABASE_URL;
 
@@ -32,7 +33,7 @@ describe.skipIf(!url)("24-hour looks on a scratch database", () => {
     sql = (await import("drizzle-orm")).sql;
     // Admin is a flag on the session; in the table both are plain accounts.
     for (const [id, email, accountType] of [
-      [doctorId, `look-doc-${doctorId.slice(0, 8)}@example.test`, "Doctor"],
+      [doctorId, `look-doc-${doctorId.slice(0, 8)}@example.test`, CLINICIAN],
       [adminId, `look-admin-${adminId.slice(0, 8)}@example.test`, "Triage"],
     ] as const) {
       await dbm.db.execute(sql`
@@ -47,7 +48,7 @@ describe.skipIf(!url)("24-hour looks on a scratch database", () => {
     doctor = {
       userId: doctorId,
       email: "doc@example.test",
-      accountType: "Doctor",
+      accountType: CLINICIAN,
       isAdmin: false,
       doctorSpecialty: ["Nothing-Matches"],
     } as unknown as UserSession;

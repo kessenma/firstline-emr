@@ -20,6 +20,7 @@ import {
 import { accountTypeEnum } from "@/db/schema/users";
 import { profileRequestStatusEnum, requestStatusEnum } from "@/db/schema/userProfileUpdateRequests";
 import { DB_ACCOUNT_TYPES } from "@/lib/profile/adminGatedChanges";
+import { CLINICIAN, isClinician } from "@firstline/shared/user";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-gated-profile-changes-0123";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-gated-profile-changes";
@@ -188,7 +189,7 @@ function person(id: string, accountType: string, admin: boolean, extra: Row = {}
     firstName: id === ADMIN ? "Ada" : id === NOOR ? "Noor" : "Sami",
     lastName: "Test",
     accountType,
-    doctorSpecialty: accountType === "Doctor" ? ["Spine"] : [],
+    doctorSpecialty: isClinician(accountType) ? ["Spine"] : [],
     languages: ["English"],
     countries: ["Jordan"],
     gender: "Female",
@@ -257,7 +258,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  state.users = [person(NOOR, "Doctor", false), person(SAMI, "Triage", false), person(ADMIN, "Doctor", true)];
+  state.users = [person(NOOR, CLINICIAN, false), person(SAMI, "Triage", false), person(ADMIN, CLINICIAN, true)];
   state.requests = [];
   state.logs = [];
   state.ops = [];
@@ -280,7 +281,7 @@ describe("PATCH /api/user/[id]", () => {
     const body = await res.json();
     expect(body.code).toBe(ADMIN_APPROVAL_REQUIRED);
     expect(body.fields).toEqual(["accountType"]);
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
     expect(user(NOOR).firstName).toBe("Noor");
     expect(state.ops).toEqual([]);
   });
@@ -350,7 +351,7 @@ describe("PATCH /api/user/[id]", () => {
     const res = await patchUser(NOOR, { removeSpecialty: "Spine", accountType: "Triage" }, NOOR);
     expect(res.status).toBe(403);
     expect(user(NOOR).doctorSpecialty).toEqual(["Spine", "Foot & Ankle"]);
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
   });
 
   test("nobody removes someone else's specialty without being an admin", async () => {
@@ -369,7 +370,7 @@ describe("PATCH /api/user/[id]", () => {
   test("sending the values already stored is not a change (whole-form clients keep working)", async () => {
     const res = await patchUser(
       NOOR,
-      { accountType: "Doctor", doctorSpecialty: ["Spine"], removeSpecialty: "Cardiology", firstName: "Nora" },
+      { accountType: CLINICIAN, doctorSpecialty: ["Spine"], removeSpecialty: "Cardiology", firstName: "Nora" },
       NOOR,
     );
     expect(res.status).toBe(200);
@@ -380,14 +381,14 @@ describe("PATCH /api/user/[id]", () => {
   });
 
   test("an admin changes someone's account type and specialties, logged in the same transaction", async () => {
-    const res = await patchUser(SAMI, { accountType: "Doctor", doctorSpecialty: ["Foot & Ankle"] }, ADMIN);
+    const res = await patchUser(SAMI, { accountType: CLINICIAN, doctorSpecialty: ["Foot & Ankle"] }, ADMIN);
     expect(res.status).toBe(200);
-    expect(user(SAMI).accountType).toBe("Doctor");
+    expect(user(SAMI).accountType).toBe(CLINICIAN);
     expect(user(SAMI).doctorSpecialty).toEqual(["Foot & Ankle"]);
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0]).toMatchObject({ userId: SAMI, changedBy: ADMIN, isAdminAction: true });
     expect(state.logs[0].changes).toEqual([
-      { field: "accountType", oldValue: "Triage", newValue: "Doctor" },
+      { field: "accountType", oldValue: "Triage", newValue: CLINICIAN },
       { field: "doctorSpecialty", oldValue: [], newValue: ["Foot & Ankle"] },
     ]);
     const tx = state.ops.map((o) => o.tx);
@@ -404,7 +405,7 @@ describe("PATCH /api/user/[id]", () => {
 
   test("if the log can't be written, the change isn't either", async () => {
     state.failInsertInto = "logs";
-    const res = await patchUser(SAMI, { accountType: "Doctor" }, ADMIN);
+    const res = await patchUser(SAMI, { accountType: CLINICIAN }, ADMIN);
     expect(res.status).toBe(500);
     expect(user(SAMI).accountType).toBe("Triage");
   });
@@ -434,11 +435,11 @@ describe("POST /api/profile-update-requests", () => {
     expect(state.requests[0]).toMatchObject({
       userId: NOOR,
       fieldName: "accountType",
-      currentValue: "Doctor",
+      currentValue: CLINICIAN,
       requestedValue: "Triage",
       status: "pending",
     });
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
     expect(state.notified).toEqual([`admins:${body.request.id}`]);
   });
 
@@ -466,7 +467,7 @@ describe("POST /api/profile-update-requests", () => {
     expect((await createRequest({ fieldName: "firstName", requestedValue: "X" }, NOOR)).status).toBe(400);
     expect((await createRequest({ fieldName: "accountType", requestedValue: "Coordinator" }, NOOR)).status).toBe(400);
     expect((await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Cardiology"] }, NOOR)).status).toBe(400);
-    expect((await createRequest({ fieldName: "accountType", requestedValue: "Doctor" }, NOOR)).status).toBe(400);
+    expect((await createRequest({ fieldName: "accountType", requestedValue: CLINICIAN }, NOOR)).status).toBe(400);
     expect((await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Spine"] }, NOOR)).status).toBe(400);
     expect((await createRequest({ fieldName: "accountType" }, NOOR)).status).toBe(400);
     const none = await createRequest({ fieldName: "doctorSpecialty", requestedValue: [] }, NOOR);
@@ -478,7 +479,7 @@ describe("POST /api/profile-update-requests", () => {
 
   test("GET lists only the caller's own requests", async () => {
     await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, NOOR);
-    await createRequest({ fieldName: "accountType", requestedValue: "Doctor" }, SAMI);
+    await createRequest({ fieldName: "accountType", requestedValue: CLINICIAN }, SAMI);
     const res = await listMine(NOOR, "pending");
     expect(res.status).toBe(200);
     const { requests } = await res.json();
@@ -504,7 +505,7 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0]).toMatchObject({ userId: NOOR, changedBy: ADMIN, isAdminAction: true });
     expect(state.logs[0].changes).toEqual([
-      { field: "accountType", oldValue: "Doctor", newValue: "Triage", requestId: id, decision: "approved", reviewNotes: "ok" },
+      { field: "accountType", oldValue: CLINICIAN, newValue: "Triage", requestId: id, decision: "approved", reviewNotes: "ok" },
     ]);
     expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:requests", "update:users", "insert:logs"]);
     expect(new Set(state.ops.map((o) => o.tx)).size).toBe(1);
@@ -546,7 +547,7 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     state.failInsertInto = "logs";
     const res = await review(id, { action: "approve" }, ADMIN);
     expect(res.status).toBe(500);
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
     expect(state.requests[0].status).toBe("pending");
     expect(state.logs).toEqual([]);
   });
@@ -555,7 +556,7 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     const id = await openRequest(NOOR, "accountType", "Triage");
     expect((await review(id, { action: "deny" }, ADMIN)).status).toBe(200);
     expect((await review(id, { action: "approve" }, ADMIN)).status).toBe(409);
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
     expect(state.logs).toHaveLength(1);
   });
 
@@ -565,7 +566,7 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     const res = await review(id, { action: "approve" }, ADMIN);
     expect(res.status).toBe(422);
     expect(state.requests[0].status).toBe("pending");
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
     expect((await review(id, { action: "deny" }, ADMIN)).status).toBe(200);
   });
 
@@ -587,7 +588,7 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     expect((await review(id, { action: "approve" }, NOOR)).status).toBe(401);
     expect((await review(id, { action: "maybe" }, ADMIN)).status).toBe(400);
     expect(state.requests[0].status).toBe("pending");
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
   });
 
   test("a withdrawn request can't be reviewed: 409 says so", async () => {
@@ -596,7 +597,7 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     const res = await review(id, { action: "approve" }, ADMIN);
     expect(res.status).toBe(409);
     expect((await res.json()).outcome).toBe("withdrawn");
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
   });
 });
 
@@ -609,7 +610,7 @@ describe("an admin's direct change closes the open request for that field", () =
   }
 
   test("a different value: the request is closed, logged with the change", async () => {
-    const id = await openRequest(SAMI, "accountType", "Doctor");
+    const id = await openRequest(SAMI, "accountType", CLINICIAN);
     const other = await openRequest(SAMI, "doctorSpecialty", ["Spine"]);
     // The admin sets the specialties only: the specialty request closes, the other stays open.
     const res = await patchUser(SAMI, { doctorSpecialty: ["Foot & Ankle"] }, ADMIN);
@@ -644,13 +645,13 @@ describe("an admin's direct change closes the open request for that field", () =
   });
 
   test("the value that was asked for: the request is closed too (the log says what was set)", async () => {
-    const id = await openRequest(SAMI, "accountType", "Doctor");
-    expect((await patchUser(SAMI, { accountType: "Doctor" }, ADMIN)).status).toBe(200);
+    const id = await openRequest(SAMI, "accountType", CLINICIAN);
+    expect((await patchUser(SAMI, { accountType: CLINICIAN }, ADMIN)).status).toBe(200);
     const row = state.requests.find((r) => r.id === id)!;
     expect(row.status).toBe("closed");
     expect(row.closedMatch).toBe(true);
     expect(row.reviewNotes).toBe(REQUEST_SUPERSEDED_NOTE);
-    expect(state.logs[0].changes[1]).toMatchObject({ requestId: id, decision: "superseded", requestedValue: "Doctor" });
+    expect(state.logs[0].changes[1]).toMatchObject({ requestId: id, decision: "superseded", requestedValue: CLINICIAN });
   });
 
   test("specialties set as asked in another order count as changed as asked", async () => {
@@ -668,9 +669,9 @@ describe("an admin's direct change closes the open request for that field", () =
   });
 
   test("if the log can't be written, the request stays open too", async () => {
-    const id = await openRequest(SAMI, "accountType", "Doctor");
+    const id = await openRequest(SAMI, "accountType", CLINICIAN);
     state.failInsertInto = "logs";
-    expect((await patchUser(SAMI, { accountType: "Doctor" }, ADMIN)).status).toBe(500);
+    expect((await patchUser(SAMI, { accountType: CLINICIAN }, ADMIN)).status).toBe(500);
     expect(state.requests.find((r) => r.id === id)!.status).toBe("pending");
     expect(user(SAMI).accountType).toBe("Triage");
   });
@@ -691,11 +692,11 @@ describe("PATCH /api/profile-update-requests/[requestId] (withdraw)", () => {
     const row = state.requests[0];
     expect(row).toMatchObject({ status: "withdrawn", reviewedBy: NOOR, reviewNotes: REQUEST_WITHDRAWN_NOTE });
     expect(requestOutcome(row as { status: string })).toBe("withdrawn");
-    expect(user(NOOR).accountType).toBe("Doctor");
+    expect(user(NOOR).accountType).toBe(CLINICIAN);
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0]).toMatchObject({ userId: NOOR, changedBy: NOOR, isAdminAction: false });
     expect(state.logs[0].changes).toEqual([
-      { field: "accountType", oldValue: "Doctor", newValue: "Doctor", requestId: id, decision: "withdrawn", requestedValue: "Triage" },
+      { field: "accountType", oldValue: CLINICIAN, newValue: CLINICIAN, requestId: id, decision: "withdrawn", requestedValue: "Triage" },
     ]);
     expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:requests", "insert:logs"]);
     expect(new Set(state.ops.map((o) => o.tx)).size).toBe(1);

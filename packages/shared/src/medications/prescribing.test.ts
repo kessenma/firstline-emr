@@ -5,10 +5,11 @@ import {
   PRESCRIBING_REFUSED_MESSAGE,
   prescriptionSendFailureFrom,
 } from "./index";
+import { CLINICIAN } from "../user/accountTypes";
 
 describe("prescribing", () => {
   test("doctors prescribe; triage and unknown accounts don't", () => {
-    expect(canPrescribe({ accountType: "Doctor" })).toBe(true);
+    expect(canPrescribe({ accountType: CLINICIAN })).toBe(true);
     expect(canPrescribe({ accountType: "Triage" })).toBe(false);
     expect(canPrescribe({ accountType: null })).toBe(false);
     expect(canPrescribe(undefined)).toBe(false);

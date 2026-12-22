@@ -8,6 +8,7 @@ import { SendHorizonal } from "lucide-react";
 import { ClipLoader } from 'react-spinners'
 import { useRouter } from "next/navigation";
 import { usePasskey } from "@/hooks/usePasskey";
+import { isClinician } from '@firstline/shared/user'
 
 export default function Submit() {
     const router = useRouter();
@@ -49,7 +50,7 @@ export default function Submit() {
                     dob: formData.dob,
                     languages: formData.languages,
                     countries: formData.countries,
-                    ...(accountType === 'Doctor' && {
+                    ...(isClinician(accountType) && {
                         doctorSpecialty: formData.doctorSpecialty || [],
                         gender: formData.gender,
                     }),
@@ -67,7 +68,7 @@ export default function Submit() {
     
             if (response.ok) {
                 // If user creation successful and there are medical licenses to upload
-                if (accountType === 'Doctor' && formData.medicalLicenses && formData.medicalLicenses.length > 0) {
+                if (isClinician(accountType) && formData.medicalLicenses && formData.medicalLicenses.length > 0) {
                     try {
                         // Upload each medical license
                         for (const license of formData.medicalLicenses) {
@@ -139,7 +140,7 @@ export default function Submit() {
         }
     };    
 
-    const isFormComplete = accountType === 'Doctor'
+    const isFormComplete = isClinician(accountType)
     ? doctorSignupFormCompleted && medicalLicenseFormCompleted
     : triageSignupFormCompleted;
 

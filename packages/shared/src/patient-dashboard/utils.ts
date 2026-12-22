@@ -4,6 +4,7 @@ import {
   canChangePatientSpecialties,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
 } from '../care-team/specialty-change';
+import { isClinician, isKnownAccountType, isTriage } from '../user/accountTypes';
 
 // ── Filter counting ──
 
@@ -63,27 +64,27 @@ export function getSpecialtyTooltipMessage(
 }
 
 export function getFilteredStatusOptions(session: DashboardUserSession | null): readonly string[] {
-  if (session?.user?.accountType === 'Doctor') {
+  if (isClinician(session?.user?.accountType)) {
     return PATIENT_STATUS_VALUES.filter((s) => s !== 'Pre-Op / Not Cleared');
   }
   return PATIENT_STATUS_VALUES;
 }
 
 export function getFilteredPriorityOptions(session: DashboardUserSession | null): readonly string[] {
-  if (session?.user?.accountType === 'Doctor') {
+  if (isClinician(session?.user?.accountType)) {
     return PATIENT_PRIORITY_VALUES.filter((p) => p !== 'Not Selected');
   }
   return PATIENT_PRIORITY_VALUES;
 }
 
 export function isTriageUser(session: DashboardUserSession | null): boolean {
-  return session?.user?.accountType === 'Triage';
+  return isTriage(session?.user?.accountType);
 }
 
 export function isDoctorUser(session: DashboardUserSession | null): boolean {
-  return session?.user?.accountType === 'Doctor';
+  return isClinician(session?.user?.accountType);
 }
 
 export function shouldShowCareTeamScope(accountType?: string): boolean {
-  return Boolean(accountType && ['Doctor', 'Triage'].includes(accountType));
+  return isKnownAccountType(accountType);
 }

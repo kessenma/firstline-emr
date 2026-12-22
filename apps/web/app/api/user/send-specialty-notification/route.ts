@@ -6,6 +6,7 @@ import { db } from "@/db/connection";
 import { userSettings, users } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import axios from "axios";
+import { CLINICIAN } from "@firstline/shared/user";
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
       .from(users)
       .where(
         and(
-          eq(users.accountType, "Doctor"),
+          eq(users.accountType, CLINICIAN),
           sql`${users.doctorSpecialty} @> ARRAY[${specialty}]::text[]`,
         ),
       );
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
       .select()
       .from(userSettings)
       .innerJoin(users, eq(users.id, userSettings.userId))
-      .where(eq(users.accountType, "Doctor"))
+      .where(eq(users.accountType, CLINICIAN))
       .then((rows) => rows.map((r) => r.user_settings));
 
     if (!doctorSettings || doctorSettings.length === 0) {

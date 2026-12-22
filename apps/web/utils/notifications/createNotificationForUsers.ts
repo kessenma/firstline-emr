@@ -1,5 +1,6 @@
 // apps/web/utils/notifications/createNotificationForUsers.ts
 import { notificationService } from "@/lib/NotificationService";
+import { type StoredAccountType } from "@firstline/shared/user";
 
 /**
  * Creates a notification for all users of a specific account type
@@ -15,7 +16,7 @@ export async function createNotificationForAccountType({
   title,
 }: {
   message: string;
-  accountType: "Doctor" | "Triage";
+  accountType: StoredAccountType;
   patientId?: string;
   type?: "message" | "alert";
   senderId?: string | null;

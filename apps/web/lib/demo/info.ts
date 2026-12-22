@@ -17,6 +17,7 @@ import {
 import { DoctorSpecialties } from "@firstline/shared/constants";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { isDemo } from "./config";
+import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 /**
  * Roles a visitor may enter as with `role` alone, as clients did before the entry asked
@@ -32,7 +33,7 @@ export const DEMO_ROLES: readonly DemoRole[] = ["admin", "doctor"];
  */
 export interface DemoKind {
   role: DemoRole;
-  accountType: "Triage" | "Doctor";
+  accountType: StoredAccountType;
   field?: string;
   specialties?: readonly string[];
   beta?: boolean;
@@ -45,10 +46,10 @@ export interface DemoKind {
  * and mental health are not here yet.
  */
 export const DEMO_KINDS: readonly DemoKind[] = [
-  { role: "triage", accountType: "Triage" },
+  { role: "triage", accountType: TRIAGE },
   {
     role: "doctor",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     field: "Orthopedics",
     // Today's list of specialties. It comes from the specialty catalogue once that exists.
     specialties: DoctorSpecialties,

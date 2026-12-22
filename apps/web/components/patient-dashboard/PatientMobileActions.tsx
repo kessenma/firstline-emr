@@ -51,6 +51,7 @@ import {
 } from "@firstline/shared/care-team";
 import { hasStatusAndPriority } from "@firstline/shared/patient-dashboard";
 import { UserPlus } from "lucide-react";
+import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 interface PatientMobileActionsProps {
   patient: PatientWithMessages;
@@ -132,14 +133,14 @@ export function PatientMobileActions({
   const hospitalOptions = (patientMission?.hospitals || []).map((h) => typeof h === 'string' ? h : h.name);
 
   // Care team role logic
-  const accountType = isTriage ? "Triage" : isDoctor ? "Doctor" : "";
+  const accountType = isTriage ? TRIAGE : isDoctor ? CLINICIAN : "";
   const availableRoles = getRolesForAccountType(accountType);
   const canJoinTeam = availableRoles.length > 0;
 
   // Create session object for business rules
   const session = {
     user: {
-      accountType: isTriage ? "Triage" : isDoctor ? "Doctor" : "Unknown",
+      accountType: isTriage ? TRIAGE : isDoctor ? CLINICIAN : "Unknown",
     },
   };
 

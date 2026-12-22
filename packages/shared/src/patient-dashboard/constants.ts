@@ -1,5 +1,6 @@
 import type { ViewMode, CareTeamScope, DashboardFilters, MissionStatusGroup } from './types';
 import { PATIENT_PRIORITY_VALUES } from '../patient/enums';
+import { CLINICIAN, TRIAGE } from '../user/accountTypes';
 
 export const VIEW_MODES: { value: ViewMode; label: string }[] = [
   { value: 'active', label: 'Active' },
@@ -44,4 +45,4 @@ export const DEFAULT_DASHBOARD_FILTERS: DashboardFilters = {
   showTelegramOnly: false,
 };
 
-export const CARE_TEAM_VISIBLE_ACCOUNT_TYPES = ['Doctor', 'Triage'] as const;
+export const CARE_TEAM_VISIBLE_ACCOUNT_TYPES = [CLINICIAN, TRIAGE] as const;

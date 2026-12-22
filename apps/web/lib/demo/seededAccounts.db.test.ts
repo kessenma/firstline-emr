@@ -20,6 +20,7 @@ import { Pool } from "pg";
 import { ADMIN_APPROVAL_REQUIRED } from "@firstline/shared/user";
 import type { DemoChoice } from "./entryChoice";
 import { seedId } from "./seed";
+import { CLINICIAN, isClinician } from "@firstline/shared/user";
 
 const url = process.env.DEMO_SEEDED_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -60,7 +61,7 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
     resume: false,
     role,
     adminRights,
-    accountType: role === "triage" ? "Triage" : "Doctor",
+    accountType: role === "triage" ? "Triage" : CLINICIAN,
     specialty,
   });
   let nextAddress = 0;
@@ -173,7 +174,7 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
       for (const as of [admin, clinicianAdmin]) {
         for (const id of SEEDED) {
           const seeded = await account(id);
-          const other = seeded.account_type === "Doctor" ? "Triage" : "Doctor";
+          const other = isClinician(seeded.account_type) ? "Triage" : CLINICIAN;
           for (const body of [
             { accountType: other },
             { doctorSpecialty: ["Spine", "Orthopedic Oncology"] },
@@ -223,9 +224,9 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
       expect((await account(clinicianAdmin)).doctor_specialty).toEqual(["Orthopedic Trauma", "Spine"]);
       const spaceBefore = await spaceOf(admin);
       expect(spaceBefore).toBeTruthy();
-      const type = await patchUser(admin, { accountType: "Doctor", doctorSpecialty: ["Foot & Ankle"] }, admin);
+      const type = await patchUser(admin, { accountType: CLINICIAN, doctorSpecialty: ["Foot & Ankle"] }, admin);
       expect(type.status).toBe(200);
-      expect(await account(admin)).toEqual({ account_type: "Doctor", doctor_specialty: ["Foot & Ankle"] });
+      expect(await account(admin)).toEqual({ account_type: CLINICIAN, doctor_specialty: ["Foot & Ankle"] });
       // The change keeps the account in the visitor's own copy of the patients: the same space,
       // shared with their other account, and no chart held outside it.
       expect(await spaceOf(admin)).toBe(spaceBefore);
@@ -262,7 +263,7 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
 
     test("a visitor's own request is approved by their own admin rights, and applied", async () => {
       const made = await createRequest(
-        { fieldName: "accountType", requestedValue: "Triage", currentValue: "Doctor" },
+        { fieldName: "accountType", requestedValue: "Triage", currentValue: CLINICIAN },
         clinician,
       );
       expect(made.status).toBeLessThan(300);

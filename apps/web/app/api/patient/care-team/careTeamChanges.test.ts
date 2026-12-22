@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const PATIENT = "11111111-1111-4111-8111-111111111111";
 const OTHER_PATIENT = "44444444-4444-4444-8444-444444444444";
@@ -17,8 +18,8 @@ const MEMBER_ROW = "55555555-5555-4555-8555-555555555552";
 const CONFLICT = "66666666-6666-4666-8666-666666666666";
 
 const people = {
-  lead: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000001", email: "lead@example.test", accountType: "Doctor", isAdmin: false, doctorSpecialty: ["Cardiology"] },
-  member: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000002", email: "member@example.test", accountType: "Doctor", isAdmin: false, doctorSpecialty: ["Cardiology"] },
+  lead: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000001", email: "lead@example.test", accountType: CLINICIAN, isAdmin: false, doctorSpecialty: ["Cardiology"] },
+  member: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000002", email: "member@example.test", accountType: CLINICIAN, isAdmin: false, doctorSpecialty: ["Cardiology"] },
   nurse: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000003", email: "nurse@example.test", accountType: "Triage", isAdmin: false, doctorSpecialty: [] },
   admin: { isAuth: true, userId: "aaaaaaaa-0000-4000-8000-000000000004", email: "admin@example.test", accountType: "Triage", isAdmin: true, doctorSpecialty: [] },
 };

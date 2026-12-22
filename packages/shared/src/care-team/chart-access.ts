@@ -1,4 +1,5 @@
 import type { CareTeamRole } from './types';
+import { isClinician, isTriage } from '../user/accountTypes';
 
 /**
  * Who may open a patient chart.
@@ -11,10 +12,14 @@ import type { CareTeamRole } from './types';
  * Triage keeps mission-wide chart access and is never prompted; their access is
  * recorded instead by `ensureCareTeamMembership` when they edit a patient.
  *
- * Who opens a chart: admins and every account type except Doctor open every chart; a
- * Doctor opens charts of patients whose care team they are on or whose specialties
- * match theirs, and any other chart during a 24-hour look they started with a reason
- * (chart-look.ts). Every open is recorded (chart-access-record.ts).
+ * Who opens a chart: admins and triage accounts open every chart; a clinician opens charts
+ * of patients whose care team they are on or whose specialties match theirs, and any other
+ * chart during a 24-hour look they started with a reason (chart-look.ts). Every open is
+ * recorded (chart-access-record.ts).
+ *
+ * An account type this code does not know opens no chart (isClinician and isTriage in
+ * ../user/accountTypes decide; plan docs/features/specialties-and-demo-entry, D23). The
+ * database's enum holds two words, so no account has such a type today.
  */
 export type ChartAccessReason =
   | 'allowed-non-doctor'
@@ -22,7 +27,8 @@ export type ChartAccessReason =
   | 'allowed-care-team'
   | 'allowed-specialty-match'
   | 'allowed-chart-look'
-  | 'specialty-mismatch';
+  | 'specialty-mismatch'
+  | 'unknown-account-type';
 
 export interface ChartAccessResult {
   allowed: boolean;
@@ -57,6 +63,9 @@ export interface ChartAccessParams {
   /** True while this person has a 24-hour look at this patient's chart running. */
   hasChartLook?: boolean | null;
 }
+
+export const UNKNOWN_ACCOUNT_TYPE_MESSAGE =
+  'This account has a type this version does not know, so it cannot open charts. Ask an admin.';
 
 const SPECIALTY_MISMATCH_MESSAGE =
   'This patient is not assigned to your specialty. Join their care team, or look at the chart for 24 hours with a reason.';
@@ -111,9 +120,17 @@ export function evaluateChartAccess(params: ChartAccessParams): ChartAccessResul
     return { allowed: true, reason: 'allowed-admin', message: null };
   }
 
-  // Triage, Admin, Coordinator, Evac: mission-wide chart access, no prompt.
-  if (accountType !== 'Doctor') {
+  // Triage: mission-wide chart access, no prompt. The same answer when no account type is
+  // given at all (a screen that asks before its session has loaded); the server always has
+  // one, read from the database.
+  if (isTriage(accountType) || accountType === null || accountType === undefined || accountType === '') {
     return { allowed: true, reason: 'allowed-non-doctor', message: null };
+  }
+
+  // A word that is neither triage nor a clinician: no chart, whatever else is true of the
+  // account.
+  if (!isClinician(accountType)) {
+    return { allowed: false, reason: 'unknown-account-type', message: UNKNOWN_ACCOUNT_TYPE_MESSAGE };
   }
 
   if (isCareTeamMember(patient.careTeam, userId, userEmail)) {

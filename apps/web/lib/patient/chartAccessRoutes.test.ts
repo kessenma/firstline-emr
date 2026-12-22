@@ -21,6 +21,7 @@ import {
   PATIENT_DELETE_REFUSED_LEADS,
 } from "@/lib/patient/patientDeletion";
 import * as schemaModule from "@/db/schema";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const dialect = new PgDialect();
 
@@ -42,7 +43,7 @@ const users: Record<string, Viewer> = {
     isAuth: true,
     userId: "aaaaaaaa-0000-4000-8000-000000000001",
     email: "team.doctor@example.test",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     isAdmin: false,
     doctorSpecialty: ["Orthopedics"],
   },
@@ -58,7 +59,7 @@ const users: Record<string, Viewer> = {
     isAuth: true,
     userId: "aaaaaaaa-0000-4000-8000-000000000003",
     email: "outside.doctor@example.test",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     isAdmin: false,
     doctorSpecialty: ["Orthopedics"],
   },
@@ -66,7 +67,7 @@ const users: Record<string, Viewer> = {
     isAuth: true,
     userId: "aaaaaaaa-0000-4000-8000-000000000004",
     email: "admin.doctor@example.test",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     isAdmin: true,
     doctorSpecialty: ["Orthopedics"],
   },

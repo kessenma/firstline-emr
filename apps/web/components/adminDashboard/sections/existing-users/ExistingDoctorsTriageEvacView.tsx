@@ -32,6 +32,7 @@ import { MedicalLicenseModal } from '@/components/adminDashboard/MedicalLicenseM
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/components/hooks/useToast';
+import { isClinician } from "@firstline/shared/user";
 
 
 export default function ExistingDoctorsTriageEvacView() {
@@ -247,7 +248,7 @@ export default function ExistingDoctorsTriageEvacView() {
                     >
                         <Smartphone className="w-4 h-4" />
                     </Button>
-                    {user?.accountType === 'Doctor' && (
+                    {isClinician(user?.accountType) && (
                         <Button
                             onClick={() => handleViewMedicalLicense(user)}
                             variant="outline"

@@ -11,6 +11,7 @@ import type { Patient } from "@/db/schema/patients"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { PatientWithMessages, SpecialtyChangeParams, StatusChangeParams, LoadingStates } from "./types"
 import { ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
+import { isTriage } from "@firstline/shared/user"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -97,7 +98,7 @@ export function usePatientMutations(
             if (value === "Pre-Op / Not Cleared") {
                 newTriagedBy = {}
             } else if (value === "Pre-Op / Cleared") {
-                if (session?.user?.accountType !== "Triage" && session?.user?.accountType !== "Evac") {
+                if (!isTriage(session?.user?.accountType) && session?.user?.accountType !== "Evac") {
                     triggerToast("You do not have the correct permissions to triage patients")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
@@ -108,7 +109,7 @@ export function usePatientMutations(
                     email: session?.user?.email,
                 }
             } else if (value === "Peri-Op / In Surgery") {
-                if (session?.user?.accountType === "Triage" || session?.user?.accountType === "Evac") {
+                if (isTriage(session?.user?.accountType) || session?.user?.accountType === "Evac") {
                     triggerToast("You must be a clinician to take this patient.")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return

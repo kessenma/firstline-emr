@@ -9,11 +9,12 @@ import {
   signSessionToken,
   tokenVersionIsCurrent,
 } from "./sessionToken";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const secret = "test-secret-for-session-tokens-0123456789";
 const before = new Date(LEGACY_SESSION_TOKENS_ACCEPTED_UNTIL.getTime() - 24 * 3600 * 1000);
 const after = new Date(LEGACY_SESSION_TOKENS_ACCEPTED_UNTIL.getTime() + 1000);
-const user = { id: "u-1", email: "hiba@example.test", accountType: "Doctor", isAdmin: true };
+const user = { id: "u-1", email: "hiba@example.test", accountType: CLINICIAN, isAdmin: true };
 
 function signAt(claims: Record<string, unknown>, at: Date, opts: jwt.SignOptions = {}) {
   return jwt.sign({ iat: Math.floor(at.getTime() / 1000), ...claims }, secret, {
