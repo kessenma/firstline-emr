@@ -329,7 +329,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
         variant={variant}
         onPress={onPress}
         disabled={disabled}
-        style={styles.wideButton}
+        style={bigText ? styles.wideButtonBigText : styles.wideButton}
         testID={options.testID}
         accessibilityLabel={label}
       >
@@ -918,6 +918,14 @@ const styles = StyleSheet.create({
     height: 'auto',
     minHeight: 48,
     paddingVertical: 10,
+    alignSelf: 'stretch',
+  },
+  wideButtonBigText: {
+    height: 'auto',
+    minHeight: 48,
+    paddingVertical: 10,
+    // A long word ("Orthopedics") needs the width at the largest text sizes.
+    paddingHorizontal: 4,
     alignSelf: 'stretch',
   },
   buttonContent: {
