@@ -26,6 +26,12 @@ const ROUTES: Record<string, string> = {
   "app/api/admin/GET/mission-members/route.ts": "demoVisitorFilter(session.userId)",
   "app/api/admin/GET/mission-requests/route.ts":
     "demoVisitorRowFilter(missionRequests.userId, session.userId)",
+  // Counts and logs that name or count people: specialty statistics and the call log.
+  "app/api/admin/GET/doctor-specialty-breakdown/route.ts": "readDoctorSpecialtyCounts(session.userId)",
+  "app/api/admin/GET/statistics/doctor-specialty-spread/route.ts": "readDoctorSpecialtyCounts(session.userId)",
+  "lib/admin/doctorSpecialtyCounts.ts": "await demoVisitorFilter(viewerId)",
+  "app/api/admin/GET/call-logs/route.ts": "readCallLog(session.userId,",
+  "lib/admin/callLog.ts": "await demoCallFilter(viewerId)",
 };
 
 /**

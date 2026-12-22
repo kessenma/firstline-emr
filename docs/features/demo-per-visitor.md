@@ -284,8 +284,10 @@ PowerSync must be redeployed with the new file after the web deploy.
 
 ## What is left
 
-- Statistics (doctor specialty counts) and the call log still count every visitor's account.
+- Statistics (doctor specialty counts) and the admin call log count the seeded clinic and the
+  visitor's own accounts only, like the lists of people (since 22 Dec 2026).
 - Pages that read whole tables for the admin (backups, data exchange job lists) show the seeded
   clinic and are blocked or read-only on a demo as before; they don't know about spaces.
 - PowerSync storage grows with spaces and keeps old copies until compacted; the spike measured
-  about 0.3 MB per space.
+  about 0.3 MB per space. Compaction runs nightly at 03:20 UTC, after the reset
+  (`apps/powersync-server/compact.sh`, docs/features/demo-mode-sync-steps.md).

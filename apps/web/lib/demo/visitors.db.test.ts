@@ -16,7 +16,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/db/schema";
 import { DEMO_VISITOR_EMAIL_DOMAIN } from "@firstline/shared/demo";
-import { seedId } from "./seed";
+import { DEMO_DOMAIN, seedId } from "./seed";
 import { hashAddress, hashVisitorKey, VISITOR_LIMITS } from "./visitorRules";
 
 const url = process.env.DEMO_VISITORS_TEST_DATABASE_URL;
@@ -382,6 +382,150 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(await lookOf(strangersLook.id)).toBe(true);
     const [omarsLook] = await q<{ id: string }>("select id from chart_access_grants where user_id = $1", [omar]);
     expect(await lookOf(omarsLook.id)).toBe(false);
+  });
+
+  test("specialty statistics and the call log count the seeded clinic and the visitor's own", async () => {
+    const { readDoctorSpecialtyCounts } = await import("@/lib/admin/doctorSpecialtyCounts");
+    const { readCallLog } = await import("@/lib/admin/callLog");
+    const { clearDemoCache } = await import("./config");
+    const omar = seedId("users", "omar");
+    const [stranger] = await q<{ id: string }>(
+      `select u.id from users u join demo_visitors v on v.id = u.demo_visitor_id
+        where v.key_hash is distinct from $1 limit 1`,
+      [hashVisitorKey(adminKey)],
+    );
+    expect(stranger).toBeTruthy();
+    // Another visitor's copy as an approved doctor of a specialty of its own.
+    const specialty = "Orthopedic Oncology";
+    const [before] = await q<{ account_type: string; authorized: boolean | null; doctor_specialty: string[] | null }>(
+      "select account_type, authorized, doctor_specialty from users where id = $1",
+      [stranger.id],
+    );
+    await pool.query(
+      "update users set account_type = 'Doctor', authorized = true, doctor_specialty = $2 where id = $1",
+      [stranger.id, [specialty]],
+    );
+
+    // What a viewer may count, worked out without the helper: approved doctors, minus copies
+    // made for another visitor id, minus the seeded accounts the viewer's own (both roles of
+    // the same visitor id) were copied from.
+    const expected = async (viewer: string) => {
+      const rows = await q<{ doctor_specialty: string[] | null }>(
+        `select u.doctor_specialty from users u
+          where u.account_type = 'Doctor' and u.authorized = true
+            and (u.demo_visitor_id is null or exists (
+                  select 1 from demo_visitors v
+                   where v.id = u.demo_visitor_id
+                     and v.key_hash = (select v2.key_hash from users u2
+                                         join demo_visitors v2 on v2.id = u2.demo_visitor_id
+                                        where u2.id = $1)))
+            and u.email not in (
+                  select case v.role when 'admin' then 'amira@${DEMO_DOMAIN}' when 'doctor' then 'sara@${DEMO_DOMAIN}' else '' end
+                    from demo_visitors v
+                   where v.key_hash = (select v3.key_hash from users u3
+                                         join demo_visitors v3 on v3.id = u3.demo_visitor_id
+                                        where u3.id = $1))`,
+        [viewer],
+      );
+      const counts = new Map<string, number>();
+      for (const r of rows) for (const s of r.doctor_specialty ?? []) counts.set(s, (counts.get(s) ?? 0) + 1);
+      return [...counts].sort(([a], [b]) => a.localeCompare(b));
+    };
+    const asMap = (list: { specialty: string; count: number }[]) =>
+      list
+        .filter((x) => x.count > 0)
+        .map((x): [string, number] => [x.specialty, x.count])
+        .sort(([a], [b]) => a.localeCompare(b));
+
+    const forAdmin = await readDoctorSpecialtyCounts(adminCopy);
+    expect(asMap(forAdmin)).toEqual(await expected(adminCopy));
+    expect(forAdmin.find((x) => x.specialty === specialty)?.count).toBe(0);
+    // The visitor's own doctor counts once; sara, whom that doctor was copied from, doesn't.
+    const [own] = await q<{ doctor_specialty: string[] }>("select doctor_specialty from users where id = $1", [doctorCopy]);
+    const [saras] = await q<{ doctor_specialty: string[] }>("select doctor_specialty from users where id = $1", [sara]);
+    expect(own.doctor_specialty).toEqual(saras.doctor_specialty);
+    const seededOnly = new Map(await expected(omar));
+    for (const s of own.doctor_specialty) {
+      expect(forAdmin.find((x) => x.specialty === s)?.count).toBe(seededOnly.get(s) ?? 0);
+    }
+    // Someone who isn't a visitor counts the seeded clinic only.
+    const forSeeded = await readDoctorSpecialtyCounts(omar);
+    expect(asMap(forSeeded)).toEqual(await expected(omar));
+    expect(forSeeded.find((x) => x.specialty === specialty)?.count).toBe(0);
+    // Every known specialty is listed, with 0 where nobody has it.
+    expect(forAdmin.length).toBe(forSeeded.length);
+
+    // Calls: started by or ringing another visitor's copy stay out of the rows and the total.
+    const page = { page: 1, limit: 200 };
+    const totalFor = async (viewer: string) => (await readCallLog(viewer, page)).pagination.total;
+    const totalsBefore = { admin: await totalFor(adminCopy), seeded: await totalFor(omar) };
+    const call = async (caller: string, callee: string) => {
+      const [row] = await q<{ id: string }>(
+        `insert into calls (room_name, status, initiator_id) values ('staff-' || gen_random_uuid(), 'missed', $1) returning id`,
+        [caller],
+      );
+      await pool.query(
+        `insert into call_participants (call_id, user_id, role, status)
+         values ($1, $2, 'caller', 'left'), ($1, $3, 'callee', 'missed')`,
+        [row.id, caller, callee],
+      );
+      return row.id;
+    };
+    const strangerCalls = await call(stranger.id, omar);
+    const strangerRung = await call(omar, stranger.id);
+    const ownRung = await call(omar, adminCopy);
+    const ownCall = await call(adminCopy, doctorCopy);
+    const seededCall = await call(omar, amira);
+
+    const adminLog = await readCallLog(adminCopy, page);
+    const adminIds = adminLog.calls.map((c) => c.callId);
+    expect(adminIds).toEqual(expect.arrayContaining([ownRung, ownCall, seededCall]));
+    expect(adminIds).not.toContain(strangerCalls);
+    expect(adminIds).not.toContain(strangerRung);
+    expect(adminLog.pagination.total).toBe(totalsBefore.admin + 3);
+    const people = adminLog.calls.flatMap((c) => [c.caller?.id, ...c.callees.map((x) => x.id)]);
+    expect(people).not.toContain(stranger.id);
+
+    const seededLog = await readCallLog(omar, page);
+    const seededIds = seededLog.calls.map((c) => c.callId);
+    expect(seededIds).toContain(seededCall);
+    for (const id of [strangerCalls, strangerRung, ownRung, ownCall]) expect(seededIds).not.toContain(id);
+    expect(seededLog.pagination.total).toBe(totalsBefore.seeded + 1);
+
+    // Not a demo (an organization's server): no condition at all, every doctor and every call.
+    const demoMode = process.env.DEMO_MODE;
+    delete process.env.DEMO_MODE;
+    clearDemoCache();
+    try {
+      const all = await q<{ s: string; n: number }>(
+        `select s, count(*)::int as n from users, unnest(doctor_specialty) s
+          where account_type = 'Doctor' and authorized = true group by s`,
+      );
+      const plain = await readDoctorSpecialtyCounts(adminCopy);
+      expect(asMap(plain)).toEqual(
+        all.map((r): [string, number] => [r.s, r.n]).sort(([a], [b]) => a.localeCompare(b)),
+      );
+      expect(plain.find((x) => x.specialty === specialty)?.count).toBe(1);
+      const [{ n: callCount }] = await q<{ n: number }>("select count(*)::int as n from calls");
+      for (const viewer of [adminCopy, omar]) {
+        const log = await readCallLog(viewer, page);
+        expect(log.pagination.total).toBe(callCount);
+        expect(log.calls.map((c) => c.callId)).toEqual(
+          expect.arrayContaining([strangerCalls, strangerRung, ownRung, ownCall, seededCall]),
+        );
+      }
+    } finally {
+      process.env.DEMO_MODE = demoMode;
+      clearDemoCache();
+    }
+
+    await pool.query("delete from calls where id = any($1::uuid[])", [
+      [strangerCalls, strangerRung, ownRung, ownCall, seededCall],
+    ]);
+    await pool.query(
+      "update users set account_type = $2, authorized = $3, doctor_specialty = $4 where id = $1",
+      [stranger.id, before.account_type, before.authorized, before.doctor_specialty],
+    );
   });
 
   test("a signed-in request moves the copy's last use forward", async () => {
