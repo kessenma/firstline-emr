@@ -18,7 +18,7 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { BottomSheet } from '../BottomSheet';
 import { noteTypeLabel } from '@firstline/shared/patient';
-import { patientListRowsSql } from '@firstline/shared/patient-dashboard';
+import { patientChartRuleRowSql, patientRowsSelect } from '../../db/specialtySql';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import {
   allergyState,
@@ -103,7 +103,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
   const checkChartAccess = useChartAccess();
 
   const patientQuery = usePowerSyncQuery<any>(
-    `SELECT * FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
+    `SELECT ${patientRowsSelect()} FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
     [patientId],
     { enabled: visible && !!patientId },
   );
@@ -111,7 +111,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
   // card's specialties when not even that is on the device (same fallback as the card's own
   // chart link).
   const listQuery = usePowerSyncQuery<any>(
-    `SELECT first_name, last_name, specialties, care_team FROM ${patientListRowsSql()} p WHERE p.id = ? LIMIT 1`,
+    patientChartRuleRowSql(['first_name', 'last_name']),
     [patientId],
     { enabled: visible && !!patientId },
   );

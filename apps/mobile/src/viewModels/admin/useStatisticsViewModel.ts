@@ -14,6 +14,12 @@ import type {
   ActivityMetrics,
   DateRange,
 } from '../../types/admin';
+import {
+  patientHasSpecialties,
+  patientSpecialtiesColumn,
+  userHasSpecialties,
+  userSpecialtiesColumn,
+} from '../../db/specialtySql';
 
 interface UseStatisticsViewModelResult {
   // Data
@@ -62,11 +68,9 @@ const USER_COUNTS_SQL = `
   UNION ALL SELECT 'adminUsers', COUNT(*) FROM admins
 `;
 
-const DOCTOR_SPECIALTY_SQL =
-  "SELECT doctor_specialty FROM users WHERE authorized = 1 AND doctor_specialty IS NOT NULL AND doctor_specialty != '' AND doctor_specialty != '[]'";
+const DOCTOR_SPECIALTY_SQL = `SELECT ${userSpecialtiesColumn()} FROM users WHERE authorized = 1 AND ${userHasSpecialties()}`;
 
-const PATIENT_SPECIALTY_SQL =
-  "SELECT specialties FROM patients WHERE specialties IS NOT NULL AND specialties != '' AND specialties != '[]'";
+const PATIENT_SPECIALTY_SQL = `SELECT ${patientSpecialtiesColumn()} FROM patients WHERE ${patientHasSpecialties()}`;
 
 const DEFAULT_ACTIVITY_METRICS: ActivityMetrics = {
   medicalOrdersCount: 0,

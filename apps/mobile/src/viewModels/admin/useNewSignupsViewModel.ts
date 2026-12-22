@@ -7,6 +7,7 @@ import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
 import { usePowerSyncPagedList } from '../../hooks/powersync';
 import { useSelection } from '../../hooks/useSelection';
+import { userRowsSelect } from '../../db/specialtySql';
 
 export interface NewSignupUser extends ExistingUserSummary {
   // Additional fields specific to new signups
@@ -54,8 +55,7 @@ interface UseNewSignupsViewModelResult {
 // Match web API logic: new signups have authorized = NULL or authorized = 0 (false)
 const PENDING_COUNT_SQL =
   'SELECT COUNT(*) as count FROM users WHERE authorized IS NULL OR authorized = 0';
-const PENDING_USERS_SQL =
-  'SELECT * FROM users WHERE (authorized IS NULL OR authorized = 0) ORDER BY created_at DESC LIMIT ?';
+const PENDING_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE (authorized IS NULL OR authorized = 0) ORDER BY created_at DESC LIMIT ?`;
 
 interface PendingUserRow {
   id: string;

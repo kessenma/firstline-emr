@@ -3,7 +3,7 @@
 //
 // Reads the `users` table straight from PowerSync, so all three tabs work
 // offline — the staff_directory bucket already syncs account_type,
-// doctor_specialty AND missions, so no sync-rule change was needed.
+// their specialties AND missions, so no sync-rule change was needed.
 //
 // Tab config and filter predicates come from @firstline/shared/patient-share; the
 // web picker uses the same ones. Only the rendering is written twice.
@@ -22,6 +22,7 @@ import {
   type RecipientTabId,
   type RecipientUser,
 } from '@firstline/shared/patient-share';
+import { userSpecialtiesColumn } from '../../db/specialtySql';
 
 interface Props {
   currentUserId: string;
@@ -64,7 +65,7 @@ export const RecipientPicker: React.FC<Props> = ({
   const [query, setQuery] = React.useState('');
 
   const usersQuery = usePowerSyncQuery<any>(
-    `SELECT id, email, first_name, last_name, account_type, doctor_specialty, missions, image
+    `SELECT id, email, first_name, last_name, account_type, ${userSpecialtiesColumn()}, missions, image
        FROM ${TABLES.USERS}
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
