@@ -7,7 +7,9 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEMO_TEMPLATE_EMAILS, isOtherDemoVisitor } from "@firstline/shared/demo";
+import { DEMO_KINDS, DEMO_ROLES } from "./info";
 import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN } from "./seed";
+import { templateAccountEmail } from "./visitors";
 
 const WEB = join(import.meta.dir, "..", "..");
 
@@ -69,7 +71,14 @@ describe("lists of people on a demo", () => {
     expect(DEMO_TEMPLATE_EMAILS).toEqual({
       admin: `${DEMO_ADMIN_KEY}@${DEMO_DOMAIN}`,
       doctor: `${DEMO_DOCTOR_KEY}@${DEMO_DOMAIN}`,
+      triage: `${DEMO_ADMIN_KEY}@${DEMO_DOMAIN}`,
     });
+    // Every word a visitor's copy can be made for has its seeded account in that list.
+    for (const role of [...DEMO_ROLES, ...DEMO_KINDS.map((kind) => kind.role)]) {
+      expect(`${role}: ${DEMO_TEMPLATE_EMAILS[role]}`).toBe(
+        `${role}: ${templateAccountEmail(role)}`,
+      );
+    }
   });
 
   test("the e-mail rule: other visitors out, the viewer and every other account in", () => {

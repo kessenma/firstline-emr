@@ -29,7 +29,7 @@ import {
   userSettings,
   users,
 } from "@/db/schema";
-import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, seedId, type SeedTx } from "./seed";
+import { DEMO_ADMIN_KEY, DEMO_DOCTOR_KEY, DEMO_DOMAIN, seedId, type SeedTx } from "./seed";
 import {
   demoDay,
   newAddressKey,
@@ -54,7 +54,16 @@ const rowsOf = <T>(result: unknown): T[] => (result as { rows: T[] }).rows;
 const ROLE_TEMPLATE: Partial<Record<DemoRole, string>> = {
   admin: DEMO_ADMIN_KEY,
   doctor: DEMO_DOCTOR_KEY,
+  // The entry's "Triage" kind copies the same triage account as `admin`; whether the copy has
+  // admin rights is the visitor's choice (./session).
+  triage: DEMO_ADMIN_KEY,
 };
+
+/** The e-mail of the seeded account a role's copies are made from. */
+export function templateAccountEmail(role: DemoRole): string | null {
+  const key = ROLE_TEMPLATE[role];
+  return key ? `${key}@${DEMO_DOMAIN}` : null;
+}
 
 /** The fixed id of the seeded account a role's copies are made from. */
 export function templateAccountId(role: DemoRole): string | null {

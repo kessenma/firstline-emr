@@ -6,7 +6,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { DEMO_ENTRY_NOTE, DEMO_NOTICE, isDemoProfile } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
-import { DEMO_ROLES, demoInfo, demoProfileField } from "./info";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { DoctorSpecialties } from "@firstline/shared/constants";
+import { DEMO_GUIDES, DEMO_KINDS, DEMO_ROLES, demoEntryInfo, demoInfo, demoKind, demoProfileField } from "./info";
 import { seedId } from "./seed";
 import {
   authorizeDemoVisitor,
@@ -54,7 +57,10 @@ describe("the demo field of the public profile", () => {
       roles: ["admin", "doctor"],
       notice: DEMO_NOTICE,
       entryNote: DEMO_ENTRY_NOTE,
+      entry: demoEntryInfo(),
     });
+    // What clients from before `entry` read is where it was, in the same order.
+    expect(Object.keys((await demoInfo())!).slice(0, 3)).toEqual(["roles", "notice", "entryNote"]);
     const field = await demoProfileField();
     expect(isDemoProfile(field)).toBe(true);
   });
@@ -117,8 +123,40 @@ describe("roles", () => {
     expect(demoAccountId("admin")).toBe(seedId("users", "amira"));
     expect(demoAccountId("doctor")).toBe(seedId("users", "sara"));
     expect(demoAccountId("doctor")).not.toBe(demoAccountId("admin"));
-    // Known to the shared type, not offered: no account behind it.
-    expect(demoAccountId("triage")).toBeNull();
+    // The entry's Triage kind copies the same triage account as `admin`.
+    expect(demoAccountId("triage")).toBe(seedId("users", "amira"));
+    // Known to the shared type, not offered yet: no account behind it.
+    expect(demoAccountId("anesthesia")).toBeNull();
+    expect(demoAccountId("mental")).toBeNull();
+  });
+
+  test("the entry's kinds: Triage, and Clinician in orthopedics with the eight names", () => {
+    expect(demoEntryInfo()).toEqual({
+      kinds: [
+        { role: "triage", label: "Triage" },
+        { role: "doctor", label: "Clinician", field: "Orthopedics", specialties: [...DoctorSpecialties] },
+      ],
+      guides: DEMO_GUIDES,
+    });
+    expect(DoctorSpecialties.length).toBe(8);
+    // A kind is offered only together with its seeded account, and the other way round.
+    for (const kind of DEMO_KINDS) expect(typeof demoAccountId(kind.role)).toBe("string");
+    expect(demoKind("triage")?.accountType).toBe("Triage");
+    expect(demoKind("doctor")?.accountType).toBe("Doctor");
+    for (const word of ["admin", "anesthesia", "mental", "Doctor", "", null, undefined, 1, ["doctor"]]) {
+      expect(`${String(word)}: ${demoKind(word)}`).toBe(`${String(word)}: null`);
+    }
+  });
+
+  test("each guide is a page of the docs", () => {
+    const docs = join(import.meta.dir, "..", "..", "..", "docs", "content", "docs");
+    expect(Object.keys(DEMO_GUIDES).sort()).toEqual(["admin", "doctor", "triage"]);
+    for (const address of Object.values(DEMO_GUIDES)) {
+      const path = address!.replace("https://docs.firstline.care/", "").replace(/\/$/, "");
+      const [folder, page] = path.split("/");
+      const files = readdirSync(join(docs, folder));
+      expect(`${address}: ${files.includes(page ? `${page}.mdx` : "index.mdx")}`).toBe(`${address}: true`);
+    }
   });
 
   test("every role offered has an account, and no account is offered twice", () => {

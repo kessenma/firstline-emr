@@ -3,13 +3,63 @@
 // What the server, the web app and the phone app agree on for the demo.
 // The rules are in docs/features/demo-mode-contract.md.
 
-/** A seeded person a visitor may enter the demo as. */
-export type DemoRole = "admin" | "doctor" | "triage";
+/**
+ * The word a visitor's demo account is made for. Each is one seeded account that is copied.
+ * `admin` and `doctor` are what clients sent before the entry asked questions, and still mean
+ * what they meant: a triage account with admin rights, a clinician without.
+ * `triage`, `doctor`, `anesthesia` and `mental` are the kinds of account the entry offers
+ * (docs/features/specialties-and-demo-entry, D14). A server lists the kinds it has in
+ * `DemoInfo.entry`; a word it does not list is refused.
+ */
+export type DemoRole = "admin" | "doctor" | "triage" | "anesthesia" | "mental";
+
+/** Every role word, for reading one out of a visitor's e-mail. Not what a server offers. */
+const DEMO_ROLE_WORDS: readonly DemoRole[] = ["admin", "doctor", "triage", "anesthesia", "mental"];
+
+/** One kind of account the entry offers. The server words it; clients show it as is. */
+export interface DemoEntryKind {
+  /** The word to send as `role`. */
+  role: DemoRole;
+  /** The account type as people read it: "Triage" or "Clinician". */
+  label: string;
+  /** The field of a clinician: "Orthopedics", "Anesthesia", "Mental health". */
+  field?: string;
+  /** When present, `specialty` must be one of these names; when absent, none may be sent. */
+  specialties?: string[];
+  /** No practitioner of the field has reviewed it yet. */
+  beta?: boolean;
+}
+
+/** What a demo's entry may ask: the kinds of account, and where each kind's guide is. */
+export interface DemoEntryInfo {
+  kinds: DemoEntryKind[];
+  /** Guide addresses by role word, plus `admin` for the guide to admin rights. */
+  guides: Partial<Record<DemoRole, string>>;
+}
+
+/** What `POST /api/demo/visitor` answers about the caller's own demo account. */
+export type DemoVisitorAnswer =
+  | { known: false }
+  | {
+      known: true;
+      /** The account type as people read it. */
+      label: string;
+      field: string | null;
+      specialty: string | null;
+      adminRights: boolean;
+      /** When the account was last used (ISO 8601). */
+      lastUsed: string;
+    };
 
 /** Sent in the public organization profile when the server is a demo. */
 export interface DemoInfo {
-  /** Roles a visitor may enter as. */
+  /** Roles a visitor may enter as with `role` alone, as clients did before `entry`. */
   roles: DemoRole[];
+  /**
+   * The choices the entry offers. A client draws its questions from this and nothing else.
+   * Older servers don't send it: offer `roles` then.
+   */
+  entry?: DemoEntryInfo;
   /** One line for the banner. The server words it; clients show it as is. */
   notice: string;
   /**
@@ -50,13 +100,14 @@ export function isDemoVisitorEmail(email: string | null | undefined): boolean {
 export const DEMO_TEMPLATE_EMAILS: Readonly<Partial<Record<DemoRole, string>>> = {
   admin: "amira@demo.firstline.local",
   doctor: "sara@demo.firstline.local",
+  triage: "amira@demo.firstline.local",
 };
 
 /** The role a visitor's own account was made for (its e-mail starts with it), or null. */
 export function demoVisitorRole(email: string | null | undefined): DemoRole | null {
   if (!isDemoVisitorEmail(email)) return null;
   const role = email!.toLowerCase().split("-")[0];
-  return role === "admin" || role === "doctor" || role === "triage" ? role : null;
+  return DEMO_ROLE_WORDS.find((word) => word === role) ?? null;
 }
 
 /**
