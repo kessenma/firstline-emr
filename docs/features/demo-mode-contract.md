@@ -184,11 +184,24 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
   the address field. Never the main button (App Review 2.2).
 - The demo address is one constant, `DEMO_SERVER_URL`, in `apps/mobile/src/config/index.ts`:
   `https://demo.firstline.care`.
-- The sign-in screen of a demo server (`LoginScreen.tsx`) shows **Enter the demo**, which sends
-  no role. When `demo.roles` lists `doctor` it shows a second button, **Enter as a doctor**
+- The sign-in screen of a demo server (`LoginScreen.tsx`) has a demo panel. When the profile has
+  `demo.entry`, the panel is the entry wizard (`components/demo/DemoWizard.tsx`, logic and
+  words in `utils/demoWizard.ts`, a copy of the web's `demoEntry.ts` that a test keeps equal):
+  the same questions as on the web, field and specialty in a sheet, only what `entry.kinds`
+  lists, nothing selected for the visitor, and only the fields of section 2 in the request. It
+  asks `POST /api/demo/visitor` first with the visitor id the phone keeps: a phone the server
+  knows gets "Welcome back" with **Pick up where I left off** (`resume`) and **Start fresh**
+  (`POST /api/demo/leave`, local demo data cleared, then the questions). **Continue** on the
+  confirm card of **Try the demo** opens this panel and enters nothing.
+- Without `demo.entry` (an older server) the panel keeps its buttons: **Enter the demo**, which
+  sends no role, and, when `demo.roles` lists `doctor`, **Enter as a clinician**
   (`components/demo/DemoDoctorEntry.tsx`), which sends `{ "role": "doctor" }`, with one line
-  saying what a doctor can try on the phone. **Try the demo** and its confirm card still enter
-  with no role.
+  saying what that account can try on the phone. **Continue** on the confirm card then enters
+  with no role, as before.
+- Profile shows the box **Your demo account** for a visitor's own account
+  (`components/demo/DemoAccountBox.tsx`): its switch calls `POST /api/demo/me` and then the
+  phone reads its rights from the server again (`refreshRights`). A seeded account never has
+  the box.
 - Banner on every signed-in screen with `demo.notice` and **Leave the demo** (signs out, clears
   local data through the existing `LocalDataGuard` path, returns to the first screen).
 - Hidden in demo: sign-up, forgot password, 2FA setup, passkey buttons, push permission prompt,

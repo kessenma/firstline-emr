@@ -72,6 +72,7 @@ import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
 import { FormFooter, FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
@@ -810,6 +811,8 @@ export default function ProfileScreenView() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Professional Details</Text>
             <View style={styles.sectionContent}>
+              {/* On a demo, for a visitor's own account: what it is, and its admin rights. */}
+              <DemoAccountBox />
               {renderAccountTypePicker()}
 
               {renderChipListWithAdd(

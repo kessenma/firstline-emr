@@ -706,6 +706,69 @@ ready. Try again in a minute.", "The demo could not be opened. Try again in a mi
   `docs/features/demo-mode-contract.md` (section 7). Its checklist
   `docs/features/demo-mode-testing.md` still describes the card with one button.
 
+### What B3 built (phone, 22 Dec, `feat/demo-wizard-phone`)
+
+- **Files:** `apps/mobile/src/utils/demoWizard.ts` (the words, what may be offered, what is
+  sent; no React), `components/demo/DemoWizard.tsx` (the screens and the two sheets),
+  `services/demoWizardCalls.ts` (the two calls and where "Same as last time" is kept),
+  `components/demo/DemoAccountBox.tsx` (the Profile box). `LoginScreen.tsx` shows the wizard
+  when the profile has `demo.entry` and its two buttons when it has not. No server file, local
+  schema, sync rule, native file or lockfile changed.
+- **The words are a checked copy, not shared.** `utils/demoWizard.ts` copies the web's
+  `demoEntry.ts` function for function. It did not move to `packages/shared` because the web's
+  file was being changed by B6 at the same time. `demoWizard.sameAsWeb.test.ts` loads both
+  files and fails when a sentence differs, when the web gains a sentence the phone neither
+  shows nor lists as left out, or when the two answer differently for the same choices (every
+  path through the questions, for today's server and for one that lists the beta fields).
+  One sentence differs on purpose: "This phone already has a demo account:".
+- **Two questions, not three.** The phone's "Start here" page exists for one kind of account
+  only (a clinician while the anesthesia record is on), so "Yes" could open nothing for a
+  triage visitor. S3, the fast path's tick box and the Profile box's link wait for B6's phone
+  run (`LEFT_OUT_UNTIL_START_HERE`); the web asks three since its B6.
+- **Continue** on the confirm card opens the panel and sends nothing. On a demo without
+  `demo.entry` it enters at once, as before.
+- **Field and specialty** are one row that reads "choose" and opens a sheet: the fields first
+  (with "Beta" as a word), then the names of a field that has them. With one field the sheet
+  names it and lists its names.
+- **Returning visitor.** With a kept visitor id the panel asks `POST /api/demo/visitor` once.
+  **Pick up where I left off** sends `resume`; a 410 falls back to the first screen with the
+  server's sentence. **Start fresh** is the leave call (`letDemoVisitorGo`), then the local
+  demo data is cleared without asking, as "Leave the demo" does, then the questions.
+- **Same as last time** is kept in the app's plain store (MMKV), one entry per demo server,
+  under `fl_demo_last_choice`: `role`, `adminRights`, `specialty`. Not in the Keychain, no id,
+  no token. Offered only when the server does not know the phone and still offers the choices.
+- **Offline at the panel** the profile is the cached one, the question about the visitor id
+  gets no answer, and the panel shows the first screen with the questions. Entering then says
+  "Couldn't reach the demo. Check your connection and try again."
+- **Problems.** The wizard shows the server's own sentence for 400, 410, 429 and 503. The
+  phone's entry route answers 500 with "Could not enter the demo", which is none of the five,
+  so for a 500 the wizard shows "The demo could not be opened. Try again in a minute."
+- **After entering** nothing changed: the same request, the same step before a sign-in
+  finishes (`prepareSignIn`: another account's data is cleared, with a question when it holds
+  unsent changes), the same visitor id handling.
+- **The Profile box** shows on a demo whose profile has `demo.entry`, for a visitor's own
+  account. The switch calls `POST /api/demo/me`, then `refreshRights()`. Seen on the simulator
+  with the phone's own database read: 5 held charts without admin rights, 16 when read about
+  30 seconds after switching on, 5 again when read 3 seconds after switching off, the two
+  admin buckets gone, and no sign-in in between.
+- **"This server has not been updated yet."** Every button, choice and link of the wizard is
+  drawn disabled and nothing is asked; the two buttons of an older demo take the disabled
+  label colour.
+- **Small screens and large text.** A question scrolls to the top when the wizard moves to it.
+  From a text scale of 1.6 on, the two buttons stand one above the other.
+- **Back** is the wizard's own trail: the button and Android's Back go one screen back, and at
+  the first screen Android's Back is the app's again. The sign-in screen is not in a
+  navigator, so there is no iOS swipe to handle.
+- **The other thread's phone files:** `LoginScreen.tsx` (the panel, the scroll, the entry from
+  the wizard), `ServerChoiceScreen.tsx` (what Continue leads to), `ProfileScreenView.tsx` (the
+  box, three lines), `DemoService.ts` (`startDemoFresh`), `AuthService.ts` (the fields sent,
+  410, the server's sentence), `DemoDoctorEntry.tsx` (the disabled label). `demoVisitor.ts` is
+  unchanged.
+- **For B4 and B5:** nothing to do on the phone; a field appears when `entry.kinds` lists it
+  (seen with a look-only server patch). **For B6's phone run:** add S3 to `demoWizard.ts`,
+  take its words off `LEFT_OUT_UNTIL_START_HERE`, and set `WIZARD_QUESTIONS` to 3; the test
+  then asks for the same count as the web.
+
 ### Start here
 
 **B6 on the web also brings back** what B2 left out: S3 as the third question, "Three short
@@ -2176,7 +2239,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G5 the readers | On `main` (22 Dec): one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard |
 | G5 the writers | Built on `feat/specialty-module-writers`, 22 Dec: one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after. Waits for the lead's review |
 | K1 the kinds of care provider on the server | Built on `feat/provider-kinds`, 22 Dec: the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
-| B3 | Wave 3 |
+| B3 the demo's entry wizard on the phone | Built on `feat/demo-wizard-phone`, 22 Dec: two questions, the sheet for field and specialty, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; words held against the web's by a test; no server change |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
 | B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
@@ -2202,6 +2265,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G7 built (notes under its phase).
 - 22 Dec 2026: K1 built (notes under its phase).
 - 22 Dec 2026: B2 built (notes under "What B2 built").
+- 22 Dec 2026: B3 built (notes under "What B3 built").
 - 22 Dec 2026: B6's web run built (notes under "What B6 built on the web").
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle

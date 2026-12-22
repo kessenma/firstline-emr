@@ -13,6 +13,7 @@ import {
 } from '../utils/dataShape';
 import { pushNotificationService } from './PushNotificationService';
 import type { SessionUser } from '../types/session';
+import type { DemoEntryRequest } from '../utils/demoWizard';
 import { isClinician, isTriage } from '@firstline/shared/user';
 
 interface LoginCredentials {
@@ -46,11 +47,18 @@ export type DemoSessionFailure =
   | 'network'
   /** Anything else: a role the demo doesn't offer, a server error, an unusable answer. */
   | 'refused'
+  /** 410, to "pick up where I left off": the account this phone's visitor id used is gone. */
+  | 'gone'
   /** The server's data shape number is higher than this app's. */
   | 'app_too_old';
 
 export interface DemoSessionResponse extends LoginResponse {
   reason?: DemoSessionFailure;
+  /**
+   * The server's own sentence, when its answer carried one. The entry wizard shows it as it
+   * is (utils/demoWizard.ts, entryProblem); `error` stays what the two buttons show.
+   */
+  serverError?: string;
 }
 
 // Entering may reset the demo's data first, so allow longer than a normal request
@@ -58,6 +66,24 @@ export interface DemoSessionResponse extends LoginResponse {
 const DEMO_SESSION_TIMEOUT_MS = 20_000;
 const DEMO_RATE_LIMITED_MESSAGE = 'Too many tries. Wait a minute.';
 const DEMO_UNREACHABLE_MESSAGE = "Couldn't reach the demo. Check your connection and try again.";
+
+/**
+ * The fields of an entry request, and only those the server's entry reads
+ * (apps/web/lib/demo/entryChoice.ts): `resume` alone; or `role` with `adminRights` and, for a
+ * kind that has names, `specialty`; or `role` alone, as before the entry asked questions.
+ * Anything else a caller hands in is not sent.
+ */
+export function demoEntryFields(wanted: DemoRole | DemoEntryRequest | undefined): Record<string, unknown> {
+  if (!wanted) return {};
+  if (typeof wanted === 'string') return { role: wanted };
+  if ('resume' in wanted) return wanted.resume === true ? { resume: true } : {};
+  if (typeof wanted.role !== 'string' || typeof wanted.adminRights !== 'boolean') return {};
+  return {
+    role: wanted.role,
+    adminRights: wanted.adminRights,
+    ...(typeof wanted.specialty === 'string' ? { specialty: wanted.specialty } : {}),
+  };
+}
 
 export class AuthService {
   private baseUrl: string;
@@ -390,12 +416,18 @@ export class AuthService {
    * (utils/dataShape.ts).
    */
   async demoSession(
-    role?: DemoRole,
+    /**
+     * A role word alone, as the two buttons send it (nothing: the server's default), or what
+     * the entry wizard asks for: the choices made (`role`, `adminRights`, `specialty`), or
+     * `resume` alone. Nothing else of it is sent.
+     */
+    wanted?: DemoRole | DemoEntryRequest,
     /** The profile of the server being entered, as the caller holds it. */
     serverProfile?: PublicOrgProfile | null,
   ): Promise<DemoSessionResponse> {
     const visitor = demoVisitorId(this.baseUrl);
     const stated = demoEntryDataShape(serverProfile);
+    const asked = demoEntryFields(wanted);
 
     const send = async (shape: { dataShape?: number }): Promise<Response | null> => {
       const controller = new AbortController();
@@ -406,7 +438,7 @@ export class AuthService {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           // `role` is optional: the server enters as the first role it offers.
           body: JSON.stringify({
-            ...(role ? { role } : {}),
+            ...asked,
             ...(visitor ? { visitor } : {}),
             ...shape,
           }),
@@ -444,12 +476,23 @@ export class AuthService {
     const serverText =
       data && typeof data.error === 'string' && data.error.trim() ? data.error : null;
 
+    // The server words its refusals for a visitor (400, 410, 429, 503). A 500 is a failure it
+    // did not expect and did not word for anyone: the wizard then shows its own last sentence.
+    const worded = response.status < 500 || response.status === 503;
+    const said = serverText && worded ? { serverError: serverText } : {};
+
     if (response.status === 429) {
       return {
         success: false,
         reason: 'rate_limited',
         error: serverText ?? DEMO_RATE_LIMITED_MESSAGE,
+        ...said,
       };
+    }
+
+    if (response.status === 410) {
+      // "Pick up where I left off", and the account is gone: the wizard asks its questions.
+      return { success: false, reason: 'gone', error: serverText ?? DEMO_UNAVAILABLE_MESSAGE, ...said };
     }
 
     if (!response.ok || !data || data.success !== true || !data.user) {
@@ -459,6 +502,7 @@ export class AuthService {
         reason: 'refused',
         // A 400 says which role isn't offered; a server error says nothing a visitor can use.
         error: response.status === 400 && serverText ? serverText : DEMO_UNAVAILABLE_MESSAGE,
+        ...said,
       };
     }
 
