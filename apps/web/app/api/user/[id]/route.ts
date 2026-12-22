@@ -24,7 +24,8 @@ import {
   gatedChangesIn,
   supersededRequestUpdate,
 } from "@/lib/profile/adminGatedChanges";
-import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
+import { demoBlocked } from "@/lib/demo/http";
+import { isAnotherVisitorsAccount, isSeededAccount } from "@/lib/demo/visitorTargets";
 
 interface UpdateUserData {
   firstName?: string;
@@ -208,6 +209,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         { status: 403 },
       );
     }
+    // On a demo, seeded staff keep their account type and specialties: a visitor changes only
+    // their own account. Everywhere else this check doesn't run.
+    if (gated.length > 0 && (await isSeededAccount(userId))) return demoBlocked();
     const gatedValues: Partial<Record<"accountType" | "doctorSpecialty", unknown>> = {};
     for (const change of gated) {
       const checked = checkStoredValue(change.field, change.requested);
