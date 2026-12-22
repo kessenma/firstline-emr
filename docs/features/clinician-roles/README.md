@@ -1,8 +1,11 @@
 # "What kind of care provider are you?": a proposal
 
 Status: proposal, 22 Dec 2026, written on `research/care-provider-kinds` from `main` at `6fe5eaab`.
-Nothing here is built. The research behind it is in [research.md](research.md); "research §3"
-below means section 3 of that file. No clinician and no lawyer has read either file.
+`main` moved on to `0e9cf866` while it was written; the files named below were compared with that
+commit, and the one difference that matters is noted at F13. Nothing here is built.
+
+The research behind it is in [research.md](research.md); "research §3" below means section 3 of
+that file. No clinician and no lawyer has read either file.
 
 **This is not legal or professional advice.** Who may practise or prescribe is national and local
 law, and it differs everywhere.
@@ -85,7 +88,7 @@ what anyone may do.
 | F10 | The app already claims professions nobody stated: a Triage account's formal name is "Triage Nurse", and prescription and call texts put "Dr." before every prescriber's name | `ACCOUNT_TYPE_LABELS` in `packages/shared/src/patient/enums.ts`; `packages/shared/src/medications/prescription-message.ts`, `utils.ts`; `packages/shared/src/video-call/utils.ts`; `apps/mobile/src/components/patient-chart/medications/RxOrderDetailSheet.tsx` | Both become untrue the day a nurse anesthetist or a clinical officer holds a Clinician account. Fixed by reading the kind (Q47) |
 | F11 | Prescriptions keep the prescriber's specialty as text, "a record of what was printed" | `docs/features/specialties-and-demo-entry/README.md`, Data model | The kind is kept on the order the same way, so a later change of kind does not rewrite old prescriptions |
 | F12 | The anesthesia plan already wants "a provider type" on accounts, and the specialties plan puts it in a table "per field, not synced" | `docs/features/anesthesia/README.md`, D11 and Q7; `docs/features/specialties-and-demo-entry/README.md`, D13 and phase P1 | This proposal replaces "per field" by one kind per account. See [Coordinating with](#coordinating-with) |
-| F13 | The sync scope function gives every chart to any approved account whose stored type is not `Doctor` | `apps/web/db/migrations/chart_sync_scope.sql` | Renaming the stored value must change that function in the same migration. A kind must never be read there |
+| F13 | The sync scope functions give every chart to any approved account whose stored type is not `Doctor`. They compare with that word in two places at `6fe5eaab` and in three at `0e9cf866` | `apps/web/db/migrations/chart_sync_scope.sql` | Renaming the stored value must change every one of them in the same migration: count them on the day, not from this table. A kind must never be read there |
 | F14 | The phone hides the prescribing buttons by comparing the account type with `Doctor` | `apps/mobile/src/components/patient-chart/medications/MedicationsView.tsx` | Rules that depend on the kind need a new app build; the server decides in any case |
 | F15 | The user docs tell a new clinician: "An admin checks them before approving you" (the licences) | `apps/docs/content/docs/clinicians/getting-started.mdx` | The same sentence fits the kind. The docs change in the phase that ships it |
 | F16 | Half of surveyed volunteers abroad had been asked to work outside their training, trainees most often | research §4 | Showing "student" or "in training" where colleagues see it is useful by itself, before any rule exists |
@@ -402,8 +405,8 @@ rx_orders                 countersigned_by, countersigned_at, countersigner_kind
   the kind (F13).
 - **The stored account type becomes `Clinician`**, in the change that removes the old specialty
   columns and already makes every phone download again (Kyle's answer to Q41). In that same
-  migration: the two comparisons in `chart_sync_scope.sql`, `PRESCRIBER_ACCOUNT_TYPES`, the
-  anesthesia rule, and the list in `profileChanges.ts`. Done one at a time, a clinician would be
+  migration: every comparison with `Doctor` in `chart_sync_scope.sql`,
+  `PRESCRIBER_ACCOUNT_TYPES`, the anesthesia rule, and the list in `profileChanges.ts`. Done one at a time, a clinician would be
   handed every chart or lose the prescribing buttons (F13, F14). If that change slips, the kind
   does not wait for it: it reads nothing from the account type's spelling.
 - **Phones.** The sync rules name the columns of `users` they send, so new columns reach no
