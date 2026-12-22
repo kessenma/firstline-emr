@@ -34,6 +34,7 @@ import { AuthService, demoEntryFields } from '../AuthService';
 import { TokenStorage } from '../TokenStorage';
 import { storageUtils } from '../../utils/storage';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../../utils/demoBlocked';
+import { entryFailureSentence } from '../../utils/demoWizard';
 import { CLINICIAN } from '@firstline/shared/user';
 
 const BASE = 'https://demo.example.org';
@@ -229,9 +230,6 @@ describe('AuthService.demoSession', () => {
       success: false,
       reason: 'refused',
       error: DEMO_UNAVAILABLE_MESSAGE,
-      // What the server said, for the entry wizard, which shows the server's sentence as the
-      // web does. `error` is what the two buttons show, as before.
-      serverError: 'relation "demo_state" does not exist',
     });
   });
 
@@ -327,12 +325,21 @@ describe('AuthService.demoSession for the entry wizard', () => {
     [429, 'Too many new demo visitors from this network. Try again in an hour.', 'rate_limited'],
     [503, 'The demo is busy. Try again in a few minutes.', 'refused'],
     [503, 'The demo is not ready. Try again in a minute.', 'refused'],
-    [500, 'The demo could not be opened. Try again in a minute.', 'refused'],
   ])("%i hands the wizard the server's own sentence: %s", async (status, sentence, reason) => {
     answer(status, { error: sentence });
     const result = await service.demoSession({ role: 'triage', adminRights: true });
     expect(result.success).toBe(false);
     expect(result.reason).toBe(reason);
     expect(result.serverError).toBe(sentence);
+  });
+
+  it('a failure the server did not word for a visitor (500) hands the wizard no sentence', async () => {
+    answer(500, { error: 'Could not enter the demo' });
+    const result = await service.demoSession({ role: 'triage', adminRights: true });
+    expect(result).toEqual({ success: false, reason: 'refused', error: DEMO_UNAVAILABLE_MESSAGE });
+    // The wizard then shows the last of the five.
+    expect(entryFailureSentence(result)).toBe('The demo could not be opened. Try again in a minute.');
+    answer(503, { error: 'The demo is busy. Try again in a few minutes.' });
+    expect(entryFailureSentence(await service.demoSession({ resume: true }))).toBe('The demo is busy. Try again in a few minutes.');
   });
 });

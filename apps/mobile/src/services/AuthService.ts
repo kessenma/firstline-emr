@@ -476,7 +476,10 @@ export class AuthService {
     const serverText =
       data && typeof data.error === 'string' && data.error.trim() ? data.error : null;
 
-    const said = serverText ? { serverError: serverText } : {};
+    // The server words its refusals for a visitor (400, 410, 429, 503). A 500 is a failure it
+    // did not expect and did not word for anyone: the wizard then shows its own last sentence.
+    const worded = response.status < 500 || response.status === 503;
+    const said = serverText && worded ? { serverError: serverText } : {};
 
     if (response.status === 429) {
       return {
